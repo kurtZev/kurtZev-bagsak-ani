@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../home/home_screen.dart';
 import '../../services/auth_provider.dart';
-import 'seller_dashboard_screen.dart';
 import 'seller_application_status_screen.dart';
 
 class ApplicationSubmittedScreen extends StatelessWidget {

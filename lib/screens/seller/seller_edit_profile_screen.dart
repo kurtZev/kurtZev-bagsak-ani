@@ -210,9 +210,12 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         validator: (v) {
-                          if (v == null || v.trim().isEmpty)
+                          if (v == null || v.trim().isEmpty) {
                             return 'Enter your email';
-                          if (!v.contains('@')) return 'Enter a valid email';
+                          }
+                          if (!v.contains('@')) {
+                            return 'Enter a valid email';
+                          }
                           return null;
                         },
                       ),
@@ -223,24 +226,52 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                         controller: _phoneController,
                         keyboardType: TextInputType.phone,
                         validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter your phone number'
+                            ? 'Enter phone number'
                             : null,
                       ),
                       const SizedBox(height: 14),
 
                       _formField(
-                        label: 'Location',
+                        label: 'Location / Farm Address',
                         controller: _locationController,
                         validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter your location'
+                            ? 'Enter farm location'
                             : null,
                       ),
                       const SizedBox(height: 14),
 
                       _formField(
-                        label: 'About Seller',
+                        label: 'About Farm & Produce',
                         controller: _aboutController,
-                        maxLines: 3,
+                        maxLines: 4,
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'Enter description'
+                            : null,
+                      ),
+                      const SizedBox(height: 24),
+
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: darkGreen,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          onPressed: _isSaving ? null : _save,
+                          child: _isSaving
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text(
+                                  'Save Changes',
+                                  style: TextStyle(color: Colors.white, fontSize: 16),
+                                ),
+                        ),
                       ),
                     ],
                   ),
@@ -251,20 +282,6 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: darkGreen,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                      onPressed: _save,
-                      child: const Text(
-                        'Save Changes',
-                        style: TextStyle(color: Colors.white, fontSize: 16),
-                      ),
-                    ),
-                  ),
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,

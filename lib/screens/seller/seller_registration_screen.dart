@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import 'application_submitted_screen.dart';
-import 'seller_dashboard_screen.dart';
 
 class SellerRegistrationScreen extends StatefulWidget {
   const SellerRegistrationScreen({super.key});

@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../services/product_service.dart';
 import '../../services/subscription_service.dart';
 import 'product_repository_screen.dart';
 import 'seller_subscription_screen.dart';
@@ -34,6 +33,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   String? _unit;
 
   DateTime? _harvestDate;
+  bool _availableForDelivery = true;
 
   String _imageUrl = '';
   File? _pickedImageFile;

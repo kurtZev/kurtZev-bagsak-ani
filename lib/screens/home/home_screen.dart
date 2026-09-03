@@ -18,7 +18,6 @@ import 'categories_screen.dart';
 import '../cart/cart_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/profile_screen.dart';
-import '../seller/become_a_seller_screen.dart';
 import '../seller/seller_dashboard_screen.dart';
 import '../seller/seller_application_status_screen.dart';
 import '../../services/auth_provider.dart';
