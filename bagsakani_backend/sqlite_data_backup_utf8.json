@@ -1,0 +1,140 @@
+[
+{
+  "model": "sessions.session",
+  "pk": "gcr5dgkcbjvpp935irb5nvnl0vowj9au",
+  "fields": {
+    "session_data": ".eJxVjEEOwiAQAP-yZ0Na6AL26L1vILsslaqBpLQn499Nkx70OjOZNwTatxz2ltawCIzQw-WXMcVnKoeQB5V7VbGWbV1YHYk6bVNTlfS6ne3fIFPLMAKSt1Y8Oj8jGa97YwSNIexcis752OvEGhNbN1-lYxGMli2yG7QfosDnC8uDN7M:1x1Ic1:DA-WW36zN8SeNQkgVVkJXJpUetgAIrdlJWmhKEYs6o8",
+    "expire_date": "2026-09-15T07:08:53.259Z"
+  }
+},
+{
+  "model": "sessions.session",
+  "pk": "zhi9ufn33cnsfbh7f4iblqvn619vvnuc",
+  "fields": {
+    "session_data": ".eJxVjEEOwiAQAP-yZ0Na6AL26L1vILsslaqBpLQn499Nkx70OjOZNwTatxz2ltawCIzQw-WXMcVnKoeQB5V7VbGWbV1YHYk6bVNTlfS6ne3fIFPLMAKSt1Y8Oj8jGa97YwSNIexcis752OvEGhNbN1-lYxGMli2yG7QfosDnC8uDN7M:1x1mSu:OClqCBX9XfRkRxqeWoXKAqZCno321wzcK-1fJLqCkF4",
+    "expire_date": "2026-09-16T15:01:28.231Z"
+  }
+},
+{
+  "model": "accounts.user",
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$Odl12QXdiI3JHtXbieFqR6$fIYbdJ/74jr0I8yjaQwBtmfsIDM1HMwYYE0Arsb7py8=",
+    "last_login": "2026-09-02T15:01:28.218Z",
+    "is_superuser": true,
+    "name": "Krystyl",
+    "email": "krystyllmaebaysonbayson@gmail.com",
+    "phone": null,
+    "profile_image": "",
+    "role": "ADMIN",
+    "is_active": true,
+    "is_verified": true,
+    "is_staff": true,
+    "created_at": "2026-09-01T07:08:34.737Z",
+    "updated_at": "2026-09-01T07:08:34.738Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "accounts.user",
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$USu0njc2xixGGL5VSf5Lja$gnBgR4uTAXhras6DICjQ5531vwDopEQlRm+FWqzLeMY=",
+    "last_login": null,
+    "is_superuser": false,
+    "name": "John Christian Ballador",
+    "email": "johnchristianballador@gmail.com",
+    "phone": null,
+    "profile_image": "",
+    "role": "BUYER",
+    "is_active": true,
+    "is_verified": false,
+    "is_staff": false,
+    "created_at": "2026-09-01T07:11:09.679Z",
+    "updated_at": "2026-09-01T07:11:09.679Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "accounts.user",
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$BrGQhdUAhU5CZbeK7D5qzd$NSoKXOpE/h1JvVj1BvOOFGXLecFLqXcdlpzGWXh3BG8=",
+    "last_login": null,
+    "is_superuser": false,
+    "name": "Juliana Bayson",
+    "email": "julianabayson@gmail.com",
+    "phone": null,
+    "profile_image": "",
+    "role": "BUYER",
+    "is_active": true,
+    "is_verified": false,
+    "is_staff": false,
+    "created_at": "2026-09-02T07:11:46.697Z",
+    "updated_at": "2026-09-02T07:11:46.697Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "accounts.user",
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$IyACrFVCHGPJzC7JTVZquZ$2ibN9ryxXtBIUGXLenydELflAc2tOhTNmb8R0diz12k=",
+    "last_login": null,
+    "is_superuser": false,
+    "name": "Precious Porlas",
+    "email": "precious@gmail.com",
+    "phone": null,
+    "profile_image": "",
+    "role": "BUYER",
+    "is_active": true,
+    "is_verified": false,
+    "is_staff": false,
+    "created_at": "2026-09-03T00:43:05.979Z",
+    "updated_at": "2026-09-03T00:43:05.979Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "cart.cart",
+  "pk": 1,
+  "fields": {
+    "user": [
+      "julianabayson@gmail.com"
+    ],
+    "created_at": "2026-09-02T07:12:11.500Z",
+    "updated_at": "2026-09-02T07:12:11.500Z"
+  }
+},
+{
+  "model": "cart.cart",
+  "pk": 2,
+  "fields": {
+    "user": [
+      "precious@gmail.com"
+    ],
+    "created_at": "2026-09-03T00:43:40.725Z",
+    "updated_at": "2026-09-03T00:43:40.725Z"
+  }
+},
+{
+  "model": "subscriptions.sellersubscription",
+  "pk": 1,
+  "fields": {
+    "user": [
+      "precious@gmail.com"
+    ],
+    "plan_id": "pro",
+    "plan_name": "Pro",
+    "price": "99.00",
+    "status": "ACTIVE",
+    "start_date": "2026-09-03T00:44:34.100Z",
+    "end_date": "2026-10-03T00:44:34.100Z",
+    "promotions_used": 0,
+    "featured_products_used": 0,
+    "usage_period_start": "2026-09-03T00:44:34.100Z",
+    "created_at": "2026-09-03T00:44:13.404Z",
+    "updated_at": "2026-09-03T00:44:34.100Z"
+  }
+}
+]

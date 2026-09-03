@@ -1,0 +1,412 @@
+import re
+from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from .models import User
+from .tokens import password_reset_token_generator, email_verification_token_generator
+
+
+class UserSerializer(serializers.ModelSerializer):
+    """
+    Serializer for viewing and updating user profile data.
+    Includes capability flags for buyer and seller modes.
+    """
+    is_buyer = serializers.BooleanField(read_only=True)
+    is_seller = serializers.BooleanField(read_only=True)
+    has_seller_profile = serializers.BooleanField(read_only=True)
+    seller_status = serializers.CharField(read_only=True)
+    seller_profile = serializers.SerializerMethodField(read_only=True)
+
+    class Meta:
+        model = User
+        fields = [
+            'id',
+            'name',
+            'email',
+            'phone',
+            'profile_image',
+            'role',
+            'is_buyer',
+            'is_seller',
+            'has_seller_profile',
+            'seller_status',
+            'seller_profile',
+            'is_active',
+            'is_verified',
+            'created_at',
+            'updated_at',
+        ]
+        read_only_fields = [
+            'id',
+            'email',
+            'role',
+            'is_buyer',
+            'is_seller',
+            'has_seller_profile',
+            'seller_status',
+            'seller_profile',
+            'is_active',
+            'is_verified',
+            'created_at',
+            'updated_at',
+        ]
+
+    def get_seller_profile(self, obj):
+        if hasattr(obj, 'seller_profile'):
+            sp = obj.seller_profile
+            request = self.context.get('request')
+            shop_image_url = None
+            if sp.shop_image:
+                shop_image_url = request.build_absolute_uri(sp.shop_image.url) if request else sp.shop_image.url
+            return {
+                'id': sp.id,
+                'shop_name': sp.shop_name,
+                'owner_name': sp.owner_name,
+                'seller_type': sp.seller_type,
+                'seller_type_display': sp.get_seller_type_display(),
+                'status': sp.status,
+                'produce_type': sp.produce_type,
+                'phone': sp.phone,
+                'address': sp.address,
+                'description': sp.description,
+                'shop_image': shop_image_url,
+                'rejection_reason': sp.rejection_reason,
+            }
+        return None
+
+    def validate_phone(self, value):
+        if value:
+            cleaned = re.sub(r'[\s\-()]', '', value)
+            if not re.match(r'^(\+?63|0)9\d{9}$', cleaned) and not re.match(r'^\+?\d{10,15}$', cleaned):
+                raise serializers.ValidationError(
+                    "Invalid phone number format. Please provide a valid phone number (e.g., 09123456789 or +639123456789)."
+                )
+            return cleaned
+        return value
+
+    def validate_name(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError("Name cannot be blank.")
+        return value.strip()
+
+
+class UserSummarySerializer(serializers.ModelSerializer):
+    """
+    Lightweight user serializer for authentication payloads with capability flags.
+    """
+    is_buyer = serializers.BooleanField(read_only=True)
+    is_seller = serializers.BooleanField(read_only=True)
+    has_seller_profile = serializers.BooleanField(read_only=True)
+    seller_status = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = User
+        fields = [
+            'id',
+            'name',
+            'email',
+            'role',
+            'is_buyer',
+            'is_seller',
+            'has_seller_profile',
+            'seller_status',
+        ]
+
+
+class UserRegistrationSerializer(serializers.ModelSerializer):
+    """
+    Serializer for user registration.
+    """
+    password = serializers.CharField(
+        write_only=True,
+        required=True,
+        style={'input_type': 'password'}
+    )
+    password_confirm = serializers.CharField(
+        write_only=True,
+        required=True,
+        style={'input_type': 'password'}
+    )
+    role = serializers.ChoiceField(
+        choices=[(User.Role.BUYER, 'Buyer'), (User.Role.SELLER, 'Seller')],
+        default=User.Role.BUYER,
+        required=False
+    )
+
+    class Meta:
+        model = User
+        fields = [
+            'id',
+            'name',
+            'email',
+            'password',
+            'password_confirm',
+            'phone',
+            'role',
+        ]
+
+    def validate_name(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError("Name is required.")
+        if len(value.strip()) < 2:
+            raise serializers.ValidationError("Name must be at least 2 characters long.")
+        return value.strip()
+
+    def validate_email(self, value):
+        if not value:
+            raise serializers.ValidationError("Email is required.")
+        email = value.strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return email
+
+    def validate_phone(self, value):
+        if value:
+            cleaned = re.sub(r'[\s\-()]', '', value)
+            if not re.match(r'^(\+?63|0)9\d{9}$', cleaned) and not re.match(r'^\+?\d{10,15}$', cleaned):
+                raise serializers.ValidationError(
+                    "Invalid phone number format. Please provide a valid phone number (e.g., 09123456789 or +639123456789)."
+                )
+            return cleaned
+        return value
+
+    def validate_role(self, value):
+        if value == User.Role.ADMIN:
+            raise serializers.ValidationError("Cannot register with ADMIN role.")
+        if value not in [User.Role.BUYER, User.Role.SELLER]:
+            raise serializers.ValidationError("Invalid role selected. Must be BUYER or SELLER.")
+        return value
+
+    def validate(self, attrs):
+        password = attrs.get('password')
+        password_confirm = attrs.get('password_confirm')
+
+        if password != password_confirm:
+            raise serializers.ValidationError({"password_confirm": "Passwords do not match."})
+
+        # Validate password strength
+        try:
+            temp_user = User(email=attrs.get('email', ''))
+            validate_password(password, user=temp_user)
+        except DjangoValidationError as err:
+            raise serializers.ValidationError({"password": list(err.messages)})
+
+        if not re.search(r'[A-Za-z]', password) or not re.search(r'\d', password):
+            raise serializers.ValidationError(
+                {"password": "Password must contain both letters and numbers."}
+            )
+
+        return attrs
+
+    def create(self, validated_data):
+        validated_data.pop('password_confirm', None)
+        password = validated_data.pop('password')
+        user = User.objects.create_user(password=password, **validated_data)
+        return user
+
+
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    """
+    Custom JWT login serializer returning access token, refresh token, and user info.
+    """
+    username_field = 'email'
+
+    def validate(self, attrs):
+        email = attrs.get('email')
+        password = attrs.get('password')
+
+        if not email or not password:
+            raise serializers.ValidationError("Must include 'email' and 'password'.")
+
+        email = email.strip().lower()
+        attrs['email'] = email
+
+        try:
+            user = User.objects.get(email__iexact=email)
+        except User.DoesNotExist:
+            raise serializers.ValidationError({"detail": "No active account found with the given credentials."})
+
+        if not user.check_password(password):
+            raise serializers.ValidationError({"detail": "No active account found with the given credentials."})
+
+        if not user.is_active:
+            raise serializers.ValidationError({"detail": "User account is disabled."})
+
+        refresh = RefreshToken.for_user(user)
+
+        return {
+            'access': str(refresh.access_token),
+            'refresh': str(refresh),
+            'user': {
+                'id': user.id,
+                'name': user.name,
+                'email': user.email,
+                'phone': user.phone or '',
+                'role': user.role,
+                'is_buyer': user.is_buyer,
+                'is_seller': user.is_seller,
+                'has_seller_profile': user.has_seller_profile,
+                'seller_status': user.seller_status,
+                'seller_profile': {
+                    'id': user.seller_profile.id,
+                    'shop_name': user.seller_profile.shop_name,
+                    'owner_name': user.seller_profile.owner_name,
+                    'seller_type': user.seller_profile.seller_type,
+                    'seller_type_display': user.seller_profile.get_seller_type_display(),
+                    'status': user.seller_profile.status,
+                    'produce_type': user.seller_profile.produce_type,
+                    'phone': user.seller_profile.phone,
+                    'address': user.seller_profile.address,
+                    'description': user.seller_profile.description,
+                    'shop_image': user.seller_profile.shop_image.url if user.seller_profile.shop_image else None,
+                    'rejection_reason': user.seller_profile.rejection_reason,
+                } if hasattr(user, 'seller_profile') else None,
+            }
+        }
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    """
+    Serializer for password change requests.
+    """
+    current_password = serializers.CharField(
+        required=True,
+        write_only=True,
+        style={'input_type': 'password'}
+    )
+    new_password = serializers.CharField(
+        required=True,
+        write_only=True,
+        style={'input_type': 'password'}
+    )
+    new_password_confirm = serializers.CharField(
+        required=True,
+        write_only=True,
+        style={'input_type': 'password'}
+    )
+
+    def validate_current_password(self, value):
+        user = self.context['request'].user
+        if not user.check_password(value):
+            raise serializers.ValidationError("Current password is not correct.")
+        return value
+
+    def validate(self, attrs):
+        new_password = attrs.get('new_password')
+        new_password_confirm = attrs.get('new_password_confirm')
+        current_password = attrs.get('current_password')
+        user = self.context['request'].user
+
+        if new_password != new_password_confirm:
+            raise serializers.ValidationError({"new_password_confirm": "New passwords do not match."})
+
+        if new_password == current_password:
+            raise serializers.ValidationError(
+                {"new_password": "New password cannot be the same as the current password."}
+            )
+
+        try:
+            validate_password(new_password, user=user)
+        except DjangoValidationError as err:
+            raise serializers.ValidationError({"new_password": list(err.messages)})
+
+        if not re.search(r'[A-Za-z]', new_password) or not re.search(r'\d', new_password):
+            raise serializers.ValidationError(
+                {"new_password": "New password must contain both letters and numbers."}
+            )
+
+        return attrs
+
+    def save(self, **kwargs):
+        user = self.context['request'].user
+        user.set_password(self.validated_data['new_password'])
+        user.save()
+        return user
+
+
+class VerifyEmailSerializer(serializers.Serializer):
+    """
+    Serializer for email verification using token.
+    """
+    token = serializers.CharField(required=True, write_only=True)
+
+    def validate(self, attrs):
+        token = attrs.get('token')
+        user, error = email_verification_token_generator.check_token(token)
+        if error or not user:
+            raise serializers.ValidationError({"token": error or "Invalid verification token."})
+
+        attrs['user'] = user
+        return attrs
+
+
+class ResendVerificationSerializer(serializers.Serializer):
+    """
+    Serializer for requesting a new email verification token.
+    """
+    email = serializers.EmailField(required=True)
+
+    def validate_email(self, value):
+        return value.strip().lower()
+
+
+class ForgotPasswordSerializer(serializers.Serializer):
+    """
+    Serializer for requesting a password reset email.
+    """
+    email = serializers.EmailField(required=True)
+
+    def validate_email(self, value):
+        return value.strip().lower()
+
+
+class ResetPasswordSerializer(serializers.Serializer):
+    """
+    Serializer for resetting a password using a reset token.
+    """
+    token = serializers.CharField(required=True, write_only=True)
+    new_password = serializers.CharField(
+        required=True,
+        write_only=True,
+        style={'input_type': 'password'}
+    )
+    new_password_confirm = serializers.CharField(
+        required=True,
+        write_only=True,
+        style={'input_type': 'password'}
+    )
+
+    def validate(self, attrs):
+        token = attrs.get('token')
+        new_password = attrs.get('new_password')
+        new_password_confirm = attrs.get('new_password_confirm')
+
+        user, error = password_reset_token_generator.check_token(token)
+        if error or not user:
+            raise serializers.ValidationError({"token": error or "Invalid or expired password reset token."})
+
+        if new_password != new_password_confirm:
+            raise serializers.ValidationError({"new_password_confirm": "New passwords do not match."})
+
+        try:
+            validate_password(new_password, user=user)
+        except DjangoValidationError as err:
+            raise serializers.ValidationError({"new_password": list(err.messages)})
+
+        if not re.search(r'[A-Za-z]', new_password) or not re.search(r'\d', new_password):
+            raise serializers.ValidationError(
+                {"new_password": "New password must contain both letters and numbers."}
+            )
+
+        attrs['user'] = user
+        return attrs
+
+    def save(self, **kwargs):
+        user = self.validated_data['user']
+        user.set_password(self.validated_data['new_password'])
+        user.save()
+        return user

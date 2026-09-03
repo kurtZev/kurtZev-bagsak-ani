@@ -1,0 +1,32 @@
+"""
+URL configuration for BagSakAni backend project (config).
+
+The `urlpatterns` list routes URLs to views. For more information please see:
+    https://docs.djangoproject.com/en/6.1/topics/http/urls/
+"""
+
+from django.contrib import admin
+from django.urls import path, include
+from django.conf import settings
+from django.conf.urls.static import static
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('api/auth/', include('accounts.urls_auth')),
+    path('api/users/', include('accounts.urls_users')),
+    path('api/sellers/', include('sellers.urls')),
+    path('api/seller/', include('sellers.urls')),
+    path('api/admin/sellers/', include('sellers.urls_admin')),
+    path('api/categories/', include('products.urls_categories')),
+    path('api/products/', include('products.urls')),
+    path('api/cart/', include('cart.urls')),
+    path('api/addresses/', include('addresses.urls')),
+    path('api/payment-methods/', include('payments.urls')),
+    path('api/orders/', include('orders.urls')),
+    path('api/subscriptions/', include('subscriptions.urls')),
+]
+
+# Serve media and static files during development
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
