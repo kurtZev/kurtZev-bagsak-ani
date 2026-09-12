@@ -185,6 +185,34 @@ class SubscriptionService extends ChangeNotifier {
     return _currentPlan;
   }
 
+  // ============================================================
+  // PRO ACCESS
+  // ============================================================
+
+  /// Plans that unlock the Pro map features. Premium is a superset of Pro.
+  static const Set<String> proPlanIds = {'pro', 'premium'};
+
+  /// The single Pro check used across the app — no screen decides this for
+  /// itself. Used for UI responsiveness only: the Django permissions remain
+  /// the authority, so a stale local value can never actually grant access.
+  bool get isPro {
+    _checkAndHandleExpiration();
+    if (!proPlanIds.contains(_currentPlan.id)) return false;
+    if (_status != 'ACTIVE') return false;
+    if (_endDate != null && !DateTime.now().isBefore(_endDate!)) return false;
+    return true;
+  }
+
+  /// Re-reads the plan from the backend, then reports Pro state.
+  ///
+  /// Called when a Pro-gated screen opens so a subscription bought on another
+  /// device — or one that lapsed since the app started — is picked up without
+  /// the user having to log out.
+  Future<bool> refreshProStatus() async {
+    await syncWithBackend();
+    return isPro;
+  }
+
   bool isSubscriptionActive() {
     _checkAndHandleExpiration();
     if (_status != 'ACTIVE') return false;
@@ -214,6 +242,9 @@ class SubscriptionService extends ChangeNotifier {
         '/api/subscriptions/subscribe/',
         body: {'plan_id': plan.id},
       );
+      // Pull back the authoritative plan/expiry so Pro features unlock (or
+      // stay locked, if the server rejected it) without a logout.
+      await syncWithBackend();
     } catch (_) {}
   }
 
@@ -225,17 +256,28 @@ class SubscriptionService extends ChangeNotifier {
 
     try {
       await _api.post('/api/subscriptions/cancel/');
+      await syncWithBackend();
     } catch (_) {}
   }
 
   int getProductLimit() => _currentPlan.maximumProducts;
   int getPromotionLimit() => _currentPlan.productPromotionLimit;
   int getFeaturedProductLimit() => _currentPlan.featuredProducts;
+  int getMaxImages() => _currentPlan.maxImages;
 
   bool canAddProduct(int currentProductCount) {
     _checkAndHandleExpiration();
     if (_currentPlan.isUnlimitedProducts) return true;
     return currentProductCount < _currentPlan.maximumProducts;
+  }
+
+  /// Client-side convenience only, for responsive UI (disabling the picker,
+  /// showing the upgrade banner). The Django backend re-checks this against
+  /// the seller's real subscription on every upload — a stale local value
+  /// can never actually grant more photos than the plan allows.
+  bool canAddImages(int currentImageCount, int additionalCount) {
+    _checkAndHandleExpiration();
+    return currentImageCount + additionalCount <= _currentPlan.maxImages;
   }
 
   bool canPromoteProduct() {

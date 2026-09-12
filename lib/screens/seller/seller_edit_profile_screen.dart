@@ -1,5 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../models/seller.dart' show maxShopBioLength;
 import '../../services/auth_provider.dart';
+import '../../utils/image_picking.dart';
+import '../../widgets/app_avatar.dart';
 import 'seller_profile_screen.dart' show SellerProfile;
 
 /// ---------------------------------------------------------------------------
@@ -30,6 +36,11 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
   late String _photoUrl;
   bool _isSaving = false;
 
+  /// A photo the seller picked in this session, held only until it uploads.
+  /// Starts null so the screen never inherits an image from anywhere else.
+  Uint8List? _pendingPhotoBytes;
+  bool _isPhotoBusy = false;
+
   @override
   void initState() {
     super.initState();
@@ -52,29 +63,113 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
     super.dispose();
   }
 
+  void _showPhotoMessage(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.red : null,
+      ),
+    );
+  }
+
   Future<void> _changePhoto() async {
-    // Plug in `image_picker` here, e.g.:
-    // final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-    // if (picked != null) setState(() => _photoUrl = picked.path);
-    showModalBottomSheet(
+    if (_isPhotoBusy) return;
+
+    final bool hasPhoto = _photoUrl.trim().isNotEmpty || _pendingPhotoBytes != null;
+
+    await showModalBottomSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text('Choose from Gallery'),
-              onTap: () => Navigator.pop(ctx),
-            ),
-            ListTile(
               leading: const Icon(Icons.photo_camera),
               title: const Text('Take a Photo'),
-              onTap: () => Navigator.pop(ctx),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickPhoto(ImageSource.camera);
+              },
             ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose from Gallery'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickPhoto(ImageSource.gallery);
+              },
+            ),
+            if (hasPhoto)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                title: const Text(
+                  'Remove Photo',
+                  style: TextStyle(color: Colors.red),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _removePhoto();
+                },
+              ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _pickPhoto(ImageSource source) async {
+    final picked = await AppImagePicker.pick(
+      source: source,
+      onError: (msg) => _showPhotoMessage(msg, isError: true),
+    );
+
+    // Cancelled / denied / unreadable: keep the current photo untouched.
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      _pendingPhotoBytes = picked.bytes;
+      _isPhotoBusy = true;
+    });
+
+    try {
+      await authProvider.updateProfileImage(
+        bytes: picked.bytes,
+        filename: picked.filename,
+      );
+      if (!mounted) return;
+      setState(() {
+        _photoUrl = authProvider.profileImageUrl;
+        _pendingPhotoBytes = null;
+        _isPhotoBusy = false;
+      });
+      _showPhotoMessage('Profile photo updated.');
+    } catch (_) {
+      if (!mounted) return;
+      // Upload failed — fall back to whatever the account really has.
+      setState(() {
+        _pendingPhotoBytes = null;
+        _isPhotoBusy = false;
+      });
+      _showPhotoMessage('Could not upload your photo. Please try again.', isError: true);
+    }
+  }
+
+  Future<void> _removePhoto() async {
+    setState(() => _isPhotoBusy = true);
+    try {
+      await authProvider.removeProfileImage();
+      if (!mounted) return;
+      setState(() {
+        _photoUrl = '';
+        _pendingPhotoBytes = null;
+        _isPhotoBusy = false;
+      });
+      _showPhotoMessage('Profile photo removed.');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isPhotoBusy = false);
+      _showPhotoMessage('Could not remove your photo. Please try again.', isError: true);
+    }
   }
 
   Future<void> _save() async {
@@ -117,7 +212,10 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF3F3F3),
       body: SafeArea(
-        child: Column(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 700),
+            child: Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
@@ -153,13 +251,20 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                         onTap: _changePhoto,
                         child: Stack(
                           children: [
-                            CircleAvatar(
-                              radius: 42,
-                              backgroundImage: _photoUrl.isNotEmpty
-                                  ? NetworkImage(_photoUrl)
-                                  : null,
-                              backgroundColor: Colors.grey.shade300,
-                            ),
+                            _isPhotoBusy && _pendingPhotoBytes == null
+                                ? CircleAvatar(
+                                    radius: 42,
+                                    backgroundColor: const Color(0xFFE8F2EC),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.4,
+                                      color: darkGreen,
+                                    ),
+                                  )
+                                : UserAvatar(
+                                    pendingBytes: _pendingPhotoBytes,
+                                    imageUrl: _photoUrl,
+                                    radius: 42,
+                                  ),
                             Positioned(
                               right: 0,
                               bottom: 0,
@@ -240,13 +345,15 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                       ),
                       const SizedBox(height: 14),
 
+                      // The shop bio. Optional on purpose: a seller may leave
+                      // it blank or clear it, and buyers then simply see no
+                      // bio. The hint is guidance only and is never saved.
                       _formField(
                         label: 'About Farm & Produce',
                         controller: _aboutController,
                         maxLines: 4,
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter description'
-                            : null,
+                        maxLength: maxShopBioLength,
+                        hintText: 'Add a short description of your shop.',
                       ),
                       const SizedBox(height: 24),
 
@@ -303,14 +410,18 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  ),
+);
+}
 
   Widget _formField({
     required String label,
     required TextEditingController controller,
     TextInputType? keyboardType,
     int maxLines = 1,
+    int? maxLength,
+    String? hintText,
     String? Function(String?)? validator,
   }) {
     return Column(
@@ -325,10 +436,13 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
           controller: controller,
           keyboardType: keyboardType,
           maxLines: maxLines,
+          maxLength: maxLength,
           validator: validator,
           decoration: InputDecoration(
             filled: true,
             fillColor: Colors.white,
+            hintText: hintText,
+            hintStyle: const TextStyle(color: Colors.black38, fontSize: 13),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 12,

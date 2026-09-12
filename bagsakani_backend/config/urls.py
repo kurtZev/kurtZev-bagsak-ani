@@ -24,6 +24,9 @@ urlpatterns = [
     path('api/payment-methods/', include('payments.urls')),
     path('api/orders/', include('orders.urls')),
     path('api/subscriptions/', include('subscriptions.urls')),
+    path('api/notifications/', include('notifications.urls')),
+    path('api/chat/', include('chat.urls')),
+    path('api/reviews/', include('reviews.urls')),
 ]
 
 # Serve media and static files during development

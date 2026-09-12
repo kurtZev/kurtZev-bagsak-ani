@@ -322,7 +322,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: const Text('Order Updates'),
                     subtitle: const Text('Receive updates about your orders.'),
                     value: orderUpdates,
-                    activeColor: darkGreen,
+                    activeThumbColor: darkGreen,
                     onChanged: (value) {
                       setDialogState(() {
                         orderUpdates = value;
@@ -335,7 +335,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: const Text('Promotions'),
                     subtitle: const Text('Receive offers and promotions.'),
                     value: promotions,
-                    activeColor: darkGreen,
+                    activeThumbColor: darkGreen,
                     onChanged: (value) {
                       setDialogState(() {
                         promotions = value;
@@ -348,7 +348,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: const Text('Announcements'),
                     subtitle: const Text('Receive important announcements.'),
                     value: announcements,
-                    activeColor: darkGreen,
+                    activeThumbColor: darkGreen,
                     onChanged: (value) {
                       setDialogState(() {
                         announcements = value;

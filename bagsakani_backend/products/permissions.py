@@ -17,6 +17,31 @@ class IsAdminOrReadOnly(BasePermission):
         )
 
 
+class IsAdminOrApprovedSellerCreateOrReadOnly(BasePermission):
+    """
+    Custom permission for Categories:
+    - Safe methods (GET) are public.
+    - POST (create) is allowed for Admin OR an authenticated, APPROVED seller
+      (so sellers can add their own category while creating a product).
+    - Update/Delete of an existing category remain Admin-only (enforced by
+      IsAdminOrReadOnly on the detail view).
+    """
+    def has_permission(self, request, view):
+        if request.method in SAFE_METHODS:
+            return True
+
+        if not request.user or not request.user.is_authenticated:
+            return False
+
+        if request.user.role == User.Role.ADMIN or request.user.is_staff or request.user.is_superuser:
+            return True
+
+        return SellerProfile.objects.filter(
+            user=request.user,
+            status=SellerProfile.Status.APPROVED
+        ).exists()
+
+
 class IsProductSellerOrAdminOrReadOnly(BasePermission):
     """
     Custom permission for Products:

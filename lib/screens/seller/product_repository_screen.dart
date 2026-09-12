@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../models/product.dart';
 import '../../services/product_service.dart';
+import '../../utils/image_picking.dart';
 
 export '../../models/product.dart';
 
@@ -50,11 +51,11 @@ class ProductRepository extends ChangeNotifier {
   }
 
   /// Adds a product to API and local cache
-  Future<Product?> addProduct(Product product, {String? imagePath}) async {
+  Future<Product?> addProduct(Product product, {List<PickedImage> images = const []}) async {
     try {
       final created = await productService.createProduct(
         product.toJson(),
-        imagePath: imagePath,
+        images: images,
       );
       _products.insert(0, created);
       notifyListeners();
@@ -66,13 +67,25 @@ class ProductRepository extends ChangeNotifier {
     }
   }
 
-  /// Updates a product in API and local cache
-  Future<Product?> updateProduct(Product product, {String? imagePath}) async {
+  /// Updates a product in API and local cache.
+  ///
+  /// Gallery changes are only applied when explicitly provided; omitting all
+  /// four leaves the product's photos exactly as they were.
+  Future<Product?> updateProduct(
+    Product product, {
+    List<PickedImage> newImages = const [],
+    List<int>? removeImageIds,
+    List<int>? imageOrder,
+    int? primaryImageId,
+  }) async {
     try {
       final updated = await productService.updateProduct(
         product.id,
         product.toJson(),
-        imagePath: imagePath,
+        newImages: newImages,
+        removeImageIds: removeImageIds,
+        imageOrder: imageOrder,
+        primaryImageId: primaryImageId,
       );
       final index = _products.indexWhere((p) => p.id == product.id);
       if (index != -1) {

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "445285108202",
+    "project_id": "bagsakani-app",
+    "storage_bucket": "bagsakani-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:445285108202:android:8bc4f9ff035afe5f568a93",
+        "android_client_info": {
+          "package_name": "com.example.bagsak_ani"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCDKNozkQ0zFmcHGbEk0C1Kl1NFUx0pabY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:445285108202:android:9d9554139e70e777568a93",
+        "android_client_info": {
+          "package_name": "com.example.bagsakani"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCDKNozkQ0zFmcHGbEk0C1Kl1NFUx0pabY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -292,7 +292,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
+            constraints: const BoxConstraints(maxWidth: 750),
             child: Scaffold(
               backgroundColor: Colors.white,
               body: Column(
@@ -319,12 +319,14 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
-                          'Seller Registration & Verification',
-                          style: TextStyle(
-                            color: darkGreen,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                        Flexible(
+                          child: const Text(
+                            'Seller Registration & Verification',
+                            style: TextStyle(
+                              color: darkGreen,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
@@ -472,12 +474,14 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                                   color: darkGreen,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  _sellerType == 'FARMER' ? 'Farmer Verification' : 'Business Verification',
-                                  style: const TextStyle(
-                                    color: textDark,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
+                                Flexible(
+                                  child: Text(
+                                    _sellerType == 'FARMER' ? 'Farmer Verification' : 'Business Verification',
+                                    style: const TextStyle(
+                                      color: textDark,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ],

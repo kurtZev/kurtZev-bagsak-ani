@@ -5,7 +5,8 @@ import '../../models/product.dart';
 import '../../models/category.dart';
 import '../../services/api_service.dart';
 import '../../services/product_service.dart';
-import '../../services/cart_service.dart';
+import '../../widgets/product_options_sheet.dart';
+import '../../widgets/responsive_layout.dart';
 import '../product/product_detail_screen.dart';
 
 class CategoriesScreen extends StatefulWidget {
@@ -466,11 +467,22 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _products.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 0.68,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: Responsive.gridColumns(
+          context: context,
+          mobile: 2,
+          tablet: 3,
+          desktop: 4,
+          wide: 5,
+        ),
+        childAspectRatio: Responsive.value(
+          context: context,
+          mobile: 0.68,
+          tablet: 0.72,
+          desktop: 0.75,
+        ),
+        crossAxisSpacing: 14,
+        mainAxisSpacing: 14,
       ),
       itemBuilder: (context, index) {
         final product = _products[index];
@@ -555,13 +567,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     ),
 
                     ElevatedButton(
-                      onPressed: () {
-                        cartService.add(product);
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Added to cart')),
-                        );
-                      },
+                      onPressed: () => quickAddToCart(context, product),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2E7D4F),
                         foregroundColor: Colors.white,

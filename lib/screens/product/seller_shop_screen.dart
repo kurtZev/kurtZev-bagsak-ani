@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import '../../models/product.dart';
+import '../../models/review.dart';
 import '../../models/seller.dart';
 import '../../services/api_service.dart';
+import '../../services/auth_provider.dart';
 import '../../services/product_service.dart';
-import '../../services/cart_service.dart';
+import '../../widgets/product_options_sheet.dart';
+import '../../widgets/seller_reviews_section.dart';
+import '../../widgets/star_rating.dart';
 import '../chat/chat_with_seller_screen.dart';
+import '../location/location_map_view_screen.dart';
 import 'product_detail_screen.dart';
 
 class SellerShopScreen extends StatefulWidget {
@@ -28,8 +33,12 @@ class SellerShopScreen extends StatefulWidget {
 }
 
 class _SellerShopScreenState extends State<SellerShopScreen> {
+  /// Follower figures for THIS shop, always as the backend reported them.
+  /// Null means not known yet — still loading, or the fetch failed — and the
+  /// row then shows an em dash rather than a made-up number.
+  int? _followerCount;
   bool _isFollowing = false;
-  int _followerCount = 128;
+  bool _isFollowRequestInFlight = false;
 
   List<Product> _sellerProducts = [];
   Seller? _sellerDetail;
@@ -61,9 +70,14 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
 
       final results = await Future.wait([productsFuture, detailFuture]);
       if (mounted) {
+        final seller = results[1] as Seller;
         setState(() {
           _sellerProducts = results[0] as List<Product>;
-          _sellerDetail = results[1] as Seller;
+          _sellerDetail = seller;
+          // The shop screen always refreshes these from the server on open,
+          // so a stale figure is never what the buyer ends up looking at.
+          _followerCount = seller.followersCount;
+          _isFollowing = seller.isFollowing;
           _isLoading = false;
         });
       }
@@ -71,16 +85,128 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
       if (mounted) {
         setState(() {
           _errorMessage = e.toString();
+          // A failed fetch leaves the count unknown — never a default figure.
+          _followerCount = null;
+          _isFollowing = false;
           _isLoading = false;
         });
       }
     }
   }
 
+  /// The Follow button only appears for a shop that can actually be followed:
+  /// a real shop that is not the viewer's own.
+  bool get _canFollow =>
+      widget.sellerId != null && widget.sellerId! > 0 && !_isOwnShop;
+
+  /// Whether this shop belongs to the signed-in seller. Nobody may follow
+  /// their own shop, so the button is not offered to them at all — the
+  /// backend rejects it either way.
+  bool get _isOwnShop {
+    final ownProfile = authProvider.sellerProfile;
+    if (ownProfile == null || widget.sellerId == null) return false;
+    final ownId = ownProfile['id'];
+    final ownSellerId =
+        ownId is int ? ownId : int.tryParse(ownId?.toString() ?? '');
+    return ownSellerId != null && ownSellerId == widget.sellerId;
+  }
+
+  /// Follows or unfollows the shop: the count moves immediately, then the
+  /// server's own figure replaces it. A failure puts both back.
+  Future<void> _toggleFollow() async {
+    final sellerId = widget.sellerId;
+    if (sellerId == null || sellerId <= 0 || _isFollowRequestInFlight) return;
+
+    if (!authProvider.isLoggedIn) {
+      _showFollowMessage('Please sign in to follow this shop.');
+      return;
+    }
+
+    final previousCount = _followerCount;
+    final previousIsFollowing = _isFollowing;
+    final willFollow = !previousIsFollowing;
+
+    setState(() {
+      _isFollowRequestInFlight = true;
+      _isFollowing = willFollow;
+      if (previousCount != null) {
+        final optimistic = willFollow ? previousCount + 1 : previousCount - 1;
+        _followerCount = optimistic < 0 ? 0 : optimistic;
+      }
+    });
+
+    try {
+      final state = willFollow
+          ? await productService.followSeller(sellerId)
+          : await productService.unfollowSeller(sellerId);
+
+      if (!mounted) return;
+      setState(() {
+        // The server is authoritative — its figures replace the optimistic ones.
+        _followerCount = state.followersCount;
+        _isFollowing = state.isFollowing;
+        _sellerDetail = _sellerDetail?.copyWith(
+          followersCount: state.followersCount,
+          isFollowing: state.isFollowing,
+        );
+        _isFollowRequestInFlight = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _followerCount = previousCount;
+        _isFollowing = previousIsFollowing;
+        _isFollowRequestInFlight = false;
+      });
+      _showFollowMessage(
+        willFollow
+            ? 'Could not follow this shop. Please check your connection and try again.'
+            : 'Could not unfollow this shop. Please check your connection and try again.',
+      );
+    }
+  }
+
+  void _showFollowMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
+  }
+
+  /// Aggregated buyer rating. Comes from the seller payload, then gets
+  /// refreshed by the Buyer Reviews section below.
+  SellerRatingSummary? _ratingSummary;
+
+  SellerRatingSummary get ratingSummary =>
+      _ratingSummary ?? _sellerDetail?.ratingSummary ?? const SellerRatingSummary();
+
   String get displayName => _sellerDetail?.shopName ?? (widget.sellerName.isNotEmpty ? widget.sellerName : 'Seller Shop');
   String get displayLocation => _sellerDetail?.address ?? (widget.sellerLocation.isNotEmpty ? widget.sellerLocation : 'Benguet, Philippines');
-  String get displayRating => widget.sellerRating.isNotEmpty ? widget.sellerRating : '4.9';
+  String get displayRating =>
+      ratingSummary.hasReviews ? ratingSummary.averageLabel : widget.sellerRating;
+
+  /// The shop bio, exactly as this seller saved it. Empty when they have not
+  /// written one — buyers then see no bio at all, never filler copy.
+  String get shopBio => _sellerDetail?.bio ?? '';
   String? get displayImage => _sellerDetail?.shopImage ?? (widget.sellerImage.isNotEmpty ? widget.sellerImage : null);
+
+  /// Opens the shared read-only map on this shop's pin.
+  void _viewStoreLocationOnMap() {
+    final point = _sellerDetail?.location;
+    if (point == null) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LocationMapViewScreen(
+          title: 'Store Location',
+          sellerLocation: point,
+          sellerLabel: displayName,
+          sellerAddress: displayLocation,
+        ),
+      ),
+    );
+  }
 
   Widget _buildSellerImage() {
     if (displayImage == null || displayImage!.isEmpty) {
@@ -179,17 +305,14 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '₱${product.price.toStringAsFixed(0)}',
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF175B2A)),
+              Flexible(
+                child: Text(
+                  '₱${product.price.toStringAsFixed(0)}',
+                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF175B2A)),
+                ),
               ),
               InkWell(
-                onTap: () {
-                  cartService.add(product);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Added to cart')),
-                  );
-                },
+                onTap: () => quickAddToCart(context, product),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
@@ -397,11 +520,13 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                               color: Color(0xFF4CAF50),
                             ),
                             SizedBox(width: 3),
-                            Text(
-                              'Verified Seller',
-                              style: TextStyle(
-                                fontSize: 8,
-                                color: Color(0xFF4F654F),
+                            Flexible(
+                              child: Text(
+                                'Verified Seller',
+                                style: TextStyle(
+                                  fontSize: 8,
+                                  color: Color(0xFF4F654F),
+                                ),
                               ),
                             ),
                           ],
@@ -419,44 +544,52 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                               color: Color(0xFF426548),
                             ),
                             const SizedBox(width: 3),
-                            Text(
-                              displayLocation,
-                              style: const TextStyle(
-                                fontSize: 9,
-                                color: Color(0xFF536653),
+                            Flexible(
+                              child: Text(
+                                displayLocation,
+                                style: const TextStyle(
+                                  fontSize: 9,
+                                  color: Color(0xFF536653),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 14),
-                            Container(
+                            RatingChip(
+                              summary: ratingSummary,
+                              fontSize: 8,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 6,
                                 vertical: 3,
                               ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF2F6E8),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.star,
-                                    size: 10,
-                                    color: Color(0xFFE6B84A),
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    displayRating,
-                                    style: const TextStyle(
-                                      fontSize: 8,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF4A5E46),
-                                    ),
-                                  ),
-                                ],
-                              ),
                             ),
                           ],
                         ),
+
+                        // STORE LOCATION ON THE MAP — only offered once the
+                        // seller has actually pinned their store.
+                        if (_sellerDetail?.location != null) ...[
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: _viewStoreLocationOnMap,
+                            icon: const Icon(Icons.map_outlined, size: 14),
+                            label: const Text(
+                              'View Location on Map',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFF175B2A),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                          ),
+                        ],
 
                         const SizedBox(height: 9),
 
@@ -470,78 +603,75 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                               color: Color(0xFF426548),
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              '$_followerCount followers',
-                              style: const TextStyle(
-                                fontSize: 9,
-                                color: Color(0xFF536653),
-                                fontWeight: FontWeight.w500,
+                            Flexible(
+                              child: Text(
+                                followersLabel(_followerCount),
+                                style: const TextStyle(
+                                  fontSize: 9,
+                                  color: Color(0xFF536653),
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
                           ],
                         ),
 
-                        const SizedBox(height: 9),
-
-                        // DESCRIPTION
-                        Text(
-                          _sellerDetail?.description.isNotEmpty == true
-                              ? _sellerDetail!.description
-                              : 'Highland farm harvest directly from local producers.\nFresh quality fruits and vegetables daily.',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 8.5,
-                            height: 1.45,
-                            color: Color(0xFF6A756A),
+                        // SHOP BIO — only ever the text this seller wrote.
+                        // With no bio there is nothing to show and no gap:
+                        // the follower row runs straight into the buttons.
+                        if (shopBio.isNotEmpty) ...[
+                          const SizedBox(height: 9),
+                          Text(
+                            shopBio,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 8.5,
+                              height: 1.45,
+                              color: Color(0xFF6A756A),
+                            ),
                           ),
-                        ),
+                        ],
 
                         const SizedBox(height: 11),
 
                         // FOLLOW + MESSAGE
                         Row(
                           children: [
-                            Expanded(
-                              child: SizedBox(
-                                height: 27,
-                                child: OutlinedButton(
-                                  onPressed: () {
-                                    setState(() {
-                                      if (_isFollowing) {
-                                        _isFollowing = false;
-                                        if (_followerCount > 0) _followerCount--;
-                                      } else {
-                                        _isFollowing = true;
-                                        _followerCount++;
-                                      }
-                                    });
-                                  },
-                                  style: OutlinedButton.styleFrom(
-                                    backgroundColor: _isFollowing
-                                        ? const Color(0xFFEAF5EC)
-                                        : Colors.white,
-                                    side: const BorderSide(
-                                      color: Color(0xFF1E4C25),
-                                      width: 1.2,
+                            // A seller cannot follow their own shop, so they
+                            // only ever see the Message button.
+                            if (_canFollow) ...[
+                              Expanded(
+                                child: SizedBox(
+                                  height: 27,
+                                  child: OutlinedButton(
+                                    onPressed:
+                                        _isFollowRequestInFlight ? null : _toggleFollow,
+                                    style: OutlinedButton.styleFrom(
+                                      backgroundColor: _isFollowing
+                                          ? const Color(0xFFEAF5EC)
+                                          : Colors.white,
+                                      side: const BorderSide(
+                                        color: Color(0xFF1E4C25),
+                                        width: 1.2,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(9),
+                                      ),
+                                      padding: EdgeInsets.zero,
                                     ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(9),
-                                    ),
-                                    padding: EdgeInsets.zero,
-                                  ),
-                                  child: Text(
-                                    _isFollowing ? 'Following' : 'Follow',
-                                    style: const TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF1E4C25),
+                                    child: Text(
+                                      _isFollowing ? 'Following' : 'Follow',
+                                      style: const TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF1E4C25),
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-
-                            const SizedBox(width: 9),
+                              const SizedBox(width: 9),
+                            ],
 
                             Expanded(
                               child: SizedBox(
@@ -553,6 +683,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                                       MaterialPageRoute(
                                         builder: (context) {
                                           return ChatWithSellerScreen(
+                                            sellerId: widget.sellerId,
                                             sellerName: displayName,
                                             shopName: displayName,
                                             sellerImage: displayImage,
@@ -599,12 +730,14 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Products',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF273A29),
+                            Flexible(
+                              child: const Text(
+                                'Products',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF273A29),
+                                ),
                               ),
                             ),
                             if (_sellerProducts.isNotEmpty)
@@ -698,6 +831,27 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                               return _buildEmptyProductCard();
                             },
                           ),
+
+                        // BUYER REVIEWS
+                        if (widget.sellerId != null && widget.sellerId! > 0) ...[
+                          const SizedBox(height: 18),
+
+                          const Divider(
+                            height: 1,
+                            thickness: 0.7,
+                            color: Color(0xFFE2E7E2),
+                          ),
+
+                          const SizedBox(height: 15),
+
+                          SellerReviewsSection(
+                            sellerId: widget.sellerId!,
+                            shopName: displayName,
+                            onSummaryLoaded: (summary) {
+                              if (mounted) setState(() => _ratingSummary = summary);
+                            },
+                          ),
+                        ],
 
                         const SizedBox(height: 20),
                       ],

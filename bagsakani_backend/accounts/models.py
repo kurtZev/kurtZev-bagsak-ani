@@ -115,3 +115,55 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def is_admin_user(self):
         return self.role == self.Role.ADMIN or self.is_staff or self.is_superuser
+
+
+class BuyerLocation(models.Model):
+    """
+    Stores buyer real-time GPS location when permission is granted.
+    Used internally by the recommendation & notification system.
+    NEVER exposed to sellers.
+    """
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name='recent_location',
+        db_index=True
+    )
+    latitude = models.DecimalField(
+        max_digits=10,
+        decimal_places=6,
+        help_text='Buyer latest latitude'
+    )
+    longitude = models.DecimalField(
+        max_digits=10,
+        decimal_places=6,
+        help_text='Buyer latest longitude'
+    )
+    accuracy = models.FloatField(
+        null=True,
+        blank=True,
+        help_text='GPS accuracy in meters'
+    )
+    municipality = models.CharField(
+        max_length=100,
+        blank=True,
+        default='',
+        db_index=True,
+        help_text='Resolved or selected 4th District municipality'
+    )
+    is_within_service_area = models.BooleanField(
+        default=True,
+        db_index=True,
+        help_text='Whether buyer coordinates or address fall within 4th District of Iloilo'
+    )
+    updated_at = models.DateTimeField(
+        auto_now=True,
+        db_index=True
+    )
+
+    class Meta:
+        verbose_name = 'Buyer Location'
+        verbose_name_plural = 'Buyer Locations'
+
+    def __str__(self):
+        return f"{self.user.email} Location ({self.updated_at})"

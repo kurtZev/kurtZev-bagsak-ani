@@ -1,4 +1,5 @@
 from rest_framework import generics, status, permissions
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 
@@ -173,9 +174,18 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
     PUT /api/users/me/
     PATCH /api/users/me/
     Retrieves or updates the authenticated user's profile.
+
+    Profile picture handling (PATCH):
+      * multipart with a ``profile_image`` file -> stores that exact file
+      * JSON ``{"profile_image": null}``        -> clears the picture
+      * field omitted entirely                  -> current picture untouched
+
+    Parsers are declared explicitly so the multipart upload path cannot be
+    broken by a later change to DEFAULT_PARSER_CLASSES.
     """
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_object(self):
         return self.request.user
@@ -197,3 +207,71 @@ class ChangePasswordView(generics.GenericAPIView):
             {"message": "Password changed successfully."},
             status=status.HTTP_200_OK
         )
+
+
+from rest_framework.views import APIView
+from .models import BuyerLocation
+
+
+class BuyerLocationUpdateView(APIView):
+    """
+    POST /api/users/location/
+    Updates or creates the authenticated buyer's real-time GPS location.
+    Used internally for location-first recommendation and newsfeed ranking.
+
+    PRIVACY: This data is NEVER exposed to sellers.
+    Body: { "latitude": float, "longitude": float, "accuracy": float (optional) }
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        lat = request.data.get('latitude')
+        lon = request.data.get('longitude')
+        accuracy = request.data.get('accuracy')
+
+        if lat is None or lon is None:
+            return Response(
+                {'detail': 'latitude and longitude are required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            lat_f = float(lat)
+            lon_f = float(lon)
+            if not (-90.0 <= lat_f <= 90.0):
+                raise ValueError('Latitude out of range')
+            if not (-180.0 <= lon_f <= 180.0):
+                raise ValueError('Longitude out of range')
+        except (ValueError, TypeError) as e:
+            return Response(
+                {'detail': f'Invalid coordinates: {e}'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        selected_mun = request.data.get('municipality') or request.data.get('selected_municipality', '')
+
+        # Resolve 4th District containment
+        from config.district4_boundaries import is_within_4th_district, normalize_municipality_name, ILOILO_4TH_DISTRICT_NAMES
+        is_within, matched_mun = is_within_4th_district(lat_f, lon_f)
+
+        final_mun = matched_mun
+        if not final_mun and selected_mun:
+            norm_selected = normalize_municipality_name(selected_mun)
+            if norm_selected in ILOILO_4TH_DISTRICT_NAMES:
+                final_mun = norm_selected
+
+        buyer_loc, _ = BuyerLocation.objects.update_or_create(
+            user=request.user,
+            defaults={
+                'latitude': lat_f,
+                'longitude': lon_f,
+                'accuracy': float(accuracy) if accuracy is not None else None,
+                'municipality': final_mun or '',
+                'is_within_service_area': is_within,
+            },
+        )
+        return Response({
+            'status': 'ok',
+            'location_updated': True,
+            'is_within_service_area': is_within,
+            'municipality': final_mun,
+        })

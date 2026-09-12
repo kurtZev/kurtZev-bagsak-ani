@@ -3,6 +3,7 @@ class SubscriptionPlan {
   final String name;
   final double price;
   final int maximumProducts; // -1 for unlimited
+  final int maxImages;
   final bool advancedAnalytics;
   final int productPromotionLimit;
   final int featuredProducts;
@@ -19,6 +20,7 @@ class SubscriptionPlan {
     required this.name,
     required this.price,
     required this.maximumProducts,
+    required this.maxImages,
     this.advancedAnalytics = false,
     this.productPromotionLimit = 0,
     this.featuredProducts = 0,
@@ -40,6 +42,7 @@ class SubscriptionPlan {
     name: 'Free',
     price: 0,
     maximumProducts: 10,
+    maxImages: 3,
     advancedAnalytics: false,
     productPromotionLimit: 0,
     featuredProducts: 0,
@@ -57,6 +60,7 @@ class SubscriptionPlan {
     name: 'Pro',
     price: 99,
     maximumProducts: 50,
+    maxImages: 10,
     advancedAnalytics: true,
     productPromotionLimit: 1,
     featuredProducts: 1,
@@ -74,6 +78,7 @@ class SubscriptionPlan {
     name: 'Premium',
     price: 199,
     maximumProducts: -1, // Unlimited
+    maxImages: 20,
     advancedAnalytics: true,
     productPromotionLimit: 3,
     featuredProducts: 3,
@@ -106,6 +111,7 @@ class SubscriptionPlan {
       'name': name,
       'price': price,
       'maximum_products': maximumProducts,
+      'max_images_per_product': maxImages,
       'advanced_analytics': advancedAnalytics,
       'product_promotion_limit': productPromotionLimit,
       'featured_products': featuredProducts,

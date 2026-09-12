@@ -38,7 +38,10 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
       // BODY
       // ==========================================================
       body: SafeArea(
-        child: Column(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 700),
+            child: Column(
           children: [
             // ======================================================
             // APP BAR
@@ -77,12 +80,14 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
 
                   const SizedBox(width: 5),
 
-                  Text(
-                    widget.selectedPlan != null ? 'Subscription Checkout' : 'Payment Methods',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: primaryGreen,
+                  Flexible(
+                    child: Text(
+                      widget.selectedPlan != null ? 'Subscription Checkout' : 'Payment Methods',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: primaryGreen,
+                      ),
                     ),
                   ),
                 ],
@@ -125,20 +130,24 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  'BagSakAni ${widget.selectedPlan}',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: textDark,
+                                Flexible(
+                                  child: Text(
+                                    'BagSakAni ${widget.selectedPlan}',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: textDark,
+                                    ),
                                   ),
                                 ),
-                                Text(
-                                  '₱${widget.price?.toInt() ?? 0}/month',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: primaryGreen,
+                                Flexible(
+                                  child: Text(
+                                    '₱${widget.price?.toInt() ?? 0}/month',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: primaryGreen,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -286,7 +295,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
           ],
         ),
       ),
-    );
+    ),
+  ),
+);
   }
 
   // ============================================================

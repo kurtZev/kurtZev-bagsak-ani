@@ -1,0 +1,755 @@
+import 'package:flutter/material.dart';
+
+import '../models/cart_item.dart';
+import '../models/product.dart';
+import '../models/product_variant.dart';
+import '../services/api_service.dart';
+import '../services/cart_service.dart';
+import 'responsive_layout.dart';
+
+/// What the buyer chose to do from the options sheet.
+enum ProductSheetAction { addToCart, buyNow }
+
+/// Result handed back to the caller after the sheet closes.
+class ProductOptionsResult {
+  final ProductSheetAction action;
+  final int quantity;
+  final ProductVariant? variant;
+
+  /// Ready-to-checkout line, used by Buy Now (never persisted to the cart).
+  final CartItem item;
+
+  const ProductOptionsResult({
+    required this.action,
+    required this.quantity,
+    required this.variant,
+    required this.item,
+  });
+}
+
+/// Adds a product to the cart from a compact surface (product cards, shop
+/// grids, "buy again"). Products that offer options open the sheet first so the
+/// buyer can pick one; everything else is added straight away.
+///
+/// Always reports the outcome, so a rejected add never looks like a success.
+Future<void> quickAddToCart(BuildContext context, Product product) async {
+  void notify(String message) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
+  }
+
+  if (product.hasVariants) {
+    final result = await ProductOptionsSheet.show(context, product);
+    if (result != null && result.action == ProductSheetAction.addToCart) {
+      notify('Added ${result.quantity} x ${product.name} to your cart');
+    }
+    return;
+  }
+
+  final ok = await cartService.add(product);
+  if (!context.mounted) return;
+
+  if (ok) {
+    notify('Added ${product.name} to your cart');
+  } else {
+    notify(cartService.error?.replaceAll('Exception:', '').trim().isNotEmpty == true
+        ? cartService.error!.replaceAll('Exception:', '').trim()
+        : 'Could not add this item to your cart.');
+  }
+}
+
+/// Product purchase options sheet — image, price, stock, variant/size pickers,
+/// quantity stepper and the Add to Cart / Buy Now actions.
+///
+/// Variants come from the product data; when a product has none, the option
+/// pickers are hidden entirely.
+class ProductOptionsSheet extends StatefulWidget {
+  final Product product;
+
+  /// Quantity the sheet opens with (e.g. carried over from the detail screen).
+  final int initialQuantity;
+
+  const ProductOptionsSheet({
+    super.key,
+    required this.product,
+    this.initialQuantity = 1,
+  });
+
+  /// Opens the sheet. Returns null when the buyer dismissed it.
+  ///
+  /// Add to Cart is handled inside the sheet; Buy Now returns the selection so
+  /// the caller can push Checkout with a temporary (non-persisted) selection.
+  static Future<ProductOptionsResult?> show(
+    BuildContext context,
+    Product product, {
+    int initialQuantity = 1,
+  }) {
+    return showModalBottomSheet<ProductOptionsResult>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ProductOptionsSheet(
+        product: product,
+        initialQuantity: initialQuantity,
+      ),
+    );
+  }
+
+  @override
+  State<ProductOptionsSheet> createState() => _ProductOptionsSheetState();
+}
+
+class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
+  // Palette reused from the existing checkout / cart screens.
+  static const Color darkGreen = Color(0xFF175B2A);
+  static const Color lightGreen = Color(0xFFEAF4EB);
+  static const Color textDark = Color(0xFF26352B);
+  static const Color softText = Color(0xFF6B756E);
+  static const Color softBorder = Color(0xFFD9E5DC);
+
+  String? _selectedColor;
+  String? _selectedSize;
+  int _quantity = 1;
+  bool _isSubmitting = false;
+
+  Product get product => widget.product;
+
+  @override
+  void initState() {
+    super.initState();
+    // Preselect the first option that is actually in stock.
+    final firstAvailable = product.activeVariants.firstWhere(
+      (v) => v.inStock,
+      orElse: () => product.activeVariants.isNotEmpty
+          ? product.activeVariants.first
+          : const ProductVariant(id: 0),
+    );
+    if (firstAvailable.id != 0) {
+      _selectedColor = firstAvailable.color.isNotEmpty ? firstAvailable.color : null;
+      _selectedSize = firstAvailable.size.isNotEmpty ? firstAvailable.size : null;
+    }
+
+    _quantity = widget.initialQuantity.clamp(1, _maxQuantity);
+  }
+
+  /// The variant matching the current colour + size selection.
+  ProductVariant? get _selectedVariant {
+    if (!product.hasVariants) return null;
+    for (final v in product.activeVariants) {
+      final colorOk = product.availableColors.isEmpty || v.color == _selectedColor;
+      final sizeOk = product.availableSizes.isEmpty || v.size == _selectedSize;
+      if (colorOk && sizeOk) return v;
+    }
+    return null;
+  }
+
+  bool get _needsSelection => product.hasVariants && _selectedVariant == null;
+
+  double get _availableStock =>
+      _selectedVariant != null ? _selectedVariant!.stock : product.quantity;
+
+  double get _unitPrice =>
+      _selectedVariant?.effectivePrice ?? product.currentEffectivePrice;
+
+  double get _subtotal => _unitPrice * _quantity;
+
+  int get _maxQuantity {
+    final stock = _availableStock.floor();
+    return stock > 0 ? stock : 1;
+  }
+
+  bool get _isOutOfStock => _availableStock <= 0;
+
+  void _onColorSelected(String color) {
+    setState(() {
+      _selectedColor = color;
+      // Keep the size only if the new colour still offers it.
+      final sizesForColor = product.activeVariants
+          .where((v) => v.color == color && v.size.isNotEmpty)
+          .map((v) => v.size)
+          .toList();
+      if (sizesForColor.isNotEmpty && !sizesForColor.contains(_selectedSize)) {
+        _selectedSize = sizesForColor.first;
+      }
+      _clampQuantity();
+    });
+  }
+
+  void _onSizeSelected(String size) {
+    setState(() {
+      _selectedSize = size;
+      _clampQuantity();
+    });
+  }
+
+  void _clampQuantity() {
+    if (_quantity > _maxQuantity) _quantity = _maxQuantity;
+    if (_quantity < 1) _quantity = 1;
+  }
+
+  void _increase() {
+    if (_quantity >= _maxQuantity) {
+      _showMessage('Only ${_maxQuantity.toString()} available in stock.');
+      return;
+    }
+    setState(() => _quantity++);
+  }
+
+  void _decrease() {
+    if (_quantity <= 1) return;
+    setState(() => _quantity--);
+  }
+
+  /// Shared guard for both actions.
+  bool _validateSelection() {
+    if (_needsSelection) {
+      _showMessage('Please select an option first.');
+      return false;
+    }
+    if (_isOutOfStock) {
+      _showMessage('This option is out of stock.');
+      return false;
+    }
+    if (_quantity < 1 || _quantity > _maxQuantity) {
+      _showMessage('Please choose a quantity between 1 and $_maxQuantity.');
+      return false;
+    }
+    return true;
+  }
+
+  CartItem _buildSelectionItem() {
+    return CartItem(
+      product: product,
+      variant: _selectedVariant,
+      quantity: _quantity,
+      unitPrice: _unitPrice,
+      subtotal: _subtotal,
+      isSelected: true,
+    );
+  }
+
+  Future<void> _addToCart() async {
+    if (_isSubmitting || !_validateSelection()) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      final ok = await cartService.add(
+        product,
+        quantity: _quantity,
+        variant: _selectedVariant,
+      );
+
+      if (!mounted) return;
+
+      if (!ok) {
+        setState(() => _isSubmitting = false);
+        _showMessage(_friendlyError(cartService.error) ??
+            'Could not add this item to your cart.');
+        return;
+      }
+
+      Navigator.pop(
+        context,
+        ProductOptionsResult(
+          action: ProductSheetAction.addToCart,
+          quantity: _quantity,
+          variant: _selectedVariant,
+          item: _buildSelectionItem(),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showMessage(_friendlyError(e.toString()) ?? 'Could not add this item to your cart.');
+    }
+  }
+
+  void _buyNow() {
+    if (_isSubmitting || !_validateSelection()) return;
+
+    Navigator.pop(
+      context,
+      ProductOptionsResult(
+        action: ProductSheetAction.buyNow,
+        quantity: _quantity,
+        variant: _selectedVariant,
+        item: _buildSelectionItem(),
+      ),
+    );
+  }
+
+  String? _friendlyError(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    // Never surface raw exception noise to buyers.
+    final cleaned = raw.replaceAll('Exception:', '').trim();
+    if (cleaned.toLowerCase().contains('unauthor') ||
+        cleaned.toLowerCase().contains('credential')) {
+      return 'Please log in to continue shopping.';
+    }
+    return cleaned.isEmpty ? null : cleaned;
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        // Keeps the sheet from stretching across a desktop browser window.
+        constraints: BoxConstraints(
+          maxWidth: Responsive.isMobile(context)
+              ? double.infinity
+              : ResponsiveBreakpoints.modalMaxWidth,
+          maxHeight: maxHeight,
+        ),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildSummaryHeader(),
+                        const SizedBox(height: 14),
+                        if (product.availableColors.isNotEmpty) ...[
+                          const Divider(color: softBorder, height: 1),
+                          const SizedBox(height: 12),
+                          _buildOptionGroup(
+                            title: 'Color',
+                            options: product.availableColors,
+                            selected: _selectedColor,
+                            onSelected: _onColorSelected,
+                          ),
+                        ],
+                        if (product.availableSizes.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          _buildOptionGroup(
+                            title: 'Size',
+                            options: _sizesForSelectedColor(),
+                            selected: _selectedSize,
+                            onSelected: _onSizeSelected,
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                        const Divider(color: softBorder, height: 1),
+                        const SizedBox(height: 8),
+                        _buildQuantityRow(),
+                        const SizedBox(height: 10),
+                        _buildSubtotalRow(),
+                      ],
+                    ),
+                  ),
+                ),
+                _buildActionBar(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Sizes available for the currently selected colour (falls back to all).
+  List<String> _sizesForSelectedColor() {
+    if (_selectedColor == null) return product.availableSizes;
+    final scoped = product.activeVariants
+        .where((v) => v.color == _selectedColor && v.size.isNotEmpty)
+        .map((v) => v.size)
+        .toSet()
+        .toList();
+    return scoped.isEmpty ? product.availableSizes : scoped;
+  }
+
+  Widget _buildSummaryHeader() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Product image
+        Container(
+          width: 92,
+          height: 92,
+          decoration: BoxDecoration(
+            color: lightGreen,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: softBorder),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: _buildProductImage(),
+        ),
+
+        const SizedBox(width: 12),
+
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                product.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: textDark,
+                ),
+              ),
+
+              const SizedBox(height: 4),
+
+              // Price (with original struck through during Bagsak Presyo)
+              Wrap(
+                spacing: 6,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.end,
+                children: [
+                  Text(
+                    '₱${_unitPrice.toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: darkGreen,
+                    ),
+                  ),
+                  if (product.hasActiveBagsakPresyo)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Text(
+                        '₱${(product.originalPrice ?? product.price).toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: softText,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+
+              const SizedBox(height: 4),
+
+              Text(
+                product.sellerName.isNotEmpty ? product.sellerName : 'Local Farmer',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11.5, color: softText),
+              ),
+
+              const SizedBox(height: 4),
+
+              Text(
+                _isOutOfStock
+                    ? 'Out of stock'
+                    : 'Stock: ${_availableStock.toStringAsFixed(0)} ${product.unit ?? 'kg'}',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: _isOutOfStock ? Colors.redAccent : softText,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Close
+        IconButton(
+          onPressed: _isSubmitting ? null : () => Navigator.pop(context),
+          splashRadius: 20,
+          icon: const Icon(Icons.close_rounded, size: 22, color: softText),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProductImage() {
+    final source = product.imageUrl.trim();
+    if (source.isEmpty) {
+      return const Icon(Icons.eco_outlined, color: darkGreen, size: 30);
+    }
+
+    String url = source;
+    if (source.startsWith('/media/') || source.startsWith('media/')) {
+      url = source.startsWith('/')
+          ? '${ApiService.baseUrl}$source'
+          : '${ApiService.baseUrl}/$source';
+    }
+
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return Image.network(
+        url,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+          return const Center(
+            child: SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: darkGreen),
+            ),
+          );
+        },
+        errorBuilder: (c, e, s) =>
+            const Icon(Icons.eco_outlined, color: darkGreen, size: 30),
+      );
+    }
+
+    return Image.asset(
+      url,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      errorBuilder: (c, e, s) =>
+          const Icon(Icons.eco_outlined, color: darkGreen, size: 30),
+    );
+  }
+
+  Widget _buildOptionGroup({
+    required String title,
+    required List<String> options,
+    required String? selected,
+    required ValueChanged<String> onSelected,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: textDark,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: options.map((option) {
+            final isSelected = option == selected;
+            final isSoldOut = _isOptionSoldOut(title, option);
+
+            return GestureDetector(
+              onTap: isSoldOut || _isSubmitting ? null : () => onSelected(option),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                decoration: BoxDecoration(
+                  color: isSelected ? lightGreen : Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: isSelected ? darkGreen : softBorder,
+                    width: isSelected ? 1.5 : 1,
+                  ),
+                ),
+                child: Text(
+                  isSoldOut ? '$option (sold out)' : option,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSoldOut
+                        ? const Color(0xFFB0B8B2)
+                        : (isSelected ? darkGreen : textDark),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  /// An option is sold out when every variant offering it has no stock left.
+  bool _isOptionSoldOut(String group, String option) {
+    final matching = product.activeVariants.where(
+      (v) => group == 'Color' ? v.color == option : v.size == option,
+    );
+    if (matching.isEmpty) return false;
+    return matching.every((v) => !v.inStock);
+  }
+
+  Widget _buildQuantityRow() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        const Text(
+          'Quantity',
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: textDark,
+          ),
+        ),
+        Container(
+          height: 38,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF5F8F5),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: softBorder),
+          ),
+          child: Row(
+            children: [
+              _quantityButton(
+                icon: Icons.remove_rounded,
+                onTap: _quantity > 1 && !_isSubmitting ? _decrease : null,
+              ),
+              Container(
+                width: 46,
+                alignment: Alignment.center,
+                child: Text(
+                  '$_quantity',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: textDark,
+                  ),
+                ),
+              ),
+              _quantityButton(
+                icon: Icons.add_rounded,
+                onTap: _quantity < _maxQuantity && !_isSubmitting ? _increase : null,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _quantityButton({required IconData icon, required VoidCallback? onTap}) {
+    final isEnabled = onTap != null;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(
+        width: 38,
+        height: 38,
+        child: Icon(
+          icon,
+          size: 18,
+          color: isEnabled ? darkGreen : const Color(0xFFB0B8B2),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubtotalRow() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        const Text(
+          'Subtotal',
+          style: TextStyle(fontSize: 13, color: softText),
+        ),
+        Text(
+          '₱${_subtotal.toStringAsFixed(2)}',
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: darkGreen,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionBar() {
+    final canSubmit = !_isOutOfStock && !_needsSelection && !_isSubmitting;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: softBorder)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: SizedBox(
+              height: 48,
+              child: OutlinedButton(
+                onPressed: canSubmit ? _addToCart : null,
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(
+                    color: canSubmit ? darkGreen : const Color(0xFFC9D4CB),
+                    width: 1.5,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: darkGreen,
+                        ),
+                      )
+                    : Text(
+                        'Add to Cart',
+                        style: TextStyle(
+                          color: canSubmit ? darkGreen : const Color(0xFFB0B8B2),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+              ),
+            ),
+          ),
+
+          const SizedBox(width: 10),
+
+          Expanded(
+            child: SizedBox(
+              height: 48,
+              child: ElevatedButton(
+                onPressed: canSubmit ? _buyNow : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: darkGreen,
+                  disabledBackgroundColor: const Color(0xFFC9D4CB),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Text(
+                  _isOutOfStock ? 'Out of Stock' : 'Buy Now',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -44,7 +44,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 700),
             child: Column(
               children: [
                 Padding(

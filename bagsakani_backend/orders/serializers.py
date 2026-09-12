@@ -1,6 +1,12 @@
 from decimal import Decimal
+from django.db import transaction
 from rest_framework import serializers
 from accounts.serializers import UserSummarySerializer
+from config.geo import (
+    InvalidCoordinates,
+    clean_coordinate_pair,
+    straight_line_distance_km,
+)
 from products.models import Product
 from .models import Order, OrderItem
 
@@ -8,6 +14,15 @@ from .models import Order, OrderItem
 class OrderItemSerializer(serializers.ModelSerializer):
     seller_name = serializers.CharField(source='seller.shop_name', read_only=True)
     seller_id = serializers.IntegerField(source='seller.id', read_only=True)
+    seller_phone = serializers.CharField(source='seller.phone', read_only=True, default='')
+    seller_address = serializers.CharField(source='seller.address', read_only=True, default='')
+    seller_latitude = serializers.DecimalField(
+        source='seller.latitude', max_digits=10, decimal_places=6, read_only=True, default=None
+    )
+    seller_longitude = serializers.DecimalField(
+        source='seller.longitude', max_digits=10, decimal_places=6, read_only=True, default=None
+    )
+    distance_km = serializers.SerializerMethodField()
     total_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
 
     class Meta:
@@ -17,7 +32,14 @@ class OrderItemSerializer(serializers.ModelSerializer):
             'product',
             'seller_id',
             'seller_name',
+            'seller_phone',
+            'seller_address',
+            'seller_latitude',
+            'seller_longitude',
+            'distance_km',
             'product_name',
+            'variant',
+            'variant_label',
             'quantity',
             'price',
             'unit',
@@ -25,12 +47,69 @@ class OrderItemSerializer(serializers.ModelSerializer):
             'total_price',
         ]
 
+    def get_distance_km(self, obj):
+        """
+        Straight-line distance from this seller's farm to the buyer's drop-off
+        point. ``None`` whenever either end has no coordinates — which is the
+        normal case for meet-up, pickup, and pre-existing orders.
+        """
+        if obj.seller is None:
+            return None
+        order = obj.order
+        return straight_line_distance_km(
+            obj.seller.latitude,
+            obj.seller.longitude,
+            order.delivery_latitude,
+            order.delivery_longitude,
+        )
+
+
+class DeliveryLocationMixin:
+    """
+    Range-checks the buyer's drop-off coordinates on every write path.
+
+    Coordinates coming from the app are never trusted, and latitude/longitude
+    must always arrive together so an order can never hold half a pin.
+    """
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        if 'delivery_latitude' not in attrs and 'delivery_longitude' not in attrs:
+            return attrs
+
+        instance = getattr(self, 'instance', None)
+        latitude = attrs.get(
+            'delivery_latitude', getattr(instance, 'delivery_latitude', None)
+        )
+        longitude = attrs.get(
+            'delivery_longitude', getattr(instance, 'delivery_longitude', None)
+        )
+
+        try:
+            latitude, longitude = clean_coordinate_pair(latitude, longitude)
+        except InvalidCoordinates as error:
+            raise serializers.ValidationError({'delivery_latitude': str(error)})
+
+        attrs['delivery_latitude'] = latitude
+        attrs['delivery_longitude'] = longitude
+        return attrs
+
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
     user = UserSummarySerializer(read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     payment_method_display = serializers.CharField(source='get_payment_method_display', read_only=True)
+    transaction_method_display = serializers.CharField(source='get_transaction_method_display', read_only=True)
+    review_status = serializers.SerializerMethodField()
+    # `delivery_notes` is the stored column; `delivery_instructions` is the
+    # name the delivery-location API speaks. Both read and write the same text.
+    delivery_instructions = serializers.CharField(
+        source='delivery_notes', required=False, allow_blank=True
+    )
+    has_delivery_location = serializers.BooleanField(read_only=True)
+    estimated_distance_km = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -42,32 +121,89 @@ class OrderSerializer(serializers.ModelSerializer):
             'status_display',
             'payment_method',
             'payment_method_display',
+            'transaction_method',
+            'transaction_method_display',
+            'meetup_details',
             'subtotal',
             'shipping_fee',
             'total_amount',
             'recipient_name',
             'recipient_phone',
             'delivery_address',
+            'delivery_latitude',
+            'delivery_longitude',
+            'has_delivery_location',
             'delivery_notes',
+            'delivery_instructions',
+            'estimated_distance_km',
             'tracking_number',
             'items',
+            'review_status',
             'created_at',
             'updated_at',
         ]
 
+    def get_estimated_distance_km(self, obj):
+        """
+        Farthest straight-line seller-to-drop-off distance in this order, so a
+        multi-seller order reports the whole trip rather than the nearest farm.
+        Straight-line only — not a road/driving distance.
+        """
+        if not obj.has_delivery_location:
+            return None
+
+        distances = []
+        for item in obj.items.all():
+            if item.seller is None:
+                continue
+            distance = straight_line_distance_km(
+                item.seller.latitude,
+                item.seller.longitude,
+                obj.delivery_latitude,
+                obj.delivery_longitude,
+            )
+            if distance is not None:
+                distances.append(distance)
+
+        return max(distances) if distances else None
+
+    def get_review_status(self, obj):
+        """
+        Whether the buyer can still leave a review for this transaction, and
+        which sellers are outstanding. Only the buyer sees a reviewable state.
+        """
+        from reviews.services import order_review_state
+
+        request = self.context.get('request')
+        return order_review_state(obj, request.user if request else None)
+
 
 class OrderItemCreateInputSerializer(serializers.Serializer):
-    product_id = serializers.IntegerField(required=False)
-    product_name = serializers.CharField(max_length=255)
+    """
+    Only identifiers and quantity are accepted from the client. Names, prices
+    and sellers are always resolved from the database at checkout time so a
+    tampered request cannot change what an order costs.
+    """
+    product_id = serializers.IntegerField(required=True)
+    variant_id = serializers.IntegerField(required=False, allow_null=True)
     quantity = serializers.DecimalField(max_digits=10, decimal_places=2)
-    price = serializers.DecimalField(max_digits=10, decimal_places=2)
-    unit = serializers.CharField(max_length=50, default='kg')
-    image_url = serializers.CharField(max_length=500, required=False, allow_blank=True)
-    seller_id = serializers.IntegerField(required=False, allow_null=True)
+
+    def validate_quantity(self, value):
+        if value is None or value <= Decimal('0'):
+            raise serializers.ValidationError("Quantity must be greater than 0.")
+        return value
 
 
-class OrderCreateSerializer(serializers.ModelSerializer):
+# Delivery is the only method that incurs a shipping fee; meet-up and store
+# pickup are handled directly between buyer and seller.
+DELIVERY_SHIPPING_FEE = Decimal('45.00')
+
+
+class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
     items = OrderItemCreateInputSerializer(many=True, write_only=True)
+    delivery_instructions = serializers.CharField(
+        source='delivery_notes', required=False, allow_blank=True
+    )
 
     class Meta:
         model = Order
@@ -75,61 +211,202 @@ class OrderCreateSerializer(serializers.ModelSerializer):
             'id',
             'order_number',
             'payment_method',
+            'transaction_method',
+            'meetup_details',
             'subtotal',
             'shipping_fee',
             'total_amount',
             'recipient_name',
             'recipient_phone',
             'delivery_address',
+            'delivery_latitude',
+            'delivery_longitude',
             'delivery_notes',
+            'delivery_instructions',
             'items',
             'created_at',
         ]
-        read_only_fields = ['id', 'order_number', 'created_at']
+        # Money is computed server-side, never accepted from the client.
+        read_only_fields = [
+            'id',
+            'order_number',
+            'subtotal',
+            'shipping_fee',
+            'total_amount',
+            'created_at',
+        ]
 
+    def validate_payment_method(self, value):
+        if value and value != Order.PaymentMethod.COD:
+            raise serializers.ValidationError(
+                'Cash on Delivery is currently the only supported payment method.'
+            )
+        return value or Order.PaymentMethod.COD
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        items = attrs.get('items') or []
+        if not items:
+            raise serializers.ValidationError({'items': 'Your order must contain at least one item.'})
+
+        transaction_method = attrs.get('transaction_method') or Order.TransactionMethod.MEET_UP
+        attrs['transaction_method'] = transaction_method
+
+        # Resolve every line against the database.
+        resolved = []
+        for entry in items:
+            product = Product.objects.filter(
+                id=entry['product_id']
+            ).select_related('seller').first()
+
+            if product is None:
+                raise serializers.ValidationError(
+                    {'items': f"Product #{entry['product_id']} no longer exists."}
+                )
+            if not product.is_available:
+                raise serializers.ValidationError(
+                    {'items': f"'{product.name}' is no longer available."}
+                )
+            if product.seller is None:
+                raise serializers.ValidationError(
+                    {'items': f"'{product.name}' has no seller and cannot be ordered."}
+                )
+
+            variant = None
+            active_variants = product.variants.filter(is_active=True)
+            if entry.get('variant_id'):
+                variant = active_variants.filter(id=entry['variant_id']).first()
+                if variant is None:
+                    raise serializers.ValidationError(
+                        {'items': f"The selected option for '{product.name}' is no longer available."}
+                    )
+            elif active_variants.exists():
+                raise serializers.ValidationError(
+                    {'items': f"Please choose an option for '{product.name}'."}
+                )
+
+            quantity = entry['quantity']
+            available = variant.stock if variant else product.quantity
+            if quantity > available:
+                raise serializers.ValidationError({
+                    'items': (
+                        f"Only {int(available)} left of '{product.name}"
+                        f"{f' ({variant.label})' if variant else ''}'."
+                    )
+                })
+
+            resolved.append({
+                'product': product,
+                'variant': variant,
+                'quantity': quantity,
+                'unit_price': variant.effective_price if variant else product.price,
+            })
+
+        # Delivery is only permitted when every seller in the order supports it.
+        if transaction_method == Order.TransactionMethod.DELIVERY:
+            for line in resolved:
+                seller = line['product'].seller
+                if not seller.delivery_enabled:
+                    raise serializers.ValidationError({
+                        'transaction_method': (
+                            f"{seller.shop_name} does not offer delivery. "
+                            f"Please choose meet up or store pickup."
+                        )
+                    })
+
+            if not (attrs.get('delivery_address') or '').strip():
+                raise serializers.ValidationError(
+                    {'delivery_address': 'A delivery address is required for delivery orders.'}
+                )
+            if not (attrs.get('recipient_name') or '').strip():
+                raise serializers.ValidationError(
+                    {'recipient_name': 'A recipient name is required for delivery orders.'}
+                )
+            # An exact drop-off pin is what makes the delivery findable; a text
+            # address alone is not enough.
+            if attrs.get('delivery_latitude') is None or attrs.get('delivery_longitude') is None:
+                raise serializers.ValidationError({
+                    'delivery_latitude': (
+                        'Please select your delivery location before placing your order.'
+                    )
+                })
+
+        attrs['resolved_items'] = resolved
+        return attrs
+
+    @transaction.atomic
     def create(self, validated_data):
-        items_data = validated_data.pop('items', [])
+        validated_data.pop('items', None)
+        resolved = validated_data.pop('resolved_items')
         user = self.context['request'].user
 
-        # Auto-compute amounts if not sent
-        subtotal = Decimal('0.00')
-        for item in items_data:
-            qty = Decimal(str(item.get('quantity', 1)))
-            prc = Decimal(str(item.get('price', 0)))
-            subtotal += qty * prc
+        transaction_method = validated_data.get('transaction_method')
 
-        shipping_fee = validated_data.get('shipping_fee', Decimal('50.00'))
-        total_amount = validated_data.get('total_amount', subtotal + shipping_fee)
+        # Re-read products/variants under a row lock so two buyers racing for
+        # the last unit cannot both succeed.
+        subtotal = Decimal('0.00')
+        locked_lines = []
+
+        for line in resolved:
+            product = Product.objects.select_for_update().get(id=line['product'].id)
+            variant = None
+            if line['variant'] is not None:
+                variant = product.variants.select_for_update().filter(id=line['variant'].id).first()
+                if variant is None:
+                    raise serializers.ValidationError(
+                        {'items': f"The selected option for '{product.name}' is no longer available."}
+                    )
+
+            quantity = line['quantity']
+            available = variant.stock if variant else product.quantity
+            if quantity > available:
+                raise serializers.ValidationError({
+                    'items': (
+                        f"'{product.name}' sold out while you were checking out. "
+                        f"Only {int(available)} left."
+                    )
+                })
+
+            unit_price = variant.effective_price if variant else product.price
+            subtotal += (quantity * unit_price)
+            locked_lines.append((product, variant, quantity, unit_price))
+
+        shipping_fee = (
+            DELIVERY_SHIPPING_FEE
+            if transaction_method == Order.TransactionMethod.DELIVERY
+            else Decimal('0.00')
+        )
 
         order = Order.objects.create(
             user=user,
-            subtotal=subtotal,
+            subtotal=subtotal.quantize(Decimal('0.01')),
             shipping_fee=shipping_fee,
-            total_amount=total_amount,
+            total_amount=(subtotal + shipping_fee).quantize(Decimal('0.01')),
             status=Order.Status.TO_SHIP,
             **validated_data
         )
 
-        for item_data in items_data:
-            product_id = item_data.get('product_id')
-            product = None
-            seller = None
-
-            if product_id:
-                product = Product.objects.filter(id=product_id).select_related('seller').first()
-                if product:
-                    seller = product.seller
-
+        for product, variant, quantity, unit_price in locked_lines:
             OrderItem.objects.create(
                 order=order,
                 product=product,
-                seller=seller,
-                product_name=item_data.get('product_name', getattr(product, 'name', 'Produce Item')),
-                quantity=item_data.get('quantity', 1),
-                price=item_data.get('price', getattr(product, 'price', 0)),
-                unit=item_data.get('unit', getattr(product, 'unit', 'kg')),
-                image_url=item_data.get('image_url', ''),
+                seller=product.seller,
+                variant=variant,
+                product_name=product.name,
+                variant_label=variant.label if variant else '',
+                quantity=quantity,
+                price=unit_price,
+                unit=product.unit,
+                image_url=product.image.url if product.image else '',
             )
+
+            # Deduct the reserved stock from the pool the buyer actually drew from.
+            if variant is not None:
+                variant.stock = variant.stock - quantity
+                variant.save(update_fields=['stock', 'updated_at'])
+            product.quantity = max(Decimal('0.00'), product.quantity - quantity)
+            product.save(update_fields=['quantity', 'updated_at'])
 
         return order
 
@@ -138,3 +415,72 @@ class OrderStatusUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ['status', 'tracking_number']
+
+
+class OrderDeliveryLocationSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
+    """
+    The buyer's drop-off point for a single order — used by
+    ``GET|PATCH /api/orders/{id}/delivery-location/``.
+
+    Read access is limited by the view to the buyer, the sellers fulfilling the
+    order, and staff. Buyer coordinates are never part of any public payload.
+    """
+    delivery_instructions = serializers.CharField(
+        source='delivery_notes', required=False, allow_blank=True
+    )
+    has_delivery_location = serializers.BooleanField(read_only=True)
+    estimated_distance_km = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Order
+        fields = [
+            'id',
+            'order_number',
+            'transaction_method',
+            'delivery_address',
+            'delivery_latitude',
+            'delivery_longitude',
+            'delivery_instructions',
+            'has_delivery_location',
+            'estimated_distance_km',
+            'updated_at',
+        ]
+        read_only_fields = [
+            'id',
+            'order_number',
+            'transaction_method',
+            'has_delivery_location',
+            'estimated_distance_km',
+            'updated_at',
+        ]
+
+    def get_estimated_distance_km(self, obj):
+        """Farthest straight-line seller-to-drop-off distance; never a route."""
+        return OrderSerializer.get_estimated_distance_km(self, obj)
+
+    def validate_delivery_address(self, value):
+        value = (value or '').strip()
+        if not value:
+            raise serializers.ValidationError('A delivery address is required.')
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        instance = self.instance
+        latitude = attrs.get('delivery_latitude', instance.delivery_latitude)
+        longitude = attrs.get('delivery_longitude', instance.delivery_longitude)
+        if latitude is None or longitude is None:
+            raise serializers.ValidationError({
+                'delivery_latitude': (
+                    'Please select your delivery location before saving.'
+                )
+            })
+
+        address = attrs.get('delivery_address', instance.delivery_address)
+        if not (address or '').strip():
+            raise serializers.ValidationError({
+                'delivery_address': 'A delivery address is required.'
+            })
+
+        return attrs

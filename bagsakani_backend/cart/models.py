@@ -64,6 +64,15 @@ class CartItem(models.Model):
         related_name='cart_items',
         db_index=True
     )
+    variant = models.ForeignKey(
+        'products.ProductVariant',
+        on_delete=models.CASCADE,
+        related_name='cart_items',
+        null=True,
+        blank=True,
+        db_index=True,
+        help_text=_('Selected product option, when the product offers variants')
+    )
     quantity = models.PositiveIntegerField(
         default=1,
         validators=[MinValueValidator(1)]
@@ -74,18 +83,27 @@ class CartItem(models.Model):
     class Meta:
         verbose_name = _('Cart Item')
         verbose_name_plural = _('Cart Items')
-        unique_together = ('cart', 'product')
+        # The same product in two different variants is two separate lines.
+        unique_together = ('cart', 'product', 'variant')
         ordering = ['created_at']
 
     def __str__(self):
-        return f"{self.quantity} x {self.product.name} (User: {self.cart.user.email})"
+        label = f" [{self.variant.label}]" if self.variant else ''
+        return f"{self.quantity} x {self.product.name}{label} (User: {self.cart.user.email})"
 
     @property
     def unit_price(self):
-        """Current unit price from database."""
+        """Current unit price from database (variant override wins)."""
+        if self.variant and self.variant.price is not None:
+            return self.variant.price
         return self.product.price
 
     @property
+    def available_stock(self):
+        """Stock the buyer may draw from for this line."""
+        return self.variant.stock if self.variant else self.product.quantity
+
+    @property
     def subtotal(self):
-        """Line item subtotal calculated dynamically from database product price."""
-        return (Decimal(self.quantity) * self.product.price).quantize(Decimal('0.01'))
+        """Line item subtotal calculated dynamically from database prices."""
+        return (Decimal(self.quantity) * self.unit_price).quantize(Decimal('0.01'))

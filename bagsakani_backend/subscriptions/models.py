@@ -27,6 +27,7 @@ class SellerSubscription(models.Model):
             'promo_limit': 0,
             'featured_limit': 0,
             'badge': 'Free Seller',
+            'max_images_per_product': 3,
         },
         PlanId.PRO: {
             'name': 'Pro',
@@ -35,6 +36,7 @@ class SellerSubscription(models.Model):
             'promo_limit': 1,
             'featured_limit': 1,
             'badge': '🌿 Pro Seller',
+            'max_images_per_product': 10,
         },
         PlanId.PREMIUM: {
             'name': 'Premium',
@@ -43,6 +45,7 @@ class SellerSubscription(models.Model):
             'promo_limit': 3,
             'featured_limit': 3,
             'badge': '⭐ Premium Seller',
+            'max_images_per_product': 20,
         },
     }
 
@@ -125,10 +128,17 @@ class SellerSubscription(models.Model):
     def seller_badge(self):
         return self.config['badge']
 
+    @property
+    def max_images_per_product(self):
+        return self.config['max_images_per_product']
+
     def can_add_product(self, current_count):
         if self.max_products < 0:
             return True
         return current_count < self.max_products
+
+    def can_add_images(self, existing_count, added_count):
+        return existing_count + added_count <= self.max_images_per_product
 
     def can_promote(self):
         return self.promotions_used < self.promo_limit

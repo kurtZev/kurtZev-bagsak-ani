@@ -148,7 +148,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
               child: Form(
@@ -467,9 +467,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
-                          "Already have an account? ",
-                          style: TextStyle(fontSize: 13, color: softText),
+                        Flexible(
+                          child: const Text(
+                            "Already have an account? ",
+                            style: TextStyle(fontSize: 13, color: softText),
+                          ),
                         ),
                         GestureDetector(
                           onTap: () {

@@ -19,7 +19,7 @@ class LogoutConfirmationScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 480),
 
             child: Column(
               children: [

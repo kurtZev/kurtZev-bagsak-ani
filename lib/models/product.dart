@@ -1,3 +1,7 @@
+import 'geo_point.dart';
+import 'product_image.dart';
+import 'product_variant.dart';
+
 class Product {
   final int id;
   final String name;
@@ -6,6 +10,24 @@ class Product {
   final String sellerLocation;
   final String sellerRating;
   final String sellerImage;
+
+  /// Selectable options (colour / size). Empty when the product has none.
+  final List<ProductVariant> variants;
+
+  /// The product's photo gallery. Empty for products created before this
+  /// feature or when the backend hasn't returned it (see [galleryImageUrls]).
+  final List<ProductImage> images;
+
+  /// Whether the owning seller is able to deliver. Drives the checkout
+  /// Transaction Method options; the backend enforces it again on order create.
+  final bool sellerDeliveryEnabled;
+  final String sellerPhone;
+  final String sellerAddress;
+
+  /// The owning shop's farm pin, used by the "Farm Location" section. Null
+  /// until the seller saves one — the section falls back to the text address.
+  final GeoPoint? sellerLocationPoint;
+
   final String category;
   final int? categoryId;
   final String? image;
@@ -19,6 +41,38 @@ class Product {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  // Location Fields (where product is available / dispatch location)
+  final double? latitude;
+  final double? longitude;
+  final String barangay;
+  final String city;
+  final String province;
+  final String locationName;
+  final String district;
+  final String municipality;
+
+  // Newsfeed & Recommendation Computed Fields
+  final double? distanceKm;
+  final String distanceTier;
+  final String relevanceLabel;
+  final int viewCount;
+  final int orderCount;
+
+  // ── Bagsak Presyo (Overflowing Supply Alert) ──────────────────────────────
+  final bool isBagsakPresyo;
+  final bool bagsakIsActive;
+  final double? originalPrice;
+  final double? bagsakPrice;
+  final double? bagsakDiscountPercentage;
+  final String bagsakReason;
+  final double? bagsakQuantity;
+  final DateTime? bagsakStartedAt;
+  final DateTime? bagsakExpiresAt;
+  // Computed fields returned by backend
+  final bool isBagsakCurrentlyActive;
+  final double? effectivePrice;
+  final double? bagsakSavingsAmount;
+
   Product({
     dynamic id = 0,
     required this.name,
@@ -28,6 +82,12 @@ class Product {
     this.sellerLocation = '',
     this.sellerRating = '4.9',
     this.sellerImage = '',
+    this.variants = const [],
+    this.images = const [],
+    this.sellerDeliveryEnabled = false,
+    this.sellerPhone = '',
+    this.sellerAddress = '',
+    this.sellerLocationPoint,
     this.category = 'Vegetables',
     this.categoryId,
     String? image,
@@ -44,6 +104,32 @@ class Product {
     this.availableForDelivery = true,
     this.createdAt,
     this.updatedAt,
+    this.latitude,
+    this.longitude,
+    this.barangay = '',
+    this.city = '',
+    this.province = '',
+    this.locationName = '',
+    this.district = '4th District',
+    this.municipality = 'Barotac Nuevo',
+    this.distanceKm,
+    this.distanceTier = '',
+    this.relevanceLabel = '',
+    this.viewCount = 0,
+    this.orderCount = 0,
+    // Bagsak Presyo
+    this.isBagsakPresyo = false,
+    this.bagsakIsActive = false,
+    this.originalPrice,
+    this.bagsakPrice,
+    this.bagsakDiscountPercentage,
+    this.bagsakReason = 'Overflowing Supply',
+    this.bagsakQuantity,
+    this.bagsakStartedAt,
+    this.bagsakExpiresAt,
+    this.isBagsakCurrentlyActive = false,
+    this.effectivePrice,
+    this.bagsakSavingsAmount,
   })  : id = id is int
             ? id
             : (id != null ? int.tryParse(id.toString()) ?? 0 : 0),
@@ -64,6 +150,96 @@ class Product {
   String get imageUrl => image ?? '';
   String get stock => '${quantity.toStringAsFixed(0)} ${unit ?? 'kg'} in stock';
 
+  /// All gallery photo URLs, primary first then by display order. Falls back
+  /// to the single legacy [image] for products with no gallery entries yet,
+  /// so every existing call site keeps rendering exactly one photo.
+  List<String> get galleryImageUrls {
+    if (images.isNotEmpty) {
+      final sorted = [...images]..sort((a, b) {
+          if (a.isPrimary != b.isPrimary) return a.isPrimary ? -1 : 1;
+          return a.displayOrder.compareTo(b.displayOrder);
+        });
+      return sorted.map((img) => img.image).where((url) => url.isNotEmpty).toList();
+    }
+    return imageUrl.isNotEmpty ? [imageUrl] : [];
+  }
+
+  /// True when the buyer must pick an option before adding to cart.
+  bool get hasVariants => activeVariants.isNotEmpty;
+
+  List<ProductVariant> get activeVariants =>
+      variants.where((v) => v.isActive).toList();
+
+  /// Distinct colours offered, preserving the seller's ordering.
+  List<String> get availableColors {
+    final seen = <String>[];
+    for (final v in activeVariants) {
+      if (v.color.isNotEmpty && !seen.contains(v.color)) seen.add(v.color);
+    }
+    return seen;
+  }
+
+  /// Distinct sizes offered, preserving the seller's ordering.
+  List<String> get availableSizes {
+    final seen = <String>[];
+    for (final v in activeVariants) {
+      if (v.size.isNotEmpty && !seen.contains(v.size)) seen.add(v.size);
+    }
+    return seen;
+  }
+
+  // Display location helper: returns formatted location of the product
+  String get formattedLocation {
+    if (locationName.isNotEmpty) return locationName;
+    final mun = municipality.isNotEmpty ? municipality : city;
+    final parts = [barangay, mun, province].where((p) => p.isNotEmpty).toList();
+    if (parts.isNotEmpty) return parts.join(', ');
+    return sellerLocation.isNotEmpty ? sellerLocation : 'Barotac Nuevo, Iloilo';
+  }
+
+  // Formatted distance helper (e.g. "1.2 km away")
+  String? get formattedDistance {
+    if (distanceKm == null) return null;
+    return '${distanceKm!.toStringAsFixed(1)} km away';
+  }
+
+  // ── Bagsak Presyo computed getters ────────────────────────────────────────
+
+  /// True when this product currently has an active Bagsak Presyo offer.
+  bool get hasActiveBagsakPresyo => isBagsakCurrentlyActive;
+
+  /// The price the buyer pays right now (Bagsak Presyo or normal price).
+  double get currentEffectivePrice {
+    if (isBagsakCurrentlyActive && bagsakPrice != null) return bagsakPrice!;
+    if (effectivePrice != null) return effectivePrice!;
+    return price;
+  }
+
+  /// Formatted discount, e.g. "25% OFF"
+  String get discountPercentString {
+    if (bagsakDiscountPercentage == null) return '';
+    return '${bagsakDiscountPercentage!.toStringAsFixed(0)}% OFF';
+  }
+
+  /// Amount saved, formatted as ₱XX.XX
+  String get savingsAmountString {
+    if (!isBagsakCurrentlyActive) return '';
+    final savings = bagsakSavingsAmount;
+    if (savings == null || savings <= 0) return '';
+    return '₱${savings.toStringAsFixed(2)} savings';
+  }
+
+  /// Formatted expiry for display, e.g. "Ends Sep 6, 2:00 PM"
+  String? get bagsakExpiresFormatted {
+    if (bagsakExpiresAt == null) return null;
+    final dt = bagsakExpiresAt!.toLocal();
+    final months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    final hour = dt.hour > 12 ? dt.hour - 12 : (dt.hour == 0 ? 12 : dt.hour);
+    final ampm = dt.hour >= 12 ? 'PM' : 'AM';
+    final min = dt.minute.toString().padLeft(2, '0');
+    return 'Ends ${months[dt.month - 1]} ${dt.day}, $hour:$min $ampm';
+  }
+
   factory Product.fromJson(Map<String, dynamic> json) {
     // Parse seller info if nested object or string
     int? sId;
@@ -71,6 +247,10 @@ class Product {
     String sLoc = '';
     String sRating = '4.9';
     String sImg = '';
+    bool sDelivery = false;
+    String sPhone = '';
+    String sAddress = '';
+    GeoPoint? sPoint;
 
     if (json['seller'] is Map<String, dynamic>) {
       final sellerMap = json['seller'] as Map<String, dynamic>;
@@ -78,8 +258,50 @@ class Product {
       sName = sellerMap['shop_name']?.toString() ?? sellerMap['name']?.toString() ?? '';
       sLoc = sellerMap['address']?.toString() ?? '';
       sImg = sellerMap['shop_image']?.toString() ?? '';
+      sDelivery = sellerMap['delivery_enabled'] as bool? ?? false;
+      sPhone = sellerMap['phone']?.toString() ?? '';
+      sAddress = sellerMap['address']?.toString() ?? '';
+      sPoint = GeoPoint.tryParse(sellerMap['latitude'], sellerMap['longitude']);
     } else if (json['seller'] != null) {
       sName = json['seller'].toString();
+    }
+
+    // Flat seller fields, used by payloads that embed products without the
+    // full nested seller object (cart items, order items).
+    if (json['seller_name'] != null && sName.isEmpty) {
+      sName = json['seller_name'].toString();
+    }
+    if (json['seller_delivery_enabled'] != null) {
+      sDelivery = json['seller_delivery_enabled'] as bool? ?? sDelivery;
+    }
+    if (json['seller_address'] != null && sAddress.isEmpty) {
+      sAddress = json['seller_address'].toString();
+      if (sLoc.isEmpty) sLoc = sAddress;
+    }
+    if (json['seller_phone'] != null && sPhone.isEmpty) {
+      sPhone = json['seller_phone'].toString();
+    }
+    sPoint ??= GeoPoint.tryParse(
+      json['seller_latitude'],
+      json['seller_longitude'],
+    );
+
+    final parsedVariants = <ProductVariant>[];
+    if (json['variants'] is List) {
+      for (final raw in json['variants'] as List) {
+        if (raw is Map<String, dynamic>) {
+          parsedVariants.add(ProductVariant.fromJson(raw));
+        }
+      }
+    }
+
+    final parsedImages = <ProductImage>[];
+    if (json['images'] is List) {
+      for (final raw in json['images'] as List) {
+        if (raw is Map<String, dynamic>) {
+          parsedImages.add(ProductImage.fromJson(raw));
+        }
+      }
     }
 
     if (json['seller_id'] != null) {
@@ -125,6 +347,22 @@ class Product {
       parsedUpdatedAt = DateTime.tryParse(json['updated_at'].toString());
     }
 
+    // Location coordinates
+    double? lat;
+    if (json['latitude'] != null) {
+      lat = double.tryParse(json['latitude'].toString());
+    }
+    double? lon;
+    if (json['longitude'] != null) {
+      lon = double.tryParse(json['longitude'].toString());
+    }
+
+    // Distance and relevance
+    double? dist;
+    if (json['distance_km'] != null) {
+      dist = double.tryParse(json['distance_km'].toString());
+    }
+
     return Product(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id']?.toString() ?? '') ?? 0,
       name: json['name']?.toString() ?? '',
@@ -133,8 +371,14 @@ class Product {
       sellerLocation: sLoc,
       sellerRating: sRating,
       sellerImage: sImg,
+      variants: parsedVariants,
+      sellerDeliveryEnabled: sDelivery,
+      sellerPhone: sPhone,
+      sellerAddress: sAddress,
+      sellerLocationPoint: sPoint,
       category: cName,
       categoryId: cId,
+      images: parsedImages,
       image: json['image']?.toString() ?? json['image_url']?.toString(),
       price: parsedPrice,
       quantity: parsedQuantity,
@@ -143,6 +387,32 @@ class Product {
       isAvailable: json['is_available'] as bool? ?? json['is_active'] as bool? ?? true,
       createdAt: parsedCreatedAt,
       updatedAt: parsedUpdatedAt,
+      latitude: lat,
+      longitude: lon,
+      barangay: json['barangay']?.toString() ?? '',
+      city: json['city']?.toString() ?? '',
+      province: json['province']?.toString() ?? '',
+      locationName: json['location_name']?.toString() ?? '',
+      district: json['district']?.toString() ?? '4th District',
+      municipality: json['municipality']?.toString() ?? json['city']?.toString() ?? 'Barotac Nuevo',
+      distanceKm: dist,
+      distanceTier: json['distance_tier']?.toString() ?? '',
+      relevanceLabel: json['relevance_label']?.toString() ?? '',
+      viewCount: json['view_count'] is int ? json['view_count'] : int.tryParse(json['view_count']?.toString() ?? '0') ?? 0,
+      orderCount: json['order_count'] is int ? json['order_count'] : int.tryParse(json['order_count']?.toString() ?? '0') ?? 0,
+      // Bagsak Presyo fields
+      isBagsakPresyo: json['is_bagsak_presyo'] as bool? ?? false,
+      bagsakIsActive: json['bagsak_is_active'] as bool? ?? false,
+      isBagsakCurrentlyActive: json['is_bagsak_currently_active'] as bool? ?? false,
+      originalPrice: json['original_price'] != null ? double.tryParse(json['original_price'].toString()) : null,
+      bagsakPrice: json['bagsak_price'] != null ? double.tryParse(json['bagsak_price'].toString()) : null,
+      bagsakDiscountPercentage: json['bagsak_discount_percentage'] != null ? double.tryParse(json['bagsak_discount_percentage'].toString()) : null,
+      bagsakReason: json['bagsak_reason']?.toString() ?? 'Overflowing Supply',
+      bagsakQuantity: json['bagsak_quantity'] != null ? double.tryParse(json['bagsak_quantity'].toString()) : null,
+      bagsakStartedAt: json['bagsak_started_at'] != null ? DateTime.tryParse(json['bagsak_started_at'].toString()) : null,
+      bagsakExpiresAt: json['bagsak_expires_at'] != null ? DateTime.tryParse(json['bagsak_expires_at'].toString()) : null,
+      effectivePrice: json['effective_price'] != null ? double.tryParse(json['effective_price'].toString()) : null,
+      bagsakSavingsAmount: json['bagsak_savings_amount'] != null ? double.tryParse(json['bagsak_savings_amount'].toString()) : null,
     );
   }
 
@@ -163,6 +433,30 @@ class Product {
       map['seller_id'] = sellerId;
     }
 
+    if (latitude != null) {
+      map['latitude'] = latitude!.toStringAsFixed(6);
+    }
+    if (longitude != null) {
+      map['longitude'] = longitude!.toStringAsFixed(6);
+    }
+    if (barangay.isNotEmpty) map['barangay'] = barangay;
+    if (city.isNotEmpty) map['city'] = city;
+    if (province.isNotEmpty) map['province'] = province;
+    if (locationName.isNotEmpty) map['location_name'] = locationName;
+    map['district'] = district;
+    map['municipality'] = municipality;
+
+    // Bagsak Presyo — only included when feature is enabled
+    if (isBagsakPresyo) {
+      map['is_bagsak_presyo'] = isBagsakPresyo;
+      map['bagsak_is_active'] = bagsakIsActive;
+      if (originalPrice != null) map['original_price'] = originalPrice!.toStringAsFixed(2);
+      if (bagsakPrice != null) map['bagsak_price'] = bagsakPrice!.toStringAsFixed(2);
+      if (bagsakQuantity != null) map['bagsak_quantity'] = bagsakQuantity!.toStringAsFixed(2);
+      if (bagsakReason.isNotEmpty) map['bagsak_reason'] = bagsakReason;
+      if (bagsakExpiresAt != null) map['bagsak_expires_at'] = bagsakExpiresAt!.toUtc().toIso8601String();
+    }
+
     return map;
   }
 
@@ -174,6 +468,12 @@ class Product {
     String? sellerLocation,
     String? sellerRating,
     String? sellerImage,
+    List<ProductVariant>? variants,
+    List<ProductImage>? images,
+    bool? sellerDeliveryEnabled,
+    String? sellerPhone,
+    String? sellerAddress,
+    GeoPoint? sellerLocationPoint,
     String? category,
     int? categoryId,
     String? image,
@@ -186,6 +486,32 @@ class Product {
     bool? availableForDelivery,
     DateTime? createdAt,
     DateTime? updatedAt,
+    double? latitude,
+    double? longitude,
+    String? barangay,
+    String? city,
+    String? province,
+    String? locationName,
+    String? district,
+    String? municipality,
+    double? distanceKm,
+    String? distanceTier,
+    String? relevanceLabel,
+    int? viewCount,
+    int? orderCount,
+    // Bagsak Presyo
+    bool? isBagsakPresyo,
+    bool? bagsakIsActive,
+    double? originalPrice,
+    double? bagsakPrice,
+    double? bagsakDiscountPercentage,
+    String? bagsakReason,
+    double? bagsakQuantity,
+    DateTime? bagsakStartedAt,
+    DateTime? bagsakExpiresAt,
+    bool? isBagsakCurrentlyActive,
+    double? effectivePrice,
+    double? bagsakSavingsAmount,
   }) {
     return Product(
       id: id ?? this.id,
@@ -195,6 +521,12 @@ class Product {
       sellerLocation: sellerLocation ?? this.sellerLocation,
       sellerRating: sellerRating ?? this.sellerRating,
       sellerImage: sellerImage ?? this.sellerImage,
+      variants: variants ?? this.variants,
+      images: images ?? this.images,
+      sellerDeliveryEnabled: sellerDeliveryEnabled ?? this.sellerDeliveryEnabled,
+      sellerPhone: sellerPhone ?? this.sellerPhone,
+      sellerAddress: sellerAddress ?? this.sellerAddress,
+      sellerLocationPoint: sellerLocationPoint ?? this.sellerLocationPoint,
       category: category ?? this.category,
       categoryId: categoryId ?? this.categoryId,
       image: image ?? this.image,
@@ -207,6 +539,32 @@ class Product {
       availableForDelivery: availableForDelivery ?? this.availableForDelivery,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      barangay: barangay ?? this.barangay,
+      city: city ?? this.city,
+      province: province ?? this.province,
+      locationName: locationName ?? this.locationName,
+      district: district ?? this.district,
+      municipality: municipality ?? this.municipality,
+      distanceKm: distanceKm ?? this.distanceKm,
+      distanceTier: distanceTier ?? this.distanceTier,
+      relevanceLabel: relevanceLabel ?? this.relevanceLabel,
+      viewCount: viewCount ?? this.viewCount,
+      orderCount: orderCount ?? this.orderCount,
+      // Bagsak Presyo
+      isBagsakPresyo: isBagsakPresyo ?? this.isBagsakPresyo,
+      bagsakIsActive: bagsakIsActive ?? this.bagsakIsActive,
+      originalPrice: originalPrice ?? this.originalPrice,
+      bagsakPrice: bagsakPrice ?? this.bagsakPrice,
+      bagsakDiscountPercentage: bagsakDiscountPercentage ?? this.bagsakDiscountPercentage,
+      bagsakReason: bagsakReason ?? this.bagsakReason,
+      bagsakQuantity: bagsakQuantity ?? this.bagsakQuantity,
+      bagsakStartedAt: bagsakStartedAt ?? this.bagsakStartedAt,
+      bagsakExpiresAt: bagsakExpiresAt ?? this.bagsakExpiresAt,
+      isBagsakCurrentlyActive: isBagsakCurrentlyActive ?? this.isBagsakCurrentlyActive,
+      effectivePrice: effectivePrice ?? this.effectivePrice,
+      bagsakSavingsAmount: bagsakSavingsAmount ?? this.bagsakSavingsAmount,
     );
   }
 

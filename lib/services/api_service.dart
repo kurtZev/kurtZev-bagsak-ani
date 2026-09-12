@@ -24,20 +24,38 @@ class NetworkException extends ApiException {
   NetworkException([super.message = 'Network error. Please check your connection.']);
 }
 
+/// One in-memory file destined for a multipart request. Bytes rather than a
+/// path, so the same payload works on Flutter Web and on Android/iOS.
+class MultipartFileData {
+  final String field;
+  final Uint8List bytes;
+  final String fileName;
+
+  const MultipartFileData({
+    required this.field,
+    required this.bytes,
+    this.fileName = 'upload.jpg',
+  });
+}
+
 class ApiService {
   static final ApiService _instance = ApiService._internal();
   factory ApiService() => _instance;
   ApiService._internal();
 
+  /// Overridable at build time:
+  ///   flutter run --dart-define=API_BASE_URL=http://192.168.1.5:8000
+  /// Physical devices reach the host through `adb reverse tcp:8000 tcp:8000`,
+  /// which makes 127.0.0.1:8000 on the phone resolve to the host's port 8000.
+  static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
+
   static String get defaultBaseUrl {
+    if (_envBaseUrl.isNotEmpty) {
+      return _envBaseUrl;
+    }
     if (kIsWeb) {
       return 'http://127.0.0.1:8000';
     }
-    try {
-      if (Platform.isAndroid) {
-        return 'http://10.0.2.2:8000';
-      }
-    } catch (_) {}
     return 'http://127.0.0.1:8000';
   }
 
@@ -294,11 +312,17 @@ class ApiService {
     });
   }
 
-  Future<dynamic> delete(String endpoint) async {
+  Future<dynamic> delete(String endpoint, {dynamic body}) async {
     return _executeWithRetry(() async {
       final uri = _buildUri(endpoint);
       final headers = await _getHeaders();
-      final response = await http.delete(uri, headers: headers).timeout(const Duration(seconds: 15));
+      final response = await http
+          .delete(
+            uri,
+            headers: headers,
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(const Duration(seconds: 15));
       return _processResponse(response);
     });
   }
@@ -307,11 +331,19 @@ class ApiService {
   // MULTIPART FILE UPLOADS
   // ==========================================
 
+  /// Sends a multipart/form-data request.
+  ///
+  /// Prefer [fileBytes] (+ optional [fileName]) — in-memory bytes work on
+  /// both Flutter Web (no filesystem access) and Android/iOS. [filePath] is
+  /// kept for existing non-product callers that still resolve a `dart:io`
+  /// file path on mobile; it is ignored when [fileBytes] is also provided.
   Future<dynamic> multipartRequest({
     required String method,
     required String endpoint,
     Map<String, String>? fields,
     String? fileField,
+    Uint8List? fileBytes,
+    String? fileName,
     String? filePath,
   }) async {
     return _executeWithRetry(() async {
@@ -328,7 +360,15 @@ class ApiService {
         request.fields.addAll(fields);
       }
 
-      if (fileField != null && filePath != null && filePath.isNotEmpty) {
+      if (fileField != null && fileBytes != null && fileBytes.isNotEmpty) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            fileField,
+            fileBytes,
+            filename: (fileName != null && fileName.isNotEmpty) ? fileName : 'upload.jpg',
+          ),
+        );
+      } else if (fileField != null && filePath != null && filePath.isNotEmpty) {
         final file = File(filePath);
         if (await file.exists()) {
           request.files.add(await http.MultipartFile.fromPath(fileField, filePath));
@@ -337,6 +377,57 @@ class ApiService {
 
       final streamedResponse = await request.send().timeout(const Duration(seconds: 30));
       final response = await http.Response.fromStream(streamedResponse);
+      return _processResponse(response);
+    });
+  }
+
+  /// Sends a multipart/form-data request carrying any number of files, which
+  /// may repeat the same field name (e.g. several `photos` entries).
+  ///
+  /// Files are always passed as in-memory bytes so the same call works on
+  /// Flutter Web and on Android/iOS. [onProgress] reports 0.0-1.0 so callers
+  /// can show a real upload state instead of an open-ended spinner.
+  Future<dynamic> multipartRequestMulti({
+    required String method,
+    required String endpoint,
+    Map<String, String>? fields,
+    List<MultipartFileData> files = const [],
+    void Function(double progress)? onProgress,
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
+    return _executeWithRetry(() async {
+      final uri = _buildUri(endpoint);
+      final request = http.MultipartRequest(method, uri);
+
+      final token = await getAccessToken();
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+      request.headers['Accept'] = 'application/json';
+
+      if (fields != null) {
+        request.fields.addAll(fields);
+      }
+
+      for (final file in files) {
+        if (file.bytes.isEmpty) continue;
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            file.field,
+            file.bytes,
+            filename: file.fileName.isNotEmpty ? file.fileName : 'upload.jpg',
+          ),
+        );
+      }
+
+      onProgress?.call(0.05);
+      final streamedResponse = await request.send().timeout(timeout);
+
+      // The request is on the wire; what remains is the server writing the
+      // files and replying.
+      onProgress?.call(0.9);
+      final response = await http.Response.fromStream(streamedResponse);
+      onProgress?.call(1.0);
       return _processResponse(response);
     });
   }
@@ -391,7 +482,7 @@ class ApiService {
     if (response.statusCode == 401) {
       throw UnauthorizedException(
         responseData is Map && responseData['detail'] != null
-            ? responseData['detail'].toString()
+            ? _stringifyErrorField(responseData['detail'])
             : 'Authentication credentials were not provided or have expired.',
       );
     }
@@ -399,24 +490,33 @@ class ApiService {
     String errorMessage = 'An error occurred (Status code: ${response.statusCode})';
     if (responseData is Map) {
       if (responseData['detail'] != null) {
-        errorMessage = responseData['detail'].toString();
+        errorMessage = _stringifyErrorField(responseData['detail']);
       } else if (responseData['message'] != null) {
-        errorMessage = responseData['message'].toString();
+        errorMessage = _stringifyErrorField(responseData['message']);
       } else {
         // Collect first validation error message
         final firstKey = responseData.keys.firstOrNull;
         if (firstKey != null) {
           final val = responseData[firstKey];
-          if (val is List && val.isNotEmpty) {
-            errorMessage = '$firstKey: ${val.first}';
-          } else {
-            errorMessage = '$firstKey: $val';
-          }
+          errorMessage = '$firstKey: ${_stringifyErrorField(val)}';
         }
       }
     }
 
     throw ApiException(errorMessage, statusCode: response.statusCode, data: responseData);
+  }
+
+  /// DRF validation errors are frequently a list of strings (or a nested
+  /// list/map for field errors); flatten to a single readable string instead
+  /// of Dart's default List.toString() (which prints literal brackets).
+  String _stringifyErrorField(dynamic value) {
+    if (value is List) {
+      return value.isEmpty ? '' : _stringifyErrorField(value.first);
+    }
+    if (value is Map && value.isNotEmpty) {
+      return _stringifyErrorField(value.values.first);
+    }
+    return value.toString();
   }
 }
 

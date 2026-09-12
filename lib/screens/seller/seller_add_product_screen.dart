@@ -1,9 +1,11 @@
-import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../utils/image_picking.dart';
 import '../../models/category.dart';
 import '../../services/product_service.dart';
 import '../../services/subscription_service.dart';
+import '../../services/location_service.dart';
 import 'product_repository_screen.dart';
 import 'seller_subscription_screen.dart';
 
@@ -28,17 +30,57 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   final TextEditingController _stockController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
 
+  // Location Controllers & State (4th District of Iloilo Service Area)
+  final TextEditingController _locationNameController =
+      TextEditingController(text: 'Brgy. Tiwi, Barotac Nuevo, Iloilo');
+  final TextEditingController _barangayController =
+      TextEditingController(text: 'Tiwi');
+  final TextEditingController _cityController =
+      TextEditingController(text: 'Barotac Nuevo');
+  final TextEditingController _provinceController =
+      TextEditingController(text: 'Iloilo');
+  String _selectedMunicipality = 'Barotac Nuevo';
+  double? _latitude = 10.894000;
+  double? _longitude = 122.703400;
+  bool _isUsingCurrentLocation = false;
+  bool _isManualLocationExpanded = false;
+
   String? _selectedCategory;
   int? _selectedCategoryId;
   String? _selectedUnit = 'kg';
   String? _selectedHarvestDate;
   bool _availableForDelivery = true;
   bool _isSubmitting = false;
-  File? _pickedImageFile;
 
-  final ImagePicker _picker = ImagePicker();
+  // Selected product photos, cached as bytes so the preview and upload both
+  // work on Flutter Web (which has no filesystem access and cannot use
+  // dart:io.File / Image.file). Index 0 is always the cover photo.
+  //
+  // Empty means "the seller picked no photo" and stays empty unless they
+  // actually capture or choose one — nothing is ever filled in on their behalf.
+  final List<PickedImage> _pickedImages = [];
+  bool _isImageLoading = false;
+
+  int get _maxImages => subscriptionService.getMaxImages();
+
+  // ── Product Options / Variants ─────────────────────────────────────────────
+  // Optional colour / size choices buyers pick from. Stock is tracked per row.
+  final List<_VariantDraft> _variants = [];
+
+  // ── Bagsak Presyo State ────────────────────────────────────────────────────
+  bool _isBagsakPresyoEnabled = false;
+  final TextEditingController _bagsakPriceController = TextEditingController();
+  final TextEditingController _bagsakQuantityController = TextEditingController();
+  final TextEditingController _bagsakReasonController = TextEditingController(text: 'Overflowing Supply');
+  DateTime? _bagsakExpiresAt;
 
   Future<void> _showImageSourceSheet() async {
+    final int remaining = _maxImages - _pickedImages.length;
+    if (remaining <= 0) {
+      _showError('You have reached your $_maxImages-photo limit for this product.');
+      return;
+    }
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -53,7 +95,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Upload Product Photo',
+                'Upload Product Photos',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
@@ -61,9 +103,9 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Choose a clear photo of your fresh farm harvest',
-                style: TextStyle(fontSize: 12, color: grayText),
+              Text(
+                'Choose clear photos of your fresh farm harvest ($remaining more allowed)',
+                style: const TextStyle(fontSize: 12, color: grayText),
               ),
               const SizedBox(height: 16),
               ListTile(
@@ -78,7 +120,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                 onTap: () async {
                   Navigator.pop(ctx);
-                  await _pickImage(ImageSource.camera);
+                  await _pickSingleImage(ImageSource.camera);
                 },
               ),
               ListTile(
@@ -93,7 +135,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 title: const Text('Choose from Photo Gallery', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                 onTap: () async {
                   Navigator.pop(ctx);
-                  await _pickImage(ImageSource.gallery);
+                  await _pickMultipleImages();
                 },
               ),
             ],
@@ -103,22 +145,58 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     );
   }
 
-  Future<void> _pickImage(ImageSource source) async {
-    try {
-      final XFile? picked = await _picker.pickImage(
-        source: source,
-        maxWidth: 1200,
-        maxHeight: 1200,
-        imageQuality: 85,
-      );
-      if (picked != null) {
-        setState(() {
-          _pickedImageFile = File(picked.path);
-        });
-      }
-    } catch (e) {
-      _showError('Failed to select image: $e');
-    }
+  Future<void> _pickSingleImage(ImageSource source) async {
+    setState(() => _isImageLoading = true);
+
+    final picked = await AppImagePicker.pick(
+      source: source,
+      onError: _showError,
+    );
+
+    if (!mounted) return;
+
+    // Cancelled the camera, denied permission, or an unreadable file: leave
+    // the gallery exactly as it was. Never substitute a photo.
+    setState(() {
+      if (picked != null) _pickedImages.add(picked);
+      _isImageLoading = false;
+    });
+  }
+
+  Future<void> _pickMultipleImages() async {
+    setState(() => _isImageLoading = true);
+
+    final picked = await AppImagePicker.pickMulti(
+      remainingSlots: _maxImages - _pickedImages.length,
+      onError: _showError,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _pickedImages.addAll(picked);
+      _isImageLoading = false;
+    });
+  }
+
+  void _removePickedImage(PickedImage image) {
+    setState(() => _pickedImages.remove(image));
+  }
+
+  void _setCoverImage(PickedImage image) {
+    setState(() {
+      _pickedImages.remove(image);
+      _pickedImages.insert(0, image);
+    });
+  }
+
+  void _movePickedImage(int index, int delta) {
+    final newIndex = index + delta;
+    if (newIndex < 0 || newIndex >= _pickedImages.length) return;
+    setState(() {
+      final image = _pickedImages.removeAt(index);
+      _pickedImages.insert(newIndex, image);
+    });
   }
 
   List<Category> _apiCategories = [];
@@ -130,11 +208,30 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     'Root Crops',
   ];
 
-  final List<String> _units = const ['kg', 'bundle', 'box', 'sack', 'piece'];
+  final List<String> _units = const [
+    'kg',
+    'gram',
+    'piece',
+    'pack',
+    'set',
+    'box',
+    'sack',
+    'bundle',
+    'liter',
+    'bottle',
+    'pair',
+    'dozen',
+  ];
+
+  static const String _addCategorySentinel = '__add_new_category__';
+  static const String _customUnitSentinel = '__custom_unit__';
 
   @override
   void initState() {
     super.initState();
+    // Explicitly blank: this screen must never inherit photos from a previous
+    // product, a previous camera session, the profile picture or another screen.
+    _pickedImages.clear();
     _loadCategories();
   }
 
@@ -159,6 +256,9 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     _priceController.dispose();
     _stockController.dispose();
     _descriptionController.dispose();
+    for (final draft in _variants) {
+      draft.dispose();
+    }
     super.dispose();
   }
 
@@ -239,6 +339,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
     final stock = double.tryParse(stockStr) ?? 0.0;
 
+    // Validate optional colour / size options before hitting the network.
+    final variantPayload = _collectVariants();
+    if (variantPayload == null) return;
+
     setState(() {
       _isSubmitting = true;
     });
@@ -257,10 +361,56 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         payload['category_id'] = _selectedCategoryId;
       }
 
+      // Sent as a JSON string so it survives the multipart upload used when a
+      // product image is attached; the API accepts both forms.
+      if (variantPayload.isNotEmpty) {
+        payload['variants'] = jsonEncode(variantPayload);
+      }
+
+      // Location fields (4th District of Iloilo)
+      payload['district'] = '4th District';
+      payload['municipality'] = _selectedMunicipality;
+      if (_latitude != null) payload['latitude'] = _latitude!.toStringAsFixed(6);
+      if (_longitude != null) payload['longitude'] = _longitude!.toStringAsFixed(6);
+      if (_barangayController.text.trim().isNotEmpty) {
+        payload['barangay'] = _barangayController.text.trim();
+      }
+      payload['city'] = _selectedMunicipality;
+      if (_provinceController.text.trim().isNotEmpty) {
+        payload['province'] = _provinceController.text.trim();
+      }
+      if (_locationNameController.text.trim().isNotEmpty) {
+        payload['location_name'] = _locationNameController.text.trim();
+      }
+
+      // No image parts are attached when nothing was picked, so the product
+      // is saved with no photos rather than a stand-in.
       final createdProduct = await productService.createProduct(
         payload,
-        imagePath: _pickedImageFile?.path,
+        images: _pickedImages,
       );
+
+      // If Bagsak Presyo was enabled, activate it immediately after creation
+      if (_isBagsakPresyoEnabled) {
+        final bagsakPrice = double.tryParse(_bagsakPriceController.text.trim());
+        final productPrice = double.tryParse(_priceController.text.trim()) ?? 0.0;
+        if (bagsakPrice != null && bagsakPrice > 0 && bagsakPrice < productPrice) {
+          try {
+            await productService.activateBagsakPresyo(
+              createdProduct.id,
+              bagsakPrice: bagsakPrice,
+              originalPrice: productPrice,
+              bagsakQuantity: double.tryParse(_bagsakQuantityController.text.trim()),
+              bagsakReason: _bagsakReasonController.text.trim().isNotEmpty
+                  ? _bagsakReasonController.text.trim()
+                  : 'Overflowing Supply',
+              bagsakExpiresAt: _bagsakExpiresAt,
+            );
+          } catch (e) {
+            // Bagsak Presyo activation failed — product still published
+          }
+        }
+      }
 
       // Refresh product repository to ensure newly added product is immediately visible
       await ProductRepository.instance.fetchProducts();
@@ -296,9 +446,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       backgroundColor: backgroundColor,
       appBar: _buildAppBar(context),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Column(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 800),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildUploadBox(),
@@ -315,8 +468,15 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               _buildDropdown(
                 hint: 'Select category',
                 value: _selectedCategory,
-                items: availableCategories,
+                items: [...availableCategories, _addCategorySentinel],
+                specialLabels: const {
+                  _addCategorySentinel: '+ Add New Category',
+                },
                 onChanged: (value) {
+                  if (value == _addCategorySentinel) {
+                    _showAddCategoryDialog();
+                    return;
+                  }
                   setState(() {
                     _selectedCategory = value;
                     final match = _apiCategories.where((c) => c.name == value).firstOrNull;
@@ -337,10 +497,21 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
               _buildLabel('Unit'),
               _buildDropdown(
-                hint: 'e.g. kg, bundle, box',
+                hint: 'e.g. kg, piece, box',
                 value: _selectedUnit,
-                items: _units,
+                items: [
+                  ..._units,
+                  if (_selectedUnit != null && !_units.contains(_selectedUnit)) _selectedUnit!,
+                  _customUnitSentinel,
+                ],
+                specialLabels: const {
+                  _customUnitSentinel: '+ Custom Unit',
+                },
                 onChanged: (value) {
+                  if (value == _customUnitSentinel) {
+                    _showCustomUnitDialog();
+                    return;
+                  }
                   setState(() => _selectedUnit = value);
                 },
               ),
@@ -368,7 +539,17 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               _buildDatePickerField(context),
               const SizedBox(height: 16),
 
+              // Product Location Section (Requirement 2)
+              _buildProductLocationSection(),
+              const SizedBox(height: 8),
+
               _buildDeliverySwitch(),
+              const SizedBox(height: 16),
+
+              _buildVariantsSection(),
+              const SizedBox(height: 16),
+
+              _buildBagsakPresyoSection(),
               const SizedBox(height: 24),
 
               _buildPublishButton(),
@@ -377,8 +558,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  ),
+);
+}
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     return AppBar(
@@ -404,104 +587,276 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   }
 
   Widget _buildUploadBox() {
-    if (_pickedImageFile != null) {
-      return Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: mediumGreen, width: 1.5),
-        ),
-        child: Stack(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(11),
-              child: Image.file(
-                _pickedImageFile!,
-                width: double.infinity,
-                height: 180,
-                fit: BoxFit.cover,
-              ),
-            ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: _showImageSourceSheet,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 4)],
-                      ),
-                      child: const Icon(Icons.edit, size: 18, color: mediumGreen),
-                    ),
+    if (_pickedImages.isEmpty && !_isImageLoading) {
+      return InkWell(
+        onTap: _showImageSourceSheet,
+        borderRadius: BorderRadius.circular(12),
+        child: DottedBorderBox(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+            child: Column(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFEAF3EB),
+                    shape: BoxShape.circle,
                   ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _pickedImageFile = null;
-                      });
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 4)],
-                      ),
-                      child: const Icon(Icons.close, size: 18, color: Colors.redAccent),
-                    ),
+                  child: const Icon(
+                    Icons.camera_alt_outlined,
+                    color: mediumGreen,
+                    size: 22,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Upload Product Photos',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: labelText,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Tap to take a photo or choose from gallery',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11, color: grayText),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       );
     }
 
-    return InkWell(
-      onTap: _showImageSourceSheet,
-      borderRadius: BorderRadius.circular(12),
-      child: DottedBorderBox(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-          child: Column(
+    final bool atLimit = _pickedImages.length >= _maxImages;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_pickedImages.isNotEmpty)
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: mediumGreen, width: 1.5),
+            ),
+            child: Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(11),
+                  child: Image.memory(
+                    _pickedImages.first.bytes,
+                    width: double.infinity,
+                    height: 180,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        width: double.infinity,
+                        height: 180,
+                        color: fieldFill,
+                        child: const Center(
+                          child: Icon(Icons.broken_image_outlined, color: grayText, size: 32),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: darkGreen, borderRadius: BorderRadius.circular(6)),
+                    child: const Text(
+                      'Cover Photo',
+                      style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Row(
+                    children: [
+                      GestureDetector(
+                        onTap: atLimit ? null : _showImageSourceSheet,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 4)],
+                          ),
+                          child: Icon(Icons.add_a_photo_outlined, size: 18, color: atLimit ? grayText : mediumGreen),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () => _removePickedImage(_pickedImages.first),
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 4)],
+                          ),
+                          child: const Icon(Icons.close, size: 18, color: Colors.redAccent),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${_pickedImages.length} / $_maxImages images',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: labelText),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 76,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEAF3EB),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.camera_alt_outlined,
-                  color: mediumGreen,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'Upload Product Photos',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: labelText,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Tap to take photo or choose from gallery',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11, color: grayText),
-              ),
+              for (int i = 0; i < _pickedImages.length; i++) _pickedImageThumb(i),
+              _addThumbTile(atLimit),
             ],
           ),
         ),
+        if (atLimit && subscriptionService.currentPlan.id == 'free') ...[
+          const SizedBox(height: 10),
+          _imageUpgradeBanner(),
+        ],
+      ],
+    );
+  }
+
+  Widget _pickedImageThumb(int index) {
+    final image = _pickedImages[index];
+    final bool isCover = index == 0;
+
+    return Container(
+      key: ValueKey('picked-${image.filename}-${image.bytes.length}-$index'),
+      width: 68,
+      margin: const EdgeInsets.only(right: 8),
+      child: Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.memory(image.bytes, width: 68, height: 68, fit: BoxFit.cover),
+          ),
+          Positioned(
+            top: 2,
+            right: 2,
+            child: GestureDetector(
+              onTap: () => _removePickedImage(image),
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
+                child: const Icon(Icons.close, color: Colors.white, size: 12),
+              ),
+            ),
+          ),
+          if (!isCover)
+            Positioned(
+              top: 2,
+              left: 2,
+              child: GestureDetector(
+                onTap: () => _setCoverImage(image),
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
+                  child: const Icon(Icons.star_border, color: Colors.white, size: 12),
+                ),
+              ),
+            ),
+          if (_pickedImages.length > 1)
+            Positioned(
+              bottom: 1,
+              left: 1,
+              right: 1,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _thumbMoveHandle(Icons.chevron_left, index > 0 ? () => _movePickedImage(index, -1) : null),
+                  _thumbMoveHandle(
+                    Icons.chevron_right,
+                    index < _pickedImages.length - 1 ? () => _movePickedImage(index, 1) : null,
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _thumbMoveHandle(IconData icon, VoidCallback? onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(1),
+          decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(3)),
+          child: Icon(icon, color: onTap != null ? Colors.white : Colors.white38, size: 12),
+        ),
+      );
+
+  Widget _addThumbTile(bool atLimit) {
+    return GestureDetector(
+      onTap: (atLimit || _isImageLoading) ? null : _showImageSourceSheet,
+      child: Container(
+        width: 68,
+        height: 68,
+        decoration: BoxDecoration(
+          color: fieldFill,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: borderGray),
+        ),
+        child: _isImageLoading
+            ? const Center(
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: mediumGreen),
+                ),
+              )
+            : Icon(Icons.add_a_photo_outlined, color: atLimit ? grayText : mediumGreen, size: 20),
+      ),
+    );
+  }
+
+  Widget _imageUpgradeBanner() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(color: const Color(0xFFEAF3EB), borderRadius: BorderRadius.circular(10)),
+      child: Row(
+        children: [
+          const Icon(Icons.info_outline, color: darkGreen, size: 18),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'Free sellers can add up to 3 photos. Upgrade to Pro for up to 10 photos.',
+              style: TextStyle(fontSize: 12, color: labelText),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const SellerSubscriptionScreen()),
+              );
+            },
+            child: const Text('Upgrade', style: TextStyle(color: darkGreen, fontWeight: FontWeight.w700, fontSize: 12)),
+          ),
+        ],
       ),
     );
   }
@@ -563,6 +918,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     required String? value,
     required List<String> items,
     required ValueChanged<String?> onChanged,
+    Map<String, String>? specialLabels,
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -581,12 +937,227 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           ),
           icon: const Icon(Icons.keyboard_arrow_down, color: grayText),
           style: const TextStyle(fontSize: 13, color: Colors.black87),
-          items: items
-              .map((item) => DropdownMenuItem(value: item, child: Text(item)))
-              .toList(),
+          items: items.map((item) {
+            final specialLabel = specialLabels?[item];
+            return DropdownMenuItem(
+              value: item,
+              child: Text(
+                specialLabel ?? item,
+                style: specialLabel != null
+                    ? const TextStyle(color: mediumGreen, fontWeight: FontWeight.w700)
+                    : null,
+              ),
+            );
+          }).toList(),
           onChanged: onChanged,
         ),
       ),
+    );
+  }
+
+  /// Lets the seller create a new category on the fly while adding a product.
+  /// Saves it through the Django API and, on success, selects it immediately.
+  Future<void> _showAddCategoryDialog() async {
+    final TextEditingController controller = TextEditingController();
+    String? errorText;
+    bool isSaving = false;
+
+    await showDialog(
+      context: context,
+      builder: (dialogCtx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: const Text(
+                'Add New Category',
+                style: TextStyle(fontWeight: FontWeight.bold, color: darkGreen),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Enter a name for your new product category.',
+                    style: TextStyle(fontSize: 12.5, color: grayText),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    enabled: !isSaving,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      hintText: 'e.g. Handmade Accessories',
+                      errorText: errorText,
+                      hintStyle: const TextStyle(fontSize: 13, color: grayText),
+                      filled: true,
+                      fillColor: fieldFill,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: borderGray),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: borderGray),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: mediumGreen, width: 1.4),
+                      ),
+                    ),
+                    onSubmitted: (_) {},
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving ? null : () => Navigator.pop(dialogCtx),
+                  child: const Text('Cancel', style: TextStyle(color: grayText)),
+                ),
+                ElevatedButton(
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          final name = controller.text.trim();
+                          if (name.isEmpty) {
+                            setDialogState(() => errorText = 'Category name is required.');
+                            return;
+                          }
+                          final alreadyExists = _apiCategories
+                              .any((c) => c.name.toLowerCase() == name.toLowerCase());
+                          if (alreadyExists) {
+                            setDialogState(() => errorText = 'This category already exists.');
+                            return;
+                          }
+
+                          setDialogState(() {
+                            isSaving = true;
+                            errorText = null;
+                          });
+
+                          try {
+                            final created = await productService.createCategory(name);
+                            if (!mounted) return;
+                            setState(() {
+                              _apiCategories = [..._apiCategories, created];
+                              _selectedCategory = created.name;
+                              _selectedCategoryId = created.id;
+                            });
+                            if (dialogCtx.mounted) Navigator.pop(dialogCtx);
+                          } catch (e) {
+                            setDialogState(() {
+                              isSaving = false;
+                              errorText = e.toString();
+                            });
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: darkGreen,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: isSaving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Text('Add Category'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// Lets the seller type a unit of measure that isn't in the common list
+  /// (e.g. "crate", "tali"). Stored directly on the product, same as the
+  /// preset units.
+  Future<void> _showCustomUnitDialog() async {
+    final TextEditingController controller = TextEditingController(
+      text: (_selectedUnit != null && !_units.contains(_selectedUnit)) ? _selectedUnit : '',
+    );
+    String? errorText;
+
+    await showDialog(
+      context: context,
+      builder: (dialogCtx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: const Text(
+                'Custom Unit',
+                style: TextStyle(fontWeight: FontWeight.bold, color: darkGreen),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Enter the unit of measure for this product (e.g. crate, tali, tray).',
+                    style: TextStyle(fontSize: 12.5, color: grayText),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      hintText: 'e.g. crate',
+                      errorText: errorText,
+                      hintStyle: const TextStyle(fontSize: 13, color: grayText),
+                      filled: true,
+                      fillColor: fieldFill,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: borderGray),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: borderGray),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: mediumGreen, width: 1.4),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogCtx),
+                  child: const Text('Cancel', style: TextStyle(color: grayText)),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    final unit = controller.text.trim();
+                    if (unit.isEmpty) {
+                      setDialogState(() => errorText = 'Unit is required.');
+                      return;
+                    }
+                    setState(() => _selectedUnit = unit);
+                    Navigator.pop(dialogCtx);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: darkGreen,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: const Text('Use Unit'),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 
@@ -616,11 +1187,13 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              _selectedHarvestDate ?? 'e.g. August 1, 2025',
-              style: TextStyle(
-                fontSize: 13,
-                color: _selectedHarvestDate == null ? grayText : Colors.black87,
+            Flexible(
+              child: Text(
+                _selectedHarvestDate ?? 'e.g. August 1, 2025',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: _selectedHarvestDate == null ? grayText : Colors.black87,
+                ),
               ),
             ),
             const Icon(Icons.keyboard_arrow_down, color: grayText),
@@ -684,6 +1257,660 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     );
   }
 
+  Widget _buildProductLocationSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel('Product Location (Where produce is available)'),
+        const SizedBox(height: 4),
+        const Text(
+          'Used to notify closest buyers first. This is where your produce can be picked up or dispatched from.',
+          style: TextStyle(fontSize: 11, color: grayText),
+        ),
+        const SizedBox(height: 10),
+
+        // Two primary buttons: [ Use Current Location ] and [ Select Location Manually ]
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _useCurrentLocation,
+                icon: Icon(
+                  _isUsingCurrentLocation ? Icons.my_location : Icons.location_searching,
+                  size: 16,
+                  color: _isUsingCurrentLocation ? darkGreen : Colors.black87,
+                ),
+                label: Text(
+                  _isUsingCurrentLocation ? 'Using GPS Location' : 'Use Current Location',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: _isUsingCurrentLocation ? darkGreen : Colors.black87,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: _isUsingCurrentLocation ? const Color(0xFFEAF3EB) : Colors.white,
+                  side: BorderSide(
+                    color: _isUsingCurrentLocation ? darkGreen : borderGray,
+                    width: _isUsingCurrentLocation ? 1.5 : 1,
+                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  setState(() {
+                    _isManualLocationExpanded = !_isManualLocationExpanded;
+                    if (_isManualLocationExpanded) _isUsingCurrentLocation = false;
+                  });
+                },
+                icon: Icon(
+                  _isManualLocationExpanded ? Icons.edit_location : Icons.edit_location_alt_outlined,
+                  size: 16,
+                  color: _isManualLocationExpanded ? darkGreen : Colors.black87,
+                ),
+                label: Text(
+                  _isManualLocationExpanded ? 'Hide Location Form' : 'Select Manually',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: _isManualLocationExpanded ? darkGreen : Colors.black87,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: _isManualLocationExpanded ? const Color(0xFFEAF3EB) : Colors.white,
+                  side: BorderSide(
+                    color: _isManualLocationExpanded ? darkGreen : borderGray,
+                    width: _isManualLocationExpanded ? 1.5 : 1,
+                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        // Display current active location preview
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F5F1),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFD6E3D8)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.place_outlined, color: darkGreen, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _locationNameController.text.isNotEmpty
+                          ? _locationNameController.text
+                          : '${_barangayController.text}, ${_cityController.text}, ${_provinceController.text}',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: darkGreen),
+                    ),
+                    if (_latitude != null && _longitude != null)
+                      Text(
+                        'Coords: ${_latitude!.toStringAsFixed(4)}, ${_longitude!.toStringAsFixed(4)}',
+                        style: const TextStyle(fontSize: 10, color: grayText),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Manual Location Form
+        if (_isManualLocationExpanded) ...[
+          const SizedBox(height: 12),
+          _buildLabel('Location Name / Farm Spot'),
+          _buildTextField(
+            controller: _locationNameController,
+            hint: 'e.g. Brgy. Tiwi, Barotac Nuevo, Iloilo',
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildLabel('Barangay'),
+                    _buildTextField(
+                      controller: _barangayController,
+                      hint: 'Tiwi',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildLabel('Municipality (4th District)'),
+                    Container(
+                      height: 44,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: fieldFill,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: borderGray),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: _selectedMunicipality,
+                          isExpanded: true,
+                          icon: const Icon(Icons.keyboard_arrow_down, color: grayText, size: 20),
+                          style: const TextStyle(fontSize: 12, color: Colors.black87),
+                          items: LocationService.district4Municipalities.map((muni) {
+                            return DropdownMenuItem<String>(
+                              value: muni,
+                              child: Text(muni, style: const TextStyle(fontSize: 12)),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _selectedMunicipality = val;
+                                _cityController.text = val;
+                                final center = LocationService.district4Centers[val];
+                                if (center != null) {
+                                  _latitude = center['latitude'];
+                                  _longitude = center['longitude'];
+                                }
+                                _locationNameController.text = '${_barangayController.text}, $val, Iloilo';
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _buildLabel('Province'),
+          _buildTextField(
+            controller: _provinceController,
+            hint: 'Iloilo',
+          ),
+          const SizedBox(height: 10),
+          // Presets row
+          const Text('4th District Produce Hub Presets:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: grayText)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: LocationService.presetLocations.map((preset) {
+              return ActionChip(
+                label: Text(preset['name'].toString().split(',')[0], style: const TextStyle(fontSize: 10)),
+                backgroundColor: Colors.white,
+                side: const BorderSide(color: borderGray),
+                onPressed: () {
+                  setState(() {
+                    _locationNameController.text = preset['name'];
+                    _barangayController.text = preset['barangay'];
+                    _selectedMunicipality = preset['municipality'] ?? preset['city'];
+                    _cityController.text = _selectedMunicipality;
+                    _provinceController.text = preset['province'];
+                    _latitude = preset['latitude'];
+                    _longitude = preset['longitude'];
+                    _isUsingCurrentLocation = false;
+                  });
+                },
+              );
+            }).toList(),
+          ),
+        ],
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  Future<void> _useCurrentLocation() async {
+    setState(() => _isSubmitting = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Acquiring current GPS location in 4th District...'), duration: Duration(seconds: 1)),
+    );
+    try {
+      final coords = await locationService.getCurrentLocation();
+      setState(() {
+        _latitude = coords.latitude;
+        _longitude = coords.longitude;
+        _isUsingCurrentLocation = true;
+        _isManualLocationExpanded = false;
+        _locationNameController.text = 'Current GPS Location';
+        _barangayController.text = 'Poblacion';
+        _cityController.text = _selectedMunicipality;
+        _provinceController.text = 'Iloilo';
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Location updated: ${coords.latitude.toStringAsFixed(4)}, ${coords.longitude.toStringAsFixed(4)} (${coords.source})')),
+        );
+      }
+    } catch (e) {
+      _showError('Failed to get location: $e');
+    }
+  }
+
+  // PRODUCT OPTIONS / VARIANTS
+  Widget _buildVariantsSection() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderGray),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.tune, size: 18, color: darkGreen),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Product Options',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: darkGreen,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _isSubmitting
+                    ? null
+                    : () => setState(() => _variants.add(_VariantDraft())),
+                icon: const Icon(Icons.add, size: 16),
+                label: const Text('Add Option', style: TextStyle(fontSize: 12)),
+                style: TextButton.styleFrom(
+                  foregroundColor: mediumGreen,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Optional. Add colour or size choices (e.g. Red / 1kg pack) when your '
+            'product comes in different variations. Buyers must pick one before '
+            'ordering, and stock is tracked per option.',
+            style: TextStyle(fontSize: 11, color: grayText, height: 1.4),
+          ),
+
+          if (_variants.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 10),
+              child: Text(
+                'No options added — the product is sold using the stock quantity above.',
+                style: TextStyle(fontSize: 11.5, color: grayText, fontStyle: FontStyle.italic),
+              ),
+            )
+          else
+            ...List.generate(_variants.length, (index) {
+              final draft = _variants[index];
+              return Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: fieldFill,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: borderGray),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'Option ${index + 1}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: labelText,
+                            ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            onPressed: _isSubmitting
+                                ? null
+                                : () {
+                                    setState(() {
+                                      _variants.removeAt(index).dispose();
+                                    });
+                                  },
+                            icon: const Icon(Icons.delete_outline,
+                                size: 18, color: Colors.redAccent),
+                            splashRadius: 18,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _variantField(
+                              controller: draft.color,
+                              hint: 'Colour (e.g. Red)',
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _variantField(
+                              controller: draft.size,
+                              hint: 'Size (e.g. 1kg)',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _variantField(
+                              controller: draft.stock,
+                              hint: 'Stock',
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _variantField(
+                              controller: draft.price,
+                              hint: 'Price (optional)',
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
+  Widget _variantField({
+    required TextEditingController controller,
+    required String hint,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      enabled: !_isSubmitting,
+      style: const TextStyle(fontSize: 12.5, color: Colors.black87),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(fontSize: 12, color: grayText),
+        filled: true,
+        fillColor: Colors.white,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: borderGray),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: borderGray),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: mediumGreen, width: 1.3),
+        ),
+      ),
+    );
+  }
+
+  /// Validates the option rows and returns them ready for the API.
+  /// Returns null when a row is invalid (an error is shown to the seller).
+  List<Map<String, dynamic>>? _collectVariants() {
+    final payload = <Map<String, dynamic>>[];
+
+    for (var i = 0; i < _variants.length; i++) {
+      final draft = _variants[i];
+      final color = draft.color.text.trim();
+      final size = draft.size.text.trim();
+
+      if (color.isEmpty && size.isEmpty) {
+        _showError('Option ${i + 1} needs at least a colour or a size.');
+        return null;
+      }
+
+      final stock = double.tryParse(draft.stock.text.trim());
+      if (stock == null || stock < 0) {
+        _showError('Enter a valid stock quantity for option ${i + 1}.');
+        return null;
+      }
+
+      double? price;
+      if (draft.price.text.trim().isNotEmpty) {
+        price = double.tryParse(draft.price.text.trim());
+        if (price == null || price <= 0) {
+          _showError('Enter a valid price for option ${i + 1}, or leave it blank.');
+          return null;
+        }
+      }
+
+      payload.add({
+        'color': color,
+        'size': size,
+        'stock': stock.toStringAsFixed(2),
+        if (price != null) 'price': price.toStringAsFixed(2),
+        'is_active': true,
+      });
+    }
+
+    return payload;
+  }
+
+  Widget _buildBagsakPresyoSection() {
+    return Container(
+      decoration: BoxDecoration(
+        color: _isBagsakPresyoEnabled ? const Color(0xFFFFF3E0) : const Color(0xFFF3F5F3),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: _isBagsakPresyoEnabled ? const Color(0xFFE65100) : const Color(0xFFE2E5E2),
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header toggle row
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            child: Row(
+              children: [
+                const Text('🔥', style: TextStyle(fontSize: 20)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      Text(
+                        'Bagsak Presyo',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFFE65100),
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Have overflowing supply? Offer it at a discounted price and alert nearby buyers.',
+                        style: TextStyle(fontSize: 11, color: Color(0xFF6B756E)),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: _isBagsakPresyoEnabled,
+                  activeThumbColor: const Color(0xFFE65100),
+                  onChanged: (val) => setState(() => _isBagsakPresyoEnabled = val),
+                ),
+              ],
+            ),
+          ),
+          // Expanded form fields when enabled
+          if (_isBagsakPresyoEnabled) ...[
+            const Divider(height: 1, color: Color(0xFFE65100)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Bagsak Price
+                  Text(
+                    'Bagsak Presyo Price  (₱)',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _bagsakPriceController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      hintText: 'Must be lower than your regular price',
+                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 12),
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: Color(0xFFE65100)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: Color(0xFFE65100), width: 1.2),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Bagsak Quantity
+                  const Text(
+                    'Surplus Quantity (optional)',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _bagsakQuantityController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      hintText: 'How much surplus supply do you have?',
+                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 12),
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E5E2))),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E5E2))),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Reason
+                  const Text(
+                    'Reason for Bagsak Presyo',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _bagsakReasonController,
+                    decoration: InputDecoration(
+                      hintText: 'e.g., Overflowing Supply, Near Expiry',
+                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 12),
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E5E2))),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E5E2))),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Offer Expiry
+                  GestureDetector(
+                    onTap: () async {
+                      final now = DateTime.now();
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: now.add(const Duration(days: 1)),
+                        firstDate: now,
+                        lastDate: now.add(const Duration(days: 30)),
+                      );
+                      if (picked != null && mounted) {
+                        setState(() => _bagsakExpiresAt = picked);
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFE2E5E2)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF6B756E)),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              _bagsakExpiresAt != null
+                                  ? 'Offer ends: ${_bagsakExpiresAt!.day}/${_bagsakExpiresAt!.month}/${_bagsakExpiresAt!.year}'
+                                  : 'Set offer expiry date (optional)',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: _bagsakExpiresAt != null ? const Color(0xFF3A4B3D) : const Color(0xFF8A8F8A),
+                              ),
+                            ),
+                          ),
+                          if (_bagsakExpiresAt != null) ...[
+                            const Spacer(),
+                            GestureDetector(
+                              onTap: () => setState(() => _bagsakExpiresAt = null),
+                              child: const Icon(Icons.close, size: 15, color: Color(0xFF6B756E)),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    '🛡️ Buyers within 4th District of Iloilo will be notified nearest-first.',
+                    style: TextStyle(fontSize: 10, color: Color(0xFF6B756E)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildPublishButton() {
     return SizedBox(
       width: double.infinity,
@@ -709,6 +1936,21 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               ),
       ),
     );
+  }
+}
+
+/// Editable row backing one product option in the Add Product form.
+class _VariantDraft {
+  final TextEditingController color = TextEditingController();
+  final TextEditingController size = TextEditingController();
+  final TextEditingController stock = TextEditingController();
+  final TextEditingController price = TextEditingController();
+
+  void dispose() {
+    color.dispose();
+    size.dispose();
+    stock.dispose();
+    price.dispose();
   }
 }
 

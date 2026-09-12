@@ -78,7 +78,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 750),
 
             child: Column(
               children: [

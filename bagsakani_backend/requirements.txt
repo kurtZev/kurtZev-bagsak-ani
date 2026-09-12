@@ -10,3 +10,8 @@ sqlparse==0.6.0
 tzdata==2026.3
 psycopg[binary]>=3.2.0
 dj-database-url>=3.1.2
+django-storages[s3]>=1.14.4
+channels>=4.0.0
+daphne>=4.0.0
+channels-redis>=4.2.0
+firebase-admin>=7.0.0

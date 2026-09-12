@@ -1,6 +1,8 @@
 import 'cart_item.dart';
 import 'address.dart';
+import 'geo_point.dart';
 import 'product.dart';
+import 'review.dart';
 
 enum OrderStatus { toPay, toShip, toReceive, completed, cancelled }
 
@@ -47,11 +49,41 @@ class Order {
   final List<CartItem> items;
   final Address address;
   final String paymentMethod;
+
+  /// Raw backend value: MEET_UP / PICKUP / DELIVERY.
+  final String transactionMethod;
+
+  /// Human readable transaction method from the backend.
+  final String transactionMethodDisplay;
+  final String meetupDetails;
+
+  /// The exact drop-off point the buyer pinned on the map, with the address it
+  /// resolved to. Null for meet-up / pickup orders and for orders placed
+  /// before this feature existed.
+  final ResolvedLocation? deliveryLocation;
+
+  /// Buyer's free-text delivery instructions ("Blue gate beside the
+  /// sari-sari store."). Stored as `delivery_notes` on the backend.
+  final String deliveryInstructions;
+
+  /// Straight-line farm-to-drop-off distance in km, computed by the backend.
+  /// Never a driving distance.
+  final double? estimatedDistanceKm;
+
   final double subtotal;
   final double shipping;
   final double total;
   final DateTime createdAt;
   final String trackingNumber;
+
+  /// Buyer name, used by the seller's incoming order view.
+  final String buyerName;
+  final int? sellerId;
+  final String sellerName;
+
+  /// Review eligibility for this transaction, decided by the backend.
+  OrderReviewStatus reviewStatus;
+
   OrderStatus status;
 
   Order({
@@ -60,18 +92,52 @@ class Order {
     required this.items,
     required this.address,
     required this.paymentMethod,
+    this.transactionMethod = 'MEET_UP',
+    String? transactionMethodDisplay,
+    this.meetupDetails = '',
+    this.deliveryLocation,
+    this.deliveryInstructions = '',
+    this.estimatedDistanceKm,
     required this.subtotal,
     required this.shipping,
     required this.total,
     this.status = OrderStatus.toShip,
     this.trackingNumber = '',
+    this.buyerName = '',
+    this.sellerId,
+    this.sellerName = '',
+    this.reviewStatus = const OrderReviewStatus(),
     DateTime? createdAt,
   })  : orderNumber = orderNumber ?? id,
+        transactionMethodDisplay =
+            transactionMethodDisplay ?? _defaultTransactionLabel(transactionMethod),
         createdAt = createdAt ?? DateTime.now();
+
+  static String _defaultTransactionLabel(String value) {
+    switch (value) {
+      case 'MEET_UP':
+        return 'Meet Up with Seller';
+      case 'PICKUP':
+        return 'Store Pickup';
+      case 'DELIVERY':
+        return 'Delivery';
+      default:
+        return value;
+    }
+  }
+
+  /// True once this order carries an exact drop-off pin.
+  bool get hasDeliveryLocation => deliveryLocation != null;
+
+  bool get isDelivery => transactionMethod == 'DELIVERY';
+  bool get isPickup => transactionMethod == 'PICKUP';
+  bool get isMeetUp => transactionMethod == 'MEET_UP';
 
   factory Order.fromJson(Map<String, dynamic> json) {
     final rawItems = json['items'];
     final List<CartItem> parsedItems = [];
+    int? firstSellerId;
+    String firstSellerName = '';
 
     if (rawItems is List) {
       for (final raw in rawItems) {
@@ -83,12 +149,26 @@ class Order {
             imageUrl: raw['image_url']?.toString(),
             category: 'Vegetables',
             seller: raw['seller_name']?.toString(),
+            sellerId: raw['seller_id'] is int
+                ? raw['seller_id']
+                : int.tryParse(raw['seller_id']?.toString() ?? ''),
+            sellerPhone: raw['seller_phone']?.toString() ?? '',
+            sellerAddress: raw['seller_address']?.toString() ?? '',
+            sellerLocationPoint: GeoPoint.tryParse(
+              raw['seller_latitude'],
+              raw['seller_longitude'],
+            ),
+            unit: raw['unit']?.toString() ?? 'kg',
           );
+
+          firstSellerId ??= prod.sellerId;
+          if (firstSellerName.isEmpty) firstSellerName = prod.sellerName;
 
           parsedItems.add(
             CartItem(
               id: raw['id'] is int ? raw['id'] : int.tryParse(raw['id']?.toString() ?? '') ?? 0,
               product: prod,
+              variantLabel: raw['variant_label']?.toString() ?? '',
               quantity: (double.tryParse(raw['quantity']?.toString() ?? '') ?? 1.0).toInt(),
               unitPrice: double.tryParse(raw['price']?.toString() ?? '') ?? prod.price,
               subtotal: double.tryParse(raw['total_price']?.toString() ?? '') ?? 0.0,
@@ -96,6 +176,12 @@ class Order {
           );
         }
       }
+    }
+
+    String buyer = '';
+    if (json['user'] is Map<String, dynamic>) {
+      final userMap = json['user'] as Map<String, dynamic>;
+      buyer = userMap['name']?.toString() ?? userMap['email']?.toString() ?? '';
     }
 
     final addrStr = json['delivery_address']?.toString() ?? '';
@@ -109,6 +195,11 @@ class Order {
       postalCode: '',
     );
 
+    final deliveryInstructions =
+        json['delivery_instructions']?.toString() ??
+            json['delivery_notes']?.toString() ??
+            '';
+
     final sub = double.tryParse(json['subtotal']?.toString() ?? '') ?? 0.0;
     final ship = double.tryParse(json['shipping_fee']?.toString() ?? '') ?? 50.0;
     final tot = double.tryParse(json['total_amount']?.toString() ?? '') ?? (sub + ship);
@@ -119,32 +210,64 @@ class Order {
       items: parsedItems,
       address: address,
       paymentMethod: json['payment_method_display']?.toString() ?? json['payment_method']?.toString() ?? 'COD',
+      transactionMethod: json['transaction_method']?.toString() ?? 'MEET_UP',
+      transactionMethodDisplay: json['transaction_method_display']?.toString(),
+      meetupDetails: json['meetup_details']?.toString() ?? '',
+      deliveryLocation: ResolvedLocation.tryParse(
+        json['delivery_latitude'],
+        json['delivery_longitude'],
+        address: addrStr,
+      ),
+      deliveryInstructions: deliveryInstructions,
+      estimatedDistanceKm: GeoPoint.parseCoordinate(json['estimated_distance_km']),
       subtotal: sub,
       shipping: ship,
       total: tot,
       status: OrderStatusLabel.fromString(json['status']?.toString()),
       trackingNumber: json['tracking_number']?.toString() ?? '',
+      buyerName: buyer,
+      sellerId: firstSellerId,
+      sellerName: firstSellerName,
+      reviewStatus: json['review_status'] is Map<String, dynamic>
+          ? OrderReviewStatus.fromJson(json['review_status'] as Map<String, dynamic>)
+          : const OrderReviewStatus(),
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
     );
   }
 
+  /// True once the buyer has reviewed every seller in this transaction.
+  bool get isReviewed => reviewStatus.isReviewed;
+
+  /// True while the buyer still has a seller left to review here.
+  bool get canReview => status == OrderStatus.completed && reviewStatus.canReview;
+
+  /// The seller this order's review button should target.
+  int? get pendingReviewSellerId =>
+      reviewStatus.pendingSellers.isNotEmpty ? reviewStatus.pendingSellers.first.sellerId : sellerId;
+
+  /// Payload for POST /api/orders/. Prices, sellers and totals are deliberately
+  /// omitted — the backend derives them so a tampered client cannot set them.
   Map<String, dynamic> toJson() {
     return {
-      'payment_method': paymentMethod,
-      'subtotal': subtotal,
-      'shipping_fee': shipping,
-      'total_amount': total,
+      'payment_method': 'COD',
+      'transaction_method': transactionMethod,
+      if (meetupDetails.isNotEmpty) 'meetup_details': meetupDetails,
       'recipient_name': address.fullName,
       'recipient_phone': address.phone,
       'delivery_address': address.formattedAddress.isNotEmpty ? address.formattedAddress : address.street,
-      'items': items.map((e) => {
-        'product_id': e.product.id > 0 ? e.product.id : null,
-        'product_name': e.product.name,
-        'quantity': e.quantity,
-        'price': e.unitPrice,
-        'unit': 'kg',
-        'image_url': e.product.imageUrl,
-      }).toList(),
+      if (deliveryLocation != null)
+        'delivery_latitude': deliveryLocation!.latitude.toStringAsFixed(6),
+      if (deliveryLocation != null)
+        'delivery_longitude': deliveryLocation!.longitude.toStringAsFixed(6),
+      if (deliveryInstructions.isNotEmpty)
+        'delivery_instructions': deliveryInstructions,
+      'items': items
+          .map((e) => {
+                'product_id': e.product.id,
+                if (e.variant != null) 'variant_id': e.variant!.id,
+                'quantity': e.quantity,
+              })
+          .toList(),
     };
   }
 }

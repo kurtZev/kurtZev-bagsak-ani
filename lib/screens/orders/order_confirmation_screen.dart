@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/order.dart';
 import '../../models/cart_item.dart';
+import '../../widgets/safe_network_image.dart';
 import 'track_order_screen.dart';
 import '../home/home_screen.dart';
 
@@ -232,20 +233,24 @@ class OrderConfirmationScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Total Payment',
-                style: TextStyle(
-                  color: textDark,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                child: const Text(
+                  'Total Payment',
+                  style: TextStyle(
+                    color: textDark,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              Text(
-                '₱${order.total.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  color: darkGreen,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
+              Flexible(
+                child: Text(
+                  '₱${order.total.toStringAsFixed(2)}',
+                  style: const TextStyle(
+                    color: darkGreen,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],
@@ -260,22 +265,13 @@ class OrderConfirmationScreen extends StatelessWidget {
 
     return Row(
       children: [
-        ClipRRect(
+        // A remote `image_url`, not a bundled asset.
+        SafeNetworkImage(
+          source: product.image,
+          width: 52,
+          height: 52,
           borderRadius: BorderRadius.circular(10),
-          child: Container(
-            width: 52,
-            height: 52,
-            color: lightGreen,
-            child: product.image != null
-                ? Image.asset(
-                    product.image!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) {
-                      return const Icon(Icons.image_outlined, color: darkGreen);
-                    },
-                  )
-                : const Icon(Icons.image_outlined, color: darkGreen),
-          ),
+          placeholderIconSize: 24,
         ),
 
         const SizedBox(width: 12),
@@ -323,13 +319,17 @@ class OrderConfirmationScreen extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: const TextStyle(color: textGrey, fontSize: 13)),
-        Text(
-          value,
-          style: const TextStyle(
-            color: textDark,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
+        Flexible(
+          child: Text(title, style: const TextStyle(color: textGrey, fontSize: 13)),
+        ),
+        Flexible(
+          child: Text(
+            value,
+            style: const TextStyle(
+              color: textDark,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],

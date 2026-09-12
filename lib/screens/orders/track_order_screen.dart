@@ -515,20 +515,24 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Total Payment',
-                style: TextStyle(
-                  color: textDark,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                child: const Text(
+                  'Total Payment',
+                  style: TextStyle(
+                    color: textDark,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              Text(
-                '₱${order.total.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  color: darkGreen,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
+              Flexible(
+                child: Text(
+                  '₱${order.total.toStringAsFixed(2)}',
+                  style: const TextStyle(
+                    color: darkGreen,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],
@@ -541,10 +545,11 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
   Widget _infoRow(String label, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(color: textGrey, fontSize: 13)),
-
-        const Spacer(),
+        Flexible(
+          child: Text(label, style: const TextStyle(color: textGrey, fontSize: 13)),
+        ),
 
         const SizedBox(width: 20),
 
@@ -635,24 +640,30 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           const SizedBox(height: 11),
 
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Icon(Icons.access_time_rounded, color: darkGreen, size: 18),
 
               const SizedBox(width: 8),
 
-              const Text(
-                'Estimated Arrival',
-                style: TextStyle(color: textGrey, fontSize: 12),
+              const Flexible(
+                child: Text(
+                  'Estimated Arrival',
+                  style: TextStyle(color: textGrey, fontSize: 12),
+                ),
               ),
 
-              const Spacer(),
+              const SizedBox(width: 12),
 
-              Text(
-                arrival,
-                style: const TextStyle(
-                  color: darkGreen,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                child: Text(
+                  arrival,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    color: darkGreen,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -764,7 +775,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.15),
+                      color: Colors.black.withValues(alpha: 0.15),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -779,12 +790,14 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                       size: 15,
                     ),
                     SizedBox(width: 5),
-                    Text(
-                      'Delivery route',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                    Flexible(
+                      child: Text(
+                        'Delivery route',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],

@@ -1,0 +1,633 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../../models/geo_point.dart';
+import '../../services/location_service.dart';
+import '../../services/map_service.dart';
+
+/// One pin the map should draw, described without any map-package types so
+/// screens never import `flutter_map` directly.
+class MapMarkerData {
+  /// Caller-owned identity (a shop id, for example), returned on tap.
+  final String id;
+
+  final GeoPoint point;
+  final String label;
+
+  /// Drawn in the marker's colour; defaults to the store icon.
+  final IconData icon;
+  final Color? color;
+
+  /// Highlights the marker, e.g. the store whose preview card is open.
+  final bool isSelected;
+
+  /// Anything the host screen wants back when this marker is tapped.
+  final Object? payload;
+
+  const MapMarkerData({
+    required this.id,
+    required this.point,
+    this.label = '',
+    this.icon = Icons.storefront,
+    this.color,
+    this.isSelected = false,
+    this.payload,
+  });
+}
+
+/// The one place in BagSakAni that talks to a map package.
+///
+/// Every location screen — the seller's farm pin, the buyer's drop-off picker,
+/// and the read-only order/farm viewers — is built from this widget, so the map
+/// provider (OpenStreetMap tiles via `flutter_map`) is configured once in
+/// [MapProviderConfig] and can be swapped without touching any screen.
+///
+/// Selection uses a fixed centre pin: whatever sits under the crosshair is the
+/// chosen point. Tapping the map moves the pin there too.
+class LocationPickerMap extends StatefulWidget {
+  /// Where the map opens. Falls back to the seller/marker location, then to
+  /// the marketplace's home municipality — never to a hardcoded UI constant.
+  final GeoPoint? initialLocation;
+
+  /// The buyer's currently selected drop-off point.
+  final GeoPoint? markerLocation;
+
+  /// The seller's farm, shown with its own distinct marker.
+  final GeoPoint? sellerLocation;
+
+  /// Fires whenever the selected point changes (pan, tap, or GPS).
+  final ValueChanged<GeoPoint>? onLocationSelected;
+
+  /// Arbitrary pins to draw — the shops on the Nearby Stores map.
+  final List<MapMarkerData> markers;
+
+  /// Fires when the map itself is tapped, with the tapped coordinates. Used
+  /// by the seller's "tap the map to place your store" flow.
+  final ValueChanged<GeoPoint>? onMapTap;
+
+  /// Fires when one of [markers] is tapped.
+  final ValueChanged<MapMarkerData>? onMarkerTap;
+
+  /// The viewer's own position, drawn as the standard blue "you are here"
+  /// dot. Supplied by the host screen — this widget never polls for it.
+  final GeoPoint? currentLocation;
+
+  /// Draws the blue dot for [currentLocation].
+  final bool showCurrentLocation;
+
+  /// Shows the "Use My Location" button.
+  final bool allowCurrentLocation;
+
+  /// Whether the user may place or move the pin at all. False makes the map
+  /// read-only (still pannable and zoomable) — used by the store/order/farm
+  /// viewers.
+  final bool allowLocationSelection;
+
+  final bool showSellerMarker;
+  final bool showDeliveryMarker;
+
+  /// Shows the +/- zoom buttons.
+  final bool showZoomControls;
+
+  final String sellerLabel;
+  final String deliveryLabel;
+
+  final double initialZoom;
+
+  /// Reported when a GPS fix cannot be obtained, so the host screen can show
+  /// the message in its own style (snack bar, dialog, inline banner).
+  final ValueChanged<String>? onLocationError;
+
+  const LocationPickerMap({
+    super.key,
+    this.initialLocation,
+    this.markerLocation,
+    this.sellerLocation,
+    this.onLocationSelected,
+    this.markers = const [],
+    this.onMapTap,
+    this.onMarkerTap,
+    this.currentLocation,
+    this.showCurrentLocation = false,
+    this.allowCurrentLocation = true,
+    this.allowLocationSelection = true,
+    this.showSellerMarker = false,
+    this.showDeliveryMarker = true,
+    this.showZoomControls = true,
+    this.showCentrePin = true,
+    this.sellerLabel = 'Farm / Seller',
+    this.deliveryLabel = 'Delivery Location',
+    this.initialZoom = MapProviderConfig.defaultZoom,
+    this.onLocationError,
+  });
+
+  /// Whether selection uses the fixed centre crosshair. The store picker turns
+  /// it off so the pin only appears where the seller actually taps.
+  final bool showCentrePin;
+
+  @override
+  State<LocationPickerMap> createState() => LocationPickerMapState();
+}
+
+class LocationPickerMapState extends State<LocationPickerMap> {
+  static const Color _darkGreen = Color(0xFF175B2A);
+  static const Color _textDark = Color(0xFF26352B);
+  static const Color _softText = Color(0xFF6B756E);
+  static const Color _softBorder = Color(0xFFD9E5DC);
+  static const Color _deliveryRed = Color(0xFFB3261E);
+
+  /// Last-resort centre when nothing else is known: the marketplace's home
+  /// municipality, taken from the existing LocationService constants rather
+  /// than hardcoded in the UI.
+  static final GeoPoint _fallbackCentre = const GeoPoint(
+    LocationService.defaultLatitude,
+    LocationService.defaultLongitude,
+  );
+
+  final MapController _mapController = MapController();
+
+  GeoPoint? _selected;
+  bool _isLocating = false;
+
+  /// Bumped to force a fresh tile layer when the buyer taps Retry.
+  int _tileEpoch = 0;
+  bool _tilesFailed = false;
+  bool _mapReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = widget.markerLocation;
+  }
+
+  @override
+  void didUpdateWidget(covariant LocationPickerMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    // A parent that swaps in a different marker (e.g. after reverse geocoding
+    // resolved a searched address) re-centres the map.
+    final incoming = widget.markerLocation;
+    if (incoming != null && incoming != oldWidget.markerLocation) {
+      _selected = incoming;
+      if (_mapReady) {
+        _mapController.move(_toLatLng(incoming), _mapController.camera.zoom);
+      }
+      return;
+    }
+
+    // Nearby Stores re-centres on the buyer once their GPS fix arrives.
+    final focus = widget.initialLocation;
+    if (focus != null && focus != oldWidget.initialLocation && _mapReady) {
+      _mapController.move(_toLatLng(focus), _mapController.camera.zoom);
+    }
+  }
+
+  /// Moves the camera, e.g. when a store is chosen from the list.
+  void moveTo(GeoPoint point, {double? zoom}) {
+    if (!_mapReady) return;
+    _mapController.move(
+      _toLatLng(point),
+      zoom ?? _mapController.camera.zoom,
+    );
+  }
+
+  GeoPoint get _centre =>
+      widget.initialLocation ??
+      widget.markerLocation ??
+      widget.sellerLocation ??
+      _fallbackCentre;
+
+  static LatLng _toLatLng(GeoPoint point) =>
+      LatLng(point.latitude, point.longitude);
+
+  /// The currently selected point, for hosts that read it on Confirm.
+  GeoPoint? get selectedLocation => _selected;
+
+  void _select(GeoPoint point, {bool notify = true}) {
+    if (!widget.allowLocationSelection) return;
+    setState(() => _selected = point);
+    if (notify) widget.onLocationSelected?.call(point);
+  }
+
+  void _onMapMoved(MapCamera camera, bool hasGesture) {
+    if (!widget.allowLocationSelection || !widget.showCentrePin || !hasGesture) {
+      return;
+    }
+
+    // Centre-pin selection: whatever is under the crosshair is the choice.
+    final centre = GeoPoint.tryCreate(
+      camera.center.latitude,
+      camera.center.longitude,
+    );
+    if (centre != null) _select(centre);
+  }
+
+  void _zoomBy(double delta) {
+    if (!_mapReady) return;
+    final camera = _mapController.camera;
+    final zoom = (camera.zoom + delta).clamp(
+      MapProviderConfig.minZoom,
+      MapProviderConfig.maxZoom,
+    );
+    _mapController.move(camera.center, zoom);
+  }
+
+  /// Moves the map to the device's location. Permission is requested here and
+  /// only here — BagSakAni never asks for it in the background, and a refusal
+  /// leaves manual selection fully usable.
+  Future<void> useCurrentLocation() async {
+    if (_isLocating) return;
+    setState(() => _isLocating = true);
+
+    try {
+      final point = await locationService.getCurrentPoint();
+      if (!mounted) return;
+
+      _select(point);
+      if (_mapReady) {
+        _mapController.move(_toLatLng(point), MapProviderConfig.defaultZoom);
+      }
+    } on LocationUnavailableException catch (e) {
+      if (mounted) widget.onLocationError?.call(e.message);
+    } catch (_) {
+      if (mounted) {
+        widget.onLocationError?.call(
+          'Could not get your current location. '
+          'Please select your location manually on the map.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLocating = false);
+    }
+  }
+
+  void _retryTiles() {
+    setState(() {
+      _tilesFailed = false;
+      _tileEpoch++;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        FlutterMap(
+          mapController: _mapController,
+          options: MapOptions(
+            initialCenter: _toLatLng(_centre),
+            initialZoom: widget.initialZoom,
+            minZoom: MapProviderConfig.minZoom,
+            maxZoom: MapProviderConfig.maxZoom,
+            onMapReady: () {
+              if (mounted) setState(() => _mapReady = true);
+            },
+            onPositionChanged: _onMapMoved,
+            onTap: (widget.allowLocationSelection || widget.onMapTap != null)
+                ? (_, latLng) {
+                    // A tap outside the valid coordinate range is ignored
+                    // rather than propagated as a bad location.
+                    final point = GeoPoint.tryCreate(
+                      latLng.latitude,
+                      latLng.longitude,
+                    );
+                    if (point == null) return;
+                    _select(point);
+                    widget.onMapTap?.call(point);
+                    if (widget.allowLocationSelection && widget.showCentrePin) {
+                      _mapController.move(latLng, _mapController.camera.zoom);
+                    }
+                  }
+                : null,
+          ),
+          children: [
+            TileLayer(
+              key: ValueKey('bagsakani-tiles-$_tileEpoch'),
+              urlTemplate: MapProviderConfig.tileUrlTemplate,
+              userAgentPackageName: MapProviderConfig.userAgentPackageName,
+              maxNativeZoom: MapProviderConfig.maxZoom.toInt(),
+              // A dropped tile must never take the screen down with it.
+              errorTileCallback: (tile, error, stackTrace) {
+                if (!_tilesFailed && mounted) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) setState(() => _tilesFailed = true);
+                  });
+                }
+              },
+            ),
+            MarkerLayer(markers: _buildMarkers()),
+          ],
+        ),
+
+        // Centre crosshair pin — the drop-off follows it while panning.
+        if (widget.allowLocationSelection &&
+            widget.showCentrePin &&
+            widget.showDeliveryMarker)
+          IgnorePointer(
+            child: Center(
+              child: Padding(
+                // Lift the pin so its tip sits on the map centre.
+                padding: const EdgeInsets.only(bottom: 34),
+                child: _pinIcon(
+                  color: _deliveryRed,
+                  icon: Icons.location_on,
+                  size: 42,
+                ),
+              ),
+            ),
+          ),
+
+        if (_tilesFailed) _buildTileErrorBanner(),
+
+        _buildAttribution(),
+
+        if (widget.showZoomControls || widget.allowCurrentLocation)
+          _buildControls(),
+      ],
+    );
+  }
+
+  List<Marker> _buildMarkers() {
+    final markers = <Marker>[];
+
+    // Host-supplied pins (the shops on the Nearby Stores map).
+    for (final data in widget.markers) {
+      markers.add(
+        Marker(
+          point: _toLatLng(data.point),
+          width: 150,
+          height: 74,
+          alignment: Alignment.topCenter,
+          child: GestureDetector(
+            onTap: widget.onMarkerTap == null
+                ? null
+                : () => widget.onMarkerTap!.call(data),
+            behavior: HitTestBehavior.opaque,
+            child: _labelledMarker(
+              label: data.label,
+              color: data.color ?? _darkGreen,
+              icon: data.icon,
+              emphasised: data.isSelected,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (widget.showCurrentLocation && widget.currentLocation != null) {
+      markers.add(
+        Marker(
+          point: _toLatLng(widget.currentLocation!),
+          width: 26,
+          height: 26,
+          child: const IgnorePointer(child: _CurrentLocationDot()),
+        ),
+      );
+    }
+
+    if (widget.showSellerMarker && widget.sellerLocation != null) {
+      markers.add(
+        Marker(
+          point: _toLatLng(widget.sellerLocation!),
+          width: 150,
+          height: 74,
+          alignment: Alignment.topCenter,
+          child: _labelledMarker(
+            label: widget.sellerLabel,
+            color: _darkGreen,
+            icon: Icons.storefront,
+          ),
+        ),
+      );
+    }
+
+    // While panning, the live pin is the centre crosshair; the fixed marker is
+    // only drawn for read-only maps so the two never appear twice.
+    final showFixedDeliveryMarker = widget.showDeliveryMarker &&
+        _selected != null &&
+        !widget.allowLocationSelection;
+
+    if (showFixedDeliveryMarker) {
+      markers.add(
+        Marker(
+          point: _toLatLng(_selected!),
+          width: 170,
+          height: 74,
+          alignment: Alignment.topCenter,
+          child: _labelledMarker(
+            label: widget.deliveryLabel,
+            color: _deliveryRed,
+            icon: Icons.location_on,
+          ),
+        ),
+      );
+    }
+
+    return markers;
+  }
+
+  Widget _labelledMarker({
+    required String label,
+    required Color color,
+    required IconData icon,
+    bool emphasised = false,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _pinIcon(color: color, icon: icon, size: emphasised ? 44 : 38),
+        if (label.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: emphasised ? color : Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: emphasised ? color : _softBorder),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: emphasised ? Colors.white : _textDark,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _pinIcon({
+    required Color color,
+    required IconData icon,
+    required double size,
+  }) {
+    return Icon(
+      icon,
+      size: size,
+      color: color,
+      shadows: const [
+        Shadow(color: Color(0x55000000), blurRadius: 4, offset: Offset(0, 2)),
+      ],
+    );
+  }
+
+  Widget _buildControls() {
+    return Positioned(
+      right: 12,
+      bottom: 26,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.showZoomControls) ...[
+            _mapButton(
+              icon: Icons.add,
+              tooltip: 'Zoom in',
+              onPressed: () => _zoomBy(1),
+            ),
+            const SizedBox(height: 8),
+            _mapButton(
+              icon: Icons.remove,
+              tooltip: 'Zoom out',
+              onPressed: () => _zoomBy(-1),
+            ),
+          ],
+          if (widget.allowCurrentLocation) ...[
+            const SizedBox(height: 8),
+            _mapButton(
+              icon: Icons.my_location,
+              tooltip: 'Use my current location',
+              onPressed: _isLocating ? null : useCurrentLocation,
+              busy: _isLocating,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _mapButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback? onPressed,
+    bool busy = false,
+  }) {
+    return Material(
+      color: Colors.white,
+      elevation: 1.5,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: const BorderSide(color: _softBorder),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onPressed,
+        child: Tooltip(
+          message: tooltip,
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: busy
+                ? const Padding(
+                    padding: EdgeInsets.all(11),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: _darkGreen,
+                    ),
+                  )
+                : Icon(icon, size: 21, color: _darkGreen),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTileErrorBanner() {
+    return Positioned(
+      left: 12,
+      right: 12,
+      top: 12,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _softBorder),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.wifi_off_rounded, size: 18, color: _softText),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text(
+                'The map could not load completely. Check your connection.',
+                style: TextStyle(fontSize: 11.5, color: _softText),
+              ),
+            ),
+            TextButton(
+              onPressed: _retryTiles,
+              style: TextButton.styleFrom(
+                foregroundColor: _darkGreen,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                'Retry',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// OpenStreetMap's tile usage policy requires visible attribution.
+  Widget _buildAttribution() {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: Container(
+        color: Colors.white.withValues(alpha: 0.78),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Text(
+          MapProviderConfig.attribution,
+          textAlign: TextAlign.right,
+          style: const TextStyle(fontSize: 9.5, color: _softText),
+        ),
+      ),
+    );
+  }
+}
+
+/// The standard blue "you are here" dot.
+class _CurrentLocationDot extends StatelessWidget {
+  const _CurrentLocationDot();
+
+  @override
+  Widget build(BuildContext context) {
+    const blue = Color(0xFF1A73E8);
+
+    return Center(
+      child: Container(
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(
+          color: blue,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 3),
+          boxShadow: const [
+            BoxShadow(color: Color(0x551A73E8), blurRadius: 6, spreadRadius: 2),
+          ],
+        ),
+      ),
+    );
+  }
+}

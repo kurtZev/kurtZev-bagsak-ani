@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/product.dart';
 import '../services/api_service.dart';
-import '../services/cart_service.dart';
+import 'product_options_sheet.dart';
 
 class ProductCard extends StatelessWidget {
   final Product product;
@@ -80,7 +80,81 @@ class ProductCard extends StatelessWidget {
                   color: const Color(0xFFF3F8F4),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: _buildImage(product.image),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _buildImage(product.image),
+                    if (product.formattedDistance != null)
+                      Positioned(
+                        bottom: 6,
+                        left: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withAlpha(165),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.near_me, size: 10, color: Colors.white),
+                              const SizedBox(width: 3),
+                              Text(
+                                product.formattedDistance!,
+                                style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    // 🔥 Bagsak Presyo flame badge (top-left)
+                    if (product.hasActiveBagsakPresyo)
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD84315),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text('🔥', style: TextStyle(fontSize: 9)),
+                              const SizedBox(width: 2),
+                              Text(
+                                product.discountPercentString,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (!product.hasActiveBagsakPresyo &&
+                        product.relevanceLabel.isNotEmpty &&
+                        product.relevanceLabel != 'Relevant')
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF175B2A),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            product.relevanceLabel,
+                            style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -90,28 +164,83 @@ class ProductCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 4),
-            Text(
-              product.seller.isNotEmpty ? product.seller : 'Local Farmer',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xFF6B756E), fontSize: 12),
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    product.seller.isNotEmpty ? product.seller : 'Local Farmer',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Color(0xFF6B756E), fontSize: 11),
+                  ),
+                ),
+                if (product.formattedDistance != null) ...[
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      product.formattedDistance!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Color(0xFF175B2A), fontSize: 10, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ],
             ),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '₱${product.price.toStringAsFixed(0)}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                // Price — strikethrough original + Bagsak price if active.
+                // Prices scale down rather than truncate: a clipped amount is
+                // worse than a slightly smaller one.
+                Expanded(
+                  child: product.hasActiveBagsakPresyo
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                '₱${(product.originalPrice ?? product.price).toStringAsFixed(0)}',
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                  decoration: TextDecoration.lineThrough,
+                                ),
+                              ),
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                '₱${product.bagsakPrice!.toStringAsFixed(0)}',
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFFD84315),
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '₱${product.price.toStringAsFixed(0)}',
+                            maxLines: 1,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                 ),
+                const SizedBox(width: 6),
                 ElevatedButton(
-                  onPressed: () {
-                    cartService.add(product);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Added to cart')),
-                    );
-                  },
+                  onPressed: () => quickAddToCart(context, product),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primary,
                     shape: RoundedRectangleBorder(

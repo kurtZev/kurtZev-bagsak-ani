@@ -1,3 +1,5 @@
+import 'geo_point.dart';
+
 class Address {
   final String id;
   final String fullName;
@@ -7,6 +9,11 @@ class Address {
   final String barangay;
   final String street;
   final String postalCode;
+
+  /// Map pin saved with this address, when the buyer picked one. Null for
+  /// addresses created before the map feature.
+  final GeoPoint? location;
+
   bool isDefault;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -21,6 +28,7 @@ class Address {
     required this.barangay,
     required this.street,
     required this.postalCode,
+    this.location,
     this.isDefault = false,
     this.createdAt,
     this.updatedAt,
@@ -42,6 +50,7 @@ class Address {
       barangay: json['barangay']?.toString() ?? '',
       street: json['street']?.toString() ?? '',
       postalCode: json['postal_code']?.toString() ?? '',
+      location: GeoPoint.tryParse(json['latitude'], json['longitude']),
       isDefault: json['is_default'] == true,
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString())
@@ -61,6 +70,8 @@ class Address {
       'barangay': barangay,
       'street': street,
       'postal_code': postalCode,
+      if (location != null) 'latitude': location!.latitude.toStringAsFixed(6),
+      if (location != null) 'longitude': location!.longitude.toStringAsFixed(6),
       'is_default': isDefault,
     };
   }
@@ -74,6 +85,7 @@ class Address {
     String? barangay,
     String? street,
     String? postalCode,
+    GeoPoint? location,
     bool? isDefault,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -87,6 +99,7 @@ class Address {
       barangay: barangay ?? this.barangay,
       street: street ?? this.street,
       postalCode: postalCode ?? this.postalCode,
+      location: location ?? this.location,
       isDefault: isDefault ?? this.isDefault,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

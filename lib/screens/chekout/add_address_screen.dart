@@ -73,7 +73,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 700),
             child: Column(
               children: [
                 Padding(
@@ -235,7 +235,9 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text('Set as Default Address'),
+                                Flexible(
+                                  child: const Text('Set as Default Address'),
+                                ),
                                 Switch(
                                   value: isDefault,
                                   onChanged: (v) =>

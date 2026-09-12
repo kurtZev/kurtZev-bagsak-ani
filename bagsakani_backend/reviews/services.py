@@ -1,0 +1,110 @@
+"""
+Read-side helpers for buyer reviews: seller rating aggregation and the
+eligibility rules that decide whether a buyer may review a transaction.
+
+Both are used by the API and by the seller/product serializers so a rating is
+always derived from the same source of truth — the Review rows themselves.
+"""
+from decimal import Decimal, ROUND_HALF_UP
+
+from django.db.models import Count
+
+from orders.models import Order, OrderItem
+from .models import Review
+
+
+def rating_summary(seller) -> dict:
+    """
+    Overall rating figures for one seller: average, total, and the count for
+    each star level (always all five keys, so the UI can draw an empty bar).
+
+    Resolved with a single grouped query; the average is derived from the
+    distribution rather than costing a second aggregate.
+    """
+    distribution = {str(star): 0 for star in range(1, 6)}
+    total = 0
+    weighted = 0
+
+    rows = (
+        Review.objects
+        .filter(seller=seller)
+        .values('rating')
+        .annotate(count=Count('id'))
+    )
+    for row in rows:
+        distribution[str(row['rating'])] = row['count']
+        total += row['count']
+        weighted += row['rating'] * row['count']
+
+    average = (Decimal(weighted) / Decimal(total)) if total else Decimal('0')
+    return {
+        'average_rating': float(average.quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)),
+        'review_count': total,
+        'rating_distribution': distribution,
+    }
+
+
+def sellers_in_order(order: Order):
+    """Distinct seller profiles that fulfilled at least one line of the order."""
+    seller_ids = (
+        OrderItem.objects
+        .filter(order=order, seller__isnull=False)
+        .values_list('seller_id', flat=True)
+        .distinct()
+    )
+    return list(seller_ids)
+
+
+def order_review_state(order: Order, user) -> dict:
+    """
+    Everything the buyer's order history needs to render review status:
+    whether this order can still be reviewed, which sellers are outstanding,
+    and which reviews already exist.
+
+    Reads through the related managers so a caller that prefetched
+    `reviews__seller` / `items__seller` pays no extra queries per order.
+    """
+    is_buyer = order.user_id == getattr(user, 'id', None)
+    is_completed = order.status == Order.Status.COMPLETED
+
+    existing = [review for review in order.reviews.all() if review.buyer_id == order.user_id]
+    reviewed_seller_ids = {review.seller_id for review in existing}
+
+    pending = []
+    if is_buyer and is_completed:
+        for item in order.items.all():
+            if item.seller_id and item.seller_id not in reviewed_seller_ids:
+                if not any(entry['seller_id'] == item.seller_id for entry in pending):
+                    pending.append({
+                        'seller_id': item.seller_id,
+                        'shop_name': item.seller.shop_name,
+                    })
+
+    return {
+        'is_reviewed': bool(existing) and not pending,
+        'can_review': bool(pending),
+        'pending_sellers': pending,
+        'reviewed_seller_ids': sorted(reviewed_seller_ids),
+        'review_ids': [review.id for review in existing],
+    }
+
+
+def eligibility_error(order: Order, user, seller_id: int):
+    """
+    Returns a human-readable reason the buyer may not review, or None when the
+    review is allowed. This is the authoritative check — the client's opinion
+    about eligibility is never trusted.
+    """
+    if order.user_id != user.id:
+        return 'You can only review orders that you placed yourself.'
+
+    if order.status != Order.Status.COMPLETED:
+        return 'You can only review an order once it has been completed.'
+
+    if seller_id not in sellers_in_order(order):
+        return 'That seller was not part of this order.'
+
+    if Review.objects.filter(order=order, seller_id=seller_id).exists():
+        return 'You have already reviewed this seller for this order.'
+
+    return None

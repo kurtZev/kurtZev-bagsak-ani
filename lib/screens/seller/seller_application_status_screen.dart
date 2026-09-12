@@ -85,7 +85,7 @@ class _SellerApplicationStatusScreenState
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
+            constraints: const BoxConstraints(maxWidth: 750),
             child: Scaffold(
               backgroundColor: backgroundColor,
               body: Column(

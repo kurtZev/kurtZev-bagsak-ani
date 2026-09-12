@@ -32,7 +32,11 @@ class OrderAdmin(admin.ModelAdmin):
             'fields': ('subtotal', 'shipping_fee', 'total_amount')
         }),
         (_('Delivery Details'), {
-            'fields': ('recipient_name', 'recipient_phone', 'delivery_address', 'delivery_notes', 'tracking_number')
+            'fields': (
+                'recipient_name', 'recipient_phone', 'delivery_address',
+                'delivery_latitude', 'delivery_longitude',
+                'delivery_notes', 'tracking_number',
+            )
         }),
         (_('Timestamps'), {
             'fields': ('created_at', 'updated_at')

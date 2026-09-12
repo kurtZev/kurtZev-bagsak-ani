@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../widgets/app_avatar.dart';
+
 import '../../services/subscription_service.dart';
 import '../../services/auth_provider.dart';
 import '../home/home_screen.dart';
@@ -70,9 +72,12 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     location: 'Iloilo, Philippines',
     phone: '0917-XXX-XXXX',
     email: 'mangmar@email.com',
-    about:
-        'Local seller providing fresh and quality produce to buyers through BagsakAni.',
-    photoUrl: 'https://images.unsplash.com/photo-1595152772835-219674b2a8a6',
+    // The bio starts empty and only ever holds what this seller wrote: it is
+    // filled from their saved profile below, never from a default.
+    about: '',
+    // Starts empty and only ever holds this seller's own uploaded photo,
+    // filled from their account below. Never a stock or sample image.
+    photoUrl: '',
   );
 
   int _navIndex = 4;
@@ -94,7 +99,11 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
       if (auth.email.isNotEmpty) _profile.email = auth.email;
       if (auth.sellerPhone.isNotEmpty) _profile.phone = auth.sellerPhone;
       if (auth.sellerAddress.isNotEmpty) _profile.location = auth.sellerAddress;
-      if (auth.sellerDescription.isNotEmpty) _profile.about = auth.sellerDescription;
+      // Assigned unconditionally: clearing the bio must clear it here too.
+      _profile.about = auth.sellerDescription.trim();
+      // Same rule for the photo: an account with no picture must show the
+      // blank avatar, not a leftover or stand-in image.
+      _profile.photoUrl = auth.profileImageUrl;
     }
   }
 
@@ -135,12 +144,14 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     );
 
     if (result != null) {
+      if (!mounted) return;
+      // The photo lives on the account, not on this local copy — re-read it so
+      // an upload or removal made on the edit screen is reflected here.
+      result.photoUrl = context.read<AuthProvider>().profileImageUrl;
       setState(() => _profile = result);
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Profile updated')));
-      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Profile updated')));
     }
   }
 
@@ -164,7 +175,6 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
       MaterialPageRoute(builder: (_) => const SellerSubscriptionScreen()),
     );
   }
-
 
   void _onNavTap(int index) {
     if (index == _navIndex) return;
@@ -199,57 +209,67 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF3F3F3),
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Colors.black87),
-                    onPressed: () => Navigator.maybePop(context),
-                  ),
-                  const Expanded(
-                    child: Text(
-                      'Seller Profile',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: darkGreen,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 800),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back,
+                          color: Colors.black87,
+                        ),
+                        onPressed: () => Navigator.maybePop(context),
                       ),
+                      const Expanded(
+                        child: Text(
+                          'Seller Profile',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: darkGreen,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 48),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      children: [
+                        _ProfileCard(
+                          profile: _profile,
+                          badge: _subService.getSellerBadge(),
+                        ),
+                        const SizedBox(height: 12),
+                        _AboutCard(about: _profile.about),
+                        const SizedBox(height: 12),
+                        const DeliveryCapabilityCard(),
+                        const SizedBox(height: 12),
+                        _ActionsCard(
+                          onSwitchToBuyer: _switchToBuyer,
+                          onEditProfile: _goToEditProfile,
+                          onMyProducts: _goToMyProducts,
+                          onOrders: _goToOrders,
+                          onSubscription: _goToSubscription,
+                          onLogout: _goToLogout,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 48),
-                ],
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  children: [
-                    _ProfileCard(
-                      profile: _profile,
-                      badge: _subService.getSellerBadge(),
-                    ),
-                    const SizedBox(height: 12),
-                    _AboutCard(about: _profile.about),
-                    const SizedBox(height: 12),
-                    _ActionsCard(
-                      onSwitchToBuyer: _switchToBuyer,
-                      onEditProfile: _goToEditProfile,
-                      onMyProducts: _goToMyProducts,
-                      onOrders: _goToOrders,
-                      onSubscription: _goToSubscription,
-                      onLogout: _goToLogout,
-                    ),
-                    const SizedBox(height: 16),
-                  ],
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
       bottomNavigationBar: _BottomNav(
@@ -261,14 +281,152 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
   }
 }
 
+/// ---------------------------------------------------------------------------
+/// DELIVERY CAPABILITY
+/// ---------------------------------------------------------------------------
+///
+/// Sellers opt in to delivery only when they can actually provide or arrange
+/// it. The flag is persisted on the seller profile (PATCH /api/sellers/me/) and
+/// gates the Delivery option buyers see at checkout.
+class DeliveryCapabilityCard extends StatefulWidget {
+  const DeliveryCapabilityCard({super.key});
+
+  @override
+  State<DeliveryCapabilityCard> createState() => _DeliveryCapabilityCardState();
+}
+
+class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
+  static const Color darkGreen = Color(0xFF1B4332);
+  bool _isSaving = false;
+
+  Future<void> _toggle(AuthProvider auth, bool enabled) async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+
+    try {
+      await auth.updateSellerProfile({'delivery_enabled': enabled});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              enabled
+                  ? 'Delivery enabled. Buyers can now choose Delivery at checkout.'
+                  : 'Delivery disabled. Buyers can only meet up or pick up.',
+            ),
+          ),
+        );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              'Could not update your delivery setting. Please try again.',
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final enabled = auth.sellerProfile?['delivery_enabled'] as bool? ?? false;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFEAF4EB),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.local_shipping_outlined,
+                  color: darkGreen,
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Delivery Capability',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: darkGreen,
+                  ),
+                ),
+              ),
+              if (_isSaving)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: darkGreen,
+                  ),
+                )
+              else
+                Switch(
+                  value: enabled,
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: darkGreen,
+                  onChanged: (value) => _toggle(auth, value),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            enabled
+                ? 'ON — I can provide delivery for my products.'
+                : 'OFF — I do not provide delivery.',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: enabled ? darkGreen : const Color(0xFF6B756E),
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Enable this option only if you are capable of providing delivery for '
+            'your products. When it is off, buyers can still meet up with you or '
+            'pick up their order at your store.',
+            style: TextStyle(
+              fontSize: 11.5,
+              color: Color(0xFF6B756E),
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProfileCard extends StatelessWidget {
   final SellerProfile profile;
   final String badge;
 
-  const _ProfileCard({
-    required this.profile,
-    required this.badge,
-  });
+  const _ProfileCard({required this.profile, required this.badge});
 
   @override
   Widget build(BuildContext context) {
@@ -287,23 +445,22 @@ class _ProfileCard extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: const Color(0xFF7BC77E), width: 2),
             ),
-            child: CircleAvatar(
+            child: UserAvatar(
+              imageUrl: profile.photoUrl,
               radius: 36,
-              backgroundImage: profile.photoUrl.isNotEmpty
-                  ? NetworkImage(profile.photoUrl)
-                  : null,
-              backgroundColor: Colors.grey.shade300,
             ),
           ),
           const SizedBox(height: 10),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                profile.name,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
+              Flexible(
+                child: Text(
+                  profile.name,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               if (profile.isVerified) ...[
@@ -322,12 +479,14 @@ class _ProfileCard extends StatelessWidget {
                     children: [
                       Icon(Icons.verified, size: 12, color: Color(0xFF2E7D32)),
                       SizedBox(width: 3),
-                      Text(
-                        'VERIFIED',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: Color(0xFF2E7D32),
-                          fontWeight: FontWeight.bold,
+                      Flexible(
+                        child: Text(
+                          'VERIFIED',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Color(0xFF2E7D32),
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
@@ -360,14 +519,18 @@ class _ProfileCard extends StatelessWidget {
             children: [
               const Icon(Icons.star, size: 16, color: Colors.amber),
               const SizedBox(width: 4),
-              Text(
-                '${profile.rating}',
-                style: const TextStyle(fontWeight: FontWeight.w600),
+              Flexible(
+                child: Text(
+                  '${profile.rating}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
               ),
               const SizedBox(width: 4),
-              Text(
-                '(${profile.reviewCount} reviews)',
-                style: const TextStyle(color: Colors.black54, fontSize: 12),
+              Flexible(
+                child: Text(
+                  '(${profile.reviewCount} reviews)',
+                  style: const TextStyle(color: Colors.black54, fontSize: 12),
+                ),
               ),
             ],
           ),
@@ -382,7 +545,7 @@ class _ProfileCard extends StatelessWidget {
                   color: Color(0xFF1B4332),
                 ),
                 const SizedBox(width: 8),
-                Text(profile.location),
+                Flexible(child: Text(profile.location)),
               ],
             ),
           ),
@@ -397,7 +560,7 @@ class _ProfileCard extends StatelessWidget {
                   color: Color(0xFF1B4332),
                 ),
                 const SizedBox(width: 8),
-                Text(profile.phone),
+                Flexible(child: Text(profile.phone)),
               ],
             ),
           ),
@@ -413,6 +576,12 @@ class _AboutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // This is the seller looking at their own profile, so an empty bio gets a
+    // prompt to write one. It is UI guidance only — it is never saved, and
+    // buyers browsing the shop never see it.
+    final bio = about.trim();
+    final isEmpty = bio.isEmpty;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -432,8 +601,12 @@ class _AboutCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            about,
-            style: const TextStyle(color: Colors.black87, height: 1.4),
+            isEmpty ? 'Add a short description of your shop.' : bio,
+            style: TextStyle(
+              color: isEmpty ? Colors.black45 : Colors.black87,
+              fontStyle: isEmpty ? FontStyle.italic : FontStyle.normal,
+              height: 1.4,
+            ),
           ),
         ],
       ),
@@ -460,11 +633,12 @@ class _ActionsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-      ),
+    // Material rather than a DecoratedBox so each tile's ink splash stays
+    // visible on top of the card background.
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           _ActionTile(
@@ -533,6 +707,8 @@ class _ActionTile extends StatelessWidget {
       leading: Icon(icon, color: iconColor ?? const Color(0xFF1B4332)),
       title: Text(
         label,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           color: labelColor ?? Colors.black87,
           fontWeight: FontWeight.w600,
@@ -575,68 +751,80 @@ class _BottomNav extends StatelessWidget {
             final selected = index == currentIndex;
             final (icon, label) = items[index];
 
-            return InkWell(
-              onTap: () => onTap(index),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Icon(
-                          icon,
-                          color: selected ? darkGreen : Colors.black45,
-                          size: 22,
-                        ),
-                        if (index == 2 && cartCount > 0)
-                          Positioned(
-                            right: -6,
-                            top: -4,
-                            child: Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF2E7D32),
-                                shape: BoxShape.circle,
-                              ),
-                              constraints: const BoxConstraints(
-                                minWidth: 16,
-                                minHeight: 16,
-                              ),
-                              child: Text(
-                                '$cartCount',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
+            // Expanded so the five destinations always share the bar evenly,
+            // whatever the screen width or label length.
+            return Expanded(
+              child: InkWell(
+                onTap: () => onTap(index),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 6,
+                    horizontal: 4,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Icon(
+                            icon,
+                            color: selected ? darkGreen : Colors.black45,
+                            size: 22,
+                          ),
+                          if (index == 2 && cartCount > 0)
+                            Positioned(
+                              right: -6,
+                              top: -4,
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF2E7D32),
+                                  shape: BoxShape.circle,
+                                ),
+                                constraints: const BoxConstraints(
+                                  minWidth: 16,
+                                  minHeight: 16,
+                                ),
+                                child: Text(
+                                  '$cartCount',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: selected ? darkGreen : Colors.black45,
+                        ],
                       ),
-                    ),
-                    if (selected) ...[
                       const SizedBox(height: 2),
-                      Container(
-                        width: 4,
-                        height: 4,
-                        decoration: const BoxDecoration(
-                          color: darkGreen,
-                          shape: BoxShape.circle,
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: selected ? darkGreen : Colors.black45,
+                          ),
                         ),
                       ),
+                      if (selected) ...[
+                        const SizedBox(height: 2),
+                        Container(
+                          width: 4,
+                          height: 4,
+                          decoration: const BoxDecoration(
+                            color: darkGreen,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             );

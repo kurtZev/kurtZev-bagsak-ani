@@ -7,10 +7,13 @@ import '../../models/category.dart';
 import '../../services/api_service.dart';
 import '../../services/product_service.dart';
 import '../../services/cart_service.dart';
+import '../../services/location_service.dart';
+import '../../services/notification_service.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/search_bar.dart';
 import '../../widgets/farmer_banner.dart';
+import '../../widgets/responsive_layout.dart';
 
 import '../product/product_detail_screen.dart';
 import 'notification_screen.dart';
@@ -20,6 +23,10 @@ import '../orders/orders_screen.dart';
 import '../profile/profile_screen.dart';
 import '../seller/seller_dashboard_screen.dart';
 import '../seller/seller_application_status_screen.dart';
+import '../chat/conversations_screen.dart';
+import '../stores/nearby_stores_screen.dart';
+import '../../widgets/pro_feature_guard.dart';
+import '../../services/subscription_service.dart';
 import '../../services/auth_provider.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -40,9 +47,27 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isLoading = true;
   String? _errorMessage;
 
+  // Buyer Location & Recommendation State
+  LocationCoordinates? _buyerLocation;
+
   // PRODUCTS & CATEGORIES
   List<Product> allProducts = [];
   List<Category> apiCategories = [];
+
+  // 4th Congressional District of Iloilo Service Area Filter
+  String selectedMunicipality = 'All 4th District';
+  final List<String> district4Filters = const [
+    'All 4th District',
+    'Near Me',
+    'Passi City',
+    'Anilao',
+    'Banate',
+    'Barotac Nuevo',
+    'Dingle',
+    'Dueñas',
+    'Dumangas',
+    'San Enrique',
+  ];
 
   final List<String> defaultCategories = [
     'All',
@@ -74,10 +99,25 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      final categoriesFuture = productService.getCategories();
-      final productsFuture = productService.getProducts();
+      // 1. Acquire buyer location with GPS -> Saved Address -> Fallback
+      LocationCoordinates? loc;
+      try {
+        loc = await locationService.getCurrentLocation(syncToBackend: true);
+        _buyerLocation = loc;
+      } catch (e) {
+        debugPrint('[HomeScreen] Could not get location: $e');
+      }
 
-      final results = await Future.wait([categoriesFuture, productsFuture]);
+      final categoriesFuture = productService.getCategories();
+      // 2. Fetch Location-First Smart Newsfeed for 4th District
+      final productsFuture = productService.getProducts(
+        feed: true,
+        lat: loc?.latitude,
+        lon: loc?.longitude,
+      );
+      final notifFuture = notificationService.fetchNotifications();
+
+      final results = await Future.wait([categoriesFuture, productsFuture, notifFuture]);
       if (mounted) {
         setState(() {
           apiCategories = results[0] as List<Category>;
@@ -95,11 +135,41 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _fetchProducts({String? search, int? categoryId}) async {
+  void _onMunicipalitySelected(String municipality) {
+    setState(() {
+      selectedMunicipality = municipality;
+    });
+
+    final isNearMe = municipality == 'Near Me';
+    final munFilter = (municipality == 'All 4th District' || isNearMe) ? null : municipality;
+
+    _fetchProducts(
+      search: _searchController.text.trim(),
+      categoryId: selectedCategoryId,
+      municipality: munFilter,
+      nearMe: isNearMe,
+    );
+  }
+
+  Future<void> _fetchProducts({
+    String? search,
+    int? categoryId,
+    String? municipality,
+    bool? nearMe,
+  }) async {
     try {
+      final isNear = nearMe ?? (selectedMunicipality == 'Near Me');
+      final targetMun = municipality ??
+          ((selectedMunicipality == 'All 4th District' || isNear) ? null : selectedMunicipality);
+
       final products = await productService.getProducts(
         search: search,
         categoryId: categoryId,
+        feed: true,
+        lat: _buyerLocation?.latitude,
+        lon: _buyerLocation?.longitude,
+        municipality: targetMun,
+        nearMe: isNear,
       );
       if (mounted) {
         setState(() {
@@ -119,8 +189,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void _onSearchChanged(String value) {
     if (_debounce?.isActive ?? false) _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () {
+      final query = value.trim();
+      if (query.isNotEmpty) {
+        productService.recordSearch(query, selectedCategoryId);
+      }
       _fetchProducts(
-        search: value.trim(),
+        search: query,
         categoryId: selectedCategoryId,
       );
     });
@@ -149,13 +223,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // OPEN PRODUCT DETAILS
   void _openProductDetail(Product product) {
+    productService.recordProductView(product.id);
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) {
+          // Use Bagsak Presyo price if active, otherwise normal price
+          final displayPrice = product.hasActiveBagsakPresyo
+              ? '₱${product.bagsakPrice!.toStringAsFixed(0)}'
+              : '₱${product.price.toStringAsFixed(0)}';
           return ProductDetailScreen(
+            productId: product.id,
+            sellerId: product.sellerId,
             productName: product.name,
-            productPrice: '₱${product.price.toStringAsFixed(0)}',
+            productPrice: displayPrice,
             productUnit: product.unit ?? 'per kg',
             productImage: product.image ?? '',
             sellerName: product.seller.isNotEmpty ? product.seller : 'Local Farmer',
@@ -164,6 +245,7 @@ class _HomeScreenState extends State<HomeScreen> {
             sellerImage: product.sellerImage,
             productDescription: product.description,
             stock: product.stock,
+            product: product,
           );
         },
       ),
@@ -209,7 +291,9 @@ class _HomeScreenState extends State<HomeScreen> {
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(
+                maxWidth: ResponsiveBreakpoints.desktopMaxWidth,
+              ),
               child: Column(
                 children: [
                   Expanded(
@@ -218,7 +302,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       onRefresh: _loadInitialData,
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Responsive.value(
+                            context: context,
+                            mobile: 16.0,
+                            tablet: 24.0,
+                            desktop: 32.0,
+                          ),
+                          vertical: 16.0,
+                        ),
                         child: body,
                       ),
                     ),
@@ -271,6 +363,68 @@ class _HomeScreenState extends State<HomeScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const NotificationScreen()),
+                ).then((_) {
+                  if (mounted) setState(() {});
+                });
+              },
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFD9E5DC)),
+                ),
+                child: ListenableBuilder(
+                  listenable: notificationService,
+                  builder: (context, _) {
+                    final count = notificationService.unreadCount;
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        const Icon(
+                          Icons.notifications_none,
+                          color: Color(0xFF175B2A),
+                        ),
+                        if (count > 0)
+                          Positioned(
+                            top: -4,
+                            right: -4,
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: const BoxDecoration(
+                                color: Colors.red,
+                                shape: BoxShape.circle,
+                              ),
+                              constraints: const BoxConstraints(
+                                minWidth: 16,
+                                minHeight: 16,
+                              ),
+                              child: Text(
+                                count > 99 ? '99+' : '$count',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+
+            const SizedBox(width: 8),
+
+            // MESSAGES
+            GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ConversationsScreen()),
                 );
               },
               child: Container(
@@ -281,7 +435,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   border: Border.all(color: const Color(0xFFD9E5DC)),
                 ),
                 child: const Icon(
-                  Icons.notifications_none,
+                  Icons.chat_outlined,
                   color: Color(0xFF175B2A),
                 ),
               ),
@@ -331,7 +485,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ElevatedButton(
                   onPressed: () async {
                     await auth.switchMode('seller');
-                    if (context.mounted) {
+                    if (mounted) {
                       Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
@@ -423,6 +577,155 @@ class _HomeScreenState extends State<HomeScreen> {
 
         const SizedBox(height: 10),
 
+        // NEARBY STORES — buyer store discovery on the map
+        InkWell(
+          onTap: () {
+            // The entry stays visible on the Free plan so buyers can discover
+            // the feature; the gate decides between the map and the upgrade
+            // screen, and re-evaluates the moment Pro is activated.
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ProGate(
+                  proScreen: () => const NearbyStoresScreen(),
+                  lockedScreen: ProFeatures.nearbyStoresGuard,
+                ),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFD9E5DC)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFEAF4EB),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.map_outlined,
+                    size: 18,
+                    color: Color(0xFF175B2A),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Flexible(
+                            child: Text(
+                              'Nearby Stores',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF26352B),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          ListenableBuilder(
+                            listenable: subscriptionService,
+                            builder: (context, _) => subscriptionService.isPro
+                                ? const SizedBox.shrink()
+                                : const ProBadge(showLock: true),
+                          ),
+                        ],
+                      ),
+                      const Text(
+                        'Stores and farms near you',
+                        style: TextStyle(fontSize: 11, color: Color(0xFF6B756E)),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Color(0xFF6B756E),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 10),
+
+        // 4TH DISTRICT OF ILOILO MUNICIPALITY FILTER BAR
+        SizedBox(
+          height: 34,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: district4Filters.length,
+            separatorBuilder: (context, index) => const SizedBox(width: 6),
+            itemBuilder: (context, index) {
+              final item = district4Filters[index];
+              final isSelected = selectedMunicipality == item;
+              final isNearMe = item == 'Near Me';
+
+              return ChoiceChip(
+                labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                visualDensity: VisualDensity.compact,
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isNearMe) ...[
+                      Icon(
+                        Icons.my_location,
+                        size: 13,
+                        color: isSelected ? Colors.white : const Color(0xFF175B2A),
+                      ),
+                      const SizedBox(width: 4),
+                    ] else if (item == 'All 4th District') ...[
+                      Icon(
+                        Icons.map_outlined,
+                        size: 13,
+                        color: isSelected ? Colors.white : const Color(0xFF175B2A),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Flexible(
+                      child: Text(
+                        item,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                          color: isSelected ? Colors.white : const Color(0xFF26352B),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                selected: isSelected,
+                selectedColor: const Color(0xFF175B2A),
+                backgroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(
+                    color: isSelected ? const Color(0xFF175B2A) : const Color(0xFFD9E5DC),
+                  ),
+                ),
+                onSelected: (selected) {
+                  if (selected) {
+                    _onMunicipalitySelected(item);
+                  }
+                },
+              );
+            },
+          ),
+        ),
+
+        const SizedBox(height: 8),
+
         // CATEGORIES
         SizedBox(
           height: 40,
@@ -462,16 +765,31 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildErrorState()
         else if (allProducts.isEmpty)
           _buildEmptyProductsState()
-        else
+        else ...[
+          if (allProducts.any((p) => p.hasActiveBagsakPresyo)) ...[
+            _buildBagsakPresyoSpotlight(),
+            const SizedBox(height: 16),
+          ],
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: allProducts.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              childAspectRatio: 0.68,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: Responsive.gridColumns(
+                context: context,
+                mobile: 2,
+                tablet: 3,
+                desktop: 4,
+                wide: 5,
+              ),
+              childAspectRatio: Responsive.value(
+                context: context,
+                mobile: 0.68,
+                tablet: 0.72,
+                desktop: 0.75,
+              ),
+              crossAxisSpacing: 14,
+              mainAxisSpacing: 14,
             ),
             itemBuilder: (context, index) {
               final product = allProducts[index];
@@ -484,6 +802,7 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
+        ],
 
         const SizedBox(height: 16),
 
@@ -588,6 +907,205 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: Color(0xFF175B2A),
                   ),
                 ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 🔥 BAGSAK PRESYO SPOTLIGHT
+  Widget _buildBagsakPresyoSpotlight() {
+    final deals = allProducts.where((p) => p.hasActiveBagsakPresyo).toList();
+    if (deals.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text('🔥', style: TextStyle(fontSize: 18)),
+            const SizedBox(width: 6),
+            const Expanded(
+              child: Text(
+                'Bagsak Presyo Surplus Deals',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFFE65100),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF3E0),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFFFB74D)),
+              ),
+              child: Text(
+                '${deals.length} active',
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFE65100),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        const Text(
+          'Overflowing supply at discounted prices from nearby 4th District farmers',
+          style: TextStyle(fontSize: 11, color: Color(0xFF6B756E)),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 120,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: deals.length,
+            itemBuilder: (context, index) {
+              final product = deals[index];
+              return GestureDetector(
+                onTap: () => _openProductDetail(product),
+                child: _buildBagsakSpotlightCard(product),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBagsakSpotlightCard(Product product) {
+    final origPrice = product.originalPrice ?? product.price;
+    final bagsakPrice = product.bagsakPrice ?? product.price;
+    final discount = product.discountPercentString;
+
+    return Container(
+      width: 250,
+      margin: const EdgeInsets.only(right: 12),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBF5),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFFCC80), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFE65100).withValues(alpha: 0.06),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Stack(
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFE0B2),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: _buildImageWidget(product.image),
+              ),
+              if (discount.isNotEmpty)
+                Positioned(
+                  top: 3,
+                  left: 3,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE65100),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      discount,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 8,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  product.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: Color(0xFF26352B),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  product.seller.isNotEmpty ? product.seller : 'Local Farmer',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xFF6B756E), fontSize: 11),
+                ),
+                const SizedBox(height: 5),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '₱${origPrice.toStringAsFixed(0)}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        '₱${bagsakPrice.toStringAsFixed(0)}/${product.unit ?? 'kg'}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFFE65100),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (product.bagsakReason.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFE0B2),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      product.bagsakReason,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFFE65100),
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -711,7 +1229,9 @@ class _HomeScreenState extends State<HomeScreen> {
               _navItem(icon: Icons.grid_view, label: 'Categories', index: 1),
 
               // CART
-              Stack(
+              Expanded(
+                child: Center(
+                  child: Stack(
                 clipBehavior: Clip.none,
                 children: [
                   GestureDetector(
@@ -732,6 +1252,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 4),
                         Text(
                           'Cart',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             color: _selectedIndex == 2
                                 ? primary
@@ -773,26 +1296,33 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                 ],
+                  ),
+                ),
               ),
 
               // ORDERS
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const OrdersScreen()),
-                  );
-                },
-                child: const Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.receipt_long, color: Color(0xFF6B756E)),
-                    SizedBox(height: 4),
-                    Text(
-                      'Orders',
-                      style: TextStyle(color: Color(0xFF6B756E), fontSize: 12),
-                    ),
-                  ],
+              Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const OrdersScreen()),
+                    );
+                  },
+                  child: const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.receipt_long, color: Color(0xFF6B756E)),
+                      SizedBox(height: 4),
+                      Text(
+                        'Orders',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Color(0xFF6B756E), fontSize: 12),
+                      ),
+                    ],
+                  ),
                 ),
               ),
 
@@ -812,31 +1342,38 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     final bool selected = _selectedIndex == index;
 
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedIndex = index;
-        });
-      },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            color: selected ? const Color(0xFF175B2A) : const Color(0xFF6B756E),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              color: selected
-                  ? const Color(0xFF175B2A)
-                  : const Color(0xFF6B756E),
-              fontSize: 12,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+    // Expanded so the five destinations always share the bar evenly, whatever
+    // the screen width or the label length.
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          setState(() {
+            _selectedIndex = index;
+          });
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              color: selected ? const Color(0xFF175B2A) : const Color(0xFF6B756E),
             ),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: selected
+                    ? const Color(0xFF175B2A)
+                    : const Color(0xFF6B756E),
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

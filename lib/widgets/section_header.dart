@@ -15,15 +15,18 @@ class SectionHeader extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: darkGreen,
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: darkGreen,
+            ),
           ),
         ),
-        if (onSeeAll != null)
+        if (onSeeAll != null) ...[
+          const SizedBox(width: 8),
           GestureDetector(
             onTap: onSeeAll,
             behavior: HitTestBehavior.opaque,
@@ -39,6 +42,7 @@ class SectionHeader extends StatelessWidget {
               ),
             ),
           ),
+        ],
       ],
     );
   }

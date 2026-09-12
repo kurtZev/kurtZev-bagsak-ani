@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../home/home_screen.dart';
 import '../orders/orders_screen.dart';
+import '../reviews/my_reviews_screen.dart';
 import '../chekout/select_address_screen.dart';
 import '../seller/become_a_seller_screen.dart';
 import '../seller/seller_dashboard_screen.dart';
@@ -14,6 +18,8 @@ import '../auth/logout_confirmation_screen.dart';
 import '../chekout/payment_method_screen.dart';
 import '../seller/seller_subscription_screen.dart';
 import '../../services/auth_provider.dart';
+import '../../utils/image_picking.dart';
+import '../../widgets/app_avatar.dart';
 
 // ============================================================
 // PROFILE DATA
@@ -209,7 +215,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 750),
 
             child: Column(
               children: [
@@ -297,34 +303,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         // =================================================
                         // PROFILE IMAGE
                         // =================================================
+                        // Shows this account's own picture, or the BagSakAni
+                        // blank avatar when it has none. Never the app logo,
+                        // an asset photo, or anyone else's image.
                         CircleAvatar(
                           radius: 44,
 
                           backgroundColor: lightGreen,
 
-                          child: CircleAvatar(
+                          child: UserAvatar(
+                            imageUrl: auth.profileImageUrl,
                             radius: 38,
-
-                            backgroundColor: const Color(0xFFEAF3EA),
-
-                            child: ClipOval(
-                              child: Image.asset(
-                                'assets/images/logo.png',
-
-                                fit: BoxFit.cover,
-
-                                width: 72,
-                                height: 72,
-
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Icon(
-                                    Icons.person,
-                                    size: 42,
-                                    color: darkGreen,
-                                  );
-                                },
-                              ),
-                            ),
+                            background: const Color(0xFFEAF3EA),
+                            foreground: darkGreen,
                           ),
                         ),
 
@@ -673,23 +664,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const SizedBox(height: 14),
                         ],
 
-                        if (auth.isSellerApproved)
-                          _ProfileMenuItem(
-                            icon: Icons.swap_horiz_rounded,
-                            label: 'Switch to Seller Mode',
-                            labelColor: darkGreen,
-                            iconColor: darkGreen,
-                            onTap: () async {
-                              await auth.switchMode('seller');
-                              if (context.mounted) {
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
-                                );
-                              }
-                            },
-                          ),
-
                         if (auth.isSellerPending)
                           _ProfileMenuItem(
                             icon: Icons.hourglass_top_rounded,
@@ -735,6 +709,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               context,
                               MaterialPageRoute(
                                 builder: (_) => const OrdersScreen(),
+                              ),
+                            );
+                          },
+                        ),
+
+                        // =================================================
+                        // MY REVIEWS
+                        // =================================================
+                        _ProfileMenuItem(
+                          icon: Icons.star_outline_rounded,
+                          label: 'My Reviews',
+
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const MyReviewsScreen(),
                               ),
                             );
                           },
@@ -1114,6 +1105,12 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
   bool isSaving = false;
 
+  /// Preview of a photo the user just picked, held only until the upload
+  /// confirms. Always starts null so this screen can never inherit an image
+  /// from a previous session, another screen or another user.
+  Uint8List? _pendingPhotoBytes;
+  bool _isPhotoBusy = false;
+
   @override
   void initState() {
     super.initState();
@@ -1138,6 +1135,134 @@ class _EditProfileViewState extends State<_EditProfileView> {
     dobController.dispose();
 
     super.dispose();
+  }
+
+  // ============================================================
+  // PROFILE PHOTO
+  // ============================================================
+
+  void _showPhotoMessage(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.red : null,
+      ),
+    );
+  }
+
+  Future<void> _showPhotoOptions() async {
+    if (_isPhotoBusy) return;
+
+    const darkGreen = Color(0xFF175B2A);
+    final auth = context.read<AuthProvider>();
+    final bool hasPhoto = auth.hasProfileImage || _pendingPhotoBytes != null;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 16, bottom: 4),
+              child: Text(
+                'Profile Photo',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined, color: darkGreen),
+              title: const Text('Take Photo with Camera'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickProfilePhoto(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined, color: darkGreen),
+              title: const Text('Choose from Photo Gallery'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickProfilePhoto(ImageSource.gallery);
+              },
+            ),
+            if (hasPhoto)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                title: const Text(
+                  'Remove Photo',
+                  style: TextStyle(color: Colors.red),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _removeProfilePhoto();
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickProfilePhoto(ImageSource source) async {
+    final picked = await AppImagePicker.pick(
+      source: source,
+      onError: (msg) => _showPhotoMessage(msg, isError: true),
+    );
+
+    // Cancelled, denied or unreadable: the current photo stays exactly as it
+    // is. Nothing is substituted.
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      _pendingPhotoBytes = picked.bytes;
+      _isPhotoBusy = true;
+    });
+
+    try {
+      await context.read<AuthProvider>().updateProfileImage(
+            bytes: picked.bytes,
+            filename: picked.filename,
+          );
+      if (!mounted) return;
+      setState(() {
+        _pendingPhotoBytes = null; // the stored photo is now the source of truth
+        _isPhotoBusy = false;
+      });
+      _showPhotoMessage('Profile photo updated.');
+    } catch (e) {
+      if (!mounted) return;
+      // Upload failed — drop the preview so the screen falls back to whatever
+      // the account actually has (an existing photo, or the blank avatar).
+      setState(() {
+        _pendingPhotoBytes = null;
+        _isPhotoBusy = false;
+      });
+      _showPhotoMessage('Could not upload your photo. Please try again.', isError: true);
+    }
+  }
+
+  Future<void> _removeProfilePhoto() async {
+    setState(() => _isPhotoBusy = true);
+    try {
+      await context.read<AuthProvider>().removeProfileImage();
+      if (!mounted) return;
+      setState(() {
+        _pendingPhotoBytes = null;
+        _isPhotoBusy = false;
+      });
+      _showPhotoMessage('Profile photo removed.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isPhotoBusy = false);
+      _showPhotoMessage('Could not remove your photo. Please try again.', isError: true);
+    }
   }
 
   // ============================================================
@@ -1198,7 +1323,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 750),
 
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -1253,57 +1378,64 @@ class _EditProfileViewState extends State<_EditProfileView> {
                   // ==================================================
                   // PROFILE PHOTO
                   // ==================================================
-                  Stack(
-                    alignment: Alignment.bottomRight,
+                  // Live preview: a just-picked photo, else the stored one,
+                  // else the BagSakAni blank avatar. Tapping opens camera /
+                  // gallery / remove.
+                  GestureDetector(
+                    onTap: _isPhotoBusy ? null : _showPhotoOptions,
 
-                    children: [
-                      CircleAvatar(
-                        radius: 40,
+                    child: Stack(
+                      alignment: Alignment.bottomRight,
 
-                        backgroundColor: lightGreen,
+                      children: [
+                        CircleAvatar(
+                          radius: 40,
 
-                        child: CircleAvatar(
-                          radius: 34,
+                          backgroundColor: lightGreen,
 
-                          backgroundColor: const Color(0xFFEAF3EA),
+                          child: _isPhotoBusy && _pendingPhotoBytes == null
+                              ? const SizedBox(
+                                  width: 26,
+                                  height: 26,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.4,
+                                    color: darkGreen,
+                                  ),
+                                )
+                              : UserAvatar(
+                                  pendingBytes: _pendingPhotoBytes,
+                                  imageUrl: context.watch<AuthProvider>().profileImageUrl,
+                                  radius: 34,
+                                  background: const Color(0xFFEAF3EA),
+                                  foreground: darkGreen,
+                                ),
+                        ),
 
-                          child: ClipOval(
-                            child: Image.asset(
-                              'assets/images/logo.png',
+                        Container(
+                          width: 30,
+                          height: 30,
 
-                              fit: BoxFit.cover,
-
-                              width: 64,
-                              height: 64,
-
-                              errorBuilder: (context, error, stackTrace) {
-                                return const Icon(
-                                  Icons.person,
-                                  size: 36,
-                                  color: darkGreen,
-                                );
-                              },
-                            ),
+                          decoration: const BoxDecoration(
+                            color: darkGreen,
+                            shape: BoxShape.circle,
                           ),
-                        ),
-                      ),
 
-                      Container(
-                        width: 30,
-                        height: 30,
-
-                        decoration: const BoxDecoration(
-                          color: darkGreen,
-                          shape: BoxShape.circle,
+                          child: _isPhotoBusy
+                              ? const Padding(
+                                  padding: EdgeInsets.all(7),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.camera_alt,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
                         ),
-
-                        child: const Icon(
-                          Icons.camera_alt,
-                          color: Colors.white,
-                          size: 16,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
 
                   const SizedBox(height: 20),

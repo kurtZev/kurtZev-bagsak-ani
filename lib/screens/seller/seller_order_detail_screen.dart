@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../models/geo_point.dart';
+import '../../widgets/responsive_layout.dart';
+import '../../widgets/safe_network_image.dart';
+import '../location/location_map_view_screen.dart';
+
 /// ---------------------------------------------------------------------------
 /// STATUS MODEL
 /// One enum drives everything that changes between "screens" (badge color,
@@ -98,6 +103,20 @@ class SellerOrder {
   final OrderStatus status;
   final String buyerName;
   final String buyerAddress;
+
+  /// The buyer's exact drop-off point, when they pinned one at checkout.
+  /// Null for meet-up / pickup orders and for orders placed before the map
+  /// feature — the card is simply not shown then.
+  final GeoPoint? deliveryLocation;
+  final String deliveryAddress;
+  final String deliveryInstructions;
+
+  /// This shop's own pin, drawn alongside the drop-off for context.
+  final GeoPoint? sellerLocation;
+  final String sellerAddress;
+
+  /// Straight-line distance from the backend — never a driving distance.
+  final double? distanceKm;
   final List<OrderItem> items;
   final double deliveryFee;
   final String paymentMethod;
@@ -108,10 +127,19 @@ class SellerOrder {
     required this.status,
     required this.buyerName,
     required this.buyerAddress,
+    this.deliveryLocation,
+    this.deliveryAddress = '',
+    this.deliveryInstructions = '',
+    this.sellerLocation,
+    this.sellerAddress = '',
+    this.distanceKm,
     required this.items,
     required this.deliveryFee,
     required this.paymentMethod,
   });
+
+  /// True once the buyer has pinned a drop-off the seller can navigate to.
+  bool get hasDeliveryLocation => deliveryLocation != null;
 
   double get subtotal =>
       items.fold(0, (sum, i) => sum + i.pricePerUnit * i.qty);
@@ -143,51 +171,85 @@ class SellerOrderDetailScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF3F3F3),
       body: SafeArea(
-        child: Column(
-          children: [
-            _AppBar(status: status),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _OrderHeader(order: order),
-                    const SizedBox(height: 12),
-                    _StatusStepper(status: status),
-                    const SizedBox(height: 16),
-                    _InfoCard(
-                      title: 'Buyer Information',
-                      child: Text(
-                        '${order.buyerName}\n${order.buyerAddress}',
-                        style: const TextStyle(
-                          color: Colors.black87,
-                          height: 1.4,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: Column(
+              children: [
+                _AppBar(status: status),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(
+                      Responsive.value(
+                        context: context,
+                        mobile: 12,
+                        tablet: 16,
+                        desktop: 20,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _OrderHeader(order: order),
+                        const SizedBox(height: 12),
+                        _StatusStepper(status: status),
+                        const SizedBox(height: 16),
+                        _InfoCard(
+                          title: 'Buyer Information',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                order.buyerName,
+                                style: const TextStyle(
+                                  color: Colors.black87,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.4,
+                                ),
+                              ),
+                              if (order.buyerAddress.trim().isNotEmpty)
+                                Text(
+                                  order.buyerAddress,
+                                  style: const TextStyle(
+                                    color: Colors.black87,
+                                    height: 1.4,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
+                        if (order.hasDeliveryLocation) ...[
+                          const SizedBox(height: 12),
+                          _DeliveryLocationCard(order: order),
+                        ],
+                        const SizedBox(height: 12),
+                        _InfoCard(
+                          title: 'Items Ordered',
+                          child: Column(
+                            children: [
+                              for (int i = 0; i < order.items.length; i++)
+                                _OrderItemCard(
+                                  item: order.items[i],
+                                  isLast: i == order.items.length - 1,
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _PaymentSummary(order: order),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    _InfoCard(
-                      title: 'Items Ordered',
-                      child: Column(
-                        children: order.items
-                            .map((item) => _ItemRow(item: item))
-                            .toList(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _PaymentSummary(order: order),
-                  ],
+                  ),
                 ),
-              ),
+                _Footer(
+                  status: status,
+                  onAccept: onAccept,
+                  onReject: onReject,
+                  onShipOut: onShipOut,
+                ),
+              ],
             ),
-            _Footer(
-              status: status,
-              onAccept: onAccept,
-              onReject: onReject,
-              onShipOut: onShipOut,
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -202,34 +264,42 @@ class _AppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+      padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
       child: Row(
         children: [
           IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.black87),
             onPressed: () => Navigator.maybePop(context),
           ),
-          const Text(
-            'Order Details',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF1B4332),
+          const Expanded(
+            child: Text(
+              'Order Details',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF1B4332),
+              ),
             ),
           ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: status.badgeBg,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              status.label,
-              style: TextStyle(
-                color: status.badgeText,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
+          const SizedBox(width: 8),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: status.badgeBg,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                status.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: status.badgeText,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
               ),
             ),
           ),
@@ -251,6 +321,8 @@ class _OrderHeader extends StatelessWidget {
       children: [
         Text(
           '#${order.orderId}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         Text(
@@ -282,52 +354,72 @@ class _StatusStepper extends StatelessWidget {
         : const Color(0xFF1B4332);
     final reached = status.stepIndex;
 
-    return Row(
-      children: List.generate(_labels.length * 2 - 1, (i) {
-        if (i.isOdd) {
-          // connector line
-          final segmentIndex = i ~/ 2;
-          final filled = segmentIndex < reached;
-          return Expanded(
-            child: Container(
-              height: 2,
-              color: filled ? activeColor : Colors.grey.shade300,
-            ),
-          );
-        }
-        final stepIdx = i ~/ 2;
-        final isReached = stepIdx <= reached;
-        final isRejectedNode = status.isRejected && stepIdx == 0;
-        return Column(
-          children: [
-            Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isRejectedNode
-                    ? Colors.red
-                    : (isReached ? activeColor : Colors.grey.shade300),
+    // Every node and connector is flex-sized, so the tracker rescales to the
+    // available width instead of pushing past it on a narrow phone.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 360;
+        final circle = compact ? 18.0 : 22.0;
+        final labelSize = compact ? 8.5 : 10.0;
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: List.generate(_labels.length * 2 - 1, (i) {
+            if (i.isOdd) {
+              final segmentIndex = i ~/ 2;
+              final filled = segmentIndex < reached;
+              return Expanded(
+                flex: 1,
+                child: Padding(
+                  padding: EdgeInsets.only(top: circle / 2 - 1),
+                  child: Container(
+                    height: 2,
+                    color: filled ? activeColor : Colors.grey.shade300,
+                  ),
+                ),
+              );
+            }
+            final stepIdx = i ~/ 2;
+            final isReached = stepIdx <= reached;
+            final isRejectedNode = status.isRejected && stepIdx == 0;
+            return Expanded(
+              flex: 3,
+              child: Column(
+                children: [
+                  Container(
+                    width: circle,
+                    height: circle,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isRejectedNode
+                          ? Colors.red
+                          : (isReached ? activeColor : Colors.grey.shade300),
+                    ),
+                    child: Icon(
+                      isRejectedNode ? Icons.close : Icons.check,
+                      size: circle * 0.64,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _labels[stepIdx],
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: labelSize,
+                      color: isRejectedNode
+                          ? Colors.red
+                          : (isReached ? Colors.black87 : Colors.black38),
+                    ),
+                  ),
+                ],
               ),
-              child: Icon(
-                isRejectedNode ? Icons.close : Icons.check,
-                size: 14,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              _labels[stepIdx],
-              style: TextStyle(
-                fontSize: 10,
-                color: isRejectedNode
-                    ? Colors.red
-                    : (isReached ? Colors.black87 : Colors.black38),
-              ),
-            ),
-          ],
+            );
+          }),
         );
-      }),
+      },
     );
   }
 }
@@ -359,45 +451,150 @@ class _InfoCard extends StatelessWidget {
   }
 }
 
-class _ItemRow extends StatelessWidget {
+/// One ordered line: the photo, what it is, who sells it, and the money.
+///
+/// Two shapes, picked from the width actually available rather than from the
+/// device: narrow stacks the figures under the product text, wide moves them
+/// into their own column beside it. Both are built entirely from flexible
+/// children, so no product name, unit or price can push the row off-screen.
+class _OrderItemCard extends StatelessWidget {
   final OrderItem item;
-  const _ItemRow({required this.item});
+  final bool isLast;
+
+  const _OrderItemCard({required this.item, required this.isLast});
+
+  static const Color _soft = Colors.black54;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.network(
-            item.imageUrl,
-            width: 48,
-            height: 48,
-            fit: BoxFit.cover,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    final subtitle = [item.sellerName, item.location]
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)
+        .join(' • ');
+    final quantity = '${item.qty} ${item.unit}';
+    final unitPrice = '₱${item.pricePerUnit.toStringAsFixed(2)}/${item.unit}';
+    final subtotal = '₱${(item.pricePerUnit * item.qty).toStringAsFixed(2)}';
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: isLast ? 0 : 14),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 420;
+          final thumbSize = wide ? 64.0 : 52.0;
+
+          final heading = <Widget>[
+            Text(
+              item.name,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            if (subtitle.isNotEmpty) ...[
+              const SizedBox(height: 2),
               Text(
-                item.name,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              Text(
-                '${item.sellerName} • ${item.location}',
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
-              ),
-              Text(
-                '₱${item.pricePerUnit.toStringAsFixed(0)}/${item.unit}',
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
+                subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, color: _soft),
               ),
             ],
+          ];
+
+          final thumb = SafeNetworkImage(
+            source: item.imageUrl,
+            width: thumbSize,
+            height: thumbSize,
+            borderRadius: BorderRadius.circular(8),
+            placeholderIconSize: thumbSize * 0.45,
+          );
+
+          if (wide) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                thumb,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: heading,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 150),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'Qty: $quantity',
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(fontSize: 12, color: _soft),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        unitPrice,
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(fontSize: 12, color: _soft),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtotal,
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              thumb,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ...heading,
+                    const SizedBox(height: 6),
+                    _figure('Qty', quantity),
+                    _figure('Unit price', unitPrice),
+                    _figure('Subtotal', subtotal, emphasised: true),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _figure(String label, String value, {bool emphasised = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: LabelValueRow(
+        label: Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: _soft),
+        ),
+        value: Text(
+          value,
+          textAlign: TextAlign.end,
+          style: TextStyle(
+            fontSize: emphasised ? 13 : 12,
+            fontWeight: emphasised ? FontWeight.w700 : FontWeight.w500,
+            color: emphasised ? Colors.black87 : _soft,
           ),
         ),
-        Text('Qty: ${item.qty}', style: const TextStyle(fontSize: 12)),
-      ],
+      ),
     );
   }
 }
@@ -434,12 +631,9 @@ class _PaymentSummary extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: style),
-          Text(value, style: style),
-        ],
+      child: LabelValueRow(
+        label: Text(label, style: style),
+        value: Text(value, textAlign: TextAlign.end, style: style),
       ),
     );
   }
@@ -459,15 +653,39 @@ class _Footer extends StatelessWidget {
     this.onShipOut,
   });
 
+  /// Keeps every footer variant inside the safe area, off the screen edges on
+  /// a small phone, and from stretching across a desktop window.
+  Widget _shell(BuildContext context, Widget child) {
+    final horizontal = Responsive.value(
+      context: context,
+      mobile: 12,
+      tablet: 16,
+      desktop: 20,
+    );
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, 12),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final darkGreen = const Color(0xFF1B4332);
 
     switch (status) {
       case OrderStatus.pending:
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
+        return _shell(
+          context,
+          Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
                 width: double.infinity,
@@ -504,9 +722,9 @@ class _Footer extends StatelessWidget {
 
       case OrderStatus.confirmed:
       case OrderStatus.preparing:
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: SizedBox(
+        return _shell(
+          context,
+          SizedBox(
             width: double.infinity,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -523,9 +741,9 @@ class _Footer extends StatelessWidget {
         );
 
       case OrderStatus.rejected:
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: Container(
+        return _shell(
+          context,
+          Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 14),
             decoration: BoxDecoration(
@@ -547,5 +765,96 @@ class _Footer extends StatelessWidget {
       case OrderStatus.delivered:
         return const SizedBox.shrink(); // no action needed, or add "Delivered" banner
     }
+  }
+}
+
+/// --- Buyer's drop-off point, for the seller fulfilling the order ----------
+///
+/// Read-only: the existing order workflow lets a seller advance status, never
+/// edit the buyer's saved coordinates.
+class _DeliveryLocationCard extends StatelessWidget {
+  final SellerOrder order;
+
+  const _DeliveryLocationCard({required this.order});
+
+  static const Color darkGreen = Color(0xFF1B4332);
+  static const Color softText = Color(0xFF6B756E);
+
+  void _openMap(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LocationMapViewScreen(
+          title: 'Delivery Location',
+          deliveryLocation: order.deliveryLocation,
+          deliveryAddress: order.deliveryAddress.isNotEmpty
+              ? order.deliveryAddress
+              : order.buyerAddress,
+          deliveryInstructions: order.deliveryInstructions,
+          sellerLocation: order.sellerLocation,
+          sellerAddress: order.sellerAddress,
+          distanceKm: order.distanceKm,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final address = order.deliveryAddress.isNotEmpty
+        ? order.deliveryAddress
+        : order.buyerAddress;
+
+    return _InfoCard(
+      title: 'Delivery Location',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '📍 $address',
+            style: const TextStyle(color: Colors.black87, height: 1.4),
+          ),
+          if (order.deliveryInstructions.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              order.deliveryInstructions.trim(),
+              style: const TextStyle(
+                color: softText,
+                fontSize: 12.5,
+                fontStyle: FontStyle.italic,
+                height: 1.35,
+              ),
+            ),
+          ],
+          if (order.distanceKm != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              'About ${formatDistanceKm(order.distanceKm)} away in a straight '
+              'line (not driving distance).',
+              style: const TextStyle(color: softText, fontSize: 11.5),
+            ),
+          ],
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 40,
+            child: OutlinedButton.icon(
+              onPressed: () => _openMap(context),
+              icon: const Icon(Icons.map_outlined, size: 17),
+              label: const Text(
+                'View on Map',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: darkGreen,
+                side: const BorderSide(color: darkGreen),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

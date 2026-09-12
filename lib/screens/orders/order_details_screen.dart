@@ -1,11 +1,101 @@
 import 'package:flutter/material.dart';
 
 import '../../models/order.dart';
+import '../../models/review.dart';
+import '../../services/review_service.dart';
+import '../../widgets/review_card.dart';
+import '../../widgets/safe_network_image.dart';
+import '../../widgets/star_rating.dart';
+import '../location/location_map_view_screen.dart';
+import '../reviews/write_review_screen.dart';
 
-class OrderDetailsScreen extends StatelessWidget {
+class OrderDetailsScreen extends StatefulWidget {
   final Order order;
 
   const OrderDetailsScreen({super.key, required this.order});
+
+  @override
+  State<OrderDetailsScreen> createState() => _OrderDetailsScreenState();
+}
+
+class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
+  Order get order => widget.order;
+
+  /// Review state for this transaction, refreshed from the backend so the
+  /// screen never shows a stale "Leave a Review" prompt.
+  OrderReviewStatus _reviewStatus = const OrderReviewStatus();
+  bool _isLoadingReview = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _reviewStatus = order.reviewStatus;
+    _loadReviewStatus();
+  }
+
+  Future<void> _loadReviewStatus() async {
+    final orderId = int.tryParse(order.id);
+    if (orderId == null || orderId <= 0) {
+      setState(() => _isLoadingReview = false);
+      return;
+    }
+
+    try {
+      final status = await reviewService.getOrderReviewStatus(orderId);
+      if (!mounted) return;
+      setState(() {
+        _reviewStatus = status;
+        order.reviewStatus = status;
+        _isLoadingReview = false;
+      });
+    } catch (_) {
+      // Falls back to whatever the order list already told us.
+      if (mounted) setState(() => _isLoadingReview = false);
+    }
+  }
+
+  Future<void> _openReviewScreen({Review? existing}) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WriteReviewScreen(order: order, existingReview: existing),
+      ),
+    );
+    if (result != null) {
+      await _loadReviewStatus();
+    }
+  }
+
+  /// Opens the shared read-only map on this order's drop-off point, with the
+  /// farm alongside it when the seller has pinned one.
+  void _viewDeliveryLocation(BuildContext context, Order order) {
+    final delivery = order.deliveryLocation;
+    if (delivery == null) return;
+
+    final sellerPoint = order.items.isNotEmpty
+        ? order.items.first.product.sellerLocationPoint
+        : null;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LocationMapViewScreen(
+          title: 'Delivery Location',
+          deliveryLocation: delivery.point,
+          deliveryAddress: delivery.displayLabel,
+          deliveryInstructions: order.deliveryInstructions,
+          sellerLocation: sellerPoint,
+          sellerLabel: order.sellerName.isNotEmpty
+              ? order.sellerName
+              : 'Farm / Seller Location',
+          sellerAddress: order.items.isNotEmpty
+              ? order.items.first.product.sellerAddress
+              : '',
+          distanceKm: order.estimatedDistanceKm,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -13,7 +103,6 @@ class OrderDetailsScreen extends StatelessWidget {
     const softText = Color(0xFF6B756E);
     const softBorder = Color(0xFFD9E5DC);
     const lightGreen = Color(0xFFE8F2EC);
-    const veryLight = Color(0xFFF3F8F4);
 
     final address = order.address;
     final orderStatus = order.status;
@@ -31,7 +120,7 @@ class OrderDetailsScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 960),
             child: Column(
               children: [
                 Padding(
@@ -71,11 +160,13 @@ class OrderDetailsScreen extends StatelessWidget {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Text(
-                              'Order ID: ${order.id}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
+                            Flexible(
+                              child: Text(
+                                'Order ID: ${order.id}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
                               ),
                             ),
                           ],
@@ -100,8 +191,10 @@ class OrderDetailsScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        SizedBox(
-                          height: 54,
+                        // Grows past 54px when a stage label needs two lines on
+                        // a narrow screen, instead of clipping the tracker.
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 54),
                           child: Row(
                             children: List.generate(allStages.length, (index) {
                               final isCompleted = index <= currentIndex;
@@ -143,6 +236,7 @@ class OrderDetailsScreen extends StatelessWidget {
                                           const SizedBox(height: 6),
                                           Text(
                                             allStages[index],
+                                            textAlign: TextAlign.center,
                                             style: TextStyle(
                                               fontSize: 9,
                                               color: isCompleted
@@ -205,6 +299,64 @@ class OrderDetailsScreen extends StatelessWidget {
                                   fontSize: 12,
                                 ),
                               ),
+
+                              // The exact drop-off pinned at checkout. Absent
+                              // on meet-up / pickup orders and on orders
+                              // placed before the map feature.
+                              if (order.hasDeliveryLocation) ...[
+                                const SizedBox(height: 10),
+                                const Text(
+                                  'Delivery Location',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF26352B),
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '📍 ${order.deliveryLocation!.displayLabel}',
+                                  style: const TextStyle(
+                                    color: Color(0xFF6B756E),
+                                    fontSize: 12,
+                                    height: 1.35,
+                                  ),
+                                ),
+                                if (order.deliveryInstructions.trim().isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    order.deliveryInstructions.trim(),
+                                    style: const TextStyle(
+                                      color: Color(0xFF6B756E),
+                                      fontSize: 11.5,
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 6),
+                                SizedBox(
+                                  height: 38,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _viewDeliveryLocation(context, order),
+                                    icon: const Icon(Icons.map_outlined, size: 16),
+                                    label: const Text(
+                                      'View Delivery Location',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: darkGreen,
+                                      side: const BorderSide(color: darkGreen),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(11),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -228,30 +380,14 @@ class OrderDetailsScreen extends StatelessWidget {
                             ),
                             child: Row(
                               children: [
-                                ClipRRect(
+                                // Order items carry a remote `image_url`, not a
+                                // bundled asset path.
+                                SafeNetworkImage(
+                                  source: item.product.image,
+                                  width: 58,
+                                  height: 58,
                                   borderRadius: BorderRadius.circular(10),
-                                  child: SizedBox(
-                                    width: 58,
-                                    height: 58,
-                                    child: item.product.image != null
-                                        ? Image.asset(
-                                            item.product.image!,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (context, _, _) =>
-                                                const Icon(
-                                                  Icons.image,
-                                                  size: 28,
-                                                ),
-                                          )
-                                        : Container(
-                                            color: veryLight,
-                                            child: const Icon(
-                                              Icons.image,
-                                              size: 28,
-                                              color: darkGreen,
-                                            ),
-                                          ),
-                                  ),
+                                  placeholderIconSize: 28,
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -279,19 +415,23 @@ class OrderDetailsScreen extends StatelessWidget {
                                         mainAxisAlignment:
                                             MainAxisAlignment.spaceBetween,
                                         children: [
-                                          Text(
-                                            '₱${item.product.price.toStringAsFixed(0)}/${item.product.unit ?? 'kg'}',
-                                            style: const TextStyle(
-                                              color: Color(0xFF26352B),
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 12,
+                                          Flexible(
+                                            child: Text(
+                                              '₱${item.product.price.toStringAsFixed(0)}/${item.product.unit ?? 'kg'}',
+                                              style: const TextStyle(
+                                                color: Color(0xFF26352B),
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 12,
+                                              ),
                                             ),
                                           ),
-                                          Text(
-                                            'Qty: ${item.quantity}',
-                                            style: const TextStyle(
-                                              color: softText,
-                                              fontSize: 12,
+                                          Flexible(
+                                            child: Text(
+                                              'Qty: ${item.quantity}',
+                                              style: const TextStyle(
+                                                color: softText,
+                                                fontSize: 12,
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -333,15 +473,19 @@ class OrderDetailsScreen extends StatelessWidget {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text(
-                                    'Payment Method:',
-                                    style: TextStyle(color: softText),
+                                  Flexible(
+                                    child: const Text(
+                                      'Payment Method:',
+                                      style: TextStyle(color: softText),
+                                    ),
                                   ),
-                                  Text(
-                                    order.paymentMethod,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF26352B),
+                                  Flexible(
+                                    child: Text(
+                                      order.paymentMethod,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF26352B),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -351,15 +495,19 @@ class OrderDetailsScreen extends StatelessWidget {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text(
-                                    'Order Date:',
-                                    style: TextStyle(color: softText),
+                                  Flexible(
+                                    child: const Text(
+                                      'Order Date:',
+                                      style: TextStyle(color: softText),
+                                    ),
                                   ),
-                                  Text(
-                                    '${order.createdAt.day}/${order.createdAt.month}/${order.createdAt.year} ${_formatTime(order.createdAt)}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF26352B),
+                                  Flexible(
+                                    child: Text(
+                                      '${order.createdAt.day}/${order.createdAt.month}/${order.createdAt.year} ${_formatTime(order.createdAt)}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF26352B),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -367,6 +515,12 @@ class OrderDetailsScreen extends StatelessWidget {
                             ],
                           ),
                         ),
+                        // BUYER REVIEW — completed transactions only
+                        if (order.status == OrderStatus.completed) ...[
+                          const SizedBox(height: 18),
+                          _buildReviewSection(),
+                        ],
+
                         const SizedBox(height: 20),
                         SizedBox(
                           width: double.infinity,
@@ -412,22 +566,131 @@ class OrderDetailsScreen extends StatelessWidget {
     );
   }
 
+  /// "How was your purchase?" prompt, or the review the buyer already left.
+  Widget _buildReviewSection() {
+    if (_isLoadingReview) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2, color: kReviewDarkGreen),
+          ),
+        ),
+      );
+    }
+
+    if (_reviewStatus.canReview) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: kReviewLightGreen,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: kReviewBorder),
+        ),
+        child: Column(
+          children: [
+            const Text(
+              'How was your purchase?',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: kReviewTextDark,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Rate the seller and help other buyers shop with confidence.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11.5, color: kReviewSoftText, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => _openReviewScreen(),
+                icon: const Icon(Icons.star_rounded, size: 18, color: kStarColor),
+                label: const Text(
+                  'Leave a Review',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: kReviewDarkGreen,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(46),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_reviewStatus.reviews.isNotEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.check_circle_rounded, size: 17, color: kReviewDarkGreen),
+              const SizedBox(width: 6),
+              const Text(
+                'Reviewed',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: kReviewDarkGreen,
+                ),
+              ),
+              const Spacer(),
+              if (_reviewStatus.reviews.first.isEditable)
+                TextButton(
+                  onPressed: () => _openReviewScreen(existing: _reviewStatus.reviews.first),
+                  style: TextButton.styleFrom(
+                    foregroundColor: kReviewDarkGreen,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  child: const Text(
+                    'Edit',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ..._reviewStatus.reviews.map(
+            (review) => ReviewCard(review: review, showSellerName: true),
+          ),
+        ],
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
   Widget _summaryRow(String label, String value, {bool isBold = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: const Color(0xFF26352B),
-            fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: const Color(0xFF26352B),
+              fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+            ),
           ),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            color: const Color(0xFF26352B),
-            fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+        Flexible(
+          child: Text(
+            value,
+            style: TextStyle(
+              color: const Color(0xFF26352B),
+              fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+            ),
           ),
         ),
       ],

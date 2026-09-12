@@ -147,34 +147,41 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   bottom: BorderSide(color: Color(0xFFE8ECE9), width: 1),
                 ),
               ),
-              child: Row(
-                children: [
-                  const SizedBox(width: 16),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    behavior: HitTestBehavior.opaque,
-                    child: const SizedBox(
-                      width: 40,
-                      height: 45,
-                      child: Center(
-                        child: Icon(
-                          Icons.chevron_left_rounded,
-                          size: 30,
-                          color: primaryGreen,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1350),
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 16),
+                      GestureDetector(
+                        onTap: () => Navigator.of(context).pop(),
+                        behavior: HitTestBehavior.opaque,
+                        child: const SizedBox(
+                          width: 40,
+                          height: 45,
+                          child: Center(
+                            child: Icon(
+                              Icons.chevron_left_rounded,
+                              size: 30,
+                              color: primaryGreen,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: const Text(
+                          'Subscription Plans',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: primaryGreen,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 5),
-                  const Text(
-                    'Subscription Plans',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: primaryGreen,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
 
@@ -184,22 +191,36 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final isDesktop = constraints.maxWidth >= 768;
+                  final width = constraints.maxWidth;
+                  final isDesktop = width >= 1024;
+                  final isTablet = width >= 650 && width < 1024;
 
                   return SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isDesktop ? 32 : (isTablet ? 24 : 16),
+                      vertical: isDesktop ? 32 : 20,
+                    ),
                     child: Center(
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          maxWidth: isDesktop ? 1080 : 480,
+                          maxWidth: isDesktop ? 1350 : (isTablet ? 960 : 540),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            // Header Subtitle
+                            Text(
+                              'Choose Your Seller Plan',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: isDesktop ? 28 : 22,
+                                fontWeight: FontWeight.bold,
+                                color: primaryGreen,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
                             const Text(
-                              'Choose the plan that works best for your shop.',
+                              'Choose the plan that works best for your shop. Upgrade or change anytime.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 14,
@@ -207,7 +228,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                                 height: 1.4,
                               ),
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 20),
+
+                            // What Pro unlocks, split by the two modes the
+                            // app supports.
+                            _buildProBenefitsPanel(isWide: isDesktop || isTablet),
+
+                            const SizedBox(height: 28),
 
                             // Plan Cards (Responsive)
                             if (isDesktop)
@@ -215,22 +242,52 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
-                                    Expanded(child: _buildFreePlanCard()),
-                                    const SizedBox(width: 16),
-                                    Expanded(child: _buildProPlanCard()),
-                                    const SizedBox(width: 16),
-                                    Expanded(child: _buildPremiumPlanCard()),
+                                    Expanded(child: _buildFreePlanCard(isRowLayout: true)),
+                                    const SizedBox(width: 20),
+                                    Expanded(child: _buildProPlanCard(isRowLayout: true)),
+                                    const SizedBox(width: 20),
+                                    Expanded(child: _buildPremiumPlanCard(isRowLayout: true)),
                                   ],
                                 ),
                               )
+                            else if (isTablet)
+                              width >= 860
+                                  ? IntrinsicHeight(
+                                      child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [
+                                          Expanded(child: _buildFreePlanCard(isRowLayout: true)),
+                                          const SizedBox(width: 14),
+                                          Expanded(child: _buildProPlanCard(isRowLayout: true)),
+                                          const SizedBox(width: 14),
+                                          Expanded(child: _buildPremiumPlanCard(isRowLayout: true)),
+                                        ],
+                                      ),
+                                    )
+                                  : Column(
+                                      children: [
+                                        IntrinsicHeight(
+                                          child: Row(
+                                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                                            children: [
+                                              Expanded(child: _buildProPlanCard(isRowLayout: true)),
+                                              const SizedBox(width: 16),
+                                              Expanded(child: _buildPremiumPlanCard(isRowLayout: true)),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 20),
+                                        _buildFreePlanCard(isRowLayout: false),
+                                      ],
+                                    )
                             else
                               Column(
                                 children: [
-                                  _buildFreePlanCard(),
+                                  _buildFreePlanCard(isRowLayout: false),
                                   const SizedBox(height: 20),
-                                  _buildProPlanCard(),
+                                  _buildProPlanCard(isRowLayout: false),
                                   const SizedBox(height: 20),
-                                  _buildPremiumPlanCard(),
+                                  _buildPremiumPlanCard(isRowLayout: false),
                                 ],
                               ),
                           ],
@@ -248,9 +305,141 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   // ============================================================
+  // WHAT PRO UNLOCKS (BUYER + SELLER)
+  // ============================================================
+
+  /// Explains the Pro map features before the pricing cards, so a buyer and a
+  /// seller each see what the plan does for them. Pricing and the payment flow
+  /// below are untouched.
+  Widget _buildProBenefitsPanel({required bool isWide}) {
+    final buyerColumn = _buildBenefitGroup(
+      title: 'Buyer Pro',
+      benefits: const [
+        ('📍', 'Nearby Stores', 'Find stores and farms near you.'),
+        ('🗺️', 'Interactive Store Map', 'Explore nearby sellers visually.'),
+        ('📏', 'Store Distance', 'See how far sellers are from you.'),
+        ('🔎', 'Local Discovery', 'Discover nearby agricultural sellers.'),
+      ],
+    );
+
+    final sellerColumn = _buildBenefitGroup(
+      title: 'Seller Pro',
+      benefits: const [
+        ('🏪', 'Add Your Store', 'Register your physical store or farm.'),
+        ('📍', 'Store Map Location', 'Place your business on the map.'),
+        ('🗺️', 'Store Discovery', 'Let Pro buyers discover you nearby.'),
+        ('✏️', 'Location Management', 'Update your store location anytime.'),
+      ],
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: lightGreen,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderGreen),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Unlock BagSakAni Pro',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: primaryGreen,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Connect with the marketplace around you.',
+            style: TextStyle(fontSize: 12.5, color: textGrey),
+          ),
+          const SizedBox(height: 14),
+          if (isWide)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: buyerColumn),
+                  const SizedBox(width: 20),
+                  Expanded(child: sellerColumn),
+                ],
+              ),
+            )
+          else
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                buyerColumn,
+                const SizedBox(height: 16),
+                sellerColumn,
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBenefitGroup({
+    required String title,
+    required List<(String, String, String)> benefits,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: textDark,
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final (emoji, name, description) in benefits)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(emoji, style: const TextStyle(fontSize: 13)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: textDark,
+                        ),
+                      ),
+                      Text(
+                        description,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: textGrey,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  // ============================================================
   // 1. FREE PLAN CARD
   // ============================================================
-  Widget _buildFreePlanCard() {
+  Widget _buildFreePlanCard({bool isRowLayout = false}) {
     final isCurrent = _service.currentPlan.id == SubscriptionPlan.free.id;
 
     return _CardContainer(
@@ -277,20 +466,24 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                '₱0',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: textDark,
+              Flexible(
+                child: Text(
+                  '₱0',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: textDark,
+                  ),
                 ),
               ),
-              Text(
-                ' /month',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: textGrey,
-                  fontWeight: FontWeight.w500,
+              Flexible(
+                child: Text(
+                  ' /month',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: textGrey,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -299,14 +492,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           const Divider(height: 1, color: cardBorder),
           const SizedBox(height: 16),
 
+          _buildFeatureRow('Browse, search & order products', isIncluded: true),
+          _buildFeatureRow('Chat with sellers and buyers', isIncluded: true),
           _buildFeatureRow('Maximum products: 10', isIncluded: true),
-          _buildFeatureRow('Basic product listing', isIncluded: true),
           _buildFeatureRow('Basic seller features', isIncluded: true),
           _buildFeatureRow('No featured product promotion', isIncluded: false),
-          _buildFeatureRow('Standard seller visibility', isIncluded: true),
+          _buildFeatureRow('Nearby Stores map', isIncluded: false),
+          _buildFeatureRow('Add your store to the map', isIncluded: false),
 
-          const Spacer(),
-          const SizedBox(height: 22),
+          if (isRowLayout) const Spacer() else const SizedBox(height: 22),
 
           _buildPlanButton(
             label: isCurrent ? 'Current Plan' : 'Select Free',
@@ -322,7 +516,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   // ============================================================
   // 2. PRO PLAN CARD (RECOMMENDED)
   // ============================================================
-  Widget _buildProPlanCard() {
+  Widget _buildProPlanCard({bool isRowLayout = false}) {
     final isCurrent = _service.currentPlan.id == SubscriptionPlan.pro.id;
 
     return _CardContainer(
@@ -334,12 +528,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Pro',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: primaryGreen,
+              Flexible(
+                child: const Text(
+                  'Pro',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: primaryGreen,
+                  ),
                 ),
               ),
               Container(
@@ -371,20 +567,24 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                '₱99',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: textDark,
+              Flexible(
+                child: Text(
+                  '₱99',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: textDark,
+                  ),
                 ),
               ),
-              Text(
-                ' /month',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: textGrey,
-                  fontWeight: FontWeight.w500,
+              Flexible(
+                child: Text(
+                  ' /month',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: textGrey,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -393,15 +593,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           const Divider(height: 1, color: cardBorder),
           const SizedBox(height: 16),
 
+          _buildFeatureRow('Everything in Free, plus:', isIncluded: true),
+          _buildFeatureRow('Nearby Stores map', isIncluded: true),
+          _buildFeatureRow('Interactive store discovery', isIncluded: true),
+          _buildFeatureRow('Distance-based store discovery', isIncluded: true),
+          _buildFeatureRow('Add your store to the map', isIncluded: true),
+          _buildFeatureRow('Store location management', isIncluded: true),
           _buildFeatureRow('Maximum products: 50', isIncluded: true),
-          _buildFeatureRow('Product management', isIncluded: true),
           _buildFeatureRow('Promotion: 1/month', isIncluded: true),
           _buildFeatureRow('Featured product promotion', isIncluded: true),
-          _buildFeatureRow('Better shop visibility', isIncluded: true),
-          _buildFeatureRow('Seller tools', isIncluded: true),
 
-          const Spacer(),
-          const SizedBox(height: 22),
+          if (isRowLayout) const Spacer() else const SizedBox(height: 22),
 
           _buildPlanButton(
             label: isCurrent ? 'Current Plan' : 'Upgrade to Pro',
@@ -417,7 +619,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   // ============================================================
   // 3. PREMIUM PLAN CARD
   // ============================================================
-  Widget _buildPremiumPlanCard() {
+  Widget _buildPremiumPlanCard({bool isRowLayout = false}) {
     final isCurrent = _service.currentPlan.id == SubscriptionPlan.premium.id;
 
     return _CardContainer(
@@ -429,12 +631,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Premium',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: primaryGreen,
+              Flexible(
+                child: const Text(
+                  'Premium',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: primaryGreen,
+                  ),
                 ),
               ),
               Container(
@@ -466,20 +670,24 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                '₱199',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: textDark,
+              Flexible(
+                child: Text(
+                  '₱199',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: textDark,
+                  ),
                 ),
               ),
-              Text(
-                ' /month',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: textGrey,
-                  fontWeight: FontWeight.w500,
+              Flexible(
+                child: Text(
+                  ' /month',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: textGrey,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -493,11 +701,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           _buildFeatureRow('Featured products: 3/month', isIncluded: true),
           _buildFeatureRow('Promotion tools', isIncluded: true),
           _buildFeatureRow('Higher shop visibility', isIncluded: true),
+          _buildFeatureRow('Everything in Pro, including the map', isIncluded: true),
           _buildFeatureRow('Premium seller features', isIncluded: true),
           _buildFeatureRow('Priority seller features', isIncluded: true),
 
-          const Spacer(),
-          const SizedBox(height: 22),
+          if (isRowLayout) const Spacer() else const SizedBox(height: 22),
 
           _buildPlanButton(
             label: isCurrent ? 'Current Plan' : 'Upgrade to Premium',
@@ -557,12 +765,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           children: [
             Icon(Icons.check_rounded, size: 17, color: primaryGreen),
             SizedBox(width: 6),
-            Text(
-              'Current Plan',
-              style: TextStyle(
-                color: primaryGreen,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
+            Flexible(
+              child: Text(
+                'Current Plan',
+                style: TextStyle(
+                  color: primaryGreen,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
               ),
             ),
           ],

@@ -1,6 +1,7 @@
 from decimal import Decimal
 from rest_framework import serializers
-from products.models import Product
+from products.models import Product, ProductVariant
+from products.serializers import ProductVariantSerializer
 from .models import Cart, CartItem
 
 
@@ -10,6 +11,12 @@ class CartItemProductSerializer(serializers.ModelSerializer):
     """
     seller_name = serializers.CharField(source='seller.shop_name', read_only=True, default='')
     seller_id = serializers.IntegerField(source='seller.id', read_only=True, default=None)
+    # Needed at checkout so the buyer only sees Delivery when the seller offers it.
+    seller_delivery_enabled = serializers.BooleanField(
+        source='seller.delivery_enabled', read_only=True, default=False
+    )
+    seller_address = serializers.CharField(source='seller.address', read_only=True, default='')
+    seller_phone = serializers.CharField(source='seller.phone', read_only=True, default='')
     category_name = serializers.CharField(source='category.name', read_only=True, default='')
     stock_quantity = serializers.DecimalField(source='quantity', max_digits=10, decimal_places=2, read_only=True)
 
@@ -27,6 +34,9 @@ class CartItemProductSerializer(serializers.ModelSerializer):
             'is_available',
             'seller_id',
             'seller_name',
+            'seller_delivery_enabled',
+            'seller_address',
+            'seller_phone',
             'category_name',
         ]
         read_only_fields = fields
@@ -37,25 +47,34 @@ class CartItemSerializer(serializers.ModelSerializer):
     Detailed CartItem serializer with nested product data and server-calculated subtotals.
     """
     product = CartItemProductSerializer(read_only=True)
+    variant = ProductVariantSerializer(read_only=True)
+    variant_label = serializers.CharField(source='variant.label', read_only=True, default='')
     unit_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
     subtotal = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    available_stock = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
 
     class Meta:
         model = CartItem
         fields = [
             'id',
             'product',
+            'variant',
+            'variant_label',
             'quantity',
             'unit_price',
             'subtotal',
+            'available_stock',
             'created_at',
             'updated_at',
         ]
         read_only_fields = [
             'id',
             'product',
+            'variant',
+            'variant_label',
             'unit_price',
             'subtotal',
+            'available_stock',
             'created_at',
             'updated_at',
         ]
@@ -68,6 +87,7 @@ class CartItemAddSerializer(serializers.Serializer):
     Guarantees price, subtotal, and stock are always retrieved from DB.
     """
     product_id = serializers.IntegerField(required=True)
+    variant_id = serializers.IntegerField(required=False, allow_null=True)
     quantity = serializers.IntegerField(required=False, default=1)
 
     def validate_quantity(self, value):
@@ -77,6 +97,7 @@ class CartItemAddSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         product_id = attrs.get('product_id')
+        variant_id = attrs.get('variant_id')
         quantity = attrs.get('quantity', 1)
 
         # 1. Validate product exists in database
@@ -89,31 +110,50 @@ class CartItemAddSerializer(serializers.Serializer):
         if not product.is_available:
             raise serializers.ValidationError({"product": "This product is currently unavailable."})
 
-        # 3. Check stock availability from database
-        if product.quantity <= Decimal('0'):
-            raise serializers.ValidationError({"quantity": "This product is out of stock."})
+        # 3. Resolve the selected option and decide which stock pool applies
+        active_variants = product.variants.filter(is_active=True)
+        variant = None
 
-        # 4. Check existing cart quantity for this user + product
+        if variant_id:
+            variant = active_variants.filter(id=variant_id).first()
+            if variant is None:
+                raise serializers.ValidationError(
+                    {"variant_id": "The selected option is not available for this product."}
+                )
+        elif active_variants.exists():
+            raise serializers.ValidationError(
+                {"variant_id": "Please select a product option before adding to cart."}
+            )
+
+        available_stock = variant.stock if variant else product.quantity
+        if available_stock <= Decimal('0'):
+            raise serializers.ValidationError({
+                "quantity": "This option is out of stock." if variant else "This product is out of stock."
+            })
+
+        # 4. Check existing cart quantity for this user + product + option
         request = self.context.get('request')
         user = request.user if request else None
 
         if user and user.is_authenticated:
             cart, _ = Cart.objects.get_or_create(user=user)
-            existing_item = CartItem.objects.filter(cart=cart, product=product).first()
+            existing_item = CartItem.objects.filter(
+                cart=cart, product=product, variant=variant
+            ).first()
             existing_qty = existing_item.quantity if existing_item else 0
             total_qty = existing_qty + quantity
 
-            if Decimal(total_qty) > product.quantity:
-                available_stock = int(product.quantity)
+            if Decimal(total_qty) > available_stock:
                 raise serializers.ValidationError({
                     "quantity": (
                         f"Requested total quantity ({total_qty}) exceeds available stock. "
-                        f"Only {available_stock} available in stock."
+                        f"Only {int(available_stock)} available in stock."
                     )
                 })
 
             attrs['cart'] = cart
             attrs['product'] = product
+            attrs['variant'] = variant
             attrs['existing_item'] = existing_item
 
         return attrs
@@ -121,6 +161,7 @@ class CartItemAddSerializer(serializers.Serializer):
     def create(self, validated_data):
         cart = validated_data['cart']
         product = validated_data['product']
+        variant = validated_data.get('variant')
         quantity = validated_data['quantity']
         existing_item = validated_data.get('existing_item')
 
@@ -132,6 +173,7 @@ class CartItemAddSerializer(serializers.Serializer):
         return CartItem.objects.create(
             cart=cart,
             product=product,
+            variant=variant,
             quantity=quantity
         )
 
@@ -158,12 +200,12 @@ class CartItemUpdateSerializer(serializers.ModelSerializer):
             if not product.is_available:
                 raise serializers.ValidationError("This product is currently unavailable.")
 
-            # Validate requested quantity does not exceed DB stock
-            if Decimal(value) > product.quantity:
-                available_stock = int(product.quantity)
+            # Validate requested quantity does not exceed DB stock (per option when set)
+            available_stock = cart_item.available_stock
+            if Decimal(value) > available_stock:
                 raise serializers.ValidationError(
                     f"Requested quantity ({value}) exceeds available stock. "
-                    f"Only {available_stock} available in stock."
+                    f"Only {int(available_stock)} available in stock."
                 )
 
         return value

@@ -1,7 +1,10 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../utils/image_picking.dart';
 
+import '../../models/category.dart';
+import '../../models/product_image.dart';
+import '../../services/product_service.dart';
 import '../../services/subscription_service.dart';
 import 'product_repository_screen.dart';
 import 'seller_subscription_screen.dart';
@@ -30,33 +33,90 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
   // PRODUCT DATA
   String? _category;
+  int? _selectedCategoryId;
   String? _unit;
 
   DateTime? _harvestDate;
   bool _availableForDelivery = true;
 
-  String _imageUrl = '';
-  File? _pickedImageFile;
-  final ImagePicker _picker = ImagePicker();
+  // ── Product photo gallery ───────────────────────────────────────────────
+  // Existing (already uploaded) photos, mutable locally for reorder/remove/
+  // set-primary; newly picked photos, not yet uploaded, always append after
+  // them. Nothing here is ever pre-filled with a placeholder.
+  List<ProductImage> _existingImages = [];
+  final List<PickedImage> _newImages = [];
+  final Set<int> _removedExistingImageIds = {};
+  bool _isImageLoading = false;
+  bool _isSaving = false;
 
-  Future<void> _pickImage(ImageSource source) async {
-    try {
-      final XFile? picked = await _picker.pickImage(
-        source: source,
-        maxWidth: 1200,
-        maxHeight: 1200,
-        imageQuality: 85,
-      );
-      if (picked != null) {
-        setState(() {
-          _pickedImageFile = File(picked.path);
-        });
-      }
-    } catch (e) {
-      _showError('Failed to select photo: $e');
+  int get _totalImageCount => _existingImages.length + _newImages.length;
+  int get _maxImages => subscriptionService.getMaxImages();
+
+  Future<void> _pickImages(ImageSource source) async {
+    final remaining = _maxImages - _totalImageCount;
+    if (remaining <= 0) {
+      _showError('You have reached your photo limit for this product.');
+      return;
     }
+
+    setState(() => _isImageLoading = true);
+
+    if (source == ImageSource.camera) {
+      final picked = await AppImagePicker.pick(source: ImageSource.camera, onError: _showError);
+      if (!mounted) return;
+      setState(() {
+        if (picked != null) _newImages.add(picked);
+        _isImageLoading = false;
+      });
+      return;
+    }
+
+    final picked = await AppImagePicker.pickMulti(remainingSlots: remaining, onError: _showError);
+    if (!mounted) return;
+    setState(() {
+      _newImages.addAll(picked);
+      _isImageLoading = false;
+    });
   }
-  static const List<String> _categories = [
+
+  void _removeExistingImage(ProductImage image) {
+    setState(() {
+      _existingImages.removeWhere((img) => img.id == image.id);
+      _removedExistingImageIds.add(image.id);
+    });
+  }
+
+  void _removeNewImage(PickedImage image) {
+    setState(() => _newImages.remove(image));
+  }
+
+  void _setPrimaryImage(ProductImage image) {
+    setState(() {
+      _existingImages.removeWhere((img) => img.id == image.id);
+      _existingImages.insert(0, image);
+    });
+  }
+
+  void _moveExistingImage(int index, int delta) {
+    final newIndex = index + delta;
+    if (newIndex < 0 || newIndex >= _existingImages.length) return;
+    setState(() {
+      final image = _existingImages.removeAt(index);
+      _existingImages.insert(newIndex, image);
+    });
+  }
+
+  // ── Bagsak Presyo State ────────────────────────────────────────────────────
+  bool _isBagsakPresyoEnabled = false;
+  bool _bagsakCurrentlyActive = false;
+  final TextEditingController _bagsakPriceController = TextEditingController();
+  final TextEditingController _bagsakQuantityController = TextEditingController();
+  final TextEditingController _bagsakReasonController = TextEditingController(text: 'Overflowing Supply');
+  DateTime? _bagsakExpiresAt;
+  bool _isBagsakSubmitting = false;
+
+  List<Category> _apiCategories = [];
+  static const List<String> _defaultCategories = [
     'Vegetables',
     'Fruits',
     'Grains',
@@ -65,14 +125,30 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     'Others',
   ];
 
+  List<String> get _categories {
+    if (_apiCategories.isNotEmpty) {
+      return _apiCategories.map((c) => c.name).toList();
+    }
+    return _defaultCategories;
+  }
+
   static const List<String> _units = [
     'kg',
-    'g',
+    'gram',
     'piece',
-    'bundle',
     'pack',
+    'set',
+    'box',
+    'sack',
+    'bundle',
     'liter',
+    'bottle',
+    'pair',
+    'dozen',
   ];
+
+  static const String _addCategorySentinel = '__add_new_category__';
+  static const String _customUnitSentinel = '__custom_unit__';
 
   // GETTERS
   bool get _isEditing {
@@ -100,19 +176,62 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       text: product?.description ?? '',
     );
 
-    _category = product != null && _categories.contains(product.category)
-        ? product.category
-        : null;
+    // Preload with the product's saved values right away; once categories
+    // load from the API below, the category is re-matched by id (name alone
+    // isn't a reliable match if the category was renamed).
+    _category = product?.category;
+    _selectedCategoryId = product?.categoryId;
 
-    _unit = product != null && _units.contains(product.unit)
-        ? product.unit
-        : null;
+    // Preload the saved unit as-is, even when it isn't one of the common
+    // presets, so editing an existing product shows its real custom unit.
+    _unit = product?.unit;
 
     _harvestDate = product?.harvestDate;
 
     _availableForDelivery = product?.availableForDelivery ?? true;
 
-    _imageUrl = product?.imageUrl ?? '';
+    _existingImages = product != null ? [...product.images] : [];
+    _existingImages.sort((a, b) {
+      if (a.isPrimary != b.isPrimary) return a.isPrimary ? -1 : 1;
+      return a.displayOrder.compareTo(b.displayOrder);
+    });
+
+    _loadCategories();
+
+    // Pre-populate Bagsak Presyo state
+    if (product != null) {
+      _isBagsakPresyoEnabled = product.isBagsakPresyo || product.hasActiveBagsakPresyo;
+      _bagsakCurrentlyActive = product.hasActiveBagsakPresyo;
+      if (product.bagsakPrice != null) {
+        _bagsakPriceController.text = product.bagsakPrice!.toStringAsFixed(2);
+      }
+      if (product.bagsakQuantity != null) {
+        _bagsakQuantityController.text = product.bagsakQuantity!.toStringAsFixed(2);
+      }
+      if (product.bagsakReason.isNotEmpty) {
+        _bagsakReasonController.text = product.bagsakReason;
+      }
+      _bagsakExpiresAt = product.bagsakExpiresAt;
+    }
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final categories = await productService.getCategories();
+      if (!mounted) return;
+      setState(() {
+        _apiCategories = categories;
+        // Re-match by id now that real categories are loaded, in case the
+        // product's category was renamed since it was saved.
+        if (widget.product?.categoryId != null) {
+          final match = categories.where((c) => c.id == widget.product!.categoryId).firstOrNull;
+          if (match != null) {
+            _category = match.name;
+            _selectedCategoryId = match.id;
+          }
+        }
+      });
+    } catch (_) {}
   }
 
   // DISPOSE
@@ -122,6 +241,9 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     _priceController.dispose();
     _stockController.dispose();
     _descriptionController.dispose();
+    _bagsakPriceController.dispose();
+    _bagsakQuantityController.dispose();
+    _bagsakReasonController.dispose();
 
     super.dispose();
   }
@@ -162,6 +284,13 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   // ==========================================================================
 
   Future<void> _changePhoto() async {
+    if (_totalImageCount >= _maxImages) {
+      _showError(
+        'You have reached your $_maxImages-photo limit. Upgrade your plan to add more.',
+      );
+      return;
+    }
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -176,7 +305,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
               const Padding(
                 padding: EdgeInsets.only(top: 16, bottom: 4),
                 child: Text(
-                  'Change Product Photo',
+                  'Add Product Photo',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
               ),
@@ -189,7 +318,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 title: const Text('Take Photo'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  _pickImage(ImageSource.camera);
+                  _pickImages(ImageSource.camera);
                 },
               ),
 
@@ -201,25 +330,9 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 title: const Text('Choose from Gallery'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  _pickImage(ImageSource.gallery);
+                  _pickImages(ImageSource.gallery);
                 },
               ),
-
-              if (_imageUrl.isNotEmpty || _pickedImageFile != null)
-                ListTile(
-                  leading: const Icon(Icons.delete_outline, color: Colors.red),
-                  title: const Text(
-                    'Remove Photo',
-                    style: TextStyle(color: Colors.red),
-                  ),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    setState(() {
-                      _imageUrl = '';
-                      _pickedImageFile = null;
-                    });
-                  },
-                ),
 
               const SizedBox(height: 8),
             ],
@@ -254,8 +367,183 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
         '${date.year}';
   }
 
+  // ==========================================================================
+  // ADD NEW CATEGORY
+  // ==========================================================================
+
+  /// Lets the seller create a new category on the fly while adding/editing a
+  /// product. Saves it through the Django API and selects it immediately.
+  Future<void> _showAddCategoryDialog() async {
+    final TextEditingController controller = TextEditingController();
+    String? errorText;
+    bool isSaving = false;
+
+    await showDialog(
+      context: context,
+      builder: (dialogCtx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: const Text(
+                'Add New Category',
+                style: TextStyle(fontWeight: FontWeight.bold, color: darkGreen),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Enter a name for your new product category.',
+                    style: TextStyle(fontSize: 12.5, color: Colors.grey[700]),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    enabled: !isSaving,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: _decoration(hint: 'e.g. Handmade Accessories', errorText: errorText),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving ? null : () => Navigator.pop(dialogCtx),
+                  child: const Text('Cancel', style: TextStyle(color: Colors.black54)),
+                ),
+                ElevatedButton(
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          final name = controller.text.trim();
+                          if (name.isEmpty) {
+                            setDialogState(() => errorText = 'Category name is required.');
+                            return;
+                          }
+                          final alreadyExists = _apiCategories
+                              .any((c) => c.name.toLowerCase() == name.toLowerCase());
+                          if (alreadyExists) {
+                            setDialogState(() => errorText = 'This category already exists.');
+                            return;
+                          }
+
+                          setDialogState(() {
+                            isSaving = true;
+                            errorText = null;
+                          });
+
+                          try {
+                            final created = await productService.createCategory(name);
+                            if (!mounted) return;
+                            setState(() {
+                              _apiCategories = [..._apiCategories, created];
+                              _category = created.name;
+                              _selectedCategoryId = created.id;
+                            });
+                            if (dialogCtx.mounted) Navigator.pop(dialogCtx);
+                          } catch (e) {
+                            setDialogState(() {
+                              isSaving = false;
+                              errorText = e.toString();
+                            });
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: darkGreen,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: isSaving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Text('Add Category'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // ==========================================================================
+  // CUSTOM UNIT
+  // ==========================================================================
+
+  /// Lets the seller type a unit of measure that isn't in the common list.
+  Future<void> _showCustomUnitDialog() async {
+    final TextEditingController controller = TextEditingController(
+      text: (_unit != null && !_units.contains(_unit)) ? _unit : '',
+    );
+    String? errorText;
+
+    await showDialog(
+      context: context,
+      builder: (dialogCtx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: const Text(
+                'Custom Unit',
+                style: TextStyle(fontWeight: FontWeight.bold, color: darkGreen),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Enter the unit of measure for this product (e.g. crate, tali, tray).',
+                    style: TextStyle(fontSize: 12.5, color: Colors.grey[700]),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    decoration: _decoration(hint: 'e.g. crate', errorText: errorText),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogCtx),
+                  child: const Text('Cancel', style: TextStyle(color: Colors.black54)),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    final unit = controller.text.trim();
+                    if (unit.isEmpty) {
+                      setDialogState(() => errorText = 'Unit is required.');
+                      return;
+                    }
+                    setState(() => _unit = unit);
+                    Navigator.pop(dialogCtx);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: darkGreen,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: const Text('Use Unit'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   // SAVE
-  void _save() {
+  Future<void> _save() async {
+    if (_isSaving) return;
+
     if (!_isEditing) {
       final int currentCount = ProductRepository.instance.count;
       if (!subscriptionService.canAddProduct(currentCount)) {
@@ -347,6 +635,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       id: widget.product?.id ?? 0,
       name: _nameController.text.trim(),
       category: _category!,
+      categoryId: _selectedCategoryId,
       pricePerUnit: price,
       unit: _unit!,
       stockQty: stock,
@@ -354,28 +643,52 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       harvestDate: _harvestDate,
       availableForDelivery: _availableForDelivery,
       isActive: widget.product?.isActive ?? true,
-      imageUrl: _imageUrl,
+      latitude: widget.product?.latitude,
+      longitude: widget.product?.longitude,
+      barangay: widget.product?.barangay ?? '',
+      city: widget.product?.city ?? '',
+      province: widget.product?.province ?? '',
+      locationName: widget.product?.locationName ?? '',
+      isBagsakPresyo: _isBagsakPresyoEnabled,
+      bagsakIsActive: _bagsakCurrentlyActive,
+      bagsakPrice: double.tryParse(_bagsakPriceController.text.trim()),
+      bagsakQuantity: double.tryParse(_bagsakQuantityController.text.trim()),
+      bagsakReason: _bagsakReasonController.text.trim().isNotEmpty
+          ? _bagsakReasonController.text.trim()
+          : 'Overflowing Supply',
+      bagsakExpiresAt: _bagsakExpiresAt,
     );
 
-    // If editing existing product, persist directly through ProductRepository
-    if (_isEditing && widget.product != null) {
-      ProductRepository.instance.updateProduct(
-        product,
-        imagePath: _pickedImageFile?.path,
-      ).then((_) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Product updated successfully!')),
-          );
-        }
-      }).catchError((e) {
-        if (mounted) {
-          _showError('Failed to update product: $e');
-        }
-      });
-    }
+    setState(() => _isSaving = true);
 
-    Navigator.pop(context, product);
+    try {
+      final Product? saved;
+      if (_isEditing && widget.product != null) {
+        saved = await ProductRepository.instance.updateProduct(
+          product,
+          newImages: _newImages,
+          removeImageIds: _removedExistingImageIds.toList(),
+          imageOrder: _existingImages.map((img) => img.id).toList(),
+          primaryImageId: _existingImages.isNotEmpty ? _existingImages.first.id : null,
+        );
+      } else {
+        saved = await ProductRepository.instance.addProduct(
+          product,
+          images: _newImages,
+        );
+      }
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_isEditing ? 'Product updated successfully!' : 'Product added successfully!')),
+      );
+      Navigator.pop(context, saved ?? product);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        _showError(_isEditing ? 'Failed to update product: $e' : 'Failed to add product: $e');
+      }
+    }
   }
 
   // ==========================================================================
@@ -398,18 +711,19 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       backgroundColor: const Color(0xFFF3F3F3),
 
       body: SafeArea(
-        child: Form(
-          key: _formKey,
-
-          child: Column(
-            children: [
-              _buildAppBar(),
-
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 800),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                children: [
+                  _buildAppBar(),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                   children: [
-                    _buildPhotoPicker(),
+                    _buildImageGallerySection(),
 
                     const SizedBox(height: 20),
 
@@ -434,10 +748,19 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     _dropdownField(
                       value: _category,
                       hint: 'Select category',
-                      items: _categories,
+                      items: [..._categories, _addCategorySentinel],
+                      specialLabels: const {
+                        _addCategorySentinel: '+ Add New Category',
+                      },
                       onChanged: (value) {
+                        if (value == _addCategorySentinel) {
+                          _showAddCategoryDialog();
+                          return;
+                        }
                         setState(() {
                           _category = value;
+                          final match = _apiCategories.where((c) => c.name == value).firstOrNull;
+                          _selectedCategoryId = match?.id;
                         });
                       },
                     ),
@@ -475,8 +798,19 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     _dropdownField(
                       value: _unit,
                       hint: 'Select unit',
-                      items: _units,
+                      items: [
+                        ..._units,
+                        if (_unit != null && !_units.contains(_unit)) _unit!,
+                        _customUnitSentinel,
+                      ],
+                      specialLabels: const {
+                        _customUnitSentinel: '+ Custom Unit',
+                      },
                       onChanged: (value) {
+                        if (value == _customUnitSentinel) {
+                          _showCustomUnitDialog();
+                          return;
+                        }
                         setState(() {
                           _unit = value;
                         });
@@ -525,6 +859,10 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     const SizedBox(height: 16),
 
                     _buildDeliverySwitch(),
+
+                    const SizedBox(height: 16),
+
+                    _buildBagsakPresyoSection(),
                   ],
                 ),
               ),
@@ -532,10 +870,12 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           ),
         ),
       ),
+    ),
+  ),
 
-      bottomNavigationBar: _buildSaveButton(),
-    );
-  }
+  bottomNavigationBar: _buildSaveButton(),
+);
+}
 
   // ==========================================================================
   // APP BAR
@@ -567,75 +907,207 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   }
 
   // ==========================================================================
-  // PHOTO PICKER
+  // PHOTO GALLERY
   // ==========================================================================
 
-  Widget _buildPhotoPicker() {
-    final bool hasFile = _pickedImageFile != null;
-    final bool hasNetworkImage = _imageUrl.isNotEmpty;
+  Widget _buildImageGallerySection() {
+    final bool atLimit = _totalImageCount >= _maxImages;
+    final plan = subscriptionService.currentPlan;
 
-    return GestureDetector(
-      onTap: _changePhoto,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          height: 170,
-          width: double.infinity,
-          color: Colors.grey.shade300,
-          child: Stack(
-            fit: StackFit.expand,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Product Photos',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black87),
+            ),
+            Text(
+              '$_totalImageCount / $_maxImages images  •  ${plan.name} Seller',
+              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 84,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
             children: [
-              if (hasFile)
-                Image.file(
-                  _pickedImageFile!,
-                  fit: BoxFit.cover,
-                )
-              else if (hasNetworkImage)
-                Image.network(
-                  _imageUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return _photoPlaceholder();
-                  },
-                )
-              else
-                _photoPlaceholder(),
-
-              Container(color: Colors.black.withValues(alpha: 0.25)),
-
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.camera_alt_outlined,
-                        color: Colors.black87,
-                        size: 20,
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    const Text(
-                      'Change Product Photo',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              for (int i = 0; i < _existingImages.length; i++) _existingImageTile(i),
+              for (final img in _newImages) _newImageTile(img),
+              _addImageTile(atLimit),
             ],
           ),
         ),
+        if (atLimit && plan.id == 'free') ...[
+          const SizedBox(height: 10),
+          _upgradeHintBanner(),
+        ],
+      ],
+    );
+  }
+
+  Widget _existingImageTile(int index) {
+    final image = _existingImages[index];
+    final bool isPrimary = index == 0;
+
+    return Container(
+      key: ValueKey('existing-${image.id}'),
+      width: 84,
+      margin: const EdgeInsets.only(right: 8),
+      child: Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.network(
+              image.image,
+              width: 84,
+              height: 84,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => _photoPlaceholder(),
+            ),
+          ),
+          Positioned(
+            top: 4,
+            left: 4,
+            child: isPrimary
+                ? _pillBadge('Cover')
+                : GestureDetector(
+                    onTap: () => _setPrimaryImage(image),
+                    child: _iconBadge(Icons.star_border),
+                  ),
+          ),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: GestureDetector(
+              onTap: () => _removeExistingImage(image),
+              child: _iconBadge(Icons.close),
+            ),
+          ),
+          if (_existingImages.length > 1)
+            Positioned(
+              bottom: 2,
+              left: 2,
+              right: 2,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _moveHandle(Icons.chevron_left, index > 0 ? () => _moveExistingImage(index, -1) : null),
+                  _moveHandle(
+                    Icons.chevron_right,
+                    index < _existingImages.length - 1 ? () => _moveExistingImage(index, 1) : null,
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _newImageTile(PickedImage image) {
+    final bool isCover = _existingImages.isEmpty && _newImages.isNotEmpty && _newImages.first == image;
+
+    return Container(
+      key: ValueKey('new-${image.filename}-${image.bytes.length}'),
+      width: 84,
+      margin: const EdgeInsets.only(right: 8),
+      child: Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.memory(image.bytes, width: 84, height: 84, fit: BoxFit.cover),
+          ),
+          if (isCover) Positioned(top: 4, left: 4, child: _pillBadge('Cover')),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: GestureDetector(
+              onTap: () => _removeNewImage(image),
+              child: _iconBadge(Icons.close),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _addImageTile(bool atLimit) {
+    return GestureDetector(
+      onTap: (atLimit || _isImageLoading) ? null : _changePhoto,
+      child: Container(
+        width: 84,
+        height: 84,
+        decoration: BoxDecoration(
+          color: Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: _isImageLoading
+            ? const Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: darkGreen),
+                ),
+              )
+            : Icon(
+                Icons.add_a_photo_outlined,
+                color: atLimit ? Colors.grey.shade400 : darkGreen,
+              ),
+      ),
+    );
+  }
+
+  Widget _pillBadge(String text) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(color: darkGreen, borderRadius: BorderRadius.circular(6)),
+        child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700)),
+      );
+
+  Widget _iconBadge(IconData icon) => Container(
+        padding: const EdgeInsets.all(4),
+        decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
+        child: Icon(icon, color: Colors.white, size: 14),
+      );
+
+  Widget _moveHandle(IconData icon, VoidCallback? onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(4)),
+          child: Icon(icon, color: onTap != null ? Colors.white : Colors.white38, size: 14),
+        ),
+      );
+
+  Widget _upgradeHintBanner() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(color: const Color(0xFFEAF3EB), borderRadius: BorderRadius.circular(10)),
+      child: Row(
+        children: [
+          const Icon(Icons.info_outline, color: darkGreen, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Free sellers can add up to 3 photos. Upgrade to Pro for up to 10 photos.',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade800),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const SellerSubscriptionScreen()),
+              );
+            },
+            child: const Text('Upgrade', style: TextStyle(color: darkGreen, fontWeight: FontWeight.w700, fontSize: 12)),
+          ),
+        ],
       ),
     );
   }
@@ -695,16 +1167,24 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     required String hint,
     required List<String> items,
     required ValueChanged<String?> onChanged,
+    Map<String, String>? specialLabels,
   }) {
     return DropdownButtonFormField<String>(
-      initialValue: value,
+      initialValue: items.contains(value) ? value : null,
       decoration: _decoration(hint: hint),
       icon: const Icon(Icons.keyboard_arrow_down),
-      items: items
-          .map(
-            (item) => DropdownMenuItem<String>(value: item, child: Text(item)),
-          )
-          .toList(),
+      items: items.map((item) {
+        final specialLabel = specialLabels?[item];
+        return DropdownMenuItem<String>(
+          value: item,
+          child: Text(
+            specialLabel ?? item,
+            style: specialLabel != null
+                ? const TextStyle(color: darkGreen, fontWeight: FontWeight.w700)
+                : null,
+          ),
+        );
+      }).toList(),
       onChanged: onChanged,
     );
   }
@@ -713,10 +1193,11 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   // DECORATION
   // ==========================================================================
 
-  InputDecoration _decoration({String? hint, String? prefixText}) {
+  InputDecoration _decoration({String? hint, String? prefixText, String? errorText}) {
     return InputDecoration(
       hintText: hint,
       prefixText: prefixText,
+      errorText: errorText,
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -816,30 +1297,397 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   }
 
   // ==========================================================================
+  // BAGSAK PRESYO SECTION
+  // ==========================================================================
+
+  Widget _buildBagsakPresyoSection() {
+    return Container(
+      decoration: BoxDecoration(
+        color: _isBagsakPresyoEnabled ? const Color(0xFFFFF3E0) : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: _isBagsakPresyoEnabled ? const Color(0xFFE65100) : const Color(0xFFE0E0E0),
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header toggle row
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            child: Row(
+              children: [
+                const Text('🔥', style: TextStyle(fontSize: 20)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Text(
+                            'Bagsak Presyo',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFFE65100),
+                            ),
+                          ),
+                          if (_bagsakCurrentlyActive) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE65100),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'ACTIVE',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Offer excess supply at a discount to alert nearby buyers in the 4th District.',
+                        style: TextStyle(fontSize: 11, color: Color(0xFF6B756E)),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: _isBagsakPresyoEnabled,
+                  activeThumbColor: const Color(0xFFE65100),
+                  onChanged: (val) {
+                    setState(() => _isBagsakPresyoEnabled = val);
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          // Active Offer status bar & End button
+          if (_bagsakCurrentlyActive)
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFE0B2),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.check_circle, size: 16, color: Color(0xFFE65100)),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Bagsak Presyo is live for this product.',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFE65100)),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _isBagsakSubmitting ? null : _endBagsakPresyo,
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.red[800],
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('End Offer', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  ),
+                ],
+              ),
+            ),
+
+          // Expanded form fields when enabled
+          if (_isBagsakPresyoEnabled) ...[
+            const Divider(height: 1, color: Color(0xFFE65100)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Bagsak Price
+                  const Text(
+                    'Bagsak Presyo Price (₱)',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _bagsakPriceController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      hintText: 'Must be lower than regular price',
+                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 12),
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: Color(0xFFE65100)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: Color(0xFFE65100), width: 1.2),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Bagsak Quantity
+                  const Text(
+                    'Surplus Quantity (optional)',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _bagsakQuantityController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      hintText: 'e.g. 50',
+                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 12),
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Reason
+                  const Text(
+                    'Reason for Bagsak Presyo',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _bagsakReasonController,
+                    decoration: InputDecoration(
+                      hintText: 'e.g., Overflowing Supply, Near Expiry',
+                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 12),
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Expiry date picker
+                  GestureDetector(
+                    onTap: () async {
+                      final now = DateTime.now();
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _bagsakExpiresAt ?? now.add(const Duration(days: 1)),
+                        firstDate: now,
+                        lastDate: now.add(const Duration(days: 30)),
+                      );
+                      if (picked != null && mounted) {
+                        setState(() => _bagsakExpiresAt = picked);
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFE0E0E0)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF6B756E)),
+                          const SizedBox(width: 8),
+                          Text(
+                            _bagsakExpiresAt != null
+                                ? 'Offer ends: ${_bagsakExpiresAt!.day}/${_bagsakExpiresAt!.month}/${_bagsakExpiresAt!.year}'
+                                : 'Set offer expiry date (optional)',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: _bagsakExpiresAt != null ? const Color(0xFF3A4B3D) : const Color(0xFF8A8F8A),
+                            ),
+                          ),
+                          if (_bagsakExpiresAt != null) ...[
+                            const Spacer(),
+                            GestureDetector(
+                              onTap: () => setState(() => _bagsakExpiresAt = null),
+                              child: const Icon(Icons.close, size: 15, color: Color(0xFF6B756E)),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Dedicated Activate / Update button for existing products
+                  if (_isEditing && widget.product != null) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        icon: _isBagsakSubmitting
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Icon(Icons.local_fire_department, size: 18),
+                        label: Text(
+                          _bagsakCurrentlyActive ? 'Update Bagsak Presyo Offer' : 'Activate Bagsak Presyo Now',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFE65100),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                        onPressed: _isBagsakSubmitting ? null : _activateBagsakPresyo,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _activateBagsakPresyo() async {
+    if (widget.product == null) return;
+    final bagsakPrice = double.tryParse(_bagsakPriceController.text.trim());
+    final regularPrice = double.tryParse(_priceController.text.trim()) ?? widget.product!.price;
+
+    if (bagsakPrice == null || bagsakPrice <= 0) {
+      _showError('Please enter a valid Bagsak Presyo price');
+      return;
+    }
+    if (bagsakPrice >= regularPrice) {
+      _showError('Bagsak Presyo price must be strictly lower than regular price (₱${regularPrice.toStringAsFixed(2)})');
+      return;
+    }
+
+    setState(() => _isBagsakSubmitting = true);
+    try {
+      await productService.activateBagsakPresyo(
+        widget.product!.id,
+        bagsakPrice: bagsakPrice,
+        originalPrice: regularPrice,
+        bagsakQuantity: double.tryParse(_bagsakQuantityController.text.trim()),
+        bagsakReason: _bagsakReasonController.text.trim().isNotEmpty
+            ? _bagsakReasonController.text.trim()
+            : 'Overflowing Supply',
+        bagsakExpiresAt: _bagsakExpiresAt,
+        reNotify: true,
+      );
+
+      await ProductRepository.instance.fetchProducts();
+
+      if (mounted) {
+        setState(() {
+          _isBagsakSubmitting = false;
+          _bagsakCurrentlyActive = true;
+          _isBagsakPresyoEnabled = true;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('🔥 Bagsak Presyo offer activated! Nearby buyers are being alerted.'),
+            backgroundColor: Color(0xFFE65100),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isBagsakSubmitting = false);
+        _showError('Failed to activate Bagsak Presyo: $e');
+      }
+    }
+  }
+
+  Future<void> _endBagsakPresyo() async {
+    if (widget.product == null) return;
+    setState(() => _isBagsakSubmitting = true);
+    try {
+      await productService.endBagsakPresyo(widget.product!.id);
+      await ProductRepository.instance.fetchProducts();
+
+      if (mounted) {
+        setState(() {
+          _isBagsakSubmitting = false;
+          _bagsakCurrentlyActive = false;
+          _isBagsakPresyoEnabled = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Bagsak Presyo offer ended. Product reverted to regular price.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isBagsakSubmitting = false);
+        _showError('Failed to end Bagsak Presyo: $e');
+      }
+    }
+  }
+
+  // ==========================================================================
   // SAVE BUTTON
   // ==========================================================================
 
   Widget _buildSaveButton() {
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: SizedBox(
-        width: double.infinity,
-        height: 52,
-        child: ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: darkGreen,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          onPressed: _save,
-          child: Text(
-            _isEditing ? 'Save Changes' : 'Add Product',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 15,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 800),
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: darkGreen,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: _isSaving ? null : _save,
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                  : Text(
+                      _isEditing ? 'Save Changes' : 'Add Product',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
+                    ),
             ),
           ),
         ),

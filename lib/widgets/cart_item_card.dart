@@ -63,7 +63,7 @@ class CartItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final product = item.product;
-    final itemSubtotal = item.subtotal > 0 ? item.subtotal : (product.price * item.quantity);
+    final itemSubtotal = item.unitPrice * item.quantity;
 
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -74,7 +74,7 @@ class CartItemCard extends StatelessWidget {
             Checkbox(
               value: item.isSelected,
               onChanged: (_) =>
-                  context.read<CartService>().toggleSelected(product.name),
+                  context.read<CartService>().toggleSelectedItem(item),
               activeColor: const Color(0xFF175B2A),
             ),
             SizedBox(
@@ -106,22 +106,64 @@ class CartItemCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 8),
+
+                  // Selected option (colour / size)
+                  if (item.variantLabel.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAF4EB),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        item.variantLabel,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: Color(0xFF175B2A),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  const SizedBox(height: 4),
+
+                  Text(
+                    '₱${item.unitPrice.toStringAsFixed(2)} each',
+                    style: const TextStyle(
+                      color: Color(0xFF6B756E),
+                      fontSize: 11,
+                    ),
+                  ),
+
+                  const SizedBox(height: 6),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        '₱${itemSubtotal.toStringAsFixed(0)}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '₱${itemSubtotal.toStringAsFixed(2)}',
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
                         ),
                       ),
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
                             onPressed: () =>
-                                context.read<CartService>().decrease(product),
+                                context.read<CartService>().decreaseItem(item),
                             icon: const Icon(
                               Icons.remove_circle_outline,
                               size: 20,
@@ -134,7 +176,7 @@ class CartItemCard extends StatelessWidget {
                           ),
                           IconButton(
                             onPressed: () =>
-                                context.read<CartService>().increase(product),
+                                context.read<CartService>().increaseItem(item),
                             icon: const Icon(
                               Icons.add_circle_outline,
                               size: 20,

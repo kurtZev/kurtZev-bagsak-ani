@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/order.dart';
 import '../../services/cart_service.dart';
 import '../../services/order_service.dart';
+import '../../widgets/safe_network_image.dart';
 import '../cart/cart_screen.dart';
 import 'track_order_screen.dart';
 import 'order_details_screen.dart';
@@ -155,7 +156,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         );
                       },
 
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
                     ),
                   ),
                 ),
@@ -354,41 +355,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
-                // PRODUCT IMAGE
-                ClipRRect(
+                // PRODUCT IMAGE — a remote `image_url`, not a bundled asset.
+                SafeNetworkImage(
+                  source: product.image,
+                  width: 82,
+                  height: 82,
                   borderRadius: BorderRadius.circular(12),
-
-                  child: SizedBox(
-                    width: 82,
-                    height: 82,
-
-                    child: product.image != null
-                        ? Image.asset(
-                            product.image!,
-                            fit: BoxFit.cover,
-
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                color: lightGreen,
-
-                                child: const Icon(
-                                  Icons.image,
-                                  size: 32,
-                                  color: Color(0xFF26352B),
-                                ),
-                              );
-                            },
-                          )
-                        : Container(
-                            color: lightGreen,
-
-                            child: const Icon(
-                              Icons.image,
-                              size: 32,
-                              color: Color(0xFF26352B),
-                            ),
-                          ),
-                  ),
+                  placeholderIconSize: 32,
                 ),
 
                 const SizedBox(width: 12),

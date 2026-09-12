@@ -1,6 +1,8 @@
+import '../../models/geo_point.dart';
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
+import '../../widgets/safe_network_image.dart';
 import 'seller_order_detail_screen.dart' as detail;
 
 /// -----------------------------------------------------------------------
@@ -19,6 +21,13 @@ class SellerOrder {
   final OrderStatus status;
   final String? imageUrl;
 
+  /// The buyer's drop-off point and instructions, when this is a delivery
+  /// order that was pinned on the map. Null otherwise.
+  final GeoPoint? deliveryLocation;
+  final String deliveryAddress;
+  final String deliveryInstructions;
+  final double? distanceKm;
+
   SellerOrder({
     this.rawId,
     required this.id,
@@ -29,6 +38,10 @@ class SellerOrder {
     required this.date,
     required this.status,
     this.imageUrl,
+    this.deliveryLocation,
+    this.deliveryAddress = '',
+    this.deliveryInstructions = '',
+    this.distanceKm,
   });
 
   double get totalPayout => price * quantity;
@@ -90,7 +103,12 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
             if (itemsList.length > 1) {
               prodName = '$prodName (+${itemsList.length - 1} more)';
             }
-            img = firstItem['product_image'] ?? firstItem['image'];
+            // `image_url` is what OrderItemSerializer emits; the other two are
+            // only ever present on legacy payloads.
+            img = (firstItem['image_url'] ??
+                    firstItem['product_image'] ??
+                    firstItem['image'])
+                ?.toString();
             qty = int.tryParse(firstItem['quantity']?.toString() ?? '1') ?? 1;
             price = double.tryParse(firstItem['price']?.toString() ?? price.toString()) ?? price;
           }
@@ -117,6 +135,16 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
             date: orderDate,
             status: orderStatus,
             imageUrl: img,
+            deliveryLocation: GeoPoint.tryParse(
+              item['delivery_latitude'],
+              item['delivery_longitude'],
+            ),
+            deliveryAddress: item['delivery_address']?.toString() ?? '',
+            deliveryInstructions:
+                (item['delivery_instructions'] ?? item['delivery_notes'])
+                        ?.toString() ??
+                    '',
+            distanceKm: GeoPoint.parseCoordinate(item['estimated_distance_km']),
           ));
         }
 
@@ -371,7 +399,15 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       date: order.date,
       status: status,
       buyerName: order.buyerName,
-      buyerAddress: 'Customer Delivery Address',
+      buyerAddress: order.deliveryAddress.isNotEmpty
+          ? order.deliveryAddress
+          : 'Customer Delivery Address',
+      deliveryLocation: order.deliveryLocation,
+      deliveryAddress: order.deliveryAddress,
+      deliveryInstructions: order.deliveryInstructions,
+      sellerLocation: authProvider.sellerLocation,
+      sellerAddress: authProvider.sellerAddress,
+      distanceKm: order.distanceKm,
       items: [
         detail.OrderItem(
           name: order.productName,
@@ -475,7 +511,7 @@ class _OrderCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -510,21 +546,12 @@ class _OrderCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              ClipRRect(
+              SafeNetworkImage(
+                source: order.imageUrl,
+                width: 56,
+                height: 56,
                 borderRadius: BorderRadius.circular(10),
-                child: order.imageUrl != null
-                    ? Image.network(
-                        order.imageUrl!,
-                        width: 56,
-                        height: 56,
-                        fit: BoxFit.cover,
-                      )
-                    : Container(
-                        width: 56,
-                        height: 56,
-                        color: Colors.green[50],
-                        child: const Icon(Icons.eco, color: Colors.green),
-                      ),
+                placeholderIconSize: 26,
               ),
               const SizedBox(width: 12),
               Expanded(

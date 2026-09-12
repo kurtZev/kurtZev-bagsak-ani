@@ -6,6 +6,7 @@ from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from config.upload_validation import validate_image_upload
 from .models import User
 from .tokens import password_reset_token_generator, email_verification_token_generator
 
@@ -20,6 +21,15 @@ class UserSerializer(serializers.ModelSerializer):
     has_seller_profile = serializers.BooleanField(read_only=True)
     seller_status = serializers.CharField(read_only=True)
     seller_profile = serializers.SerializerMethodField(read_only=True)
+    # Reuses the existing SellerSubscription record — no duplicate plan data.
+    subscription = serializers.SerializerMethodField(read_only=True)
+    is_pro = serializers.SerializerMethodField(read_only=True)
+    # Optional in every direction: an account may simply have no picture.
+    #  * omit the field       -> the current picture is left untouched
+    #  * send a file          -> that exact file becomes the picture
+    #  * send null            -> the picture is cleared
+    # The app's blank avatar is a UI fallback only and is never uploaded here.
+    profile_image = serializers.ImageField(required=False, allow_null=True)
 
     class Meta:
         model = User
@@ -35,6 +45,8 @@ class UserSerializer(serializers.ModelSerializer):
             'has_seller_profile',
             'seller_status',
             'seller_profile',
+            'subscription',
+            'is_pro',
             'is_active',
             'is_verified',
             'created_at',
@@ -49,11 +61,23 @@ class UserSerializer(serializers.ModelSerializer):
             'has_seller_profile',
             'seller_status',
             'seller_profile',
+            'subscription',
+            'is_pro',
             'is_active',
             'is_verified',
             'created_at',
             'updated_at',
         ]
+
+    def get_subscription(self, obj):
+        """Plan and status, so the app can show Pro state on one round trip."""
+        from subscriptions.services import subscription_summary
+        return subscription_summary(obj)
+
+    def get_is_pro(self, obj):
+        """Convenience flag. The backend permissions remain authoritative."""
+        from subscriptions.services import user_has_active_pro_subscription
+        return user_has_active_pro_subscription(obj)
 
     def get_seller_profile(self, obj):
         if hasattr(obj, 'seller_profile'):
@@ -74,9 +98,17 @@ class UserSerializer(serializers.ModelSerializer):
                 'address': sp.address,
                 'description': sp.description,
                 'shop_image': shop_image_url,
+                'delivery_enabled': sp.delivery_enabled,
                 'rejection_reason': sp.rejection_reason,
             }
         return None
+
+    def validate_profile_image(self, value):
+        """Mirrors the products app: reject oversized or unreadable uploads.
+
+        A cleared picture (``None``) is allowed through untouched.
+        """
+        return validate_image_upload(value, max_mb=5, field_label='Profile image')
 
     def validate_phone(self, value):
         if value:
@@ -263,6 +295,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
                     'address': user.seller_profile.address,
                     'description': user.seller_profile.description,
                     'shop_image': user.seller_profile.shop_image.url if user.seller_profile.shop_image else None,
+                    'delivery_enabled': user.seller_profile.delivery_enabled,
                     'rejection_reason': user.seller_profile.rejection_reason,
                 } if hasattr(user, 'seller_profile') else None,
             }

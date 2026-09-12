@@ -6,6 +6,7 @@ import '../../widgets/cart_item_card.dart';
 import '../../models/cart_item.dart';
 import '../chekout/checkout_screen.dart';
 import '../home/home_screen.dart';
+import '../../widgets/responsive_layout.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -44,9 +45,9 @@ class _CartScreenState extends State<CartScreen> {
   Widget build(BuildContext context) {
     final cart = Provider.of<CartService>(context);
 
-    final double shippingFee = cart.selectedCount > 0 ? 45.00 : 0.00;
-
-    final double total = cart.selectedSubtotal + shippingFee;
+    // Any delivery fee depends on the transaction method the buyer picks at
+    // checkout (meet up and pickup are free), so the cart shows goods only.
+    final double total = cart.selectedSubtotal;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F9F7),
@@ -54,12 +55,12 @@ class _CartScreenState extends State<CartScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 1100),
             child: Column(
               children: [
                 // HEADER
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                   child: Row(
                     children: [
                       // BACK BUTTON
@@ -90,248 +91,141 @@ class _CartScreenState extends State<CartScreen> {
 
                 const Divider(height: 1, color: Color(0xFFE1E8E2)),
 
-                // SELECT ALL
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  child: Row(
+                // CONTENT
+                Expanded(
+                  child: Responsive.isDesktop(context)
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // LEFT: Items List
+                            Expanded(
+                              flex: 6,
+                              child: Column(
+                                children: [
+                                  _buildSelectAllBar(cart),
+                                  Expanded(child: _buildCartItemsList(cart)),
+                                ],
+                              ),
+                            ),
+
+                            // RIGHT: Order Summary Card
+                            Expanded(
+                              flex: 4,
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Container(
+                                  padding: const EdgeInsets.all(20),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(color: const Color(0xFFE1E8E2)),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x0A000000),
+                                        blurRadius: 10,
+                                        offset: Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: _buildCheckoutSummary(cart, total),
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            _buildSelectAllBar(cart),
+                            Expanded(child: _buildCartItemsList(cart)),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                boxShadow: [
+                                  BoxShadow(color: Colors.black12, blurRadius: 6),
+                                ],
+                              ),
+                              child: _buildCheckoutSummary(cart, total),
+                            ),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSelectAllBar(CartService cart) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 6,
+      ),
+      child: Row(
+        children: [
+          Checkbox(
+            value: cart.items.isNotEmpty && cart.allSelected,
+            onChanged: cart.items.isEmpty
+                ? null
+                : (value) {
+                    cart.selectAll(value ?? false);
+                  },
+            activeColor: darkGreen,
+          ),
+          Flexible(
+            child: Text(
+              'Select All (${cart.count} items)',
+              style: const TextStyle(
+                color: Color(0xFF26352B),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCartItemsList(CartService cart) {
+    return RefreshIndicator(
+      onRefresh: () => cart.fetchCart(),
+      color: darkGreen,
+      child: cart.items.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [
+                SizedBox(height: 100),
+                Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Checkbox(
-                        value: cart.items.isNotEmpty && cart.allSelected,
-
-                        onChanged: cart.items.isEmpty
-                            ? null
-                            : (value) {
-                                cart.selectAll(value ?? false);
-                              },
-
-                        activeColor: darkGreen,
+                      Icon(
+                        Icons.shopping_cart_outlined,
+                        size: 65,
+                        color: Color(0xFFB8C7BA),
                       ),
-
+                      SizedBox(height: 12),
                       Text(
-                        'Select All (${cart.count} items)',
-                        style: const TextStyle(
+                        'Your cart is empty',
+                        style: TextStyle(
                           color: Color(0xFF26352B),
+                          fontSize: 17,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-
-                // CART CONTENT
-                Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: () => cart.fetchCart(),
-                    color: darkGreen,
-                    child: cart.items.isEmpty
-                        // EMPTY CART
-                        ? ListView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            children: const [
-                              SizedBox(height: 100),
-                              Center(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.shopping_cart_outlined,
-                                      size: 65,
-                                      color: Color(0xFFB8C7BA),
-                                    ),
-
-                                    SizedBox(height: 12),
-
-                                    Text(
-                                      'Your cart is empty',
-                                      style: TextStyle(
-                                        color: Color(0xFF26352B),
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-
-                                    SizedBox(height: 5),
-
-                                    Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 20),
-                                      child: Text(
-                                        'Add products to your cart '
-                                        'to see them here.',
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: Color(0xFF7A857C),
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          )
-                        // CART ITEMS
-                        : ListView.builder(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.all(12),
-                            itemCount: cart.items.length,
-
-                            itemBuilder: (context, index) {
-                              final CartItem item = cart.items[index];
-
-                              return Column(
-                                children: [
-                                  CartItemCard(item: item),
-
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      TextButton(
-                                        onPressed: () {
-                                          cart.remove(item.product);
-                                        },
-                                        child: const Text(
-                                          'Remove',
-                                          style: TextStyle(
-                                            color: Color(0xFF2E7D4F),
-                                          ),
-                                        ),
-                                      ),
-
-                                      const SizedBox(width: 8),
-                                    ],
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                  ),
-                ),
-
-                // TOTAL / CHECKOUT AREA
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-
-                    boxShadow: [
-                      BoxShadow(color: Colors.black12, blurRadius: 6),
-                    ],
-                  ),
-
-                  child: Column(
-                    children: [
-                      // SUBTOTAL
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Subtotal',
-                            style: TextStyle(color: Color(0xFF667067)),
-                          ),
-
-                          Text(
-                            '₱${cart.selectedSubtotal.toStringAsFixed(2)}',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      // SHIPPING FEE
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Shipping Fee',
-                            style: TextStyle(color: Color(0xFF667067)),
-                          ),
-
-                          Text(
-                            '₱${shippingFee.toStringAsFixed(2)}',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-
-                      const Divider(height: 20),
-
-                      // TOTAL
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Total',
-                            style: TextStyle(
-                              color: darkGreen,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-
-                          Text(
-                            '₱${total.toStringAsFixed(2)}',
-                            style: const TextStyle(
-                              color: darkGreen,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      // CHECKOUT BUTTON
-                      SizedBox(
-                        width: double.infinity,
-
-                        child: ElevatedButton(
-                          onPressed: cart.selectedCount == 0
-                              ? null
-                              : () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          ChangeNotifierProvider.value(
-                                            value: cart,
-                                            child: const CheckoutScreen(),
-                                          ),
-                                    ),
-                                  );
-                                },
-
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: darkGreen,
-
-                            disabledBackgroundColor: Colors.grey.shade300,
-
-                            foregroundColor: Colors.white,
-
-                            disabledForegroundColor: Colors.grey.shade600,
-
-                            elevation: 0,
-
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 14),
-
-                            child: Text(
-                              'Checkout',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                      SizedBox(height: 5),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 20),
+                        child: Text(
+                          'Add products to your cart to see them here.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Color(0xFF7A857C),
+                            fontSize: 13,
                           ),
                         ),
                       ),
@@ -339,10 +233,162 @@ class _CartScreenState extends State<CartScreen> {
                   ),
                 ),
               ],
+            )
+          : ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              itemCount: cart.items.length,
+              itemBuilder: (context, index) {
+                final CartItem item = cart.items[index];
+                return Column(
+                  children: [
+                    CartItemCard(item: item),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: () => cart.removeItem(item),
+                          child: const Text(
+                            'Remove',
+                            style: TextStyle(
+                              color: Color(0xFF2E7D4F),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _buildCheckoutSummary(CartService cart, double total) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Order Summary',
+          style: TextStyle(
+            color: Color(0xFF26352B),
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 12),
+        // SUBTOTAL
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: const Text(
+                'Subtotal',
+                style: TextStyle(color: Color(0xFF667067)),
+              ),
+            ),
+            Flexible(
+              child: Text(
+                '₱${cart.selectedSubtotal.toStringAsFixed(2)}',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+
+        // DELIVERY FEE NOTE
+        const Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: Text(
+                'Delivery Fee',
+                style: TextStyle(color: Color(0xFF667067)),
+              ),
+            ),
+            Flexible(
+              child: Text(
+                'At checkout',
+                style: TextStyle(
+                  color: Color(0xFF667067),
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const Divider(height: 20),
+
+        // TOTAL
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: const Text(
+                'Total',
+                style: TextStyle(
+                  color: darkGreen,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            Flexible(
+              child: Text(
+                '₱${total.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  color: darkGreen,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+
+        // CHECKOUT BUTTON
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: cart.selectedCount == 0
+                ? null
+                : () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ChangeNotifierProvider.value(
+                          value: cart,
+                          child: const CheckoutScreen(),
+                        ),
+                      ),
+                    );
+                  },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: darkGreen,
+              disabledBackgroundColor: Colors.grey.shade300,
+              foregroundColor: Colors.white,
+              disabledForegroundColor: Colors.grey.shade600,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Text(
+                'Checkout',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

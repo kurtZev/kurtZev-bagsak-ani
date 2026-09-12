@@ -24,7 +24,7 @@ class BecomeASellerScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 750),
 
             child: Scaffold(
               backgroundColor: Colors.white,
@@ -65,13 +65,15 @@ class BecomeASellerScreen extends StatelessWidget {
 
                         const SizedBox(width: 8),
 
-                        const Text(
-                          'Become a Seller',
-
-                          style: TextStyle(
-                            color: darkGreen,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
+                        Flexible(
+                          child: const Text(
+                            'Become a Seller',
+  
+                            style: TextStyle(
+                              color: darkGreen,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],

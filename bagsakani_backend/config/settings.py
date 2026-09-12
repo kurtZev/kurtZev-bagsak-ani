@@ -6,6 +6,7 @@ Configured for Django REST Framework, JWT Authentication, and Flutter applicatio
 """
 
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
@@ -28,6 +29,7 @@ ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', '*').split(
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -39,6 +41,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework_simplejwt',
     'corsheaders',
+    'channels',
 
     # Local apps
     'accounts',
@@ -49,6 +52,9 @@ INSTALLED_APPS = [
     'payments',
     'orders',
     'subscriptions',
+    'notifications',
+    'chat',
+    'reviews',
 ]
 
 MIDDLEWARE = [
@@ -93,41 +99,52 @@ AUTH_USER_MODEL = 'accounts.User'
 import dj_database_url
 
 DATABASE_URL = os.getenv('DATABASE_URL')
-DB_HOST = os.getenv('DB_HOST')
 
-if DATABASE_URL:
+if 'test' in sys.argv:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': ':memory:',
+        }
+    }
+elif DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.config(
             default=DATABASE_URL,
-            conn_max_age=600,
-            conn_health_checks=True,
             ssl_require=True,
         )
     }
-elif DB_HOST:
+else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': os.getenv('DB_NAME', 'postgres'),
             'USER': os.getenv('DB_USER', 'postgres'),
             'PASSWORD': os.getenv('DB_PASSWORD', ''),
-            'HOST': DB_HOST,
-            'PORT': os.getenv('DB_PORT', '5432'),
-            'CONN_MAX_AGE': 600,
-            'CONN_HEALTH_CHECKS': True,
+            'HOST': os.getenv('DB_HOST', ''),
+            'PORT': os.getenv('DB_PORT', '6543'),
             'OPTIONS': {
                 'sslmode': os.getenv('DB_SSLMODE', 'require'),
-                'connect_timeout': 10,
             },
         }
     }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
-        }
-    }
+
+# Supabase exposes two poolers on the same host:
+#   5432 -> session mode, hard cap of 15 clients, one connection held per client
+#   6543 -> transaction mode, connections handed back to the pool per statement
+# Session mode plus Django's persistent connections exhausts the cap quickly in
+# development, where autoreload and leftover `runserver` processes each hold
+# their own connections and every request then fails with EMAXCONNSESSION.
+# Transaction mode avoids that, but only if Django stops reusing connections
+# and stops opening server-side cursors, which the pooler cannot keep alive.
+_db = DATABASES['default']
+if _db['ENGINE'].endswith('postgresql'):
+    _transaction_pooler = str(_db.get('PORT') or '') == '6543'
+    _db['CONN_MAX_AGE'] = 0 if _transaction_pooler else int(os.getenv('CONN_MAX_AGE', '60'))
+    _db['CONN_HEALTH_CHECKS'] = not _transaction_pooler
+    _db['DISABLE_SERVER_SIDE_CURSORS'] = _transaction_pooler
+    _db.setdefault('OPTIONS', {}).setdefault('sslmode', os.getenv('DB_SSLMODE', 'require'))
+    _db['OPTIONS'].setdefault('connect_timeout', 10)
 
 
 # Password validation
@@ -171,8 +188,80 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Media files (Uploaded files / product images / profile pictures)
+#
+# The local media/ folder under MEDIA_ROOT remains the *development fallback*
+# and is never deleted by anything in this project. It is not depended on for
+# permanent storage: uploads are served from Supabase Storage (see below)
+# whenever Supabase credentials are configured, so images keep working across
+# server restarts and — later — across Render deploys, where the filesystem is
+# not persistent.
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+
+# ==============================================================================
+# Supabase Storage (S3-compatible)
+# ==============================================================================
+# Two buckets, both created manually in the Supabase dashboard (this project
+# never creates buckets itself — only the object paths inside them):
+#   SUPABASE_STORAGE_BUCKET       'media'               (public)
+#       products/ categories/ reviews/ chat_images/ profiles/ shops/
+#   SUPABASE_VERIFICATION_BUCKET  'seller-verifications' (private)
+#       seller_verifications/
+#
+# Django talks to both through Supabase's S3-compatible API via
+# django-storages. The database only ever stores the relative upload_to path
+# (e.g. "products/egg.jpg") exactly as before — never a hard-coded domain.
+SUPABASE_URL = os.getenv('SUPABASE_URL', '')
+SUPABASE_S3_ENDPOINT = os.getenv('SUPABASE_S3_ENDPOINT', '')
+SUPABASE_STORAGE_ACCESS_KEY = os.getenv('SUPABASE_STORAGE_ACCESS_KEY', '')
+SUPABASE_STORAGE_SECRET_KEY = os.getenv('SUPABASE_STORAGE_SECRET_KEY', '')
+SUPABASE_STORAGE_REGION = os.getenv('SUPABASE_STORAGE_REGION', 'us-east-1')
+SUPABASE_STORAGE_BUCKET = os.getenv('SUPABASE_STORAGE_BUCKET', 'media')
+SUPABASE_VERIFICATION_BUCKET = os.getenv('SUPABASE_VERIFICATION_BUCKET', 'seller-verifications')
+# How long a signed seller-verification-document URL stays valid.
+SUPABASE_VERIFICATION_URL_EXPIRE_SECONDS = int(
+    os.getenv('SUPABASE_VERIFICATION_URL_EXPIRE_SECONDS', 300)
+)
+
+SUPABASE_STORAGE_CONFIGURED = bool(
+    SUPABASE_URL
+    and SUPABASE_S3_ENDPOINT
+    and SUPABASE_STORAGE_ACCESS_KEY
+    and SUPABASE_STORAGE_SECRET_KEY
+)
+
+# Tests always use a throwaway local MEDIA_ROOT (see accounts/products
+# tests_*_image.py) regardless of whether Supabase is configured, so the
+# suite never makes network calls and stays hermetic.
+USE_SUPABASE_STORAGE = SUPABASE_STORAGE_CONFIGURED and 'test' not in sys.argv
+
+if USE_SUPABASE_STORAGE:
+    STORAGES = {
+        'default': {
+            'BACKEND': 'config.storage_backends.SupabasePublicStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+else:
+    STORAGES = {
+        'default': {
+            'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+    if not SUPABASE_STORAGE_CONFIGURED and 'test' not in sys.argv:
+        print(
+            'WARNING: Supabase Storage is not configured (SUPABASE_URL / '
+            'SUPABASE_S3_ENDPOINT / SUPABASE_STORAGE_ACCESS_KEY / '
+            'SUPABASE_STORAGE_SECRET_KEY missing from .env). Falling back to '
+            'the local media/ folder for uploads — this is fine for a quick '
+            'local run, but images will NOT survive a Render deploy.'
+        )
 
 
 # Default primary key field type
@@ -193,7 +282,7 @@ CORS_ALLOW_CREDENTIALS = True
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'config.authentication.OptionalJWTAuthentication',
         'rest_framework.authentication.SessionAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
@@ -245,3 +334,43 @@ DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'BagSakAni <noreply@bagsaka
 # Token Expiry Settings (in seconds)
 EMAIL_VERIFICATION_TOKEN_LIFETIME = int(os.getenv('EMAIL_VERIFICATION_TOKEN_LIFETIME', 86400))  # 24 hours
 PASSWORD_RESET_TOKEN_LIFETIME = int(os.getenv('PASSWORD_RESET_TOKEN_LIFETIME', 3600))  # 1 hour
+
+
+# Django Channels / Redis Configuration
+# https://channels.readthedocs.io/
+#
+# Both the channel layer (which fans a chat message out to the other party's
+# socket) and the cache (which records who is currently viewing a conversation)
+# have to be shared across workers. Without REDIS_URL they fall back to
+# per-process backends, which are fine for a single-process dev server but
+# silently break real-time delivery under any multi-worker deployment --
+# chat.apps.ChatConfig raises a deploy check for that case.
+REDIS_URL = os.getenv('REDIS_URL')
+if REDIS_URL:
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels_redis.core.RedisChannelLayer',
+            'CONFIG': {
+                'hosts': [REDIS_URL],
+            },
+        },
+    }
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': REDIS_URL,
+        },
+    }
+else:
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels.layers.InMemoryChannelLayer',
+        },
+    }
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'bagsakani-local',
+        },
+    }
+

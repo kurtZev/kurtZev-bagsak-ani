@@ -7,6 +7,7 @@ from .serializers import (
     OrderSerializer,
     OrderCreateSerializer,
     OrderStatusUpdateSerializer,
+    OrderDeliveryLocationSerializer,
 )
 
 
@@ -24,7 +25,9 @@ class OrderListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        queryset = Order.objects.filter(user=user).prefetch_related('items__seller', 'items__product').order_by('-created_at')
+        queryset = Order.objects.filter(user=user).prefetch_related(
+            'items__seller', 'items__product', 'reviews__seller'
+        ).order_by('-created_at')
 
         status_param = self.request.query_params.get('status')
         if status_param:
@@ -45,6 +48,23 @@ class OrderListCreateView(generics.ListCreateAPIView):
         serializer = self.get_serializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         order = serializer.save()
+
+        # Remove exactly the purchased lines from this buyer's cart; anything
+        # they did not check out stays untouched.
+        try:
+            self._clear_purchased_cart_items(request.user, order)
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).warning(f"Could not clear purchased cart items: {e}")
+
+        # Trigger push notifications to sellers
+        try:
+            from notifications.services import NotificationService
+            NotificationService.notify_order_placed(order)
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Error triggering new order notification: {e}")
+
         return Response(
             {
                 "message": "Order placed successfully!",
@@ -52,6 +72,20 @@ class OrderListCreateView(generics.ListCreateAPIView):
             },
             status=status.HTTP_201_CREATED
         )
+
+    @staticmethod
+    def _clear_purchased_cart_items(user, order):
+        from cart.models import CartItem
+
+        for item in order.items.all():
+            if item.product_id is None:
+                continue
+            CartItem.objects.filter(
+                cart__user=user,
+                product_id=item.product_id,
+                variant_id=item.variant_id,
+            ).delete()
+
 
 
 class OrderDetailView(generics.RetrieveAPIView):
@@ -79,6 +113,70 @@ def models_q_order_access(user):
     return Q(user=user)
 
 
+class OrderDeliveryLocationView(APIView):
+    """
+    GET   /api/orders/{id}/delivery-location/
+    PATCH /api/orders/{id}/delivery-location/
+
+    The exact drop-off point belongs to the buyer. It is readable only by the
+    buyer, by the sellers who have items to fulfil in that order, and by staff
+    — never by anyone else, and never from a public product page.
+
+    Only the buyer may change it, and only while the order can still be
+    re-routed (not completed or cancelled). Sellers are read-only here, which
+    matches the existing order workflow where they may only advance status.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def _get_order_for_read(self, request, id):
+        user = request.user
+        if user.is_staff or user.is_superuser:
+            return get_object_or_404(Order, id=id)
+        return get_object_or_404(
+            Order.objects.filter(models_q_order_access(user)).distinct(), id=id
+        )
+
+    def get(self, request, id):
+        order = self._get_order_for_read(request, id)
+        return Response(
+            OrderDeliveryLocationSerializer(order, context={'request': request}).data,
+            status=status.HTTP_200_OK,
+        )
+
+    def patch(self, request, id):
+        # Buyers only: a seller who can read this order still may not move the
+        # buyer's pin.
+        order = get_object_or_404(Order, id=id, user=request.user)
+
+        if order.status in [Order.Status.COMPLETED, Order.Status.CANCELLED]:
+            return Response(
+                {
+                    "detail": (
+                        f"The delivery location of an order that is already "
+                        f"{order.get_status_display().lower()} can no longer be changed."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = OrderDeliveryLocationSerializer(
+            order,
+            data=request.data,
+            partial=True,
+            context={'request': request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(
+            {
+                "message": "Delivery location updated.",
+                "delivery_location": serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class OrderCancelView(APIView):
     """
     POST /api/orders/{id}/cancel/ - Cancel an order (if still in TO_PAY or TO_SHIP)
@@ -95,7 +193,17 @@ class OrderCancelView(APIView):
 
         order.status = Order.Status.CANCELLED
         order.save(update_fields=['status', 'updated_at'])
+
+        # Trigger notification
+        try:
+            from notifications.services import NotificationService
+            NotificationService.notify_order_status_updated(order, Order.Status.CANCELLED)
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Error triggering order cancelled notification: {e}")
+
         return Response(
+
             {
                 "message": "Order cancelled successfully.",
                 "order": OrderSerializer(order).data
@@ -122,7 +230,9 @@ class SellerOrdersListView(generics.ListAPIView):
             return Order.objects.none()
 
         seller = user.seller_profile
-        queryset = Order.objects.filter(items__seller=seller).distinct().order_by('-created_at')
+        queryset = Order.objects.filter(items__seller=seller).prefetch_related(
+            'items__seller', 'items__product', 'reviews__seller'
+        ).distinct().order_by('-created_at')
 
         status_param = self.request.query_params.get('status')
         if status_param:
@@ -150,7 +260,16 @@ class SellerOrderStatusUpdateView(APIView):
         serializer.is_valid(raise_exception=True)
         updated_order = serializer.save()
 
+        # Trigger notification to buyer
+        try:
+            from notifications.services import NotificationService
+            NotificationService.notify_order_status_updated(updated_order, updated_order.status)
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Error triggering order status notification: {e}")
+
         return Response(
+
             {
                 "message": f"Order #{updated_order.order_number} status updated to {updated_order.get_status_display()}.",
                 "order": OrderSerializer(updated_order).data

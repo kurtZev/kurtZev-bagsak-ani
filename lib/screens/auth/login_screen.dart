@@ -5,6 +5,7 @@ import 'register_screen.dart';
 import '../home/home_screen.dart';
 import '../seller/seller_dashboard_screen.dart';
 import '../../services/auth_provider.dart';
+import '../../services/api_service.dart';
 import '../../services/cart_service.dart';
 import '../../services/address_service.dart';
 
@@ -100,25 +101,76 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      String errorMsg = e.toString();
-      if (errorMsg.contains('ApiException:') || errorMsg.contains('UnauthorizedException:')) {
-        errorMsg = errorMsg.replaceAll('ApiException:', '').replaceAll('UnauthorizedException:', '').trim();
+
+      // Authentication failures (wrong email/password) return HTTP 400 or 401
+      // from the backend. Show a clear dialog without revealing whether the
+      // email or the password was the one that was wrong.
+      final bool isAuthFailure = e is UnauthorizedException ||
+          (e is ApiException && (e.statusCode == 400 || e.statusCode == 401));
+
+      if (isAuthFailure) {
+        _showLoginErrorDialog(
+          'Incorrect email or password. Please check your credentials and try again.',
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e is ApiException ? e.message : e.toString()),
+            backgroundColor: const Color(0xFFD32F2F),
+            duration: const Duration(seconds: 3),
+          ),
+        );
       }
-      if (errorMsg.contains('No active account found') || errorMsg.contains('credentials')) {
-        errorMsg = 'Invalid email or password. Please check your credentials.';
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMsg),
-          backgroundColor: const Color(0xFFD32F2F),
-          duration: const Duration(seconds: 3),
-        ),
-      );
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  /// Shows a pop-up dialog for a failed login attempt. Stays on the login
+  /// screen and leaves the entered email untouched so the user only needs
+  /// to correct the password.
+  void _showLoginErrorDialog(String message) {
+    const darkGreen = Color(0xFF175B2A);
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: const Row(
+          children: [
+            Icon(Icons.error_outline, color: Color(0xFFD32F2F)),
+            SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                'Login Failed',
+                style: TextStyle(fontWeight: FontWeight.bold, color: darkGreen),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          message,
+          style: const TextStyle(color: Color(0xFF26352B), fontSize: 14),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: darkGreen,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -133,7 +185,7 @@ class _LoginScreenState extends State<LoginScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 390),
+              constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -366,11 +418,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text(
-                        "Don't have an account? ",
-                        style: TextStyle(
-                          color: Color(0xFF26352B),
-                          fontSize: 14,
+                      Flexible(
+                        child: const Text(
+                          "Don't have an account? ",
+                          style: TextStyle(
+                            color: Color(0xFF26352B),
+                            fontSize: 14,
+                          ),
                         ),
                       ),
                       TextButton(

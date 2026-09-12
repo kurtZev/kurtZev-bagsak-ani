@@ -1,5 +1,42 @@
+import '../models/cart_item.dart';
+import '../models/geo_point.dart';
 import '../models/order.dart';
 import 'api_service.dart';
+
+/// How the buyer physically receives the goods. Kept separate from the payment
+/// method — a COD order can be met up, picked up, or delivered.
+class TransactionMethod {
+  static const String meetUp = 'MEET_UP';
+  static const String pickup = 'PICKUP';
+  static const String delivery = 'DELIVERY';
+
+  static String label(String value) {
+    switch (value) {
+      case meetUp:
+        return 'Meet Up with Seller';
+      case pickup:
+        return 'Store Pickup';
+      case delivery:
+        return 'Delivery';
+      default:
+        return value;
+    }
+  }
+}
+
+/// Payment methods supported at checkout. Only COD is live today.
+class PaymentMethod {
+  static const String cod = 'COD';
+
+  static String label(String value) {
+    switch (value) {
+      case cod:
+        return 'Cash on Delivery';
+      default:
+        return value;
+    }
+  }
+}
 
 class OrderService {
   static final OrderService _instance = OrderService._internal();
@@ -73,21 +110,117 @@ class OrderService {
   }
 
   /// POST /api/orders/
-  /// Places an order in the live Django database.
-  Future<Order> createOrder(Order order) async {
-    addOrder(order);
-
-    try {
-      final response = await _api.post('/api/orders/', body: order.toJson());
-      if (response is Map<String, dynamic> && response['order'] != null) {
-        final savedOrder = Order.fromJson(response['order'] as Map<String, dynamic>);
-        addOrder(savedOrder);
-        return savedOrder;
-      }
-    } catch (_) {
-      // Return locally queued order if backend unreachable
+  ///
+  /// Places the order in the live Django database. Only identifiers and
+  /// quantities are sent — prices, sellers and stock are resolved server-side.
+  ///
+  /// Throws [ApiException] when the backend rejects the order, so the UI never
+  /// reports success for an order that was not actually created.
+  Future<Order> placeOrder({
+    required List<CartItem> items,
+    required String transactionMethod,
+    String paymentMethod = PaymentMethod.cod,
+    String recipientName = '',
+    String recipientPhone = '',
+    String deliveryAddress = '',
+    String deliveryNotes = '',
+    String meetupDetails = '',
+    ResolvedLocation? deliveryLocation,
+  }) async {
+    if (items.isEmpty) {
+      throw ApiException('Your order must contain at least one item.');
     }
-    return order;
+
+    final body = <String, dynamic>{
+      'payment_method': paymentMethod,
+      'transaction_method': transactionMethod,
+      'items': items
+          .map((item) => {
+                'product_id': item.product.id,
+                if (item.variant != null) 'variant_id': item.variant!.id,
+                'quantity': item.quantity,
+              })
+          .toList(),
+    };
+
+    // Delivery details are only meaningful for delivery orders.
+    if (transactionMethod == TransactionMethod.delivery) {
+      body['recipient_name'] = recipientName;
+      body['recipient_phone'] = recipientPhone;
+      body['delivery_address'] = deliveryAddress;
+      body['delivery_notes'] = deliveryNotes;
+
+      // The exact drop-off pin. The backend rejects a delivery order without
+      // it, so the checkout screen blocks before we ever get here.
+      if (deliveryLocation != null) {
+        body['delivery_latitude'] =
+            deliveryLocation.latitude.toStringAsFixed(6);
+        body['delivery_longitude'] =
+            deliveryLocation.longitude.toStringAsFixed(6);
+      }
+    } else if (transactionMethod == TransactionMethod.meetUp &&
+        meetupDetails.trim().isNotEmpty) {
+      body['meetup_details'] = meetupDetails.trim();
+    }
+
+    final response = await _api.post('/api/orders/', body: body);
+
+    if (response is Map<String, dynamic> && response['order'] != null) {
+      final savedOrder = Order.fromJson(response['order'] as Map<String, dynamic>);
+      addOrder(savedOrder);
+      return savedOrder;
+    }
+
+    throw ApiException('The server did not confirm your order. Please try again.');
+  }
+
+  /// GET /api/orders/{id}/delivery-location/
+  ///
+  /// Readable by the buyer and by the sellers fulfilling the order. Returns
+  /// null when the order has no pin — orders placed before this feature, and
+  /// meet-up / pickup orders, legitimately have none.
+  Future<OrderDeliveryLocation?> fetchDeliveryLocation(String orderId) async {
+    final response = await _api.get('/api/orders/$orderId/delivery-location/');
+    if (response is Map<String, dynamic>) {
+      return OrderDeliveryLocation.fromJson(response);
+    }
+    return null;
+  }
+
+  /// PATCH /api/orders/{id}/delivery-location/
+  ///
+  /// Only the buyer who placed the order may move their own pin, and only
+  /// while the order has not been completed or cancelled.
+  Future<OrderDeliveryLocation> updateDeliveryLocation({
+    required String orderId,
+    required ResolvedLocation location,
+    String? instructions,
+  }) async {
+    final body = <String, dynamic>{
+      'delivery_address': location.displayLabel,
+      'delivery_latitude': location.latitude.toStringAsFixed(6),
+      'delivery_longitude': location.longitude.toStringAsFixed(6),
+    };
+    // Omitted entirely when the caller is not changing the instructions.
+    if (instructions != null) {
+      body['delivery_instructions'] = instructions;
+    }
+
+    final response = await _api.patch(
+      '/api/orders/$orderId/delivery-location/',
+      body: body,
+    );
+
+    if (response is Map<String, dynamic> &&
+        response['delivery_location'] is Map<String, dynamic>) {
+      return OrderDeliveryLocation.fromJson(
+        response['delivery_location'] as Map<String, dynamic>,
+      );
+    }
+
+    throw ApiException(
+      'The server did not confirm your delivery location. Please try again.',
+    );
   }
 
   /// GET /api/orders/seller/
@@ -125,6 +258,37 @@ class OrderService {
     } catch (_) {
       return false;
     }
+  }
+}
+
+/// The drop-off point saved on one order, as returned by
+/// `/api/orders/{id}/delivery-location/`.
+class OrderDeliveryLocation {
+  final ResolvedLocation? location;
+  final String instructions;
+
+  /// Straight-line farm-to-drop-off distance in km — never driving distance.
+  final double? estimatedDistanceKm;
+
+  const OrderDeliveryLocation({
+    this.location,
+    this.instructions = '',
+    this.estimatedDistanceKm,
+  });
+
+  bool get hasLocation => location != null;
+
+  factory OrderDeliveryLocation.fromJson(Map<String, dynamic> json) {
+    return OrderDeliveryLocation(
+      location: ResolvedLocation.tryParse(
+        json['delivery_latitude'],
+        json['delivery_longitude'],
+        address: json['delivery_address']?.toString() ?? '',
+      ),
+      instructions: json['delivery_instructions']?.toString() ?? '',
+      estimatedDistanceKm:
+          GeoPoint.parseCoordinate(json['estimated_distance_km']),
+    );
   }
 }
 

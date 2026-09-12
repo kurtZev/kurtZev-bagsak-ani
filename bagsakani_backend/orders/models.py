@@ -23,6 +23,12 @@ class Order(models.Model):
         MAYA = 'MAYA', _('Maya')
         BANK = 'BANK', _('Bank Transfer')
 
+    class TransactionMethod(models.TextChoices):
+        """How the buyer physically receives the goods — independent of payment."""
+        MEET_UP = 'MEET_UP', _('Meet Up with Seller')
+        PICKUP = 'PICKUP', _('Store Pickup')
+        DELIVERY = 'DELIVERY', _('Delivery')
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -41,6 +47,19 @@ class Order(models.Model):
         choices=PaymentMethod.choices,
         default=PaymentMethod.COD
     )
+    # Kept deliberately separate from payment_method: a COD order can be met up,
+    # picked up at the store, or delivered.
+    transaction_method = models.CharField(
+        max_length=20,
+        choices=TransactionMethod.choices,
+        default=TransactionMethod.DELIVERY,
+        db_index=True
+    )
+    meetup_details = models.TextField(
+        blank=True,
+        default='',
+        help_text=_('Preferred meet-up place / time agreed with the seller')
+    )
     subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     shipping_fee = models.DecimalField(max_digits=10, decimal_places=2, default=50.00)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
@@ -49,7 +68,30 @@ class Order(models.Model):
     recipient_name = models.CharField(max_length=255, blank=True, default='')
     recipient_phone = models.CharField(max_length=50, blank=True, default='')
     delivery_address = models.TextField(blank=True, default='')
-    delivery_notes = models.TextField(blank=True, default='')
+
+    # Exact drop-off point the buyer pinned on the map. Nullable: orders placed
+    # before this feature, and meet-up / pickup orders, carry no coordinates.
+    # `delivery_notes` doubles as the buyer's delivery instructions and is
+    # exposed under both names by the order serializers.
+    delivery_latitude = models.DecimalField(
+        max_digits=10,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        help_text=_('Exact drop-off latitude selected by the buyer')
+    )
+    delivery_longitude = models.DecimalField(
+        max_digits=10,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        help_text=_('Exact drop-off longitude selected by the buyer')
+    )
+    delivery_notes = models.TextField(
+        blank=True,
+        default='',
+        help_text=_('Buyer delivery instructions, e.g. landmarks near the drop-off point')
+    )
     tracking_number = models.CharField(max_length=100, blank=True, default='')
 
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
@@ -62,6 +104,11 @@ class Order(models.Model):
 
     def __str__(self):
         return f"Order #{self.order_number} ({self.get_status_display()}) - ₱{self.total_amount}"
+
+    @property
+    def has_delivery_location(self):
+        """True once the buyer has pinned an exact drop-off point."""
+        return self.delivery_latitude is not None and self.delivery_longitude is not None
 
     def save(self, *args, **kwargs):
         if not self.order_number:
@@ -93,7 +140,17 @@ class OrderItem(models.Model):
         blank=True,
         related_name='received_order_items'
     )
+    variant = models.ForeignKey(
+        'products.ProductVariant',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='order_items'
+    )
     product_name = models.CharField(max_length=255)
+    # Snapshot of the chosen option so the order stays readable even if the
+    # seller later edits or removes the variant.
+    variant_label = models.CharField(max_length=200, blank=True, default='')
     quantity = models.DecimalField(max_digits=10, decimal_places=2, default=1.0)
     price = models.DecimalField(max_digits=10, decimal_places=2)
     unit = models.CharField(max_length=50, default='kg')

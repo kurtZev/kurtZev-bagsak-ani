@@ -1,6 +1,19 @@
 from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
-from .models import Category, Product
+from .models import Category, Product, ProductImage, ProductVariant
+
+
+class ProductVariantInline(admin.TabularInline):
+    model = ProductVariant
+    extra = 0
+    fields = ('color', 'size', 'stock', 'price', 'is_active')
+
+
+class ProductImageInline(admin.TabularInline):
+    model = ProductImage
+    extra = 0
+    fields = ('image', 'is_primary', 'display_order', 'created_at')
+    readonly_fields = ('created_at',)
 
 
 @admin.register(Category)
@@ -19,15 +32,75 @@ class ProductAdmin(admin.ModelAdmin):
         'get_shop_name',
         'category',
         'price',
+        'is_bagsak_presyo',
+        'bagsak_is_active',
+        'bagsak_price',
+        'bagsak_discount_percentage',
         'quantity',
         'unit',
         'is_available',
         'created_at',
     )
-    list_filter = ('is_available', 'category', 'created_at')
-    search_fields = ('name', 'description', 'seller__shop_name', 'category__name')
+    list_filter = (
+        'is_bagsak_presyo',
+        'bagsak_is_active',
+        'is_available',
+        'category',
+        'municipality',
+        'created_at',
+    )
+    search_fields = ('name', 'description', 'seller__shop_name', 'category__name', 'municipality')
     ordering = ('-created_at',)
-    readonly_fields = ('created_at', 'updated_at')
+    readonly_fields = ('created_at', 'updated_at', 'bagsak_discount_percentage', 'bagsak_started_at')
+    inlines = [ProductImageInline, ProductVariantInline]
+
+    fieldsets = (
+        (None, {
+            'fields': (
+                'seller',
+                'category',
+                'name',
+                'description',
+                'price',
+                'quantity',
+                'unit',
+                'image',
+                'is_available',
+                'available_for_delivery',
+                'harvest_date',
+            )
+        }),
+        (_('Geographic Location (4th District)'), {
+            'fields': (
+                'municipality',
+                'district',
+                'barangay',
+                'city',
+                'province',
+                'location_name',
+                'latitude',
+                'longitude',
+            )
+        }),
+        (_('🔥 Bagsak Presyo (Overflowing Supply Alert)'), {
+            'classes': ('collapse',),
+            'fields': (
+                'is_bagsak_presyo',
+                'bagsak_is_active',
+                'original_price',
+                'bagsak_price',
+                'bagsak_discount_percentage',
+                'bagsak_quantity',
+                'bagsak_reason',
+                'bagsak_started_at',
+                'bagsak_expires_at',
+            )
+        }),
+        (_('Timestamps'), {
+            'classes': ('collapse',),
+            'fields': ('created_at', 'updated_at'),
+        }),
+    )
 
     @admin.display(description='Seller Shop', ordering='seller__shop_name')
     def get_shop_name(self, obj):

@@ -20,6 +20,20 @@ class Address(models.Model):
     city = models.CharField(max_length=255)
     province = models.CharField(max_length=255)
     postal_code = models.CharField(max_length=20)
+    latitude = models.DecimalField(
+        max_digits=10,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        help_text=_('Address latitude for recommendation fallback')
+    )
+    longitude = models.DecimalField(
+        max_digits=10,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        help_text=_('Address longitude for recommendation fallback')
+    )
     is_default = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

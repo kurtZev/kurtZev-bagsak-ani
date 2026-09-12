@@ -1,7 +1,10 @@
+import '../models/geo_point.dart';
 import 'package:flutter/foundation.dart';
+import '../utils/media_url.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
+import '../models/notification_item.dart';
 import 'api_service.dart';
+import 'notification_service.dart';
 
 /// Centralized authentication and mode-switching provider.
 /// Tracks unified user account, dual buyer/seller capabilities,
@@ -53,6 +56,23 @@ class AuthProvider extends ChangeNotifier {
     return '';
   }
 
+  /// The signed-in user's own profile picture, resolved to a loadable URL.
+  ///
+  /// Empty means "this account has no profile picture" — callers show the
+  /// BagSakAni blank avatar and never substitute another image.
+  String get profileImageUrl {
+    if (_currentUser == null) return '';
+    return resolveMediaUrl(_currentUser!['profile_image']?.toString());
+  }
+
+  bool get hasProfileImage => profileImageUrl.isNotEmpty;
+
+  /// The seller's shop photo, resolved the same way. Empty when unset.
+  String get shopImageUrl {
+    if (_sellerProfile == null) return '';
+    return resolveMediaUrl(_sellerProfile!['shop_image']?.toString());
+  }
+
   String get shopName {
     if (_sellerProfile != null && _sellerProfile!['shop_name'] != null && _sellerProfile!['shop_name'].toString().isNotEmpty) {
       return _sellerProfile!['shop_name'].toString();
@@ -89,6 +109,16 @@ class AuthProvider extends ChangeNotifier {
       return _sellerProfile!['address'].toString();
     }
     return '';
+  }
+
+  /// The seller's own store pin, when they have saved one. Used to show their
+  /// farm alongside a buyer's drop-off on the order map.
+  GeoPoint? get sellerLocation {
+    if (_sellerProfile == null) return null;
+    return GeoPoint.tryParse(
+      _sellerProfile!['latitude'],
+      _sellerProfile!['longitude'],
+    );
   }
 
   String get sellerPhone {
@@ -159,6 +189,55 @@ class AuthProvider extends ChangeNotifier {
   }
 
   // ============================================================
+  // PROFILE PICTURE
+  // ============================================================
+
+  /// Uploads a profile picture the user actually picked or captured.
+  ///
+  /// Only ever called with real image bytes: no placeholder, blank avatar or
+  /// stand-in file is ever sent to the backend. The updated user payload is
+  /// written back so every screen picks the new photo up immediately.
+  Future<void> updateProfileImage({
+    required Uint8List bytes,
+    String? filename,
+  }) async {
+    if (bytes.isEmpty) {
+      throw ArgumentError('updateProfileImage requires real image bytes.');
+    }
+
+    final response = await apiService.multipartRequest(
+      method: 'PATCH',
+      endpoint: '/api/users/me/',
+      fileField: 'profile_image',
+      fileBytes: bytes,
+      fileName: (filename != null && filename.isNotEmpty) ? filename : 'profile.jpg',
+    );
+
+    if (response is Map<String, dynamic>) {
+      _updateUserData(response);
+      await apiService.saveUser(response);
+      notifyListeners();
+    }
+  }
+
+  /// Clears the profile picture, on an explicit "remove photo" action only.
+  ///
+  /// Sends an explicit null so the backend field becomes empty. A normal
+  /// profile edit that simply leaves the photo alone never reaches this.
+  Future<void> removeProfileImage() async {
+    final response = await apiService.patch(
+      '/api/users/me/',
+      body: {'profile_image': null},
+    );
+
+    if (response is Map<String, dynamic>) {
+      _updateUserData(response);
+      await apiService.saveUser(response);
+      notifyListeners();
+    }
+  }
+
+  // ============================================================
   // SESSION INITIALIZATION & RESTORATION
   // ============================================================
 
@@ -202,6 +281,16 @@ class AuthProvider extends ChangeNotifier {
           _isInitialized = true;
           _isLoading = false;
           notifyListeners();
+
+          // Register device token and fetch notifications after session restored
+          notificationService.registerDeviceToken().catchError((e) {
+            debugPrint('Failed to register device token on initSession: $e');
+          });
+          notificationService.fetchNotifications().catchError((e) {
+            debugPrint('Failed to fetch notifications on initSession: $e');
+            return <NotificationItem>[];
+          });
+
           return true;
         }
       } catch (e) {
@@ -222,6 +311,15 @@ class AuthProvider extends ChangeNotifier {
           _isInitialized = true;
           _isLoading = false;
           notifyListeners();
+
+          notificationService.registerDeviceToken().catchError((e) {
+            debugPrint('Failed to register device token on cached initSession: $e');
+          });
+          notificationService.fetchNotifications().catchError((e) {
+            debugPrint('Failed to fetch notifications on cached initSession: $e');
+            return <NotificationItem>[];
+          });
+
           return true;
         }
       }
@@ -273,6 +371,15 @@ class AuthProvider extends ChangeNotifier {
         }
 
         _isLoggedIn = true;
+
+        // Register device token and fetch initial notifications on login
+        notificationService.registerDeviceToken().catchError((e) {
+          debugPrint('Failed to register device token on login: $e');
+        });
+        notificationService.fetchNotifications().catchError((e) {
+          debugPrint('Failed to fetch notifications on login: $e');
+          return <NotificationItem>[];
+        });
       }
     } catch (e) {
       _errorMessage = e.toString();
@@ -424,6 +531,9 @@ class AuthProvider extends ChangeNotifier {
       debugPrint('Error saving current mode: $e');
     }
 
+    // Refresh notifications to reflect the mode switch if applicable
+    notificationService.fetchNotifications().catchError((_) => <NotificationItem>[]);
+
     notifyListeners();
     return true;
   }
@@ -438,6 +548,10 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      // Unregister FCM device token before logging out to prevent push leakage
+      await notificationService.unregisterDeviceToken().catchError((e) {
+        debugPrint('Error unregistering device token on logout: $e');
+      });
       await apiService.logout();
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_keyCurrentMode);
@@ -478,6 +592,18 @@ class AuthProvider extends ChangeNotifier {
         _isSeller = _sellerStatus == 'APPROVED';
       }
     }
+  }
+
+  /// Seeds the provider from a user payload without hitting the API, so widget
+  /// tests can render buyer/seller screens with realistic (and deliberately
+  /// long) profile data. Not used by the app itself.
+  @visibleForTesting
+  void debugSeedUserData(Map<String, dynamic> data, {String mode = 'buyer'}) {
+    _updateUserData(data);
+    _isLoggedIn = true;
+    _currentMode = mode;
+    _isInitialized = true;
+    notifyListeners();
   }
 }
 

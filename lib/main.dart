@@ -1,16 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 
 import 'screens/home/splash_screen.dart';
 import 'services/auth_provider.dart';
 import 'services/cart_service.dart';
+import 'services/notification_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  await notificationService.initialize();
+
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
         ChangeNotifierProvider<CartService>.value(value: cartService),
+        ChangeNotifierProvider<NotificationService>.value(value: notificationService),
       ],
       child: const MyApp(),
     ),
@@ -31,8 +43,10 @@ class MyApp extends StatelessWidget {
     final colorScheme = ColorScheme.fromSeed(seedColor: primaryColor);
 
     return MaterialApp(
+      navigatorKey: notificationService.navigatorKey,
       title: 'BagsakAni',
       debugShowCheckedModeBanner: false,
+
 
       theme: ThemeData(
         useMaterial3: true,

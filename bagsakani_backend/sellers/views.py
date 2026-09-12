@@ -5,12 +5,22 @@ from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.shortcuts import get_object_or_404
 
 from accounts.permissions import IsAdminRole
-from .models import SellerProfile
+from config.geo import InvalidCoordinates, clean_coordinate_pair, straight_line_distance_km
+from subscriptions.permissions import IsActiveProSubscriber
+from subscriptions.services import (
+    PRO_REQUIRED_MESSAGE,
+    active_pro_subscription_filter,
+    user_has_active_pro_subscription,
+)
+from .models import SellerFollow, SellerProfile
+from .services import follower_count, is_following, with_follower_counts
 from .serializers import (
     SellerProfileSerializer,
     SellerPublicSerializer,
     SellerRegistrationSerializer,
     SellerRejectionSerializer,
+    SellerLocationSerializer,
+    NearbyStoreSerializer,
 )
 
 
@@ -97,7 +107,13 @@ class SellerListView(generics.ListAPIView):
     permission_classes = [permissions.AllowAny]
 
     def get_queryset(self):
-        queryset = SellerProfile.objects.filter(status=SellerProfile.Status.APPROVED)
+        # Follower counts are annotated in SQL so a list of shops never costs a
+        # COUNT per shop.
+        queryset = with_follower_counts(
+            SellerProfile.objects
+            .filter(status=SellerProfile.Status.APPROVED)
+            .select_related('user')
+        )
         search = self.request.query_params.get('search')
         if search:
             queryset = queryset.filter(shop_name__icontains=search.strip())
@@ -116,11 +132,12 @@ class SellerDetailView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         user = self.request.user
+        base = with_follower_counts(SellerProfile.objects.select_related('user'))
         if user.is_authenticated and (user.is_staff or user.is_superuser or getattr(user, 'is_admin_user', False)):
-            return SellerProfile.objects.all()
+            return base
         if user.is_authenticated:
-            return SellerProfile.objects.filter(models_q_filter(user))
-        return SellerProfile.objects.filter(status=SellerProfile.Status.APPROVED)
+            return base.filter(models_q_filter(user))
+        return base.filter(status=SellerProfile.Status.APPROVED)
 
 
 def models_q_filter(user):
@@ -137,7 +154,11 @@ class SellerProductsView(APIView):
 
     def get(self, request, id):
         from products.serializers import ProductSerializer
-        seller = get_object_or_404(SellerProfile, id=id, status=SellerProfile.Status.APPROVED)
+        seller = get_object_or_404(
+            with_follower_counts(SellerProfile.objects.select_related('user')),
+            id=id,
+            status=SellerProfile.Status.APPROVED,
+        )
         products = seller.products.filter(is_available=True)
         serializer = ProductSerializer(products, many=True, context={'request': request})
         return Response(
@@ -151,17 +172,322 @@ class SellerProductsView(APIView):
         )
 
 
+class NearbyStoresView(APIView):
+    """
+    GET /api/sellers/nearby/?latitude=&longitude=&radius=&search=&limit=
+
+    Stores and farms near the buyer, nearest first.
+
+    Only approved shops that have actually pinned a location are returned, so a
+    seller who has not added a store simply does not appear — their products
+    and orders keep working exactly as before.
+
+    Filtering happens server-side: with coordinates the buyer only ever
+    downloads shops inside `radius` km, never the whole seller table.
+
+    Pro-only. A free account calling this directly gets 403 — the Flutter lock
+    screen is a convenience, not the protection.
+    """
+    permission_classes = [IsActiveProSubscriber]
+
+    # Buyers pick from 1 / 5 / 10 / 25 km, or "All"; 10 km is the default so a
+    # single radius is never baked into the rest of the app.
+    DEFAULT_RADIUS_KM = 10.0
+    MAX_RADIUS_KM = 500.0
+    DEFAULT_LIMIT = 100
+    MAX_LIMIT = 300
+
+    def get(self, request):
+        params = request.query_params
+
+        try:
+            latitude, longitude = clean_coordinate_pair(
+                params.get('latitude'), params.get('longitude')
+            )
+        except InvalidCoordinates as error:
+            return Response(
+                {'detail': str(error)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        radius_km, radius_error = self._parse_radius(params.get('radius'))
+        if radius_error:
+            return Response({'detail': radius_error}, status=status.HTTP_400_BAD_REQUEST)
+
+        limit = self._parse_limit(params.get('limit'))
+
+        # Only approved, pinned shops whose seller currently holds Pro. A
+        # lapsed seller keeps their store row; it simply stops being listed
+        # until they renew. Done in SQL to avoid a query per shop.
+        queryset = with_follower_counts(
+            SellerProfile.objects.filter(
+                status=SellerProfile.Status.APPROVED,
+                latitude__isnull=False,
+                longitude__isnull=False,
+            ).filter(
+                active_pro_subscription_filter('user')
+            ).select_related('user', 'user__subscription')
+        )
+
+        search = (params.get('search') or '').strip()
+        if search:
+            from django.db.models import Q
+            queryset = queryset.filter(
+                Q(shop_name__icontains=search)
+                | Q(owner_name__icontains=search)
+                | Q(user__name__icontains=search)
+                | Q(produce_type__icontains=search)
+                | Q(description__icontains=search)
+                | Q(address__icontains=search)
+            )
+
+        stores = list(queryset)
+
+        if latitude is not None and longitude is not None:
+            stores = self._annotate_and_filter_by_distance(
+                stores, latitude, longitude, radius_km
+            )
+        else:
+            # Without buyer coordinates there is nothing to measure from, so
+            # the map simply shows shops alphabetically.
+            stores.sort(key=lambda store: store.shop_name.lower())
+
+        truncated = len(stores) > limit
+        stores = stores[:limit]
+
+        serializer = NearbyStoreSerializer(
+            stores, many=True, context={'request': request}
+        )
+        return Response(
+            {
+                'count': len(stores),
+                'radius_km': radius_km,
+                'has_buyer_location': latitude is not None,
+                'truncated': truncated,
+                'results': serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def _parse_radius(self, raw):
+        """Returns (radius_km or None for "All", error message or None)."""
+        if raw is None or str(raw).strip() == '':
+            return self.DEFAULT_RADIUS_KM, None
+
+        value = str(raw).strip().lower()
+        if value in ('all', 'any', '0'):
+            return None, None
+
+        try:
+            radius = float(value)
+        except (TypeError, ValueError):
+            return None, 'radius must be a number of kilometres, or "all".'
+
+        if radius <= 0:
+            return None, None
+        return min(radius, self.MAX_RADIUS_KM), None
+
+    def _parse_limit(self, raw):
+        try:
+            limit = int(raw)
+        except (TypeError, ValueError):
+            return self.DEFAULT_LIMIT
+        return max(1, min(limit, self.MAX_LIMIT))
+
+    @staticmethod
+    def _annotate_and_filter_by_distance(stores, latitude, longitude, radius_km):
+        """Attaches a straight-line distance and drops anything out of range."""
+        nearby = []
+        for store in stores:
+            distance = straight_line_distance_km(
+                latitude, longitude, store.latitude, store.longitude
+            )
+            if distance is None:
+                continue
+            if radius_km is not None and distance > radius_km:
+                continue
+            store.annotated_distance_km = distance
+            nearby.append(store)
+
+        nearby.sort(key=lambda store: store.annotated_distance_km)
+        return nearby
+
+
+class SellerLocationView(APIView):
+    """
+    GET /api/sellers/{id}/location/
+        Public farm location for an approved shop, so buyers can view it on a
+        map from the product / shop screen. Only the shop name, address and
+        coordinates are returned — never the seller's private details.
+
+    PUT /api/sellers/{id}/location/
+        Lets the owning seller (or an administrator) save the farm pin. Nobody
+        else may write another shop's location, and saving requires an active
+        Pro plan — a lapsed seller's saved pin stays readable but frozen.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def _visible_seller(self, request, id):
+        """An approved shop, or the requester's own profile at any status."""
+        seller = get_object_or_404(SellerProfile, id=id)
+        if seller.status == SellerProfile.Status.APPROVED:
+            return seller
+
+        user = request.user
+        if user.is_authenticated and (
+            seller.user_id == user.id or getattr(user, 'is_admin_user', False)
+        ):
+            return seller
+
+        return None
+
+    def get(self, request, id):
+        seller = self._visible_seller(request, id)
+        if seller is None:
+            return Response(
+                {"detail": "Shop location not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(
+            SellerLocationSerializer(seller, context={'request': request}).data,
+            status=status.HTTP_200_OK,
+        )
+
+    def put(self, request, id):
+        if not request.user.is_authenticated:
+            return Response(
+                {"detail": "Authentication credentials were not provided."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        seller = get_object_or_404(SellerProfile, id=id)
+        is_admin = getattr(request.user, 'is_admin_user', False)
+        if seller.user_id != request.user.id and not is_admin:
+            return Response(
+                {"detail": "You can only update your own farm location."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        # Store mapping is a Pro feature. Administrators are exempt so support
+        # can still correct a shop's pin.
+        if not is_admin and not user_has_active_pro_subscription(request.user):
+            return Response(
+                {"detail": PRO_REQUIRED_MESSAGE},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        serializer = SellerLocationSerializer(
+            seller,
+            data=request.data,
+            partial=True,
+            context={'request': request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(
+            {
+                "message": "Farm location saved.",
+                "location": serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class MySellerProfileView(generics.RetrieveUpdateAPIView):
     """
     GET /api/sellers/me/
     PATCH /api/sellers/me/
     Allows an authenticated seller to view/update their own seller profile.
+
+    This is also the "My Store" save endpoint: store name, description,
+    address, coordinates, category, contact number, opening hours and the shop
+    photo all live on the seller profile, so no separate store record exists.
     """
     serializer_class = SellerProfileSerializer
     permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    # Only these fields are Pro-gated. Everything else on the seller profile
+    # stays editable on the Free plan, so existing sellers keep working.
+    PRO_ONLY_FIELDS = ('latitude', 'longitude')
 
     def get_object(self):
-        return get_object_or_404(SellerProfile, user=self.request.user)
+        return get_object_or_404(
+            with_follower_counts(SellerProfile.objects.select_related('user')),
+            user=self.request.user,
+        )
+
+    def update(self, request, *args, **kwargs):
+        """
+        Blocks store-location writes for free sellers while leaving the rest of
+        the profile (shop name, description, phone, photo, delivery) editable.
+        """
+        touches_location = any(
+            field in request.data for field in self.PRO_ONLY_FIELDS
+        )
+        if touches_location and not getattr(request.user, 'is_admin_user', False):
+            if not user_has_active_pro_subscription(request.user):
+                return Response(
+                    {"detail": PRO_REQUIRED_MESSAGE},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+        return super().update(request, *args, **kwargs)
+
+
+class SellerFollowView(APIView):
+    """
+    POST   /api/sellers/{id}/follow/   — follow this shop
+    DELETE /api/sellers/{id}/follow/   — unfollow this shop
+
+    Both verbs answer with the shop's authoritative figures, so the app can
+    reconcile its optimistic update against the server rather than keeping its
+    own running total:
+
+        {"seller_id": 12, "followers_count": 3, "is_following": true}
+
+    Only the count and the viewer's own state are ever exposed — the follower
+    list itself stays private.
+
+    Following is idempotent: a repeated POST leaves the count unchanged, and
+    unfollowing a shop the viewer never followed is not an error. A seller can
+    never follow their own shop.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def _followable_seller(self, id):
+        """Only approved shops can be followed — the same shops buyers browse."""
+        return get_object_or_404(
+            SellerProfile, id=id, status=SellerProfile.Status.APPROVED
+        )
+
+    def _state(self, seller, request):
+        return {
+            "seller_id": seller.id,
+            "followers_count": follower_count(seller),
+            "is_following": is_following(request.user, seller),
+        }
+
+    def post(self, request, id):
+        seller = self._followable_seller(id)
+
+        if seller.user_id == request.user.id:
+            return Response(
+                {"detail": "You cannot follow your own shop."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        # get_or_create + the unique constraint make a duplicate follow a no-op
+        # rather than a second row, so the count can never be inflated.
+        SellerFollow.objects.get_or_create(follower=request.user, seller=seller)
+
+        return Response(self._state(seller, request), status=status.HTTP_200_OK)
+
+    def delete(self, request, id):
+        seller = self._followable_seller(id)
+        SellerFollow.objects.filter(follower=request.user, seller=seller).delete()
+        return Response(self._state(seller, request), status=status.HTTP_200_OK)
 
 
 # ==========================================
