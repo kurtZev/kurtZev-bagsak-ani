@@ -59,6 +59,10 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Serves STATIC_ROOT itself, so the admin and the DRF browsable API keep
+    # their CSS under DEBUG=False, where config.urls stops serving static.
+    # Uploads are unaffected -- those go to Supabase Storage (see STORAGES).
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -275,6 +279,15 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 CORS_ALLOW_ALL_ORIGINS = os.getenv('CORS_ALLOW_ALL_ORIGINS', 'True').lower() in ('true', '1', 't', 'yes')
 CORS_ALLOW_CREDENTIALS = True
+
+# Hosts allowed to submit forms over HTTPS -- required for the admin login
+# page once the app is behind Render's TLS proxy, e.g.
+# CSRF_TRUSTED_ORIGINS=https://bagsakani-backend.onrender.com
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origin.strip()
+]
 
 
 # Django REST Framework Configuration
