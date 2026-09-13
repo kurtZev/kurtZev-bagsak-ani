@@ -162,7 +162,11 @@ class EmailVerificationTests(APITestCase):
         self.user.is_verified = True
         self.user.save()
         response = self.client.post(self.resend_url, {"email": "verify_test@example.com"}, format='json')
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        # Same response as an unknown email, so the endpoint does not reveal
+        # that this address is registered.
+        ghost = self.client.post(self.resend_url, {"email": "ghost@example.com"}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data, ghost.data)
         self.assertEqual(len(mail.outbox), 0)
 
     def test_resend_verification_for_nonexistent_email_does_not_reveal_existence(self):

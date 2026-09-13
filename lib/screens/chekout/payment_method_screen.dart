@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/subscription_service.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 class PaymentMethodScreen extends StatefulWidget {
   final String? selectedPlan;
@@ -313,7 +314,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
     if (mounted) {
       setState(() => _isProcessing = false);
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
           content: Text('Successfully upgraded to BagSakAni ${widget.selectedPlan}!'),
           backgroundColor: primaryGreen,
@@ -333,7 +334,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   // ============================================================
 
   void _addPaymentMethod() {
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context).showAppSnackBar(
       const SnackBar(
         content: Text('Add Payment Method tapped'),
         behavior: SnackBarBehavior.floating,
@@ -371,7 +372,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
               onPressed: () {
                 Navigator.pop(context);
 
-                ScaffoldMessenger.of(context).showSnackBar(
+                ScaffoldMessenger.of(context).showAppSnackBar(
                   const SnackBar(
                     content: Text('GCash payment method removed'),
                     behavior: SnackBarBehavior.floating,

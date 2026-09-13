@@ -1,26 +1,39 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../../models/geo_point.dart';
 import '../../models/nearby_store.dart';
 import '../../services/api_service.dart';
+import '../../services/directions_service.dart';
 import '../../services/location_service.dart';
 import '../../services/map_service.dart';
 import '../../services/store_service.dart';
-import '../../services/subscription_service.dart';
+import '../../widgets/app_avatar.dart';
+import '../../widgets/app_snackbar.dart';
 import '../../widgets/map/location_picker_map.dart';
 import '../../widgets/responsive_layout.dart';
 import '../product/seller_shop_screen.dart';
 
-/// Buyer store discovery: an interactive map of BagSakAni shops and farms with
-/// a distance-sorted list beneath it.
+/// Buyer store discovery — the "Map" tab.
 ///
-/// Location is requested once, when the screen opens, and again only when the
-/// buyer explicitly refreshes — the buyer is never tracked continuously. If
-/// they decline, the map stays fully usable and simply loses distance sorting.
+/// A full-screen map of BagSakAni stores with a search bar and filter chips on
+/// top, floating map controls, and a preview card for the tapped store. The
+/// same store list also renders as a List View. Every store comes from the
+/// sellers' own saved store locations (`/api/sellers/nearby/`), and "Shop"
+/// opens the shop page the rest of the app already uses.
+///
+/// Location is requested when the screen opens and again only when the buyer
+/// taps "My Location" — the buyer is never tracked continuously. If they
+/// decline, the map stays usable and simply shows no distances.
 class NearbyStoresScreen extends StatefulWidget {
-  const NearbyStoresScreen({super.key});
+  /// True when shown as a tab of the buyer's bottom navigation, where there is
+  /// nothing to go back to.
+  final bool embedded;
+
+  const NearbyStoresScreen({super.key, this.embedded = false});
 
   @override
   State<NearbyStoresScreen> createState() => _NearbyStoresScreenState();
@@ -29,31 +42,47 @@ class NearbyStoresScreen extends StatefulWidget {
 class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
   // Existing BagSakAni palette.
   static const Color darkGreen = Color(0xFF175B2A);
+  static const Color secondaryGreen = Color(0xFF2E7D4F);
   static const Color lightGreen = Color(0xFFEAF4EB);
   static const Color background = Color(0xFFF8FAF8);
   static const Color textDark = Color(0xFF26352B);
   static const Color softText = Color(0xFF6B756E);
   static const Color softBorder = Color(0xFFD9E5DC);
+  static const Color closedRed = Color(0xFFB3261E);
+
+  /// The whole marketplace fits comfortably under this, so the map and the
+  /// list can filter locally without another request per chip.
+  static const int _storeLimit = 300;
 
   final GlobalKey<LocationPickerMapState> _mapKey =
       GlobalKey<LocationPickerMapState>();
   final TextEditingController _searchController = TextEditingController();
 
   GeoPoint? _buyerLocation;
-  StoreRadiusOption _radius = StoreRadiusOption.defaultOption;
-
   List<NearbyStore> _stores = [];
-  NearbyStore? _selectedStore;
+  int? _selectedStoreId;
+
+  bool _isListView = false;
+  bool _nearbyOnly = false;
+  String? _category;
 
   bool _isLoadingStores = true;
   bool _isLocating = false;
+  bool _hasLoadedOnce = false;
+  bool _hasFramedMap = false;
 
-  /// Shown as a dismissible banner when GPS is unavailable — the map keeps
-  /// working, so this is never a blocking error.
-  String? _locationNotice;
+  /// Why the buyer's location is unavailable, with the action that fixes it.
+  _LocationIssue? _locationIssue;
 
-  /// A store-API failure, shown with a Retry action.
+  /// A store-API failure, shown with a Try Again action.
   String? _storeError;
+
+  /// In-app route, drawn only when external navigation could not be opened.
+  InAppRoute? _route;
+  int? _routeStoreId;
+  int? _directionsStoreId;
+
+  double _previewHeight = 0;
 
   Timer? _searchDebounce;
 
@@ -63,7 +92,10 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
   @override
   void initState() {
     super.initState();
-    _initialise();
+    // Stores load straight away; the GPS fix (which may wait on a permission
+    // dialog) fills in distances when it arrives.
+    _loadStores();
+    _resolveBuyerLocation(userInitiated: false);
   }
 
   @override
@@ -73,50 +105,72 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
     super.dispose();
   }
 
-  /// Resolves the buyer's position once, then loads the shops around it.
-  Future<void> _initialise() async {
-    await _resolveBuyerLocation(silent: true);
-    await _loadStores();
-  }
-
+  // ---------------------------------------------------------------------------
   // LOCATION
-  Future<void> _resolveBuyerLocation({bool silent = false}) async {
+  // ---------------------------------------------------------------------------
+
+  Future<void> _resolveBuyerLocation({required bool userInitiated}) async {
     if (_isLocating) return;
-    setState(() {
-      _isLocating = true;
-      if (!silent) _locationNotice = null;
-    });
+    setState(() => _isLocating = true);
 
     try {
       final point = await locationService.getCurrentPoint();
       if (!mounted) return;
       setState(() {
         _buyerLocation = point;
-        _locationNotice = null;
+        _locationIssue = null;
+        _stores = _withDistances(_stores, point);
       });
-      _mapKey.currentState?.moveTo(point, zoom: MapProviderConfig.areaZoom);
+
+      if (userInitiated || !_hasFramedMap) {
+        _mapKey.currentState?.moveTo(point, zoom: 15);
+        _hasFramedMap = true;
+      }
     } on LocationUnavailableException catch (e) {
       if (!mounted) return;
-      // Manual browsing stays available, so this is a notice and not an error.
-      setState(() {
-        _locationNotice = e.state == LocationPermissionState.denied ||
-                e.state == LocationPermissionState.deniedForever
-            ? 'Location permission is required to find stores near you.\n'
-                'You can still browse stores and manually explore the map.'
-            : e.message;
-      });
+      setState(() => _locationIssue = _LocationIssue.fromState(e.state));
+      if (!_hasFramedMap) _frameStores();
     } catch (_) {
       if (!mounted) return;
-      setState(() {
-        _locationNotice = 'Your location is unavailable right now. '
-            'You can still browse stores and explore the map.';
-      });
+      setState(() => _locationIssue =
+          _LocationIssue.fromState(LocationPermissionState.unavailable));
+      if (!_hasFramedMap) _frameStores();
     } finally {
       if (mounted) setState(() => _isLocating = false);
     }
   }
 
+  /// Distances measured from the buyer's real position, nearest first.
+  List<NearbyStore> _withDistances(List<NearbyStore> stores, GeoPoint origin) {
+    return stores.map((s) => s.withDistanceFrom(origin)).toList()
+      ..sort((a, b) => a.distanceKm!.compareTo(b.distanceKm!));
+  }
+
+  Future<void> _fixLocationIssue() async {
+    final issue = _locationIssue;
+    if (issue == null) return;
+    try {
+      switch (issue.state) {
+        case LocationPermissionState.deniedForever:
+          await Geolocator.openAppSettings();
+          return;
+        case LocationPermissionState.serviceDisabled:
+          await Geolocator.openLocationSettings();
+          return;
+        default:
+          break;
+      }
+    } catch (_) {
+      // Settings shortcuts are unavailable on some platforms (web); asking
+      // again below is still a sensible next step.
+    }
+    await _resolveBuyerLocation(userInitiated: true);
+  }
+
+  // ---------------------------------------------------------------------------
   // STORES
+  // ---------------------------------------------------------------------------
+
   Future<void> _loadStores() async {
     final requestId = ++_requestId;
     setState(() {
@@ -127,96 +181,191 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
     try {
       final result = await storeService.fetchNearbyStores(
         origin: _buyerLocation,
-        radiusKm: _radius.radiusKm,
+        radiusKm: null,
         search: _searchController.text,
+        limit: _storeLimit,
       );
       if (!mounted || requestId != _requestId) return;
 
       final origin = _buyerLocation;
-      final stores = result.hasBuyerLocation || origin == null
-          ? result.stores
-          // The server could not measure distances, so do it locally rather
-          // than showing an unsorted list.
-          : (result.stores.map((s) => s.withDistanceFrom(origin)).toList()
-            ..sort((a, b) => (a.distanceKm ?? 0).compareTo(b.distanceKm ?? 0)));
+      final stores = origin != null && !result.hasBuyerLocation
+          // The location arrived after the request left: measure locally.
+          ? _withDistances(result.stores, origin)
+          : result.stores;
 
       setState(() {
         _stores = stores;
         _isLoadingStores = false;
-        // Drop a preview whose store fell out of the new result set.
-        if (_selectedStore != null &&
-            !stores.any((s) => s.id == _selectedStore!.id)) {
-          _selectedStore = null;
+        _hasLoadedOnce = true;
+        if (_selectedStoreId != null &&
+            !stores.any((s) => s.id == _selectedStoreId)) {
+          _selectedStoreId = null;
+        }
+        if (_category != null &&
+            !stores.any((s) => s.matchesCategory(_category!))) {
+          _category = null;
         }
       });
+
+      // Without a GPS fix, show the buyer where the stores are.
+      if (!_hasFramedMap && _buyerLocation == null && !_isLocating) {
+        _frameStores();
+      }
     } catch (e) {
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _isLoadingStores = false;
+        _hasLoadedOnce = true;
         _storeError = _friendlyError(e);
       });
-
-      // Refreshing the plan lets ProGate swap this screen for the upgrade
-      // prompt when the subscription really has lapsed.
-      if (e is ApiException && e.statusCode == 403) {
-        subscriptionService.refreshProStatus();
-      }
     }
+  }
+
+  void _frameStores() {
+    final points = _visibleStores.map((s) => s.point).toList();
+    if (points.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _mapKey.currentState?.fitPoints(
+        points,
+        padding: const EdgeInsets.fromLTRB(60, 150, 60, 80),
+        maxZoom: 15,
+      );
+    });
+    _hasFramedMap = true;
   }
 
   String _friendlyError(Object error) {
     if (error is UnauthorizedException) {
-      return 'Your session expired. Please log in again to see nearby stores.';
+      return 'Your session expired. Please log in again to see stores.';
     }
     if (error is NetworkException) {
-      return 'No connection to the server. Please check your internet and try again.';
+      return 'No connection to the server. Check your internet and try again.';
     }
     if (error is ApiException) {
-      switch (error.statusCode) {
-        case 403:
-          // Pro lapsed while the screen was open. The backend is the
-          // authority, so surface its reason rather than the cached plan.
-          return error.message;
-        case 500:
-          return 'Something went wrong on our side. Please try again shortly.';
-        default:
-          return error.message;
+      if (error.statusCode == 500) {
+        return 'Something went wrong on our side. Please try again shortly.';
       }
+      return error.message;
     }
-    return 'Could not load nearby stores. Please try again.';
+    return 'Could not load stores. Please try again.';
   }
 
   void _onSearchChanged(String _) {
+    setState(() {}); // Shows / hides the clear button.
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 450), _loadStores);
   }
 
-  void _onRadiusChanged(StoreRadiusOption option) {
-    if (option.label == _radius.label) return;
-    setState(() => _radius = option);
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
     _loadStores();
   }
 
-  Future<void> _refresh() async {
-    await _resolveBuyerLocation();
-    await _loadStores();
+  // ---------------------------------------------------------------------------
+  // FILTERS
+  // ---------------------------------------------------------------------------
+
+  /// The stores the map and the list both show right now.
+  List<NearbyStore> get _visibleStores {
+    return _stores.where((store) {
+      if (_nearbyOnly && !store.isNearby) return false;
+      if (_category != null && !store.matchesCategory(_category!)) return false;
+      return true;
+    }).toList();
   }
 
-  /// The map hands back the marker; its payload is the store it was built
-  /// from, so no lookup by id is needed.
+  int get _nearbyCount => _stores.where((s) => s.isNearby).length;
+
+  /// Categories that actually exist among the listed stores, so a chip never
+  /// leads to an empty map.
+  List<String> get _availableCategories {
+    final byKey = <String, String>{};
+    for (final store in _stores) {
+      for (final name in store.allCategories) {
+        byKey.putIfAbsent(name.toLowerCase(), () => name);
+      }
+    }
+    return byKey.values.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  }
+
+  NearbyStore? get _selectedStore {
+    final id = _selectedStoreId;
+    if (id == null) return null;
+    for (final store in _visibleStores) {
+      if (store.id == id) return store;
+    }
+    return null;
+  }
+
+  Future<void> _toggleNearby() async {
+    if (_nearbyOnly) {
+      setState(() => _nearbyOnly = false);
+      return;
+    }
+    setState(() {
+      _nearbyOnly = true;
+      _selectedStoreId = null;
+    });
+    if (_buyerLocation == null) {
+      await _resolveBuyerLocation(userInitiated: true);
+    } else {
+      _mapKey.currentState?.moveTo(_buyerLocation!, zoom: 13);
+    }
+  }
+
+  void _showAllStores() {
+    setState(() {
+      _nearbyOnly = false;
+      _category = null;
+    });
+  }
+
+  void _selectCategory(String name) {
+    setState(() {
+      _category = _category == name ? null : name;
+      if (_selectedStore == null) _selectedStoreId = null;
+    });
+  }
+
+  void _toggleView() {
+    FocusScope.of(context).unfocus();
+    setState(() => _isListView = !_isListView);
+  }
+
+  // ---------------------------------------------------------------------------
+  // STORE ACTIONS
+  // ---------------------------------------------------------------------------
+
   void _onMarkerTapped(MapMarkerData marker) {
     final store = marker.payload;
-    if (store is NearbyStore) _onStoreSelected(store);
+    if (store is NearbyStore) _selectStore(store);
   }
 
-  void _onStoreSelected(NearbyStore store) {
-    setState(() => _selectedStore = store);
-    _mapKey.currentState?.moveTo(store.point, zoom: MapProviderConfig.defaultZoom);
+  void _selectStore(NearbyStore store, {bool moveMap = true}) {
+    setState(() => _selectedStoreId = store.id);
+    if (moveMap) _mapKey.currentState?.moveTo(store.point);
   }
 
-  /// Opens the shop page the rest of the app already uses — no duplicate
-  /// store screen exists.
-  void _viewStore(NearbyStore store) {
+  void _stepSelection(int delta) {
+    final stores = _visibleStores;
+    if (stores.length < 2) return;
+    final index = stores.indexWhere((s) => s.id == _selectedStoreId);
+    if (index < 0) return;
+    final next = stores[(index + delta + stores.length) % stores.length];
+    _selectStore(next);
+  }
+
+  void _clearSelection() {
+    if (_selectedStoreId == null) return;
+    setState(() => _selectedStoreId = null);
+  }
+
+  /// Opens the shop page the rest of the app already uses — the same seller,
+  /// product and review data, never a separate store copy.
+  void _openStore(NearbyStore store) {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -231,455 +380,1388 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
     );
   }
 
+  /// Turn-by-turn navigation to the seller's saved store coordinates, falling
+  /// back to a route drawn on this map when no navigation app can be opened.
+  Future<void> _openDirections(NearbyStore store) async {
+    if (_directionsStoreId != null) return;
+    setState(() => _directionsStoreId = store.id);
+
+    try {
+      final opened = await directionsService.openExternalNavigation(
+        origin: _buyerLocation,
+        destination: store.point,
+      );
+      if (opened || !mounted) return;
+
+      if (_buyerLocation == null) {
+        await _resolveBuyerLocation(userInitiated: false);
+      }
+      final origin = _buyerLocation;
+      if (!mounted) return;
+      if (origin == null) {
+        _showMessage(
+          'Turn on location so we can show the route to ${store.storeName}.',
+        );
+        return;
+      }
+
+      final route = await directionsService.fetchRoute(
+        origin: origin,
+        destination: store.point,
+      );
+      if (!mounted) return;
+
+      setState(() {
+        _route = route;
+        _routeStoreId = store.id;
+        _selectedStoreId = store.id;
+        _isListView = false;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _mapKey.currentState?.fitPoints(
+          route.points,
+          padding: EdgeInsets.fromLTRB(56, 170, 56, _previewHeight + 48),
+          maxZoom: 16,
+        );
+      });
+      _showMessage(
+        route.isApproximate
+            ? 'Navigation app unavailable. Showing a straight-line guide.'
+            : 'Navigation app unavailable. Showing the route on the map.',
+      );
+    } finally {
+      if (mounted) setState(() => _directionsStoreId = null);
+    }
+  }
+
+  void _clearRoute() {
+    setState(() {
+      _route = null;
+      _routeStoreId = null;
+    });
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideAppSnackBar()
+      ..showAppSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
+  }
+
+  // ---------------------------------------------------------------------------
   // BUILD
+  // ---------------------------------------------------------------------------
+
   @override
   Widget build(BuildContext context) {
-    final isDesktop = Responsive.isDesktop(context);
+    final visible = _visibleStores;
+    final selected = _selectedStore;
 
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: ResponsiveBreakpoints.desktopMaxWidth,
+        child: Stack(
+          children: [
+            // The map stays alive behind the list, so switching views keeps
+            // the camera where the buyer left it.
+            Positioned.fill(
+              child: Offstage(
+                offstage: _isListView,
+                child: TickerMode(
+                  enabled: !_isListView,
+                  child: _buildMap(visible, selected),
+                ),
+              ),
             ),
-            child: Column(
+            Column(
               children: [
-                _buildHeader(),
-                _buildFilters(),
-                if (_locationNotice != null) _buildLocationNotice(),
+                _buildTopBar(overMap: !_isListView),
                 Expanded(
-                  child: isDesktop ? _buildWideLayout() : _buildNarrowLayout(),
+                  child: _isListView
+                      ? _buildListView(visible)
+                      : _buildMapOverlay(visible, selected),
                 ),
               ],
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 
-  /// Desktop / tablet: map on the left, store list on the right.
-  Widget _buildWideLayout() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(flex: 6, child: _buildMapCard()),
-          const SizedBox(width: 16),
-          Expanded(
-            flex: 4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildListHeading(),
-                const SizedBox(height: 8),
-                Expanded(child: _buildStoreList()),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildMap(List<NearbyStore> visible, NearbyStore? selected) {
+    final routeVisible = _route != null && _routeStoreId == selected?.id;
 
-  /// Mobile: map on top, store list below.
-  Widget _buildNarrowLayout() {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-          child: SizedBox(
-            height: MediaQuery.sizeOf(context).height * 0.34,
-            child: _buildMapCard(),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          child: _buildListHeading(),
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: _buildStoreList(),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHeader() {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: softBorder, width: 1)),
-      ),
-      padding: const EdgeInsets.fromLTRB(4, 6, 12, 10),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => Navigator.maybePop(context),
-            splashRadius: 22,
-            icon: const Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: darkGreen,
-              size: 20,
-            ),
-          ),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Nearby Stores',
-                  style: TextStyle(
-                    color: darkGreen,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'Stores and farms near you',
-                  style: TextStyle(fontSize: 12, color: softText),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: _isLocating ? null : _refresh,
-            splashRadius: 22,
-            tooltip: 'Refresh my location',
-            icon: _isLocating
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: darkGreen,
-                    ),
-                  )
-                : const Icon(Icons.my_location, color: darkGreen, size: 21),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFilters() {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-      child: Column(
-        children: [
-          TextField(
-            controller: _searchController,
-            onChanged: _onSearchChanged,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _loadStores(),
-            style: const TextStyle(fontSize: 13),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: 'Search nearby stores',
-              hintStyle: const TextStyle(fontSize: 12.5, color: softText),
-              prefixIcon: const Icon(Icons.search, size: 19, color: softText),
-              suffixIcon: _searchController.text.isEmpty
-                  ? null
-                  : IconButton(
-                      splashRadius: 18,
-                      icon: const Icon(Icons.close, size: 17, color: softText),
-                      onPressed: () {
-                        _searchController.clear();
-                        _loadStores();
-                      },
-                    ),
-              contentPadding: const EdgeInsets.symmetric(vertical: 11),
-              filled: true,
-              fillColor: background,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: softBorder),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: softBorder),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: darkGreen),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 34,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: StoreRadiusOption.options.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 6),
-              itemBuilder: (context, index) {
-                final option = StoreRadiusOption.options[index];
-                final isSelected = option.label == _radius.label;
-
-                return ChoiceChip(
-                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  visualDensity: VisualDensity.compact,
-                  selected: isSelected,
-                  onSelected: (_) => _onRadiusChanged(option),
-                  selectedColor: darkGreen,
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: softBorder),
-                  label: Text(
-                    option.label,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight:
-                          isSelected ? FontWeight.bold : FontWeight.normal,
-                      color: isSelected ? Colors.white : textDark,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLocationNotice() {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF8E1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFFD54F)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.location_off_outlined,
-              size: 18, color: Color(0xFFE65100)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              _locationNotice!,
-              style: const TextStyle(
-                fontSize: 11.5,
-                color: Color(0xFF795548),
-                height: 1.35,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: _isLocating ? null : _refresh,
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFFE65100),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: const Text(
-              'Retry',
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMapCard() {
-    return Stack(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: softBorder),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: LocationPickerMap(
-              key: _mapKey,
-              initialLocation: _buyerLocation,
-              currentLocation: _buyerLocation,
-              showCurrentLocation: true,
-              markers: _buildStoreMarkers(),
-              onMarkerTap: _onMarkerTapped,
-              // Browsing only: this map never picks a location.
-              allowLocationSelection: false,
-              showDeliveryMarker: false,
-              allowCurrentLocation: false,
-              initialZoom: MapProviderConfig.areaZoom,
-            ),
-          ),
-        ),
-
-        // Store preview for the tapped marker.
-        if (_selectedStore != null)
-          Positioned(
-            left: 10,
-            right: 10,
-            bottom: 12,
-            child: _buildStorePreviewCard(_selectedStore!),
-          ),
-      ],
-    );
-  }
-
-  List<MapMarkerData> _buildStoreMarkers() {
-    return _stores
-        .map(
-          (store) => MapMarkerData(
+    return LocationPickerMap(
+      key: _mapKey,
+      initialLocation: _buyerLocation,
+      currentLocation: _buyerLocation,
+      showCurrentLocation: true,
+      markers: [
+        for (final store in visible)
+          MapMarkerData(
             id: '${store.id}',
             point: store.point,
             label: store.storeName,
-            icon: Icons.storefront,
-            isSelected: _selectedStore?.id == store.id,
+            badge: store.isNearby ? 'Nearby' : '',
+            imageUrl: store.imageUrl,
+            style: MapMarkerStyle.avatar,
+            isSelected: store.id == selected?.id,
             payload: store,
           ),
-        )
-        .toList();
+      ],
+      onMarkerTap: _onMarkerTapped,
+      onMapTap: (_) => _clearSelection(),
+      routePoints: routeVisible ? _route!.points : const [],
+      routeIsApproximate: _route?.isApproximate ?? false,
+      // Browsing only: this map never picks a location, and the screen draws
+      // its own floating controls.
+      allowLocationSelection: false,
+      showDeliveryMarker: false,
+      allowCurrentLocation: false,
+      showZoomControls: false,
+      initialZoom: MapProviderConfig.areaZoom,
+      bottomInset: selected == null ? 0 : _previewHeight + 12,
+    );
   }
 
-  Widget _buildListHeading() {
-    final label = _isLoadingStores
-        ? 'Nearby Stores'
-        : 'Nearby Stores (${_stores.length})';
+  // TOP BAR ------------------------------------------------------------------
+
+  Widget _buildTopBar({required bool overMap}) {
+    final isWide = MediaQuery.sizeOf(context).width >= ResponsiveBreakpoints.mobileMax;
+    final canGoBack = !widget.embedded && Navigator.canPop(context);
+
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+          child: _buildSearchBar(canGoBack: canGoBack),
+        ),
+        const SizedBox(height: 10),
+        _buildFilterChips(),
+        if (_locationIssue != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: _buildLocationNotice(_locationIssue!),
+          ),
+        const SizedBox(height: 8),
+      ],
+    );
+
+    final constrained = Align(
+      alignment: Alignment.topLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: isWide ? 620 : double.infinity),
+        child: content,
+      ),
+    );
+
+    if (overMap) return constrained;
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: softBorder)),
+      ),
+      child: constrained,
+    );
+  }
+
+  Widget _buildSearchBar({required bool canGoBack}) {
+    return Material(
+      color: Colors.white,
+      elevation: 3,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        height: 52,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: softBorder),
+        ),
+        child: Row(
+          children: [
+            if (canGoBack)
+              IconButton(
+                tooltip: 'Back',
+                onPressed: () => Navigator.maybePop(context),
+                icon: const Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 18,
+                  color: darkGreen,
+                ),
+              )
+            else
+              const Padding(
+                padding: EdgeInsets.only(left: 14, right: 8),
+                child: Icon(Icons.search_rounded, color: darkGreen, size: 22),
+              ),
+            Expanded(
+              child: TextField(
+                controller: _searchController,
+                onChanged: _onSearchChanged,
+                onSubmitted: (_) {
+                  _searchDebounce?.cancel();
+                  _loadStores();
+                },
+                textInputAction: TextInputAction.search,
+                style: const TextStyle(fontSize: 14, color: textDark),
+                decoration: const InputDecoration(
+                  hintText: 'Search stores near you...',
+                  hintStyle: TextStyle(fontSize: 13.5, color: softText),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+            ),
+            if (_isLoadingStores && _hasLoadedOnce)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: darkGreen,
+                  ),
+                ),
+              ),
+            if (_searchController.text.isNotEmpty)
+              IconButton(
+                tooltip: 'Clear search',
+                onPressed: _clearSearch,
+                icon: const Icon(Icons.close_rounded, size: 19, color: softText),
+              ),
+            Container(width: 1, height: 26, color: softBorder),
+            IconButton(
+              tooltip: _isListView ? 'Map view' : 'List view',
+              onPressed: _toggleView,
+              icon: Icon(
+                _isListView ? Icons.map_outlined : Icons.view_list_rounded,
+                color: darkGreen,
+                size: 22,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterChips() {
+    final allSelected = !_nearbyOnly && _category == null;
+    final nearbyLabel = _buyerLocation == null
+        ? 'Nearby'
+        : '$_nearbyCount ${_nearbyCount == 1 ? 'store' : 'stores'} nearby';
+
+    final chips = <Widget>[
+      _FilterChipButton(
+        icon: Icons.near_me_rounded,
+        label: nearbyLabel,
+        selected: _nearbyOnly,
+        busy: _isLocating && _nearbyOnly,
+        onTap: _toggleNearby,
+      ),
+      _FilterChipButton(
+        icon: _isListView ? Icons.map_outlined : Icons.view_list_rounded,
+        label: _isListView ? 'Map View' : 'List View',
+        selected: false,
+        onTap: _toggleView,
+      ),
+      _FilterChipButton(
+        icon: Icons.storefront_rounded,
+        label: 'All Stores',
+        selected: allSelected,
+        onTap: _showAllStores,
+      ),
+      for (final name in _availableCategories)
+        _FilterChipButton(
+          icon: _categoryIcon(name),
+          label: name,
+          selected: _category == name,
+          onTap: () => _selectCategory(name),
+        ),
+    ];
+
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        clipBehavior: Clip.none,
+        itemCount: chips.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 8),
+        itemBuilder: (context, index) => Center(child: chips[index]),
+      ),
+    );
+  }
+
+  static IconData _categoryIcon(String name) {
+    final key = name.toLowerCase();
+    if (key.contains('vegetable')) return Icons.eco_rounded;
+    if (key.contains('fruit')) return Icons.local_florist_rounded;
+    if (key.contains('fish') || key.contains('seafood')) {
+      return Icons.set_meal_rounded;
+    }
+    if (key.contains('meat') || key.contains('poultry') || key.contains('pork')) {
+      return Icons.kebab_dining_rounded;
+    }
+    if (key.contains('rice') || key.contains('grain')) return Icons.grass_rounded;
+    if (key.contains('root')) return Icons.spa_rounded;
+    if (key.contains('herb')) return Icons.local_florist_outlined;
+    if (key.contains('egg') || key.contains('dairy')) return Icons.egg_rounded;
+    if (key.contains('sari') || key.contains('retail')) {
+      return Icons.local_convenience_store_rounded;
+    }
+    if (key.contains('farm')) return Icons.agriculture_rounded;
+    return Icons.sell_outlined;
+  }
+
+  Widget _buildLocationNotice(_LocationIssue issue) {
+    return Material(
+      color: const Color(0xFFFFF8E1),
+      elevation: 2,
+      shadowColor: Colors.black12,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFFFD54F)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 1),
+              child: Icon(
+                Icons.location_off_outlined,
+                size: 18,
+                color: Color(0xFFE65100),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    issue.message,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF795548),
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: _isLocating ? null : _fixLocationIssue,
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFE65100),
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 30),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(
+                      issue.actionLabel,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Dismiss',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => setState(() => _locationIssue = null),
+              icon: const Icon(Icons.close_rounded, size: 17, color: softText),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // MAP OVERLAY --------------------------------------------------------------
+
+  Widget _buildMapOverlay(List<NearbyStore> visible, NearbyStore? selected) {
+    final width = MediaQuery.sizeOf(context).width;
+    final cardMaxWidth = width >= ResponsiveBreakpoints.mobileMax ? 520.0 : width;
+
+    Widget? bottom;
+    if (selected != null) {
+      bottom = _MeasureSize(
+        onChange: (size) {
+          if (mounted && (size.height - _previewHeight).abs() > 0.5) {
+            setState(() => _previewHeight = size.height);
+          }
+        },
+        child: _buildPreviewCard(selected, visible.length),
+      );
+    } else if (_storeError != null) {
+      bottom = _buildMapStatusCard(
+        icon: Icons.cloud_off_rounded,
+        title: 'Could not load stores',
+        message: _storeError!,
+        actionLabel: 'Try Again',
+        onAction: _loadStores,
+      );
+    } else if (!_isLoadingStores && visible.isEmpty) {
+      bottom = _buildEmptyStatusCard(forMap: true);
+    } else if (_isLoadingStores && !_hasLoadedOnce) {
+      bottom = _buildLoadingPill();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // On very short screens (small phone, notice open, keyboard up) the
+          // card gets the room; the map can still be pinched and dragged.
+          final showControls = constraints.maxHeight >= 300;
+
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (showControls)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: _buildMapControls(),
+                ),
+              if (bottom != null) ...[
+                if (showControls) const SizedBox(height: 12),
+                // Flexible + scroll: a tall card shrinks and scrolls instead
+                // of overflowing, whatever the font scale or screen height.
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: cardMaxWidth),
+                        child: bottom,
+                      ),
+                    ),
+                  ),
+                ),
+              ] else
+                // Keeps the controls clear of the map attribution.
+                const SizedBox(height: 12),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildMapControls() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _RoundMapButton(
+          icon: Icons.my_location_rounded,
+          tooltip: 'My location',
+          busy: _isLocating,
+          highlighted: _buyerLocation != null,
+          onPressed: _isLocating
+              ? null
+              : () => _resolveBuyerLocation(userInitiated: true),
+        ),
+        const SizedBox(height: 10),
+        _RoundMapButton(
+          icon: Icons.add_rounded,
+          tooltip: 'Zoom in',
+          onPressed: () => _mapKey.currentState?.zoomIn(),
+        ),
+        const SizedBox(height: 10),
+        _RoundMapButton(
+          icon: Icons.remove_rounded,
+          tooltip: 'Zoom out',
+          onPressed: () => _mapKey.currentState?.zoomOut(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLoadingPill() {
+    return Center(
+      child: Material(
+        color: Colors.white,
+        elevation: 3,
+        borderRadius: BorderRadius.circular(24),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: darkGreen,
+                ),
+              ),
+              SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  'Finding stores...',
+                  style: TextStyle(fontSize: 12.5, color: textDark),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// What to say when no store is showing, and the one action that helps.
+  Widget _buildEmptyStatusCard({required bool forMap}) {
+    String title;
+    String message;
+    String? actionLabel;
+    VoidCallback? onAction;
+
+    if (_nearbyOnly && _buyerLocation == null) {
+      title = 'Location needed for Nearby';
+      message = 'Allow location access so we can show stores closest to you.';
+      actionLabel = 'Use My Location';
+      onAction = () => _resolveBuyerLocation(userInitiated: true);
+    } else if (_stores.isEmpty && _searchController.text.trim().isNotEmpty) {
+      title = 'No stores found';
+      message = 'No store, product or category matches '
+          '"${_searchController.text.trim()}".';
+      actionLabel = 'Clear Search';
+      onAction = _clearSearch;
+    } else if (_stores.isEmpty) {
+      title = 'No stores on the map yet';
+      message = 'BagSakAni stores appear here once sellers pin their store '
+          'location. Check back soon.';
+      actionLabel = 'Refresh';
+      onAction = _loadStores;
+    } else if (_nearbyOnly && _category == null) {
+      title = 'No nearby stores';
+      message = 'No stores within '
+          '${NearbyStore.nearbyRadiusKm.toStringAsFixed(0)} km of you yet.';
+      actionLabel = 'Show All Stores';
+      onAction = _showAllStores;
+    } else {
+      title = 'No matching stores';
+      message = 'No stores match these filters.';
+      actionLabel = 'Show All Stores';
+      onAction = _showAllStores;
+    }
+
+    if (forMap) {
+      return _buildMapStatusCard(
+        icon: Icons.storefront_outlined,
+        title: title,
+        message: message,
+        actionLabel: actionLabel,
+        onAction: onAction,
+      );
+    }
+
+    return _CenteredState(
+      icon: Icons.storefront_outlined,
+      title: title,
+      message: message,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
+  }
+
+  Widget _buildMapStatusCard({
+    required IconData icon,
+    required String title,
+    required String message,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    return Material(
+      color: Colors.white,
+      elevation: 4,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(18),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: const BoxDecoration(
+                color: lightGreen,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: darkGreen, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    message,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: softText,
+                      height: 1.35,
+                    ),
+                  ),
+                  // Under the text, never beside it, so a narrow screen can
+                  // not squeeze the message into a sliver.
+                  if (actionLabel != null && onAction != null)
+                    TextButton(
+                      onPressed: onAction,
+                      style: TextButton.styleFrom(
+                        foregroundColor: darkGreen,
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(0, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        actionLabel,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // PREVIEW CARD -------------------------------------------------------------
+
+  Widget _buildPreviewCard(NearbyStore store, int storeCount) {
+    final hasRoute = _route != null && _routeStoreId == store.id;
+
+    return GestureDetector(
+      // Swipe the card to move between stores, like flicking through pins.
+      onHorizontalDragEnd: (details) {
+        final velocity = details.primaryVelocity ?? 0;
+        if (velocity.abs() < 250) return;
+        _stepSelection(velocity < 0 ? 1 : -1);
+      },
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 180),
+        child: Material(
+          key: ValueKey(store.id),
+          color: Colors.white,
+          elevation: 6,
+          shadowColor: Colors.black38,
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => _openStore(store),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: darkGreen.withValues(alpha: 0.35)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _storeAvatar(store, radius: 28),
+                      const SizedBox(width: 12),
+                      Expanded(child: _buildStoreDetails(store, compact: false)),
+                      Column(
+                        children: [
+                          IconButton(
+                            tooltip: 'Close',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: _clearSelection,
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              size: 19,
+                              color: softText,
+                            ),
+                          ),
+                          if (storeCount > 1)
+                            IconButton(
+                              tooltip: 'Next store',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => _stepSelection(1),
+                              icon: const Icon(
+                                Icons.chevron_right_rounded,
+                                size: 22,
+                                color: softText,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  if (hasRoute) ...[
+                    const SizedBox(height: 10),
+                    _buildRouteStrip(_route!),
+                  ],
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: _buildStoreActions(store),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRouteStrip(InAppRoute route) {
+    final distance = formatDistanceKm(route.distanceKm);
+    final text = route.isApproximate
+        ? 'Straight-line guide · $distance (road route unavailable)'
+        : [distance, route.durationLabel]
+            .where((part) => part.isNotEmpty)
+            .join(' · ');
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+      decoration: BoxDecoration(
+        color: lightGreen,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.route_rounded, size: 16, color: darkGreen),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 11.5, color: textDark),
+            ),
+          ),
+          TextButton(
+            onPressed: _clearRoute,
+            style: TextButton.styleFrom(
+              foregroundColor: darkGreen,
+              minimumSize: const Size(0, 32),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            child: const Text(
+              'Clear',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Name, distance, open status, place and description — shared by the
+  /// preview card and the list cards so both always read the same.
+  Widget _buildStoreDetails(NearbyStore store, {required bool compact}) {
+    final distance = store.distanceLabel;
+    final status = store.openStatusLabel;
+    final hours = store.openingHoursLabel;
+    final place = store.locationLabel;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          store.storeName,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w700,
+            color: textDark,
+            height: 1.25,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 6,
+          runSpacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (distance.isNotEmpty)
+              _InfoTag(
+                icon: Icons.near_me_rounded,
+                text: distance,
+                color: secondaryGreen,
+                bold: store.isNearby,
+              )
+            else if (_buyerLocation == null)
+              const _InfoTag(
+                icon: Icons.near_me_outlined,
+                text: 'Distance unavailable',
+                color: softText,
+              ),
+            if (status.isNotEmpty)
+              _InfoTag(
+                icon: Icons.circle,
+                iconSize: 7,
+                text: status,
+                color: store.isOpen! ? secondaryGreen : closedRed,
+                bold: true,
+              ),
+            if (store.hasRating)
+              _InfoTag(
+                icon: Icons.star_rounded,
+                text: '${store.rating} (${store.reviewCount})',
+                color: const Color(0xFFB7791F),
+              ),
+          ],
+        ),
+        if (place.isNotEmpty) ...[
+          const SizedBox(height: 3),
+          Text(
+            place,
+            maxLines: compact ? 1 : 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: softText, height: 1.3),
+          ),
+        ],
+        if (hours.isNotEmpty && !compact) ...[
+          const SizedBox(height: 2),
+          Text(
+            hours,
+            style: const TextStyle(fontSize: 11.5, color: softText),
+          ),
+        ],
+        if (store.categorySummary.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            store.categorySummary,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: darkGreen,
+            ),
+          ),
+        ],
+        if (store.bio.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            store.bio,
+            maxLines: compact ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11.5, color: softText, height: 1.35),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildStoreActions(NearbyStore store) {
+    final loadingDirections = _directionsStoreId == store.id;
 
     return Row(
       children: [
         Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: textDark,
+          child: SizedBox(
+            height: 44,
+            child: OutlinedButton.icon(
+              onPressed: loadingDirections ? null : () => _openDirections(store),
+              icon: loadingDirections
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: darkGreen,
+                      ),
+                    )
+                  : const Icon(Icons.directions_rounded, size: 19),
+              label: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Directions'),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: darkGreen,
+                side: const BorderSide(color: darkGreen),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                textStyle: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
             ),
           ),
         ),
-        if (_buyerLocation != null)
-          const Text(
-            'Nearest first',
-            style: TextStyle(fontSize: 11, color: softText),
+        const SizedBox(width: 10),
+        Expanded(
+          child: SizedBox(
+            height: 44,
+            child: ElevatedButton(
+              onPressed: () => _openStore(store),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: darkGreen,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                textStyle: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
+              child: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Shop'),
+                    SizedBox(width: 4),
+                    Icon(Icons.chevron_right_rounded, size: 20),
+                  ],
+                ),
+              ),
+            ),
           ),
+        ),
       ],
     );
   }
 
-  Widget _buildStoreList() {
-    if (_isLoadingStores && _stores.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: CircularProgressIndicator(color: darkGreen),
+  Widget _storeAvatar(NearbyStore store, {required double radius}) {
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: darkGreen.withValues(alpha: 0.45), width: 1.5),
+      ),
+      child: UserAvatar(imageUrl: store.imageUrl, radius: radius),
+    );
+  }
+
+  // LIST VIEW ----------------------------------------------------------------
+
+  Widget _buildListView(List<NearbyStore> visible) {
+    if (_isLoadingStores && !_hasLoadedOnce) {
+      return const Center(child: CircularProgressIndicator(color: darkGreen));
+    }
+
+    if (_storeError != null && _stores.isEmpty) {
+      return _CenteredState(
+        icon: Icons.cloud_off_rounded,
+        title: 'Could not load stores',
+        message: _storeError!,
+        actionLabel: 'Try Again',
+        onAction: _loadStores,
+      );
+    }
+
+    if (visible.isEmpty) {
+      return RefreshIndicator(
+        color: darkGreen,
+        onRefresh: _loadStores,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: _buildEmptyStatusCard(forMap: false),
+            ),
+          ),
         ),
       );
     }
 
-    if (_storeError != null) {
-      return _buildErrorState();
-    }
-
-    if (_stores.isEmpty) {
-      return _buildEmptyState();
-    }
+    final sortLabel = _buyerLocation != null ? 'Nearest first' : 'A to Z';
 
     return RefreshIndicator(
       color: darkGreen,
       onRefresh: _loadStores,
-      child: ListView.separated(
+      child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 16),
-        itemCount: _stores.length,
-        separatorBuilder: (context, index) => const SizedBox(height: 10),
-        itemBuilder: (context, index) => _buildStoreCard(_stores[index]),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${visible.length} ${visible.length == 1 ? 'store' : 'stores'}',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: textDark,
+                  ),
+                ),
+              ),
+              Text(
+                sortLabel,
+                style: const TextStyle(fontSize: 11.5, color: softText),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ResponsiveWrapGrid(
+            minItemWidth: 320,
+            spacing: 12,
+            runSpacing: 12,
+            children: [for (final store in visible) _buildListCard(store)],
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildErrorState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off_rounded, size: 40, color: softText),
-            const SizedBox(height: 12),
-            Text(
-              _storeError!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: softText,
-                height: 1.4,
+  Widget _buildListCard(NearbyStore store) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _openStore(store),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: softBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _storeAvatar(store, radius: 26),
+                  const SizedBox(width: 12),
+                  Expanded(child: _buildStoreDetails(store, compact: true)),
+                  IconButton(
+                    tooltip: 'Show on map',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () {
+                      setState(() => _isListView = false);
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        _selectStore(store);
+                      });
+                    },
+                    icon: const Icon(
+                      Icons.location_on_outlined,
+                      color: darkGreen,
+                      size: 21,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              onPressed: _loadStores,
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Try Again'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: darkGreen,
-                side: const BorderSide(color: darkGreen),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              _buildStoreActions(store),
+            ],
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildEmptyState() {
+// -----------------------------------------------------------------------------
+// Small building blocks
+// -----------------------------------------------------------------------------
+
+/// Why the buyer's location could not be used, worded for the buyer, with the
+/// single action most likely to fix it.
+class _LocationIssue {
+  final LocationPermissionState state;
+  final String message;
+  final String actionLabel;
+
+  const _LocationIssue(this.state, this.message, this.actionLabel);
+
+  factory _LocationIssue.fromState(LocationPermissionState state) {
+    const why = 'Location lets us show stores closest to you and how far '
+        'away they are. You can still browse every store on the map.';
+    switch (state) {
+      case LocationPermissionState.deniedForever:
+        return const _LocationIssue(
+          LocationPermissionState.deniedForever,
+          'Location access is turned off for BagSakAni. $why',
+          'Open Settings',
+        );
+      case LocationPermissionState.serviceDisabled:
+        return const _LocationIssue(
+          LocationPermissionState.serviceDisabled,
+          'Your device location is switched off. $why',
+          'Turn On Location',
+        );
+      case LocationPermissionState.denied:
+        return const _LocationIssue(
+          LocationPermissionState.denied,
+          'Location permission was not allowed. $why',
+          'Allow Location',
+        );
+      case LocationPermissionState.granted:
+      case LocationPermissionState.unavailable:
+        return const _LocationIssue(
+          LocationPermissionState.unavailable,
+          'We could not get your location right now. $why',
+          'Try Again',
+        );
+    }
+  }
+}
+
+class _FilterChipButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final bool busy;
+  final VoidCallback onTap;
+
+  const _FilterChipButton({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.busy = false,
+  });
+
+  static const Color _darkGreen = Color(0xFF175B2A);
+  static const Color _textDark = Color(0xFF26352B);
+  static const Color _softBorder = Color(0xFFD9E5DC);
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = selected ? Colors.white : _textDark;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? _darkGreen : Colors.white,
+        elevation: selected ? 3 : 2,
+        shadowColor: Colors.black26,
+        shape: StadiumBorder(
+          side: BorderSide(color: selected ? _darkGreen : _softBorder),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 36),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (busy)
+                    SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: foreground,
+                      ),
+                    )
+                  else
+                    Icon(
+                      icon,
+                      size: 16,
+                      color: selected ? Colors.white : _darkGreen,
+                    ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: foreground,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoundMapButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final bool busy;
+  final bool highlighted;
+
+  const _RoundMapButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.busy = false,
+    this.highlighted = false,
+  });
+
+  static const Color _darkGreen = Color(0xFF175B2A);
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.white,
+        elevation: 4,
+        shadowColor: Colors.black38,
+        shape: const CircleBorder(
+          side: BorderSide(color: Color(0xFFD9E5DC)),
+        ),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: busy
+                ? const Padding(
+                    padding: EdgeInsets.all(14),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: _darkGreen,
+                    ),
+                  )
+                : Icon(
+                    icon,
+                    size: 23,
+                    color: highlighted ? const Color(0xFF1A73E8) : _darkGreen,
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoTag extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final Color color;
+  final bool bold;
+  final double iconSize;
+
+  const _InfoTag({
+    required this.icon,
+    required this.text,
+    required this.color,
+    this.bold = false,
+    this.iconSize = 13,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: iconSize, color: color),
+        const SizedBox(width: 3),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              color: color,
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CenteredState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  const _CenteredState({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  static const Color _darkGreen = Color(0xFF175B2A);
+  static const Color _textDark = Color(0xFF26352B);
+  static const Color _softText = Color(0xFF6B756E);
+
+  @override
+  Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.storefront_outlined, size: 42, color: softText),
+            Icon(icon, size: 44, color: _softText),
             const SizedBox(height: 12),
-            const Text(
-              'No nearby stores found.',
-              style: TextStyle(
-                fontSize: 14.5,
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: textDark,
+                color: _textDark,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Try increasing your search radius or explore the map to '
-              'find other BagSakAni stores.',
+            Text(
+              message,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: softText, height: 1.4),
+              style: const TextStyle(fontSize: 12.5, color: _softText, height: 1.4),
             ),
-            if (_radius.radiusKm != null) ...[
+            if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 14),
               OutlinedButton(
-                onPressed: () =>
-                    _onRadiusChanged(StoreRadiusOption.options.last),
+                onPressed: onAction,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: darkGreen,
-                  side: const BorderSide(color: darkGreen),
+                  foregroundColor: _darkGreen,
+                  side: const BorderSide(color: _darkGreen),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text('Show All Stores'),
+                child: Text(actionLabel!),
               ),
             ],
           ],
@@ -687,238 +1769,41 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
       ),
     );
   }
+}
 
-  Widget _buildStoreCard(NearbyStore store) {
-    final isSelected = _selectedStore?.id == store.id;
+/// Reports its child's laid-out size, so the map can keep its attribution
+/// clear of the preview card whatever the card's height (long names, large
+/// font scales).
+class _MeasureSize extends SingleChildRenderObjectWidget {
+  final ValueChanged<Size> onChange;
 
-    return InkWell(
-      onTap: () => _onStoreSelected(store),
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: isSelected ? darkGreen : softBorder),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildStoreAvatar(store),
-                const SizedBox(width: 10),
-                Expanded(child: _buildStoreSummary(store)),
-              ],
-            ),
-            if (store.description.trim().isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                store.description.trim(),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: softText,
-                  height: 1.35,
-                ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              height: 38,
-              child: ElevatedButton(
-                onPressed: () => _viewStore(store),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: darkGreen,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                ),
-                child: const Text(
-                  'View Store',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  const _MeasureSize({required this.onChange, required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMeasureSize(onChange);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderMeasureSize renderObject,
+  ) {
+    renderObject.onChange = onChange;
   }
+}
 
-  Widget _buildStoreAvatar(NearbyStore store) {
-    final image = store.imageUrl?.trim() ?? '';
-    final isNetwork = image.startsWith('http://') || image.startsWith('https://');
+class _RenderMeasureSize extends RenderProxyBox {
+  ValueChanged<Size> onChange;
+  Size? _last;
 
-    return Container(
-      width: 46,
-      height: 46,
-      decoration: const BoxDecoration(color: lightGreen, shape: BoxShape.circle),
-      clipBehavior: Clip.antiAlias,
-      child: isNetwork
-          ? Image.network(
-              image,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) => const Icon(
-                Icons.storefront,
-                color: darkGreen,
-                size: 22,
-              ),
-            )
-          : const Icon(Icons.storefront, color: darkGreen, size: 22),
-    );
-  }
+  _RenderMeasureSize(this.onChange);
 
-  Widget _buildStoreSummary(NearbyStore store) {
-    final distance = store.distanceLabel;
-    final hours = store.openingHoursLabel;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          store.storeName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: textDark,
-          ),
-        ),
-        const SizedBox(height: 3),
-        Row(
-          children: [
-            if (store.hasRating) ...[
-              const Icon(Icons.star_rounded, size: 14, color: Color(0xFFF5A623)),
-              const SizedBox(width: 2),
-              Text(
-                store.rating,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: textDark,
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-            if (distance.isNotEmpty)
-              Flexible(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('📍 ', style: TextStyle(fontSize: 11)),
-                    Flexible(
-                      child: Text(
-                        distance,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11.5, color: softText),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-        if (store.address.trim().isNotEmpty) ...[
-          const SizedBox(height: 3),
-          Text(
-            store.address.trim(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11.5, color: softText),
-          ),
-        ],
-        if (hours.isNotEmpty) ...[
-          const SizedBox(height: 3),
-          Row(
-            children: [
-              const Icon(Icons.schedule, size: 12, color: softText),
-              const SizedBox(width: 4),
-              Text(
-                hours,
-                style: const TextStyle(fontSize: 11, color: softText),
-              ),
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-
-  /// The card shown over the map when a marker is tapped.
-  Widget _buildStorePreviewCard(NearbyStore store) {
-    return Material(
-      elevation: 3,
-      borderRadius: BorderRadius.circular(14),
-      color: Colors.white,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: softBorder),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildStoreAvatar(store),
-                const SizedBox(width: 10),
-                Expanded(child: _buildStoreSummary(store)),
-                IconButton(
-                  splashRadius: 18,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  icon: const Icon(Icons.close, size: 18, color: softText),
-                  onPressed: () => setState(() => _selectedStore = null),
-                ),
-              ],
-            ),
-            if (store.description.trim().isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                store.description.trim(),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: softText,
-                  height: 1.35,
-                ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              height: 38,
-              child: ElevatedButton(
-                onPressed: () => _viewStore(store),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: darkGreen,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                ),
-                child: const Text(
-                  'View Store',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  @override
+  void performLayout() {
+    super.performLayout();
+    final current = size;
+    if (_last == current) return;
+    _last = current;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onChange(current));
   }
 }

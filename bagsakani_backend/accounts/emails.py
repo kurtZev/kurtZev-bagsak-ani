@@ -1,10 +1,34 @@
 import logging
+import threading
+
 from django.conf import settings
 from django.core.mail import send_mail
 
 from .models import User
 
 logger = logging.getLogger(__name__)
+
+
+def _send_in_background(**mail_kwargs) -> bool:
+    """
+    Sends an email without blocking the HTTP response.
+
+    SMTP can be slow or unreachable (Render's free tier blocks outbound SMTP
+    ports), and waiting on it inline made registration time out on the client.
+    The test runner's locmem backend is sent inline so mail.outbox assertions
+    stay deterministic.
+    """
+    def _send():
+        try:
+            send_mail(fail_silently=False, **mail_kwargs)
+        except Exception as e:
+            logger.error(f"Failed to send email to {mail_kwargs.get('recipient_list')}: {e}")
+
+    if settings.EMAIL_BACKEND.endswith('locmem.EmailBackend'):
+        _send()
+    else:
+        threading.Thread(target=_send, daemon=True).start()
+    return True
 
 
 def send_verification_email(user: User, token: str) -> bool:
@@ -54,19 +78,13 @@ BagSakAni Team
 </body>
 </html>
 """
-    try:
-        send_mail(
-            subject=subject,
-            message=message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[user.email],
-            html_message=html_message,
-            fail_silently=False,
-        )
-        return True
-    except Exception as e:
-        logger.error(f"Failed to send verification email to {user.email}: {e}")
-        return False
+    return _send_in_background(
+        subject=subject,
+        message=message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+        html_message=html_message,
+    )
 
 
 def send_password_reset_email(user: User, token: str) -> bool:
@@ -117,16 +135,10 @@ BagSakAni Team
 </body>
 </html>
 """
-    try:
-        send_mail(
-            subject=subject,
-            message=message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[user.email],
-            html_message=html_message,
-            fail_silently=False,
-        )
-        return True
-    except Exception as e:
-        logger.error(f"Failed to send password reset email to {user.email}: {e}")
-        return False
+    return _send_in_background(
+        subject=subject,
+        message=message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+        html_message=html_message,
+    )

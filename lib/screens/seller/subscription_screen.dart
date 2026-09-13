@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/subscription_service.dart';
 import '../chekout/payment_method_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 /// ============================================================================
 /// SUBSCRIPTION SCREEN
@@ -100,7 +101,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       if (confirmed == true && mounted) {
         await _service.subscribeToPlan(SubscriptionPlan.free);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          ScaffoldMessenger.of(context).showAppSnackBar(
             const SnackBar(
               content: Text('Switched to Free plan!'),
               backgroundColor: primaryGreen,
@@ -312,8 +313,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   /// seller each see what the plan does for them. Pricing and the payment flow
   /// below are untouched.
   Widget _buildProBenefitsPanel({required bool isWide}) {
+    // Store discovery is free for every buyer; only putting a store on the
+    // map is a Pro (seller) feature.
     final buyerColumn = _buildBenefitGroup(
-      title: 'Buyer Pro',
+      title: 'For Buyers (Free)',
       benefits: const [
         ('📍', 'Nearby Stores', 'Find stores and farms near you.'),
         ('🗺️', 'Interactive Store Map', 'Explore nearby sellers visually.'),
@@ -327,7 +330,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       benefits: const [
         ('🏪', 'Add Your Store', 'Register your physical store or farm.'),
         ('📍', 'Store Map Location', 'Place your business on the map.'),
-        ('🗺️', 'Store Discovery', 'Let Pro buyers discover you nearby.'),
+        ('🗺️', 'Store Discovery', 'Let nearby buyers discover you.'),
         ('✏️', 'Location Management', 'Update your store location anytime.'),
       ],
     );
@@ -497,7 +500,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           _buildFeatureRow('Maximum products: 10', isIncluded: true),
           _buildFeatureRow('Basic seller features', isIncluded: true),
           _buildFeatureRow('No featured product promotion', isIncluded: false),
-          _buildFeatureRow('Nearby Stores map', isIncluded: false),
+          _buildFeatureRow('Nearby Stores map', isIncluded: true),
           _buildFeatureRow('Add your store to the map', isIncluded: false),
 
           if (isRowLayout) const Spacer() else const SizedBox(height: 22),
@@ -594,10 +597,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           const SizedBox(height: 16),
 
           _buildFeatureRow('Everything in Free, plus:', isIncluded: true),
-          _buildFeatureRow('Nearby Stores map', isIncluded: true),
-          _buildFeatureRow('Interactive store discovery', isIncluded: true),
-          _buildFeatureRow('Distance-based store discovery', isIncluded: true),
           _buildFeatureRow('Add your store to the map', isIncluded: true),
+          _buildFeatureRow("Appear on buyers' Nearby Stores map", isIncluded: true),
           _buildFeatureRow('Store location management', isIncluded: true),
           _buildFeatureRow('Maximum products: 50', isIncluded: true),
           _buildFeatureRow('Promotion: 1/month', isIncluded: true),

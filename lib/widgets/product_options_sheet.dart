@@ -6,6 +6,7 @@ import '../models/product_variant.dart';
 import '../services/api_service.dart';
 import '../services/cart_service.dart';
 import 'responsive_layout.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 /// What the buyer chose to do from the options sheet.
 enum ProductSheetAction { addToCart, buyNow }
@@ -36,8 +37,8 @@ Future<void> quickAddToCart(BuildContext context, Product product) async {
   void notify(String message) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
+      ..hideAppSnackBar()
+      ..showAppSnackBar(
         SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }
@@ -296,8 +297,8 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
   void _showMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
+      ..hideAppSnackBar()
+      ..showAppSnackBar(
         SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }

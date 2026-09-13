@@ -6,6 +6,7 @@ import '../../models/geo_point.dart';
 import '../../services/map_service.dart';
 import '../../widgets/map/location_picker_map.dart';
 import '../../widgets/responsive_layout.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 /// What the picker hands back once the user confirms.
 class LocationPickerResult {
@@ -236,8 +237,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   void _showMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
+      ..hideAppSnackBar()
+      ..showAppSnackBar(
         SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }
@@ -376,6 +377,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                 disabledBackgroundColor: darkGreen.withValues(alpha: 0.55),
                 foregroundColor: Colors.white,
                 elevation: 0,
+                // The app theme's Size.fromHeight(52) means "infinitely wide",
+                // which cannot be laid out inside this Row.
+                minimumSize: const Size(0, 42),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),

@@ -10,6 +10,7 @@ from .views import (
     ActivateBagsakPresyoView,
     EndBagsakPresyoView,
     BagsakPresyoListView,
+    ProductFreshnessCheckView,
 )
 
 urlpatterns = [
@@ -23,4 +24,5 @@ urlpatterns = [
     path('<int:id>/favorite/', ProductFavoriteView.as_view(), name='product_favorite'),
     path('<int:id>/activate-bagsak-presyo/', ActivateBagsakPresyoView.as_view(), name='activate_bagsak_presyo'),
     path('<int:id>/end-bagsak-presyo/', EndBagsakPresyoView.as_view(), name='end_bagsak_presyo'),
+    path('<int:id>/freshness-check/', ProductFreshnessCheckView.as_view(), name='product_freshness_check'),
 ]

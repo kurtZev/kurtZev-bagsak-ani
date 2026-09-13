@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/product.dart';
 import '../services/api_service.dart';
+import 'freshness_badge.dart';
 import 'product_options_sheet.dart';
 
 class ProductCard extends StatelessWidget {
@@ -134,6 +135,13 @@ class ProductCard extends StatelessWidget {
                             ],
                           ),
                         ),
+                      ),
+                    // AI freshness badge — only while the verification is active.
+                    if (product.hasActiveFreshVerification)
+                      Positioned(
+                        bottom: 6,
+                        right: 6,
+                        child: FreshnessBadge(product: product, compact: true),
                       ),
                     if (!product.hasActiveBagsakPresyo &&
                         product.relevanceLabel.isNotEmpty &&

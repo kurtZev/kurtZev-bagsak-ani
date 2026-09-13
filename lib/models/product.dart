@@ -73,6 +73,16 @@ class Product {
   final double? effectivePrice;
   final double? bagsakSavingsAmount;
 
+  // ── AI Visual Freshness Assessment ────────────────────────────────────────
+  // Read-only: computed and stored by Django, never sent back in [toJson].
+  final String freshnessStatus;
+  final bool aiVerified;
+  final bool aiVerificationActive;
+  final int? freshnessScore;
+  final double? aiConfidence;
+  final DateTime? aiVerifiedAt;
+  final DateTime? aiVerificationExpiresAt;
+
   Product({
     dynamic id = 0,
     required this.name,
@@ -130,6 +140,13 @@ class Product {
     this.isBagsakCurrentlyActive = false,
     this.effectivePrice,
     this.bagsakSavingsAmount,
+    this.freshnessStatus = 'PENDING',
+    this.aiVerified = false,
+    this.aiVerificationActive = false,
+    this.freshnessScore,
+    this.aiConfidence,
+    this.aiVerifiedAt,
+    this.aiVerificationExpiresAt,
   })  : id = id is int
             ? id
             : (id != null ? int.tryParse(id.toString()) ?? 0 : 0),
@@ -195,6 +212,19 @@ class Product {
     final parts = [barangay, mun, province].where((p) => p.isNotEmpty).toList();
     if (parts.isNotEmpty) return parts.join(', ');
     return sellerLocation.isNotEmpty ? sellerLocation : 'Barotac Nuevo, Iloilo';
+  }
+
+  /// Whether buyers may see the "Fresh & Verified" badge right now.
+  ///
+  /// Every condition must hold: verified, FRESH, and the 24-hour window still
+  /// open by this device's clock -- so a product list loaded before the
+  /// expiry instant stops showing the badge without a refresh.
+  bool get hasActiveFreshVerification {
+    final expires = aiVerificationExpiresAt;
+    return aiVerified &&
+        freshnessStatus == 'FRESH' &&
+        expires != null &&
+        DateTime.now().isBefore(expires);
   }
 
   // Formatted distance helper (e.g. "1.2 km away")
@@ -413,6 +443,16 @@ class Product {
       bagsakExpiresAt: json['bagsak_expires_at'] != null ? DateTime.tryParse(json['bagsak_expires_at'].toString()) : null,
       effectivePrice: json['effective_price'] != null ? double.tryParse(json['effective_price'].toString()) : null,
       bagsakSavingsAmount: json['bagsak_savings_amount'] != null ? double.tryParse(json['bagsak_savings_amount'].toString()) : null,
+      // AI freshness verification
+      freshnessStatus: json['freshness_status']?.toString() ?? 'PENDING',
+      aiVerified: json['ai_verified'] as bool? ?? false,
+      aiVerificationActive: json['ai_verification_active'] as bool? ?? false,
+      freshnessScore: json['freshness_score'] != null ? int.tryParse(json['freshness_score'].toString()) : null,
+      aiConfidence: json['ai_confidence'] != null ? double.tryParse(json['ai_confidence'].toString()) : null,
+      aiVerifiedAt: json['ai_verified_at'] != null ? DateTime.tryParse(json['ai_verified_at'].toString()) : null,
+      aiVerificationExpiresAt: json['ai_verification_expires_at'] != null
+          ? DateTime.tryParse(json['ai_verification_expires_at'].toString())
+          : null,
     );
   }
 
@@ -512,6 +552,13 @@ class Product {
     bool? isBagsakCurrentlyActive,
     double? effectivePrice,
     double? bagsakSavingsAmount,
+    String? freshnessStatus,
+    bool? aiVerified,
+    bool? aiVerificationActive,
+    int? freshnessScore,
+    double? aiConfidence,
+    DateTime? aiVerifiedAt,
+    DateTime? aiVerificationExpiresAt,
   }) {
     return Product(
       id: id ?? this.id,
@@ -565,6 +612,13 @@ class Product {
       isBagsakCurrentlyActive: isBagsakCurrentlyActive ?? this.isBagsakCurrentlyActive,
       effectivePrice: effectivePrice ?? this.effectivePrice,
       bagsakSavingsAmount: bagsakSavingsAmount ?? this.bagsakSavingsAmount,
+      freshnessStatus: freshnessStatus ?? this.freshnessStatus,
+      aiVerified: aiVerified ?? this.aiVerified,
+      aiVerificationActive: aiVerificationActive ?? this.aiVerificationActive,
+      freshnessScore: freshnessScore ?? this.freshnessScore,
+      aiConfidence: aiConfidence ?? this.aiConfidence,
+      aiVerifiedAt: aiVerifiedAt ?? this.aiVerifiedAt,
+      aiVerificationExpiresAt: aiVerificationExpiresAt ?? this.aiVerificationExpiresAt,
     );
   }
 

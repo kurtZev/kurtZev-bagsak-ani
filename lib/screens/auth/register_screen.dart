@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'login_screen.dart';
 import '../../services/api_service.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 /// Registration screen with real backend user persistence and password validation.
 class RegisterScreen extends StatefulWidget {
@@ -109,7 +110,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         const SnackBar(
           content: Text('Account created successfully! Please log in.'),
           backgroundColor: darkGreen,
@@ -127,7 +128,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (errorMsg.contains('ApiException:')) {
         errorMsg = errorMsg.replaceAll('ApiException:', '').trim();
       }
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
           content: Text(errorMsg),
           backgroundColor: errorRed,

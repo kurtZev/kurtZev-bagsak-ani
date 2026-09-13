@@ -7,6 +7,7 @@ import '../../services/auth_provider.dart';
 import '../../utils/image_picking.dart';
 import '../../widgets/app_avatar.dart';
 import 'seller_profile_screen.dart' show SellerProfile;
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 /// ---------------------------------------------------------------------------
 /// EDIT PROFILE SCREEN
@@ -65,7 +66,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
 
   void _showPhotoMessage(String message, {bool isError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context).showAppSnackBar(
       SnackBar(
         content: Text(message),
         backgroundColor: isError ? Colors.red : null,

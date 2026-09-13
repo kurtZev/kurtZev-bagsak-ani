@@ -6,7 +6,6 @@ from django.shortcuts import get_object_or_404
 
 from accounts.permissions import IsAdminRole
 from config.geo import InvalidCoordinates, clean_coordinate_pair, straight_line_distance_km
-from subscriptions.permissions import IsActiveProSubscriber
 from subscriptions.services import (
     PRO_REQUIRED_MESSAGE,
     active_pro_subscription_filter,
@@ -32,6 +31,7 @@ class SellerRegisterView(generics.CreateAPIView):
     serializer_class = SellerRegistrationSerializer
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+    throttle_scope = 'seller_application'
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data, context={'request': request})
@@ -105,6 +105,7 @@ class SellerListView(generics.ListAPIView):
     """
     serializer_class = SellerPublicSerializer
     permission_classes = [permissions.AllowAny]
+    read_throttle_scope = 'browse'
 
     def get_queryset(self):
         # Follower counts are annotated in SQL so a list of shops never costs a
@@ -174,7 +175,7 @@ class SellerProductsView(APIView):
 
 class NearbyStoresView(APIView):
     """
-    GET /api/sellers/nearby/?latitude=&longitude=&radius=&search=&limit=
+    GET /api/sellers/nearby/?latitude=&longitude=&radius=&search=&category=&limit=
 
     Stores and farms near the buyer, nearest first.
 
@@ -185,10 +186,15 @@ class NearbyStoresView(APIView):
     Filtering happens server-side: with coordinates the buyer only ever
     downloads shops inside `radius` km, never the whole seller table.
 
-    Pro-only. A free account calling this directly gets 403 — the Flutter lock
-    screen is a convenience, not the protection.
+    Open to every signed-in buyer. Putting a store *on* the map is the Pro
+    feature (enforced on the write paths and by the listing filter below);
+    discovering those stores is not, so a free buyer is never locked out of
+    shops that paid to be found.
     """
-    permission_classes = [IsActiveProSubscriber]
+    permission_classes = [permissions.IsAuthenticated]
+    # Loads every listed shop and its products, then measures distances in
+    # Python -- the most expensive read in the API.
+    read_throttle_scope = 'nearby_stores'
 
     # Buyers pick from 1 / 5 / 10 / 25 km, or "All"; 10 km is the default so a
     # single radius is never baked into the rest of the app.
@@ -229,9 +235,19 @@ class NearbyStoresView(APIView):
             ).select_related('user', 'user__subscription')
         )
 
+        from django.db.models import Prefetch, Q
+        from products.models import Product
+
+        available_products = Product.objects.filter(is_available=True)
+
         search = (params.get('search') or '').strip()
         if search:
-            from django.db.models import Q
+            # Product matches go through a subquery rather than a join, so a
+            # shop with many matching products is still returned once and its
+            # follower count is not multiplied.
+            matching_product_sellers = available_products.filter(
+                Q(name__icontains=search) | Q(category__name__icontains=search)
+            ).values('seller_id')
             queryset = queryset.filter(
                 Q(shop_name__icontains=search)
                 | Q(owner_name__icontains=search)
@@ -239,7 +255,28 @@ class NearbyStoresView(APIView):
                 | Q(produce_type__icontains=search)
                 | Q(description__icontains=search)
                 | Q(address__icontains=search)
+                | Q(barangay__icontains=search)
+                | Q(id__in=matching_product_sellers)
             )
+
+        category = (params.get('category') or '').strip()
+        if category:
+            category_sellers = available_products.filter(
+                category__name__iexact=category
+            ).values('seller_id')
+            queryset = queryset.filter(
+                Q(produce_type__iexact=category) | Q(id__in=category_sellers)
+            )
+
+        # One query for every listed shop's products, used for the category
+        # chips and product counts on the map.
+        queryset = queryset.prefetch_related(
+            Prefetch(
+                'products',
+                queryset=available_products.select_related('category'),
+                to_attr='available_products',
+            )
+        )
 
         stores = list(queryset)
 
@@ -326,6 +363,7 @@ class SellerLocationView(APIView):
         Pro plan — a lapsed seller's saved pin stays readable but frozen.
     """
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'store_location'
 
     def _visible_seller(self, request, id):
         """An approved shop, or the requester's own profile at any status."""
@@ -407,6 +445,7 @@ class MySellerProfileView(generics.RetrieveUpdateAPIView):
     serializer_class = SellerProfileSerializer
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+    throttle_scope = 'profile_update'
 
     # Only these fields are Pro-gated. Everything else on the seller profile
     # stays editable on the Free plan, so existing sellers keep working.

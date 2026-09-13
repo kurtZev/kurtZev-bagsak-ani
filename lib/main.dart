@@ -7,6 +7,7 @@ import 'screens/home/splash_screen.dart';
 import 'services/auth_provider.dart';
 import 'services/cart_service.dart';
 import 'services/notification_service.dart';
+import 'widgets/app_snackbar.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -87,6 +88,8 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
+
+      builder: (context, child) => AppToastHost(child: child ?? const SizedBox.shrink()),
 
       home: const SplashScreen(),
     );

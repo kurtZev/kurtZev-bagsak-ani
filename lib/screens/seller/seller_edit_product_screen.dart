@@ -8,6 +8,8 @@ import '../../services/product_service.dart';
 import '../../services/subscription_service.dart';
 import 'product_repository_screen.dart';
 import 'seller_subscription_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../widgets/freshness_check_panel.dart';
 
 /// SELLER EDIT / ADD PRODUCT SCREEN
 class SellerEditProductScreen extends StatefulWidget {
@@ -50,6 +52,21 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   bool _isSaving = false;
 
   int get _totalImageCount => _existingImages.length + _newImages.length;
+
+  // ── AI freshness check ──────────────────────────────────────────────────
+  // The backend assesses the *saved* cover photo, so a check is only offered
+  // while the gallery on screen matches what is saved.
+  int? _savedCoverImageId;
+  bool _analyzeFreshnessAfterSave = true;
+  bool _isAnalyzingFreshness = false;
+
+  bool get _hasSavedCoverPhoto =>
+      (widget.product?.images.isNotEmpty ?? false) || (widget.product?.imageUrl.isNotEmpty ?? false);
+
+  bool get _hasUnsavedPhotoChanges =>
+      _newImages.isNotEmpty ||
+      _removedExistingImageIds.isNotEmpty ||
+      (_existingImages.isNotEmpty ? _existingImages.first.id : null) != _savedCoverImageId;
   int get _maxImages => subscriptionService.getMaxImages();
 
   Future<void> _pickImages(ImageSource source) async {
@@ -115,21 +132,12 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   DateTime? _bagsakExpiresAt;
   bool _isBagsakSubmitting = false;
 
+  // Only real categories from the API: a name without an id would save the
+  // product with no category, hiding it from that category's page.
   List<Category> _apiCategories = [];
-  static const List<String> _defaultCategories = [
-    'Vegetables',
-    'Fruits',
-    'Grains',
-    'Herbs',
-    'Dairy',
-    'Others',
-  ];
 
   List<String> get _categories {
-    if (_apiCategories.isNotEmpty) {
-      return _apiCategories.map((c) => c.name).toList();
-    }
-    return _defaultCategories;
+    return _apiCategories.map((c) => c.name).toList();
   }
 
   static const List<String> _units = [
@@ -195,6 +203,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       if (a.isPrimary != b.isPrimary) return a.isPrimary ? -1 : 1;
       return a.displayOrder.compareTo(b.displayOrder);
     });
+    _savedCoverImageId = _existingImages.isNotEmpty ? _existingImages.first.id : null;
 
     _loadCategories();
 
@@ -603,7 +612,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       return;
     }
 
-    if (_category == null) {
+    if (_category == null || _selectedCategoryId == null) {
       _showError('Please select a category');
 
       return;
@@ -662,7 +671,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     setState(() => _isSaving = true);
 
     try {
-      final Product? saved;
+      Product? saved;
       if (_isEditing && widget.product != null) {
         saved = await ProductRepository.instance.updateProduct(
           product,
@@ -676,10 +685,18 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           product,
           images: _newImages,
         );
+        if (saved != null && _analyzeFreshnessAfterSave && _newImages.isNotEmpty && mounted) {
+          setState(() => _isAnalyzingFreshness = true);
+          final refreshed = await runFreshnessCheckWithDialog(context, saved.id);
+          if (refreshed != null) {
+            ProductRepository.instance.replaceLocal(refreshed);
+            saved = refreshed;
+          }
+        }
       }
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(content: Text(_isEditing ? 'Product updated successfully!' : 'Product added successfully!')),
       );
       Navigator.pop(context, saved ?? product);
@@ -698,7 +715,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   void _showError(String message) {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ).showAppSnackBar(SnackBar(content: Text(message)));
   }
 
   // ==========================================================================
@@ -724,6 +741,19 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                   children: [
                     _buildImageGallerySection(),
+
+                    if (_isEditing) ...[
+                      const SizedBox(height: 16),
+                      FreshnessCheckPanel(
+                        product: widget.product!,
+                        hasSavedCoverPhoto: _hasSavedCoverPhoto,
+                        hasUnsavedPhotoChanges: _hasUnsavedPhotoChanges,
+                        onProductUpdated: ProductRepository.instance.replaceLocal,
+                      ),
+                    ] else if (_newImages.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      _buildFreshnessAfterSaveOption(),
+                    ],
 
                     const SizedBox(height: 20),
 
@@ -1059,6 +1089,31 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 Icons.add_a_photo_outlined,
                 color: atLimit ? Colors.grey.shade400 : darkGreen,
               ),
+      ),
+    );
+  }
+
+  Widget _buildFreshnessAfterSaveOption() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+      decoration: BoxDecoration(color: const Color(0xFFEAF3EB), borderRadius: BorderRadius.circular(10)),
+      child: Row(
+        children: [
+          const Icon(Icons.auto_awesome, color: darkGreen, size: 18),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'Analyze freshness of the cover photo after saving',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.black87),
+            ),
+          ),
+          Switch(
+            value: _analyzeFreshnessAfterSave,
+            activeThumbColor: Colors.white,
+            activeTrackColor: darkGreen,
+            onChanged: _isSaving ? null : (value) => setState(() => _analyzeFreshnessAfterSave = value),
+          ),
+        ],
       ),
     );
   }
@@ -1612,7 +1667,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           _bagsakCurrentlyActive = true;
           _isBagsakPresyoEnabled = true;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showAppSnackBar(
           const SnackBar(
             content: Text('🔥 Bagsak Presyo offer activated! Nearby buyers are being alerted.'),
             backgroundColor: Color(0xFFE65100),
@@ -1640,7 +1695,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           _bagsakCurrentlyActive = false;
           _isBagsakPresyoEnabled = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showAppSnackBar(
           const SnackBar(content: Text('Bagsak Presyo offer ended. Product reverted to regular price.')),
         );
       }
@@ -1674,7 +1729,12 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 ),
               ),
               onPressed: _isSaving ? null : _save,
-              child: _isSaving
+              child: _isAnalyzingFreshness
+                  ? const Text(
+                      'Analyzing freshness...',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15),
+                    )
+                  : _isSaving
                   ? const SizedBox(
                       width: 20,
                       height: 20,

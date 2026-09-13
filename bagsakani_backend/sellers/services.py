@@ -24,6 +24,32 @@ def with_follower_counts(queryset):
     )
 
 
+def is_store_open(opening_time, closing_time, now=None):
+    """
+    Whether a store is open at ``now`` (a ``datetime.time``), judged against
+    the hours the seller saved.
+
+    Returns ``None`` when the seller has not set both times, so the app can
+    show nothing rather than a guessed status. Hours that cross midnight
+    (e.g. 20:00 - 02:00) are supported, and identical opening and closing
+    times mean the store is open all day.
+    """
+    if opening_time is None or closing_time is None:
+        return None
+
+    if now is None:
+        # TIME_ZONE is the marketplace's own (Asia/Manila), which is where
+        # every store is, so the status never depends on the buyer's device.
+        from django.utils import timezone
+        now = timezone.localtime().time()
+
+    if opening_time == closing_time:
+        return True
+    if opening_time < closing_time:
+        return opening_time <= now < closing_time
+    return now >= opening_time or now < closing_time
+
+
 def follower_count(seller) -> int:
     """The authoritative follower count for one shop."""
     return SellerFollow.objects.filter(seller=seller).count()

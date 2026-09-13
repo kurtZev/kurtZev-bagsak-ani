@@ -8,6 +8,8 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from ai_services.freshness_service import FreshnessImageError, FreshnessServiceError
+from sellers.models import SellerProfile
 from .models import Category, Product, ProductInteraction
 from .serializers import CategorySerializer, ProductSerializer, ProductInteractionSerializer
 from .permissions import IsAdminOrReadOnly, IsAdminOrApprovedSellerCreateOrReadOnly, IsProductSellerOrAdminOrReadOnly
@@ -15,6 +17,12 @@ from products.services.recommendation_engine import (
     rank_newsfeed_products,
     trigger_product_notification_async,
     trigger_bagsak_presyo_notification_async,
+)
+from products.services.freshness_verification import (
+    DISCLAIMER,
+    MESSAGES,
+    PhotoChangedDuringCheck,
+    run_freshness_check,
 )
 
 logger = logging.getLogger(__name__)
@@ -25,9 +33,14 @@ class CategoryListCreateView(generics.ListCreateAPIView):
     GET /api/categories/ - List all active categories (or all categories if Admin).
     POST /api/categories/ - Create a new category (Admin, or an approved Seller
     adding a category while creating/editing a product).
+
+    Always the complete list — including categories with no products yet — so
+    it is never paginated.
     """
     serializer_class = CategorySerializer
     permission_classes = [IsAdminOrApprovedSellerCreateOrReadOnly]
+    pagination_class = None
+    throttle_scope = 'category_create'
 
     def get_queryset(self):
         user = self.request.user
@@ -59,6 +72,10 @@ class ProductListCreateView(generics.ListCreateAPIView):
     """
     serializer_class = ProductSerializer
     permission_classes = [IsProductSellerOrAdminOrReadOnly]
+    # Publishing notifies nearby buyers; the unpaginated (and feed-ranked)
+    # listing is the main scraping target.
+    throttle_scope = 'product_create'
+    read_throttle_scope = 'browse'
 
     def get_queryset(self):
         queryset = Product.objects.select_related('seller', 'category', 'seller__user').filter(is_available=True)
@@ -193,10 +210,14 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = ProductSerializer
     permission_classes = [IsProductSellerOrAdminOrReadOnly]
     lookup_field = 'id'
+    throttle_scope = 'product_modify'
 
     def retrieve(self, request, *args, **kwargs):
         """Track product view for interest scoring (authenticated buyers)."""
         instance = self.get_object()
+        # Persist an elapsed freshness verification; the serializer already
+        # reports it as EXPIRED either way.
+        instance.expire_ai_verification_if_due()
         response = super().retrieve(request, *args, **kwargs)
         # Record view interaction asynchronously if buyer is authenticated
         if request.user.is_authenticated and request.user != getattr(instance.seller, 'user', None):
@@ -225,6 +246,7 @@ class SellerMyProductsView(generics.ListCreateAPIView):
     """
     serializer_class = ProductSerializer
     permission_classes = [IsAuthenticated, IsProductSellerOrAdminOrReadOnly]
+    throttle_scope = 'product_create'
 
     def get_queryset(self):
         user = self.request.user
@@ -382,6 +404,8 @@ class ActivateBagsakPresyoView(APIView):
     - Triggers progressive async Bagsak Presyo notifications to nearby buyers
     """
     permission_classes = [IsAuthenticated]
+    # Every activation can push a notification to nearby buyers.
+    throttle_scope = 'bagsak_presyo'
 
     def post(self, request, id):
         try:
@@ -488,6 +512,7 @@ class EndBagsakPresyoView(APIView):
     The product continues to be available at its original price.
     """
     permission_classes = [IsAuthenticated]
+    throttle_scope = 'product_modify'
 
     def post(self, request, id):
         try:
@@ -519,6 +544,100 @@ class EndBagsakPresyoView(APIView):
         )
 
 
+# ==============================================================================
+# AI Visual Freshness Assessment
+# ==============================================================================
+
+class ProductFreshnessCheckView(APIView):
+    """
+    POST /api/products/{id}/freshness-check/
+
+    Runs the AI visual freshness assessment on the product's *saved* cover
+    photo. Only the owning, approved seller may request it.
+
+    The request body is ignored: the photo is read from storage server-side
+    and every verification value (status, verified flag, score, confidence,
+    timestamps) is computed and stored by Django. A client cannot submit or
+    override any of them.
+    """
+    permission_classes = [IsAuthenticated]
+    # Each request is a paid Gemini call.
+    throttle_scope = 'freshness_check'
+
+    def post(self, request, id):
+        try:
+            product = Product.objects.select_related('seller', 'category').get(id=id)
+        except Product.DoesNotExist:
+            return Response({'detail': 'Product not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        seller_profile = getattr(request.user, 'seller_profile', None)
+        if seller_profile is None or product.seller_id != seller_profile.id:
+            return Response({'detail': 'You do not own this product.'}, status=status.HTTP_403_FORBIDDEN)
+        if seller_profile.status != SellerProfile.Status.APPROVED:
+            return Response(
+                {'detail': 'Only approved sellers can request a freshness assessment.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        product.expire_ai_verification_if_due()
+
+        def failure(error_code, message, http_status):
+            return Response({
+                'success': False,
+                'error_code': error_code,
+                'freshness_status': product.effective_freshness_status,
+                'ai_verified': product.is_ai_verification_active,
+                'ai_verification_active': product.is_ai_verification_active,
+                'message': message,
+            }, status=http_status)
+
+        try:
+            saved, assessment, decision = run_freshness_check(product)
+        except FreshnessImageError as exc:
+            return failure(exc.code, exc.user_message, status.HTTP_400_BAD_REQUEST)
+        except PhotoChangedDuringCheck:
+            return failure(
+                'PHOTO_CHANGED',
+                'The product photo changed during the assessment. Please try again.',
+                status.HTTP_409_CONFLICT,
+            )
+        except FreshnessServiceError as exc:
+            http_status = {
+                'AI_RATE_LIMITED': status.HTTP_429_TOO_MANY_REQUESTS,
+                'AI_TIMEOUT': status.HTTP_504_GATEWAY_TIMEOUT,
+                'AI_INVALID_RESPONSE': status.HTTP_502_BAD_GATEWAY,
+            }.get(exc.code, status.HTTP_503_SERVICE_UNAVAILABLE)
+            return failure(exc.code, exc.user_message, http_status)
+
+        logger.info(
+            'Freshness check for product %s by user %s: AI=%s score=%s conf=%s -> %s',
+            saved.id, request.user.id, assessment.status.value, assessment.freshness_score,
+            assessment.confidence, decision.status,
+        )
+
+        is_invalid = decision.status == Product.FreshnessStatus.INVALID_IMAGE
+        body = {
+            'success': not is_invalid,
+            'freshness_status': saved.effective_freshness_status,
+            'ai_verified': saved.is_ai_verification_active,
+            'ai_verification_active': saved.is_ai_verification_active,
+            'freshness_score': saved.freshness_score,
+            'ai_confidence': saved.ai_confidence,
+            'ai_verified_at': saved.ai_verified_at,
+            'ai_verification_expires_at': saved.ai_verification_expires_at,
+            'detected_product': assessment.detected_product,
+            'visible_indicators': assessment.visible_indicators,
+            'image_quality': assessment.image_quality.value,
+            'message': MESSAGES[decision.status],
+            'disclaimer': DISCLAIMER,
+            'product': ProductSerializer(saved, context={'request': request}).data,
+        }
+        if is_invalid:
+            for key in ('freshness_score', 'ai_confidence', 'ai_verified_at', 'ai_verification_expires_at'):
+                body.pop(key)
+        return Response(body, status=status.HTTP_200_OK)
+
+
 class BagsakPresyoListView(generics.ListAPIView):
     """
     GET /api/products/bagsak-presyo/
@@ -530,6 +649,7 @@ class BagsakPresyoListView(generics.ListAPIView):
     """
     serializer_class = ProductSerializer
     permission_classes = [AllowAny]
+    read_throttle_scope = 'browse'
 
     def get_queryset(self):
         from django.utils import timezone as tz

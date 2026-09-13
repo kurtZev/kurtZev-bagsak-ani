@@ -7,6 +7,7 @@ import '../../models/chat_message.dart';
 import '../../services/api_service.dart';
 import '../../services/chat_provider.dart';
 import '../../services/chat_service.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 class ChatWithSellerScreen extends StatefulWidget {
   final int? conversationId;
@@ -238,7 +239,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     } catch (e) {
       debugPrint('[ChatScreen] Pick image error: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showAppSnackBar(
           const SnackBar(content: Text('Could not access selected image.')),
         );
       }

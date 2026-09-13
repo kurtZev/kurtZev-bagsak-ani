@@ -25,8 +25,6 @@ import '../seller/seller_dashboard_screen.dart';
 import '../seller/seller_application_status_screen.dart';
 import '../chat/conversations_screen.dart';
 import '../stores/nearby_stores_screen.dart';
-import '../../widgets/pro_feature_guard.dart';
-import '../../services/subscription_service.dart';
 import '../../services/auth_provider.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -42,7 +40,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String selectedCategory = 'All';
   int? selectedCategoryId;
-  int _selectedIndex = 0;
+
+  // Destinations this screen renders itself. Messages and Orders open as
+  // their own pages.
+  static const int _homeTab = 0;
+  static const int _categoriesTab = 1;
+  static const int _cartTab = 2;
+  static const int _mapTab = 3;
+  static const int _profileTab = 4;
+
+  int _selectedIndex = _homeTab;
 
   bool _isLoading = true;
   String? _errorMessage;
@@ -67,16 +74,6 @@ class _HomeScreenState extends State<HomeScreen> {
     'Dueñas',
     'Dumangas',
     'San Enrique',
-  ];
-
-  final List<String> defaultCategories = [
-    'All',
-    'Vegetables',
-    'Fruits',
-    'Grains',
-    'Root Crops',
-    'Herbs',
-    'Other Produce',
   ];
 
   @override
@@ -213,12 +210,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<String> get categoryLabels {
-    if (apiCategories.isEmpty) {
-      return defaultCategories;
-    }
-    final list = ['All'];
-    list.addAll(apiCategories.map((c) => c.name));
-    return list;
+    return ['All', ...apiCategories.map((c) => c.name)];
   }
 
   // OPEN PRODUCT DETAILS
@@ -258,25 +250,44 @@ class _HomeScreenState extends State<HomeScreen> {
     const primary = Color(0xFF175B2A);
 
     // PROFILE
-    if (_selectedIndex == 4) {
+    if (_selectedIndex == _profileTab) {
       return const ProfileScreen();
     }
 
     // CART
-    if (_selectedIndex == 2) {
+    if (_selectedIndex == _cartTab) {
       return ChangeNotifierProvider.value(
         value: cartService,
         child: const CartScreen(),
       );
     }
 
+    // MAP — full-bleed, so it skips the scrolling page wrapper below. The
+    // bottom navigation stays visible underneath it.
+    if (_selectedIndex == _mapTab) {
+      return ChangeNotifierProvider.value(
+        value: cartService,
+        child: Scaffold(
+          backgroundColor: const Color(0xFFF8FAF8),
+          body: SafeArea(
+            child: Column(
+              children: [
+                const Expanded(child: NearbyStoresScreen(embedded: true)),
+                _buildBottomNav(primary),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     // BODY
     Widget body;
-    if (_selectedIndex == 1) {
+    if (_selectedIndex == _categoriesTab) {
       body = CategoriesScreen(
         onBack: () {
           setState(() {
-            _selectedIndex = 0;
+            _selectedIndex = _homeTab;
           });
         },
       );
@@ -577,22 +588,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
         const SizedBox(height: 10),
 
-        // NEARBY STORES — buyer store discovery on the map
+        // NEARBY STORES — a shortcut into the Map tab, open to every buyer.
         InkWell(
-          onTap: () {
-            // The entry stays visible on the Free plan so buyers can discover
-            // the feature; the gate decides between the map and the upgrade
-            // screen, and re-evaluates the moment Pro is activated.
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ProGate(
-                  proScreen: () => const NearbyStoresScreen(),
-                  lockedScreen: ProFeatures.nearbyStoresGuard,
-                ),
-              ),
-            );
-          },
+          onTap: () => setState(() => _selectedIndex = _mapTab),
           borderRadius: BorderRadius.circular(12),
           child: Container(
             width: double.infinity,
@@ -621,26 +619,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          const Flexible(
-                            child: Text(
-                              'Nearby Stores',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF26352B),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          ListenableBuilder(
-                            listenable: subscriptionService,
-                            builder: (context, _) => subscriptionService.isPro
-                                ? const SizedBox.shrink()
-                                : const ProBadge(showLock: true),
-                          ),
-                        ],
+                      const Text(
+                        'Nearby Stores',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF26352B),
+                        ),
                       ),
                       const Text(
                         'Stores and farms near you',
@@ -726,29 +711,57 @@ class _HomeScreenState extends State<HomeScreen> {
 
         const SizedBox(height: 8),
 
-        // CATEGORIES
-        SizedBox(
-          height: 40,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: categoryLabels.length,
-            itemBuilder: (context, index) {
-              final catName = categoryLabels[index];
-              int? catId;
-              if (catName != 'All') {
-                final match = apiCategories.where((c) => c.name == catName).firstOrNull;
-                catId = match?.id;
-              }
+        // CATEGORIES — the grid button opens the full Categories page.
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 40,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: categoryLabels.length,
+                  itemBuilder: (context, index) {
+                    final catName = categoryLabels[index];
+                    int? catId;
+                    if (catName != 'All') {
+                      final match = apiCategories.where((c) => c.name == catName).firstOrNull;
+                      catId = match?.id;
+                    }
 
-              return CategoryChip(
-                label: catName,
-                selected: selectedCategory == catName,
-                onTap: () {
-                  _onCategorySelected(catName, catId);
-                },
-              );
-            },
-          ),
+                    return CategoryChip(
+                      label: catName,
+                      selected: selectedCategory == catName,
+                      onTap: () {
+                        _onCategorySelected(catName, catId);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Tooltip(
+              message: 'All categories',
+              child: InkWell(
+                onTap: () => setState(() => _selectedIndex = _categoriesTab),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFD9E5DC)),
+                  ),
+                  child: const Icon(
+                    Icons.grid_view_rounded,
+                    size: 20,
+                    color: Color(0xFF175B2A),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
 
         const SizedBox(height: 14),
@@ -1213,121 +1226,69 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // BOTTOM NAVIGATION
+  // Home | Map | Cart | Messages | Orders | Profile. Categories stays one tap
+  // away from the Home tab's category row.
   Widget _buildBottomNav(Color primary) {
     return Consumer<CartService>(
       builder: (context, cart, _) {
         return Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 6),
           decoration: const BoxDecoration(
             color: Colors.white,
             boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 6)],
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _navItem(icon: Icons.home, label: 'Home', index: 0),
-              _navItem(icon: Icons.grid_view, label: 'Categories', index: 1),
-
-              // CART
-              Expanded(
-                child: Center(
-                  child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _selectedIndex = 2;
-                      });
-                    },
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.shopping_cart,
-                          color: _selectedIndex == 2
-                              ? primary
-                              : const Color(0xFF6B756E),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Cart',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: _selectedIndex == 2
-                                ? primary
-                                : const Color(0xFF6B756E),
-                            fontSize: 12,
-                            fontWeight: _selectedIndex == 2
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // CART BADGE
-                  if (cart.count > 0)
-                    Positioned(
-                      right: -6,
-                      top: -5,
-                      child: Container(
-                        constraints: const BoxConstraints(
-                          minWidth: 20,
-                          minHeight: 20,
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF2E7D4F),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          cart.count.toString(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-                  ),
+              _navItem(
+                icon: Icons.home_outlined,
+                activeIcon: Icons.home,
+                label: 'Home',
+                selected: _selectedIndex == _homeTab ||
+                    _selectedIndex == _categoriesTab,
+                onTap: () => setState(() => _selectedIndex = _homeTab),
+              ),
+              _navItem(
+                icon: Icons.map_outlined,
+                activeIcon: Icons.map,
+                label: 'Map',
+                selected: _selectedIndex == _mapTab,
+                onTap: () => setState(() => _selectedIndex = _mapTab),
+              ),
+              _navItem(
+                icon: Icons.shopping_cart_outlined,
+                activeIcon: Icons.shopping_cart,
+                label: 'Cart',
+                selected: _selectedIndex == _cartTab,
+                badgeCount: cart.count,
+                onTap: () => setState(() => _selectedIndex = _cartTab),
+              ),
+              _navItem(
+                icon: Icons.chat_bubble_outline,
+                activeIcon: Icons.chat_bubble,
+                label: 'Messages',
+                selected: false,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ConversationsScreen()),
                 ),
               ),
-
-              // ORDERS
-              Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const OrdersScreen()),
-                    );
-                  },
-                  child: const Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.receipt_long, color: Color(0xFF6B756E)),
-                      SizedBox(height: 4),
-                      Text(
-                        'Orders',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Color(0xFF6B756E), fontSize: 12),
-                      ),
-                    ],
-                  ),
+              _navItem(
+                icon: Icons.receipt_long_outlined,
+                activeIcon: Icons.receipt_long,
+                label: 'Orders',
+                selected: false,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const OrdersScreen()),
                 ),
               ),
-
-              // PROFILE
-              _navItem(icon: Icons.person, label: 'Profile', index: 4),
+              _navItem(
+                icon: Icons.person_outline,
+                activeIcon: Icons.person,
+                label: 'Profile',
+                selected: _selectedIndex == _profileTab,
+                onTap: () => setState(() => _selectedIndex = _profileTab),
+              ),
             ],
           ),
         );
@@ -1337,42 +1298,99 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _navItem({
     required IconData icon,
+    required IconData activeIcon,
     required String label,
-    required int index,
+    required bool selected,
+    required VoidCallback onTap,
+    int badgeCount = 0,
   }) {
-    final bool selected = _selectedIndex == index;
+    const primary = Color(0xFF175B2A);
+    const inactive = Color(0xFF6B756E);
 
-    // Expanded so the five destinations always share the bar evenly, whatever
-    // the screen width or the label length.
+    // Expanded so every destination shares the bar evenly, whatever the
+    // screen width or the label length.
     return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: selected ? const Color(0xFF175B2A) : const Color(0xFF6B756E),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    // The active destination sits in a soft green pill, so
+                    // it reads at a glance even on a small phone.
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? const Color(0xFFE8F2EC)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        selected ? activeIcon : icon,
+                        size: 23,
+                        color: selected ? primary : inactive,
+                      ),
+                    ),
+                    if (badgeCount > 0)
+                      Positioned(
+                        right: 2,
+                        top: -4,
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minWidth: 18,
+                            minHeight: 18,
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2E7D4F),
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(color: Colors.white, width: 1.5),
+                          ),
+                          child: Text(
+                            badgeCount > 99 ? '99+' : '$badgeCount',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: selected ? primary : inactive,
+                      fontSize: 11.5,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: selected
-                    ? const Color(0xFF175B2A)
-                    : const Color(0xFF6B756E),
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

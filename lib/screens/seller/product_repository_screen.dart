@@ -114,6 +114,15 @@ class ProductRepository extends ChangeNotifier {
     }
   }
 
+  /// Swaps in a product the server already returned (e.g. after a freshness
+  /// check) without another API call.
+  void replaceLocal(Product product) {
+    final index = _products.indexWhere((p) => p.id == product.id);
+    if (index == -1) return;
+    _products[index] = product;
+    notifyListeners();
+  }
+
   Product? getProductById(int id) {
     try {
       return _products.firstWhere((p) => p.id == id);

@@ -52,6 +52,17 @@ class MapProviderConfig {
 
   /// Zoom used when only a municipality is known.
   static const double areaZoom = 13;
+
+  /// Turn-by-turn handoff. OpenStreetMap has no navigation app of its own, so
+  /// directions open through the cross-platform Google Maps URL scheme, which
+  /// launches the installed navigation app (or the browser) and needs no key.
+  static const String externalDirectionsHost = 'www.google.com';
+  static const String externalDirectionsPath = '/maps/dir/';
+
+  /// Road routing for the in-app fallback route, from the public OSRM server
+  /// (OpenStreetMap data, no key). Only called when the buyer explicitly asks
+  /// for directions and the external app could not be opened.
+  static const String routingHost = 'router.project-osrm.org';
 }
 
 /// Address to coordinate lookups (and back), plus the map provider config.

@@ -52,11 +52,19 @@ class StoreService {
     GeoPoint? origin,
     double? radiusKm = StoreRadiusOption.defaultRadiusKm,
     String search = '',
+    String category = '',
+    int? limit,
   }) async {
     final queryParams = <String, dynamic>{
       // "all" is the backend's own wording for an unlimited radius.
       'radius': radiusKm == null ? 'all' : radiusKm.toString(),
     };
+    if (category.trim().isNotEmpty) {
+      queryParams['category'] = category.trim();
+    }
+    if (limit != null) {
+      queryParams['limit'] = '$limit';
+    }
     if (origin != null) {
       queryParams['latitude'] = origin.latitude.toStringAsFixed(6);
       queryParams['longitude'] = origin.longitude.toStringAsFixed(6);
@@ -129,6 +137,7 @@ class StoreService {
     required String address,
     required ResolvedLocation location,
     String description = '',
+    String barangay = '',
     String category = '',
     String contactNumber = '',
     String? openingTime,
@@ -139,6 +148,7 @@ class StoreService {
     final fields = <String, String>{
       'shop_name': storeName.trim(),
       'address': address.trim(),
+      'barangay': barangay.trim(),
       'latitude': location.latitude.toStringAsFixed(6),
       'longitude': location.longitude.toStringAsFixed(6),
       'description': description.trim(),

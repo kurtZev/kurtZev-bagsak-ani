@@ -149,6 +149,13 @@ class ProductSerializer(serializers.ModelSerializer):
     effective_price = serializers.SerializerMethodField()
     bagsak_savings_amount = serializers.SerializerMethodField()
 
+    # AI freshness verification -- always computed/stored by Django, never
+    # accepted from the client. `freshness_status` and `ai_verified` report
+    # the *effective* state, so an expired verification never reads as FRESH.
+    freshness_status = serializers.SerializerMethodField()
+    ai_verified = serializers.SerializerMethodField()
+    ai_verification_active = serializers.SerializerMethodField()
+
     class Meta:
         model = Product
         fields = [
@@ -198,10 +205,25 @@ class ProductSerializer(serializers.ModelSerializer):
             'bagsak_quantity',
             'bagsak_started_at',
             'bagsak_expires_at',
+            # AI freshness verification (read-only)
+            'freshness_status',
+            'ai_verified',
+            'ai_verification_active',
+            'freshness_score',
+            'ai_confidence',
+            'ai_verified_at',
+            'ai_verification_expires_at',
             'created_at',
             'updated_at',
         ]
         read_only_fields = [
+            'freshness_status',
+            'ai_verified',
+            'ai_verification_active',
+            'freshness_score',
+            'ai_confidence',
+            'ai_verified_at',
+            'ai_verification_expires_at',
             'id',
             'seller',
             'category',
@@ -281,6 +303,15 @@ class ProductSerializer(serializers.ModelSerializer):
             ref = obj.original_price if obj.original_price is not None else obj.price
             return str(max(Decimal('0'), ref - obj.bagsak_price))
         return None
+
+    def get_freshness_status(self, obj):
+        return obj.effective_freshness_status
+
+    def get_ai_verified(self, obj):
+        return obj.is_ai_verification_active
+
+    def get_ai_verification_active(self, obj):
+        return obj.is_ai_verification_active
 
     def validate_name(self, value):
         if not value or not value.strip():
@@ -469,6 +500,12 @@ class ProductSerializer(serializers.ModelSerializer):
         image_order = validated_data.pop('image_order', None) or []
         primary_image_id = validated_data.pop('primary_image_id', None)
 
+        # What a freshness verification was issued for; see the end of update().
+        previous_image_name = instance.image.name if instance.image else ''
+        previous_category_id = instance.category_id
+        previous_name = instance.name
+        cover_photo_changed = 'image' in validated_data
+
         product = super().update(instance, validated_data)
 
         if variants_data is not None:
@@ -505,6 +542,7 @@ class ProductSerializer(serializers.ModelSerializer):
             product.images.exclude(pk=first_new_image.pk).update(is_primary=False)
             ProductImage.objects.filter(pk=first_new_image.pk).update(is_primary=True)
             product.sync_primary_image(first_new_image, uploaded_file=first_new_file)
+            cover_photo_changed = True
         elif primary_image_id is not None:
             new_primary = product.images.filter(id=primary_image_id).first()
             if new_primary is not None and not new_primary.is_primary:
@@ -512,6 +550,7 @@ class ProductSerializer(serializers.ModelSerializer):
                 new_primary.is_primary = True
                 new_primary.save(update_fields=['is_primary'])
                 product.sync_primary_image(new_primary)
+                cover_photo_changed = True
         elif removed_primary:
             # The cover photo was just removed; promote the next one in order.
             fallback = product.images.order_by('display_order', 'id').first()
@@ -528,6 +567,16 @@ class ProductSerializer(serializers.ModelSerializer):
                 if image_id in scoped_ids:
                     ProductImage.objects.filter(pk=image_id).update(display_order=order_index)
                     order_index += 1
+
+        # A freshness verification only holds for the photo and product it was
+        # issued for. Reordering or adding non-cover photos leaves it intact.
+        current_image_name = product.image.name if product.image else ''
+        if (cover_photo_changed
+                or removed_primary
+                or current_image_name != previous_image_name
+                or product.category_id != previous_category_id
+                or product.name != previous_name):
+            product.invalidate_ai_verification()
 
         return product
 

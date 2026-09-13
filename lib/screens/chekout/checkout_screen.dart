@@ -14,6 +14,7 @@ import '../location/location_picker_screen.dart';
 import '../chat/chat_with_seller_screen.dart';
 import '../orders/order_confirmation_screen.dart';
 import '../../widgets/responsive_layout.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 class CheckoutScreen extends StatefulWidget {
   /// Items to check out directly (Buy Now). When null the screen uses the
@@ -1334,8 +1335,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
+      ..hideAppSnackBar()
+      ..showAppSnackBar(
         SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }

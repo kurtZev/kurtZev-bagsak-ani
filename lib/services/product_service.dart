@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../models/freshness_check_result.dart';
 import '../models/geo_point.dart';
 import '../models/product.dart';
 import '../models/category.dart';
@@ -340,6 +341,26 @@ class ProductService {
       }
     } catch (_) {}
     return [];
+  }
+
+  // ── AI Visual Freshness Assessment ───────────────────────────────────────
+
+  /// POST /api/products/{id}/freshness-check/
+  ///
+  /// Asks the backend to assess the product's *saved* cover photo. No body is
+  /// sent: the server reads the photo itself and alone decides the status,
+  /// score and 24-hour verification window. Gemini is never called from the
+  /// app. Throws [ApiException] (with a seller-friendly message) on failure.
+  Future<FreshnessCheckResult> checkFreshness(int productId) async {
+    final response = await _api.post(
+      '/api/products/$productId/freshness-check/',
+      // Photo download + AI call can take a while on a slow connection.
+      timeout: const Duration(seconds: 75),
+    );
+    if (response is Map<String, dynamic>) {
+      return FreshnessCheckResult.fromJson(response);
+    }
+    throw ApiException('The freshness assessment returned an unexpected response. Please try again.');
   }
 
   // ── Bagsak Presyo (Overflowing Supply Alert) ─────────────────────────────

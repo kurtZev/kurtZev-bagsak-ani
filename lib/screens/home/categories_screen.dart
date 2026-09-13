@@ -19,16 +19,6 @@ class CategoriesScreen extends StatefulWidget {
 }
 
 class _CategoriesScreenState extends State<CategoriesScreen> {
-  final List<String> _defaultCategoryLabels = [
-    'All',
-    'Vegetables',
-    'Fruits',
-    'Grains',
-    'Root Crops',
-    'Herbs',
-    'Other Produce',
-  ];
-
   List<Category> _apiCategories = [];
   List<Product> _products = [];
 
@@ -39,6 +29,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   Timer? _debounce;
+
+  // Bumped on every product request so a slow response for a previously
+  // tapped category can't overwrite the products of the current one.
+  int _productRequestId = 0;
 
   @override
   void initState() {
@@ -58,6 +52,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       _errorMessage = null;
     });
 
+    final requestId = ++_productRequestId;
     try {
       final catFuture = productService.getCategories();
       final prodFuture = productService.getProducts(
@@ -69,7 +64,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       if (mounted) {
         setState(() {
           _apiCategories = results[0] as List<Category>;
-          _products = results[1] as List<Product>;
+          if (requestId == _productRequestId) {
+            _products = results[1] as List<Product>;
+          }
           _isLoading = false;
         });
       }
@@ -84,19 +81,20 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   }
 
   Future<void> _fetchFilteredProducts() async {
+    final requestId = ++_productRequestId;
     try {
       final products = await productService.getProducts(
         categoryId: _selectedCategoryId,
         search: _searchText.isNotEmpty ? _searchText : null,
       );
-      if (mounted) {
+      if (mounted && requestId == _productRequestId) {
         setState(() {
           _products = products;
           _errorMessage = null;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && requestId == _productRequestId) {
         setState(() {
           _errorMessage = e.toString();
         });
@@ -120,14 +118,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     });
   }
 
-  List<String> get categoryLabels {
-    if (_apiCategories.isEmpty) {
-      return _defaultCategoryLabels;
-    }
-    final list = ['All'];
-    list.addAll(_apiCategories.map((c) => c.name));
-    return list;
-  }
 
   Widget _buildProductImage(String? imageSource) {
     if (imageSource == null || imageSource.trim().isEmpty) {
@@ -276,17 +266,15 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             ),
           ),
 
-        // CATEGORY CHIPS
+        // CATEGORY CHIPS — "All" plus every category from the API, including
+        // ones that have no products yet.
         Wrap(
           spacing: 8,
           runSpacing: 10,
-          children: categoryLabels.map((label) {
-            final selected = _selectedCategory == label;
-            int? catId;
-            if (label != 'All') {
-              final match = _apiCategories.where((c) => c.name == label).firstOrNull;
-              catId = match?.id;
-            }
+          children: <Category?>[null, ..._apiCategories].map((category) {
+            final label = category?.name ?? 'All';
+            final catId = category?.id;
+            final selected = _selectedCategoryId == catId;
 
             return GestureDetector(
               onTap: () {
@@ -416,10 +404,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
           const SizedBox(height: 16),
 
-          const Text(
-            'No products available yet',
+          Text(
+            _selectedCategoryId == null
+                ? 'No products available yet'
+                : 'No products available in $_selectedCategory',
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: Color(0xFF26352B),
@@ -429,7 +419,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           const SizedBox(height: 6),
 
           Text(
-            'Products will appear here when sellers add them.',
+            _searchText.isNotEmpty
+                ? 'No products match your search in this category.'
+                : 'Products will appear here when sellers add them.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11, height: 1.4, color: softText),
           ),

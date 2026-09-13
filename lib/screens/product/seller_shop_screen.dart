@@ -4,6 +4,7 @@ import '../../models/review.dart';
 import '../../models/seller.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
+import '../../services/directions_service.dart';
 import '../../services/product_service.dart';
 import '../../widgets/product_options_sheet.dart';
 import '../../widgets/seller_reviews_section.dart';
@@ -11,6 +12,7 @@ import '../../widgets/star_rating.dart';
 import '../chat/chat_with_seller_screen.dart';
 import '../location/location_map_view_screen.dart';
 import 'product_detail_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 class SellerShopScreen extends StatefulWidget {
   final int? sellerId;
@@ -168,7 +170,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
 
   void _showFollowMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context).showAppSnackBar(
       SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
   }
@@ -204,6 +206,83 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
           sellerLabel: displayName,
           sellerAddress: displayLocation,
         ),
+      ),
+    );
+  }
+
+  /// Turn-by-turn navigation to this shop's saved pin. The navigation app
+  /// starts from the device's own location, so no origin is guessed here.
+  Future<void> _openDirections() async {
+    final point = _sellerDetail?.location;
+    if (point == null) return;
+
+    final opened =
+        await directionsService.openExternalNavigation(destination: point);
+    if (!opened && mounted) {
+      // No navigation app: the in-app map at least shows exactly where it is.
+      _showFollowMessage('Could not open a navigation app. Showing the store on the map.');
+      _viewStoreLocationOnMap();
+    }
+  }
+
+  Widget _buildOpenStatus(Seller seller) {
+    final open = seller.isOpen!;
+    final color = open ? const Color(0xFF2E7D4F) : const Color(0xFFB3261E);
+    final hours = _formatHours(seller.openingTime, seller.closingTime);
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.circle, size: 7, color: color),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            hours.isEmpty
+                ? (open ? 'Open now' : 'Closed now')
+                : '${open ? 'Open now' : 'Closed now'} · $hours',
+            style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _formatHours(String opening, String closing) {
+    String format(String value) {
+      final parts = value.split(':');
+      final hour = parts.isNotEmpty ? int.tryParse(parts[0]) : null;
+      if (hour == null || parts.length < 2) return value;
+      final suffix = hour >= 12 ? 'PM' : 'AM';
+      final display = hour % 12 == 0 ? 12 : hour % 12;
+      return '$display:${parts[1]} $suffix';
+    }
+
+    if (opening.isEmpty || closing.isEmpty) return '';
+    if (opening == closing) return 'Open 24 hours';
+    return '${format(opening)} - ${format(closing)}';
+  }
+
+  Widget _shopLinkButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 14),
+      label: Text(
+        label,
+        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+      ),
+      style: TextButton.styleFrom(
+        foregroundColor: const Color(0xFF175B2A),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
     );
   }
@@ -296,10 +375,18 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
           ),
           const SizedBox(height: 2),
           Text(
-            product.description.isNotEmpty ? product.description : '${product.quantity} ${product.unit ?? 'kg'} available',
+            [
+              if (product.category.isNotEmpty) product.category,
+              product.quantity > 0 ? product.stock : 'Out of stock',
+            ].join(' • '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 8, color: Color(0xFF6B756E)),
+            style: TextStyle(
+              fontSize: 8,
+              color: product.quantity > 0
+                  ? const Color(0xFF6B756E)
+                  : const Color(0xFFB3261E),
+            ),
           ),
           const SizedBox(height: 4),
           Row(
@@ -565,29 +652,31 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                           ],
                         ),
 
+                        // OPEN / CLOSED — from the seller's saved hours.
+                        if (_sellerDetail?.isOpen != null) ...[
+                          const SizedBox(height: 6),
+                          _buildOpenStatus(_sellerDetail!),
+                        ],
+
                         // STORE LOCATION ON THE MAP — only offered once the
                         // seller has actually pinned their store.
                         if (_sellerDetail?.location != null) ...[
-                          const SizedBox(height: 8),
-                          TextButton.icon(
-                            onPressed: _viewStoreLocationOnMap,
-                            icon: const Icon(Icons.map_outlined, size: 14),
-                            label: const Text(
-                              'View Location on Map',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
+                          const SizedBox(height: 6),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 4,
+                            children: [
+                              _shopLinkButton(
+                                icon: Icons.map_outlined,
+                                label: 'View on Map',
+                                onPressed: _viewStoreLocationOnMap,
                               ),
-                            ),
-                            style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFF175B2A),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
+                              _shopLinkButton(
+                                icon: Icons.directions_rounded,
+                                label: 'Directions',
+                                onPressed: _openDirections,
                               ),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
+                            ],
                           ),
                         ],
 

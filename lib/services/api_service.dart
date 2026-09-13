@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -60,6 +61,10 @@ class ApiService {
   }
 
   static String baseUrl = defaultBaseUrl;
+
+  /// Login/register are often the first request a user makes, so they may hit
+  /// a sleeping Render instance that needs close to a minute to wake up.
+  static const Duration _authTimeout = Duration(seconds: 60);
 
   static const String _keyAccessToken = 'auth_access_token';
   static const String _keyRefreshToken = 'auth_refresh_token';
@@ -131,6 +136,7 @@ class ApiService {
         'email': email.trim().toLowerCase(),
         'password': password,
       },
+      timeout: _authTimeout,
     );
 
     if (response is Map<String, dynamic>) {
@@ -169,6 +175,7 @@ class ApiService {
         if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
         'role': role,
       },
+      timeout: _authTimeout,
     );
 
     if (response is Map<String, dynamic>) {
@@ -267,7 +274,11 @@ class ApiService {
     });
   }
 
-  Future<dynamic> post(String endpoint, {dynamic body}) async {
+  Future<dynamic> post(
+    String endpoint, {
+    dynamic body,
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
     return _executeWithRetry(() async {
       final uri = _buildUri(endpoint);
       final headers = await _getHeaders();
@@ -277,7 +288,7 @@ class ApiService {
             headers: headers,
             body: body != null ? jsonEncode(body) : null,
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(timeout);
       return _processResponse(response);
     });
   }
@@ -445,6 +456,9 @@ class ApiService {
         return await action();
       }
       rethrow;
+    } on TimeoutException {
+      throw NetworkException(
+          'The server is taking too long to respond. It may be starting up — please try again in a moment.');
     } on SocketException {
       throw NetworkException(
           'Unable to reach server. Please ensure the Django backend is running at $baseUrl.');

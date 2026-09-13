@@ -68,5 +68,12 @@
             <action android:name="android.intent.action.PICK"/>
             <data android:mimeType="image/*"/>
         </intent>
+
+        <!-- Store "Directions" opens a navigation app / browser via
+             url_launcher, which needs to see https handlers on API 30+. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
     </queries>
 </manifest>

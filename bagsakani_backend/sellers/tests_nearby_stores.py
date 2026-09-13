@@ -165,6 +165,76 @@ class NearbyStoreDiscoveryTests(NearbyStoresTestCase):
 
         self.assertEqual(self.store_names(response), ["Juan's Farm Store"])
 
+    def _add_product(self, store, name, category_name):
+        from products.models import Category, Product
+
+        category, _ = Category.objects.get_or_create(name=category_name)
+        return Product.objects.create(
+            seller=store, category=category, name=name, price=Decimal('50.00'),
+            quantity=Decimal('10'),
+        )
+
+    def test_search_matches_a_product_name(self):
+        self._add_product(self.mid_store, 'Carabao Mango', 'Fruits')
+
+        response = self.get_nearby(radius='all', search='mango')
+
+        self.assertEqual(self.store_names(response), ["Juan's Farm Store"])
+
+    def test_search_matches_a_product_category(self):
+        self._add_product(self.far_store, 'Tilapia', 'Fish')
+
+        response = self.get_nearby(radius='all', search='fish')
+
+        self.assertEqual(self.store_names(response), ['Passi Highland Produce'])
+
+    def test_search_ignores_unavailable_products(self):
+        product = self._add_product(self.mid_store, 'Carabao Mango', 'Fruits')
+        product.is_available = False
+        product.save(update_fields=['is_available'])
+
+        response = self.get_nearby(radius='all', search='mango')
+
+        self.assertEqual(self.store_names(response), [])
+
+    def test_a_store_with_many_matching_products_is_listed_once(self):
+        self._add_product(self.near_store, 'Red Tomato', 'Vegetables')
+        self._add_product(self.near_store, 'Cherry Tomato', 'Vegetables')
+
+        response = self.get_nearby(radius='all', search='tomato')
+
+        self.assertEqual(self.store_names(response), ['Green Harvest Farm'])
+
+    def test_category_filter_matches_products_or_store_category(self):
+        self._add_product(self.far_store, 'Tilapia', 'Fish')
+
+        fish = self.get_nearby(radius='all', category='Fish')
+        vegetables = self.get_nearby(radius='all', category='vegetables')
+
+        self.assertEqual(self.store_names(fish), ['Passi Highland Produce'])
+        self.assertEqual(self.store_names(vegetables), ['Green Harvest Farm'])
+
+    def test_payload_lists_the_stores_product_categories(self):
+        self._add_product(self.near_store, 'Pechay', 'Vegetables')
+        self._add_product(self.near_store, 'Tilapia', 'Fish')
+        self._add_product(self.near_store, 'Eggplant', 'Vegetables')
+
+        store = self.get_nearby(radius='1').data['results'][0]
+
+        self.assertEqual(store['product_categories'], ['Fish', 'Vegetables'])
+        self.assertEqual(store['product_count'], 3)
+
+    def test_payload_reports_open_status_only_when_hours_are_set(self):
+        store = self.get_nearby(radius='1').data['results'][0]
+        self.assertIsNone(store['is_open'])
+
+        self.near_store.opening_time = '00:00:00'
+        self.near_store.closing_time = '00:00:00'
+        self.near_store.save(update_fields=['opening_time', 'closing_time'])
+
+        store = self.get_nearby(radius='1').data['results'][0]
+        self.assertTrue(store['is_open'])
+
     def test_search_still_respects_the_radius(self):
         response = self.get_nearby(radius='1', search='Farm')
 
@@ -306,6 +376,55 @@ class StoreOwnershipTests(NearbyStoresTestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.near_store.refresh_from_db()
         self.assertEqual(self.near_store.latitude, Decimal(BUYER_LAT))
+
+
+class StoreOpenStatusTests(NearbyStoresTestCase):
+
+    def test_daytime_hours(self):
+        from datetime import time
+        from sellers.services import is_store_open
+
+        self.assertTrue(is_store_open(time(6), time(18), now=time(12)))
+        self.assertFalse(is_store_open(time(6), time(18), now=time(18)))
+        self.assertFalse(is_store_open(time(6), time(18), now=time(5, 59)))
+
+    def test_hours_crossing_midnight(self):
+        from datetime import time
+        from sellers.services import is_store_open
+
+        self.assertTrue(is_store_open(time(20), time(2), now=time(23)))
+        self.assertTrue(is_store_open(time(20), time(2), now=time(1)))
+        self.assertFalse(is_store_open(time(20), time(2), now=time(12)))
+
+    def test_unset_hours_are_unknown(self):
+        from datetime import time
+        from sellers.services import is_store_open
+
+        self.assertIsNone(is_store_open(None, time(18), now=time(12)))
+
+    def test_seller_saves_their_barangay_and_buyers_see_it(self):
+        self.client.force_authenticate(user=self.near_store.user)
+        response = self.client.patch(
+            '/api/sellers/me/', {'barangay': 'Sohoton'}, format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+
+        store = self.get_nearby(radius='1').data['results'][0]
+        self.assertEqual(store['barangay'], 'Sohoton')
+
+    def test_own_store_and_public_shop_payloads_report_open_status(self):
+        self.near_store.opening_time = '00:00:00'
+        self.near_store.closing_time = '00:00:00'
+        self.near_store.save(update_fields=['opening_time', 'closing_time'])
+
+        self.client.force_authenticate(user=self.near_store.user)
+        own = self.client.get('/api/sellers/me/')
+        public = self.client.get(f'/api/sellers/{self.near_store.id}/')
+
+        self.assertEqual(own.status_code, status.HTTP_200_OK)
+        self.assertTrue(own.data['is_open'])
+        self.assertEqual(public.status_code, status.HTTP_200_OK)
+        self.assertTrue(public.data['is_open'])
 
 
 class StorePrivacyTests(NearbyStoresTestCase):

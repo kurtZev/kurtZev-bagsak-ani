@@ -1,9 +1,10 @@
 """
 Pro gating for the map features.
 
-Free accounts must not reach the Nearby Stores map or any store-location write
-path, even by calling the API directly. Lapsed sellers keep their store data —
-it simply stops being listed and stops being editable until they renew.
+Free sellers must not reach any store-location write path, even by calling the
+API directly, and only Pro sellers' stores are listed. Buyers on any plan can
+browse the Nearby Stores map. Lapsed sellers keep their store data — it simply
+stops being listed and stops being editable until they renew.
 """
 
 from datetime import timedelta
@@ -138,14 +139,18 @@ class ProHelperTests(ProMapAccessTestCase):
         self.assertFalse(user_has_active_pro_subscription(AnonymousUser()))
 
 
-class NearbyStoresProAccessTests(ProMapAccessTestCase):
+class NearbyStoresBuyerAccessTests(ProMapAccessTestCase):
+    """
+    Discovering stores is open to every signed-in buyer. Only putting a store
+    on the map is a Pro (seller) feature.
+    """
 
-    def test_free_buyer_is_refused(self):
+    def test_free_buyer_gets_the_map(self):
         self.as_user(self.free_buyer)
         response = self.get_nearby()
 
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-        self.assertIn('Pro', str(response.data['detail']))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn('Pro Seller Farm', self.store_names(response))
 
     def test_anonymous_visitor_is_refused(self):
         response = self.get_nearby()
@@ -162,22 +167,10 @@ class NearbyStoresProAccessTests(ProMapAccessTestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn('Pro Seller Farm', self.store_names(response))
 
-    def test_buyer_losing_pro_loses_the_map(self):
-        self.as_user(self.pro_buyer)
-        self.assertEqual(self.get_nearby().status_code, status.HTTP_200_OK)
-
-        self.pro_buyer.subscription.upgrade_to(SellerSubscription.PlanId.FREE)
-        _drop_cached_subscription(self.pro_buyer)
-
-        self.assertEqual(self.get_nearby().status_code, status.HTTP_403_FORBIDDEN)
-
-    def test_renewing_pro_restores_the_map(self):
+    def test_buyer_losing_pro_keeps_the_map(self):
         self.pro_buyer.subscription.upgrade_to(SellerSubscription.PlanId.FREE)
         _drop_cached_subscription(self.pro_buyer)
         self.as_user(self.pro_buyer)
-        self.assertEqual(self.get_nearby().status_code, status.HTTP_403_FORBIDDEN)
-
-        make_pro(self.pro_buyer)
 
         self.assertEqual(self.get_nearby().status_code, status.HTTP_200_OK)
 

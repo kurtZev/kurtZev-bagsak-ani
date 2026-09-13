@@ -4,6 +4,7 @@ import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import '../../widgets/safe_network_image.dart';
 import 'seller_order_detail_screen.dart' as detail;
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 /// -----------------------------------------------------------------------
 /// MODEL
@@ -228,7 +229,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Order ${order.id} accepted for preparation')));
+    ).showAppSnackBar(SnackBar(content: Text('Order ${order.id} accepted for preparation')));
   }
 
   Future<void> _shipOrder(SellerOrder order) async {
@@ -263,7 +264,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Order ${order.id} marked as completed')));
+    ).showAppSnackBar(SnackBar(content: Text('Order ${order.id} marked as completed')));
   }
 
   @override

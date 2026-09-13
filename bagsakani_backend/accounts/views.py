@@ -1,8 +1,21 @@
 from rest_framework import generics, status, permissions
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from config import throttling
+from config.throttling import (
+    AuthTokenSubmitThrottle,
+    LoginAccountThrottle,
+    LoginIPThrottle,
+    PasswordChangeThrottle,
+    PasswordResetEmailThrottle,
+    PasswordResetIPThrottle,
+    RegisterIPThrottle,
+    TokenRefreshThrottle,
+    VerificationResendEmailThrottle,
+    VerificationResendIPThrottle,
+)
 from .models import User
 from .tokens import email_verification_token_generator, password_reset_token_generator
 from .emails import send_verification_email, send_password_reset_email
@@ -27,6 +40,7 @@ class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = UserRegistrationSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [RegisterIPThrottle]
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -53,6 +67,7 @@ class VerifyEmailView(generics.GenericAPIView):
     """
     serializer_class = VerifyEmailSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [AuthTokenSubmitThrottle]
 
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -83,6 +98,7 @@ class ResendVerificationView(generics.GenericAPIView):
     """
     serializer_class = ResendVerificationSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [VerificationResendIPThrottle, VerificationResendEmailThrottle]
 
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -90,19 +106,13 @@ class ResendVerificationView(generics.GenericAPIView):
 
         email = serializer.validated_data['email']
 
-        try:
-            user = User.objects.get(email__iexact=email)
-            if user.is_verified:
-                return Response(
-                    {"message": "This account has already been verified."},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            if user.is_active:
-                token = email_verification_token_generator.make_token(user)
-                send_verification_email(user, token)
-        except User.DoesNotExist:
-            # Prevent email enumeration by returning a generic success response
-            pass
+        # Unknown, already-verified and inactive accounts all get the same
+        # response, so this endpoint cannot be used to test which emails are
+        # registered.
+        user = User.objects.filter(email__iexact=email).first()
+        if user is not None and user.is_active and not user.is_verified:
+            token = email_verification_token_generator.make_token(user)
+            send_verification_email(user, token)
 
         return Response(
             {"message": "If an unverified account with this email exists, a verification email has been sent."},
@@ -118,6 +128,7 @@ class ForgotPasswordView(generics.GenericAPIView):
     """
     serializer_class = ForgotPasswordSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [PasswordResetIPThrottle, PasswordResetEmailThrottle]
 
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -147,6 +158,7 @@ class ResetPasswordView(generics.GenericAPIView):
     """
     serializer_class = ResetPasswordSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [AuthTokenSubmitThrottle]
 
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -166,6 +178,28 @@ class LoginView(TokenObtainPairView):
     """
     serializer_class = CustomTokenObtainPairSerializer
     permission_classes = [permissions.AllowAny]
+    # Per address (one IP spraying many accounts) and per account (one
+    # account attacked from many IPs). Both count before the password is
+    # checked, so a locked-out guess never learns whether it was right.
+    throttle_classes = [LoginIPThrottle, LoginAccountThrottle]
+
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        if response.status_code == status.HTTP_200_OK:
+            # A user who got there after a few typos starts with a clean slate.
+            email = throttling.normalize_email(request.data.get('email'))
+            if email:
+                throttling.reset('login_account', throttling.hash_identifier(email))
+        return response
+
+
+class RateLimitedTokenRefreshView(TokenRefreshView):
+    """
+    POST /api/auth/token/refresh/
+    SimpleJWT's refresh view with a per-address limit. Kept generous: the app
+    signs the user out when a refresh fails.
+    """
+    throttle_classes = [TokenRefreshThrottle]
 
 
 class UserProfileView(generics.RetrieveUpdateAPIView):
@@ -186,6 +220,7 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+    throttle_scope = 'profile_update'
 
     def get_object(self):
         return self.request.user
@@ -198,6 +233,7 @@ class ChangePasswordView(generics.GenericAPIView):
     """
     serializer_class = ChangePasswordSerializer
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [PasswordChangeThrottle]
 
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data, context={'request': request})

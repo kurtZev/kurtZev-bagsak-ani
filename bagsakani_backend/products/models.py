@@ -139,6 +139,40 @@ class Product(models.Model):
         help_text=_('Timestamp when Bagsak Presyo offer expires')
     )
 
+    # AI Visual Freshness Assessment. Only Django writes these (see
+    # products.services.freshness_verification); the serializer exposes them
+    # read-only. It assesses visible appearance, never food safety.
+    class FreshnessStatus(models.TextChoices):
+        PENDING = 'PENDING', _('Pending')
+        FRESH = 'FRESH', _('Fresh')
+        REVIEW = 'REVIEW', _('Review')
+        NOT_FRESH = 'NOT_FRESH', _('Not Fresh')
+        EXPIRED = 'EXPIRED', _('Expired')
+        INVALID_IMAGE = 'INVALID_IMAGE', _('Invalid Image')
+
+    # db_default keeps inserts from an older deployment working once the
+    # migration has run, since it does not know these columns exist.
+    freshness_status = models.CharField(
+        max_length=20,
+        choices=FreshnessStatus.choices,
+        default=FreshnessStatus.PENDING,
+        db_default=FreshnessStatus.PENDING,
+        db_index=True,
+    )
+    ai_verified = models.BooleanField(default=False, db_default=False, db_index=True)
+    freshness_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    ai_confidence = models.FloatField(null=True, blank=True)
+    ai_verified_at = models.DateTimeField(null=True, blank=True)
+    ai_verification_expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    ai_model_version = models.CharField(max_length=100, blank=True, default='', db_default='')
+    ai_image_reference = models.CharField(
+        max_length=500,
+        blank=True,
+        default='',
+        db_default='',
+        help_text=_('Storage path of the exact photo that was assessed'),
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -146,6 +180,89 @@ class Product(models.Model):
         verbose_name = _('Product')
         verbose_name_plural = _('Products')
         ordering = ['-created_at']
+
+    # ── AI freshness verification state ─────────────────────────────────────
+
+    def current_ai_image_reference(self) -> str:
+        """Storage path of the photo a freshness check would assess right now."""
+        if self.image:
+            return self.image.name
+        if not self.pk:
+            return ''
+        primary = self.images.filter(is_primary=True).only('image').first()
+        return primary.image.name if primary and primary.image else ''
+
+    @property
+    def is_ai_verification_active(self) -> bool:
+        """
+        True only while a FRESH verification is in force: flagged verified,
+        not yet at its expiry instant (no grace period), and still for the
+        photo that was actually assessed.
+        """
+        if not (self.ai_verified and self.freshness_status == self.FreshnessStatus.FRESH):
+            return False
+        if self.ai_verification_expires_at is None or timezone.now() >= self.ai_verification_expires_at:
+            return False
+        return bool(self.ai_image_reference) and self.ai_image_reference == self.current_ai_image_reference()
+
+    @property
+    def effective_freshness_status(self) -> str:
+        """The status a client should see, even if the row has not been expired yet."""
+        if self.freshness_status != self.FreshnessStatus.FRESH:
+            return self.freshness_status
+        if self.is_ai_verification_active:
+            return self.FreshnessStatus.FRESH
+        expires = self.ai_verification_expires_at
+        if self.ai_verified and expires is not None and timezone.now() >= expires:
+            return self.FreshnessStatus.EXPIRED
+        # FRESH row whose photo changed through a path that did not invalidate it.
+        return self.FreshnessStatus.PENDING
+
+    def expire_ai_verification_if_due(self, save=True) -> bool:
+        """Persists EXPIRED once the verification window has passed. Returns True if changed."""
+        if self.freshness_status != self.FreshnessStatus.FRESH and not self.ai_verified:
+            return False
+        expires = self.ai_verification_expires_at
+        if expires is not None and timezone.now() < expires:
+            return False
+        self.freshness_status = self.FreshnessStatus.EXPIRED
+        self.ai_verified = False
+        if save and self.pk:
+            Product.objects.filter(pk=self.pk).update(
+                freshness_status=self.FreshnessStatus.EXPIRED,
+                ai_verified=False,
+            )
+        return True
+
+    @classmethod
+    def expire_due_ai_verifications(cls) -> int:
+        """Bulk-expires every verification whose window has passed."""
+        return cls.objects.filter(
+            freshness_status=cls.FreshnessStatus.FRESH,
+        ).filter(
+            models.Q(ai_verification_expires_at__isnull=True) |
+            models.Q(ai_verification_expires_at__lte=timezone.now())
+        ).update(freshness_status=cls.FreshnessStatus.EXPIRED, ai_verified=False)
+
+    def invalidate_ai_verification(self, save=True) -> bool:
+        """
+        Drops any verification after an edit that changes what was assessed
+        (photo, name, category). Score, confidence, model and image reference
+        are kept as history. Returns True if anything changed.
+        """
+        if (self.freshness_status == self.FreshnessStatus.PENDING and not self.ai_verified
+                and self.ai_verified_at is None and self.ai_verification_expires_at is None):
+            return False
+        self.freshness_status = self.FreshnessStatus.PENDING
+        self.ai_verified = False
+        self.ai_verified_at = None
+        self.ai_verification_expires_at = None
+        if save and self.pk:
+            self.save(update_fields=[
+                'freshness_status', 'ai_verified', 'ai_verified_at',
+                'ai_verification_expires_at', 'updated_at',
+            ])
+        return True
 
     @property
     def is_bagsak_currently_active(self) -> bool:

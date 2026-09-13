@@ -17,12 +17,24 @@ class NearbyStore {
   final String category;
 
   final String address;
+  final String barangay;
   final GeoPoint point;
   final String contactNumber;
   final String openingTime;
   final String closingTime;
+
+  /// Open right now, judged by the backend against the seller's saved hours in
+  /// the marketplace's own time zone. Null when the seller has not set hours,
+  /// in which case no status is shown at all.
+  final bool? isOpen;
+
   final String? imageUrl;
   final bool deliveryEnabled;
+
+  /// Category names of the products this shop currently has available — the
+  /// same catalogue categories the rest of the app uses.
+  final List<String> productCategories;
+  final int productCount;
 
   final String rating;
   final int reviewCount;
@@ -47,11 +59,15 @@ class NearbyStore {
     this.description = '',
     this.category = '',
     this.address = '',
+    this.barangay = '',
     this.contactNumber = '',
     this.openingTime = '',
     this.closingTime = '',
+    this.isOpen,
     this.imageUrl,
     this.deliveryEnabled = false,
+    this.productCategories = const [],
+    this.productCount = 0,
     this.rating = '',
     this.reviewCount = 0,
     this.followersCount,
@@ -76,9 +92,58 @@ class NearbyStore {
     return formatted.isEmpty ? '' : '$formatted away';
   }
 
+  /// Within walking/short-ride range of the buyer. False when the distance is
+  /// unknown, so a store is never called "nearby" without a real measurement.
+  bool get isNearby =>
+      distanceKm != null && distanceKm! <= NearbyStore.nearbyRadiusKm;
+
+  /// The radius the map's "Nearby" filter and badge use.
+  static const double nearbyRadiusKm = StoreRadiusOption.defaultRadiusKm;
+
+  /// "Open", "Closed", or empty when the seller has not set hours.
+  String get openStatusLabel {
+    if (isOpen == null) return '';
+    return isOpen! ? 'Open' : 'Closed';
+  }
+
+  /// The short place line under the store name: the barangay when the seller
+  /// saved one (with the address for context), otherwise the address.
+  String get locationLabel {
+    final brgy = barangay.trim();
+    final addr = address.trim();
+    if (brgy.isEmpty) return addr;
+    if (addr.isEmpty || addr.toLowerCase().contains(brgy.toLowerCase())) {
+      return addr.isEmpty ? 'Brgy. $brgy' : addr;
+    }
+    return 'Brgy. $brgy, $addr';
+  }
+
+  /// Every category this store can be filtered by: its own store category
+  /// plus the categories of the products it sells, without duplicates.
+  List<String> get allCategories {
+    final seen = <String>{};
+    final result = <String>[];
+    for (final name in [category, ...productCategories]) {
+      final trimmed = name.trim();
+      if (trimmed.isEmpty) continue;
+      if (seen.add(trimmed.toLowerCase())) result.add(trimmed);
+    }
+    return result;
+  }
+
+  /// "Vegetables • Fish • Meat" — the main things this store sells.
+  String get categorySummary => allCategories.take(3).join(' • ');
+
+  bool matchesCategory(String name) {
+    final wanted = name.trim().toLowerCase();
+    return allCategories.any((c) => c.toLowerCase() == wanted);
+  }
+
   /// "6:00 AM - 6:00 PM", or empty when the seller has not set hours.
   String get openingHoursLabel {
     if (openingTime.isEmpty || closingTime.isEmpty) return '';
+    // Same opening and closing time is how the backend models all-day hours.
+    if (openingTime == closingTime) return 'Open 24 hours';
     return '${_formatTime(openingTime)} - ${_formatTime(closingTime)}';
   }
 
@@ -116,12 +181,23 @@ class NearbyStore {
       description: json['description']?.toString() ?? '',
       category: (json['category'] ?? json['produce_type'])?.toString() ?? '',
       address: json['address']?.toString() ?? '',
+      barangay: json['barangay']?.toString() ?? '',
       point: point,
       contactNumber: (json['contact_number'] ?? json['phone'])?.toString() ?? '',
       openingTime: json['opening_time']?.toString() ?? '',
       closingTime: json['closing_time']?.toString() ?? '',
+      isOpen: json['is_open'] is bool ? json['is_open'] as bool : null,
       imageUrl: json['shop_image']?.toString(),
       deliveryEnabled: json['delivery_enabled'] as bool? ?? false,
+      productCategories: json['product_categories'] is List
+          ? (json['product_categories'] as List)
+              .map((c) => c?.toString() ?? '')
+              .where((c) => c.trim().isNotEmpty)
+              .toList()
+          : const [],
+      productCount: json['product_count'] is int
+          ? json['product_count'] as int
+          : int.tryParse(json['product_count']?.toString() ?? '') ?? 0,
       rating: json['average_rating'] != null
           ? double.tryParse(json['average_rating'].toString())
                   ?.toStringAsFixed(1) ??
@@ -145,12 +221,16 @@ class NearbyStore {
         description: description,
         category: category,
         address: address,
+        barangay: barangay,
         point: point,
         contactNumber: contactNumber,
         openingTime: openingTime,
         closingTime: closingTime,
+        isOpen: isOpen,
         imageUrl: imageUrl,
         deliveryEnabled: deliveryEnabled,
+        productCategories: productCategories,
+        productCount: productCount,
         rating: rating,
         reviewCount: reviewCount,
         followersCount: followersCount,

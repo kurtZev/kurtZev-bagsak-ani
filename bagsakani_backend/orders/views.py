@@ -17,6 +17,7 @@ class OrderListCreateView(generics.ListCreateAPIView):
     POST /api/orders/ - Place a new order with items
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'order_create'
 
     def get_serializer_class(self):
         if self.request.method == 'POST':
@@ -127,6 +128,7 @@ class OrderDeliveryLocationView(APIView):
     matches the existing order workflow where they may only advance status.
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'order_modify'
 
     def _get_order_for_read(self, request, id):
         user = request.user
@@ -182,6 +184,7 @@ class OrderCancelView(APIView):
     POST /api/orders/{id}/cancel/ - Cancel an order (if still in TO_PAY or TO_SHIP)
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'order_modify'
 
     def post(self, request, id):
         order = get_object_or_404(Order, id=id, user=request.user)
@@ -247,6 +250,7 @@ class SellerOrderStatusUpdateView(APIView):
     Allows a seller to advance order status: TO_SHIP -> TO_RECEIVE -> COMPLETED.
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'order_status'
 
     def patch(self, request, id):
         user = request.user

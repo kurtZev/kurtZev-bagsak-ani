@@ -11,6 +11,7 @@ import 'seller_edit_profile_screen.dart';
 import 'seller_orders_screen.dart';
 import 'seller_product_screen.dart';
 import 'seller_subscription_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 /// ---------------------------------------------------------------------------
 /// MODEL — shared with seller_edit_profile_screen.dart
@@ -151,7 +152,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
       setState(() => _profile = result);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Profile updated')));
+      ).showAppSnackBar(const SnackBar(content: Text('Profile updated')));
     }
   }
 
@@ -187,12 +188,12 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
       case 1:
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Navigate to Categories')));
+        ).showAppSnackBar(const SnackBar(content: Text('Navigate to Categories')));
         break;
       case 2:
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Navigate to Cart')));
+        ).showAppSnackBar(const SnackBar(content: Text('Navigate to Cart')));
         break;
       case 3:
         _goToOrders();
@@ -307,8 +308,8 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
       await auth.updateSellerProfile({'delivery_enabled': enabled});
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
+        ..hideAppSnackBar()
+        ..showAppSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
             content: Text(
@@ -321,8 +322,8 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
+        ..hideAppSnackBar()
+        ..showAppSnackBar(
           const SnackBar(
             behavior: SnackBarBehavior.floating,
             content: Text(

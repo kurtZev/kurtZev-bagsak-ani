@@ -35,6 +35,7 @@ class ReviewCreateView(APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+    throttle_scope = 'review_create'
 
     def post(self, request):
         serializer = ReviewCreateSerializer(data=request.data, context={'request': request})
@@ -67,6 +68,7 @@ class ReviewDetailView(APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+    throttle_scope = 'review_modify'
 
     def get(self, request, id):
         review = get_object_or_404(_review_queryset(), id=id)

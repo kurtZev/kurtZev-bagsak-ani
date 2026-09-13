@@ -23,6 +23,13 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-bagsakani-dev-secret-key-3
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't', 'yes')
 
+# The fallback key is public (it is in this file), and it signs every JWT.
+# Booting production with it would let anyone mint an access token for any
+# account, so refuse to start instead.
+if not DEBUG and SECRET_KEY.startswith('django-insecure-'):
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured('SECRET_KEY must be set in the environment when DEBUG is False.')
+
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', '*').split(',') if host.strip()]
 
 
@@ -278,7 +285,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # https://github.com/adamchainz/django-cors-headers
 
 CORS_ALLOW_ALL_ORIGINS = os.getenv('CORS_ALLOW_ALL_ORIGINS', 'True').lower() in ('true', '1', 't', 'yes')
-CORS_ALLOW_CREDENTIALS = True
+# The Flutter app authenticates with a Bearer header, never cookies, so it does
+# not need credentialed CORS. Allowing credentials together with every origin
+# would let any website read API responses using a signed-in admin's session
+# cookie (SessionAuthentication is enabled for the admin/browsable API).
+CORS_ALLOW_CREDENTIALS = os.getenv('CORS_ALLOW_CREDENTIALS', 'False').lower() in ('true', '1', 't', 'yes')
 
 # Hosts allowed to submit forms over HTTPS -- required for the admin login
 # page once the app is behind Render's TLS proxy, e.g.
@@ -305,7 +316,83 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.JSONRenderer',
         'rest_framework.renderers.BrowsableAPIRenderer',
     ),
+    'EXCEPTION_HANDLER': 'config.exceptions.api_exception_handler',
+
+    # Rate limiting -- see config/throttling.py. The two defaults only count
+    # writes (every view) and GETs on views that opt in with
+    # read_throttle_scope; authentication views declare their own classes.
+    'DEFAULT_THROTTLE_CLASSES': (
+        'config.throttling.ScopedWriteThrottle',
+        'config.throttling.ScopedReadThrottle',
+    ),
+    # 'N/<k><unit>' = N requests per k seconds/minutes/hours/days, fixed window.
+    'DEFAULT_THROTTLE_RATES': {
+        # Authentication
+        'login_ip': '30/15m',
+        'login_account': '10/15m',
+        'register_ip': '10/h',
+        'password_reset_ip': '10/h',
+        'password_reset_email': '3/h',
+        'verification_resend_ip': '10/h',
+        'verification_resend_email': '3/h',
+        'auth_token_submit': '20/h',
+        'token_refresh': '200/h',
+        'password_change': '10/h',
+
+        # Account
+        'profile_update': '30/h',
+        'seller_application': '5/h',
+        'store_location': '30/h',
+
+        # Marketplace
+        'product_create': '30/h',
+        'product_modify': '120/h',
+        'bagsak_presyo': '10/h',
+        # Each check is a paid Gemini call.
+        'freshness_check': os.getenv('FRESHNESS_CHECK_RATE', '10/h'),
+        'category_create': '10/h',
+        'review_create': '10/h',
+        'review_modify': '30/h',
+
+        # Orders, payments, subscriptions
+        'order_create': '20/h',
+        'order_modify': '30/h',
+        'order_status': '200/h',
+        'payment_method': '20/h',
+        'subscription_change': '10/h',
+        'subscription_credit': '30/h',
+
+        # Chat (REST and WebSocket share chat_message)
+        'chat_conversation': '30/h',
+        'chat_message': '30/m',
+
+        # Backstop for every other write, and expensive listings
+        'write_default': '120/m',
+        'browse': '120/m',
+        'nearby_stores': '60/m',
+    },
 }
+
+# Client IP detection for rate limiting (config.throttling.get_client_ip).
+# X-Forwarded-For is only read through the last TRUSTED_PROXY_COUNT hops,
+# because everything to the left of those is whatever the client sent. On
+# Render the service sits behind Render's proxy, so production defaults to 1;
+# local runserver/daphne talks to the client directly, so development uses 0.
+TRUSTED_PROXY_COUNT = int(os.getenv('TRUSTED_PROXY_COUNT', '0' if DEBUG else '1'))
+# Optional single-value header set (and overwritten) by a trusted edge proxy,
+# e.g. HTTP_CF_CONNECTING_IP. Takes precedence over X-Forwarded-For when set.
+CLIENT_IP_HEADER = os.getenv('CLIENT_IP_HEADER', '')
+
+# A request may carry at most this many files; the largest legitimate upload
+# is a Premium product with 20 images.
+DATA_UPLOAD_MAX_NUMBER_FILES = 25
+
+# HTTPS behind Render's TLS-terminating proxy.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '0'))
 
 
 # Simple JWT Configuration
@@ -342,6 +429,29 @@ EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False').lower() in ('true', '1', 't'
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'BagSakAni <noreply@bagsakani.com>')
+# Without a timeout an unreachable SMTP host hangs the sending thread forever.
+EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', 10))
+
+
+# ==============================================================================
+# AI Visual Freshness Assessment (Gemini) -- see ai_services/freshness_service.py
+# ==============================================================================
+# The key is read server-side only. It is never sent to Flutter, stored in the
+# database, or returned in any API response. Leave it blank locally and the
+# freshness-check endpoint answers with a clean "not available" error.
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
+GEMINI_FRESHNESS_MODEL = os.getenv('GEMINI_FRESHNESS_MODEL', 'gemini-3.8-flash')
+GEMINI_REQUEST_TIMEOUT_SECONDS = int(os.getenv('GEMINI_REQUEST_TIMEOUT_SECONDS', '45'))
+
+# Django, not Gemini, decides verification. Both must pass for FRESH.
+FRESHNESS_MIN_SCORE = int(os.getenv('FRESHNESS_MIN_SCORE', '90'))
+FRESHNESS_MIN_CONFIDENCE = float(os.getenv('FRESHNESS_MIN_CONFIDENCE', '0.80'))
+# A confident score below this is recorded as NOT_FRESH instead of REVIEW.
+FRESHNESS_NOT_FRESH_MAX_SCORE = int(os.getenv('FRESHNESS_NOT_FRESH_MAX_SCORE', '50'))
+# A FRESH verification is valid for exactly this long, with no grace period.
+AI_VERIFICATION_DURATION_HOURS = int(os.getenv('AI_VERIFICATION_DURATION_HOURS', '24'))
+# Same ceiling as product photo uploads.
+FRESHNESS_MAX_IMAGE_MB = int(os.getenv('FRESHNESS_MAX_IMAGE_MB', '5'))
 
 
 # Token Expiry Settings (in seconds)
@@ -385,5 +495,40 @@ else:
             'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
             'LOCATION': 'bagsakani-local',
         },
+    }
+
+# Rate-limit counters (config/throttling.py) must be shared by every instance
+# and survive restarts, or a limit silently resets on each deploy/spin-down and
+# differs per worker.
+#   REDIS_URL set      -> Redis (preferred)
+#   production, no Redis -> the PostgreSQL database; build.sh runs
+#                           `createcachetable` to create the table
+#   development        -> process memory
+#   test runs          -> disabled here; the rate-limit tests switch it on
+if 'test' in sys.argv:
+    CACHES['throttle'] = {
+        'BACKEND': 'django.core.cache.backends.dummy.DummyCache',
+    }
+elif REDIS_URL:
+    CACHES['throttle'] = {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': REDIS_URL,
+        'KEY_PREFIX': 'bagsakani-throttle',
+    }
+elif not DEBUG:
+    CACHES['throttle'] = {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'bagsakani_rate_limit_cache',
+        # Counters carry their own window in the key; this only bounds how long
+        # an abandoned row lingers. A low MAX_ENTRIES would let an attacker
+        # flood the table until live counters are culled.
+        'TIMEOUT': 2 * 86400,
+        'OPTIONS': {'MAX_ENTRIES': 200000, 'CULL_FREQUENCY': 4},
+    }
+else:
+    CACHES['throttle'] = {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'bagsakani-throttle',
+        'OPTIONS': {'MAX_ENTRIES': 200000},
     }
 

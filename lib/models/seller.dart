@@ -41,6 +41,10 @@ class Seller {
   final String description;
   final String phone;
   final String address;
+
+  /// The store's barangay, saved with the store location. Empty when unset.
+  final String barangay;
+
   final String? shopImage;
 
   /// The shop's produce type, reused as its store category.
@@ -54,6 +58,9 @@ class Seller {
   /// the seller has not set them.
   final String openingTime;
   final String closingTime;
+
+  /// Open right now per the backend; null when hours are unset or unknown.
+  final bool? isOpen;
 
   /// Buyer rating aggregated by the backend from the seller's reviews.
   final SellerRatingSummary ratingSummary;
@@ -73,11 +80,13 @@ class Seller {
     this.description = '',
     this.phone = '',
     this.address = '',
+    this.barangay = '',
     this.shopImage,
     this.produceType = '',
     this.location,
     this.openingTime = '',
     this.closingTime = '',
+    this.isOpen,
     this.ratingSummary = const SellerRatingSummary(),
     this.followersCount,
     this.isFollowing = false,
@@ -100,11 +109,13 @@ class Seller {
       description: description,
       phone: phone,
       address: address,
+      barangay: barangay,
       shopImage: shopImage,
       produceType: produceType,
       location: location,
       openingTime: openingTime,
       closingTime: closingTime,
+      isOpen: isOpen,
       ratingSummary: ratingSummary,
       followersCount: followersCount ?? this.followersCount,
       isFollowing: isFollowing ?? this.isFollowing,
@@ -126,11 +137,13 @@ class Seller {
       description: json['description']?.toString() ?? '',
       phone: json['phone']?.toString() ?? '',
       address: json['address']?.toString() ?? '',
+      barangay: json['barangay']?.toString() ?? '',
       shopImage: json['shop_image']?.toString() ?? json['image']?.toString(),
       produceType: (json['produce_type'] ?? json['category'])?.toString() ?? '',
       location: GeoPoint.tryParse(json['latitude'], json['longitude']),
       openingTime: json['opening_time']?.toString() ?? '',
       closingTime: json['closing_time']?.toString() ?? '',
+      isOpen: json['is_open'] is bool ? json['is_open'] as bool : null,
       ratingSummary: SellerRatingSummary.fromJson(json),
       followersCount: parseFollowersCount(json['followers_count']),
       isFollowing: json['is_following'] == true,

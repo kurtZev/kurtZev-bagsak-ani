@@ -257,16 +257,23 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         email = email.strip().lower()
         attrs['email'] = email
 
+        invalid = serializers.ValidationError({"detail": "No active account found with the given credentials."})
+
         try:
             user = User.objects.get(email__iexact=email)
         except User.DoesNotExist:
-            raise serializers.ValidationError({"detail": "No active account found with the given credentials."})
+            # Hash anyway so an unknown email takes as long as a wrong
+            # password; otherwise response time reveals which emails exist.
+            User().set_password(password)
+            raise invalid
 
         if not user.check_password(password):
-            raise serializers.ValidationError({"detail": "No active account found with the given credentials."})
+            raise invalid
 
+        # Same message as a wrong password: a distinct one would confirm the
+        # password is correct for a disabled account.
         if not user.is_active:
-            raise serializers.ValidationError({"detail": "User account is disabled."})
+            raise invalid
 
         refresh = RefreshToken.for_user(user)
 

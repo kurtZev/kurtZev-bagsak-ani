@@ -9,10 +9,13 @@ import '../../models/geo_point.dart';
 import '../../models/seller.dart';
 import '../../services/api_service.dart';
 import '../../services/product_service.dart';
+import '../../services/map_service.dart';
 import '../../services/store_service.dart';
+import '../../widgets/map/location_picker_map.dart';
 import '../../widgets/responsive_layout.dart';
 import '../location/location_map_view_screen.dart';
 import '../location/location_picker_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 /// Seller store management — "My Store".
 ///
@@ -44,6 +47,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
+  final TextEditingController _barangayController = TextEditingController();
   final TextEditingController _contactController = TextEditingController();
 
   Seller? _store;
@@ -75,6 +79,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
     _nameController.dispose();
     _descriptionController.dispose();
     _addressController.dispose();
+    _barangayController.dispose();
     _contactController.dispose();
     super.dispose();
   }
@@ -118,6 +123,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
     _nameController.text = store.shopName;
     _descriptionController.text = store.description;
     _addressController.text = store.address;
+    _barangayController.text = store.barangay;
     _contactController.text = store.phone;
     if (_category.isEmpty) _category = store.produceType;
 
@@ -169,8 +175,8 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
   void _showMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
+      ..hideAppSnackBar()
+      ..showAppSnackBar(
         SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }
@@ -308,7 +314,11 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               const SizedBox(height: 10),
               _confirmRow(
                 'Location',
-                '📍 ${_addressController.text.trim()}',
+                '📍 ${[
+                  if (_barangayController.text.trim().isNotEmpty)
+                    'Brgy. ${_barangayController.text.trim()}',
+                  _addressController.text.trim(),
+                ].join(', ')}',
               ),
               const SizedBox(height: 10),
               _confirmRow('Coordinates', location.point.formattedCoordinates),
@@ -345,9 +355,12 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                             borderRadius: BorderRadius.circular(13),
                           ),
                         ),
-                        child: const Text(
-                          'Save Store',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Save Store Location',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
                         ),
                       ),
                     ),
@@ -389,6 +402,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
       final saved = await storeService.saveMyStore(
         storeName: _nameController.text,
         address: _addressController.text,
+        barangay: _barangayController.text,
         location: _location!,
         description: _descriptionController.text,
         category: _category,
@@ -661,6 +675,33 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                     color: textDark,
                   ),
                 ),
+                if (store.isOpen != null) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        size: 8,
+                        color: store.isOpen!
+                            ? const Color(0xFF2E7D4F)
+                            : const Color(0xFFB3261E),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        store.isOpen! ? 'Open now' : 'Closed now',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: store.isOpen!
+                              ? const Color(0xFF2E7D4F)
+                              : const Color(0xFFB3261E),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 10),
+                _buildPinPreview(store.location!, onTap: _viewOnMap),
                 const SizedBox(height: 8),
                 Container(
                   width: double.infinity,
@@ -678,9 +719,13 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              store.address.isNotEmpty
-                                  ? store.address
-                                  : store.location!.formattedCoordinates,
+                              [
+                                if (store.barangay.isNotEmpty)
+                                  'Brgy. ${store.barangay}',
+                                store.address.isNotEmpty
+                                    ? store.address
+                                    : store.location!.formattedCoordinates,
+                              ].join(', '),
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: textDark,
@@ -786,8 +831,10 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           ),
           const SizedBox(height: 12),
           const Text(
-            'Your store is visible to buyers on the Nearby Stores map.',
-            style: TextStyle(fontSize: 11.5, color: softText),
+            'Your store is visible to buyers on the BagSakAni Map. Buyers can '
+            'tap your pin to see your store, get directions, and shop your '
+            'products.',
+            style: TextStyle(fontSize: 11.5, color: softText, height: 1.4),
           ),
         ],
       ),
@@ -845,6 +892,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
     final opening = _openingTime;
     final closing = _closingTime;
     if (opening == null || closing == null) return '';
+    if (opening == closing) return 'Open 24 hours';
     return '${opening.format(context)} - ${closing.format(context)}';
   }
 
@@ -911,6 +959,13 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               validator: (value) => (value == null || value.trim().isEmpty)
                   ? 'Enter your store address'
                   : null,
+            ),
+            const SizedBox(height: 12),
+
+            _field(
+              label: 'Barangay',
+              controller: _barangayController,
+              hint: 'e.g. Sohoton',
             ),
             const SizedBox(height: 12),
 
@@ -983,12 +1038,22 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text(
-                        'Save Store',
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                        ),
+                    : const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.save_alt_rounded, size: 20),
+                          SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Save Store Location',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
               ),
             ),
@@ -1019,6 +1084,53 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
     );
   }
 
+  /// A small, non-interactive map of the store pin — exactly what buyers will
+  /// see on their map. Tapping it opens the full picker (or viewer).
+  Widget _buildPinPreview(GeoPoint point, {required VoidCallback onTap}) {
+    final name = _nameController.text.trim().isNotEmpty
+        ? _nameController.text.trim()
+        : (_store?.shopName ?? 'My Store');
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        height: 170,
+        child: Stack(
+          children: [
+            // Ignoring pointers keeps the page scrollable over the preview.
+            IgnorePointer(
+              child: LocationPickerMap(
+                key: ValueKey('store-pin-${point.latitude}-${point.longitude}'),
+                initialLocation: point,
+                markers: [
+                  MapMarkerData(
+                    id: 'my-store',
+                    point: point,
+                    label: name,
+                    imageUrl: _store?.shopImage,
+                    style: MapMarkerStyle.avatar,
+                    isSelected: true,
+                  ),
+                ],
+                allowLocationSelection: false,
+                showDeliveryMarker: false,
+                allowCurrentLocation: false,
+                showZoomControls: false,
+                initialZoom: MapProviderConfig.defaultZoom,
+              ),
+            ),
+            Positioned.fill(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(onTap: _isSaving ? null : onTap),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildLocationCard() {
     final location = _location;
 
@@ -1033,6 +1145,10 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (location != null) ...[
+            _buildPinPreview(location.point, onTap: _selectLocation),
+            const SizedBox(height: 10),
+          ],
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(10),

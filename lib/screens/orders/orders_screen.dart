@@ -7,6 +7,7 @@ import '../../widgets/safe_network_image.dart';
 import '../cart/cart_screen.dart';
 import 'track_order_screen.dart';
 import 'order_details_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -498,7 +499,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 }
                               }
 
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              ScaffoldMessenger.of(context).showAppSnackBar(
                                 const SnackBar(
                                   content: Text('Items added back to cart'),
                                 ),

@@ -6,3 +6,6 @@ set -o errexit
 pip install -r requirements.txt
 python manage.py collectstatic --no-input
 python manage.py migrate
+# Rate-limit counter table, used when REDIS_URL is not set. Idempotent.
+python manage.py createcachetable
+python manage.py seed_categories

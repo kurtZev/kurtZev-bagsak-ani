@@ -15,6 +15,7 @@ import '../screens/chat/conversations_screen.dart';
 import '../screens/product/product_detail_screen.dart';
 import '../screens/reviews/seller_reviews_screen.dart';
 import '../screens/seller/subscription_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 /// Top-level background message handler required by Firebase Messaging
 @pragma('vm:entry-point')
@@ -108,7 +109,7 @@ class NotificationService extends ChangeNotifier {
             final screenWidth = MediaQuery.sizeOf(currentContext).width;
             final isWide = screenWidth >= 600;
 
-            messenger?.showSnackBar(
+            messenger?.showAppSnackBar(
               SnackBar(
                 content: Column(
                   mainAxisSize: MainAxisSize.min,

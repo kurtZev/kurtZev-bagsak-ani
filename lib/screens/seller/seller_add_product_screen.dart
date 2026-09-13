@@ -8,6 +8,8 @@ import '../../services/subscription_service.dart';
 import '../../services/location_service.dart';
 import 'product_repository_screen.dart';
 import 'seller_subscription_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../widgets/freshness_check_panel.dart';
 
 class SellerAddProductScreen extends StatefulWidget {
   const SellerAddProductScreen({super.key});
@@ -60,6 +62,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   // actually capture or choose one — nothing is ever filled in on their behalf.
   final List<PickedImage> _pickedImages = [];
   bool _isImageLoading = false;
+
+  // AI freshness check of the cover photo. It can only run once the product
+  // exists, because the backend assesses the photo it has actually stored.
+  bool _analyzeFreshnessAfterPublish = true;
+  bool _isAnalyzingFreshness = false;
 
   int get _maxImages => subscriptionService.getMaxImages();
 
@@ -199,14 +206,9 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     });
   }
 
+  // Only real categories from the API: a name without an id would save the
+  // product with no category, hiding it from that category's page.
   List<Category> _apiCategories = [];
-  final List<String> _defaultCategories = [
-    'Vegetables',
-    'Fruits',
-    'Grains',
-    'Herbs & Spices',
-    'Root Crops',
-  ];
 
   final List<String> _units = const [
     'kg',
@@ -263,10 +265,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   }
 
   List<String> get availableCategories {
-    if (_apiCategories.isNotEmpty) {
-      return _apiCategories.map((c) => c.name).toList();
-    }
-    return _defaultCategories;
+    return _apiCategories.map((c) => c.name).toList();
   }
 
   Future<void> _publishProduct() async {
@@ -328,6 +327,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
     if (name.isEmpty) {
       _showError('Product name is required');
+      return;
+    }
+
+    if (_selectedCategoryId == null) {
+      _showError('Please select a category');
       return;
     }
 
@@ -412,6 +416,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         }
       }
 
+      if (_analyzeFreshnessAfterPublish && _pickedImages.isNotEmpty && mounted) {
+        setState(() => _isAnalyzingFreshness = true);
+        await runFreshnessCheckWithDialog(context, createdProduct.id);
+        if (mounted) setState(() => _isAnalyzingFreshness = false);
+      }
+
       // Refresh product repository to ensure newly added product is immediately visible
       await ProductRepository.instance.fetchProducts();
 
@@ -419,7 +429,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         setState(() {
           _isSubmitting = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(content: Text('Product "${createdProduct.name}" published successfully!')),
         );
         Navigator.pop(context, createdProduct);
@@ -435,7 +445,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context).showAppSnackBar(
       SnackBar(content: Text(message), backgroundColor: Colors.red),
     );
   }
@@ -455,6 +465,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildUploadBox(),
+              if (_pickedImages.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _buildFreshnessOption(),
+              ],
               const SizedBox(height: 20),
 
               _buildLabel('Product Name'),
@@ -829,6 +843,45 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 ),
               )
             : Icon(Icons.add_a_photo_outlined, color: atLimit ? grayText : mediumGreen, size: 20),
+      ),
+    );
+  }
+
+  Widget _buildFreshnessOption() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF3EB),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.auto_awesome, color: darkGreen, size: 18),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Analyze Freshness',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: labelText),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'AI checks the cover photo right after publishing. '
+                  'A pass shows "Fresh & Verified" to buyers for 24 hours.',
+                  style: TextStyle(fontSize: 11, color: grayText),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: _analyzeFreshnessAfterPublish,
+            activeThumbColor: Colors.white,
+            activeTrackColor: mediumGreen,
+            onChanged: _isSubmitting ? null : (value) => setState(() => _analyzeFreshnessAfterPublish = value),
+          ),
+        ],
       ),
     );
   }
@@ -1483,7 +1536,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
   Future<void> _useCurrentLocation() async {
     setState(() => _isSubmitting = false);
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context).showAppSnackBar(
       const SnackBar(content: Text('Acquiring current GPS location in 4th District...'), duration: Duration(seconds: 1)),
     );
     try {
@@ -1499,7 +1552,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         _provinceController.text = 'Iloilo';
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(content: Text('Location updated: ${coords.latitude.toStringAsFixed(4)}, ${coords.longitude.toStringAsFixed(4)} (${coords.source})')),
         );
       }
@@ -1924,7 +1977,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             borderRadius: BorderRadius.circular(10),
           ),
         ),
-        child: _isSubmitting
+        child: _isAnalyzingFreshness
+            ? const Text(
+                'Analyzing freshness...',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              )
+            : _isSubmitting
             ? const SizedBox(
                 width: 20,
                 height: 20,

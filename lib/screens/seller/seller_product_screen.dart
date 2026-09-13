@@ -5,6 +5,7 @@ import '../../services/subscription_service.dart';
 import 'product_repository_screen.dart';
 import 'seller_edit_product_screen.dart';
 import 'seller_subscription_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 /// ============================================================================
 /// SELLER PRODUCT SCREEN
@@ -163,7 +164,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
     }
 
     if (plan.id == SubscriptionPlan.premium.id && !_subService.canPromoteProduct()) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         const SnackBar(
           content: Text('Monthly promotion limit reached.'),
           behavior: SnackBarBehavior.floating,
@@ -174,7 +175,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
 
     final success = await _subService.usePromotion();
     if (success && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
           content: Text('"${product.name}" promoted! (Promotions used: ${_subService.promotionsUsed}/${plan.productPromotionLimit})'),
           backgroundColor: darkGreen,
@@ -205,7 +206,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
     }
 
     if (plan.id == SubscriptionPlan.premium.id && !_subService.canFeatureProduct()) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         const SnackBar(
           content: Text('Monthly featured product limit reached.'),
           behavior: SnackBarBehavior.floating,
@@ -216,7 +217,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
 
     final success = await _subService.useFeaturedProduct();
     if (success && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
           content: Text('"${product.name}" is now featured! (Featured used: ${_subService.featuredProductsUsed}/${plan.featuredProducts})'),
           backgroundColor: darkGreen,
@@ -301,13 +302,13 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
     try {
       await _repo.removeProduct(product.id);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(content: Text('${product.name} deleted successfully')),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(content: Text('Failed to delete product: $e'), backgroundColor: Colors.red),
         );
       }

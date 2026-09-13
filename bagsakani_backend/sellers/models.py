@@ -41,6 +41,10 @@ class SellerProfile(models.Model):
     phone = models.CharField(max_length=50, blank=True, default='')
     address = models.TextField(blank=True, default='')
 
+    # The store's barangay, shown under the store name on the buyers' map so a
+    # buyer recognises the neighbourhood without reading the full address.
+    barangay = models.CharField(max_length=255, blank=True, default='')
+
     # Farm / business coordinates picked on the map. Nullable so sellers who
     # registered before the map feature keep working with a text address only;
     # the pair is always written together (see sellers.serializers).

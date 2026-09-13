@@ -14,6 +14,7 @@ class PaymentMethodListCreateView(generics.ListCreateAPIView):
     """
     serializer_class = PaymentMethodSerializer
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'payment_method'
 
     def get_queryset(self):
         return PaymentMethod.objects.filter(user=self.request.user)
@@ -38,6 +39,7 @@ class PaymentMethodDetailView(generics.RetrieveUpdateDestroyAPIView):
     """
     serializer_class = PaymentMethodSerializer
     permission_classes = [permissions.IsAuthenticated, IsPaymentMethodOwner]
+    throttle_scope = 'payment_method'
     http_method_names = ['get', 'put', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):

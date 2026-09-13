@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/address.dart';
 import '../../services/address_service.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 class AddAddressScreen extends StatefulWidget {
   const AddAddressScreen({super.key});
@@ -53,7 +54,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(content: Text('Failed to save address: $e')),
         );
       }

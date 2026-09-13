@@ -1,0 +1,704 @@
+"""
+AI Visual Freshness Assessment.
+
+Gemini is never called: every test injects a fake client (or patches the
+client factory), so the suite stays hermetic and needs no GEMINI_API_KEY.
+"""
+import io
+import json
+import shutil
+import tempfile
+from datetime import timedelta
+from types import SimpleNamespace
+from unittest import mock
+
+import httpx
+from django.core.cache import caches
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import SimpleTestCase, override_settings
+from django.utils import timezone
+from PIL import Image as PILImage
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from accounts.models import User
+from ai_services import freshness_service as fs
+from products.services import freshness_verification as fv
+from sellers.models import SellerProfile
+
+from .models import Category, Product, ProductImage
+
+PASSWORD = 'StrongPassword123!'
+
+
+def image_bytes(size=(320, 320), color=(40, 160, 60), fmt='JPEG'):
+    buf = io.BytesIO()
+    PILImage.new('RGB', size, color).save(buf, format=fmt)
+    return buf.getvalue()
+
+
+def gemini_json(**overrides):
+    payload = {
+        'detected_product': 'tomato',
+        'freshness_score': 94,
+        'confidence': 0.93,
+        'status': 'FRESH',
+        'visible_indicators': ['Uniform red color', 'Firm, unwrinkled skin'],
+        'image_quality': 'GOOD',
+    }
+    payload.update(overrides)
+    return json.dumps(payload)
+
+
+class FakeGeminiClient:
+    """Stands in for google.genai.Client; records calls and returns canned output."""
+
+    def __init__(self, text=None, error=None, block_reason=None):
+        self.calls = []
+        self._text = text
+        self._error = error
+        self._block_reason = block_reason
+        self.models = SimpleNamespace(generate_content=self._generate_content)
+
+    def _generate_content(self, model, contents, config):
+        self.calls.append({'model': model, 'contents': contents, 'config': config})
+        if self._error is not None:
+            raise self._error
+        return SimpleNamespace(
+            text=self._text,
+            model_version=model,
+            prompt_feedback=SimpleNamespace(block_reason=self._block_reason) if self._block_reason else None,
+        )
+
+
+def assessment(**overrides):
+    values = dict(
+        detected_product='tomato',
+        freshness_score=94,
+        confidence=0.93,
+        status=fs.AssessmentStatus.FRESH,
+        image_quality=fs.ImageQuality.GOOD,
+        visible_indicators=[],
+        model_version='test-model',
+    )
+    values.update(overrides)
+    return fs.FreshnessAssessment(**values)
+
+
+# ---------------------------------------------------------------------------
+# AI service: image validation, SDK call, structured output validation
+# ---------------------------------------------------------------------------
+
+@override_settings(GEMINI_API_KEY='test-key', GEMINI_FRESHNESS_MODEL='test-model', FRESHNESS_MAX_IMAGE_MB=5)
+class FreshnessServiceTests(SimpleTestCase):
+
+    def test_valid_structured_output_is_normalized(self):
+        client = FakeGeminiClient(text=gemini_json())
+        result = fs.assess_freshness(image_bytes(), client=client)
+
+        self.assertEqual(result.status, fs.AssessmentStatus.FRESH)
+        self.assertEqual(result.freshness_score, 94)
+        self.assertEqual(result.confidence, 0.93)
+        self.assertEqual(result.image_quality, fs.ImageQuality.GOOD)
+        self.assertEqual(result.detected_product, 'tomato')
+        self.assertEqual(len(client.calls), 1)
+
+        call = client.calls[0]
+        self.assertEqual(call['model'], 'test-model')
+        self.assertEqual(call['config'].response_mime_type, 'application/json')
+        self.assertEqual(call['config'].response_json_schema, fs.RESPONSE_JSON_SCHEMA)
+        # The image is sent as inline JPEG bytes, never as a URL.
+        self.assertEqual(call['contents'][0].inline_data.mime_type, 'image/jpeg')
+
+    def test_malformed_json_is_rejected(self):
+        client = FakeGeminiClient(text='{"status": "FRESH", ')
+        with self.assertRaises(fs.FreshnessResponseError):
+            fs.assess_freshness(image_bytes(), client=client)
+
+    def test_empty_response_is_rejected(self):
+        with self.assertRaises(fs.FreshnessResponseError):
+            fs.assess_freshness(image_bytes(), client=FakeGeminiClient(text=None))
+
+    def test_schema_violations_are_rejected(self):
+        bad_payloads = [
+            gemini_json(freshness_score=150),
+            gemini_json(confidence=94),
+            gemini_json(status='SAFE_TO_EAT'),
+            gemini_json(image_quality='EXCELLENT'),
+            json.dumps({'status': 'FRESH'}),
+            json.dumps(['FRESH']),
+        ]
+        for text in bad_payloads:
+            with self.subTest(text=text), self.assertRaises(fs.FreshnessResponseError):
+                fs.assess_freshness(image_bytes(), client=FakeGeminiClient(text=text))
+
+    def test_blocked_response_is_rejected(self):
+        client = FakeGeminiClient(text=gemini_json(), block_reason='SAFETY')
+        with self.assertRaises(fs.FreshnessResponseError):
+            fs.assess_freshness(image_bytes(), client=client)
+
+    def test_missing_image(self):
+        with self.assertRaises(fs.FreshnessMissingImageError):
+            fs.assess_freshness(b'', client=FakeGeminiClient(text=gemini_json()))
+
+    def test_corrupted_image(self):
+        client = FakeGeminiClient(text=gemini_json())
+        with self.assertRaises(fs.FreshnessImageError):
+            fs.assess_freshness(b'\xff\xd8\xff not really a jpeg', client=client)
+        self.assertEqual(client.calls, [])
+
+    def test_unsupported_image_type(self):
+        client = FakeGeminiClient(text=gemini_json())
+        with self.assertRaises(fs.FreshnessImageError):
+            fs.assess_freshness(image_bytes(fmt='GIF'), client=client)
+        self.assertEqual(client.calls, [])
+
+    @override_settings(FRESHNESS_MAX_IMAGE_MB=1)
+    def test_oversized_image(self):
+        client = FakeGeminiClient(text=gemini_json())
+        with self.assertRaises(fs.FreshnessImageError):
+            fs.assess_freshness(b'\xff' * (1024 * 1024 + 1), client=client)
+        self.assertEqual(client.calls, [])
+
+    def test_too_small_image_is_invalid_without_calling_gemini(self):
+        client = FakeGeminiClient(text=gemini_json())
+        result = fs.assess_freshness(image_bytes(size=(64, 64)), client=client)
+        self.assertEqual(result.status, fs.AssessmentStatus.INVALID_IMAGE)
+        self.assertEqual(client.calls, [])
+
+    def test_large_image_is_downscaled_before_upload(self):
+        client = FakeGeminiClient(text=gemini_json())
+        fs.assess_freshness(image_bytes(size=(3000, 2000)), client=client)
+        sent = client.calls[0]['contents'][0].inline_data.data
+        self.assertLessEqual(max(PILImage.open(io.BytesIO(sent)).size), fs.MAX_IMAGE_SIDE_PX)
+
+    @override_settings(GEMINI_API_KEY='')
+    def test_missing_api_key(self):
+        with self.assertRaises(fs.FreshnessNotConfiguredError):
+            fs.assess_freshness(image_bytes())
+
+    def test_sdk_errors_are_translated(self):
+        from google.genai import errors as genai_errors
+
+        cases = [
+            (httpx.ReadTimeout('timed out'), fs.FreshnessTimeoutError),
+            (httpx.ConnectError('no route'), fs.FreshnessUnavailableError),
+            (genai_errors.ClientError(429, {'error': {'message': 'quota', 'status': 'RESOURCE_EXHAUSTED'}}),
+             fs.FreshnessRateLimitedError),
+            (genai_errors.ClientError(400, {'error': {'message': 'API key not valid.', 'status': 'INVALID_ARGUMENT'}}),
+             fs.FreshnessUnavailableError),
+            (genai_errors.ServerError(503, {'error': {'message': 'overloaded', 'status': 'UNAVAILABLE'}}),
+             fs.FreshnessUnavailableError),
+            (RuntimeError('boom'), fs.FreshnessUnavailableError),
+        ]
+        for error, expected in cases:
+            with self.subTest(error=type(error).__name__):
+                with self.assertRaises(expected) as ctx:
+                    fs.assess_freshness(image_bytes(), client=FakeGeminiClient(error=error))
+                # Seller-facing text never carries SDK details.
+                self.assertNotIn('API key', ctx.exception.user_message)
+                self.assertNotIn('test-key', ctx.exception.user_message)
+
+
+# ---------------------------------------------------------------------------
+# Django business rules
+# ---------------------------------------------------------------------------
+
+@override_settings(FRESHNESS_MIN_SCORE=90, FRESHNESS_MIN_CONFIDENCE=0.80, FRESHNESS_NOT_FRESH_MAX_SCORE=50)
+class FreshnessDecisionTests(SimpleTestCase):
+
+    def test_fresh_requires_score_and_confidence(self):
+        self.assertEqual(fv.decide(assessment(freshness_score=90, confidence=0.80)),
+                         fv.FreshnessDecision('FRESH', True))
+
+    def test_low_confidence_fresh_is_review(self):
+        self.assertEqual(fv.decide(assessment(freshness_score=95, confidence=0.79)),
+                         fv.FreshnessDecision('REVIEW', False))
+
+    def test_low_score_fresh_is_review(self):
+        self.assertEqual(fv.decide(assessment(freshness_score=89, confidence=0.95)),
+                         fv.FreshnessDecision('REVIEW', False))
+
+    def test_ai_not_fresh(self):
+        self.assertEqual(fv.decide(assessment(status=fs.AssessmentStatus.NOT_FRESH, freshness_score=95)),
+                         fv.FreshnessDecision('NOT_FRESH', False))
+
+    def test_confident_low_score_is_not_fresh(self):
+        self.assertEqual(fv.decide(assessment(status=fs.AssessmentStatus.REVIEW, freshness_score=30, confidence=0.9)),
+                         fv.FreshnessDecision('NOT_FRESH', False))
+
+    def test_invalid_image_and_poor_quality(self):
+        self.assertEqual(fv.decide(assessment(status=fs.AssessmentStatus.INVALID_IMAGE)),
+                         fv.FreshnessDecision('INVALID_IMAGE', False))
+        self.assertEqual(fv.decide(assessment(image_quality=fs.ImageQuality.POOR)),
+                         fv.FreshnessDecision('INVALID_IMAGE', False))
+
+
+# ---------------------------------------------------------------------------
+# Endpoint, persistence, expiry, invalidation, buyer visibility
+# ---------------------------------------------------------------------------
+
+@override_settings(
+    MEDIA_ROOT=tempfile.mkdtemp(prefix='bagsakani-test-freshness-'),
+    GEMINI_API_KEY='test-key',
+    GEMINI_FRESHNESS_MODEL='test-model',
+    FRESHNESS_MIN_SCORE=90,
+    FRESHNESS_MIN_CONFIDENCE=0.80,
+    AI_VERIFICATION_DURATION_HOURS=24,
+)
+class FreshnessCheckEndpointTests(APITestCase):
+
+    @classmethod
+    def tearDownClass(cls):
+        from django.conf import settings
+        shutil.rmtree(settings.MEDIA_ROOT, ignore_errors=True)
+        super().tearDownClass()
+
+    def setUp(self):
+        self.seller_user = User.objects.create_user(
+            email='fresh_seller@example.com', name='Fresh Seller', password=PASSWORD, role=User.Role.SELLER)
+        self.seller = SellerProfile.objects.create(
+            user=self.seller_user, shop_name='Fresh Farm', status=SellerProfile.Status.APPROVED)
+
+        self.other_user = User.objects.create_user(
+            email='other_seller@example.com', name='Other Seller', password=PASSWORD, role=User.Role.SELLER)
+        SellerProfile.objects.create(
+            user=self.other_user, shop_name='Other Farm', status=SellerProfile.Status.APPROVED)
+
+        self.buyer = User.objects.create_user(
+            email='fresh_buyer@example.com', name='Buyer', password=PASSWORD)
+
+        self.category = Category.objects.create(name='Vegetables')
+        self.other_category = Category.objects.create(name='Fruits')
+        self.product = self._product_with_photo()
+        self.url = f'/api/products/{self.product.id}/freshness-check/'
+
+    def _product_with_photo(self, name='Native Tomatoes'):
+        product = Product.objects.create(
+            seller=self.seller, category=self.category, name=name,
+            price='55.00', quantity='10.00', unit='kg',
+        )
+        upload = SimpleUploadedFile('tomatoes.jpg', image_bytes(), content_type='image/jpeg')
+        primary = ProductImage.objects.create(product=product, image=upload, is_primary=True, display_order=0)
+        product.sync_primary_image(primary)
+        product.refresh_from_db()
+        return product
+
+    def _check(self, text=None, error=None, user=None, data=None):
+        client = FakeGeminiClient(text=text, error=error)
+        self.client.force_authenticate(user=user or self.seller_user)
+        with mock.patch('ai_services.freshness_service._build_client', return_value=client):
+            response = self.client.post(self.url, data or {}, format='json')
+        return response, client
+
+    def _verify_now(self):
+        response, _ = self._check(text=gemini_json())
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.product.refresh_from_db()
+
+    # -- 1, 7: seller can request; FRESH saves correctly ------------------------
+
+    def test_owner_fresh_result_is_verified_for_exactly_24_hours(self):
+        response, client = self._check(text=gemini_json(freshness_score=92, confidence=0.94))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(len(client.calls), 1)
+        body = response.data
+        self.assertTrue(body['success'])
+        self.assertEqual(body['freshness_status'], 'FRESH')
+        self.assertTrue(body['ai_verified'])
+        self.assertTrue(body['ai_verification_active'])
+        self.assertEqual(body['freshness_score'], 92)
+        self.assertEqual(body['ai_confidence'], 0.94)
+        self.assertEqual(body['message'], 'Product passed the AI visual freshness assessment.')
+        self.assertIn('does not guarantee', body['disclaimer'])
+        self.assertNotIn('test-key', json.dumps(body, default=str))
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.freshness_status, 'FRESH')
+        self.assertTrue(self.product.ai_verified)
+        self.assertEqual(self.product.ai_verification_expires_at - self.product.ai_verified_at, timedelta(hours=24))
+        self.assertEqual(self.product.ai_image_reference, self.product.image.name)
+        self.assertEqual(self.product.ai_model_version, 'test-model')
+
+    def test_new_successful_scan_starts_a_new_24_hour_window(self):
+        self._verify_now()
+        first_expiry = self.product.ai_verification_expires_at
+        later = timezone.now() + timedelta(hours=10)
+        with mock.patch('django.utils.timezone.now', return_value=later):
+            self._verify_now()
+        self.assertEqual(self.product.ai_verified_at, later)
+        self.assertEqual(self.product.ai_verification_expires_at, later + timedelta(hours=24))
+        self.assertGreater(self.product.ai_verification_expires_at, first_expiry)
+
+    # -- 8, 9, 10: non-FRESH outcomes never verify ------------------------------
+
+    def test_review_result_is_not_verified(self):
+        response, _ = self._check(text=gemini_json(status='REVIEW', freshness_score=71, confidence=0.62))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data['success'])
+        self.assertEqual(response.data['freshness_status'], 'REVIEW')
+        self.assertFalse(response.data['ai_verified'])
+        self.assertFalse(response.data['ai_verification_active'])
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.ai_verified)
+        self.assertIsNone(self.product.ai_verification_expires_at)
+
+    def test_not_fresh_result_is_not_verified(self):
+        response, _ = self._check(text=gemini_json(status='NOT_FRESH', freshness_score=35, confidence=0.9))
+        self.assertEqual(response.data['freshness_status'], 'NOT_FRESH')
+        self.assertFalse(response.data['ai_verified'])
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.freshness_status, 'NOT_FRESH')
+        self.assertFalse(self.product.ai_verified)
+
+    def test_invalid_image_result_is_not_verified(self):
+        response, _ = self._check(text=gemini_json(status='INVALID_IMAGE', image_quality='POOR',
+                                                   freshness_score=0, confidence=0.2))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data['success'])
+        self.assertEqual(response.data['freshness_status'], 'INVALID_IMAGE')
+        self.assertFalse(response.data['ai_verified'])
+        self.assertEqual(response.data['message'], 'The image is not clear enough for a reliable visual assessment.')
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.freshness_status, 'INVALID_IMAGE')
+        self.assertFalse(self.product.ai_verified)
+
+    def test_ai_confident_fresh_below_threshold_is_review(self):
+        response, _ = self._check(text=gemini_json(freshness_score=85, confidence=0.99))
+        self.assertEqual(response.data['freshness_status'], 'REVIEW')
+        self.assertFalse(response.data['ai_verified'])
+
+    # -- 2: ownership and authentication ---------------------------------------
+
+    def test_other_seller_cannot_check_product(self):
+        response, client = self._check(text=gemini_json(), user=self.other_user)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(client.calls, [])
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.ai_verified)
+
+    def test_buyer_cannot_check_product(self):
+        response, client = self._check(text=gemini_json(), user=self.buyer)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(client.calls, [])
+
+    def test_unapproved_owner_cannot_check_product(self):
+        self.seller.status = SellerProfile.Status.PENDING
+        self.seller.save(update_fields=['status'])
+        response, client = self._check(text=gemini_json())
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(client.calls, [])
+
+    def test_unauthenticated_request_is_rejected(self):
+        response = self.client.post(self.url, {}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_unknown_product(self):
+        self.client.force_authenticate(user=self.seller_user)
+        response = self.client.post('/api/products/999999/freshness-check/', {}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    # -- 3, 4: missing / invalid image -------------------------------------------
+
+    def test_product_without_photo(self):
+        bare = Product.objects.create(seller=self.seller, category=self.category, name='Okra',
+                                      price='30.00', quantity='5.00', unit='kg')
+        self.url = f'/api/products/{bare.id}/freshness-check/'
+        response, client = self._check(text=gemini_json())
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(response.data['success'])
+        self.assertEqual(response.data['error_code'], 'MISSING_IMAGE')
+        self.assertEqual(client.calls, [])
+
+    def test_corrupted_stored_photo(self):
+        with open(self.product.image.path, 'wb') as fh:
+            fh.write(b'corrupted bytes')
+        response, client = self._check(text=gemini_json())
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data['error_code'], 'INVALID_IMAGE_FILE')
+        self.assertEqual(client.calls, [])
+
+    def test_stored_photo_missing_from_storage(self):
+        import os
+        os.remove(self.product.image.path)
+        response, _ = self._check(text=gemini_json())
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(response.data['success'])
+
+    # -- 5, 6: Gemini failures never verify and never crash ----------------------
+
+    def test_gemini_unavailable_returns_clean_error_and_saves_nothing(self):
+        from google.genai import errors as genai_errors
+        error = genai_errors.ServerError(503, {'error': {'message': 'internal detail', 'status': 'UNAVAILABLE'}})
+        response, _ = self._check(error=error)
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertFalse(response.data['success'])
+        self.assertEqual(response.data['error_code'], 'AI_UNAVAILABLE')
+        self.assertFalse(response.data['ai_verified'])
+        self.assertNotIn('internal detail', json.dumps(response.data))
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.freshness_status, 'PENDING')
+        self.assertFalse(self.product.ai_verified)
+
+    def test_gemini_timeout_and_rate_limit(self):
+        from google.genai import errors as genai_errors
+        response, _ = self._check(error=httpx.ReadTimeout('slow'))
+        self.assertEqual(response.status_code, status.HTTP_504_GATEWAY_TIMEOUT)
+        response, _ = self._check(error=genai_errors.ClientError(429, {'error': {'message': 'quota'}}))
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.ai_verified)
+
+    def test_failed_request_keeps_existing_verification_unchanged(self):
+        self._verify_now()
+        expires = self.product.ai_verification_expires_at
+        response, _ = self._check(error=httpx.ConnectError('down'))
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.product.refresh_from_db()
+        self.assertTrue(self.product.ai_verified)
+        self.assertEqual(self.product.ai_verification_expires_at, expires)
+
+    def test_malformed_ai_response_returns_clean_error(self):
+        response, _ = self._check(text='not json at all')
+        self.assertEqual(response.status_code, status.HTTP_502_BAD_GATEWAY)
+        self.assertEqual(response.data['error_code'], 'AI_INVALID_RESPONSE')
+        self.product.refresh_from_db()
+        self.assertNotEqual(self.product.freshness_status, 'FRESH')
+
+    @override_settings(GEMINI_API_KEY='')
+    def test_feature_disabled_without_api_key(self):
+        self.client.force_authenticate(user=self.seller_user)
+        response = self.client.post(self.url, {}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertEqual(response.data['error_code'], 'AI_NOT_CONFIGURED')
+
+    def test_photo_replaced_during_assessment_is_not_verified(self):
+        def swap_photo_mid_request(*args, **kwargs):
+            Product.objects.filter(pk=self.product.pk).update(image='products/some-other-photo.jpg')
+            return assessment()
+
+        self.client.force_authenticate(user=self.seller_user)
+        with mock.patch('products.services.freshness_verification.assess_freshness',
+                        side_effect=swap_photo_mid_request):
+            response = self.client.post(self.url, {}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.ai_verified)
+
+    # -- 14: client-supplied verification values are ignored ---------------------
+
+    def test_request_body_cannot_force_verification(self):
+        response, _ = self._check(
+            text=gemini_json(status='REVIEW', freshness_score=60, confidence=0.5),
+            data={'ai_verified': True, 'freshness_status': 'FRESH', 'freshness_score': 100,
+                  'ai_confidence': 1.0, 'ai_verification_expires_at': '2099-01-01T00:00:00Z'},
+        )
+        self.assertEqual(response.data['freshness_status'], 'REVIEW')
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.ai_verified)
+        self.assertEqual(self.product.freshness_score, 60)
+
+    def test_seller_cannot_set_verification_through_product_edit(self):
+        self.client.force_authenticate(user=self.seller_user)
+        response = self.client.patch(f'/api/products/{self.product.id}/', {
+            'ai_verified': True,
+            'freshness_status': 'FRESH',
+            'freshness_score': 100,
+            'ai_confidence': 1.0,
+            'ai_verified_at': timezone.now().isoformat(),
+            'ai_verification_expires_at': (timezone.now() + timedelta(days=30)).isoformat(),
+        }, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertFalse(response.data['ai_verified'])
+        self.assertEqual(response.data['freshness_status'], 'PENDING')
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.ai_verified)
+        self.assertEqual(self.product.freshness_status, 'PENDING')
+        self.assertIsNone(self.product.freshness_score)
+        self.assertIsNone(self.product.ai_verification_expires_at)
+
+    def test_seller_cannot_set_verification_on_create(self):
+        self.client.force_authenticate(user=self.seller_user)
+        response = self.client.post('/api/products/', {
+            'name': 'Claimed Mangoes', 'price': '80.00', 'quantity': '5.00', 'unit': 'kg',
+            'category_id': self.category.id, 'municipality': 'Barotac Nuevo',
+            'ai_verified': True, 'freshness_status': 'FRESH',
+            'ai_verification_expires_at': '2099-01-01T00:00:00Z',
+        }, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        created = Product.objects.get(id=response.data['id'])
+        self.assertFalse(created.ai_verified)
+        self.assertEqual(created.freshness_status, 'PENDING')
+        self.assertIsNone(created.ai_verification_expires_at)
+
+    # -- 11, 12, 15: expiry and buyer visibility -----------------------------------
+
+    def test_verification_expires_at_exactly_24_hours_with_no_grace_period(self):
+        self._verify_now()
+        expires = self.product.ai_verification_expires_at
+
+        with mock.patch('django.utils.timezone.now', return_value=expires - timedelta(microseconds=1)):
+            self.assertTrue(self.product.is_ai_verification_active)
+            self.assertEqual(self.product.effective_freshness_status, 'FRESH')
+
+        with mock.patch('django.utils.timezone.now', return_value=expires):
+            self.assertFalse(self.product.is_ai_verification_active)
+            self.assertEqual(self.product.effective_freshness_status, 'EXPIRED')
+            self.assertTrue(self.product.expire_ai_verification_if_due())
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.freshness_status, 'EXPIRED')
+        self.assertFalse(self.product.ai_verified)
+
+    def test_buyer_sees_active_verification_then_it_disappears_after_expiry(self):
+        self._verify_now()
+        self.client.force_authenticate(user=self.buyer)
+
+        detail = self.client.get(f'/api/products/{self.product.id}/')
+        self.assertTrue(detail.data['ai_verification_active'])
+        self.assertTrue(detail.data['ai_verified'])
+        self.assertEqual(detail.data['freshness_status'], 'FRESH')
+
+        listing = self.client.get('/api/products/')
+        row = next(p for p in listing.data if p['id'] == self.product.id)
+        self.assertTrue(row['ai_verification_active'])
+        self.assertNotIn('ai_image_reference', row)
+
+        after = self.product.ai_verification_expires_at
+        with mock.patch('django.utils.timezone.now', return_value=after):
+            listing = self.client.get('/api/products/')
+            row = next(p for p in listing.data if p['id'] == self.product.id)
+            self.assertFalse(row['ai_verification_active'])
+            self.assertFalse(row['ai_verified'])
+            self.assertEqual(row['freshness_status'], 'EXPIRED')
+
+            detail = self.client.get(f'/api/products/{self.product.id}/')
+            self.assertFalse(detail.data['ai_verification_active'])
+            self.assertEqual(detail.data['freshness_status'], 'EXPIRED')
+
+        # The detail view persisted the expiry.
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.freshness_status, 'EXPIRED')
+
+    def test_non_fresh_statuses_are_never_active(self):
+        future = timezone.now() + timedelta(hours=5)
+        for value in ('PENDING', 'REVIEW', 'NOT_FRESH', 'INVALID_IMAGE', 'EXPIRED'):
+            with self.subTest(status=value):
+                Product.objects.filter(pk=self.product.pk).update(
+                    freshness_status=value, ai_verified=True,
+                    ai_verified_at=timezone.now(), ai_verification_expires_at=future,
+                    ai_image_reference=self.product.image.name,
+                )
+                self.product.refresh_from_db()
+                self.assertFalse(self.product.is_ai_verification_active)
+                response = self.client.get(f'/api/products/{self.product.id}/')
+                self.assertFalse(response.data['ai_verification_active'])
+                self.assertFalse(response.data['ai_verified'])
+
+    def test_expire_command(self):
+        from django.core.management import call_command
+        self._verify_now()
+        Product.objects.filter(pk=self.product.pk).update(
+            ai_verification_expires_at=timezone.now() - timedelta(seconds=1))
+        out = io.StringIO()
+        call_command('expire_freshness_verifications', stdout=out)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.freshness_status, 'EXPIRED')
+        self.assertFalse(self.product.ai_verified)
+
+    # -- 13: edits that change what was assessed invalidate it ---------------------
+
+    def test_replacing_cover_photo_invalidates_verification(self):
+        self._verify_now()
+        first = self.product.images.get(is_primary=True)
+        second = ProductImage.objects.create(
+            product=self.product,
+            image=SimpleUploadedFile('other.jpg', image_bytes(color=(120, 60, 20)), content_type='image/jpeg'),
+            display_order=1,
+        )
+        self.client.force_authenticate(user=self.seller_user)
+        response = self.client.patch(f'/api/products/{self.product.id}/', {
+            'remove_image_ids': [first.id],
+            'primary_image_id': second.id,
+        }, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertFalse(response.data['ai_verification_active'])
+        self.assertEqual(response.data['freshness_status'], 'PENDING')
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.ai_verified)
+        self.assertEqual(self.product.freshness_status, 'PENDING')
+        self.assertIsNone(self.product.ai_verified_at)
+        self.assertIsNone(self.product.ai_verification_expires_at)
+        # History is kept.
+        self.assertEqual(self.product.freshness_score, 94)
+
+    def test_uploading_new_legacy_image_invalidates_verification(self):
+        self._verify_now()
+        self.client.force_authenticate(user=self.seller_user)
+        response = self.client.patch(f'/api/products/{self.product.id}/', {
+            'image': SimpleUploadedFile('new.jpg', image_bytes(color=(10, 10, 200)), content_type='image/jpeg'),
+        }, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.ai_verified)
+        self.assertEqual(self.product.freshness_status, 'PENDING')
+
+    def test_changing_category_or_name_invalidates_verification(self):
+        for patch in ({'category_id': None}, {'name': 'Ripe Mangoes'}):
+            with self.subTest(patch=patch):
+                self._verify_now()
+                data = dict(patch)
+                if 'category_id' in data:
+                    data['category_id'] = self.other_category.id
+                self.client.force_authenticate(user=self.seller_user)
+                response = self.client.patch(f'/api/products/{self.product.id}/', data, format='json')
+                self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+                self.product.refresh_from_db()
+                self.assertFalse(self.product.ai_verified)
+                self.assertEqual(self.product.freshness_status, 'PENDING')
+
+    def test_unrelated_edits_keep_verification(self):
+        self._verify_now()
+        ProductImage.objects.create(
+            product=self.product,
+            image=SimpleUploadedFile('extra.jpg', image_bytes(), content_type='image/jpeg'),
+            display_order=1,
+        )
+        cover = self.product.images.get(is_primary=True)
+        self.client.force_authenticate(user=self.seller_user)
+        # Same payload shape the Flutter edit screen sends: unchanged name,
+        # category and cover id, plus a price change.
+        response = self.client.patch(f'/api/products/{self.product.id}/', {
+            'name': self.product.name,
+            'category_id': self.category.id,
+            'price': '60.00',
+            'primary_image_id': cover.id,
+        }, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertTrue(response.data['ai_verification_active'])
+        self.product.refresh_from_db()
+        self.assertTrue(self.product.ai_verified)
+
+    def test_photo_changed_outside_serializer_hides_verification(self):
+        self._verify_now()
+        Product.objects.filter(pk=self.product.pk).update(image='products/swapped-in-admin.jpg')
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.is_ai_verification_active)
+        self.assertEqual(self.product.effective_freshness_status, 'PENDING')
+
+    # -- rate limiting ------------------------------------------------------------
+
+    @override_settings(CACHES={
+        'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'fresh-default'},
+        'throttle': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'fresh-throttle'},
+    })
+    def test_freshness_checks_are_rate_limited(self):
+        from django.conf import settings
+        rates = {**settings.REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'], 'freshness_check': '2/h'}
+        caches['throttle'].clear()
+        with override_settings(REST_FRAMEWORK={**settings.REST_FRAMEWORK, 'DEFAULT_THROTTLE_RATES': rates}):
+            codes = [self._check(text=gemini_json())[0].status_code for _ in range(3)]
+        self.assertEqual(codes[:2], [status.HTTP_200_OK, status.HTTP_200_OK])
+        self.assertEqual(codes[2], status.HTTP_429_TOO_MANY_REQUESTS)

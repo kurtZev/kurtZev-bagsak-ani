@@ -1,10 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' hide Path;
 
 import '../../models/geo_point.dart';
 import '../../services/location_service.dart';
 import '../../services/map_service.dart';
+import '../app_avatar.dart';
+
+/// How a [MapMarkerData] is drawn.
+enum MapMarkerStyle {
+  /// A coloured icon pin with a label underneath (farm / order viewers).
+  pin,
+
+  /// A round store photo on a pointer, with a name pill above it (the buyers'
+  /// Nearby Stores map).
+  avatar,
+}
 
 /// One pin the map should draw, described without any map-package types so
 /// screens never import `flutter_map` directly.
@@ -25,6 +36,15 @@ class MapMarkerData {
   /// Anything the host screen wants back when this marker is tapped.
   final Object? payload;
 
+  final MapMarkerStyle style;
+
+  /// Store / profile photo for [MapMarkerStyle.avatar]. When empty or broken
+  /// the app's standard blank avatar is drawn — never a stand-in photo.
+  final String? imageUrl;
+
+  /// Short tag shown beside the label, e.g. "Nearby".
+  final String badge;
+
   const MapMarkerData({
     required this.id,
     required this.point,
@@ -33,6 +53,9 @@ class MapMarkerData {
     this.color,
     this.isSelected = false,
     this.payload,
+    this.style = MapMarkerStyle.pin,
+    this.imageUrl,
+    this.badge = '',
   });
 }
 
@@ -120,7 +143,22 @@ class LocationPickerMap extends StatefulWidget {
     this.deliveryLabel = 'Delivery Location',
     this.initialZoom = MapProviderConfig.defaultZoom,
     this.onLocationError,
+    this.routePoints = const [],
+    this.routeIsApproximate = false,
+    this.bottomInset = 0,
   });
+
+  /// A route to draw, e.g. from the buyer to a store. Empty draws nothing.
+  final List<GeoPoint> routePoints;
+
+  /// Draws [routePoints] dashed, for a straight line used when no road route
+  /// could be fetched — so it is never mistaken for a real road.
+  final bool routeIsApproximate;
+
+  /// Space at the bottom of the map covered by the host's own overlays (a
+  /// preview card, for instance). The attribution and built-in controls are
+  /// lifted above it so they stay visible.
+  final double bottomInset;
 
   /// Whether selection uses the fixed centre crosshair. The store picker turns
   /// it off so the pin only appears where the seller actually taps.
@@ -189,6 +227,30 @@ class LocationPickerMapState extends State<LocationPickerMap> {
     _mapController.move(
       _toLatLng(point),
       zoom ?? _mapController.camera.zoom,
+    );
+  }
+
+  /// Zoom controls for hosts that draw their own floating buttons.
+  void zoomIn() => _zoomBy(1);
+  void zoomOut() => _zoomBy(-1);
+
+  /// Frames every point, e.g. all stores when the buyer's location is unknown.
+  void fitPoints(
+    List<GeoPoint> points, {
+    EdgeInsets padding = const EdgeInsets.all(48),
+    double maxZoom = MapProviderConfig.defaultZoom,
+  }) {
+    if (!_mapReady || points.isEmpty) return;
+    if (points.length == 1) {
+      moveTo(points.first, zoom: maxZoom);
+      return;
+    }
+    _mapController.fitCamera(
+      CameraFit.coordinates(
+        coordinates: points.map(_toLatLng).toList(),
+        padding: padding,
+        maxZoom: maxZoom,
+      ),
     );
   }
 
@@ -316,6 +378,21 @@ class LocationPickerMapState extends State<LocationPickerMap> {
                 }
               },
             ),
+            if (widget.routePoints.length >= 2)
+              PolylineLayer(
+                polylines: [
+                  Polyline(
+                    points: widget.routePoints.map(_toLatLng).toList(),
+                    strokeWidth: 5,
+                    color: _darkGreen.withValues(alpha: 0.85),
+                    borderStrokeWidth: 2,
+                    borderColor: Colors.white,
+                    pattern: widget.routeIsApproximate
+                        ? const StrokePattern.dotted(spacingFactor: 2)
+                        : const StrokePattern.solid(),
+                  ),
+                ],
+              ),
             MarkerLayer(markers: _buildMarkers()),
           ],
         ),
@@ -351,8 +428,32 @@ class LocationPickerMapState extends State<LocationPickerMap> {
   List<Marker> _buildMarkers() {
     final markers = <Marker>[];
 
-    // Host-supplied pins (the shops on the Nearby Stores map).
-    for (final data in widget.markers) {
+    // Host-supplied pins (the shops on the Nearby Stores map). The selected
+    // one is drawn last so it is never hidden behind a neighbour.
+    final ordered = [
+      ...widget.markers.where((m) => !m.isSelected),
+      ...widget.markers.where((m) => m.isSelected),
+    ];
+    for (final data in ordered) {
+      if (data.style == MapMarkerStyle.avatar) {
+        markers.add(
+          Marker(
+            point: _toLatLng(data.point),
+            width: 180,
+            height: data.isSelected ? 104 : 94,
+            alignment: Alignment.topCenter,
+            child: GestureDetector(
+              onTap: widget.onMarkerTap == null
+                  ? null
+                  : () => widget.onMarkerTap!.call(data),
+              behavior: HitTestBehavior.deferToChild,
+              child: _StoreAvatarMarker(data: data),
+            ),
+          ),
+        );
+        continue;
+      }
+
       markers.add(
         Marker(
           point: _toLatLng(data.point),
@@ -480,7 +581,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
   Widget _buildControls() {
     return Positioned(
       right: 12,
-      bottom: 26,
+      bottom: 26 + widget.bottomInset,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -593,7 +694,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
     return Positioned(
       left: 0,
       right: 0,
-      bottom: 0,
+      bottom: widget.bottomInset,
       child: Container(
         color: Colors.white.withValues(alpha: 0.78),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -605,6 +706,123 @@ class LocationPickerMapState extends State<LocationPickerMap> {
       ),
     );
   }
+}
+
+/// A store on the buyers' map: a name pill above a round store photo that
+/// points at the exact pinned coordinate.
+class _StoreAvatarMarker extends StatelessWidget {
+  final MapMarkerData data;
+
+  const _StoreAvatarMarker({required this.data});
+
+  static const Color _darkGreen = Color(0xFF175B2A);
+  static const Color _textDark = Color(0xFF26352B);
+  static const Color _softBorder = Color(0xFFD9E5DC);
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = data.isSelected;
+    final accent = data.color ?? _darkGreen;
+    final avatarRadius = selected ? 22.0 : 18.0;
+
+    // Markers are drawn in map space, so they keep a fixed size rather than
+    // growing with the device font scale and colliding with each other.
+    return MediaQuery.withNoTextScaling(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          if (data.label.isNotEmpty)
+            Container(
+              constraints: const BoxConstraints(maxWidth: 176),
+              padding: const EdgeInsets.fromLTRB(9, 4, 9, 4),
+              decoration: BoxDecoration(
+                color: selected ? accent : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: selected ? accent : _softBorder),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x26000000),
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      data.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? Colors.white : _textDark,
+                      ),
+                    ),
+                  ),
+                  if (data.badge.isNotEmpty) ...[
+                    const SizedBox(width: 5),
+                    Text(
+                      data.badge,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: selected
+                            ? Colors.white.withValues(alpha: 0.85)
+                            : accent,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.all(2.5),
+            decoration: BoxDecoration(
+              color: selected ? accent : Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: selected ? 0.45 : 0.25),
+                  blurRadius: selected ? 12 : 6,
+                  spreadRadius: selected ? 2 : 0,
+                ),
+              ],
+            ),
+            child: UserAvatar(imageUrl: data.imageUrl, radius: avatarRadius),
+          ),
+          CustomPaint(
+            size: const Size(12, 7),
+            painter: _PointerPainter(color: selected ? accent : Colors.white),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PointerPainter extends CustomPainter {
+  final Color color;
+
+  const _PointerPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PointerPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 /// The standard blue "you are here" dot.

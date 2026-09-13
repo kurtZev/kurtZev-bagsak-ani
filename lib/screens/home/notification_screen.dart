@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/notification_item.dart';
 import '../../services/notification_service.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
@@ -421,7 +422,7 @@ class _NotificationSettingsSheetState extends State<_NotificationSettingsSheet> 
     if (mounted) {
       setState(() => _isSaving = false);
       if (!success) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showAppSnackBar(
           const SnackBar(content: Text('Failed to update preference')),
         );
       }

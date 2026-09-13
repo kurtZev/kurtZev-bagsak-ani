@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import 'application_submitted_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 class SellerRegistrationScreen extends StatefulWidget {
   const SellerRegistrationScreen({super.key});
@@ -198,7 +199,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
             content: Text('Could not open image picker: $e'),
             backgroundColor: Colors.redAccent,
@@ -218,7 +219,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
     }
 
     if (selectedProduce == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         const SnackBar(
           content: Text('Please select the primary type of produce.'),
           behavior: SnackBarBehavior.floating,
@@ -250,7 +251,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
 
       if (mounted) {
         setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showAppSnackBar(
           const SnackBar(
             content: Text('Seller application submitted! Awaiting admin verification.'),
             backgroundColor: Color(0xFF194D22),
@@ -274,7 +275,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
         errorMsg = errorMsg.replaceAll('ApiException:', '').trim();
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
           content: Text(errorMsg),
           behavior: SnackBarBehavior.floating,

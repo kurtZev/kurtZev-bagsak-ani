@@ -20,6 +20,7 @@ import '../seller/seller_subscription_screen.dart';
 import '../../services/auth_provider.dart';
 import '../../utils/image_picking.dart';
 import '../../widgets/app_avatar.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 // ============================================================
 // PROFILE DATA
@@ -106,7 +107,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       isEditing = false;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context).showAppSnackBar(
       const SnackBar(content: Text('Profile updated successfully.')),
     );
   }
@@ -1143,7 +1144,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
   void _showPhotoMessage(String message, {bool isError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context).showAppSnackBar(
       SnackBar(
         content: Text(message),
         backgroundColor: isError ? Colors.red : null,
@@ -1288,7 +1289,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
         updated.email.isEmpty ||
         updated.phone.isEmpty ||
         updated.dob.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         const SnackBar(content: Text('Please complete all profile fields.')),
       );
 

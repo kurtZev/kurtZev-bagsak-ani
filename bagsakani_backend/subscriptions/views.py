@@ -41,6 +41,7 @@ class SubscribePlanView(APIView):
     Subscribes or upgrades to Free, Pro, or Premium plan.
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'subscription_change'
 
     def post(self, request):
         serializer = SubscribeRequestSerializer(data=request.data)
@@ -65,6 +66,7 @@ class CancelSubscriptionView(APIView):
     Reverts subscription to Free plan.
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'subscription_change'
 
     def post(self, request):
         sub = get_or_create_subscription(request.user)
@@ -84,6 +86,7 @@ class UsePromotionView(APIView):
     Consumes 1 promotion credit for the active monthly cycle.
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'subscription_credit'
 
     def post(self, request):
         sub = get_or_create_subscription(request.user)
@@ -114,6 +117,7 @@ class UseFeaturedView(APIView):
     Consumes 1 featured product credit for the active monthly cycle.
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'subscription_credit'
 
     def post(self, request):
         sub = get_or_create_subscription(request.user)

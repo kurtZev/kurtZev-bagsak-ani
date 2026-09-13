@@ -4,6 +4,7 @@ from asgiref.sync import sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.utils import timezone
+from config import throttling
 from . import presence
 from .models import Conversation, Message
 
@@ -13,6 +14,9 @@ logger = logging.getLogger(__name__)
 # offloads rather than database_sync_to_async.
 mark_presence_async = sync_to_async(presence.mark_present, thread_sensitive=False)
 clear_presence_async = sync_to_async(presence.clear_presence, thread_sensitive=False)
+# Rate-limit counters may live in the database cache, so this one does need
+# database_sync_to_async's connection cleanup.
+rate_limit_hit_async = database_sync_to_async(throttling.hit)
 
 
 class ChatConsumer(AsyncJsonWebsocketConsumer):
@@ -117,6 +121,17 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
             await self.send_json({
                 'type': 'error',
                 'message': 'Message content cannot be empty.',
+            })
+            return
+
+        # WebSocket frames never pass through DRF throttling, so apply the same
+        # per-user chat_message budget the REST send endpoint uses.
+        allowed, retry_after = await rate_limit_hit_async('chat_message', f'user:{self.user.pk}')
+        if not allowed:
+            await self.send_json({
+                'type': 'error',
+                'message': throttling.RATE_LIMITED_MESSAGE,
+                'retry_after': retry_after,
             })
             return
 

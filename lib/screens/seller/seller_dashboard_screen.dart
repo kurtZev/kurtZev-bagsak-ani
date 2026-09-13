@@ -25,6 +25,7 @@ import '../../widgets/responsive_layout.dart';
 import '../../widgets/review_card.dart';
 import '../../widgets/star_rating.dart';
 import '../reviews/seller_reviews_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 class SellerDashboardScreen extends StatefulWidget {
   const SellerDashboardScreen({super.key});
@@ -1574,7 +1575,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     await productService.endBagsakPresyo(p.id);
                     await _productRepo.fetchProducts();
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      ScaffoldMessenger.of(context).showAppSnackBar(
                         SnackBar(
                           content: Text('Ended Bagsak Presyo for ${p.name}'),
                         ),
@@ -1582,7 +1583,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     }
                   } catch (e) {
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      ScaffoldMessenger.of(context).showAppSnackBar(
                         SnackBar(content: Text('Failed to end offer: $e')),
                       );
                     }

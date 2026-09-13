@@ -8,6 +8,7 @@ import '../../services/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/cart_service.dart';
 import '../../services/address_service.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -79,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
         addressService.fetchAddresses();
       } catch (_) {}
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         const SnackBar(
           content: Text('Login successful!'),
           backgroundColor: Color(0xFF175B2A),
@@ -113,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
           'Incorrect email or password. Please check your credentials and try again.',
         );
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
             content: Text(e is ApiException ? e.message : e.toString()),
             backgroundColor: const Color(0xFFD32F2F),
@@ -355,7 +356,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           alignment: Alignment.centerRight,
                           child: TextButton(
                             onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              ScaffoldMessenger.of(context).showAppSnackBar(
                                 const SnackBar(
                                   content: Text(
                                     'Please contact support or reset password via email.',

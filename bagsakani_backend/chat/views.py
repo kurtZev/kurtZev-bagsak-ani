@@ -33,6 +33,7 @@ class ConversationListCreateView(generics.ListCreateAPIView):
     """
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = StandardResultsPagination
+    throttle_scope = 'chat_conversation'
 
     def get_queryset(self):
         user = self.request.user
@@ -94,6 +95,8 @@ class MessageListCreateView(generics.ListCreateAPIView):
     """
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = StandardResultsPagination
+    # Shared with ChatConsumer, so REST and WebSocket sends draw on one budget.
+    throttle_scope = 'chat_message'
 
     def get_conversation(self):
         conv_id = self.kwargs['conversation_id']

@@ -4,7 +4,7 @@ from accounts.serializers import UserSummarySerializer
 from config.geo import InvalidCoordinates, clean_coordinate_pair
 from config.upload_validation import validate_image_upload, validate_verification_upload
 from .models import MAX_SHOP_DESCRIPTION_LENGTH, SellerProfile
-from .services import followed_seller_ids, follower_count
+from .services import followed_seller_ids, follower_count, is_store_open
 
 
 class ShopImageValidationMixin:
@@ -91,6 +91,16 @@ class SellerFollowMixin:
         return obj.pk in self.context['_followed_seller_ids']
 
 
+class StoreOpenStatusMixin:
+    """
+    ``is_open``: whether the store is open right now by its saved hours, or
+    null when the seller has not set them. Serializers declare the field.
+    """
+
+    def get_is_open(self, obj):
+        return is_store_open(obj.opening_time, obj.closing_time)
+
+
 def shop_description_field():
     """
     The shop bio field, exactly as the seller typed it.
@@ -150,6 +160,7 @@ class SellerProfileSerializer(
     ShopDescriptionMixin,
     ShopImageValidationMixin,
     VerificationDocumentValidationMixin,
+    StoreOpenStatusMixin,
     SellerFollowMixin,
     SellerRatingMixin,
     serializers.ModelSerializer,
@@ -165,6 +176,7 @@ class SellerProfileSerializer(
     rating_distribution = serializers.SerializerMethodField()
     followers_count = serializers.SerializerMethodField()
     is_following = serializers.SerializerMethodField()
+    is_open = serializers.SerializerMethodField()
 
     class Meta:
         model = SellerProfile
@@ -179,10 +191,12 @@ class SellerProfileSerializer(
             'description',
             'phone',
             'address',
+            'barangay',
             'latitude',
             'longitude',
             'opening_time',
             'closing_time',
+            'is_open',
             'shop_image',
             'delivery_enabled',
             'average_rating',
@@ -208,7 +222,9 @@ class SellerProfileSerializer(
         ]
 
 
-class SellerPublicSerializer(SellerFollowMixin, SellerRatingMixin, serializers.ModelSerializer):
+class SellerPublicSerializer(
+    StoreOpenStatusMixin, SellerFollowMixin, SellerRatingMixin, serializers.ModelSerializer
+):
     """
     Public shop serializer for viewing approved seller shops.
     """
@@ -219,6 +235,7 @@ class SellerPublicSerializer(SellerFollowMixin, SellerRatingMixin, serializers.M
     rating_distribution = serializers.SerializerMethodField()
     followers_count = serializers.SerializerMethodField()
     is_following = serializers.SerializerMethodField()
+    is_open = serializers.SerializerMethodField()
 
     class Meta:
         model = SellerProfile
@@ -233,10 +250,12 @@ class SellerPublicSerializer(SellerFollowMixin, SellerRatingMixin, serializers.M
             'description',
             'phone',
             'address',
+            'barangay',
             'latitude',
             'longitude',
             'opening_time',
             'closing_time',
+            'is_open',
             'shop_image',
             'delivery_enabled',
             'average_rating',
@@ -404,7 +423,9 @@ class SellerLocationSerializer(SellerLocationValidationMixin, serializers.ModelS
         return (value or '').strip()
 
 
-class NearbyStoreSerializer(SellerFollowMixin, SellerRatingMixin, serializers.ModelSerializer):
+class NearbyStoreSerializer(
+    StoreOpenStatusMixin, SellerFollowMixin, SellerRatingMixin, serializers.ModelSerializer
+):
     """
     One shop on the buyers' Nearby Stores map.
 
@@ -426,6 +447,14 @@ class NearbyStoreSerializer(SellerFollowMixin, SellerRatingMixin, serializers.Mo
     # the buyer did not supply their own coordinates.
     distance_km = serializers.SerializerMethodField()
 
+    # Open / closed right now, from the seller's saved hours. Null when unset.
+    is_open = serializers.SerializerMethodField()
+
+    # Names of the categories this shop currently sells in, taken from its
+    # available products — the same catalogue the rest of the app shows.
+    product_categories = serializers.SerializerMethodField()
+    product_count = serializers.SerializerMethodField()
+
     class Meta:
         model = SellerProfile
         fields = [
@@ -438,11 +467,13 @@ class NearbyStoreSerializer(SellerFollowMixin, SellerRatingMixin, serializers.Mo
             'category',
             'produce_type',
             'address',
+            'barangay',
             'latitude',
             'longitude',
             'contact_number',
             'opening_time',
             'closing_time',
+            'is_open',
             'shop_image',
             'delivery_enabled',
             'average_rating',
@@ -450,6 +481,8 @@ class NearbyStoreSerializer(SellerFollowMixin, SellerRatingMixin, serializers.Mo
             'rating_distribution',
             'followers_count',
             'is_following',
+            'product_categories',
+            'product_count',
             'distance_km',
         ]
 
@@ -459,3 +492,22 @@ class NearbyStoreSerializer(SellerFollowMixin, SellerRatingMixin, serializers.Mo
 
     def get_distance_km(self, obj):
         return getattr(obj, 'annotated_distance_km', None)
+
+    def _available_products(self, obj):
+        # The view prefetches these into ``available_products``; fall back to a
+        # query so the serializer still works on a bare instance.
+        prefetched = getattr(obj, 'available_products', None)
+        if prefetched is not None:
+            return prefetched
+        return list(obj.products.filter(is_available=True).select_related('category'))
+
+    def get_product_categories(self, obj):
+        names = []
+        for product in self._available_products(obj):
+            name = product.category.name if product.category_id else ''
+            if name and name not in names:
+                names.append(name)
+        return sorted(names, key=str.lower)
+
+    def get_product_count(self, obj):
+        return len(self._available_products(obj))

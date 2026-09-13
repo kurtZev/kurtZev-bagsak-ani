@@ -51,7 +51,12 @@ class ProductAdmin(admin.ModelAdmin):
     )
     search_fields = ('name', 'description', 'seller__shop_name', 'category__name', 'municipality')
     ordering = ('-created_at',)
-    readonly_fields = ('created_at', 'updated_at', 'bagsak_discount_percentage', 'bagsak_started_at')
+    readonly_fields = (
+        'created_at', 'updated_at', 'bagsak_discount_percentage', 'bagsak_started_at',
+        # AI freshness verification is only ever set by the freshness-check flow.
+        'freshness_status', 'ai_verified', 'freshness_score', 'ai_confidence', 'ai_verified_at',
+        'ai_verification_expires_at', 'ai_model_version', 'ai_image_reference',
+    )
     inlines = [ProductImageInline, ProductVariantInline]
 
     fieldsets = (
@@ -94,6 +99,19 @@ class ProductAdmin(admin.ModelAdmin):
                 'bagsak_reason',
                 'bagsak_started_at',
                 'bagsak_expires_at',
+            )
+        }),
+        (_('AI Visual Freshness Assessment'), {
+            'classes': ('collapse',),
+            'fields': (
+                'freshness_status',
+                'ai_verified',
+                'freshness_score',
+                'ai_confidence',
+                'ai_verified_at',
+                'ai_verification_expires_at',
+                'ai_model_version',
+                'ai_image_reference',
             )
         }),
         (_('Timestamps'), {

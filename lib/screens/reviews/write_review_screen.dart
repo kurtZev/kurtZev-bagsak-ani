@@ -8,6 +8,7 @@ import '../../services/api_service.dart';
 import '../../services/review_service.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/star_rating.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 /// "How was your purchase?" — the buyer's post-transaction feedback form.
 ///
@@ -296,7 +297,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       }
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
           backgroundColor: kReviewDarkGreen,
           content: Text(
@@ -333,7 +334,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showAppSnackBar(SnackBar(content: Text(message)));
   }
 
   // ==========================================

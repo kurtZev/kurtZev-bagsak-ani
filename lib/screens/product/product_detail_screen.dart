@@ -9,11 +9,13 @@ import '../cart/cart_screen.dart';
 import '../chat/chat_with_seller_screen.dart';
 import '../chekout/checkout_screen.dart';
 import '../location/location_map_view_screen.dart';
+import '../../widgets/freshness_badge.dart';
 import '../../widgets/product_options_sheet.dart';
 import '../../widgets/product_image_gallery_viewer.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/seller_reviews_section.dart';
 import '../../widgets/star_rating.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final int? productId;
@@ -486,8 +488,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     if (result.action == ProductSheetAction.addToCart) {
       ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
+        ..hideAppSnackBar()
+        ..showAppSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
             content: Text('Added ${result.quantity} x ${product.name} to your cart'),
@@ -517,8 +519,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   void _showMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
+      ..hideAppSnackBar()
+      ..showAppSnackBar(
         SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }
@@ -852,6 +854,23 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
           ],
         ),
+
+        // ✓ AI FRESHNESS BADGE (only while the 24-hour verification is active)
+        if (_resolvedProduct != null && _resolvedProduct!.hasActiveFreshVerification) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              FreshnessBadge(product: _resolvedProduct!),
+              const SizedBox(width: 8),
+              const Flexible(
+                child: Text(
+                  'AI visual check · not a food-safety guarantee',
+                  style: TextStyle(color: textGrey, fontSize: 10.5),
+                ),
+              ),
+            ],
+          ),
+        ],
 
         const SizedBox(height: 13),
 
