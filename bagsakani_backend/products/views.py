@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from ai_services.freshness_service import FreshnessImageError, FreshnessServiceError
 from sellers.models import SellerProfile
+from subscriptions.services import PREMIUM_REQUIRED_MESSAGE, user_has_active_premium_subscription
 from .models import Category, Product, ProductInteraction
 from .serializers import CategorySerializer, ProductSerializer, ProductInteractionSerializer
 from .permissions import IsAdminOrReadOnly, IsAdminOrApprovedSellerCreateOrReadOnly, IsProductSellerOrAdminOrReadOnly
@@ -553,7 +554,8 @@ class ProductFreshnessCheckView(APIView):
     POST /api/products/{id}/freshness-check/
 
     Runs the AI visual freshness assessment on the product's *saved* cover
-    photo. Only the owning, approved seller may request it.
+    photo. Only the owning, approved seller holding an admin-approved, active
+    Premium subscription may request it.
 
     The request body is ignored: the photo is read from storage server-side
     and every verification value (status, verified flag, score, confidence,
@@ -576,6 +578,18 @@ class ProductFreshnessCheckView(APIView):
         if seller_profile.status != SellerProfile.Status.APPROVED:
             return Response(
                 {'detail': 'Only approved sellers can request a freshness assessment.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        # Premium feature: a pending, rejected, expired or Pro-only plan is
+        # refused before any (paid) Gemini call is made.
+        if not user_has_active_premium_subscription(request.user):
+            return Response(
+                {
+                    'success': False,
+                    'error_code': 'PREMIUM_REQUIRED',
+                    'detail': PREMIUM_REQUIRED_MESSAGE,
+                    'message': PREMIUM_REQUIRED_MESSAGE,
+                },
                 status=status.HTTP_403_FORBIDDEN,
             )
 

@@ -384,8 +384,9 @@ class MarketplaceRateLimitTests(RateLimitTestMixin, APITestCase):
     def test_subscription_abuse(self):
         client = self.authed(self.seller_user)
         for _ in range(10):
-            self.assertEqual(
-                client.post('/api/subscriptions/subscribe/', {'plan_id': 'pro'}, format='json').status_code, 200
+            # 201 for the first request, 200 while it is already pending.
+            self.assertIn(
+                client.post('/api/subscriptions/subscribe/', {'plan_id': 'pro'}, format='json').status_code, (200, 201)
             )
         self.assertRateLimited(client.post('/api/subscriptions/subscribe/', {'plan_id': 'pro'}, format='json'))
         # Cancelling shares the plan-change budget.

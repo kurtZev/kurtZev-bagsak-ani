@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../models/freshness_check_result.dart';
 import '../models/product.dart';
+import '../screens/seller/subscription_screen.dart';
 import '../services/api_service.dart';
 import '../services/product_service.dart';
+import '../services/subscription_service.dart';
 
 const Color _freshGreen = Color(0xFF1D5128);
 const Color _warnAmber = Color(0xFFB26A00);
@@ -149,12 +151,17 @@ class FreshnessCheckPanel extends StatefulWidget {
   final bool hasUnsavedPhotoChanges;
   final ValueChanged<Product>? onProductUpdated;
 
+  /// Source of the Premium check used to lock the button. UI only — the
+  /// backend refuses the assessment for anyone without approved Premium.
+  final SubscriptionService? subscription;
+
   const FreshnessCheckPanel({
     super.key,
     required this.product,
     required this.hasSavedCoverPhoto,
     this.hasUnsavedPhotoChanges = false,
     this.onProductUpdated,
+    this.subscription,
   });
 
   @override
@@ -194,13 +201,44 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
     }
   }
 
+  SubscriptionService get _subscription => widget.subscription ?? subscriptionService;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription.addListener(_onSubscriptionChanged);
+  }
+
+  @override
+  void dispose() {
+    _subscription.removeListener(_onSubscriptionChanged);
+    super.dispose();
+  }
+
+  void _onSubscriptionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _openPlans() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    final canAnalyze = widget.hasSavedCoverPhoto && !widget.hasUnsavedPhotoChanges && !_analyzing;
+    final isPremium = _subscription.isPremium;
+    final canAnalyze =
+        isPremium && widget.hasSavedCoverPhoto && !widget.hasUnsavedPhotoChanges && !_analyzing;
 
     String? hint;
-    if (!widget.hasSavedCoverPhoto) {
+    if (!isPremium) {
+      hint = _subscription.isPending
+          ? 'AI Freshness Check unlocks once your subscription is approved (Premium only).'
+          : 'AI Freshness Check is available with BagSakAni Premium.';
+    } else if (!widget.hasSavedCoverPhoto) {
       hint = 'Add a cover photo and save the product to analyze freshness.';
     } else if (widget.hasUnsavedPhotoChanges) {
       hint = 'Save your photo changes first — the AI checks the saved cover photo.';
@@ -270,12 +308,18 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
             width: double.infinity,
             height: 40,
             child: OutlinedButton.icon(
-              onPressed: canAnalyze ? _analyze : null,
-              icon: const Icon(Icons.eco_outlined, size: 18),
-              label: Text(_analyzing ? 'Analyzing freshness...' : 'Analyze Freshness'),
+              onPressed: !isPremium ? _openPlans : (canAnalyze ? _analyze : null),
+              icon: Icon(isPremium ? Icons.eco_outlined : Icons.lock_outline, size: 18),
+              label: Text(
+                !isPremium
+                    ? 'Upgrade to Premium'
+                    : (_analyzing ? 'Analyzing freshness...' : 'Analyze Freshness'),
+              ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _freshGreen,
-                side: BorderSide(color: canAnalyze ? _freshGreen : const Color(0xFFE2E5E2)),
+                side: BorderSide(
+                  color: canAnalyze || !isPremium ? _freshGreen : const Color(0xFFE2E5E2),
+                ),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),

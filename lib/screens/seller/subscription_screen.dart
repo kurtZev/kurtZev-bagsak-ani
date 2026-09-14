@@ -27,10 +27,22 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   final SubscriptionService _service = subscriptionService;
 
+  bool _isRefreshing = false;
+
   @override
   void initState() {
     super.initState();
     _service.addListener(_onServiceChanged);
+    // Always show the server's view of the plan, e.g. a request approved or
+    // rejected since the app last asked.
+    _refreshStatus();
+  }
+
+  Future<void> _refreshStatus() async {
+    if (_isRefreshing) return;
+    if (mounted) setState(() => _isRefreshing = true);
+    await _service.refreshSubscription();
+    if (mounted) setState(() => _isRefreshing = false);
   }
 
   @override
@@ -48,6 +60,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Future<void> _handlePlanSelection(SubscriptionPlan plan) async {
     final currentPlan = _service.currentPlan;
     if (currentPlan.id == plan.id && _service.isSubscriptionActive()) {
+      return;
+    }
+    if (_service.pendingPlan?.id == plan.id) {
       return;
     }
 
@@ -99,11 +114,16 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       );
 
       if (confirmed == true && mounted) {
-        await _service.subscribeToPlan(SubscriptionPlan.free);
+        String message = 'Switched to Free plan!';
+        try {
+          await _service.subscribeToPlan(SubscriptionPlan.free);
+        } catch (e) {
+          message = 'Could not switch plans. ${e.toString()}';
+        }
         if (mounted) {
           ScaffoldMessenger.of(context).showAppSnackBar(
-            const SnackBar(
-              content: Text('Switched to Free plan!'),
+            SnackBar(
+              content: Text(message),
               backgroundColor: primaryGreen,
               behavior: SnackBarBehavior.floating,
             ),
@@ -124,9 +144,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       ),
     );
 
-    if (mounted) {
-      setState(() {});
-    }
+    // The request is pending now; show exactly what the server reports.
+    await _refreshStatus();
   }
 
   @override
@@ -230,6 +249,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                               ),
                             ),
                             const SizedBox(height: 20),
+
+                            // Server-reported state: pending, active,
+                            // rejected, expired or cancelled.
+                            if (_service.status != SubscriptionService.statusFree) ...[
+                              _buildStatusBanner(),
+                              const SizedBox(height: 20),
+                            ],
 
                             // What Pro unlocks, split by the two modes the
                             // app supports.
@@ -440,6 +466,203 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   // ============================================================
+  // SUBSCRIPTION STATUS (from the backend)
+  // ============================================================
+
+  static const List<String> _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  static String _formatDate(DateTime date) {
+    final local = date.toLocal();
+    return '${_months[local.month - 1]} ${local.day}, ${local.year}';
+  }
+
+  Widget _buildStatusBanner() {
+    final planName = _service.statusPlan.name;
+    final pendingPlan = _service.pendingPlan;
+
+    late final IconData icon;
+    late final Color accent;
+    late final Color background;
+    late final String title;
+    final lines = <String>[];
+
+    switch (_service.status) {
+      case SubscriptionService.statusPending:
+        icon = Icons.hourglass_top_rounded;
+        accent = const Color(0xFFB45309);
+        background = const Color(0xFFFFF7ED);
+        title = 'Pending Approval';
+        final submitted = _service.submittedAt;
+        lines.add(
+          'Your subscription request has been submitted and is waiting for admin approval.',
+        );
+        lines.add(
+          'Requested: $planName'
+          '${submitted != null ? ' on ${_formatDate(submitted)}' : ''}. '
+          'You stay on your current plan until it is approved.',
+        );
+        break;
+      case SubscriptionService.statusActive:
+        icon = Icons.verified_rounded;
+        accent = primaryGreen;
+        background = lightGreen;
+        title = '$planName Active';
+        final expires = _service.expiresAt;
+        if (expires != null) lines.add('Active until ${_formatDate(expires)}.');
+        for (final benefit in _activeBenefits(_service.currentPlan)) {
+          lines.add('✓ $benefit');
+        }
+        if (pendingPlan != null) {
+          lines.add('Your ${pendingPlan.name} request is waiting for admin approval.');
+        }
+        break;
+      case SubscriptionService.statusRejected:
+        icon = Icons.cancel_outlined;
+        accent = const Color(0xFFB91C1C);
+        background = const Color(0xFFFEF2F2);
+        title = 'Subscription Rejected';
+        lines.add('Your $planName subscription request was not approved.');
+        final reason = _service.rejectionReason;
+        if (reason != null) lines.add('Reason: $reason');
+        lines.add('You can submit a new request below.');
+        break;
+      case SubscriptionService.statusExpired:
+        icon = Icons.event_busy_rounded;
+        accent = textGrey;
+        background = const Color(0xFFF4F5F4);
+        title = 'Subscription Expired';
+        lines.add('Your $planName plan has expired. Subscribe again to restore its benefits.');
+        break;
+      default:
+        icon = Icons.info_outline_rounded;
+        accent = textGrey;
+        background = const Color(0xFFF4F5F4);
+        title = 'Subscription Cancelled';
+        lines.add('Your store is on the Free plan.');
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accent.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: accent, size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                for (final line in lines)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      line,
+                      style: const TextStyle(fontSize: 12.5, color: textDark, height: 1.35),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Refresh status',
+            onPressed: _isRefreshing ? null : _refreshStatus,
+            icon: _isRefreshing
+                ? SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: accent),
+                  )
+                : Icon(Icons.refresh_rounded, color: accent, size: 20),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// What an approved plan unlocks, listed in the "Active" banner.
+  static List<String> _activeBenefits(SubscriptionPlan plan) {
+    if (plan.id == SubscriptionPlan.free.id) return const [];
+    final isPremium = plan.id == SubscriptionPlan.premium.id;
+    return [
+      if (isPremium) 'Everything in Pro' else 'Add your store to the Nearby Stores map',
+      plan.isUnlimitedProducts ? 'Unlimited products' : 'Up to ${plan.maximumProducts} products',
+      'Up to ${plan.maxImages} photos per product',
+      if (isPremium) 'AI freshness verification',
+      '${plan.productPromotionLimit} promotion(s) & ${plan.featuredProducts} featured product(s) per month',
+    ];
+  }
+
+  /// Button for a paid plan card, reflecting the backend state of that plan.
+  Widget _buildPaidPlanButton(SubscriptionPlan plan) {
+    final isActive = _service.currentPlan.id == plan.id;
+    if (isActive) {
+      return _buildPlanButton(
+        label: '${plan.name} Active',
+        isCurrent: true,
+        isPrimary: true,
+        onPressed: null,
+      );
+    }
+    if (_service.pendingPlan?.id == plan.id) {
+      return _buildPendingButton();
+    }
+    return _buildPlanButton(
+      label: 'Subscribe to ${plan.name}',
+      isCurrent: false,
+      isPrimary: true,
+      onPressed: () => _handlePlanSelection(plan),
+    );
+  }
+
+  Widget _buildPendingButton() {
+    return Container(
+      width: double.infinity,
+      height: 46,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7ED),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFFED7AA), width: 1.2),
+      ),
+      child: const Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.hourglass_top_rounded, size: 16, color: Color(0xFFB45309)),
+          SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              'Pending Approval',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Color(0xFFB45309),
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
   // 1. FREE PLAN CARD
   // ============================================================
   Widget _buildFreePlanCard({bool isRowLayout = false}) {
@@ -606,12 +829,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
           if (isRowLayout) const Spacer() else const SizedBox(height: 22),
 
-          _buildPlanButton(
-            label: isCurrent ? 'Current Plan' : 'Upgrade to Pro',
-            isCurrent: isCurrent,
-            isPrimary: true,
-            onPressed: isCurrent ? null : () => _handlePlanSelection(SubscriptionPlan.pro),
-          ),
+          _buildPaidPlanButton(SubscriptionPlan.pro),
         ],
       ),
     );
@@ -703,17 +921,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           _buildFeatureRow('Promotion tools', isIncluded: true),
           _buildFeatureRow('Higher shop visibility', isIncluded: true),
           _buildFeatureRow('Everything in Pro, including the map', isIncluded: true),
+          _buildFeatureRow('AI freshness verification', isIncluded: true),
           _buildFeatureRow('Premium seller features', isIncluded: true),
           _buildFeatureRow('Priority seller features', isIncluded: true),
 
           if (isRowLayout) const Spacer() else const SizedBox(height: 22),
 
-          _buildPlanButton(
-            label: isCurrent ? 'Current Plan' : 'Upgrade to Premium',
-            isCurrent: isCurrent,
-            isPrimary: true,
-            onPressed: isCurrent ? null : () => _handlePlanSelection(SubscriptionPlan.premium),
-          ),
+          _buildPaidPlanButton(SubscriptionPlan.premium),
         ],
       ),
     );
@@ -761,15 +975,16 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           borderRadius: BorderRadius.circular(13),
           border: Border.all(color: borderGreen, width: 1.2),
         ),
-        child: const Row(
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.check_rounded, size: 17, color: primaryGreen),
-            SizedBox(width: 6),
+            const Icon(Icons.check_rounded, size: 17, color: primaryGreen),
+            const SizedBox(width: 6),
             Flexible(
               child: Text(
-                'Current Plan',
-                style: TextStyle(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
                   color: primaryGreen,
                   fontWeight: FontWeight.bold,
                   fontSize: 14,

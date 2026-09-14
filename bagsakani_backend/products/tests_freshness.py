@@ -25,6 +25,12 @@ from accounts.models import User
 from ai_services import freshness_service as fs
 from products.services import freshness_verification as fv
 from sellers.models import SellerProfile
+from subscriptions.models import SellerSubscription, SubscriptionRequest
+from subscriptions.services import (
+    approve_subscription_request,
+    reject_subscription_request,
+    submit_subscription_request,
+)
 
 from .models import Category, Product, ProductImage
 
@@ -259,6 +265,11 @@ class FreshnessCheckEndpointTests(APITestCase):
             email='fresh_seller@example.com', name='Fresh Seller', password=PASSWORD, role=User.Role.SELLER)
         self.seller = SellerProfile.objects.create(
             user=self.seller_user, shop_name='Fresh Farm', status=SellerProfile.Status.APPROVED)
+        # AI freshness verification is a Premium feature, granted the only way
+        # it can be: an administrator approving a Premium request.
+        self.admin = User.objects.create_superuser(
+            email='fresh_admin@example.com', name='Admin', password=PASSWORD)
+        self.premium_request = self._grant(self.seller_user, 'premium')
 
         self.other_user = User.objects.create_user(
             email='other_seller@example.com', name='Other Seller', password=PASSWORD, role=User.Role.SELLER)
@@ -272,6 +283,27 @@ class FreshnessCheckEndpointTests(APITestCase):
         self.other_category = Category.objects.create(name='Fruits')
         self.product = self._product_with_photo()
         self.url = f'/api/products/{self.product.id}/freshness-check/'
+
+    def _grant(self, user, plan):
+        req, _ = submit_subscription_request(user, plan)
+        return approve_subscription_request(req, self.admin)
+
+    def _set_plan_state(self, state):
+        """Replaces the seller's Premium with ``state``: free, pending, rejected, expired or pro."""
+        SellerSubscription.objects.filter(user=self.seller_user).delete()
+        SubscriptionRequest.objects.filter(user=self.seller_user).delete()
+        if state == 'pending':
+            submit_subscription_request(self.seller_user, 'premium')
+        elif state == 'rejected':
+            req, _ = submit_subscription_request(self.seller_user, 'premium')
+            reject_subscription_request(req, self.admin, 'Unverified payment')
+        elif state == 'expired':
+            self._grant(self.seller_user, 'premium')
+            SellerSubscription.objects.filter(user=self.seller_user).update(
+                end_date=timezone.now() - timedelta(minutes=1))
+        elif state == 'pro':
+            self._grant(self.seller_user, 'pro')
+        self.seller_user = User.objects.get(pk=self.seller_user.pk)
 
     def _product_with_photo(self, name='Native Tomatoes'):
         product = Product.objects.create(
@@ -389,6 +421,30 @@ class FreshnessCheckEndpointTests(APITestCase):
         response, client = self._check(text=gemini_json())
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(client.calls, [])
+
+    # -- Premium gate ---------------------------------------------------------
+
+    def test_only_an_approved_active_premium_seller_can_check(self):
+        for state in ('free', 'pending', 'rejected', 'expired', 'pro'):
+            with self.subTest(state=state):
+                self._set_plan_state(state)
+                response, client = self._check(text=gemini_json())
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN, response.data)
+                self.assertEqual(response.data['error_code'], 'PREMIUM_REQUIRED')
+                self.assertEqual(client.calls, [])
+                self.product.refresh_from_db()
+                self.assertFalse(self.product.ai_verified)
+
+    def test_premium_approval_unlocks_the_check(self):
+        self._set_plan_state('pending')
+        self.assertEqual(self._check(text=gemini_json())[0].status_code, status.HTTP_403_FORBIDDEN)
+
+        approve_subscription_request(SubscriptionRequest.objects.get(user=self.seller_user), self.admin)
+        self.seller_user = User.objects.get(pk=self.seller_user.pk)
+
+        response, client = self._check(text=gemini_json())
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(len(client.calls), 1)
 
     def test_unauthenticated_request_is_rejected(self):
         response = self.client.post(self.url, {}, format='json')

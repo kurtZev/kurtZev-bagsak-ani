@@ -417,6 +417,27 @@ class ProductSerializer(serializers.ModelSerializer):
                         'bagsak_expires_at': 'Offer expiration must be a future date and time.'
                     })
 
+        # Product count is a plan limit (Free 10, Pro 50, Premium unlimited),
+        # enforced here against the server-side subscription, not the app's.
+        request_user = getattr(self.context.get('request'), 'user', None)
+        if (
+            self.instance is None
+            and request_user is not None
+            and getattr(request_user, 'is_authenticated', False)
+            and not getattr(request_user, 'is_admin_user', False)
+        ):
+            seller_profile = getattr(request_user, 'seller_profile', None)
+            if seller_profile is not None:
+                from subscriptions.services import get_or_create_subscription
+                sub = get_or_create_subscription(request_user)
+                if not sub.can_add_product(Product.objects.filter(seller=seller_profile).count()):
+                    raise serializers.ValidationError({
+                        'max_products': (
+                            f"Your {sub.config['name']} plan allows up to {sub.max_products} "
+                            "products. Upgrade your subscription to add more."
+                        )
+                    })
+
         new_images = attrs.get('new_images') or []
         if new_images:
             seller_user = self.instance.seller.user if self.instance is not None else (
@@ -430,13 +451,13 @@ class ProductSerializer(serializers.ModelSerializer):
                 valid_removed_count = self.instance.images.filter(id__in=remove_ids).count()
 
             if seller_user is not None and getattr(seller_user, 'is_authenticated', False):
-                from subscriptions.views import get_or_create_subscription
+                from subscriptions.services import get_or_create_subscription
                 sub = get_or_create_subscription(seller_user)
                 projected = existing_count - valid_removed_count + len(new_images)
                 if projected > sub.max_images_per_product:
                     raise serializers.ValidationError({
                         'new_images': (
-                            f"Your {sub.plan_name} plan allows up to {sub.max_images_per_product} "
+                            f"Your {sub.config['name']} plan allows up to {sub.max_images_per_product} "
                             "photos per product. Remove a photo or upgrade your subscription to add more."
                         )
                     })

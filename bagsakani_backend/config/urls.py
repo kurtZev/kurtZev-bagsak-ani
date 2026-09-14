@@ -29,6 +29,7 @@ urlpatterns = [
     path('api/payment-methods/', include('payments.urls')),
     path('api/orders/', include('orders.urls')),
     path('api/subscriptions/', include('subscriptions.urls')),
+    path('api/admin/subscriptions/', include('subscriptions.urls_admin')),
     path('api/notifications/', include('notifications.urls')),
     path('api/chat/', include('chat.urls')),
     path('api/reviews/', include('reviews.urls')),

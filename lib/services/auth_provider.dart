@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/notification_item.dart';
 import 'api_service.dart';
 import 'notification_service.dart';
+import 'subscription_service.dart';
 
 /// Centralized authentication and mode-switching provider.
 /// Tracks unified user account, dual buyer/seller capabilities,
@@ -159,6 +160,7 @@ class AuthProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error refreshing profile: $e');
     }
+    await subscriptionService.syncWithBackend();
   }
 
   /// Updates seller profile on backend and updates local AuthProvider state
@@ -282,6 +284,9 @@ class AuthProvider extends ChangeNotifier {
           _isLoading = false;
           notifyListeners();
 
+          // The plan is always re-read from the server, never restored locally.
+          subscriptionService.syncWithBackend();
+
           // Register device token and fetch notifications after session restored
           notificationService.registerDeviceToken().catchError((e) {
             debugPrint('Failed to register device token on initSession: $e');
@@ -371,6 +376,8 @@ class AuthProvider extends ChangeNotifier {
         }
 
         _isLoggedIn = true;
+
+        subscriptionService.syncWithBackend();
 
         // Register device token and fetch initial notifications on login
         notificationService.registerDeviceToken().catchError((e) {
@@ -566,6 +573,7 @@ class AuthProvider extends ChangeNotifier {
       _currentMode = 'buyer';
       _isLoading = false;
       _errorMessage = null;
+      subscriptionService.reset();
       notifyListeners();
     }
   }

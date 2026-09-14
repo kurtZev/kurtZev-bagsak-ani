@@ -305,19 +305,33 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   // CONFIRM SUBSCRIPTION PAYMENT
   // ============================================================
 
+  /// Submits the subscription request. The plan stays PENDING — and no Pro or
+  /// Premium benefit unlocks — until an administrator approves it.
   Future<void> _confirmSubscriptionPayment() async {
     setState(() => _isProcessing = true);
 
     final plan = SubscriptionPlan.getById(widget.selectedPlan);
-    await subscriptionService.subscribeToPlan(plan);
+    String message;
+    bool submitted;
+    try {
+      await subscriptionService.subscribeToPlan(
+        plan,
+        paymentMethod: selectedMethod == 'gcash' ? 'GCASH' : 'COD',
+      );
+      message = 'Your subscription is pending admin approval.';
+      submitted = true;
+    } catch (e) {
+      message = 'Could not submit your subscription request. ${e.toString()}';
+      submitted = false;
+    }
 
     if (mounted) {
       setState(() => _isProcessing = false);
 
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: Text('Successfully upgraded to BagSakAni ${widget.selectedPlan}!'),
-          backgroundColor: primaryGreen,
+          content: Text(message),
+          backgroundColor: submitted ? primaryGreen : Colors.red.shade700,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
@@ -325,7 +339,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
         ),
       );
 
-      Navigator.pop(context, true);
+      if (submitted) {
+        Navigator.pop(context, true);
+      }
     }
   }
 

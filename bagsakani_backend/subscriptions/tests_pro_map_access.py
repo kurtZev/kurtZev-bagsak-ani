@@ -365,15 +365,30 @@ class SubscriptionInProfilePayloadTests(ProMapAccessTestCase):
         self.assertEqual(response.data['subscription']['plan'], 'pro')
         self.assertEqual(response.data['subscription']['status'], 'ACTIVE')
 
-    def test_subscribing_immediately_flips_the_profile_flag(self):
-        """No logout required — the next read already reports Pro."""
+    def test_subscribing_does_not_flip_the_profile_flag_until_approved(self):
+        """Submitting only queues a request; admin approval flips it, no logout needed."""
         self.as_user(self.free_buyer)
         self.assertFalse(self.client.get('/api/users/me/').data['is_pro'])
 
         subscribe = self.client.post(
             '/api/subscriptions/subscribe/', {'plan_id': 'pro'}, format='json'
         )
-        self.assertEqual(subscribe.status_code, status.HTTP_200_OK)
+        self.assertEqual(subscribe.status_code, status.HTTP_201_CREATED)
 
+        profile = self.client.get('/api/users/me/').data
+        self.assertFalse(profile['is_pro'])
+        self.assertEqual(profile['subscription']['status'], 'PENDING')
+
+        admin = User.objects.create_superuser(
+            email='admin@pro.test', password='TestPass123!', name='Admin'
+        )
+        self.as_user(admin)
+        request_id = subscribe.data['request']['id']
+        self.assertEqual(
+            self.client.post(f'/api/admin/subscriptions/{request_id}/approve/').status_code,
+            status.HTTP_200_OK,
+        )
+        _drop_cached_subscription(self.free_buyer)
+
+        self.as_user(self.free_buyer)
         self.assertTrue(self.client.get('/api/users/me/').data['is_pro'])
-        self.assertEqual(self.get_nearby().status_code, status.HTTP_200_OK)

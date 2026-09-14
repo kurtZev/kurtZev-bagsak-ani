@@ -291,6 +291,9 @@ def _call_gemini(client, jpeg_bytes, model):
             system_instruction=SYSTEM_INSTRUCTION,
             response_mime_type='application/json',
             response_json_schema=RESPONSE_JSON_SCHEMA,
+            # No tools are offered, so function calling can never run; disabling
+            # it stops the SDK logging an AFC warning on every request.
+            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         ),
     )
 

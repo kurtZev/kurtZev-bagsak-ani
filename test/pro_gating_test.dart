@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'responsive_overflow_test.dart' show installFakeImageHttp;
+import 'subscription_service_test.dart'
+    show FakeSubscriptionApi, activeState, backendState;
 
 /// A stand-in for the real service so the gate can be driven through every
 /// plan state without touching SharedPreferences or the network.
@@ -41,11 +43,12 @@ void main() {
   installFakeImageHttp();
 
   group('SubscriptionService.isPro', () {
-    final service = subscriptionService;
+    late FakeSubscriptionApi api;
+    late SubscriptionService service;
 
     setUp(() {
-      // Reset to a known free state between cases.
-      service.subscribeToPlan(SubscriptionPlan.free);
+      api = FakeSubscriptionApi();
+      service = SubscriptionService.withApi(api);
     });
 
     test('free plan is not Pro', () {
@@ -56,40 +59,56 @@ void main() {
       expect(SubscriptionService.proPlanIds, {'pro', 'premium'});
     });
 
-    test('an active Pro plan grants access', () async {
+    test('a pending Pro request does not grant access', () async {
+      api.current = backendState(status: 'PENDING', plan: 'pro', pendingPlan: 'pro');
       await service.subscribeToPlan(SubscriptionPlan.pro);
+
+      expect(service.isPro, isFalse);
+    });
+
+    test('an approved, active Pro plan grants access', () {
+      service.applyBackendState(activeState('pro'));
       expect(service.isPro, isTrue);
     });
 
-    test('premium also grants Pro access', () async {
-      await service.subscribeToPlan(SubscriptionPlan.premium);
+    test('premium also grants Pro access', () {
+      service.applyBackendState(activeState('premium'));
       expect(service.isPro, isTrue);
+    });
+
+    test('a rejected request does not grant access', () {
+      service.applyBackendState(backendState(status: 'REJECTED', plan: 'pro'));
+      expect(service.isPro, isFalse);
     });
 
     test('downgrading to free removes access', () async {
-      await service.subscribeToPlan(SubscriptionPlan.pro);
+      service.applyBackendState(activeState('pro'));
       expect(service.isPro, isTrue);
 
+      api.current = backendState();
       await service.subscribeToPlan(SubscriptionPlan.free);
       expect(service.isPro, isFalse);
     });
 
     test('cancelling removes access', () async {
-      await service.subscribeToPlan(SubscriptionPlan.pro);
+      service.applyBackendState(activeState('pro'));
+      api.current = backendState(status: 'CANCELLED', plan: 'pro');
       await service.cancelSubscription();
 
       expect(service.isPro, isFalse);
     });
 
-    test('subscribing notifies listeners so gated screens rebuild', () async {
+    test('approval notifies listeners so gated screens rebuild', () async {
       var notifications = 0;
       void listener() => notifications++;
       service.addListener(listener);
 
-      await service.subscribeToPlan(SubscriptionPlan.pro);
+      api.current = activeState('pro');
+      await service.refreshProStatus();
       service.removeListener(listener);
 
       expect(notifications, greaterThan(0));
+      expect(service.isPro, isTrue);
     });
   });
 

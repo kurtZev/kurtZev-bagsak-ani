@@ -7,7 +7,20 @@ account from reaching a Pro-only endpoint by calling the API directly.
 
 from rest_framework.permissions import BasePermission
 
-from .services import PRO_REQUIRED_MESSAGE, user_has_active_pro_subscription
+from .services import (
+    PREMIUM_REQUIRED_MESSAGE,
+    PRO_REQUIRED_MESSAGE,
+    user_has_active_premium_subscription,
+    user_has_active_pro_subscription,
+)
+
+
+class IsActivePremiumSubscriber(BasePermission):
+    """Allows only authenticated users holding an approved, active Premium plan."""
+    message = PREMIUM_REQUIRED_MESSAGE
+
+    def has_permission(self, request, view):
+        return user_has_active_premium_subscription(getattr(request, 'user', None))
 
 
 class IsActiveProSubscriber(BasePermission):

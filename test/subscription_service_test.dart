@@ -1,6 +1,78 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:bagsak_ani/services/api_service.dart';
 import 'package:bagsak_ani/services/subscription_service.dart';
+
+/// Stands in for the Django API so the service can be driven through every
+/// backend state without a network.
+class FakeSubscriptionApi implements ApiService {
+  Map<String, dynamic> current;
+  final List<(String, dynamic)> posts = [];
+  dynamic Function(String endpoint, dynamic body)? onPost;
+
+  FakeSubscriptionApi([Map<String, dynamic>? current])
+      : current = current ?? backendState();
+
+  @override
+  Future<dynamic> get(String endpoint, {Map<String, dynamic>? queryParams}) async =>
+      current;
+
+  @override
+  Future<dynamic> post(
+    String endpoint, {
+    dynamic body,
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
+    posts.add((endpoint, body));
+    if (onPost != null) return onPost!(endpoint, body);
+    return current;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A `/api/subscriptions/current/` payload.
+Map<String, dynamic> backendState({
+  String status = 'FREE',
+  String plan = 'free',
+  bool isActive = false,
+  String? activePlan,
+  DateTime? expiresAt,
+  String? pendingPlan,
+  String? rejectionReason,
+  int promotionsUsed = 0,
+  int featuredUsed = 0,
+}) {
+  return {
+    'subscription': {
+      'plan_id': activePlan ?? 'free',
+      'effective_plan_id': activePlan ?? 'free',
+      'promotions_used': promotionsUsed,
+      'featured_products_used': featuredUsed,
+    },
+    'plan': plan,
+    'status': status,
+    'is_active': isActive,
+    'active_plan': activePlan ?? 'free',
+    'expires_at': expiresAt?.toIso8601String(),
+    'rejection_reason': rejectionReason,
+    'pending_request': pendingPlan == null
+        ? null
+        : {'plan': pendingPlan, 'status': 'PENDING', 'submitted_at': DateTime.now().toIso8601String()},
+  };
+}
+
+Map<String, dynamic> activeState(String plan, {String? pendingPlan, int promotionsUsed = 0}) =>
+    backendState(
+      status: 'ACTIVE',
+      plan: plan,
+      isActive: true,
+      activePlan: plan,
+      expiresAt: DateTime.now().add(const Duration(days: 30)),
+      pendingPlan: pendingPlan,
+      promotionsUsed: promotionsUsed,
+    );
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -71,97 +143,204 @@ void main() {
     });
   });
 
-  group('SubscriptionService Logic and Limits', () {
+  group('SubscriptionService reflects the backend', () {
+    late FakeSubscriptionApi api;
     late SubscriptionService service;
 
     setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      service = SubscriptionService();
+      api = FakeSubscriptionApi();
+      service = SubscriptionService.withApi(api);
       await service.init();
     });
 
     test('Initial default plan is Free', () {
       expect(service.currentPlan.id, equals('free'));
+      expect(service.status, equals('FREE'));
+      expect(service.isPro, isFalse);
       expect(service.getProductLimit(), equals(10));
       expect(service.getPromotionLimit(), equals(0));
       expect(service.getFeaturedProductLimit(), equals(0));
       expect(service.canAddProduct(5), isTrue);
       expect(service.canAddProduct(10), isFalse);
-      expect(service.canAddProduct(11), isFalse);
       expect(service.canPromoteProduct(), isFalse);
       expect(service.canFeatureProduct(), isFalse);
     });
 
-    test('Upgrading to Pro enforces 50 product limit and 1 promo / 1 featured', () async {
-      await service.subscribeToPlan(SubscriptionPlan.pro);
+    test('Submitting Pro leaves the user on Free while PENDING', () async {
+      api.onPost = (endpoint, body) {
+        api.current = backendState(status: 'PENDING', plan: 'pro', pendingPlan: 'pro');
+        return api.current;
+      };
 
+      await service.subscribeToPlan(SubscriptionPlan.pro, paymentMethod: 'GCASH');
+
+      expect(api.posts.single.$1, '/api/subscriptions/subscribe/');
+      expect((api.posts.single.$2 as Map)['plan_id'], 'pro');
+      expect(service.status, 'PENDING');
+      expect(service.isPending, isTrue);
+      expect(service.statusPlan.id, 'pro');
+      expect(service.pendingPlan?.id, 'pro');
+      expect(service.isPro, isFalse);
+      expect(service.currentPlan.id, 'free');
+      expect(service.getProductLimit(), 10);
+      expect(service.getMaxImages(), 3);
+      expect(service.getSellerBadge(), 'Free Seller');
+    });
+
+    test('Pending Premium grants no Premium benefits', () {
+      service.applyBackendState(
+        backendState(status: 'PENDING', plan: 'premium', pendingPlan: 'premium'),
+      );
+
+      expect(service.isPro, isFalse);
+      expect(service.isPremium, isFalse);
+      expect(service.canAddProduct(1000), isFalse);
+      expect(service.hasPremiumBadge(), isFalse);
+    });
+
+    test('A submit that fails keeps the user on Free and reports the error', () async {
+      api.onPost = (_, _) => throw ApiException('Server unavailable');
+
+      await expectLater(service.subscribeToPlan(SubscriptionPlan.pro), throwsA(isA<ApiException>()));
+      expect(service.isPro, isFalse);
+      expect(service.currentPlan.id, 'free');
+    });
+
+    test('Approved Pro enforces 50 products and 1 promo / 1 featured', () async {
+      service.applyBackendState(activeState('pro'));
+
+      expect(service.status, 'ACTIVE');
       expect(service.currentPlan.id, equals('pro'));
+      expect(service.isPro, isTrue);
+      expect(service.isPremium, isFalse);
       expect(service.getProductLimit(), equals(50));
       expect(service.getPromotionLimit(), equals(1));
       expect(service.getFeaturedProductLimit(), equals(1));
       expect(service.hasAdvancedAnalytics(), isTrue);
       expect(service.canUsePriorityListing(), isTrue);
       expect(service.hasPremiumBadge(), isFalse);
-      expect(service.hasPrioritySupport(), isTrue);
       expect(service.getSellerBadge(), equals('🌿 Pro Seller'));
-
       expect(service.canAddProduct(49), isTrue);
       expect(service.canAddProduct(50), isFalse);
 
-      // Promotion usage
-      expect(service.canPromoteProduct(), isTrue);
-      final promoSuccess = await service.usePromotion();
-      expect(promoSuccess, isTrue);
+      api.onPost = (endpoint, _) => {'success': true, 'promotions_used': 1};
+      expect(await service.usePromotion(), isTrue);
       expect(service.promotionsUsed, equals(1));
       expect(service.canPromoteProduct(), isFalse);
       expect(await service.usePromotion(), isFalse);
-
-      // Featured product usage
-      expect(service.canFeatureProduct(), isTrue);
-      final featureSuccess = await service.useFeaturedProduct();
-      expect(featureSuccess, isTrue);
-      expect(service.featuredProductsUsed, equals(1));
-      expect(service.canFeatureProduct(), isFalse);
-      expect(await service.useFeaturedProduct(), isFalse);
     });
 
-    test('Upgrading to Premium allows unlimited products and 3 promos / 3 featured', () async {
-      await service.subscribeToPlan(SubscriptionPlan.premium);
+    test('A promotion refused by the backend is not counted', () async {
+      service.applyBackendState(activeState('pro'));
+      api.onPost = (_, _) => throw ApiException('Monthly promotion limit reached.', statusCode: 400);
+
+      expect(await service.usePromotion(), isFalse);
+    });
+
+    test('Approved Premium allows unlimited products and inherits Pro', () async {
+      service.applyBackendState(activeState('premium'));
 
       expect(service.currentPlan.id, equals('premium'));
+      expect(service.isPro, isTrue);
+      expect(service.isPremium, isTrue);
       expect(service.getProductLimit(), equals(-1));
       expect(service.canAddProduct(1000), isTrue);
       expect(service.hasPremiumBadge(), isTrue);
       expect(service.getSellerBadge(), equals('⭐ Premium Seller'));
-
-      // Use 3 promotions
-      expect(service.canPromoteProduct(), isTrue);
-      await service.usePromotion();
-      await service.usePromotion();
-      await service.usePromotion();
-      expect(service.promotionsUsed, equals(3));
-      expect(service.canPromoteProduct(), isFalse);
-
-      // Use 3 featured products
-      expect(service.canFeatureProduct(), isTrue);
-      await service.useFeaturedProduct();
-      await service.useFeaturedProduct();
-      await service.useFeaturedProduct();
-      expect(service.featuredProductsUsed, equals(3));
-      expect(service.canFeatureProduct(), isFalse);
     });
 
-    test('Local Storage restores subscription across app restarts', () async {
-      await service.subscribeToPlan(SubscriptionPlan.pro);
-      await service.usePromotion();
+    test('Rejected request shows the reason and grants nothing', () {
+      service.applyBackendState(backendState(
+        status: 'REJECTED',
+        plan: 'premium',
+        rejectionReason: 'Payment reference not found.',
+      ));
 
-      // Create new service instance reading from SharedPreferences
-      final reloadedService = SubscriptionService();
-      await reloadedService.init();
+      expect(service.isRejected, isTrue);
+      expect(service.statusPlan.id, 'premium');
+      expect(service.rejectionReason, 'Payment reference not found.');
+      expect(service.isPro, isFalse);
+      expect(service.currentPlan.id, 'free');
+    });
 
-      expect(reloadedService.currentPlan.id, equals('pro'));
-      expect(reloadedService.promotionsUsed, equals(1));
-      expect(reloadedService.status, equals('ACTIVE'));
+    test('Expired plan grants nothing', () {
+      service.applyBackendState(backendState(status: 'EXPIRED', plan: 'pro'));
+
+      expect(service.isExpired, isTrue);
+      expect(service.isPro, isFalse);
+      expect(service.currentPlan.id, 'free');
+    });
+
+    test('An active plan whose expiry passes locks locally without a sync', () {
+      service.applyBackendState(backendState(
+        status: 'ACTIVE',
+        plan: 'pro',
+        isActive: true,
+        activePlan: 'pro',
+        expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
+      ));
+
+      expect(service.isPro, isFalse);
+      expect(service.status, 'EXPIRED');
+      expect(service.currentPlan.id, 'free');
+    });
+
+    test('A paid plan is never active without is_active and an expiry', () {
+      service.applyBackendState(backendState(status: 'ACTIVE', plan: 'pro', activePlan: 'pro'));
+      expect(service.isPro, isFalse);
+
+      service.applyBackendState(backendState(status: 'ACTIVE', plan: 'pro', isActive: true, activePlan: 'pro'));
+      expect(service.isPro, isFalse);
+    });
+
+    test('Active Pro keeps Pro while a Premium upgrade is pending', () {
+      service.applyBackendState(activeState('pro', pendingPlan: 'premium'));
+
+      expect(service.currentPlan.id, 'pro');
+      expect(service.isPremium, isFalse);
+      expect(service.pendingPlan?.id, 'premium');
+    });
+
+    test('Approval is picked up on the next refresh', () async {
+      api.current = backendState(status: 'PENDING', plan: 'pro', pendingPlan: 'pro');
+      await service.refreshSubscription();
+      expect(service.isPro, isFalse);
+
+      api.current = activeState('pro');
+      expect(await service.refreshProStatus(), isTrue);
+    });
+
+    test('Local storage never restores Pro across app restarts', () async {
+      SharedPreferences.setMockInitialValues({
+        'subscription_plan': 'premium',
+        'subscription_status': 'ACTIVE',
+        'subscription_end_date': DateTime.now().add(const Duration(days: 30)).toIso8601String(),
+      });
+
+      final reloaded = SubscriptionService.withApi(FakeSubscriptionApi());
+      await reloaded.init();
+
+      expect(reloaded.currentPlan.id, equals('free'));
+      expect(reloaded.isPro, isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('subscription_plan'), isNull);
+    });
+
+    test('Without a backend answer the app stays on Free', () async {
+      final offline = FakeSubscriptionApi();
+      final offlineService = SubscriptionService.withApi(offline);
+      offline.current = {};
+      await offlineService.init();
+
+      expect(offlineService.isPro, isFalse);
+    });
+
+    test('Logging out forgets the plan', () {
+      service.applyBackendState(activeState('premium'));
+      service.reset();
+
+      expect(service.isPro, isFalse);
+      expect(service.status, 'FREE');
     });
   });
 }

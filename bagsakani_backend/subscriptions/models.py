@@ -109,8 +109,29 @@ class SellerSubscription(models.Model):
             self.save(update_fields=['plan_id', 'plan_name', 'price', 'status', 'end_date', 'updated_at'])
 
     @property
+    def is_paid_plan_active(self):
+        """
+        True only for a paid plan that an administrator activated and that has
+        not lapsed. A paid plan always carries an ``end_date``; one without it
+        is treated as inactive rather than as never expiring.
+        """
+        return (
+            self.plan_id != self.PlanId.FREE
+            and self.status == self.Status.ACTIVE
+            and self.end_date is not None
+            and self.end_date > timezone.now()
+        )
+
+    @property
+    def effective_plan_id(self):
+        """The plan whose limits apply right now — Free unless a paid plan is active."""
+        return self.plan_id if self.is_paid_plan_active else self.PlanId.FREE
+
+    @property
     def config(self):
-        return self.PLAN_CONFIGS.get(self.plan_id, self.PLAN_CONFIGS[self.PlanId.FREE])
+        # Limits follow the *effective* plan, so a stale, cancelled or lapsed
+        # paid row can never hand out paid limits.
+        return self.PLAN_CONFIGS.get(self.effective_plan_id, self.PLAN_CONFIGS[self.PlanId.FREE])
 
     @property
     def max_products(self):
@@ -183,3 +204,94 @@ class SellerSubscription(models.Model):
         self.featured_products_used = 0
         self.usage_period_start = now
         self.save()
+
+    def extend_by(self, days=30):
+        """
+        Renews the currently active paid plan, adding ``days`` on top of the
+        remaining term so an early renewal never loses paid-for days.
+        """
+        self.end_date = max(self.end_date or timezone.now(), timezone.now()) + timedelta(days=days)
+        self.status = self.Status.ACTIVE
+        self.save(update_fields=['end_date', 'status', 'updated_at'])
+
+
+class SubscriptionRequest(models.Model):
+    """
+    A seller's request for a paid plan.
+
+    Submitting (and paying) creates a PENDING request only. Benefits live on
+    :class:`SellerSubscription`, which only changes when an administrator
+    approves a request — so submission never equals Pro/Premium access, and an
+    active subscriber asking to upgrade or renew keeps their current plan while
+    the request is reviewed.
+    """
+    class Status(models.TextChoices):
+        PENDING = 'PENDING', _('Pending')
+        APPROVED = 'APPROVED', _('Approved')
+        REJECTED = 'REJECTED', _('Rejected')
+        CANCELLED = 'CANCELLED', _('Cancelled')
+
+    PAID_PLAN_CHOICES = [
+        (SellerSubscription.PlanId.PRO, _('Pro')),
+        (SellerSubscription.PlanId.PREMIUM, _('Premium')),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='subscription_requests',
+    )
+    plan_id = models.CharField(max_length=20, choices=PAID_PLAN_CHOICES, db_index=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    duration_days = models.PositiveIntegerField(default=30)
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+    )
+
+    # Payment details the seller supplied; verified by the reviewing admin.
+    payment_method = models.CharField(max_length=30, blank=True, default='')
+    payment_reference = models.CharField(max_length=100, blank=True, default='')
+
+    submitted_at = models.DateTimeField(default=timezone.now, db_index=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_subscription_requests',
+    )
+    rejection_reason = models.TextField(blank=True, default='')
+
+    # The term granted on approval.
+    activated_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    admin_note = models.TextField(blank=True, default='')
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-submitted_at', '-id']
+        verbose_name = _('Subscription Request')
+        verbose_name_plural = _('Subscription Requests')
+        constraints = [
+            # At most one request awaiting review per user, even under a
+            # double-submitted form.
+            models.UniqueConstraint(
+                fields=['user'],
+                condition=models.Q(status='PENDING'),
+                name='uniq_pending_subscription_request_per_user',
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user.email} - {self.get_plan_id_display()} [{self.status}]"
+
+    @property
+    def plan_name(self):
+        return SellerSubscription.PLAN_CONFIGS[self.plan_id]['name']

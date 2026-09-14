@@ -416,7 +416,8 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         }
       }
 
-      if (_analyzeFreshnessAfterPublish && _pickedImages.isNotEmpty && mounted) {
+      // Premium-only; the backend refuses the check for anyone else anyway.
+      if (_analyzeFreshnessAfterPublish && subscriptionService.isPremium && _pickedImages.isNotEmpty && mounted) {
         setState(() => _isAnalyzingFreshness = true);
         await runFreshnessCheckWithDialog(context, createdProduct.id);
         if (mounted) setState(() => _isAnalyzingFreshness = false);
@@ -858,28 +859,32 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         children: [
           const Icon(Icons.auto_awesome, color: darkGreen, size: 18),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Analyze Freshness',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: labelText),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
-                  'AI checks the cover photo right after publishing. '
-                  'A pass shows "Fresh & Verified" to buyers for 24 hours.',
-                  style: TextStyle(fontSize: 11, color: grayText),
+                  subscriptionService.isPremium
+                      ? 'AI checks the cover photo right after publishing. '
+                          'A pass shows "Fresh & Verified" to buyers for 24 hours.'
+                      : 'Available with BagSakAni Premium.',
+                  style: const TextStyle(fontSize: 11, color: grayText),
                 ),
               ],
             ),
           ),
           Switch(
-            value: _analyzeFreshnessAfterPublish,
+            value: _analyzeFreshnessAfterPublish && subscriptionService.isPremium,
             activeThumbColor: Colors.white,
             activeTrackColor: mediumGreen,
-            onChanged: _isSubmitting ? null : (value) => setState(() => _analyzeFreshnessAfterPublish = value),
+            onChanged: _isSubmitting || !subscriptionService.isPremium
+                ? null
+                : (value) => setState(() => _analyzeFreshnessAfterPublish = value),
           ),
         ],
       ),

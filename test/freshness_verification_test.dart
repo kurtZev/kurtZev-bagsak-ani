@@ -1,9 +1,13 @@
 import 'package:bagsak_ani/models/freshness_check_result.dart';
 import 'package:bagsak_ani/models/product.dart';
 import 'package:bagsak_ani/widgets/freshness_badge.dart';
+import 'package:bagsak_ani/services/subscription_service.dart';
 import 'package:bagsak_ani/widgets/freshness_check_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'subscription_service_test.dart'
+    show FakeSubscriptionApi, activeState, backendState;
 
 Map<String, dynamic> _productJson({
   String status = 'FRESH',
@@ -149,6 +153,53 @@ void main() {
       await pump(tester, const FreshnessResultView(status: 'FRESH', verifiedNow: false));
       expect(find.text('✓ Fresh & Verified'), findsNothing);
       expect(find.text('Verification Expired'), findsOneWidget);
+    });
+  });
+
+  group('FreshnessCheckPanel Premium lock', () {
+    Future<void> pumpPanel(WidgetTester tester, SubscriptionService subscription) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: FreshnessCheckPanel(
+                product: Product.fromJson(_productJson(status: 'PENDING', verified: false)),
+                hasSavedCoverPhoto: true,
+                subscription: subscription,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    for (final entry in {
+      'free': backendState(),
+      'pending premium': backendState(status: 'PENDING', plan: 'premium', pendingPlan: 'premium'),
+      'rejected premium': backendState(status: 'REJECTED', plan: 'premium'),
+      'active pro': activeState('pro'),
+    }.entries) {
+      testWidgets('${entry.key} is locked', (tester) async {
+        final subscription = SubscriptionService.withApi(FakeSubscriptionApi())
+          ..applyBackendState(entry.value);
+        await pumpPanel(tester, subscription);
+
+        expect(find.text('Upgrade to Premium'), findsOneWidget);
+        expect(find.text('Analyze Freshness'), findsNothing);
+      });
+    }
+
+    testWidgets('approved Premium can analyze, and approval unlocks live', (tester) async {
+      final subscription = SubscriptionService.withApi(FakeSubscriptionApi())
+        ..applyBackendState(backendState(status: 'PENDING', plan: 'premium', pendingPlan: 'premium'));
+      await pumpPanel(tester, subscription);
+      expect(find.text('Upgrade to Premium'), findsOneWidget);
+
+      subscription.applyBackendState(activeState('premium'));
+      await tester.pump();
+
+      expect(find.text('Analyze Freshness'), findsOneWidget);
+      expect(find.text('Upgrade to Premium'), findsNothing);
     });
   });
 }

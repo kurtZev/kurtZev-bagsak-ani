@@ -685,7 +685,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           product,
           images: _newImages,
         );
-        if (saved != null && _analyzeFreshnessAfterSave && _newImages.isNotEmpty && mounted) {
+        if (saved != null && _analyzeFreshnessAfterSave && subscriptionService.isPremium && _newImages.isNotEmpty && mounted) {
           setState(() => _isAnalyzingFreshness = true);
           final refreshed = await runFreshnessCheckWithDialog(context, saved.id);
           if (refreshed != null) {
@@ -1101,17 +1101,21 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
         children: [
           const Icon(Icons.auto_awesome, color: darkGreen, size: 18),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Text(
-              'Analyze freshness of the cover photo after saving',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.black87),
+              subscriptionService.isPremium
+                  ? 'Analyze freshness of the cover photo after saving'
+                  : 'AI freshness check is available with BagSakAni Premium',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.black87),
             ),
           ),
           Switch(
-            value: _analyzeFreshnessAfterSave,
+            value: _analyzeFreshnessAfterSave && subscriptionService.isPremium,
             activeThumbColor: Colors.white,
             activeTrackColor: darkGreen,
-            onChanged: _isSaving ? null : (value) => setState(() => _analyzeFreshnessAfterSave = value),
+            onChanged: _isSaving || !subscriptionService.isPremium
+                ? null
+                : (value) => setState(() => _analyzeFreshnessAfterSave = value),
           ),
         ],
       ),

@@ -1,0 +1,64 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+{% if not pending %}
+  <p>None of the selected requests are pending, so there is nothing to {{ mode }}.</p>
+  <p><a class="button" href="{% url opts|admin_urlname:'changelist' %}">Back to requests</a></p>
+{% else %}
+  {% if mode == 'approve' %}
+    <p>Approving activates the plan <strong>immediately</strong> and starts its billing term. Confirm the payment before approving.</p>
+  {% else %}
+    <p>Rejecting leaves the user on their current plan. The reason below is shown to the user.</p>
+  {% endif %}
+
+  <table>
+    <thead>
+      <tr><th>User</th><th>Plan</th><th>Price</th><th>Payment</th><th>Reference</th><th>Submitted</th></tr>
+    </thead>
+    <tbody>
+    {% for obj in pending %}
+      <tr>
+        <td>{{ obj.user.email }}</td>
+        <td>{{ obj.get_plan_id_display }}</td>
+        <td>&#8369;{{ obj.price }}</td>
+        <td>{{ obj.payment_method|default:"-" }}</td>
+        <td>{{ obj.payment_reference|default:"-" }}</td>
+        <td>{{ obj.submitted_at }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <form method="post" action="{{ form_action }}" style="margin-top: 16px;">
+    {% csrf_token %}
+    {% if action_name %}
+      {% for obj in objects %}
+        <input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk }}">
+      {% endfor %}
+      <input type="hidden" name="action" value="{{ action_name }}">
+      <input type="hidden" name="confirm" value="yes">
+    {% endif %}
+
+    {% if mode == 'reject' %}
+      <p>
+        <label for="rejection_reason"><strong>Rejection reason</strong> (optional)</label><br>
+        <textarea id="rejection_reason" name="rejection_reason" rows="3" cols="60" maxlength="500"></textarea>
+      </p>
+    {% endif %}
+
+    <input type="submit" value="{% if mode == 'approve' %}Yes, approve{% else %}Reject{% endif %}"
+      {% if mode == 'reject' %}style="background:#ba2121"{% endif %}>
+    <a class="button cancel-link" href="{% url opts|admin_urlname:'changelist' %}">Cancel</a>
+  </form>
+{% endif %}
+{% endblock %}
