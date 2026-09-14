@@ -363,6 +363,26 @@ class ProductService {
     throw ApiException('The freshness assessment returned an unexpected response. Please try again.');
   }
 
+  /// POST /api/products/freshness-scan/
+  ///
+  /// Scans a photo the seller has selected but not published yet (Add
+  /// Product). The exact picked bytes are uploaded — works the same for camera,
+  /// gallery, Flutter Web and mobile. Gemini is only ever called by the
+  /// backend, which also enforces approved Premium. Nothing is saved: a FRESH
+  /// result carries a [FreshnessCheckResult.scanToken] to send when publishing.
+  Future<FreshnessCheckResult> scanFreshness(PickedImage image) async {
+    final response = await _api.multipartRequestMulti(
+      method: 'POST',
+      endpoint: '/api/products/freshness-scan/',
+      files: [MultipartFileData(field: 'image', bytes: image.bytes, fileName: image.filename)],
+      timeout: const Duration(seconds: 75),
+    );
+    if (response is Map<String, dynamic>) {
+      return FreshnessCheckResult.fromJson(response);
+    }
+    throw ApiException('The freshness scan returned an unexpected response. Please try again.');
+  }
+
   // ── Bagsak Presyo (Overflowing Supply Alert) ─────────────────────────────
 
   /// POST /api/products/{id}/activate-bagsak-presyo/

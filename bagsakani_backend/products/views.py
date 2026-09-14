@@ -1,5 +1,6 @@
 from decimal import Decimal
 import logging
+from django.conf import settings
 from django.db.models import Q, F
 from django.utils import timezone
 from rest_framework import generics, status
@@ -8,7 +9,11 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ai_services.freshness_service import FreshnessImageError, FreshnessServiceError
+from ai_services.freshness_service import (
+    FreshnessImageError,
+    FreshnessMissingImageError,
+    FreshnessServiceError,
+)
 from sellers.models import SellerProfile
 from subscriptions.services import PREMIUM_REQUIRED_MESSAGE, user_has_active_premium_subscription
 from .models import Category, Product, ProductInteraction
@@ -24,6 +29,7 @@ from products.services.freshness_verification import (
     MESSAGES,
     PhotoChangedDuringCheck,
     run_freshness_check,
+    scan_photo,
 )
 
 logger = logging.getLogger(__name__)
@@ -549,6 +555,110 @@ class EndBagsakPresyoView(APIView):
 # AI Visual Freshness Assessment
 # ==============================================================================
 
+def _freshness_access_denied(user):
+    """
+    Response refusing the assessment, or None when ``user`` may run it: an
+    approved seller with an admin-approved, active Premium plan. Pending,
+    rejected, expired and Pro-only plans are refused before any (paid) Gemini
+    call is made.
+    """
+    seller_profile = getattr(user, 'seller_profile', None)
+    if seller_profile is None or seller_profile.status != SellerProfile.Status.APPROVED:
+        return Response(
+            {'detail': 'Only approved sellers can request a freshness assessment.'},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    if not user_has_active_premium_subscription(user):
+        return Response(
+            {
+                'success': False,
+                'error_code': 'PREMIUM_REQUIRED',
+                'detail': PREMIUM_REQUIRED_MESSAGE,
+                'message': PREMIUM_REQUIRED_MESSAGE,
+            },
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    return None
+
+
+def _freshness_error_status(exc):
+    if isinstance(exc, FreshnessImageError):
+        return status.HTTP_400_BAD_REQUEST
+    return {
+        'AI_RATE_LIMITED': status.HTTP_429_TOO_MANY_REQUESTS,
+        'AI_TIMEOUT': status.HTTP_504_GATEWAY_TIMEOUT,
+        'AI_INVALID_RESPONSE': status.HTTP_502_BAD_GATEWAY,
+    }.get(exc.code, status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+class ProductFreshnessScanView(APIView):
+    """
+    POST /api/products/freshness-scan/   (multipart: image)
+
+    Scans the photo a seller has selected on Add Product, before the product
+    exists. Same Gemini service, same Django rules and the same Premium gate as
+    the saved-product check, but nothing is stored and nothing is verified.
+
+    A FRESH result returns a signed ``scan_token`` bound to this seller and to
+    these exact photo bytes. Sending it as ``freshness_scan_token`` when
+    creating the product with the same cover photo applies the verification.
+    """
+    permission_classes = [IsAuthenticated]
+    # Shares the per-seller budget of the saved-product check: both are paid Gemini calls.
+    throttle_scope = 'freshness_check'
+
+    def post(self, request):
+        denied = _freshness_access_denied(request.user)
+        if denied is not None:
+            return denied
+
+        def failure(exc):
+            return Response(
+                {'success': False, 'error_code': exc.code, 'message': exc.user_message},
+                status=_freshness_error_status(exc),
+            )
+
+        upload = request.FILES.get('image')
+        if upload is None:
+            return failure(FreshnessMissingImageError(
+                'Please add a product photo first before scanning freshness.'))
+
+        max_bytes = settings.FRESHNESS_MAX_IMAGE_MB * 1024 * 1024
+        if upload.size and upload.size > max_bytes:
+            return failure(FreshnessImageError(
+                f'The product photo is too large. Please use a photo under {settings.FRESHNESS_MAX_IMAGE_MB}MB.'))
+
+        try:
+            image_bytes = upload.read(max_bytes + 1)
+            assessment, decision, token = scan_photo(image_bytes, request.user)
+        except FreshnessServiceError as exc:
+            return failure(exc)
+
+        logger.info(
+            'Freshness scan (unsaved photo) by user %s: AI=%s score=%s conf=%s -> %s',
+            request.user.id, assessment.status.value, assessment.freshness_score,
+            assessment.confidence, decision.status,
+        )
+
+        is_invalid = decision.status == Product.FreshnessStatus.INVALID_IMAGE
+        body = {
+            'success': not is_invalid,
+            'freshness_status': decision.status,
+            # Nothing is verified until the product is published with this photo.
+            'ai_verified': False,
+            'ai_verification_active': False,
+            'freshness_score': None if is_invalid else assessment.freshness_score,
+            'ai_confidence': None if is_invalid else assessment.confidence,
+            'detected_product': assessment.detected_product,
+            'visible_indicators': assessment.visible_indicators,
+            'image_quality': assessment.image_quality.value,
+            'message': MESSAGES[decision.status],
+            'disclaimer': DISCLAIMER,
+            'scan_token': token,
+        }
+        return Response(body, status=status.HTTP_200_OK)
+
+
 class ProductFreshnessCheckView(APIView):
     """
     POST /api/products/{id}/freshness-check/
@@ -575,23 +685,9 @@ class ProductFreshnessCheckView(APIView):
         seller_profile = getattr(request.user, 'seller_profile', None)
         if seller_profile is None or product.seller_id != seller_profile.id:
             return Response({'detail': 'You do not own this product.'}, status=status.HTTP_403_FORBIDDEN)
-        if seller_profile.status != SellerProfile.Status.APPROVED:
-            return Response(
-                {'detail': 'Only approved sellers can request a freshness assessment.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-        # Premium feature: a pending, rejected, expired or Pro-only plan is
-        # refused before any (paid) Gemini call is made.
-        if not user_has_active_premium_subscription(request.user):
-            return Response(
-                {
-                    'success': False,
-                    'error_code': 'PREMIUM_REQUIRED',
-                    'detail': PREMIUM_REQUIRED_MESSAGE,
-                    'message': PREMIUM_REQUIRED_MESSAGE,
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        denied = _freshness_access_denied(request.user)
+        if denied is not None:
+            return denied
 
         product.expire_ai_verification_if_due()
 
@@ -607,8 +703,6 @@ class ProductFreshnessCheckView(APIView):
 
         try:
             saved, assessment, decision = run_freshness_check(product)
-        except FreshnessImageError as exc:
-            return failure(exc.code, exc.user_message, status.HTTP_400_BAD_REQUEST)
         except PhotoChangedDuringCheck:
             return failure(
                 'PHOTO_CHANGED',
@@ -616,12 +710,7 @@ class ProductFreshnessCheckView(APIView):
                 status.HTTP_409_CONFLICT,
             )
         except FreshnessServiceError as exc:
-            http_status = {
-                'AI_RATE_LIMITED': status.HTTP_429_TOO_MANY_REQUESTS,
-                'AI_TIMEOUT': status.HTTP_504_GATEWAY_TIMEOUT,
-                'AI_INVALID_RESPONSE': status.HTTP_502_BAD_GATEWAY,
-            }.get(exc.code, status.HTTP_503_SERVICE_UNAVAILABLE)
-            return failure(exc.code, exc.user_message, http_status)
+            return failure(exc.code, exc.user_message, _freshness_error_status(exc))
 
         logger.info(
             'Freshness check for product %s by user %s: AI=%s score=%s conf=%s -> %s',

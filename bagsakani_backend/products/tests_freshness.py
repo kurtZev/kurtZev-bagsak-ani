@@ -758,3 +758,258 @@ class FreshnessCheckEndpointTests(APITestCase):
             codes = [self._check(text=gemini_json())[0].status_code for _ in range(3)]
         self.assertEqual(codes[:2], [status.HTTP_200_OK, status.HTTP_200_OK])
         self.assertEqual(codes[2], status.HTTP_429_TOO_MANY_REQUESTS)
+
+
+# ---------------------------------------------------------------------------
+# Scan before publishing (Add Product): POST /api/products/freshness-scan/
+# ---------------------------------------------------------------------------
+
+@override_settings(
+    MEDIA_ROOT=tempfile.mkdtemp(prefix='bagsakani-test-freshness-scan-'),
+    GEMINI_API_KEY='test-key',
+    GEMINI_FRESHNESS_MODEL='test-model',
+    FRESHNESS_MIN_SCORE=90,
+    FRESHNESS_MIN_CONFIDENCE=0.80,
+    AI_VERIFICATION_DURATION_HOURS=24,
+    FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES=60,
+    FRESHNESS_MAX_IMAGE_MB=5,
+)
+class FreshnessScanBeforePublishTests(APITestCase):
+    url = '/api/products/freshness-scan/'
+
+    @classmethod
+    def tearDownClass(cls):
+        from django.conf import settings
+        shutil.rmtree(settings.MEDIA_ROOT, ignore_errors=True)
+        super().tearDownClass()
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(email='scan_admin@example.com', name='Admin', password=PASSWORD)
+        self.seller_user = self._seller('scan_seller@example.com', plan='premium')
+        self.other_seller = self._seller('scan_other@example.com', plan='premium')
+        self.category = Category.objects.create(name='Vegetables')
+        self.photo = image_bytes(color=(200, 40, 40))
+
+    def _seller(self, email, plan=None):
+        user = User.objects.create_user(email=email, name='Seller', password=PASSWORD, role=User.Role.SELLER)
+        SellerProfile.objects.create(user=user, shop_name=f'Farm {email}', status=SellerProfile.Status.APPROVED)
+        if plan:
+            req, _ = submit_subscription_request(user, plan)
+            approve_subscription_request(req, self.admin)
+        return User.objects.get(pk=user.pk)
+
+    def _scan(self, text=None, error=None, user=None, photo=None, data=None):
+        client = FakeGeminiClient(text=text, error=error)
+        self.client.force_authenticate(user=user or self.seller_user)
+        if data is None:
+            data = {'image': SimpleUploadedFile('cover.jpg', photo or self.photo, content_type='image/jpeg')}
+        with mock.patch('ai_services.freshness_service._build_client', return_value=client):
+            response = self.client.post(self.url, data, format='multipart')
+        return response, client
+
+    def _publish(self, token, photo=None, user=None):
+        self.client.force_authenticate(user=user or self.seller_user)
+        payload = {
+            'name': 'Native Tomatoes', 'price': '55.00', 'quantity': '10.00', 'unit': 'kg',
+            'category_id': self.category.id,
+            'new_images': [SimpleUploadedFile('cover.jpg', photo or self.photo, content_type='image/jpeg')],
+        }
+        if token is not None:
+            payload['freshness_scan_token'] = token
+        response = self.client.post('/api/products/', payload, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        return response, Product.objects.get(pk=response.data['id'])
+
+    # -- scanning the selected photo -------------------------------------------
+
+    def test_premium_seller_scans_the_selected_photo_without_saving_anything(self):
+        response, client = self._scan(text=gemini_json())
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertTrue(response.data['success'])
+        self.assertEqual(response.data['freshness_status'], 'FRESH')
+        self.assertEqual(response.data['freshness_score'], 94)
+        self.assertEqual(response.data['ai_confidence'], 0.93)
+        self.assertTrue(response.data['scan_token'])
+        # A scan alone never verifies anything; there is no product yet.
+        self.assertFalse(response.data['ai_verified'])
+        self.assertFalse(response.data['ai_verification_active'])
+        self.assertEqual(Product.objects.count(), 0)
+        # The real uploaded photo reached Gemini as image bytes.
+        self.assertEqual(len(client.calls), 1)
+        self.assertGreater(len(client.calls[0]['contents'][0].inline_data.data), 0)
+        self.assertNotIn('test-key', json.dumps(response.data, default=str))
+
+    def test_missing_image_is_reported_without_calling_gemini(self):
+        response, client = self._scan(text=gemini_json(), data={})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data['error_code'], 'MISSING_IMAGE')
+        self.assertEqual(response.data['message'], 'Please add a product photo first before scanning freshness.')
+        self.assertEqual(client.calls, [])
+
+    def test_corrupted_image_is_rejected_without_calling_gemini(self):
+        response, client = self._scan(text=gemini_json(), photo=b'not really an image')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data['error_code'], 'INVALID_IMAGE_FILE')
+        self.assertEqual(client.calls, [])
+
+    @override_settings(FRESHNESS_MAX_IMAGE_MB=0)
+    def test_oversized_image_is_rejected(self):
+        response, client = self._scan(text=gemini_json())
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('too large', response.data['message'])
+        self.assertEqual(client.calls, [])
+
+    def test_non_fresh_outcomes_return_no_scan_token(self):
+        cases = [
+            (gemini_json(status='REVIEW', freshness_score=71, confidence=0.62), 'REVIEW', True),
+            (gemini_json(status='NOT_FRESH', freshness_score=30, confidence=0.9), 'NOT_FRESH', True),
+            (gemini_json(status='INVALID_IMAGE', image_quality='POOR', freshness_score=0, confidence=0.1),
+             'INVALID_IMAGE', False),
+            # AI says FRESH but below Django's threshold: not verified.
+            (gemini_json(status='FRESH', freshness_score=85, confidence=0.95), 'REVIEW', True),
+        ]
+        for text, expected, success in cases:
+            with self.subTest(expected=expected):
+                response, _ = self._scan(text=text)
+                self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+                self.assertEqual(response.data['freshness_status'], expected)
+                self.assertEqual(response.data['success'], success)
+                self.assertIsNone(response.data['scan_token'])
+                self.assertFalse(response.data['ai_verified'])
+
+    def test_gemini_failure_returns_clean_error_and_no_token(self):
+        from google.genai import errors as genai_errors
+        error = genai_errors.ServerError(503, {'error': {'message': 'internal detail', 'status': 'UNAVAILABLE'}})
+        response, _ = self._scan(error=error)
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertFalse(response.data['success'])
+        self.assertNotIn('scan_token', response.data)
+        self.assertNotIn('internal detail', json.dumps(response.data))
+
+    def test_gemini_timeout_returns_504(self):
+        response, _ = self._scan(error=httpx.ReadTimeout('slow'))
+        self.assertEqual(response.status_code, status.HTTP_504_GATEWAY_TIMEOUT)
+        self.assertEqual(response.data['error_code'], 'AI_TIMEOUT')
+
+    def test_unauthenticated_request_is_refused(self):
+        response = self.client.post(self.url, {}, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_buyer_cannot_scan(self):
+        buyer = User.objects.create_user(email='scan_buyer@example.com', name='Buyer', password=PASSWORD)
+        response, client = self._scan(text=gemini_json(), user=buyer)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(client.calls, [])
+
+    def test_only_admin_approved_active_premium_can_scan(self):
+        def free():
+            return self._seller('scan_free@example.com')
+
+        def pending():
+            user = self._seller('scan_pending@example.com')
+            submit_subscription_request(user, 'premium')
+            return User.objects.get(pk=user.pk)
+
+        def rejected():
+            user = self._seller('scan_rejected@example.com')
+            req, _ = submit_subscription_request(user, 'premium')
+            reject_subscription_request(req, self.admin, 'Unverified payment')
+            return User.objects.get(pk=user.pk)
+
+        def expired():
+            user = self._seller('scan_expired@example.com', plan='premium')
+            SellerSubscription.objects.filter(user=user).update(end_date=timezone.now() - timedelta(minutes=1))
+            return User.objects.get(pk=user.pk)
+
+        def pro():
+            return self._seller('scan_pro@example.com', plan='pro')
+
+        for make in (free, pending, rejected, expired, pro):
+            with self.subTest(plan=make.__name__):
+                response, client = self._scan(text=gemini_json(), user=make())
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+                self.assertEqual(response.data['error_code'], 'PREMIUM_REQUIRED')
+                self.assertEqual(client.calls, [])
+
+    # -- publishing with the scanned photo ---------------------------------------
+
+    def test_publishing_the_scanned_photo_applies_the_verification(self):
+        scanned_at = timezone.now() - timedelta(minutes=5)
+        with mock.patch('products.services.freshness_verification.timezone.now', return_value=scanned_at):
+            scan, _ = self._scan(text=gemini_json())
+        response, product = self._publish(scan.data['scan_token'])
+
+        self.assertTrue(response.data['ai_verification_active'])
+        self.assertTrue(response.data['ai_verified'])
+        self.assertEqual(response.data['freshness_status'], 'FRESH')
+        self.assertEqual(product.freshness_score, 94)
+        # The 24 hours run from the scan itself, not from publishing.
+        self.assertEqual(product.ai_verified_at, scanned_at)
+        self.assertEqual(product.ai_verification_expires_at, scanned_at + timedelta(hours=24))
+        self.assertEqual(product.ai_image_reference, product.image.name)
+
+    def test_publishing_without_a_token_leaves_the_product_pending(self):
+        response, product = self._publish(None)
+        self.assertFalse(response.data['ai_verification_active'])
+        self.assertEqual(product.freshness_status, 'PENDING')
+
+    def test_token_for_a_different_photo_is_ignored(self):
+        scan, _ = self._scan(text=gemini_json())
+        response, product = self._publish(scan.data['scan_token'], photo=image_bytes(color=(10, 10, 200)))
+        self.assertFalse(response.data['ai_verification_active'])
+        self.assertFalse(product.ai_verified)
+        self.assertEqual(product.freshness_status, 'PENDING')
+
+    def test_token_issued_to_another_seller_is_ignored(self):
+        scan, _ = self._scan(text=gemini_json(), user=self.other_seller)
+        _, product = self._publish(scan.data['scan_token'])
+        self.assertFalse(product.ai_verified)
+
+    def test_tampered_or_forged_token_is_ignored_and_product_still_saves(self):
+        scan, _ = self._scan(text=gemini_json())
+        _, product = self._publish(scan.data['scan_token'][:-4] + 'AAAA')
+        self.assertFalse(product.ai_verified)
+        _, product = self._publish('ai_verified=true')
+        self.assertFalse(product.ai_verified)
+
+    def test_stale_token_is_ignored(self):
+        scan, _ = self._scan(text=gemini_json())
+        later = (timezone.now() + timedelta(minutes=61)).timestamp()
+        with mock.patch('django.core.signing.time.time', return_value=later):
+            _, product = self._publish(scan.data['scan_token'])
+        self.assertFalse(product.ai_verified)
+
+    def test_premium_lost_between_scan_and_publish_is_not_verified(self):
+        scan, _ = self._scan(text=gemini_json())
+        SellerSubscription.objects.filter(user=self.seller_user).update(
+            end_date=timezone.now() - timedelta(minutes=1))
+        # Real requests load the user afresh; the test client reuses one instance.
+        self.seller_user = User.objects.get(pk=self.seller_user.pk)
+        _, product = self._publish(scan.data['scan_token'])
+        self.assertFalse(product.ai_verified)
+
+    def test_client_cannot_claim_verification_while_publishing(self):
+        self.client.force_authenticate(user=self.seller_user)
+        response = self.client.post('/api/products/', {
+            'name': 'Native Tomatoes', 'price': '55.00', 'quantity': '10.00', 'unit': 'kg',
+            'category_id': self.category.id,
+            'ai_verified': 'true', 'freshness_status': 'FRESH', 'freshness_score': '99',
+            'ai_verification_expires_at': (timezone.now() + timedelta(days=9)).isoformat(),
+        }, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        product = Product.objects.get(pk=response.data['id'])
+        self.assertFalse(product.ai_verified)
+        self.assertEqual(product.freshness_status, 'PENDING')
+        self.assertIsNone(product.freshness_score)
+
+    def test_token_is_ignored_on_edit(self):
+        scan, _ = self._scan(text=gemini_json())
+        _, product = self._publish(None)
+        self.client.force_authenticate(user=self.seller_user)
+        response = self.client.patch(f'/api/products/{product.id}/', {
+            'price': '60.00', 'freshness_scan_token': scan.data['scan_token'],
+        }, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        product.refresh_from_db()
+        self.assertFalse(product.ai_verified)

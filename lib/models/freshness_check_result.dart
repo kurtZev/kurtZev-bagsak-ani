@@ -21,6 +21,11 @@ class FreshnessCheckResult {
   /// The refreshed product, when the server returned it.
   final Product? product;
 
+  /// Signed proof of a FRESH scan of a photo that is not saved yet (Add
+  /// Product). Sent back when publishing with that same cover photo; the
+  /// backend alone decides whether it applies. Null for every other result.
+  final String? scanToken;
+
   const FreshnessCheckResult({
     required this.success,
     required this.freshnessStatus,
@@ -35,6 +40,7 @@ class FreshnessCheckResult {
     this.visibleIndicators = const [],
     this.disclaimer = '',
     this.product,
+    this.scanToken,
   });
 
   /// Same rule as [Product.hasActiveFreshVerification].
@@ -77,6 +83,9 @@ class FreshnessCheckResult {
       disclaimer: json['disclaimer']?.toString() ?? '',
       product: json['product'] is Map<String, dynamic>
           ? Product.fromJson(json['product'] as Map<String, dynamic>)
+          : null,
+      scanToken: (json['scan_token']?.toString().isNotEmpty ?? false)
+          ? json['scan_token'].toString()
           : null,
     );
   }

@@ -155,6 +155,12 @@ class ProductSerializer(serializers.ModelSerializer):
     freshness_status = serializers.SerializerMethodField()
     ai_verified = serializers.SerializerMethodField()
     ai_verification_active = serializers.SerializerMethodField()
+    # Signed result of a FRESH scan made on Add Product (POST
+    # /api/products/freshness-scan/). Only a token issued to this seller for
+    # the exact cover photo being uploaded is applied; anything else is ignored.
+    freshness_scan_token = serializers.CharField(
+        write_only=True, required=False, allow_blank=True, max_length=2000
+    )
 
     class Meta:
         model = Product
@@ -175,6 +181,7 @@ class ProductSerializer(serializers.ModelSerializer):
             'remove_image_ids',
             'image_order',
             'primary_image_id',
+            'freshness_scan_token',
             'variants',
             'harvest_date',
             'available_for_delivery',
@@ -473,6 +480,14 @@ class ProductSerializer(serializers.ModelSerializer):
         validated_data.pop('remove_image_ids', None)
         validated_data.pop('image_order', None)
         validated_data.pop('primary_image_id', None)
+        scan_token = validated_data.pop('freshness_scan_token', '')
+        # Read before anything is saved: storage may move a large temporary upload.
+        cover_bytes = None
+        cover_file = new_images[0] if new_images else validated_data.get('image')
+        if scan_token and cover_file:
+            cover_file.seek(0)
+            cover_bytes = cover_file.read()
+            cover_file.seek(0)
 
         # Determine seller
         if 'seller' not in validated_data:
@@ -510,12 +525,19 @@ class ProductSerializer(serializers.ModelSerializer):
                 display_order=0,
             )
 
+        if cover_bytes:
+            from products.services.freshness_verification import apply_scan_token
+            if apply_scan_token(product, scan_token, cover_bytes, user):
+                product.refresh_from_db()
+
         return product
 
     def update(self, instance, validated_data):
         # `variants` is only replaced when the client explicitly sends it, so
         # ordinary product edits (name, price, image, …) leave options untouched.
         variants_data = validated_data.pop('variants', None)
+        # Scan tokens only apply to a product being created; edits re-check the saved photo.
+        validated_data.pop('freshness_scan_token', None)
         new_images = validated_data.pop('new_images', None) or []
         remove_image_ids = validated_data.pop('remove_image_ids', None) or []
         image_order = validated_data.pop('image_order', None) or []

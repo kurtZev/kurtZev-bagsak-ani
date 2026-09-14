@@ -452,6 +452,8 @@ FRESHNESS_NOT_FRESH_MAX_SCORE = int(os.getenv('FRESHNESS_NOT_FRESH_MAX_SCORE', '
 AI_VERIFICATION_DURATION_HOURS = int(os.getenv('AI_VERIFICATION_DURATION_HOURS', '24'))
 # Same ceiling as product photo uploads.
 FRESHNESS_MAX_IMAGE_MB = int(os.getenv('FRESHNESS_MAX_IMAGE_MB', '5'))
+# How long a FRESH scan made on Add Product stays usable when publishing.
+FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES = int(os.getenv('FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES', '60'))
 
 
 # Token Expiry Settings (in seconds)

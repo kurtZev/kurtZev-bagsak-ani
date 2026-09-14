@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../utils/image_picking.dart';
 import '../../models/category.dart';
+import '../../models/freshness_check_result.dart';
+import '../../services/api_service.dart';
 import '../../services/product_service.dart';
 import '../../services/subscription_service.dart';
 import '../../services/location_service.dart';
@@ -63,10 +66,17 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   final List<PickedImage> _pickedImages = [];
   bool _isImageLoading = false;
 
-  // AI freshness check of the cover photo. It can only run once the product
-  // exists, because the backend assesses the photo it has actually stored.
-  bool _analyzeFreshnessAfterPublish = true;
-  bool _isAnalyzingFreshness = false;
+  // AI freshness scan of the selected cover photo, before publishing. The
+  // button is always shown; Premium, "no photo" and errors are explained when
+  // it is tapped. The backend decides every result and enforces Premium.
+  bool _isScanningFreshness = false;
+  FreshnessCheckResult? _scanResult;
+  PickedImage? _scannedImage;
+  String? _scanError;
+
+  /// The scan still describes the photo that will be published as the cover.
+  bool get _scanMatchesCover =>
+      _scannedImage != null && _pickedImages.isNotEmpty && identical(_pickedImages.first, _scannedImage);
 
   int get _maxImages => subscriptionService.getMaxImages();
 
@@ -387,6 +397,13 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         payload['location_name'] = _locationNameController.text.trim();
       }
 
+      // A FRESH scan of this exact cover photo. The backend re-checks the
+      // token against the uploaded bytes before applying any verification.
+      final scanToken = _scanMatchesCover ? _scanResult?.scanToken : null;
+      if (scanToken != null) {
+        payload['freshness_scan_token'] = scanToken;
+      }
+
       // No image parts are attached when nothing was picked, so the product
       // is saved with no photos rather than a stand-in.
       final createdProduct = await productService.createProduct(
@@ -416,13 +433,6 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         }
       }
 
-      // Premium-only; the backend refuses the check for anyone else anyway.
-      if (_analyzeFreshnessAfterPublish && subscriptionService.isPremium && _pickedImages.isNotEmpty && mounted) {
-        setState(() => _isAnalyzingFreshness = true);
-        await runFreshnessCheckWithDialog(context, createdProduct.id);
-        if (mounted) setState(() => _isAnalyzingFreshness = false);
-      }
-
       // Refresh product repository to ensure newly added product is immediately visible
       await ProductRepository.instance.fetchProducts();
 
@@ -431,7 +441,13 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           _isSubmitting = false;
         });
         ScaffoldMessenger.of(context).showAppSnackBar(
-          SnackBar(content: Text('Product "${createdProduct.name}" published successfully!')),
+          SnackBar(
+            content: Text(
+              createdProduct.hasActiveFreshVerification
+                  ? 'Product "${createdProduct.name}" published — Fresh & Verified for 24 hours.'
+                  : 'Product "${createdProduct.name}" published successfully!',
+            ),
+          ),
         );
         Navigator.pop(context, createdProduct);
       }
@@ -466,10 +482,9 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildUploadBox(),
-              if (_pickedImages.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                _buildFreshnessOption(),
-              ],
+              // Always visible, whatever the photo or subscription state.
+              const SizedBox(height: 12),
+              _buildFreshnessScanSection(),
               const SizedBox(height: 20),
 
               _buildLabel('Product Name'),
@@ -848,44 +863,213 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     );
   }
 
-  Widget _buildFreshnessOption() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEAF3EB),
-        borderRadius: BorderRadius.circular(10),
+  // ── AI Freshness Scan ──────────────────────────────────────────────────────
+
+  static const String _noPhotoScanMessage = 'Please add a product photo first before scanning freshness.';
+
+  Future<void> _scanFreshness() async {
+    if (_isScanningFreshness || _isSubmitting) return;
+
+    // Checked first: never scan, invent or substitute a photo.
+    if (_pickedImages.isEmpty) {
+      setState(() => _scanError = _noPhotoScanMessage);
+      _showError(_noPhotoScanMessage);
+      return;
+    }
+
+    setState(() {
+      _isScanningFreshness = true;
+      _scanError = null;
+    });
+
+    // The local plan can be stale (e.g. approved by an admin a minute ago),
+    // so re-read it before turning the seller away. The backend still decides.
+    if (!subscriptionService.isPremium) {
+      await subscriptionService.syncWithBackend();
+      if (!mounted) return;
+      if (!subscriptionService.isPremium) {
+        setState(() => _isScanningFreshness = false);
+        _showPremiumRequired();
+        return;
+      }
+    }
+
+    final cover = _pickedImages.first;
+    try {
+      final result = await productService.scanFreshness(cover);
+      if (!mounted) return;
+      setState(() {
+        _scanResult = result;
+        _scannedImage = cover;
+        _isScanningFreshness = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _isScanningFreshness = false);
+      final data = e.data;
+      if (e.statusCode == 403 && data is Map && data['error_code'] == 'PREMIUM_REQUIRED') {
+        _showPremiumRequired();
+        return;
+      }
+      setState(() => _scanError = e.message);
+    } on TimeoutException {
+      if (!mounted) return;
+      setState(() {
+        _isScanningFreshness = false;
+        _scanError = 'The freshness scan took too long. Please try again.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isScanningFreshness = false;
+        _scanError = 'Could not reach BagSakAni. Check your connection and try again.';
+      });
+    }
+  }
+
+  void _showPremiumRequired() {
+    final pending = subscriptionService.isPending || subscriptionService.pendingPlan != null;
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Premium Feature',
+          style: TextStyle(fontWeight: FontWeight.bold, color: darkGreen),
+        ),
+        content: Text(
+          pending
+              ? 'Your subscription request is still waiting for admin approval. '
+                  'Freshness Scan unlocks once your Premium plan is approved.'
+              : 'Freshness Scan is available for Premium sellers. '
+                  'Upgrade to Premium to use AI freshness verification.',
+          style: const TextStyle(color: Color(0xFF26302A), fontSize: 14),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: const Text('Close', style: TextStyle(color: grayText)),
+          ),
+          if (!pending)
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogCtx);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const SellerSubscriptionScreen()),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: darkGreen,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: const Text('View Plans'),
+            ),
+        ],
       ),
-      child: Row(
+    );
+  }
+
+  Widget _buildFreshnessScanSection() {
+    final result = _scanResult;
+    final bool isPremium = subscriptionService.isPremium;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderGray),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.auto_awesome, color: darkGreen, size: 18),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Analyze Freshness',
+          Row(
+            children: [
+              const Icon(Icons.auto_awesome, color: darkGreen, size: 18),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'AI Freshness Scan',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: labelText),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subscriptionService.isPremium
-                      ? 'AI checks the cover photo right after publishing. '
-                          'A pass shows "Fresh & Verified" to buyers for 24 hours.'
-                      : 'Available with BagSakAni Premium.',
-                  style: const TextStyle(fontSize: 11, color: grayText),
+              ),
+              if (!isPremium)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF3EB),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.lock_outline, size: 12, color: darkGreen),
+                      SizedBox(width: 3),
+                      Text('Premium', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: darkGreen)),
+                    ],
+                  ),
                 ),
-              ],
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _pickedImages.isEmpty
+                ? 'Add a product photo, then scan it to check its visible freshness.'
+                : 'Checks the visible freshness of your cover photo.',
+            style: const TextStyle(fontSize: 11, color: grayText),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: ElevatedButton(
+              key: const Key('scanFreshnessButton'),
+              onPressed: (_isScanningFreshness || _isSubmitting) ? null : _scanFreshness,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: mediumGreen,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: mediumGreen.withAlpha(150),
+                disabledForegroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: _isScanningFreshness
+                  ? const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        ),
+                        SizedBox(width: 10),
+                        Flexible(
+                          child: Text('Analyzing freshness...', overflow: TextOverflow.ellipsis),
+                        ),
+                      ],
+                    )
+                  : const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '🔍 Scan Product Freshness',
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                      ),
+                    ),
             ),
           ),
-          Switch(
-            value: _analyzeFreshnessAfterPublish && subscriptionService.isPremium,
-            activeThumbColor: Colors.white,
-            activeTrackColor: mediumGreen,
-            onChanged: _isSubmitting || !subscriptionService.isPremium
-                ? null
-                : (value) => setState(() => _analyzeFreshnessAfterPublish = value),
-          ),
+          if (_scanError != null) ...[
+            const SizedBox(height: 8),
+            Text(_scanError!, style: const TextStyle(fontSize: 12, color: Colors.red)),
+          ],
+          if (result != null) ...[
+            const SizedBox(height: 12),
+            FreshnessScanResultView(result: result, matchesCoverPhoto: _scanMatchesCover),
+          ],
+          const SizedBox(height: 8),
+          const Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 10.5, color: grayText)),
         ],
       ),
     );
@@ -1982,12 +2166,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             borderRadius: BorderRadius.circular(10),
           ),
         ),
-        child: _isAnalyzingFreshness
-            ? const Text(
-                'Analyzing freshness...',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-              )
-            : _isSubmitting
+        child: _isSubmitting
             ? const SizedBox(
                 width: 20,
                 height: 20,

@@ -13,11 +13,19 @@ verified:
              FRESHNESS_NOT_FRESH_MAX_SCORE.
   INVALID_IMAGE  AI says INVALID_IMAGE or reports POOR image quality.
   REVIEW     everything else.
+
+A photo can also be scanned before its product exists (Add Product). That
+scan stores nothing; a FRESH result instead returns a signed scan token bound
+to the seller and to the exact photo bytes. Publishing the product with that
+same cover photo applies the verification, dated from the scan itself.
 """
+import hashlib
+import logging
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 
 from django.conf import settings
+from django.core import signing
 from django.db import transaction
 from django.utils import timezone
 
@@ -31,7 +39,11 @@ from ai_services.freshness_service import (
 )
 from products.models import Product
 
+logger = logging.getLogger(__name__)
+
 Status = Product.FreshnessStatus
+
+SCAN_TOKEN_SALT = 'products.freshness-scan'
 
 DISCLAIMER = (
     'This is an AI assessment of visible appearance only. It does not detect bacteria, '
@@ -161,3 +173,95 @@ def run_freshness_check(product, client=None):
     decision = decide(assessment)
     saved = apply_decision(product, assessment, decision, reference)
     return saved, assessment, decision
+
+
+# ---------------------------------------------------------------------------
+# Scan before publishing (Add Product)
+# ---------------------------------------------------------------------------
+
+def photo_fingerprint(image_bytes):
+    return hashlib.sha256(image_bytes).hexdigest()
+
+
+def scan_photo(image_bytes, user, client=None):
+    """
+    Assesses a photo that is not saved to any product yet. Stores nothing.
+    Returns (assessment, decision, scan_token); the token is only issued for a
+    verified (FRESH) decision and is None otherwise.
+    """
+    assessment = assess_freshness(image_bytes, client=client)
+    decision = decide(assessment)
+    token = None
+    if decision.verified:
+        token = signing.dumps(
+            {
+                'u': user.pk,
+                'h': photo_fingerprint(image_bytes),
+                's': assessment.freshness_score,
+                'c': assessment.confidence,
+                'q': assessment.image_quality.value,
+                'm': (assessment.model_version or '')[:100],
+                't': timezone.now().timestamp(),
+            },
+            salt=SCAN_TOKEN_SALT,
+        )
+    return assessment, decision, token
+
+
+def apply_scan_token(product, token, cover_bytes, user):
+    """
+    Applies a pre-publish FRESH scan to a just-created product. Returns True
+    when the verification was applied.
+
+    Every condition is re-checked here, so a token can never verify anything
+    it was not issued for: a valid signature, issued to this user within
+    FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES, for these exact photo bytes, still
+    passing today's thresholds, and the seller still holding approved Premium.
+    """
+    from subscriptions.services import user_has_active_premium_subscription
+
+    if not token or not cover_bytes or user is None:
+        return False
+    try:
+        payload = signing.loads(
+            token,
+            salt=SCAN_TOKEN_SALT,
+            max_age=settings.FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES * 60,
+        )
+    except signing.BadSignature:  # includes SignatureExpired
+        logger.info('Ignored an invalid or expired freshness scan token for user %s.', user.pk)
+        return False
+
+    try:
+        if payload.get('u') != user.pk or payload.get('h') != photo_fingerprint(cover_bytes):
+            return False
+        score = int(payload['s'])
+        confidence = float(payload['c'])
+        scanned_at = datetime.fromtimestamp(float(payload['t']), tz=dt_timezone.utc)
+        quality = ImageQuality(payload.get('q', ImageQuality.GOOD.value))
+    except (KeyError, TypeError, ValueError):
+        return False
+
+    if score < settings.FRESHNESS_MIN_SCORE or confidence < settings.FRESHNESS_MIN_CONFIDENCE:
+        return False
+    if not user_has_active_premium_subscription(user):
+        return False
+
+    reference = product.current_ai_image_reference()
+    if not reference:
+        return False
+
+    assessment = FreshnessAssessment(
+        detected_product='',
+        freshness_score=score,
+        confidence=confidence,
+        status=AssessmentStatus.FRESH,
+        image_quality=quality,
+        model_version=payload.get('m', ''),
+    )
+    try:
+        # The 24 hours run from the moment the photo was actually assessed.
+        apply_decision(product, assessment, FreshnessDecision(Status.FRESH, True), reference, now=scanned_at)
+    except PhotoChangedDuringCheck:
+        return False
+    return True

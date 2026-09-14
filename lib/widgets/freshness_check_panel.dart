@@ -140,6 +140,103 @@ class FreshnessResultView extends StatelessWidget {
   }
 }
 
+/// Result of scanning a photo that is not published yet (Add Product).
+///
+/// Shows what the backend decided about the selected photo. Nothing is
+/// verified for buyers until the product is published with that same photo.
+class FreshnessScanResultView extends StatelessWidget {
+  final FreshnessCheckResult result;
+
+  /// False once the seller changes the cover photo after scanning: the
+  /// result then describes a different photo from the one being published.
+  final bool matchesCoverPhoto;
+
+  const FreshnessScanResultView({
+    super.key,
+    required this.result,
+    this.matchesCoverPhoto = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, color, icon, analysis) = switch (result.freshnessStatus) {
+      'FRESH' => (
+          'Fresh',
+          _freshGreen,
+          Icons.check_circle_outline,
+          'The product appears fresh based on its visible condition.',
+        ),
+      'NOT_FRESH' => (
+          'Not Fresh',
+          _warnAmber,
+          Icons.warning_amber_rounded,
+          'Visible signs of reduced freshness were detected.',
+        ),
+      'INVALID_IMAGE' => (
+          'Image Not Suitable',
+          _warnAmber,
+          Icons.warning_amber_rounded,
+          'The photo is not clear enough. Please take a clearer photo showing the product.',
+        ),
+      _ => (
+          'Unable to Verify',
+          _warnAmber,
+          Icons.warning_amber_rounded,
+          'Unable to confidently determine freshness. Please inspect the product manually '
+              'or scan a clearer photo.',
+        ),
+    };
+
+    final observations = result.visibleIndicators.take(2).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Freshness Result',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _mutedText),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'Status: $label',
+                style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13.5),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        if (result.freshnessScore != null) _line('Freshness Score: ${result.freshnessScore}%'),
+        if (result.aiConfidence != null) _line('Confidence: ${(result.aiConfidence! * 100).round()}%'),
+        _line('Analysis: $analysis'),
+        for (final note in observations) _line('• $note'),
+        if (!matchesCoverPhoto) ...[
+          const SizedBox(height: 6),
+          const Text(
+            'Your cover photo changed after this scan. Scan again to check the new cover photo.',
+            style: TextStyle(fontSize: 11.5, color: _warnAmber, fontWeight: FontWeight.w600),
+          ),
+        ] else if (result.scanToken != null) ...[
+          const SizedBox(height: 6),
+          const Text(
+            'Publish with this cover photo to show "Fresh & Verified" to buyers for 24 hours.',
+            style: TextStyle(fontSize: 11.5, color: _freshGreen, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _line(String text) => Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Text(text, style: const TextStyle(fontSize: 12, color: Color(0xFF3A4B3D))),
+      );
+}
+
 /// "AI Freshness Check" card for an existing product (Edit Product).
 ///
 /// The backend assesses the product's *saved* cover photo, so the button is
