@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../models/order.dart';
 import '../../services/order_service.dart';
+import '../../widgets/app_snackbar.dart';
+import '../location/location_map_view_screen.dart';
+import '../reviews/write_review_screen.dart';
 
 class TrackOrderScreen extends StatefulWidget {
   const TrackOrderScreen({super.key, this.order});
@@ -52,20 +55,77 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     });
   }
 
+  /// Pull-to-refresh re-reads the order from the server, so the tracker shows
+  /// whatever the seller has saved since this screen opened.
   Future<void> _refresh() async {
-    if (mounted) {
-      setState(() {
-        _loading = true;
-      });
-    }
-
-    await Future.delayed(const Duration(milliseconds: 350));
-
-    if (!mounted) {
+    final current = _currentOrder;
+    if (current == null) {
+      _loadOrder();
       return;
     }
+    try {
+      final fresh = await orderService.fetchOrder(current.id);
+      if (mounted) setState(() => _currentOrder = fresh);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        const SnackBar(content: Text('Could not refresh the order.')),
+      );
+    }
+  }
 
-    _loadOrder();
+  bool _busy = false;
+
+  Future<void> _receiveOrder(Order order) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      final updated = await orderService.receiveOrder(order.id);
+      if (!mounted) return;
+      setState(() => _currentOrder = updated);
+      if (updated.canReview) {
+        await navigator.push(
+          MaterialPageRoute(builder: (_) => WriteReviewScreen(order: updated)),
+        );
+      }
+    } on OrderActionException catch (e) {
+      if (!mounted) return;
+      if (e.current != null) setState(() => _currentOrder = e.current);
+      messenger.showAppSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showAppSnackBar(
+        const SnackBar(content: Text('Could not update the order. Please try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// The same read-only map the seller opens from their order details, on
+  /// the drop-off point saved with this order.
+  void _openDeliveryMap(Order order) {
+    final delivery = order.deliveryLocation;
+    if (delivery == null || _busy) return;
+    final firstProduct = order.items.isNotEmpty ? order.items.first.product : null;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LocationMapViewScreen(
+          title: 'Delivery Location',
+          deliveryLocation: delivery.point,
+          deliveryAddress: delivery.displayLabel,
+          deliveryInstructions: order.deliveryInstructions,
+          sellerLocation: firstProduct?.sellerLocationPoint,
+          sellerLabel: order.sellerName.isNotEmpty
+              ? order.sellerName
+              : 'Farm / Seller Location',
+          sellerAddress: firstProduct?.sellerAddress ?? '',
+          distanceKm: order.estimatedDistanceKm,
+        ),
+      ),
+    );
   }
 
   @override
@@ -212,7 +272,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 35),
       children: [
         Text(
-          'Order #${order.id}',
+          'Order #${order.orderNumber}',
           style: const TextStyle(
             color: textGrey,
             fontSize: 14,
@@ -223,7 +283,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
         const SizedBox(height: 4),
 
         Text(
-          _statusTitle(order.status),
+          _statusTitle(order),
           style: const TextStyle(
             color: textDark,
             fontSize: 22,
@@ -235,9 +295,26 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
         _buildStatusCard(order),
 
+        if (OrderProgress.canReceive(order)) ...[
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _busy ? null : () => _receiveOrder(order),
+              icon: const Icon(Icons.inventory_2_outlined),
+              label: const Text('Order Received'),
+            ),
+          ),
+        ],
+
         if (order.isDelivery) ...[
           const SizedBox(height: 16),
           _buildDeliveryAddress(order),
+        ],
+
+        if (order.isMeetUp && order.meetupDetails.trim().isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _buildMeetingPlace(order),
         ],
 
         const SizedBox(height: 16),
@@ -247,15 +324,19 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     );
   }
 
+  /// What each step means to the buyer, index-aligned with
+  /// [OrderProgress.steps].
+  static const List<String> _stepDetails = [
+    'Your order was placed',
+    'The seller is preparing your order',
+    'The seller has sent your order',
+    'You received your order',
+  ];
+
   Widget _buildStatusCard(Order order) {
-    final status = order.status;
-
-    final bool isPreparing = status == OrderStatus.toShip;
-    final bool isOutForDelivery = status == OrderStatus.toReceive;
-    final bool isDelivered = status == OrderStatus.completed;
-    final bool isCancelled = status == OrderStatus.cancelled;
-
-    final bool prepared = isPreparing || isOutForDelivery || isDelivered;
+    final isCancelled = order.status == OrderStatus.cancelled;
+    final reached = OrderProgress.indexOf(order);
+    const steps = OrderProgress.steps;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 18, 15, 8),
@@ -266,43 +347,17 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       ),
       child: Column(
         children: [
-          _timelineItem(
-            title: 'Order Confirmed',
-            subtitle: 'Your order has been received',
-            completed: true,
-            isLast: false,
-          ),
-
-          _timelineItem(
-            title: 'Being Prepared',
-            subtitle: isPreparing
-                ? 'Farmer is preparing your order'
-                : isCancelled
-                ? 'Preparation stopped'
-                : 'Order preparation completed',
-            completed: prepared,
-            current: isPreparing,
-            isLast: false,
-          ),
-
-          _timelineItem(
-            title: 'Out for Delivery',
-            subtitle: isOutForDelivery
-                ? 'Your order is on the way'
-                : isDelivered
-                ? 'Order has been delivered'
-                : 'Pending',
-            completed: isOutForDelivery || isDelivered,
-            current: isOutForDelivery,
-            isLast: false,
-          ),
-
-          _timelineItem(
-            title: 'Delivered',
-            subtitle: isDelivered ? 'Order delivered successfully' : 'Pending',
-            completed: isDelivered,
-            isLast: true,
-          ),
+          // Steps up to the stored status are done; nothing past it is ticked.
+          for (var i = 0; i < steps.length; i++)
+            _timelineItem(
+              title: steps[i],
+              subtitle: i <= reached && !(isCancelled && i > 0)
+                  ? _stepDetails[i]
+                  : 'Pending',
+              completed: i <= reached,
+              current: i == reached && !isCancelled,
+              isLast: i == steps.length - 1,
+            ),
 
           if (isCancelled)
             Container(
@@ -571,15 +626,68 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                   ),
                 ],
 
-                const SizedBox(height: 2),
-
-                Text(
-                  address.displayAddress,
-                  style: const TextStyle(
-                    color: textDark,
-                    fontSize: 14,
-                    height: 1.4,
+                if (address.displayAddress.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    address.displayAddress,
+                    style: const TextStyle(
+                      color: textDark,
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
                   ),
+                ],
+
+                if (order.hasDeliveryLocation) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _openDeliveryMap(order),
+                      icon: const Icon(Icons.map_outlined, size: 22),
+                      label: const Text('View on map'),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The meeting place agreed with the seller, as stored on the order.
+  Widget _buildMeetingPlace(Order order) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.handshake_outlined, color: darkGreen, size: 23),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Meeting place',
+                  style: TextStyle(
+                    color: textDark,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  order.meetupDetails.trim(),
+                  style: const TextStyle(color: textDark, fontSize: 14, height: 1.4),
                 ),
               ],
             ),
@@ -589,23 +697,22 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     );
   }
 
-  String _statusTitle(OrderStatus status) {
-    if (status == OrderStatus.toShip) {
-      return 'Your order is being prepared';
+  String _statusTitle(Order order) {
+    if (order.awaitingHarvest) {
+      return 'Waiting for the harvest';
     }
 
-    if (status == OrderStatus.toReceive) {
-      return 'Your order is on the way';
+    switch (order.status) {
+      case OrderStatus.toPay:
+        return 'Order placed';
+      case OrderStatus.toShip:
+        return 'Your order is being prepared';
+      case OrderStatus.toReceive:
+        return 'Your order is on the way';
+      case OrderStatus.completed:
+        return 'Order received';
+      case OrderStatus.cancelled:
+        return 'Order cancelled';
     }
-
-    if (status == OrderStatus.completed) {
-      return 'Order delivered';
-    }
-
-    if (status == OrderStatus.cancelled) {
-      return 'Order cancelled';
-    }
-
-    return 'Order status';
   }
 }

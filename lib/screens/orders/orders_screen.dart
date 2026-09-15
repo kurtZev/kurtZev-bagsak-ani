@@ -29,6 +29,35 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   String selectedFilter = 'All';
 
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// Loads the buyer's orders from the server, so statuses the seller changed
+  /// (shipped, completed) and orders from other sessions always show.
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    await orderService.fetchOrders();
+    if (mounted) setState(() => _loading = false);
+  }
+
+  /// True while an order screen is being opened, so a quick double tap on a
+  /// card or its button pushes exactly one screen.
+  bool _opening = false;
+
+  Future<void> _open(Widget screen) async {
+    if (_opening) return;
+    _opening = true;
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    _opening = false;
+    // A cancellation or receipt made inside is already in the shared cache.
+    if (mounted) setState(() {});
+  }
+
   // GET FILTERED ORDERS
   List<Order> get filteredOrders {
     final items = orderService.orders;
@@ -165,20 +194,35 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                 // EMPTY ORDERS OR ORDERS LIST
                 Expanded(
-                  child: orders.isEmpty
-                      ? _buildEmptyOrders(
-                          context,
-                          darkGreen,
-                          softText,
-                          lightGreen,
-                        )
-                      : _buildOrdersList(
-                          context,
-                          orders,
-                          darkGreen,
-                          softText,
-                          softBorder,
-                          lightGreen,
+                  child: _loading && orders.isEmpty
+                      ? const Center(child: CircularProgressIndicator(color: darkGreen))
+                      : RefreshIndicator(
+                          color: darkGreen,
+                          onRefresh: _load,
+                          child: orders.isEmpty
+                              ? LayoutBuilder(
+                                  // Scrollable so pull-to-refresh works when empty.
+                                  builder: (context, constraints) => SingleChildScrollView(
+                                    physics: const AlwaysScrollableScrollPhysics(),
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                                      child: _buildEmptyOrders(
+                                        context,
+                                        darkGreen,
+                                        softText,
+                                        lightGreen,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : _buildOrdersList(
+                                  context,
+                                  orders,
+                                  darkGreen,
+                                  softText,
+                                  softBorder,
+                                  lightGreen,
+                                ),
                         ),
                 ),
               ],
@@ -302,14 +346,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             : 'Track Order';
 
         return InkWell(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => OrderDetailsScreen(order: order),
-              ),
-            );
-          },
+          onTap: () => _open(OrderDetailsScreen(order: order)),
 
           borderRadius: BorderRadius.circular(16),
 
@@ -469,12 +506,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             }
 
                             // TRACK ORDER
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => TrackOrderScreen(order: order),
-                              ),
-                            );
+                            _open(TrackOrderScreen(order: order));
                           },
 
                           style: OutlinedButton.styleFrom(

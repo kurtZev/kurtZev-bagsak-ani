@@ -99,7 +99,7 @@ Order _order() => Order(
 /// backend can hand us - a real URL, a relative media path, a blank field, the
 /// string "null", and a URL with no host at all. None of them may surface an
 /// error to the buyer or push the row off-screen.
-seller_detail.SellerOrder _sellerOrder(seller_detail.OrderStatus status) =>
+seller_detail.SellerOrder _sellerOrder(String status) =>
     seller_detail.SellerOrder(
       orderId: 'BSA-2026-000001234-BANATE-ILOILO',
       date: DateTime(2026, 9, 12),
@@ -216,15 +216,15 @@ Map<String, Widget Function()> screens() => {
       'SellerOrdersScreen': () => const SellerOrdersScreen(),
       'SellerOrderDetailScreenPending': () =>
           seller_detail.SellerOrderDetailScreen(
-            order: _sellerOrder(seller_detail.OrderStatus.pending),
+            order: _sellerOrder('TO_PAY'),
           ),
       'SellerOrderDetailScreenPreparing': () =>
           seller_detail.SellerOrderDetailScreen(
-            order: _sellerOrder(seller_detail.OrderStatus.preparing),
+            order: _sellerOrder('TO_SHIP'),
           ),
       'SellerOrderDetailScreenDelivered': () =>
           seller_detail.SellerOrderDetailScreen(
-            order: _sellerOrder(seller_detail.OrderStatus.delivered),
+            order: _sellerOrder('COMPLETED'),
           ),
       'SellerProfileScreen': () => const SellerProfileScreen(),
       'SubscriptionScreen': () => const SubscriptionScreen(),

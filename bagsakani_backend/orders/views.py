@@ -1,6 +1,7 @@
 from rest_framework import generics, status, permissions
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from .models import Order, OrderItem
 from .serializers import (
@@ -8,6 +9,7 @@ from .serializers import (
     OrderCreateSerializer,
     OrderStatusUpdateSerializer,
     OrderDeliveryLocationSerializer,
+    OrderMeetupSerializer,
 )
 
 
@@ -181,21 +183,35 @@ class OrderDeliveryLocationView(APIView):
 
 class OrderCancelView(APIView):
     """
-    POST /api/orders/{id}/cancel/ - Cancel an order (if still in TO_PAY or TO_SHIP)
+    POST /api/orders/{id}/cancel/ - Cancel an order that has not shipped yet
+    (PREORDER, TO_PAY or TO_SHIP).
     """
     permission_classes = [permissions.IsAuthenticated]
     throttle_scope = 'order_modify'
 
-    def post(self, request, id):
-        order = get_object_or_404(Order, id=id, user=request.user)
-        if order.status in [Order.Status.COMPLETED, Order.Status.CANCELLED]:
-            return Response(
-                {"error": f"Cannot cancel an order that is already {order.get_status_display()}."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+    CANCELLABLE = (Order.Status.PREORDER, Order.Status.TO_PAY, Order.Status.TO_SHIP)
 
-        order.status = Order.Status.CANCELLED
-        order.save(update_fields=['status', 'updated_at'])
+    def post(self, request, id):
+        # Re-read under a row lock: if the seller ships while the buyer is
+        # confirming, the buyer gets a message instead of a cancelled order.
+        with transaction.atomic():
+            order = get_object_or_404(
+                Order.objects.select_for_update(), id=id, user=request.user
+            )
+            if order.status not in self.CANCELLABLE:
+                return Response(
+                    {
+                        "error": (
+                            f"This order can no longer be cancelled because it is "
+                            f"already {order.get_status_display().lower()}."
+                        ),
+                        "order": OrderSerializer(order, context={'request': request}).data,
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            order.status = Order.Status.CANCELLED
+            order.save(update_fields=['status', 'updated_at'])
 
         # Trigger notification
         try:
@@ -209,7 +225,87 @@ class OrderCancelView(APIView):
 
             {
                 "message": "Order cancelled successfully.",
-                "order": OrderSerializer(order).data
+                "order": OrderSerializer(order, context={'request': request}).data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+class OrderReceiveView(APIView):
+    """
+    POST /api/orders/{id}/receive/ - The buyer confirms a shipped order
+    (TO_RECEIVE) arrived, which completes it and opens it for review.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'order_modify'
+
+    def post(self, request, id):
+        with transaction.atomic():
+            order = get_object_or_404(
+                Order.objects.select_for_update(), id=id, user=request.user
+            )
+            if order.status != Order.Status.TO_RECEIVE:
+                return Response(
+                    {
+                        "error": (
+                            f"Only an order that is on its way can be marked as received. "
+                            f"This order is {order.get_status_display().lower()}."
+                        ),
+                        "order": OrderSerializer(order, context={'request': request}).data,
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            order.status = Order.Status.COMPLETED
+            order.save(update_fields=['status', 'updated_at'])
+
+        return Response(
+            {
+                "message": "Order received.",
+                "order": OrderSerializer(order, context={'request': request}).data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+class OrderMeetupView(APIView):
+    """
+    PATCH /api/orders/{id}/meetup/ - Set the agreed meeting place of a meet-up
+    order. Both the buyer and the sellers fulfilling the order may change it
+    while the order is still active; both see the same stored text.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'order_modify'
+
+    def patch(self, request, id):
+        order = get_object_or_404(
+            Order.objects.filter(models_q_order_access(request.user)).distinct(), id=id
+        )
+
+        if order.transaction_method != Order.TransactionMethod.MEET_UP:
+            return Response(
+                {"error": "A meeting place can only be set on a meet-up order."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if order.status in [Order.Status.COMPLETED, Order.Status.CANCELLED]:
+            return Response(
+                {
+                    "error": (
+                        f"The meeting place of an order that is already "
+                        f"{order.get_status_display().lower()} can no longer be changed."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        serializer = OrderMeetupSerializer(order, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(
+            {
+                "message": "Meeting place updated.",
+                "order": OrderSerializer(order, context={'request': request}).data
             },
             status=status.HTTP_200_OK
         )

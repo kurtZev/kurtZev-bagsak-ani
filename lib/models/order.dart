@@ -43,6 +43,79 @@ extension OrderStatusLabel on OrderStatus {
   }
 }
 
+/// The one order progress track every buyer and seller tracker draws from.
+///
+/// Each step is exactly one stored backend status, in order, so no step can
+/// ever be ticked ahead of what the order really is:
+///   Ordered   = PREORDER / TO_PAY
+///   Preparing = TO_SHIP
+///   Shipped   = TO_RECEIVE
+///   Received  = COMPLETED
+/// A CANCELLED order stays on its first step and is shown as cancelled.
+class OrderProgress {
+  OrderProgress._();
+
+  static const List<String> steps = ['Ordered', 'Preparing', 'Shipped', 'Received'];
+
+  /// Index of the current step for a raw backend status (e.g. "TO_SHIP").
+  static int indexOfRaw(String? status) {
+    switch ((status ?? '').toUpperCase()) {
+      case 'TO_SHIP':
+        return 1;
+      case 'TO_RECEIVE':
+        return 2;
+      case 'COMPLETED':
+        return 3;
+      default:
+        return 0;
+    }
+  }
+
+  /// Index of the current step for a parsed [Order].
+  static int indexOf(Order order) {
+    if (order.awaitingHarvest) return 0;
+    switch (order.status) {
+      case OrderStatus.toPay:
+      case OrderStatus.cancelled:
+        return 0;
+      case OrderStatus.toShip:
+        return 1;
+      case OrderStatus.toReceive:
+        return 2;
+      case OrderStatus.completed:
+        return 3;
+    }
+  }
+
+  /// Short status label shared by the seller's list, dashboard and details.
+  static String sellerLabel(String? status) {
+    switch ((status ?? '').toUpperCase()) {
+      case 'PREORDER':
+        return 'Pre-order';
+      case 'TO_SHIP':
+        return 'Preparing';
+      case 'TO_RECEIVE':
+        return 'Shipped';
+      case 'COMPLETED':
+        return 'Completed';
+      case 'CANCELLED':
+        return 'Cancelled';
+      default:
+        return 'Pending';
+    }
+  }
+
+  /// The buyer may cancel only until the seller ships.
+  static bool canCancel(Order order) =>
+      order.awaitingHarvest ||
+      order.status == OrderStatus.toPay ||
+      order.status == OrderStatus.toShip;
+
+  /// The buyer confirms receipt once the seller has shipped.
+  static bool canReceive(Order order) =>
+      !order.awaitingHarvest && order.status == OrderStatus.toReceive;
+}
+
 class Order {
   final String id;
   final String orderNumber;
@@ -188,13 +261,9 @@ class Order {
       }
     }
 
-    String buyer = '';
-    if (json['user'] is Map<String, dynamic>) {
-      final userMap = json['user'] as Map<String, dynamic>;
-      buyer = userMap['name']?.toString() ?? userMap['email']?.toString() ?? '';
-    }
+    final buyer = buyerNameFromJson(json);
 
-    final addrStr = json['delivery_address']?.toString() ?? '';
+    final addrStr = Address.cleanText(json['delivery_address']?.toString());
     final address = Address(
       id: 'addr_1',
       fullName: json['recipient_name']?.toString() ?? '',
@@ -246,6 +315,23 @@ class Order {
       awaitingHarvest: json['status']?.toString().toUpperCase() == 'PREORDER',
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
     );
+  }
+
+  /// The buyer's name from an order payload: the account name, then the
+  /// recipient typed at checkout, then the account email. Empty when none of
+  /// them is filled in — never a stand-in like "Customer".
+  static String buyerNameFromJson(Map<String, dynamic> json) {
+    final user = json['user'];
+    final candidates = [
+      if (user is Map) user['name'],
+      json['recipient_name'],
+      if (user is Map) user['email'],
+    ];
+    for (final candidate in candidates) {
+      final value = candidate?.toString().trim() ?? '';
+      if (value.isNotEmpty) return value;
+    }
+    return '';
   }
 
   /// True once the buyer has reviewed every seller in this transaction.

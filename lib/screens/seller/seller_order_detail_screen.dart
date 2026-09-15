@@ -1,77 +1,51 @@
 import 'package:flutter/material.dart';
 
 import '../../models/geo_point.dart';
+import '../../models/order.dart' show OrderProgress;
+import '../../services/order_service.dart';
+import '../../widgets/app_snackbar.dart';
+import '../../widgets/meeting_place_dialog.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/safe_network_image.dart';
 import '../location/location_map_view_screen.dart';
 
 /// ---------------------------------------------------------------------------
-/// STATUS MODEL
-/// One enum drives everything that changes between "screens" (badge color,
-/// stepper progress, footer). Add to this enum as your backend adds statuses.
+/// STATUS
+/// The order's stored backend status ("TO_SHIP", ...). Labels and stepper
+/// progress come from [OrderProgress], the same track the buyer sees.
 /// ---------------------------------------------------------------------------
-enum OrderStatus { pending, confirmed, preparing, shipped, delivered, rejected }
+class SellerOrderStatus {
+  SellerOrderStatus._();
 
-extension OrderStatusX on OrderStatus {
-  String get label {
-    switch (this) {
-      case OrderStatus.pending:
-        return 'Pending';
-      case OrderStatus.confirmed:
-        return 'Confirmed';
-      case OrderStatus.preparing:
-        return 'Preparing';
-      case OrderStatus.shipped:
-        return 'Shipped';
-      case OrderStatus.delivered:
-        return 'Delivered';
-      case OrderStatus.rejected:
-        return 'Rejected';
-    }
-  }
+  static bool isCancelled(String status) => status.toUpperCase() == 'CANCELLED';
 
-  Color get badgeBg {
-    switch (this) {
-      case OrderStatus.pending:
-        return const Color(0xFFFFF3CD);
-      case OrderStatus.rejected:
+  static Color badgeBg(String status) {
+    switch (status.toUpperCase()) {
+      case 'CANCELLED':
         return const Color(0xFFFBDCDF);
-      default:
+      case 'COMPLETED':
+        return const Color(0xFFD9F2DD);
+      case 'TO_SHIP':
+      case 'TO_RECEIVE':
         return const Color(0xFFD9EAFB);
-    }
-  }
-
-  Color get badgeText {
-    switch (this) {
-      case OrderStatus.pending:
-        return const Color(0xFF8A6D1D);
-      case OrderStatus.rejected:
-        return const Color(0xFFC0324B);
       default:
+        return const Color(0xFFFFF3CD);
+    }
+  }
+
+  static Color badgeText(String status) {
+    switch (status.toUpperCase()) {
+      case 'CANCELLED':
+        return const Color(0xFFC0324B);
+      case 'COMPLETED':
+        return const Color(0xFF2E7D32);
+      case 'TO_SHIP':
+      case 'TO_RECEIVE':
         return const Color(0xFF2F6FDB);
+      default:
+        return const Color(0xFF8A6D1D);
     }
   }
-
-  /// How many of the 5 stepper nodes are "reached" (filled/checked).
-  /// Rejected freezes progress at step 1 (Ordered) and paints it red.
-  int get stepIndex {
-    switch (this) {
-      case OrderStatus.pending:
-        return 0;
-      case OrderStatus.confirmed:
-        return 1;
-      case OrderStatus.preparing:
-        return 2;
-      case OrderStatus.shipped:
-        return 3;
-      case OrderStatus.delivered:
-        return 4;
-      case OrderStatus.rejected:
-        return 0;
-    }
-  }
-
-  bool get isRejected => this == OrderStatus.rejected;
 }
 
 /// ---------------------------------------------------------------------------
@@ -100,10 +74,19 @@ class OrderItem {
 class SellerOrder {
   final String orderId;
 
+  /// The database id used by the order endpoints; null when unknown.
+  final int? rawId;
+
   /// When the order was placed; null only if the backend did not say.
   final DateTime? date;
-  final OrderStatus status;
+
+  /// Stored backend status, e.g. "TO_SHIP".
+  final String status;
   final String buyerName;
+
+  /// MEET_UP / PICKUP / DELIVERY, and the meeting place agreed for meet-ups.
+  final String transactionMethod;
+  final String meetupDetails;
   final String buyerAddress;
 
   /// The buyer's exact drop-off point, when they pinned one at checkout.
@@ -129,9 +112,12 @@ class SellerOrder {
 
   const SellerOrder({
     required this.orderId,
+    this.rawId,
     required this.date,
     required this.status,
     required this.buyerName,
+    this.transactionMethod = '',
+    this.meetupDetails = '',
     required this.buyerAddress,
     this.deliveryLocation,
     this.deliveryAddress = '',
@@ -157,11 +143,14 @@ class SellerOrder {
 /// SCREEN
 /// One screen. Status comes in as data — no swiping/sliding between states.
 /// ---------------------------------------------------------------------------
-class SellerOrderDetailScreen extends StatelessWidget {
+class SellerOrderDetailScreen extends StatefulWidget {
   final SellerOrder order;
   final VoidCallback? onAccept;
   final VoidCallback? onReject;
   final VoidCallback? onShipOut;
+
+  /// Marks a shipped order completed when the buyer has not confirmed it.
+  final VoidCallback? onComplete;
 
   const SellerOrderDetailScreen({
     super.key,
@@ -169,11 +158,47 @@ class SellerOrderDetailScreen extends StatelessWidget {
     this.onAccept,
     this.onReject,
     this.onShipOut,
+    this.onComplete,
   });
 
   @override
+  State<SellerOrderDetailScreen> createState() => _SellerOrderDetailScreenState();
+}
+
+class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
+  /// The meeting place as last saved on the server.
+  late String _meetupDetails = widget.order.meetupDetails;
+  bool _savingMeetup = false;
+
+  Future<void> _editMeetingPlace() async {
+    final orderId = widget.order.rawId;
+    if (orderId == null || _savingMeetup) return;
+    final text = await showMeetingPlaceDialog(context, initial: _meetupDetails);
+    if (text == null || !mounted) return;
+    setState(() => _savingMeetup = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final saved = await orderService.updateMeetupDetails('$orderId', text);
+      if (!mounted) return;
+      setState(() => _meetupDetails = saved);
+      messenger.showAppSnackBar(const SnackBar(content: Text('Meeting place saved')));
+    } catch (e) {
+      messenger.showAppSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _savingMeetup = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final order = widget.order;
     final status = order.status;
+    final upper = status.toUpperCase();
+    final isMeetUp = order.transactionMethod.toUpperCase() == 'MEET_UP';
+    final canEditMeetup = isMeetUp &&
+        order.rawId != null &&
+        upper != 'COMPLETED' &&
+        upper != 'CANCELLED';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF3F3F3),
@@ -234,6 +259,42 @@ class SellerOrderDetailScreen extends StatelessWidget {
                           const SizedBox(height: 12),
                           _DeliveryLocationCard(order: order),
                         ],
+                        if (isMeetUp &&
+                            (_meetupDetails.trim().isNotEmpty || canEditMeetup)) ...[
+                          const SizedBox(height: 12),
+                          _InfoCard(
+                            title: 'Meeting place',
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (_meetupDetails.trim().isNotEmpty)
+                                  Text(
+                                    _meetupDetails.trim(),
+                                    style: const TextStyle(
+                                      color: Colors.black87,
+                                      fontSize: 15,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                if (canEditMeetup) ...[
+                                  const SizedBox(height: 10),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: OutlinedButton.icon(
+                                      onPressed: _savingMeetup ? null : _editMeetingPlace,
+                                      icon: const Icon(Icons.edit_location_alt_outlined, size: 22),
+                                      label: Text(
+                                        _meetupDetails.trim().isEmpty
+                                            ? 'Set meeting place'
+                                            : 'Change meeting place',
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         _InfoCard(
                           title: 'Items',
@@ -255,9 +316,10 @@ class SellerOrderDetailScreen extends StatelessWidget {
                 ),
                 _Footer(
                   status: status,
-                  onAccept: onAccept,
-                  onReject: onReject,
-                  onShipOut: onShipOut,
+                  onAccept: widget.onAccept,
+                  onReject: widget.onReject,
+                  onShipOut: widget.onShipOut,
+                  onComplete: widget.onComplete,
                 ),
               ],
             ),
@@ -270,7 +332,7 @@ class SellerOrderDetailScreen extends StatelessWidget {
 
 /// --- App bar with title + status badge -------------------------------------
 class _AppBar extends StatelessWidget {
-  final OrderStatus status;
+  final String status;
   const _AppBar({required this.status});
 
   @override
@@ -301,15 +363,15 @@ class _AppBar extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: status.badgeBg,
+                color: SellerOrderStatus.badgeBg(status),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                status.label,
+                OrderProgress.sellerLabel(status),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: status.badgeText,
+                  color: SellerOrderStatus.badgeText(status),
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
                 ),
@@ -348,25 +410,20 @@ class _OrderHeader extends StatelessWidget {
   }
 }
 
-/// --- 5-step progress tracker ------------------------------------------------
+/// --- Progress tracker: the shared [OrderProgress] steps -------------------
 class _StatusStepper extends StatelessWidget {
-  final OrderStatus status;
+  final String status;
   const _StatusStepper({required this.status});
 
-  static const _labels = [
-    'Ordered',
-    'Confirmed',
-    'Preparing',
-    'Shipped',
-    'Delivered',
-  ];
+  static const _labels = OrderProgress.steps;
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = status.isRejected
+    final isCancelled = SellerOrderStatus.isCancelled(status);
+    final activeColor = isCancelled
         ? Colors.red
         : const Color(0xFF1B4332);
-    final reached = status.stepIndex;
+    final reached = OrderProgress.indexOfRaw(status);
 
     // Every node and connector is flex-sized, so the tracker rescales to the
     // available width instead of pushing past it on a narrow phone.
@@ -395,7 +452,7 @@ class _StatusStepper extends StatelessWidget {
             }
             final stepIdx = i ~/ 2;
             final isReached = stepIdx <= reached;
-            final isRejectedNode = status.isRejected && stepIdx == 0;
+            final isRejectedNode = isCancelled && stepIdx == 0;
             return Expanded(
               flex: 3,
               child: Column(
@@ -661,17 +718,39 @@ class _PaymentSummary extends StatelessWidget {
 
 /// --- Footer: buttons vs banner, switched on status ---------------------------
 class _Footer extends StatelessWidget {
-  final OrderStatus status;
+  final String status;
   final VoidCallback? onAccept;
   final VoidCallback? onReject;
   final VoidCallback? onShipOut;
+  final VoidCallback? onComplete;
 
   const _Footer({
     required this.status,
     this.onAccept,
     this.onReject,
     this.onShipOut,
+    this.onComplete,
   });
+
+  Widget _banner(BuildContext context, String text, Color bg, Color fg) {
+    return _shell(
+      context,
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: fg, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
 
   /// Keeps every footer variant inside the safe area, off the screen edges on
   /// a small phone, and from stretching across a desktop window.
@@ -700,8 +779,73 @@ class _Footer extends StatelessWidget {
   Widget build(BuildContext context) {
     final darkGreen = const Color(0xFF1B4332);
 
-    switch (status) {
-      case OrderStatus.pending:
+    switch (status.toUpperCase()) {
+      case 'TO_SHIP':
+        // Ship Out hands the order to the buyer (TO_RECEIVE); the buyer then
+        // confirms receipt, which completes it.
+        return _shell(
+          context,
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: darkGreen,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+              onPressed: onShipOut,
+              child: const Text(
+                'Ship Out',
+                style: TextStyle(color: Colors.white, fontSize: 17),
+              ),
+            ),
+          ),
+        );
+
+      case 'TO_RECEIVE':
+        return _shell(
+          context,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Shipped. Waiting for the buyer to confirm they received it.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFF2F6FDB), fontWeight: FontWeight.w600),
+              ),
+              if (onComplete != null) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      side: BorderSide(color: darkGreen),
+                    ),
+                    onPressed: onComplete,
+                    child: Text(
+                      'Mark as Completed',
+                      style: TextStyle(color: darkGreen, fontSize: 16),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+
+      case 'CANCELLED':
+        return _banner(
+          context,
+          'Cancelled by the buyer',
+          const Color(0xFFFBDCDF),
+          const Color(0xFFC0324B),
+        );
+
+      case 'COMPLETED':
+        return const SizedBox.shrink();
+
+      default:
+        // PREORDER / TO_PAY: waiting for the seller to accept.
         return _shell(
           context,
           Column(
@@ -743,51 +887,6 @@ class _Footer extends StatelessWidget {
             ],
           ),
         );
-
-      case OrderStatus.confirmed:
-      case OrderStatus.preparing:
-        return _shell(
-          context,
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: darkGreen,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              onPressed: onShipOut,
-              child: const Text(
-                'Ship Out',
-                style: TextStyle(color: Colors.white, fontSize: 17),
-              ),
-            ),
-          ),
-        );
-
-      case OrderStatus.rejected:
-        return _shell(
-          context,
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFBDCDF),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            alignment: Alignment.center,
-            child: const Text(
-              'Order Rejected',
-              style: TextStyle(
-                color: Color(0xFFC0324B),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        );
-
-      case OrderStatus.shipped:
-      case OrderStatus.delivered:
-        return const SizedBox.shrink(); // no action needed, or add "Delivered" banner
     }
   }
 }

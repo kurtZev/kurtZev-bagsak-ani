@@ -491,10 +491,27 @@ class OrderStatusUpdateSerializer(serializers.ModelSerializer):
         fields = ['status', 'tracking_number']
 
     def validate_status(self, value):
+        # A buyer's cancellation is final: the seller cannot revive the order.
+        if self.instance is not None and self.instance.status == Order.Status.CANCELLED:
+            raise serializers.ValidationError('This order was cancelled by the buyer.')
         # Only the seller's harvest turns a pre-order into a shippable order;
         # a normal order can never be moved back into the pre-order state.
         if value == Order.Status.PREORDER and self.instance is not None and not self.instance.is_preorder:
             raise serializers.ValidationError('Only pre-orders can be in the pre-order state.')
+        return value
+
+
+class OrderMeetupSerializer(serializers.ModelSerializer):
+    """The agreed meeting place of a meet-up order — plain text, never blank."""
+
+    class Meta:
+        model = Order
+        fields = ['meetup_details']
+
+    def validate_meetup_details(self, value):
+        value = (value or '').strip()
+        if not value:
+            raise serializers.ValidationError('Please enter a meeting place.')
         return value
 
 

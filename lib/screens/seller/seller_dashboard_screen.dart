@@ -20,8 +20,9 @@ import 'seller_profile_screen.dart';
 import 'seller_subscription_screen.dart';
 import 'seller_edit_product_screen.dart';
 import '../chat/conversations_screen.dart';
+import '../../models/address.dart';
 import '../../models/geo_point.dart';
-import '../../widgets/pro_feature_guard.dart';
+import '../../models/order.dart' show Order, OrderProgress;
 import '../../models/review.dart';
 import '../../services/product_service.dart';
 import '../../services/review_service.dart';
@@ -278,10 +279,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          _buildQuickActions(context),
-                                          const SizedBox(height: 20),
                                           _buildBagsakPresyoSection(context),
-                                          _buildSubscriptionCard(context),
                                         ],
                                       ),
                                     ),
@@ -348,15 +346,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildWelcomeCard(context),
-                          const SizedBox(height: 18),
-                          _buildQuickActions(context),
                           const SizedBox(height: 20),
                           _buildResponsiveStats(),
                           const SizedBox(height: 18),
                           _buildBagsakPresyoSection(context),
                           const SizedBox(height: 20),
-                          _buildSubscriptionCard(context),
-                          const SizedBox(height: 22),
                           _buildRecentOrdersHeader(context),
                           const SizedBox(height: 12),
                           _buildRecentOrdersSection(context),
@@ -394,13 +388,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
-              // Most-used first: who you are, the main actions, then numbers
-              // and details further down.
+              // Most-used first: who you are and your store, then numbers and
+              // details further down.
               _buildHeader(context),
               const SizedBox(height: 14),
               _buildWelcomeCard(context),
-              const SizedBox(height: 16),
-              _buildQuickActions(context),
               const SizedBox(height: 16),
               _buildStatsRow(),
               const SizedBox(height: 16),
@@ -408,8 +400,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               _buildRecentOrdersHeader(context),
               const SizedBox(height: 10),
               _buildRecentOrdersSection(context),
-              const SizedBox(height: 22),
-              _buildSubscriptionCard(context),
               const SizedBox(height: 22),
               _buildShopReviewsSection(context),
             ],
@@ -914,129 +904,21 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // SELLER SUBSCRIPTION SECTION
-  // ============================================================
-
-  Widget _buildSubscriptionCard(BuildContext context) {
-    // Every figure below is the server's own count for the plan that applies
-    // now (trial included) — never computed from the app's cache.
-    // AI scans, promotions and featured slots are listed on the plan screen;
-    // the dashboard keeps to the plan and the product allowance.
-    final plan = _subService.effectivePlan;
-    final productsText = 'Products: ${_subService.productsUsed} / ${_subService.productLimit}';
-
-    final String priceText;
-    if (_subService.isPending) {
-      priceText = 'Waiting for approval';
-    } else if (_subService.isPro && _subService.expiresAt != null) {
-      final e = _subService.expiresAt!.toLocal();
-      priceText = 'Expires ${e.month}/${e.day}/${e.year}';
-    } else if (_subService.isTrialActive && _subService.trialEndsAt != null) {
-      final e = _subService.trialEndsAt!.toLocal();
-      priceText = 'Trial ends ${e.month}/${e.day}/${e.year}';
-    } else {
-      priceText = plan.formattedPrice;
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          LabelValueRow(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            label: const Text(
-              'My plan',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: textDark,
+          const SizedBox(height: 12),
+          // My Store sits right under the seller's name and greeting.
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('dashboardMyStoreButton'),
+              onPressed: () => _goToMyStore(context),
+              icon: const Icon(Icons.storefront_outlined, size: 22),
+              label: const Text('My Store'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: const BorderSide(color: Colors.white, width: 1.5),
+                minimumSize: const Size.fromHeight(48),
               ),
             ),
-            value: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 3,
-              ),
-              decoration: BoxDecoration(
-                color: chipGreen,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                _subService.isPending ? 'Pending' : plan.display,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: primaryGreen,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          // Price and product allowance sit side by side while they fit and
-          // stack once the card gets narrow.
-          AdaptiveRow(
-            spacing: 10,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              Text(
-                priceText,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: textDark,
-                ),
-              ),
-              Text(
-                productsText,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: primaryGreen,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          AdaptiveRow(
-            spacing: 10,
-            runSpacing: 10,
-            alignment: WrapAlignment.start,
-            children: [
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const SellerSubscriptionScreen(),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.card_membership_rounded, size: 22),
-                label: const Text('See plans'),
-              ),
-              OutlinedButton.icon(
-                key: const Key('sellerToolsButton'),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SellerToolsScreen()),
-                ),
-                icon: const Icon(Icons.bar_chart_rounded, size: 22),
-                label: const Text('Seller tools'),
-              ),
-            ],
           ),
         ],
       ),
@@ -1342,121 +1224,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   }
 
   // ============================================================
-  // QUICK ACTIONS
-  // ============================================================
-
-  Widget _buildQuickActions(BuildContext context) {
-    // Add Product is the main action. Products already has its own tab, so
-    // it is not repeated here; Orders stays because new orders need a reply.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          height: 56,
-          child: ElevatedButton.icon(
-            onPressed: () => _handleAddProduct(context),
-            icon: const Icon(Icons.add_rounded, size: 28),
-            label: const Text(
-              'Add Product',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: primaryGreen,
-              foregroundColor: Colors.white,
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _quickActionButton(
-                icon: Icons.receipt_long_outlined,
-                label: _activeOrdersCount > 0
-                    ? 'Orders ($_activeOrdersCount)'
-                    : 'Orders',
-                filled: false,
-                onTap: () => _goToOrders(context),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _quickActionButton(
-                icon: Icons.storefront_outlined,
-                label: 'My Store',
-                filled: false,
-                onTap: () => _goToMyStore(context),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _quickActionButton({
-    required IconData icon,
-    required String label,
-    required bool filled,
-    required VoidCallback onTap,
-    bool showProBadge = false,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          _quickActionBody(icon: icon, label: label, filled: filled),
-          // Marks the action as Pro-only while the seller is on Free.
-          if (showProBadge)
-            const Positioned(
-              top: 4,
-              right: 4,
-              child: ProBadge(fontSize: 12.5),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _quickActionBody({
-    required IconData icon,
-    required String label,
-    required bool filled,
-  }) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-      decoration: BoxDecoration(
-        color: filled ? primaryGreen : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: filled ? primaryGreen : primaryGreen, width: 1.5),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: filled ? Colors.white : primaryGreen, size: 24),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: filled ? Colors.white : primaryGreen,
-            ),
-          ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
   // RECENT ORDERS HEADER
   // ============================================================
 
@@ -1630,22 +1397,12 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           }
         }
 
-        final buyerName = _buyerNameOf(orderMap);
+        final buyerName = Order.buyerNameFromJson(orderMap);
         final total = double.tryParse(orderMap['total_amount']?.toString() ?? '') ?? 0.0;
         final status = orderMap['status']?.toString().toUpperCase() ?? '';
 
-        Color statusColor = const Color(0xFFFFF3CD);
-        Color statusTextColor = const Color(0xFF8A6D1D);
-        if (status == 'PREPARING' || status == 'TO_SHIP' || status == 'TO_RECEIVE') {
-          statusColor = const Color(0xFFD6EAFB);
-          statusTextColor = const Color(0xFF1E6FA8);
-        } else if (status == 'COMPLETED') {
-          statusColor = const Color(0xFFD9F2DD);
-          statusTextColor = const Color(0xFF2E7D32);
-        } else if (status == 'CANCELLED') {
-          statusColor = const Color(0xFFFBDCDF);
-          statusTextColor = const Color(0xFFC0324B);
-        }
+        final statusColor = detail.SellerOrderStatus.badgeBg(status);
+        final statusTextColor = detail.SellerOrderStatus.badgeText(status);
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -1656,7 +1413,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               name: prodName.isNotEmpty ? prodName : '#$orderNum',
               details: buyerName,
               price: '₱${total.toStringAsFixed(2)}',
-              status: _statusLabel(status),
+              // Words a seller understands instead of codes like "TO_SHIP".
+              status: OrderProgress.sellerLabel(status),
               statusColor: statusColor,
               statusTextColor: statusTextColor,
             ),
@@ -1664,38 +1422,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         );
       }).toList(),
     );
-  }
-
-  /// Words a seller understands instead of backend codes like "TO_SHIP".
-  static String _statusLabel(String status) {
-    switch (status) {
-      case 'PENDING':
-        return 'New';
-      case 'PREPARING':
-      case 'TO_SHIP':
-        return 'Preparing';
-      case 'TO_RECEIVE':
-        return 'On the way';
-      case 'COMPLETED':
-        return 'Completed';
-      case 'CANCELLED':
-        return 'Cancelled';
-      case 'PREORDER':
-        return 'Pre-order';
-      default:
-        return status.isEmpty
-            ? 'New'
-            : '${status[0]}${status.substring(1).toLowerCase().replaceAll('_', ' ')}';
-    }
-  }
-
-  /// The buyer is the order's `user` (falling back to the recipient the buyer
-  /// typed at checkout). Empty when neither exists — never "Customer".
-  static String _buyerNameOf(Map<String, dynamic> orderMap) {
-    final user = orderMap['user'];
-    final name = (user is Map ? (user['name'] ?? user['email']) : null) ??
-        orderMap['recipient_name'];
-    return name?.toString() ?? '';
   }
 
   /// Saves a status change; the dashboard only refreshes once the server has
@@ -1724,24 +1450,18 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     await _fetchSellerOrders();
   }
 
-  void _openOrderDetail(BuildContext context, Map<String, dynamic> orderMap) {
+  /// True while an order detail is open, so a quick double tap cannot push
+  /// the same screen twice.
+  bool _openingOrderDetail = false;
+
+  Future<void> _openOrderDetail(BuildContext context, Map<String, dynamic> orderMap) async {
+    if (_openingOrderDetail) return;
     final orderNum = (orderMap['order_number'] ?? orderMap['id'] ?? '').toString();
     final date = DateTime.tryParse(orderMap['created_at']?.toString() ?? '');
     final statusStr = orderMap['status']?.toString().toUpperCase() ?? '';
 
-    detail.OrderStatus status = detail.OrderStatus.pending;
-    if (statusStr == 'PREPARING' || statusStr == 'TO_SHIP') {
-      status = detail.OrderStatus.preparing;
-    } else if (statusStr == 'TO_RECEIVE') {
-      status = detail.OrderStatus.shipped;
-    } else if (statusStr == 'COMPLETED') {
-      status = detail.OrderStatus.delivered;
-    } else if (statusStr == 'CANCELLED') {
-      status = detail.OrderStatus.rejected;
-    }
-
-    final buyerName = _buyerNameOf(orderMap);
-    final deliveryAddress = orderMap['delivery_address']?.toString() ?? '';
+    final buyerName = Order.buyerNameFromJson(orderMap);
+    final deliveryAddress = Address.cleanText(orderMap['delivery_address']?.toString());
 
     final itemsList = (orderMap['items'] as List?) ?? [];
     final List<detail.OrderItem> detailItems = itemsList.map((item) {
@@ -1761,11 +1481,15 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       );
     }).toList();
 
+    final orderId = orderMap['id'];
     final detailOrder = detail.SellerOrder(
       orderId: orderNum,
+      rawId: orderId is int ? orderId : int.tryParse(orderId?.toString() ?? ''),
       date: date,
-      status: status,
+      status: statusStr,
       buyerName: buyerName,
+      transactionMethod: orderMap['transaction_method']?.toString() ?? '',
+      meetupDetails: orderMap['meetup_details']?.toString() ?? '',
       buyerAddress: deliveryAddress,
       deliveryLocation: GeoPoint.tryParse(
         orderMap['delivery_latitude'],
@@ -1786,17 +1510,20 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       totalOverride: double.tryParse(orderMap['total_amount']?.toString() ?? ''),
     );
 
-    final orderId = orderMap['id'];
-    Navigator.push(
+    _openingOrderDetail = true;
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (detailContext) => detail.SellerOrderDetailScreen(
           order: detailOrder,
           onAccept: () => _updateOrderStatus(detailContext, orderId, 'TO_SHIP', 'Order accepted'),
-          onShipOut: () => _updateOrderStatus(detailContext, orderId, 'COMPLETED', 'Order completed'),
+          // Ship Out hands the order to the buyer, who confirms receipt.
+          onShipOut: () => _updateOrderStatus(detailContext, orderId, 'TO_RECEIVE', 'Order shipped'),
+          onComplete: () => _updateOrderStatus(detailContext, orderId, 'COMPLETED', 'Order completed'),
         ),
       ),
     );
+    _openingOrderDetail = false;
   }
 
   // ============================================================

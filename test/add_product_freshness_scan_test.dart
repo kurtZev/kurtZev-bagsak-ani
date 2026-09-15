@@ -157,7 +157,7 @@ void main() {
   /// Opens the existing photo source sheet: the empty upload box before any
   /// photo, the add-photo tile once photos exist.
   Future<void> openPhotoSheet(WidgetTester tester) async {
-    final emptyBox = find.text('Tap to take a photo or choose from gallery');
+    final emptyBox = find.byKey(const Key('emptyPhotoUploadBox'));
     final target = emptyBox.evaluate().isNotEmpty ? emptyBox : find.byIcon(Icons.add_a_photo_outlined).last;
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
@@ -198,7 +198,7 @@ void main() {
               await takePhoto(tester, null);
               await expectScanButtonVisible(tester);
               // Still the empty upload box: nothing was substituted.
-              expect(find.text('Tap to take a photo or choose from gallery'), findsOneWidget);
+              expect(find.byKey(const Key('emptyPhotoUploadBox')), findsOneWidget);
               expect(find.byType(Image), findsNothing);
             }));
 
@@ -206,7 +206,7 @@ void main() {
           await openAddProduct(tester);
           await chooseFromGallery(tester, null);
           await expectScanButtonVisible(tester);
-          expect(find.text('Tap to take a photo or choose from gallery'), findsOneWidget);
+          expect(find.byKey(const Key('emptyPhotoUploadBox')), findsOneWidget);
         }));
 
     testWidgets('stays visible after taking a photo and after choosing one',

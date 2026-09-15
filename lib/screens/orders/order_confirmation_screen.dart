@@ -49,7 +49,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                 const SizedBox(height: 6),
 
                 Text(
-                  'Order #${order.id}',
+                  'Order #${order.orderNumber}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: textGrey,

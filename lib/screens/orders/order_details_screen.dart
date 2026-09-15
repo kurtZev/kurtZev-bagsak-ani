@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import '../../models/address.dart';
 import '../../models/order.dart';
 import '../../models/review.dart';
+import '../../services/order_service.dart';
 import '../../services/review_service.dart';
+import '../../widgets/app_snackbar.dart';
+import '../../widgets/meeting_place_dialog.dart';
 import '../../widgets/review_card.dart';
 import '../../widgets/safe_network_image.dart';
 import '../../widgets/star_rating.dart';
@@ -21,18 +24,136 @@ class OrderDetailsScreen extends StatefulWidget {
 }
 
 class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
-  Order get order => widget.order;
+  /// The order as last confirmed by the server; replaced after every action.
+  late Order _order = widget.order;
+  Order get order => _order;
 
   /// Review state for this transaction, refreshed from the backend so the
   /// screen never shows a stale "Leave a Review" prompt.
   OrderReviewStatus _reviewStatus = const OrderReviewStatus();
   bool _isLoadingReview = true;
 
+  /// Blocks a second tap while a push or a server action is still running.
+  bool _busy = false;
+
   @override
   void initState() {
     super.initState();
     _reviewStatus = order.reviewStatus;
     _loadReviewStatus();
+  }
+
+  /// Re-reads the order so the status, buttons and tracker follow what the
+  /// seller has actually saved.
+  Future<void> _refreshOrder() async {
+    try {
+      final fresh = await orderService.fetchOrder(order.id);
+      if (!mounted) return;
+      setState(() => _order = fresh);
+      if (fresh.status == OrderStatus.completed) await _loadReviewStatus();
+    } catch (_) {
+      // Keeps the last known order rather than guessing a status.
+    }
+  }
+
+  Future<void> _openTrackOrder() async {
+    if (_busy) return;
+    _busy = true;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => TrackOrderScreen(order: order)),
+    );
+    _busy = false;
+    await _refreshOrder();
+  }
+
+  Future<void> _cancelOrder() async {
+    if (_busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cancel this order?'),
+        content: const Text(
+          'The seller will see that you cancelled. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Keep order'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: const Color(0xFFC62828)),
+            child: const Text('Cancel order'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final updated = await orderService.cancelOrder(order.id);
+      if (!mounted) return;
+      setState(() => _order = updated);
+      messenger.showAppSnackBar(const SnackBar(content: Text('Order cancelled')));
+    } on OrderActionException catch (e) {
+      // e.g. the seller shipped while the dialog was open.
+      if (!mounted) return;
+      if (e.current != null) setState(() => _order = e.current!);
+      messenger.showAppSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showAppSnackBar(
+        const SnackBar(content: Text('Could not cancel the order. Please try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _receiveOrder() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final updated = await orderService.receiveOrder(order.id);
+      if (!mounted) return;
+      setState(() {
+        _order = updated;
+        _reviewStatus = updated.reviewStatus;
+        _isLoadingReview = false;
+        _busy = false;
+      });
+      if (updated.canReview) await _openReviewScreen();
+    } on OrderActionException catch (e) {
+      if (!mounted) return;
+      if (e.current != null) setState(() => _order = e.current!);
+      messenger.showAppSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showAppSnackBar(
+        const SnackBar(content: Text('Could not update the order. Please try again.')),
+      );
+    } finally {
+      if (mounted && _busy) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _editMeetingPlace() async {
+    if (_busy) return;
+    final text = await showMeetingPlaceDialog(context, initial: order.meetupDetails);
+    if (text == null || !mounted) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await orderService.updateMeetupDetails(order.id, text);
+      await _refreshOrder();
+      messenger.showAppSnackBar(const SnackBar(content: Text('Meeting place saved')));
+    } catch (e) {
+      messenger.showAppSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _loadReviewStatus() async {
@@ -57,6 +178,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   }
 
   Future<void> _openReviewScreen({Review? existing}) async {
+    if (_busy) return;
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
@@ -108,15 +230,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
     final address = order.address;
     final orderStatus = order.status;
-    final allStages = ['Ordered', 'Packed', 'Shipped', 'Delivered'];
-
-    final currentIndex = switch (orderStatus) {
-      OrderStatus.toPay => 0,
-      OrderStatus.toShip => 2,
-      OrderStatus.toReceive => 3,
-      OrderStatus.completed => 3,
-      OrderStatus.cancelled => 0,
-    };
+    const allStages = OrderProgress.steps;
+    final currentIndex = OrderProgress.indexOf(order);
 
     return Scaffold(
       body: SafeArea(
@@ -161,7 +276,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Order #${order.id}',
+                          'Order #${order.orderNumber}',
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
@@ -401,16 +516,40 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton.icon(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => TrackOrderScreen(order: order),
-                                  ),
-                                );
-                              },
+                              onPressed: _busy ? null : _openTrackOrder,
                               icon: const Icon(Icons.local_shipping_outlined),
                               label: const Text('Track Order'),
+                            ),
+                          ),
+                        ],
+
+                        // ORDER RECEIVED — once the seller has shipped.
+                        if (OrderProgress.canReceive(order)) ...[
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: _busy ? null : _receiveOrder,
+                              icon: const Icon(Icons.inventory_2_outlined),
+                              label: const Text('Order Received'),
+                            ),
+                          ),
+                        ],
+
+                        // CANCEL ORDER — only until the seller ships.
+                        if (OrderProgress.canCancel(order)) ...[
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _busy ? null : _cancelOrder,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFFC62828),
+                                side: const BorderSide(color: Color(0xFFC62828)),
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              icon: const Icon(Icons.cancel_outlined),
+                              label: const Text('Cancel Order'),
                             ),
                           ),
                         ],
@@ -593,6 +732,25 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
           Text(
             order.meetupDetails.trim(),
             style: const TextStyle(color: textDark, fontSize: 14, height: 1.35),
+          ),
+        ],
+        // The meeting place is shared with the seller; either side may set it
+        // while the order is still active.
+        if (order.isMeetUp &&
+            order.status != OrderStatus.completed &&
+            order.status != OrderStatus.cancelled) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _busy ? null : _editMeetingPlace,
+              icon: const Icon(Icons.edit_location_alt_outlined, size: 22),
+              label: Text(
+                order.meetupDetails.trim().isEmpty
+                    ? 'Set meeting place'
+                    : 'Change meeting place',
+              ),
+            ),
           ),
         ],
       ],

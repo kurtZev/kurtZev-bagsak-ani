@@ -215,6 +215,20 @@ class _HomeScreenState extends State<HomeScreen> {
     return ['All', ...apiCategories.map((c) => c.name)];
   }
 
+  /// Categories shown on the Home row: "All" plus the first few from the
+  /// fetched list, in the order the backend returns them. The rest stay one
+  /// tap away behind "More". A selected category outside that set is kept
+  /// visible so the active filter never disappears.
+  static const int _homeCategoryCount = 3;
+
+  List<String> get homeCategoryLabels {
+    final visible = ['All', ...apiCategories.take(_homeCategoryCount).map((c) => c.name)];
+    if (!visible.contains(selectedCategory) && categoryLabels.contains(selectedCategory)) {
+      visible.add(selectedCategory);
+    }
+    return visible;
+  }
+
   // OPEN PRODUCT DETAILS
   void _openProductDetail(Product product) {
     productService.recordProductView(product.id);
@@ -477,14 +491,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
         const SizedBox(height: 8),
 
-        // CATEGORIES — "More" opens the full Categories page.
+        // CATEGORIES — a few on Home, swipeable; "More" opens the full
+        // Categories page.
         SizedBox(
           height: 46,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
-            itemCount: categoryLabels.length + 1,
+            itemCount: homeCategoryLabels.length + 1,
             itemBuilder: (context, index) {
-              if (index == categoryLabels.length) {
+              final labels = homeCategoryLabels;
+              if (index == labels.length) {
                 return CategoryChip(
                   label: 'More',
                   icon: Icons.grid_view_rounded,
@@ -492,7 +508,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               }
 
-              final catName = categoryLabels[index];
+              final catName = labels[index];
               int? catId;
               if (catName != 'All') {
                 final match = apiCategories.where((c) => c.name == catName).firstOrNull;

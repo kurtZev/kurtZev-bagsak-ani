@@ -37,8 +37,9 @@ class Address {
   // Compatibility getter with existing Flutter screens using `region`
   String get region => province;
 
-  String get formattedAddress =>
-      '$street, $barangay, $city, $province $postalCode'.trim();
+  /// The address saved on an order at checkout. Same parts as
+  /// [displayAddress], so an empty part is never stored as ", , ,".
+  String get formattedAddress => displayAddress;
 
   /// Address for display: only the parts that are filled in, so an order that
   /// carries just a street never reads "Purok 5, , , ,".
@@ -48,6 +49,14 @@ class Address {
         city,
         '$province $postalCode'.trim(),
       ].map((part) => part.trim()).where((part) => part.isNotEmpty).join(', ');
+
+  /// Drops the empty segments from an address string already stored on an
+  /// order, so older orders saved as ", , , ," show as empty instead.
+  static String cleanText(String? text) => (text ?? '')
+      .split(',')
+      .map((part) => part.trim())
+      .where((part) => part.isNotEmpty)
+      .join(', ');
 
   factory Address.fromJson(Map<String, dynamic> json) {
     return Address(

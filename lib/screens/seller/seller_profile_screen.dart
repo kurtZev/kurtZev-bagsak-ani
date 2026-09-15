@@ -11,6 +11,7 @@ import '../auth/logout_confirmation_screen.dart';
 import 'seller_edit_profile_screen.dart';
 import 'seller_navigation.dart';
 import 'seller_subscription_screen.dart';
+import 'seller_tools_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
 /// ---------------------------------------------------------------------------
@@ -186,6 +187,14 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     );
   }
 
+  /// Sales and shop insights; moved here from the dashboard's plan card.
+  void _goToSellerTools() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SellerToolsScreen()),
+    );
+  }
+
   /// Seller Mode navigation — never the buyer's Home/Categories/Cart bar.
   void _onNavTap(SellerNavTab tab) =>
       openSellerTab(context, tab, from: SellerNavTab.profile);
@@ -250,6 +259,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                           onSwitchToBuyer: _switchToBuyer,
                           onEditProfile: _goToEditProfile,
                           onSubscription: _goToSubscription,
+                          onSellerTools: _goToSellerTools,
                           onLogout: _goToLogout,
                         ),
                         const SizedBox(height: 16),
@@ -606,12 +616,14 @@ class _ActionsCard extends StatelessWidget {
   final VoidCallback onSwitchToBuyer;
   final VoidCallback onEditProfile;
   final VoidCallback onSubscription;
+  final VoidCallback onSellerTools;
   final VoidCallback onLogout;
 
   const _ActionsCard({
     required this.onSwitchToBuyer,
     required this.onEditProfile,
     required this.onSubscription,
+    required this.onSellerTools,
     required this.onLogout,
   });
 
@@ -643,6 +655,12 @@ class _ActionsCard extends StatelessWidget {
             icon: Icons.card_membership_outlined,
             label: 'My Plan',
             onTap: onSubscription,
+          ),
+          const Divider(height: 1, indent: 16, endIndent: 16),
+          _ActionTile(
+            icon: Icons.bar_chart_rounded,
+            label: 'Seller tools',
+            onTap: onSellerTools,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(

@@ -223,6 +223,84 @@ class OrderService {
     );
   }
 
+  /// GET /api/orders/{id}/ — the order as stored right now.
+  Future<Order> fetchOrder(String orderId) async {
+    final response = await _api.get('/api/orders/$orderId/');
+    if (response is Map<String, dynamic>) {
+      final order = Order.fromJson(response);
+      _replaceCached(order);
+      return order;
+    }
+    throw ApiException('Could not load this order. Please try again.');
+  }
+
+  /// POST /api/orders/{id}/cancel/
+  ///
+  /// The server re-checks the status: if the seller already shipped, it
+  /// refuses and this throws an [OrderActionException] carrying the order as
+  /// it now is.
+  Future<Order> cancelOrder(String orderId) =>
+      _orderAction('/api/orders/$orderId/cancel/');
+
+  /// POST /api/orders/{id}/receive/ — the buyer confirms a shipped order
+  /// arrived, which completes it.
+  Future<Order> receiveOrder(String orderId) =>
+      _orderAction('/api/orders/$orderId/receive/');
+
+  /// PATCH /api/orders/{id}/meetup/ — the agreed meeting place of a meet-up
+  /// order. Allowed for the buyer and the sellers fulfilling the order.
+  Future<String> updateMeetupDetails(String orderId, String meetupDetails) async {
+    try {
+      final response = await _api.patch(
+        '/api/orders/$orderId/meetup/',
+        body: {'meetup_details': meetupDetails.trim()},
+      );
+      if (response is Map<String, dynamic> && response['order'] is Map<String, dynamic>) {
+        final order = Order.fromJson(response['order'] as Map<String, dynamic>);
+        _replaceCached(order);
+        return order.meetupDetails;
+      }
+    } on ApiException catch (e) {
+      throw ApiException(_errorText(e), statusCode: e.statusCode, data: e.data);
+    }
+    throw ApiException('The server did not confirm the meeting place. Please try again.');
+  }
+
+  Future<Order> _orderAction(String endpoint) async {
+    try {
+      final response = await _api.post(endpoint);
+      if (response is Map<String, dynamic> && response['order'] is Map<String, dynamic>) {
+        final order = Order.fromJson(response['order'] as Map<String, dynamic>);
+        _replaceCached(order);
+        return order;
+      }
+    } on ApiException catch (e) {
+      final data = e.data;
+      final current = data is Map<String, dynamic> && data['order'] is Map<String, dynamic>
+          ? Order.fromJson(data['order'] as Map<String, dynamic>)
+          : null;
+      if (current != null) _replaceCached(current);
+      throw OrderActionException(_errorText(e), current);
+    }
+    throw ApiException('The server did not confirm this change. Please try again.');
+  }
+
+  /// The backend's own sentence from an `{"error": ...}` body.
+  static String _errorText(ApiException e) {
+    final data = e.data;
+    if (data is Map && data['error'] != null) return data['error'].toString();
+    if (data is Map && data['meetup_details'] is List &&
+        (data['meetup_details'] as List).isNotEmpty) {
+      return (data['meetup_details'] as List).first.toString();
+    }
+    return e.message;
+  }
+
+  void _replaceCached(Order order) {
+    final index = _orders.indexWhere((o) => o.id == order.id);
+    if (index >= 0) _orders[index] = order;
+  }
+
   /// GET /api/orders/seller/
   /// Fetches orders received by the logged-in seller.
   Future<List<Order>> fetchSellerOrders({String? status}) async {
@@ -259,6 +337,18 @@ class OrderService {
       return false;
     }
   }
+}
+
+/// A buyer order action (cancel / receive) the server refused. [current] is
+/// the order as the server has it now — e.g. already shipped — when known.
+class OrderActionException implements Exception {
+  final String message;
+  final Order? current;
+
+  OrderActionException(this.message, this.current);
+
+  @override
+  String toString() => message;
 }
 
 /// The drop-off point saved on one order, as returned by

@@ -230,27 +230,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Text(
-                              'Choose Your Seller Plan',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: isDesktop ? 28 : 22,
-                                fontWeight: FontWeight.bold,
-                                color: primaryGreen,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'Choose the plan that works best for your shop. Upgrade or change anytime.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: textGrey,
-                                height: 1.4,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-
                             // Server-reported state: pending, active,
                             // rejected, expired or cancelled.
                             if (_service.status != SubscriptionService.statusFree) ...[
@@ -260,11 +239,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
                             // Current plan, expiry and server-counted usage.
                             _buildCurrentPlanPanel(),
-                            const SizedBox(height: 20),
-
-                            // What Pro unlocks, split by the two modes the
-                            // app supports.
-                            _buildProBenefitsPanel(isWide: isDesktop || isTablet),
 
                             const SizedBox(height: 28),
 
@@ -333,140 +307,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  // ============================================================
-  // WHAT PRO UNLOCKS (BUYER + SELLER)
-  // ============================================================
-
-  /// Explains the Pro map features before the pricing cards, so a buyer and a
-  /// seller each see what the plan does for them. Pricing and the payment flow
-  /// below are untouched.
-  Widget _buildProBenefitsPanel({required bool isWide}) {
-    // Store discovery is free for every buyer; only putting a store on the
-    // map is a Pro (seller) feature.
-    final buyerColumn = _buildBenefitGroup(
-      title: 'For Buyers (Free)',
-      benefits: const [
-        ('📍', 'Nearby Stores', 'Find stores and farms near you.'),
-        ('🗺️', 'Interactive Store Map', 'Explore nearby sellers visually.'),
-        ('📏', 'Store Distance', 'See how far sellers are from you.'),
-        ('🔎', 'Local Discovery', 'Discover nearby agricultural sellers.'),
-      ],
-    );
-
-    final sellerColumn = _buildBenefitGroup(
-      title: 'Seller Pro',
-      benefits: const [
-        ('🏪', 'Add Your Store', 'Register your physical store or farm.'),
-        ('📍', 'Store Map Location', 'Place your business on the map.'),
-        ('🗺️', 'Store Discovery', 'Let nearby buyers discover you.'),
-        ('✏️', 'Location Management', 'Update your store location anytime.'),
-      ],
-    );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: lightGreen,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderGreen),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Unlock BagSakAni Pro',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: primaryGreen,
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Connect with the marketplace around you.',
-            style: TextStyle(fontSize: 13.5, color: textGrey),
-          ),
-          const SizedBox(height: 14),
-          if (isWide)
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: buyerColumn),
-                  const SizedBox(width: 20),
-                  Expanded(child: sellerColumn),
-                ],
-              ),
-            )
-          else
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                buyerColumn,
-                const SizedBox(height: 16),
-                sellerColumn,
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBenefitGroup({
-    required String title,
-    required List<(String, String, String)> benefits,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: textDark,
-          ),
-        ),
-        const SizedBox(height: 8),
-        for (final (emoji, name, description) in benefits)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(emoji, style: const TextStyle(fontSize: 14)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: textDark,
-                        ),
-                      ),
-                      Text(
-                        description,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: textGrey,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
     );
   }
 

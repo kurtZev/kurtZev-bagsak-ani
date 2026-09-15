@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../auth/logout_confirmation_screen.dart';
 import '../home/notification_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -130,38 +129,8 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ),
 
+                        // Log out lives on the Profile screen.
                         const SizedBox(height: 28),
-
-                        // LOG OUT — the same confirmation as Profile, which
-                        // also signs the account out on this device.
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const LogoutConfirmationScreen(),
-                                ),
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.logout,
-                              color: Color(0xFFC62828),
-                              size: 22,
-                            ),
-                            label: const Text(
-                              'Log out',
-                              style: TextStyle(color: Color(0xFFC62828)),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: Color(0xFFC62828), width: 1.5),
-                              minimumSize: const Size.fromHeight(52),
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
 
                         const Center(
                           child: Text(

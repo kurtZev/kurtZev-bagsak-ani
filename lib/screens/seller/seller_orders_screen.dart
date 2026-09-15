@@ -1,4 +1,6 @@
+import '../../models/address.dart';
 import '../../models/geo_point.dart';
+import '../../models/order.dart' show Order, OrderProgress;
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
@@ -9,8 +11,6 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 /// -----------------------------------------------------------------------
 /// MODEL
 /// -----------------------------------------------------------------------
-enum OrderStatus { pending, preparing, completed }
-
 class SellerOrder {
   final int? rawId;
   final String id;
@@ -19,8 +19,12 @@ class SellerOrder {
   final double price;
   final int quantity;
   final DateTime? date;
-  final OrderStatus status;
+
+  /// Stored backend status, e.g. "TO_SHIP".
+  final String status;
   final String? imageUrl;
+  final String transactionMethod;
+  final String meetupDetails;
 
   /// The order's own figures from the backend.
   final double total;
@@ -45,6 +49,8 @@ class SellerOrder {
     required this.date,
     required this.status,
     this.imageUrl,
+    this.transactionMethod = '',
+    this.meetupDetails = '',
     this.deliveryLocation,
     this.deliveryAddress = '',
     this.deliveryInstructions = '',
@@ -81,7 +87,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: _tabLabels.length, vsync: this);
     _tabController.addListener(() => setState(() {}));
     _loadOrders();
   }
@@ -130,28 +136,17 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
           }
 
           final statusStr = item['status']?.toString().toUpperCase() ?? '';
-          OrderStatus orderStatus = OrderStatus.pending;
-          if (statusStr == 'PREPARING' || statusStr == 'TO_SHIP' || statusStr == 'TO_RECEIVE') {
-            orderStatus = OrderStatus.preparing;
-          } else if (statusStr == 'COMPLETED') {
-            orderStatus = OrderStatus.completed;
-          }
 
           // The buyer is the order's `user`; the recipient name is the
           // person the buyer entered at checkout.
-          final userObj = item['user'];
-          final buyerName = (userObj is Map
-                  ? (userObj['name'] ?? userObj['email'])
-                  : null) ??
-              item['recipient_name'] ??
-              '';
+          final buyerName = Order.buyerNameFromJson(item as Map<String, dynamic>);
           final orderDate = DateTime.tryParse(item['created_at']?.toString() ?? '');
 
           loaded.add(SellerOrder(
             rawId: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
             id: (item['order_number'] ?? item['id'] ?? '').toString(),
             productName: prodName,
-            buyerName: buyerName.toString(),
+            buyerName: buyerName,
             total: total,
             shippingFee: double.tryParse(item['shipping_fee']?.toString() ?? '') ?? 0.0,
             paymentMethod: (item['payment_method_display'] ?? item['payment_method'] ?? '').toString(),
@@ -159,13 +154,15 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
             price: price,
             quantity: qty,
             date: orderDate,
-            status: orderStatus,
+            status: statusStr,
             imageUrl: img,
+            transactionMethod: item['transaction_method']?.toString() ?? '',
+            meetupDetails: item['meetup_details']?.toString() ?? '',
             deliveryLocation: GeoPoint.tryParse(
               item['delivery_latitude'],
               item['delivery_longitude'],
             ),
-            deliveryAddress: item['delivery_address']?.toString() ?? '',
+            deliveryAddress: Address.cleanText(item['delivery_address']?.toString()),
             deliveryInstructions:
                 (item['delivery_instructions'] ?? item['delivery_notes'])
                         ?.toString() ??
@@ -198,19 +195,10 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
   List<SellerOrder> get _filteredOrders {
     Iterable<SellerOrder> list = _orders;
 
-    switch (_tabController.index) {
-      case 1:
-        list = list.where((o) => o.status == OrderStatus.pending);
-        break;
-      case 2:
-        list = list.where((o) => o.status == OrderStatus.preparing);
-        break;
-      case 3:
-        list = list.where((o) => o.status == OrderStatus.completed);
-        break;
-      case 0:
-      default:
-        break; // All
+    // Tabs after "All" filter on the shared seller label of each status.
+    if (_tabController.index > 0) {
+      final label = _tabLabels[_tabController.index];
+      list = list.where((o) => _tabFor(o.status) == label);
     }
 
     if (_searchQuery.trim().isNotEmpty) {
@@ -226,10 +214,29 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
     return list.toList();
   }
 
+  static const List<String> _tabLabels = [
+    'All',
+    'Pending',
+    'Preparing',
+    'Shipped',
+    'Completed',
+    'Cancelled',
+  ];
+
+  /// Pre-orders wait in the Pending tab with new orders.
+  static String _tabFor(String status) {
+    final label = OrderProgress.sellerLabel(status);
+    return label == 'Pre-order' ? 'Pending' : label;
+  }
+
   Future<void> _acceptOrder(SellerOrder order, {bool closeDetail = false}) =>
       _updateStatus(order, 'TO_SHIP', 'Order accepted', closeDetail: closeDetail);
 
+  /// Ship Out hands the order to the buyer, who confirms receipt.
   Future<void> _shipOrder(SellerOrder order, {bool closeDetail = false}) =>
+      _updateStatus(order, 'TO_RECEIVE', 'Order shipped', closeDetail: closeDetail);
+
+  Future<void> _completeOrder(SellerOrder order, {bool closeDetail = false}) =>
       _updateStatus(order, 'COMPLETED', 'Order completed', closeDetail: closeDetail);
 
   /// Saves the new status on the server, then reloads the list from it. The
@@ -257,10 +264,17 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       );
     } catch (e) {
       debugPrint('Failed to patch order on server: $e');
-      messenger.showAppSnackBar(const SnackBar(
-        content: Text('Could not update the order. Please try again.'),
-        backgroundColor: Color(0xFFC62828),
+      // e.g. the buyer cancelled in the meantime — show why, then reload.
+      final data = e is ApiException ? e.data : null;
+      final reason = data is Map && data['status'] is List && (data['status'] as List).isNotEmpty
+          ? (data['status'] as List).first.toString()
+          : 'Could not update the order. Please try again.';
+      messenger.showAppSnackBar(SnackBar(
+        content: Text(reason),
+        backgroundColor: const Color(0xFFC62828),
       ));
+      if (closeDetail && navigator.canPop()) navigator.pop();
+      await _loadOrders();
       return;
     }
 
@@ -314,10 +328,11 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
   }
 
   Widget _buildTabBar() {
-    const labels = ['All', 'Pending', 'Preparing', 'Completed'];
+    const labels = _tabLabels;
     return TabBar(
       controller: _tabController,
-      isScrollable: false,
+      isScrollable: true,
+      tabAlignment: TabAlignment.start,
       indicatorColor: const Color(0xFF2E7D32),
       indicatorWeight: 3,
       labelColor: const Color(0xFF2E7D32),
@@ -380,12 +395,9 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
   }
 
   Widget _buildEmptyState() {
-    final tabLabel = [
-      'orders',
-      'pending orders',
-      'preparing orders',
-      'completed orders',
-    ][_tabController.index];
+    final tabLabel = _tabController.index == 0
+        ? 'orders'
+        : '${_tabLabels[_tabController.index].toLowerCase()} orders';
 
     return ListView(
       // ListView so pull-to-refresh still works with empty content
@@ -407,19 +419,22 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
     );
   }
 
-  void _openOrderDetail(SellerOrder order) {
-    detail.OrderStatus status = detail.OrderStatus.pending;
-    if (order.status == OrderStatus.preparing) {
-      status = detail.OrderStatus.preparing;
-    } else if (order.status == OrderStatus.completed) {
-      status = detail.OrderStatus.delivered;
-    }
+  /// True while an order detail is open, so a quick double tap cannot push
+  /// the same screen twice.
+  bool _openingDetail = false;
+
+  Future<void> _openOrderDetail(SellerOrder order) async {
+    if (_openingDetail) return;
+    _openingDetail = true;
 
     final detailOrder = detail.SellerOrder(
       orderId: order.id,
+      rawId: order.rawId,
       date: order.date,
-      status: status,
+      status: order.status,
       buyerName: order.buyerName,
+      transactionMethod: order.transactionMethod,
+      meetupDetails: order.meetupDetails,
       buyerAddress: order.deliveryAddress,
       deliveryLocation: order.deliveryLocation,
       deliveryAddress: order.deliveryAddress,
@@ -444,16 +459,20 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       totalOverride: order.total,
     );
 
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => detail.SellerOrderDetailScreen(
           order: detailOrder,
           onAccept: () => _acceptOrder(order, closeDetail: true),
           onShipOut: () => _shipOrder(order, closeDetail: true),
+          onComplete: () => _completeOrder(order, closeDetail: true),
         ),
       ),
     );
+    _openingDetail = false;
+    // A meeting place saved on the detail screen shows here too.
+    if (mounted) await _loadOrders();
   }
 
   Widget _buildOrdersList() {
@@ -490,41 +509,19 @@ class _OrderCard extends StatelessWidget {
     required this.onShip,
   });
 
-  Color get _statusColor {
-    switch (order.status) {
-      case OrderStatus.pending:
-        return const Color(0xFFFFF3CD);
-      case OrderStatus.preparing:
-        return const Color(0xFFD6EAFB);
-      case OrderStatus.completed:
-        return const Color(0xFFD9F2DD);
-    }
-  }
+  Color get _statusColor => detail.SellerOrderStatus.badgeBg(order.status);
 
-  Color get _statusTextColor {
-    switch (order.status) {
-      case OrderStatus.pending:
-        return const Color(0xFF8A6D1D);
-      case OrderStatus.preparing:
-        return const Color(0xFF1E6FA8);
-      case OrderStatus.completed:
-        return const Color(0xFF2E7D32);
-    }
-  }
+  Color get _statusTextColor => detail.SellerOrderStatus.badgeText(order.status);
 
-  String get _statusLabel {
-    switch (order.status) {
-      case OrderStatus.pending:
-        return 'Pending';
-      case OrderStatus.preparing:
-        return 'Preparing';
-      case OrderStatus.completed:
-        return 'Completed';
-    }
-  }
+  String get _statusLabel => OrderProgress.sellerLabel(order.status);
 
   @override
   Widget build(BuildContext context) {
+    // Accept for new orders, Ship Out while preparing; nothing to do from the
+    // list once shipped, completed or cancelled.
+    final isNew = OrderProgress.indexOfRaw(order.status) == 0 &&
+        order.status != 'CANCELLED';
+    final isPreparing = order.status == 'TO_SHIP';
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -633,16 +630,14 @@ class _OrderCard extends StatelessWidget {
                 'Total ₱${order.total.toStringAsFixed(2)}',
                 style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
               ),
-              if (order.status != OrderStatus.completed)
+              if (isNew || isPreparing)
                 ElevatedButton(
-                  onPressed: order.status == OrderStatus.pending ? onAccept : onShip,
+                  onPressed: isNew ? onAccept : onShip,
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     minimumSize: const Size(48, 48),
                   ),
-                  child: Text(
-                    order.status == OrderStatus.pending ? 'Accept Order' : 'Ship Out',
-                  ),
+                  child: Text(isNew ? 'Accept Order' : 'Ship Out'),
                 ),
             ],
           ),

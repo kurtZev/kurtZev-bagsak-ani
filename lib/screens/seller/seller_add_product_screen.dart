@@ -636,43 +636,47 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
   Widget _buildUploadBox() {
     if (_pickedImages.isEmpty && !_isImageLoading) {
-      return InkWell(
-        onTap: _showImageSourceSheet,
-        borderRadius: BorderRadius.circular(12),
-        child: DottedBorderBox(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-            child: Column(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFEAF3EB),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.camera_alt_outlined,
-                    color: mediumGreen,
-                    size: 22,
-                  ),
+      // Fills the full width of the form so the whole area is one big target.
+      return SizedBox(
+        width: double.infinity,
+        child: InkWell(
+          key: const Key('emptyPhotoUploadBox'),
+          onTap: _showImageSourceSheet,
+          borderRadius: BorderRadius.circular(12),
+          child: DottedBorderBox(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 180),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFEAF3EB),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.camera_alt_outlined,
+                        color: mediumGreen,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Upload Product Photos',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: labelText,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Upload Product Photos',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: labelText,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Tap to take a photo or choose from gallery',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12.5, color: grayText),
-                ),
-              ],
+              ),
             ),
           ),
         ),
