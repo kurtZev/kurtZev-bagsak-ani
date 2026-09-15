@@ -12,29 +12,30 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
   String searchText = '';
 
-  final List<_HelpCategory> categories = const [
-    _HelpCategory(icon: Icons.receipt_long_outlined, title: 'Orders'),
-    _HelpCategory(icon: Icons.credit_card_outlined, title: 'Payments'),
-    _HelpCategory(icon: Icons.local_shipping_outlined, title: 'Delivery'),
-    _HelpCategory(icon: Icons.sync_outlined, title: 'Returns & Refunds'),
-    _HelpCategory(icon: Icons.support_agent_outlined, title: 'Contact Support'),
-  ];
-
+  // Answers describe the app as it works today: cash on delivery at checkout,
+  // and no in-app refund button (buyers talk to the seller or support).
   final List<_FaqItem> faqs = const [
     _FaqItem(
+      icon: Icons.receipt_long_outlined,
       question: 'How do I track my order?',
-      answer:
-          'Go to the Orders tab in the bottom navigation. Tap on your active order to view real-time delivery progress and farmer details.',
+      answer: 'Tap Orders in the bottom bar, then tap your order.',
     ),
     _FaqItem(
-      question: 'What payment methods are accepted?',
-      answer:
-          'We accept GCash and Cash on Delivery (COD) to ensure smooth transactions for all local produce buyers.',
+      icon: Icons.payments_outlined,
+      question: 'How do I pay?',
+      answer: 'Pay in cash when you receive your order.',
     ),
     _FaqItem(
-      question: 'How do I request a refund?',
-      answer:
-          'Tap the Order Details of the delivered item and select Request Refund. Enter the reason and upload a photo of the produce.',
+      icon: Icons.local_shipping_outlined,
+      question: 'How do I get my order?',
+      answer: 'At checkout, choose to meet up with the seller, pick up at '
+          'the store, or have it delivered (when the seller delivers).',
+    ),
+    _FaqItem(
+      icon: Icons.sync_outlined,
+      question: 'Something is wrong with my order. What do I do?',
+      answer: 'Open the product and tap Chat to talk to the seller. '
+          'If that does not help, contact support below.',
     ),
   ];
 
@@ -47,27 +48,13 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   @override
   Widget build(BuildContext context) {
     const darkGreen = Color(0xFF175B2A);
-    const softText = Color(0xFF6B756E);
+    const softText = Color(0xFF5C665F);
     const softBorder = Color(0xFFD9E5DC);
     const lightGreen = Color(0xFFF3F8F4);
 
-    final filteredCategories = categories.where((category) {
-      if (searchText.trim().isEmpty) {
-        return true;
-      }
-
-      return category.title.toLowerCase().contains(
-        searchText.trim().toLowerCase(),
-      );
-    }).toList();
-
+    final query = searchText.trim().toLowerCase();
     final filteredFaqs = faqs.where((faq) {
-      if (searchText.trim().isEmpty) {
-        return true;
-      }
-
-      final query = searchText.trim().toLowerCase();
-
+      if (query.isEmpty) return true;
       return faq.question.toLowerCase().contains(query) ||
           faq.answer.toLowerCase().contains(query);
     }).toList();
@@ -82,23 +69,19 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
             child: Column(
               children: [
-                // =====================================================
                 // HEADER
-                // =====================================================
                 Container(
                   color: Colors.white,
-                  padding: const EdgeInsets.fromLTRB(8, 8, 14, 10),
+                  padding: const EdgeInsets.fromLTRB(4, 8, 14, 8),
 
                   child: Row(
                     children: [
                       IconButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                        },
+                        onPressed: () => Navigator.pop(context),
                         icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
+                          Icons.arrow_back_rounded,
                           color: darkGreen,
-                          size: 19,
+                          size: 26,
                         ),
                         tooltip: 'Back',
                       ),
@@ -106,10 +89,10 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                       const SizedBox(width: 2),
 
                       const Text(
-                        'Help Center',
+                        'Help',
                         style: TextStyle(
                           color: darkGreen,
-                          fontSize: 19,
+                          fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -117,105 +100,47 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                   ),
                 ),
 
-                // =====================================================
                 // CONTENT
-                // =====================================================
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
 
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // =================================================
                         // SEARCH BAR
-                        // =================================================
-                        Container(
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: softBorder),
-                          ),
-
-                          child: TextField(
-                            controller: _searchController,
-
-                            onChanged: (value) {
-                              setState(() {
-                                searchText = value;
-                              });
-                            },
-
-                            decoration: const InputDecoration(
-                              border: InputBorder.none,
-                              prefixIcon: Icon(
-                                Icons.search,
-                                color: softText,
-                                size: 20,
-                              ),
-                              hintText: 'Search for help...',
-                              hintStyle: TextStyle(
-                                color: softText,
-                                fontSize: 12,
-                              ),
-                              contentPadding: EdgeInsets.symmetric(
-                                vertical: 13,
-                              ),
+                        TextField(
+                          controller: _searchController,
+                          style: const TextStyle(fontSize: 16),
+                          onChanged: (value) {
+                            setState(() {
+                              searchText = value;
+                            });
+                          },
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.search, color: darkGreen, size: 26),
+                            hintText: 'Search help',
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(color: softBorder),
                             ),
                           ),
                         ),
 
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 20),
 
-                        // =================================================
-                        // HELP CATEGORIES
-                        // =================================================
+                        // QUESTIONS
                         const Text(
-                          'Help Categories',
+                          'Common questions',
                           style: TextStyle(
                             color: Color(0xFF26352B),
-                            fontSize: 13,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-
-                        const SizedBox(height: 8),
-
-                        if (filteredCategories.isEmpty)
-                          _buildNoResults()
-                        else
-                          Column(
-                            children: filteredCategories.map((category) {
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-
-                                child: _HelpCategoryButton(
-                                  icon: category.icon,
-                                  title: category.title,
-                                  onTap: () {
-                                    _openCategory(context, category.title);
-                                  },
-                                ),
-                              );
-                            }).toList(),
-                          ),
 
                         const SizedBox(height: 10),
-
-                        // =================================================
-                        // FREQUENTLY ASKED QUESTIONS
-                        // =================================================
-                        const Text(
-                          'Frequently Asked Questions',
-                          style: TextStyle(
-                            color: Color(0xFF26352B),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-
-                        const SizedBox(height: 8),
 
                         if (filteredFaqs.isEmpty)
                           _buildNoResults()
@@ -223,28 +148,23 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                           Column(
                             children: filteredFaqs.map((faq) {
                               return Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-
-                                child: _FaqCard(
-                                  question: faq.question,
-                                  answer: faq.answer,
-                                ),
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: _FaqCard(faq: faq),
                               );
                             }).toList(),
                           ),
 
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 14),
 
-                        // =================================================
                         // STILL NEED HELP
-                        // =================================================
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(16),
 
                           decoration: BoxDecoration(
                             color: lightGreen,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: softBorder),
                           ),
 
                           child: Column(
@@ -255,50 +175,30 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                                 'Still need help?',
                                 style: TextStyle(
                                   color: darkGreen,
-                                  fontSize: 14,
+                                  fontSize: 17,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
 
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 4),
 
                               const Text(
-                                'Our support team is active daily to assist with your farmer deliveries and orders.',
+                                'We reply every day, 8:00 AM to 6:00 PM.',
                                 style: TextStyle(
                                   color: softText,
-                                  fontSize: 11,
+                                  fontSize: 15,
                                   height: 1.4,
                                 ),
                               ),
 
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 12),
 
                               SizedBox(
                                 width: double.infinity,
-                                height: 36,
-
-                                child: ElevatedButton(
-                                  onPressed: () {
-                                    _showContactSupport(context);
-                                  },
-
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: darkGreen,
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
-
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                  ),
-
-                                  child: const Text(
-                                    'Contact Support',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
+                                child: ElevatedButton.icon(
+                                  onPressed: () => _showContactSupport(context),
+                                  icon: const Icon(Icons.support_agent_outlined),
+                                  label: const Text('Contact support'),
                                 ),
                               ),
                             ],
@@ -316,9 +216,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     );
   }
 
-  // =====================================================
   // NO RESULTS
-  // =====================================================
   Widget _buildNoResults() {
     return Container(
       width: double.infinity,
@@ -332,15 +230,15 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
       child: const Column(
         children: [
-          Icon(Icons.search_off, size: 30, color: Color(0xFF6B756E)),
+          Icon(Icons.search_off, size: 36, color: Color(0xFF5C665F)),
 
           SizedBox(height: 8),
 
           Text(
-            'No results found.',
+            'Nothing found',
             style: TextStyle(
               color: Color(0xFF26352B),
-              fontSize: 12,
+              fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -349,78 +247,14 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     );
   }
 
-  // =====================================================
-  // CATEGORY ACTION
-  // =====================================================
-  void _openCategory(BuildContext context, String category) {
-    String message;
-
-    switch (category) {
-      case 'Orders':
-        message =
-            'You can view, track, and manage your orders from the Orders screen.';
-
-        break;
-
-      case 'Payments':
-        message =
-            'You can use GCash or Cash on Delivery (COD) for your orders.';
-
-        break;
-
-      case 'Delivery':
-        message =
-            'Check the Orders screen to view your delivery status and progress.';
-
-        break;
-
-      case 'Returns & Refunds':
-        message =
-            'Open your order details and select Request Refund if you need assistance.';
-
-        break;
-
-      case 'Contact Support':
-        _showContactSupport(context);
-        return;
-
-      default:
-        message = 'Please contact support if you need additional assistance.';
-    }
-
-    showDialog(
-      context: context,
-
-      builder: (_) {
-        return AlertDialog(
-          title: Text(category),
-
-          content: Text(message),
-
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-
-              child: const Text('Close'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  // =====================================================
   // CONTACT SUPPORT
-  // =====================================================
   void _showContactSupport(BuildContext context) {
     showDialog(
       context: context,
 
       builder: (_) {
         return AlertDialog(
-          title: const Text('Contact Support'),
+          title: const Text('Contact support'),
 
           content: const Column(
             mainAxisSize: MainAxisSize.min,
@@ -428,10 +262,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
 
             children: [
-              Text('Our support team is ready to help you.'),
-
-              SizedBox(height: 16),
-
               Row(
                 children: [
                   Icon(Icons.email_outlined, color: Color(0xFF175B2A)),
@@ -450,7 +280,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
                   SizedBox(width: 10),
 
-                  Expanded(child: Text('Available daily: 8:00 AM - 6:00 PM')),
+                  Expanded(child: Text('Every day, 8:00 AM to 6:00 PM')),
                 ],
               ),
             ],
@@ -471,97 +301,20 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   }
 }
 
-// =========================================================
-// HELP CATEGORY MODEL
-// =========================================================
-class _HelpCategory {
-  final IconData icon;
-  final String title;
-
-  const _HelpCategory({required this.icon, required this.title});
-}
-
-// =========================================================
 // FAQ MODEL
-// =========================================================
 class _FaqItem {
-  final String question;
-  final String answer;
-
-  const _FaqItem({required this.question, required this.answer});
-}
-
-// =========================================================
-// HELP CATEGORY BUTTON
-// =========================================================
-class _HelpCategoryButton extends StatelessWidget {
   final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-
-  const _HelpCategoryButton({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-
-      child: InkWell(
-        onTap: onTap,
-
-        borderRadius: BorderRadius.circular(12),
-
-        child: Container(
-          height: 42,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFD9E5DC)),
-          ),
-
-          child: Row(
-            children: [
-              Icon(icon, color: const Color(0xFF175B2A), size: 19),
-
-              const SizedBox(width: 10),
-
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    color: Color(0xFF26352B),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-
-              const Icon(
-                Icons.chevron_right,
-                color: Color(0xFF6B756E),
-                size: 18,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// FAQ CARD
-
-class _FaqCard extends StatefulWidget {
   final String question;
   final String answer;
 
-  const _FaqCard({required this.question, required this.answer});
+  const _FaqItem({required this.icon, required this.question, required this.answer});
+}
+
+// FAQ CARD — tap to show or hide the answer.
+class _FaqCard extends StatefulWidget {
+  final _FaqItem faq;
+
+  const _FaqCard({required this.faq});
 
   @override
   State<_FaqCard> createState() => _FaqCardState();
@@ -572,15 +325,13 @@ class _FaqCardState extends State<_FaqCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFD9E5DC)),
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0xFFD9E5DC)),
       ),
-
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
           setState(() {
@@ -588,23 +339,23 @@ class _FaqCardState extends State<_FaqCard> {
           });
         },
 
-        borderRadius: BorderRadius.circular(12),
-
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(14),
 
           child: Column(
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-
                 children: [
+                  Icon(widget.faq.icon, color: const Color(0xFF175B2A), size: 24),
+
+                  const SizedBox(width: 12),
+
                   Expanded(
                     child: Text(
-                      widget.question,
+                      widget.faq.question,
                       style: const TextStyle(
                         color: Color(0xFF26352B),
-                        fontSize: 11,
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -613,29 +364,25 @@ class _FaqCardState extends State<_FaqCard> {
                   const SizedBox(width: 8),
 
                   Icon(
-                    expanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
-
-                    color: const Color(0xFF6B756E),
-
-                    size: 18,
+                    expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                    color: const Color(0xFF175B2A),
+                    size: 28,
                   ),
                 ],
               ),
 
               if (expanded) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
 
                 Align(
                   alignment: Alignment.centerLeft,
 
                   child: Text(
-                    widget.answer,
+                    widget.faq.answer,
                     style: const TextStyle(
-                      color: Color(0xFF6B756E),
-                      fontSize: 10,
-                      height: 1.4,
+                      color: Color(0xFF26352B),
+                      fontSize: 15,
+                      height: 1.45,
                     ),
                   ),
                 ),

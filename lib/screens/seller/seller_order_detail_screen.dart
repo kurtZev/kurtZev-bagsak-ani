@@ -99,7 +99,9 @@ class OrderItem {
 
 class SellerOrder {
   final String orderId;
-  final DateTime date;
+
+  /// When the order was placed; null only if the backend did not say.
+  final DateTime? date;
   final OrderStatus status;
   final String buyerName;
   final String buyerAddress;
@@ -121,6 +123,10 @@ class SellerOrder {
   final double deliveryFee;
   final String paymentMethod;
 
+  /// The order total as stored by the backend. When given it is shown as-is
+  /// instead of being rebuilt from the item lines.
+  final double? totalOverride;
+
   const SellerOrder({
     required this.orderId,
     required this.date,
@@ -136,6 +142,7 @@ class SellerOrder {
     required this.items,
     required this.deliveryFee,
     required this.paymentMethod,
+    this.totalOverride,
   });
 
   /// True once the buyer has pinned a drop-off the seller can navigate to.
@@ -143,7 +150,7 @@ class SellerOrder {
 
   double get subtotal =>
       items.fold(0, (sum, i) => sum + i.pricePerUnit * i.qty);
-  double get total => subtotal + deliveryFee;
+  double get total => totalOverride ?? subtotal + deliveryFee;
 }
 
 /// ---------------------------------------------------------------------------
@@ -194,37 +201,42 @@ class SellerOrderDetailScreen extends StatelessWidget {
                         const SizedBox(height: 12),
                         _StatusStepper(status: status),
                         const SizedBox(height: 16),
-                        _InfoCard(
-                          title: 'Buyer Information',
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                order.buyerName,
-                                style: const TextStyle(
-                                  color: Colors.black87,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.4,
-                                ),
-                              ),
-                              if (order.buyerAddress.trim().isNotEmpty)
-                                Text(
-                                  order.buyerAddress,
-                                  style: const TextStyle(
-                                    color: Colors.black87,
-                                    height: 1.4,
+                        if (order.buyerName.trim().isNotEmpty ||
+                            order.buyerAddress.trim().isNotEmpty)
+                          _InfoCard(
+                            title: 'Buyer',
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (order.buyerName.trim().isNotEmpty)
+                                  Text(
+                                    order.buyerName,
+                                    style: const TextStyle(
+                                      color: Colors.black87,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.4,
+                                    ),
                                   ),
-                                ),
-                            ],
+                                if (order.buyerAddress.trim().isNotEmpty)
+                                  Text(
+                                    order.buyerAddress,
+                                    style: const TextStyle(
+                                      color: Colors.black87,
+                                      fontSize: 15,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
                         if (order.hasDeliveryLocation) ...[
                           const SizedBox(height: 12),
                           _DeliveryLocationCard(order: order),
                         ],
                         const SizedBox(height: 12),
                         _InfoCard(
-                          title: 'Items Ordered',
+                          title: 'Items',
                           child: Column(
                             children: [
                               for (int i = 0; i < order.items.length; i++)
@@ -268,7 +280,8 @@ class _AppBar extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.black87),
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1B4332), size: 26),
             onPressed: () => Navigator.maybePop(context),
           ),
           const Expanded(
@@ -297,8 +310,8 @@ class _AppBar extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: status.badgeText,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
                 ),
               ),
             ),
@@ -320,15 +333,16 @@ class _OrderHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '#${order.orderId}',
+          order.orderId.startsWith('#') ? order.orderId : '#${order.orderId}',
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
         ),
-        Text(
-          '${order.date.month}/${order.date.day}/${order.date.year}',
-          style: const TextStyle(color: Colors.black54, fontSize: 12),
-        ),
+        if (order.date != null)
+          Text(
+            '${order.date!.month}/${order.date!.day}/${order.date!.year}',
+            style: const TextStyle(color: Color(0xFF5C665F), fontSize: 14),
+          ),
       ],
     );
   }
@@ -359,8 +373,8 @@ class _StatusStepper extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 360;
-        final circle = compact ? 18.0 : 22.0;
-        final labelSize = compact ? 8.5 : 10.0;
+        final circle = compact ? 22.0 : 26.0;
+        final labelSize = compact ? 11.0 : 12.0;
 
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,16 +416,19 @@ class _StatusStepper extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    _labels[stepIdx],
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: labelSize,
-                      color: isRejectedNode
-                          ? Colors.red
-                          : (isReached ? Colors.black87 : Colors.black38),
+                  // One line always: shrinks rather than splitting a word.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _labels[stepIdx],
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        fontSize: labelSize,
+                        color: isRejectedNode
+                            ? Colors.red
+                            : (isReached ? Colors.black87 : Colors.black38),
+                      ),
                     ),
                   ),
                 ],
@@ -442,8 +459,10 @@ class _InfoCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
+          if (title.isNotEmpty) ...[
+            Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+          ],
           child,
         ],
       ),
@@ -487,7 +506,7 @@ class _OrderItemCard extends StatelessWidget {
               item.name,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
             if (subtitle.isNotEmpty) ...[
               const SizedBox(height: 2),
@@ -495,7 +514,7 @@ class _OrderItemCard extends StatelessWidget {
                 subtitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: _soft),
+                style: const TextStyle(fontSize: 13, color: _soft),
               ),
             ],
           ];
@@ -529,20 +548,20 @@ class _OrderItemCard extends StatelessWidget {
                       Text(
                         'Qty: $quantity',
                         textAlign: TextAlign.end,
-                        style: const TextStyle(fontSize: 12, color: _soft),
+                        style: const TextStyle(fontSize: 14, color: _soft),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         unitPrice,
                         textAlign: TextAlign.end,
-                        style: const TextStyle(fontSize: 12, color: _soft),
+                        style: const TextStyle(fontSize: 13, color: _soft),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtotal,
                         textAlign: TextAlign.end,
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -583,13 +602,13 @@ class _OrderItemCard extends StatelessWidget {
       child: LabelValueRow(
         label: Text(
           label,
-          style: const TextStyle(fontSize: 12, color: _soft),
+          style: const TextStyle(fontSize: 14, color: _soft),
         ),
         value: Text(
           value,
           textAlign: TextAlign.end,
           style: TextStyle(
-            fontSize: emphasised ? 13 : 12,
+            fontSize: emphasised ? 15 : 14,
             fontWeight: emphasised ? FontWeight.w700 : FontWeight.w500,
             color: emphasised ? Colors.black87 : _soft,
           ),
@@ -610,15 +629,16 @@ class _PaymentSummary extends StatelessWidget {
       title: '',
       child: Column(
         children: [
-          _row('Subtotal', '₱${order.subtotal.toStringAsFixed(2)}'),
-          _row('Delivery Fee', '₱${order.deliveryFee.toStringAsFixed(2)}'),
+          _row('Items', '₱${order.subtotal.toStringAsFixed(2)}'),
+          if (order.deliveryFee > 0)
+            _row('Delivery fee', '₱${order.deliveryFee.toStringAsFixed(2)}'),
+          if (order.paymentMethod.isNotEmpty) _row('Payment', order.paymentMethod),
           const Divider(),
           _row(
-            'Total Payment',
+            'Total',
             '₱${order.total.toStringAsFixed(2)}',
             bold: true,
           ),
-          _row('Payment Method:', order.paymentMethod),
         ],
       ),
     );
@@ -627,7 +647,7 @@ class _PaymentSummary extends StatelessWidget {
   Widget _row(String label, String value, {bool bold = false}) {
     final style = TextStyle(
       fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-      fontSize: bold ? 15 : 13,
+      fontSize: bold ? 18 : 15,
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -697,25 +717,29 @@ class _Footer extends StatelessWidget {
                   onPressed: onAccept,
                   child: const Text(
                     'Accept Order',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: Colors.white, fontSize: 17),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    side: BorderSide(color: darkGreen),
-                  ),
-                  onPressed: onReject,
-                  child: Text(
-                    'Reject Order',
-                    style: TextStyle(color: darkGreen),
+              // Only offered when a caller actually handles rejection, so the
+              // button never does nothing.
+              if (onReject != null) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      side: BorderSide(color: darkGreen),
+                    ),
+                    onPressed: onReject,
+                    child: Text(
+                      'Reject Order',
+                      style: TextStyle(color: darkGreen, fontSize: 16),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         );
@@ -734,7 +758,7 @@ class _Footer extends StatelessWidget {
               onPressed: onShipOut,
               child: const Text(
                 'Ship Out',
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: Colors.white, fontSize: 17),
               ),
             ),
           ),
@@ -777,7 +801,6 @@ class _DeliveryLocationCard extends StatelessWidget {
 
   const _DeliveryLocationCard({required this.order});
 
-  static const Color darkGreen = Color(0xFF1B4332);
   static const Color softText = Color(0xFF6B756E);
 
   void _openMap(BuildContext context) {
@@ -810,18 +833,18 @@ class _DeliveryLocationCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '📍 $address',
-            style: const TextStyle(color: Colors.black87, height: 1.4),
-          ),
+          if (address.isNotEmpty)
+            Text(
+              address,
+              style: const TextStyle(color: Colors.black87, fontSize: 15, height: 1.4),
+            ),
           if (order.deliveryInstructions.trim().isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
-              order.deliveryInstructions.trim(),
+              'Note: ${order.deliveryInstructions.trim()}',
               style: const TextStyle(
                 color: softText,
-                fontSize: 12.5,
-                fontStyle: FontStyle.italic,
+                fontSize: 15,
                 height: 1.35,
               ),
             ),
@@ -829,28 +852,17 @@ class _DeliveryLocationCard extends StatelessWidget {
           if (order.distanceKm != null) ...[
             const SizedBox(height: 6),
             Text(
-              'About ${formatDistanceKm(order.distanceKm)} away in a straight '
-              'line (not driving distance).',
-              style: const TextStyle(color: softText, fontSize: 11.5),
+              'About ${formatDistanceKm(order.distanceKm)} away (straight line)',
+              style: const TextStyle(color: softText, fontSize: 14),
             ),
           ],
           const SizedBox(height: 10),
           SizedBox(
-            height: 40,
+            width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () => _openMap(context),
-              icon: const Icon(Icons.map_outlined, size: 17),
-              label: const Text(
-                'View on Map',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: darkGreen,
-                side: const BorderSide(color: darkGreen),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(11),
-                ),
-              ),
+              icon: const Icon(Icons.map_outlined, size: 22),
+              label: const Text('View on map'),
             ),
           ),
         ],

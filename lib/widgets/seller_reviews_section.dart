@@ -110,31 +110,9 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Text(
-              'Buyer Reviews',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kReviewTextDark),
-            ),
-            const Spacer(),
-            if (_summary.hasReviews)
-              GestureDetector(
-                onTap: _openAll,
-                child: Row(
-                  children: [
-                    Text(
-                      'See all (${_summary.reviewCount})',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: kReviewDarkGreen,
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right_rounded, size: 18, color: kReviewDarkGreen),
-                  ],
-                ),
-              ),
-          ],
+        const Text(
+          'Reviews',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: kReviewTextDark),
         ),
 
         const SizedBox(height: 10),
@@ -166,23 +144,20 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
           ),
           const SizedBox(height: 12),
           ..._reviews.map((review) => ReviewCard(review: review)),
-          if (_summary.reviewCount > _reviews.length)
-            SizedBox(
-              width: double.infinity,
-              child: TextButton(
-                onPressed: _openAll,
-                style: TextButton.styleFrom(
-                  foregroundColor: kReviewDarkGreen,
-                  side: const BorderSide(color: kReviewBorder),
-                  minimumSize: const Size.fromHeight(42),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: Text(
-                  'See all ${_summary.reviewCount} reviews',
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-                ),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: _openAll,
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: kReviewBorder, width: 1.5),
+                minimumSize: const Size.fromHeight(48),
+              ),
+              child: Text(
+                'See all ${_summary.reviewCount} reviews',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),
             ),
+          ),
         ],
       ],
     );
@@ -204,13 +179,13 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
           Text(
             _errorMessage!,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11.5, color: kReviewSoftText),
+            style: const TextStyle(fontSize: 14, color: kReviewTextDark),
           ),
           const SizedBox(height: 10),
-          TextButton(
+          TextButton.icon(
             onPressed: _load,
-            style: TextButton.styleFrom(foregroundColor: kReviewDarkGreen),
-            child: const Text('Retry', style: TextStyle(fontSize: 12)),
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Try again'),
           ),
         ],
       ),

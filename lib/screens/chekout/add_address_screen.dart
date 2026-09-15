@@ -16,9 +16,11 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
   final _phone = TextEditingController();
   final _street = TextEditingController();
   final _postal = TextEditingController();
-  String region = 'Metro Manila';
-  String city = 'Quezon City';
-  String barangay = 'Diliman';
+  // Typed in rather than picked from a short fixed list, which only held
+  // Metro Manila / Benguet places and none of the towns BagsakAni serves.
+  final _barangay = TextEditingController();
+  final _city = TextEditingController();
+  final _province = TextEditingController(text: 'Iloilo');
   bool isDefault = false;
   bool _isSaving = false;
 
@@ -28,6 +30,9 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     _phone.dispose();
     _street.dispose();
     _postal.dispose();
+    _barangay.dispose();
+    _city.dispose();
+    _province.dispose();
     super.dispose();
   }
 
@@ -40,10 +45,9 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         id: '',
         fullName: _name.text.trim(),
         phone: _phone.text.trim(),
-        province: region,
-        region: region,
-        city: city,
-        barangay: barangay,
+        province: _province.text.trim(),
+        city: _city.text.trim(),
+        barangay: _barangay.text.trim(),
         street: _street.text.trim(),
         postalCode: _postal.text.trim(),
         isDefault: isDefault,
@@ -55,7 +59,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showAppSnackBar(
-          SnackBar(content: Text('Failed to save address: $e')),
+          const SnackBar(content: Text('Could not save the address. Please try again.')),
         );
       }
     } finally {
@@ -63,6 +67,26 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         setState(() => _isSaving = false);
       }
     }
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    bool required = false,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        style: const TextStyle(fontSize: 16),
+        decoration: InputDecoration(labelText: label),
+        validator: required
+            ? (v) => v == null || v.trim().isEmpty ? 'Please fill this in' : null
+            : null,
+      ),
+    );
   }
 
   @override
@@ -83,15 +107,16 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                     children: [
                       IconButton(
                         onPressed: () => Navigator.maybePop(context),
+                        tooltip: 'Back',
                         icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
+                          Icons.arrow_back_rounded,
                           color: darkGreen,
+                          size: 26,
                         ),
-                        splashRadius: 20,
                       ),
                       const Expanded(
                         child: Text(
-                          'Add New Address',
+                          'Add address',
                           style: TextStyle(
                             color: darkGreen,
                             fontSize: 20,
@@ -104,128 +129,29 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     child: Form(
                       key: _formKey,
                       child: Column(
                         children: [
-                          TextFormField(
-                            controller: _name,
-                            decoration: const InputDecoration(
-                              labelText: 'Full Name',
-                            ),
-                            validator: (v) =>
-                                v == null || v.isEmpty ? 'Required' : null,
+                          _field(_name, 'Name', required: true),
+                          _field(
+                            _phone,
+                            'Phone number',
+                            required: true,
+                            keyboardType: TextInputType.phone,
                           ),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _phone,
-                            decoration: const InputDecoration(
-                              labelText: 'Phone Number',
-                            ),
-                            validator: (v) =>
-                                v == null || v.isEmpty ? 'Required' : null,
+                          _field(_street, 'House no., street or purok', required: true),
+                          _field(_barangay, 'Barangay', required: true),
+                          _field(_city, 'Town or city', required: true),
+                          _field(_province, 'Province', required: true),
+                          _field(
+                            _postal,
+                            'Postal code',
+                            required: true,
+                            keyboardType: TextInputType.number,
                           ),
-                          const SizedBox(height: 8),
-                          DropdownButtonFormField(
-                            initialValue: region,
-                            decoration: const InputDecoration(
-                              labelText: 'Region',
-                            ),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'Metro Manila',
-                                child: Text('Metro Manila'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Benguet',
-                                child: Text('Benguet'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Cavite',
-                                child: Text('Cavite'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Laguna',
-                                child: Text('Laguna'),
-                              ),
-                            ],
-                            onChanged: (v) =>
-                                setState(() => region = v as String),
-                          ),
-                          const SizedBox(height: 8),
-                          DropdownButtonFormField(
-                            initialValue: city,
-                            decoration: const InputDecoration(
-                              labelText: 'City / Municipality',
-                            ),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'Quezon City',
-                                child: Text('Quezon City'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Baguio City',
-                                child: Text('Baguio City'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Manila',
-                                child: Text('Manila'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Makati',
-                                child: Text('Makati'),
-                              ),
-                            ],
-                            onChanged: (v) =>
-                                setState(() => city = v as String),
-                          ),
-                          const SizedBox(height: 8),
-                          DropdownButtonFormField(
-                            initialValue: barangay,
-                            decoration: const InputDecoration(
-                              labelText: 'Barangay',
-                            ),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'Diliman',
-                                child: Text('Diliman'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Session Road',
-                                child: Text('Session Road'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'San Antonio',
-                                child: Text('San Antonio'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Bel-Air',
-                                child: Text('Bel-Air'),
-                              ),
-                            ],
-                            onChanged: (v) =>
-                                setState(() => barangay = v as String),
-                          ),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _street,
-                            decoration: const InputDecoration(
-                              labelText: 'Street Address',
-                            ),
-                            validator: (v) =>
-                                v == null || v.isEmpty ? 'Required' : null,
-                          ),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _postal,
-                            decoration: const InputDecoration(
-                              labelText: 'Postal Code',
-                            ),
-                            validator: (v) =>
-                                v == null || v.isEmpty ? 'Required' : null,
-                          ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 4),
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
@@ -236,8 +162,11 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Flexible(
-                                  child: const Text('Set as Default Address'),
+                                const Flexible(
+                                  child: Text(
+                                    'Use as my main address',
+                                    style: TextStyle(fontSize: 15),
+                                  ),
                                 ),
                                 Switch(
                                   value: isDefault,
@@ -268,7 +197,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                                   Colors.white),
                                         ),
                                       )
-                                    : const Text('Save Address'),
+                                    : const Text('Save address'),
                               ),
                             ),
                           ),

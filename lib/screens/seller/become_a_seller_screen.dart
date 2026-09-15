@@ -175,7 +175,7 @@ class BecomeASellerScreen extends StatelessWidget {
 
                                   style: TextStyle(
                                     color: textGrey,
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     height: 1.45,
                                     fontWeight: FontWeight.w400,
                                   ),
@@ -288,7 +288,7 @@ class BecomeASellerScreen extends StatelessWidget {
                           'Register as Seller',
 
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -386,7 +386,7 @@ class _SellerBenefitCard extends StatelessWidget {
 
                   style: const TextStyle(
                     color: darkGreen,
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -398,7 +398,7 @@ class _SellerBenefitCard extends StatelessWidget {
 
                   style: const TextStyle(
                     color: textGrey,
-                    fontSize: 9.5,
+                    fontSize: 12.5,
                     height: 1.35,
                     fontWeight: FontWeight.w400,
                   ),

@@ -142,7 +142,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                 _sellerType == 'FARMER'
                     ? 'Take a clear photo of your Farmer ID, Gov ID, or Barangay Cert'
                     : 'Take a clear photo of your DTI/SEC permit or Business Permit',
-                style: const TextStyle(fontSize: 12, color: textGrey),
+                style: const TextStyle(fontSize: 13, color: textGrey),
               ),
               const SizedBox(height: 16),
               ListTile(
@@ -154,7 +154,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   ),
                   child: const Icon(Icons.camera_alt_outlined, color: darkGreen),
                 ),
-                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _pickImage(ImageSource.camera);
@@ -169,7 +169,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   ),
                   child: const Icon(Icons.photo_library_outlined, color: darkGreen),
                 ),
-                title: const Text('Choose from Photo Gallery', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                title: const Text('Choose from Photo Gallery', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _pickImage(ImageSource.gallery);
@@ -351,14 +351,14 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                               'Choose Seller Category',
                               style: TextStyle(
                                 color: textDark,
-                                fontSize: 13,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             const SizedBox(height: 6),
                             const Text(
                               'Select the category that best describes your farm or store.',
-                              style: TextStyle(color: textGrey, fontSize: 11),
+                              style: TextStyle(color: textGrey, fontSize: 12.5),
                             ),
                             const SizedBox(height: 10),
 
@@ -375,7 +375,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                               'Farm & Contact Information',
                               style: TextStyle(
                                 color: textDark,
-                                fontSize: 13,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -480,7 +480,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                                     _sellerType == 'FARMER' ? 'Farmer Verification' : 'Business Verification',
                                     style: const TextStyle(
                                       color: textDark,
-                                      fontSize: 13,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -631,7 +631,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   child: Text(
                     title,
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.bold,
                       color: isSelected ? darkGreen : textDark,
                     ),
@@ -644,7 +644,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
             const SizedBox(height: 4),
             Text(
               subtitle,
-              style: const TextStyle(fontSize: 9.5, color: textGrey),
+              style: const TextStyle(fontSize: 12.5, color: textGrey),
             ),
             const SizedBox(height: 6),
             Container(
@@ -656,7 +656,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
               child: Text(
                 badge,
                 style: TextStyle(
-                  fontSize: 8.5,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: isSelected ? darkGreen : textGrey,
                 ),
@@ -690,7 +690,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       items: list.map((doc) {
         return DropdownMenuItem<String>(
           value: doc,
-          child: Text(doc, style: const TextStyle(color: textDark, fontSize: 11)),
+          child: Text(doc, style: const TextStyle(color: textDark, fontSize: 12.5)),
         );
       }).toList(),
       onChanged: (value) {
@@ -732,7 +732,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   const Text(
                     'Document Attached',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.bold,
                       color: darkGreen,
                     ),
@@ -742,7 +742,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                     fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 9.5, color: textGrey),
+                    style: const TextStyle(fontSize: 12.5, color: textGrey),
                   ),
                 ],
               ),
@@ -799,7 +799,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                         : 'Attach photo of DTI / Business Permit',
                     style: const TextStyle(
                       color: darkGreen,
-                      fontSize: 11,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -808,7 +808,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                     'Tap to snap a photo with camera or choose from gallery.',
                     style: TextStyle(
                       color: textGrey,
-                      fontSize: 9.5,
+                      fontSize: 12.5,
                       height: 1.3,
                     ),
                   ),
@@ -829,7 +829,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
         label,
         style: const TextStyle(
           color: textDark,
-          fontSize: 10.5,
+          fontSize: 12.5,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -848,14 +848,14 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       controller: controller,
       keyboardType: keyboardType,
       validator: validator,
-      style: const TextStyle(color: textDark, fontSize: 11),
+      style: const TextStyle(color: textDark, fontSize: 12.5),
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle: const TextStyle(color: textGrey, fontSize: 10.5),
+        hintStyle: const TextStyle(color: textGrey, fontSize: 12.5),
         prefixText: prefixText,
         prefixStyle: const TextStyle(
           color: textDark,
-          fontSize: 11,
+          fontSize: 12.5,
           fontWeight: FontWeight.w500,
         ),
         filled: true,
@@ -884,7 +884,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: Colors.redAccent),
         ),
-        errorStyle: const TextStyle(fontSize: 9),
+        errorStyle: const TextStyle(fontSize: 12.5),
       ),
     );
   }
@@ -901,7 +901,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       ),
       decoration: InputDecoration(
         hintText: 'Select produce type',
-        hintStyle: const TextStyle(color: textGrey, fontSize: 10.5),
+        hintStyle: const TextStyle(color: textGrey, fontSize: 12.5),
         filled: true,
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -923,7 +923,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
           value: type,
           child: Text(
             type,
-            style: const TextStyle(color: textDark, fontSize: 11),
+            style: const TextStyle(color: textDark, fontSize: 12.5),
           ),
         );
       }).toList(),

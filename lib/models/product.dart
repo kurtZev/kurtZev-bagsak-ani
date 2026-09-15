@@ -122,7 +122,8 @@ class Product {
     String? sellerName,
     this.sellerId,
     this.sellerLocation = '',
-    this.sellerRating = '4.9',
+    // Empty until the backend reports a real average; never a stand-in score.
+    this.sellerRating = '',
     this.sellerImage = '',
     this.variants = const [],
     this.images = const [],
@@ -130,7 +131,7 @@ class Product {
     this.sellerPhone = '',
     this.sellerAddress = '',
     this.sellerLocationPoint,
-    this.category = 'Vegetables',
+    this.category = '',
     this.categoryId,
     String? image,
     String? imageUrl,
@@ -152,8 +153,9 @@ class Product {
     this.city = '',
     this.province = '',
     this.locationName = '',
-    this.district = '4th District',
-    this.municipality = 'Barotac Nuevo',
+    // Blank when unknown: a product is never placed in a town nobody chose.
+    this.district = '',
+    this.municipality = '',
     this.distanceKm,
     this.distanceTier = '',
     this.relevanceLabel = '',
@@ -165,7 +167,7 @@ class Product {
     this.originalPrice,
     this.bagsakPrice,
     this.bagsakDiscountPercentage,
-    this.bagsakReason = 'Overflowing Supply',
+    this.bagsakReason = '',
     this.bagsakQuantity,
     this.bagsakStartedAt,
     this.bagsakExpiresAt,
@@ -254,7 +256,7 @@ class Product {
     final mun = municipality.isNotEmpty ? municipality : city;
     final parts = [barangay, mun, province].where((p) => p.isNotEmpty).toList();
     if (parts.isNotEmpty) return parts.join(', ');
-    return sellerLocation.isNotEmpty ? sellerLocation : 'Barotac Nuevo, Iloilo';
+    return sellerLocation;
   }
 
   /// Whether buyers may see the "Fresh & Verified" badge right now.
@@ -322,7 +324,7 @@ class Product {
     int? sId;
     String sName = '';
     String sLoc = '';
-    String sRating = '4.9';
+    String sRating = '';
     String sImg = '';
     bool sDelivery = false;
     String sPhone = '';
@@ -339,6 +341,10 @@ class Product {
       sPhone = sellerMap['phone']?.toString() ?? '';
       sAddress = sellerMap['address']?.toString() ?? '';
       sPoint = GeoPoint.tryParse(sellerMap['latitude'], sellerMap['longitude']);
+      // Only a rating backed by at least one real review.
+      final avg = double.tryParse(sellerMap['average_rating']?.toString() ?? '');
+      final reviews = int.tryParse(sellerMap['review_count']?.toString() ?? '') ?? 0;
+      if (avg != null && avg > 0 && reviews > 0) sRating = avg.toStringAsFixed(1);
     } else if (json['seller'] != null) {
       sName = json['seller'].toString();
     }
@@ -387,11 +393,11 @@ class Product {
 
     // Parse category info if nested object or string
     int? cId;
-    String cName = 'Vegetables';
+    String cName = '';
     if (json['category'] is Map<String, dynamic>) {
       final catMap = json['category'] as Map<String, dynamic>;
       cId = catMap['id'] is int ? catMap['id'] : int.tryParse(catMap['id']?.toString() ?? '');
-      cName = catMap['name']?.toString() ?? 'Vegetables';
+      cName = catMap['name']?.toString() ?? '';
     } else if (json['category'] != null) {
       cName = json['category'].toString();
     }
@@ -470,8 +476,8 @@ class Product {
       city: json['city']?.toString() ?? '',
       province: json['province']?.toString() ?? '',
       locationName: json['location_name']?.toString() ?? '',
-      district: json['district']?.toString() ?? '4th District',
-      municipality: json['municipality']?.toString() ?? json['city']?.toString() ?? 'Barotac Nuevo',
+      district: json['district']?.toString() ?? '',
+      municipality: json['municipality']?.toString() ?? json['city']?.toString() ?? '',
       distanceKm: dist,
       distanceTier: json['distance_tier']?.toString() ?? '',
       relevanceLabel: json['relevance_label']?.toString() ?? '',
@@ -484,7 +490,7 @@ class Product {
       originalPrice: json['original_price'] != null ? double.tryParse(json['original_price'].toString()) : null,
       bagsakPrice: json['bagsak_price'] != null ? double.tryParse(json['bagsak_price'].toString()) : null,
       bagsakDiscountPercentage: json['bagsak_discount_percentage'] != null ? double.tryParse(json['bagsak_discount_percentage'].toString()) : null,
-      bagsakReason: json['bagsak_reason']?.toString() ?? 'Overflowing Supply',
+      bagsakReason: json['bagsak_reason']?.toString() ?? '',
       bagsakQuantity: json['bagsak_quantity'] != null ? double.tryParse(json['bagsak_quantity'].toString()) : null,
       bagsakStartedAt: json['bagsak_started_at'] != null ? DateTime.tryParse(json['bagsak_started_at'].toString()) : null,
       bagsakExpiresAt: json['bagsak_expires_at'] != null ? DateTime.tryParse(json['bagsak_expires_at'].toString()) : null,
@@ -548,8 +554,10 @@ class Product {
     if (city.isNotEmpty) map['city'] = city;
     if (province.isNotEmpty) map['province'] = province;
     if (locationName.isNotEmpty) map['location_name'] = locationName;
-    map['district'] = district;
-    map['municipality'] = municipality;
+    // Sent only when the seller actually set a town; the server derives it
+    // from the coordinates otherwise.
+    if (district.isNotEmpty) map['district'] = district;
+    if (municipality.isNotEmpty) map['municipality'] = municipality;
 
     // Bagsak Presyo — only included when feature is enabled
     if (isBagsakPresyo) {

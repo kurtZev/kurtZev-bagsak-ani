@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../models/address.dart';
 import '../../models/order.dart';
 import '../../models/review.dart';
 import '../../services/review_service.dart';
@@ -8,6 +9,7 @@ import '../../widgets/safe_network_image.dart';
 import '../../widgets/star_rating.dart';
 import '../location/location_map_view_screen.dart';
 import '../reviews/write_review_screen.dart';
+import 'track_order_screen.dart';
 
 class OrderDetailsScreen extends StatefulWidget {
   final Order order;
@@ -132,11 +134,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                     children: [
                       IconButton(
                         onPressed: () => Navigator.pop(context),
+                        tooltip: 'Back',
                         icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
+                          Icons.arrow_back_rounded,
                           color: darkGreen,
+                          size: 26,
                         ),
-                        splashRadius: 20,
                       ),
                       const Expanded(
                         child: Text(
@@ -157,42 +160,36 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                'Order ID: ${order.id}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ),
-                          ],
+                        Text(
+                          'Order #${order.id}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            color: Color(0xFF26352B),
+                          ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
+                            horizontal: 12,
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF1B8),
+                            color: orderStatus == OrderStatus.cancelled
+                                ? const Color(0xFFF9D7D7)
+                                : const Color(0xFFFFF1B8),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            'Status: ${order.statusLabel}',
+                            order.statusLabel,
                             style: const TextStyle(
-                              color: darkGreen,
+                              color: Color(0xFF26352B),
                               fontWeight: FontWeight.w700,
-                              fontSize: 12,
+                              fontSize: 15,
                             ),
                           ),
                         ),
                         const SizedBox(height: 18),
-                        // Grows past 54px when a stage label needs two lines on
-                        // a narrow screen, instead of clipping the tracker.
                         ConstrainedBox(
                           constraints: const BoxConstraints(minHeight: 54),
                           child: Row(
@@ -203,11 +200,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                 child: Row(
                                   children: [
                                     Expanded(
+                                      flex: 2,
                                       child: Column(
                                         children: [
                                           Container(
-                                            width: 20,
-                                            height: 20,
+                                            width: 26,
+                                            height: 26,
                                             decoration: BoxDecoration(
                                               color: isCompleted
                                                   ? darkGreen
@@ -222,7 +220,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                             child: isCompleted
                                                 ? const Icon(
                                                     Icons.check,
-                                                    size: 14,
+                                                    size: 18,
                                                     color: Colors.white,
                                                   )
                                                 : (isCurrent
@@ -234,17 +232,23 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                                       : null),
                                           ),
                                           const SizedBox(height: 6),
-                                          Text(
-                                            allStages[index],
-                                            textAlign: TextAlign.center,
-                                            style: TextStyle(
-                                              fontSize: 9,
-                                              color: isCompleted
-                                                  ? darkGreen
-                                                  : softText,
-                                              fontWeight: isCurrent
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500,
+                                          // One line always: shrinks on narrow
+                                          // phones rather than splitting a word.
+                                          FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              allStages[index],
+                                              maxLines: 1,
+                                              softWrap: false,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: isCompleted
+                                                    ? darkGreen
+                                                    : softText,
+                                                fontWeight: isCurrent
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w500,
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -267,105 +271,24 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                         ),
                         const SizedBox(height: 18),
                         Container(
-                          padding: const EdgeInsets.all(12),
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: lightGreen,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(color: softBorder),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Delivery Address',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF26352B),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                '${address.fullName} | ${address.phone}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF26352B),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '${address.street}, ${address.barangay}, ${address.city}, ${address.region}, ${address.postalCode}',
-                                style: const TextStyle(
-                                  color: Color(0xFF6B756E),
-                                  fontSize: 12,
-                                ),
-                              ),
-
-                              // The exact drop-off pinned at checkout. Absent
-                              // on meet-up / pickup orders and on orders
-                              // placed before the map feature.
-                              if (order.hasDeliveryLocation) ...[
-                                const SizedBox(height: 10),
-                                const Text(
-                                  'Delivery Location',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF26352B),
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '📍 ${order.deliveryLocation!.displayLabel}',
-                                  style: const TextStyle(
-                                    color: Color(0xFF6B756E),
-                                    fontSize: 12,
-                                    height: 1.35,
-                                  ),
-                                ),
-                                if (order.deliveryInstructions.trim().isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    order.deliveryInstructions.trim(),
-                                    style: const TextStyle(
-                                      color: Color(0xFF6B756E),
-                                      fontSize: 11.5,
-                                      fontStyle: FontStyle.italic,
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 6),
-                                SizedBox(
-                                  height: 38,
-                                  child: OutlinedButton.icon(
-                                    onPressed: () =>
-                                        _viewDeliveryLocation(context, order),
-                                    icon: const Icon(Icons.map_outlined, size: 16),
-                                    label: const Text(
-                                      'View Delivery Location',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: darkGreen,
-                                      side: const BorderSide(color: darkGreen),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(11),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
+                          child: order.isDelivery
+                              ? _buildDeliveryInfo(order, address)
+                              : _buildHandoverInfo(order),
                         ),
                         const SizedBox(height: 18),
                         const Text(
-                          'Items Ordered',
+                          'Items',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            fontSize: 15,
+                            fontSize: 17,
+                            color: Color(0xFF26352B),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -399,42 +322,26 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                         item.product.name,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w700,
+                                          fontSize: 15,
                                           color: Color(0xFF26352B),
                                         ),
                                       ),
+                                      if (item.product.seller.isNotEmpty)
+                                        Text(
+                                          item.product.seller,
+                                          style: const TextStyle(
+                                            color: softText,
+                                            fontSize: 13,
+                                          ),
+                                        ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        item.product.seller,
+                                        '${item.quantity} × ₱${item.product.price.toStringAsFixed(0)}/${item.product.unit ?? 'kg'}',
                                         style: const TextStyle(
-                                          color: softText,
-                                          fontSize: 11,
+                                          color: Color(0xFF26352B),
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14,
                                         ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Flexible(
-                                            child: Text(
-                                              '₱${item.product.price.toStringAsFixed(0)}/${item.product.unit ?? 'kg'}',
-                                              style: const TextStyle(
-                                                color: Color(0xFF26352B),
-                                                fontWeight: FontWeight.w600,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                          ),
-                                          Flexible(
-                                            child: Text(
-                                              'Qty: ${item.quantity}',
-                                              style: const TextStyle(
-                                                color: softText,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
                                       ),
                                     ],
                                   ),
@@ -454,63 +361,28 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                           child: Column(
                             children: [
                               _summaryRow(
-                                'Subtotal',
+                                'Items',
                                 '₱${order.subtotal.toStringAsFixed(2)}',
                               ),
+                              if (order.shipping > 0) ...[
+                                const SizedBox(height: 8),
+                                _summaryRow(
+                                  'Delivery fee',
+                                  '₱${order.shipping.toStringAsFixed(2)}',
+                                ),
+                              ],
+                              const SizedBox(height: 8),
+                              _summaryRow('Payment', order.paymentMethod),
                               const SizedBox(height: 8),
                               _summaryRow(
-                                'Shipping Fee',
-                                '₱${order.shipping.toStringAsFixed(2)}',
+                                'Ordered',
+                                '${order.createdAt.day}/${order.createdAt.month}/${order.createdAt.year} ${_formatTime(order.createdAt)}',
                               ),
-                              const Divider(height: 18),
+                              const Divider(height: 22),
                               _summaryRow(
-                                'Total Payment',
+                                'Total',
                                 '₱${order.total.toStringAsFixed(2)}',
                                 isBold: true,
-                              ),
-                              const SizedBox(height: 12),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Flexible(
-                                    child: const Text(
-                                      'Payment Method:',
-                                      style: TextStyle(color: softText),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    child: Text(
-                                      order.paymentMethod,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xFF26352B),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Flexible(
-                                    child: const Text(
-                                      'Order Date:',
-                                      style: TextStyle(color: softText),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    child: Text(
-                                      '${order.createdAt.day}/${order.createdAt.month}/${order.createdAt.year} ${_formatTime(order.createdAt)}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xFF26352B),
-                                      ),
-                                    ),
-                                  ),
-                                ],
                               ),
                             ],
                           ),
@@ -521,38 +393,27 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                           _buildReviewSection(),
                         ],
 
-                        const SizedBox(height: 20),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              showDialog(
-                                context: context,
-                                builder: (_) => AlertDialog(
-                                  title: const Text('Order Status'),
-                                  content: const Text(
-                                    '✓ Order Placed\n✓ Order Packed\n● Order Shipped\n○ Order Delivered',
+                        // TRACK ORDER — opens the real tracking screen (the
+                        // old button showed a fixed, made-up status list).
+                        if (orderStatus != OrderStatus.completed &&
+                            orderStatus != OrderStatus.cancelled) ...[
+                          const SizedBox(height: 20),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => TrackOrderScreen(order: order),
                                   ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(context),
-                                      child: const Text('Close'),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: darkGreen,
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size.fromHeight(48),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+                                );
+                              },
+                              icon: const Icon(Icons.local_shipping_outlined),
+                              label: const Text('Track Order'),
                             ),
-                            child: const Text('Track Order'),
                           ),
-                        ),
+                        ],
                         const SizedBox(height: 16),
                       ],
                     ),
@@ -593,35 +454,20 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         child: Column(
           children: [
             const Text(
-              'How was your purchase?',
+              'How was your order?',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 17,
                 fontWeight: FontWeight.w700,
                 color: kReviewTextDark,
               ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Rate the seller and help other buyers shop with confidence.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11.5, color: kReviewSoftText, height: 1.4),
             ),
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: () => _openReviewScreen(),
-                icon: const Icon(Icons.star_rounded, size: 18, color: kStarColor),
-                label: const Text(
-                  'Leave a Review',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: kReviewDarkGreen,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(46),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
+                icon: const Icon(Icons.star_rounded, size: 24, color: kStarColor),
+                label: const Text('Write a review'),
               ),
             ),
           ],
@@ -635,28 +481,22 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.check_circle_rounded, size: 17, color: kReviewDarkGreen),
+              const Icon(Icons.check_circle_rounded, size: 22, color: kReviewDarkGreen),
               const SizedBox(width: 6),
               const Text(
-                'Reviewed',
+                'Your review',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: 17,
                   fontWeight: FontWeight.w700,
                   color: kReviewDarkGreen,
                 ),
               ),
               const Spacer(),
               if (_reviewStatus.reviews.first.isEditable)
-                TextButton(
+                TextButton.icon(
                   onPressed: () => _openReviewScreen(existing: _reviewStatus.reviews.first),
-                  style: TextButton.styleFrom(
-                    foregroundColor: kReviewDarkGreen,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                  ),
-                  child: const Text(
-                    'Edit',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
+                  icon: const Icon(Icons.edit_outlined, size: 20),
+                  label: const Text('Edit'),
                 ),
             ],
           ),
@@ -671,6 +511,94 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     return const SizedBox.shrink();
   }
 
+  /// Where the order goes: the delivery address and drop-off pin.
+  Widget _buildDeliveryInfo(Order order, Address address) {
+    const textDark = Color(0xFF26352B);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
+            Icon(Icons.local_shipping_outlined, size: 22, color: Color(0xFF175B2A)),
+            SizedBox(width: 8),
+            Text(
+              'Delivery',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: textDark),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (address.fullName.isNotEmpty || address.phone.isNotEmpty)
+          Text(
+            [address.fullName, address.phone].where((s) => s.isNotEmpty).join(' · '),
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: textDark),
+          ),
+        if (address.displayAddress.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            address.displayAddress,
+            style: const TextStyle(color: textDark, fontSize: 14, height: 1.35),
+          ),
+        ],
+        if (order.deliveryInstructions.trim().isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Note: ${order.deliveryInstructions.trim()}',
+            style: const TextStyle(color: Color(0xFF5C665F), fontSize: 14),
+          ),
+        ],
+
+        // The exact drop-off pinned at checkout. Absent on orders placed
+        // before the map feature.
+        if (order.hasDeliveryLocation) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => _viewDeliveryLocation(context, order),
+              icon: const Icon(Icons.map_outlined, size: 22),
+              label: const Text('View on map'),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Meet-up and pickup orders have no delivery address to show.
+  Widget _buildHandoverInfo(Order order) {
+    const textDark = Color(0xFF26352B);
+    final isPickup = order.isPickup;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(
+              isPickup ? Icons.storefront_outlined : Icons.handshake_outlined,
+              size: 22,
+              color: const Color(0xFF175B2A),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                isPickup ? 'Pick up at store' : 'Meet up with seller',
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: textDark),
+              ),
+            ),
+          ],
+        ),
+        if (order.meetupDetails.trim().isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            order.meetupDetails.trim(),
+            style: const TextStyle(color: textDark, fontSize: 14, height: 1.35),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _summaryRow(String label, String value, {bool isBold = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -679,17 +607,21 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
           child: Text(
             label,
             style: TextStyle(
-              color: const Color(0xFF26352B),
+              color: isBold ? const Color(0xFF26352B) : const Color(0xFF5C665F),
+              fontSize: isBold ? 18 : 15,
               fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
         ),
+        const SizedBox(width: 12),
         Flexible(
           child: Text(
             value,
+            textAlign: TextAlign.end,
             style: TextStyle(
-              color: const Color(0xFF26352B),
-              fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+              color: isBold ? const Color(0xFF175B2A) : const Color(0xFF26352B),
+              fontSize: isBold ? 20 : 15,
+              fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
             ),
           ),
         ),

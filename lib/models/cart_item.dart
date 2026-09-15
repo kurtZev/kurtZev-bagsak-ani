@@ -47,7 +47,7 @@ class CartItem {
             ? json['product_id']
             : int.tryParse(json['product_id']?.toString() ?? '') ?? 0,
         name: json['product_name']?.toString() ?? 'Product',
-        category: 'Vegetables',
+        category: '',
         price: double.tryParse(json['unit_price']?.toString() ?? '') ?? 0.0,
       );
     }

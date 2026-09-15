@@ -432,7 +432,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
         ),
         const SizedBox(height: 6),
         TextFormField(
@@ -445,7 +445,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
             filled: true,
             fillColor: Colors.white,
             hintText: hintText,
-            hintStyle: const TextStyle(color: Colors.black38, fontSize: 13),
+            hintStyle: const TextStyle(color: Colors.black38, fontSize: 14),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 12,

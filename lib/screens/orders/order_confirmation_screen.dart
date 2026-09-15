@@ -10,11 +10,9 @@ class OrderConfirmationScreen extends StatelessWidget {
   const OrderConfirmationScreen({
     super.key,
     required this.order,
-    this.estimatedDelivery,
   });
 
   final Order order;
-  final DateTime? estimatedDelivery;
 
   static const Color darkGreen = Color(0xFF175B2A);
   static const Color lightGreen = Color(0xFFEAF4EB);
@@ -23,25 +21,6 @@ class OrderConfirmationScreen extends StatelessWidget {
   static const Color textGrey = Color(0xFF68736C);
   static const Color borderColor = Color(0xFFDDE7DE);
 
-  String _formatDate(DateTime date) {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -49,49 +28,45 @@ class OrderConfirmationScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 520),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 30, 20, 30),
+              padding: const EdgeInsets.fromLTRB(16, 30, 16, 30),
               children: [
                 _buildSuccessIcon(),
 
                 const SizedBox(height: 20),
 
                 const Text(
-                  'Order Placed Successfully!',
+                  'Order placed!',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: darkGreen,
-                    fontSize: 22,
+                    fontSize: 26,
                     fontWeight: FontWeight.w800,
+                  ),
+                ),
+
+                const SizedBox(height: 6),
+
+                Text(
+                  'Order #${order.id}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: textGrey,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
 
                 const SizedBox(height: 8),
 
-                Text(
-                  order.id,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: textGrey,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-
-                const SizedBox(height: 10),
-
                 const Text(
-                  'Thank you for your order. The farmer has received your order and will start preparing it soon.',
+                  'The seller will prepare it soon.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: textGrey, fontSize: 13, height: 1.5),
+                  style: TextStyle(color: textDark, fontSize: 16, height: 1.4),
                 ),
 
                 const SizedBox(height: 24),
-
-                _buildEstimatedDelivery(),
-
-                const SizedBox(height: 16),
 
                 _buildOrderSummary(),
 
@@ -125,65 +100,6 @@ class OrderConfirmationScreen extends StatelessWidget {
     );
   }
 
-  // ESTIMATED DELIVERY
-  Widget _buildEstimatedDelivery() {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: lightGreen,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.calendar_today_rounded,
-              color: darkGreen,
-              size: 19,
-            ),
-          ),
-
-          const SizedBox(width: 12),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Estimated Delivery',
-                  style: TextStyle(
-                    color: darkGreen,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-
-                const SizedBox(height: 3),
-
-                Text(
-                  estimatedDelivery == null
-                      ? 'Pending'
-                      : _formatDate(estimatedDelivery!),
-                  style: const TextStyle(
-                    color: textDark,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ORDER SUMMARY
   Widget _buildOrderSummary() {
     return Container(
@@ -197,15 +113,15 @@ class OrderConfirmationScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Order Summary',
+            'Items',
             style: TextStyle(
               color: textDark,
-              fontSize: 16,
+              fontSize: 17,
               fontWeight: FontWeight.w700,
             ),
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
           ...order.items.map(
             (item) => Padding(
@@ -218,37 +134,37 @@ class OrderConfirmationScreen extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          _summaryRow('Merchandise', '₱${order.subtotal.toStringAsFixed(2)}'),
+          if (order.shipping > 0) ...[
+            _summaryRow('Items', '₱${order.subtotal.toStringAsFixed(2)}'),
 
-          const SizedBox(height: 7),
+            const SizedBox(height: 7),
 
-          _summaryRow('Shipping', '₱${order.shipping.toStringAsFixed(2)}'),
+            _summaryRow('Delivery fee', '₱${order.shipping.toStringAsFixed(2)}'),
 
-          const SizedBox(height: 10),
-
-          const Divider(color: borderColor),
-
-          const SizedBox(height: 10),
+            const SizedBox(height: 10),
+          ],
 
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
-                child: const Text(
-                  'Total Payment',
+              const Flexible(
+                child: Text(
+                  'Total',
                   style: TextStyle(
                     color: textDark,
-                    fontSize: 15,
+                    fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
+              const SizedBox(width: 12),
               Flexible(
                 child: Text(
                   '₱${order.total.toStringAsFixed(2)}',
+                  textAlign: TextAlign.end,
                   style: const TextStyle(
                     color: darkGreen,
-                    fontSize: 17,
+                    fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -282,33 +198,29 @@ class OrderConfirmationScreen extends StatelessWidget {
             children: [
               Text(
                 product.name,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: textDark,
-                  fontSize: 14,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
                 ),
               ),
 
-              const SizedBox(height: 3),
+              Text(
+                '${item.quantity} ${product.unit ?? 'kg'}',
+                style: const TextStyle(color: textGrey, fontSize: 14),
+              ),
 
               Text(
-                'Qty: ${item.quantity} ${product.unit ?? 'kg'}',
-                style: const TextStyle(color: textGrey, fontSize: 12),
+                '₱${(product.price * item.quantity).toStringAsFixed(2)}',
+                style: const TextStyle(
+                  color: textDark,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
-          ),
-        ),
-
-        const SizedBox(width: 8),
-
-        Text(
-          '₱${(product.price * item.quantity).toStringAsFixed(2)}',
-          style: const TextStyle(
-            color: textDark,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
           ),
         ),
       ],
@@ -320,14 +232,16 @@ class OrderConfirmationScreen extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
-          child: Text(title, style: const TextStyle(color: textGrey, fontSize: 13)),
+          child: Text(title, style: const TextStyle(color: textGrey, fontSize: 15)),
         ),
+        const SizedBox(width: 12),
         Flexible(
           child: Text(
             value,
+            textAlign: TextAlign.end,
             style: const TextStyle(
               color: textDark,
-              fontSize: 13,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -357,7 +271,7 @@ class OrderConfirmationScreen extends StatelessWidget {
         ),
         child: const Text(
           'Track Order',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -383,8 +297,8 @@ class OrderConfirmationScreen extends StatelessWidget {
           ),
         ),
         child: const Text(
-          'Continue Shopping',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          'Back to Home',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
       ),
     );

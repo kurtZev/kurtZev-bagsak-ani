@@ -60,7 +60,6 @@ class ProductDetailScreen extends StatefulWidget {
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  int quantity = 1;
 
   /// Live seller rating, filled in once the Buyer Reviews section loads it.
   /// Falls back to whatever rating the calling screen passed in.
@@ -124,67 +123,42 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     if (address.isEmpty && point == null) return const SizedBox.shrink();
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: lightGreen,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderGreen),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Farm Location',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: textDark,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Divider(height: 22, color: borderGreen),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 1),
+              child: Icon(Icons.location_on_outlined, size: 22, color: darkGreen),
             ),
-          ),
-          const SizedBox(height: 5),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('📍 ', style: TextStyle(fontSize: 13)),
-              Expanded(
-                child: Text(
-                  address.isNotEmpty
-                      ? address
-                      : point!.formattedCoordinates,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: textGrey,
-                    height: 1.35,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (point != null) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 38,
-              child: OutlinedButton.icon(
-                onPressed: () => _viewFarmOnMap(point, address),
-                icon: const Icon(Icons.map_outlined, size: 16),
-                label: const Text(
-                  'View on Map',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: darkGreen,
-                  side: const BorderSide(color: darkGreen),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(11),
-                  ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                address.isNotEmpty ? address : 'Farm location',
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: textDark,
+                  height: 1.35,
                 ),
               ),
             ),
           ],
+        ),
+        if (point != null) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => _viewFarmOnMap(point, address),
+              icon: const Icon(Icons.map_outlined, size: 22),
+              label: const Text('View on map'),
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 
@@ -229,7 +203,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       sellerLocation: widget.sellerLocation,
       sellerRating: widget.sellerRating,
       sellerImage: widget.sellerImage,
-      category: 'Vegetables',
+      category: '',
       image: widget.productImage,
       price: double.tryParse(cleanPrice) ?? 0.0,
       quantity: double.tryParse(
@@ -239,20 +213,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       unit: widget.productUnit,
       description: widget.productDescription,
     );
-  }
-
-  void increaseQuantity() {
-    setState(() {
-      quantity++;
-    });
-  }
-
-  void decreaseQuantity() {
-    if (quantity > 1) {
-      setState(() {
-        quantity--;
-      });
-    }
   }
 
   // VISIT SELLER SHOP
@@ -473,18 +433,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final product = _purchasableProduct;
 
     if (product.id <= 0) {
-      _showMessage('This product is not available for purchase right now.');
+      _showMessage('This product is not for sale right now.');
       return;
     }
     if (!product.isAvailable) {
-      _showMessage('This product is currently unavailable.');
+      _showMessage('This product is not available.');
       return;
     }
 
     final result = await ProductOptionsSheet.show(
       context,
       product,
-      initialQuantity: quantity,
     );
     if (result == null || !mounted) return;
 
@@ -494,9 +453,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ..showAppSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: Text('Added ${result.quantity} x ${product.name} to your cart'),
+            content: const Text('Added to cart'),
             action: SnackBarAction(
-              label: 'View Cart',
+              label: 'View cart',
               textColor: Colors.white,
               onPressed: () => Navigator.push(
                 context,
@@ -556,9 +515,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               children: [
                 // TOP BAR
                 Container(
-                  height: 58,
+                  height: 60,
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     border: Border(
@@ -567,24 +526,23 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                   child: Row(
                     children: [
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.pop(context);
-                        },
-                        child: const Icon(
-                          Icons.arrow_back_ios_new,
-                          size: 18,
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        tooltip: 'Back',
+                        icon: const Icon(
+                          Icons.arrow_back_rounded,
+                          size: 26,
                           color: darkGreen,
                         ),
                       ),
 
-                      const SizedBox(width: 18),
+                      const SizedBox(width: 4),
 
-                      Flexible(
-                        child: const Text(
-                          'Product Details',
+                      const Flexible(
+                        child: Text(
+                          'Product',
                           style: TextStyle(
-                            fontSize: 17,
+                            fontSize: 19,
                             fontWeight: FontWeight.w700,
                             color: darkGreen,
                           ),
@@ -687,79 +645,104 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Widget _buildActionButtonsRow() {
     return Row(
       children: [
-        // CHAT WITH SELLER
-        InkWell(
-          onTap: _chatWithSeller,
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            height: 48,
-            width: 48,
-            margin: const EdgeInsets.only(right: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF0F6F1),
-              border: Border.all(color: const Color(0xFFD9E5DC), width: 1.5),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.chat_outlined,
-              color: darkGreen,
-              size: 20,
+        // 💬 CHAT WITH SELLER — icon with a label so it is never a guess.
+        Semantics(
+          button: true,
+          label: 'Chat with seller',
+          excludeSemantics: true,
+          child: InkWell(
+            onTap: _chatWithSeller,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              height: 52,
+              width: 56,
+              margin: const EdgeInsets.only(right: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0F6F1),
+                border: Border.all(color: const Color(0xFFD9E5DC), width: 1.5),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.chat_bubble_outline, color: darkGreen, size: 22),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Chat',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: darkGreen,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
 
         Expanded(
           child: SizedBox(
-            height: 48,
+            height: 52,
             child: OutlinedButton(
               onPressed: _isLoadingProduct ? null : _openPurchaseOptions,
               style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
                 side: const BorderSide(color: darkGreen, width: 1.5),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              child: const Text(
-                'Add to Cart',
-                style: TextStyle(
-                  color: darkGreen,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+              child: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'Add to Cart',
+                  style: TextStyle(
+                    color: darkGreen,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
           ),
         ),
 
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
 
         Expanded(
           child: SizedBox(
-            height: 48,
+            height: 52,
             child: ElevatedButton(
               onPressed: _isLoadingProduct ? null : _openPurchaseOptions,
               style: ElevatedButton.styleFrom(
                 backgroundColor: darkGreen,
                 foregroundColor: Colors.white,
                 elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
               child: _isLoadingProduct
                   ? const SizedBox(
-                      width: 18,
-                      height: 18,
+                      width: 20,
+                      height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         color: Colors.white,
                       ),
                     )
-                  : const Text(
-                      'Buy Now',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                  : const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Buy Now',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
             ),
@@ -784,13 +767,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   Text(
                     widget.productName.isEmpty ? 'Product' : widget.productName,
                     style: const TextStyle(
-                      fontSize: 20,
+                      fontSize: 21,
                       fontWeight: FontWeight.w700,
                       color: textDark,
                     ),
                   ),
 
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 6),
 
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -800,8 +783,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           widget.productPrice.isEmpty ? '₱—' : widget.productPrice,
                           style: const TextStyle(
                             color: darkGreen,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -809,11 +792,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       const SizedBox(width: 5),
 
                       Flexible(
-                        child: Text(
-                          widget.productUnit.isEmpty ? '' : '/ ${widget.productUnit}',
-                          style: const TextStyle(
-                            color: textGrey,
-                            fontSize: 12,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Text(
+                            widget.productUnit.isEmpty ? '' : '/ ${widget.productUnit}',
+                            style: const TextStyle(
+                              color: textGrey,
+                              fontSize: 14,
+                            ),
                           ),
                         ),
                       ),
@@ -823,52 +809,54 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
             ),
 
-            // SELLER RATING — live once the reviews section reports it
-            _sellerRating != null
-                ? RatingChip(summary: _sellerRating!, fontSize: 11)
-                : Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 5,
+            // SELLER RATING — live once the reviews section reports it; before
+            // that only a real rating passed in, and nothing when there is none.
+            if (_sellerRating != null && _sellerRating!.hasReviews)
+              RatingChip(summary: _sellerRating!, fontSize: 14)
+            else if (_sellerRating == null && widget.sellerRating.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF5F8F5),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.star,
+                      size: 17,
+                      color: Color(0xFFE7B93D),
                     ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF5F8F5),
-                      borderRadius: BorderRadius.circular(8),
+                    const SizedBox(width: 3),
+                    Text(
+                      widget.sellerRating,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: textDark,
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.star,
-                          size: 13,
-                          color: Color(0xFFE7B93D),
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          widget.sellerRating.isEmpty ? '—' : widget.sellerRating,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: textDark,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  ],
+                ),
+              ),
           ],
         ),
 
         // ✓ AI FRESHNESS BADGE (only while the 24-hour verification is active)
         if (_resolvedProduct != null && _resolvedProduct!.hasActiveFreshVerification) ...[
           const SizedBox(height: 10),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               FreshnessBadge(product: _resolvedProduct!),
-              const SizedBox(width: 8),
-              const Flexible(
-                child: Text(
-                  'AI visual check · not a food-safety guarantee',
-                  style: TextStyle(color: textGrey, fontSize: 10.5),
-                ),
+              const Text(
+                'AI photo check, not a safety guarantee',
+                style: TextStyle(color: textGrey, fontSize: 12),
               ),
             ],
           ),
@@ -883,41 +871,42 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         // PRE-ORDER, NEW HARVEST, SCHEDULED SALE AND BULK PRICING
         if (_resolvedProduct != null) ProductOffersPanel(product: _resolvedProduct!),
 
-        // SELLER CARD
+        // SELLER CARD — who sells it, where the farm is, and the shop link.
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: borderGreen),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEAF1EA),
-                  shape: BoxShape.circle,
-                ),
-                child: _buildSellerImage(),
-              ),
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEAF1EA),
+                      shape: BoxShape.circle,
+                    ),
+                    child: _buildSellerImage(),
+                  ),
 
-              const SizedBox(width: 10),
+                  const SizedBox(width: 10),
 
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+                  Expanded(
+                    child: Row(
                       children: [
                         Flexible(
                           child: Text(
                             widget.sellerName.isEmpty ? 'Seller' : widget.sellerName,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 13,
+                              fontSize: 15,
                               fontWeight: FontWeight.w700,
                               color: textDark,
                             ),
@@ -926,163 +915,83 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         // Admin-verified seller; independent of any plan.
                         if (_resolvedProduct?.sellerIsVerified ?? false) ...[
                           const SizedBox(width: 6),
-                          const VerifiedSellerBadge(),
+                          const VerifiedSellerBadge(compact: true),
                         ],
                       ],
                     ),
+                  ),
 
-                    const SizedBox(height: 3),
+                  const SizedBox(width: 8),
 
-                    Text(
-                      widget.sellerLocation.isEmpty
-                          ? 'Benguet, Philippines'
-                          : widget.sellerLocation,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: textGrey,
+                  // 🏪 VISIT SHOP
+                  TextButton.icon(
+                    onPressed: _visitShop,
+                    style: TextButton.styleFrom(
+                      backgroundColor: lightGreen,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                  ],
-                ),
+                    icon: const Icon(Icons.storefront_outlined, size: 20),
+                    label: const Text('Shop'),
+                  ),
+                ],
               ),
 
-              // VISIT SHOP
-              GestureDetector(
-                onTap: _visitShop,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
-                    color: lightGreen,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Text(
-                    'Visit Shop',
-                    style: TextStyle(
-                      color: darkGreen,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
+              // FARM LOCATION
+              _buildFarmLocation(),
             ],
           ),
         ),
 
-        const SizedBox(height: 12),
-
-        // FARM LOCATION
-        _buildFarmLocation(),
-
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
 
         // STOCK
         Row(
           children: [
             const Icon(
               Icons.inventory_2_outlined,
-              size: 17,
+              size: 22,
               color: Color(0xFF9A7040),
             ),
-            const SizedBox(width: 7),
-            Text(
-              widget.stock.isEmpty ? 'In stock' : widget.stock,
-              style: const TextStyle(
-                fontSize: 12,
-                color: textGrey,
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                widget.stock.isEmpty ? 'In stock' : widget.stock,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: textDark,
+                ),
               ),
             ),
           ],
         ),
-
-        const SizedBox(height: 15),
 
         // DESCRIPTION
-        const Text(
-          'Description',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: textDark,
-          ),
-        ),
+        if (widget.productDescription.trim().isNotEmpty) ...[
+          const SizedBox(height: 18),
 
-        const SizedBox(height: 7),
-
-        Text(
-          widget.productDescription.isEmpty
-              ? 'Fresh harvest directly from local farmers.'
-              : widget.productDescription,
-          style: const TextStyle(
-            fontSize: 12,
-            height: 1.5,
-            color: textGrey,
-          ),
-        ),
-
-        const SizedBox(height: 17),
-
-        // QUANTITY
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'Quantity',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: textDark,
-              ),
+          const Text(
+            'About this product',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: textDark,
             ),
+          ),
 
-            Container(
-              height: 34,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 5,
-              ),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF5F8F5),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: decreaseQuantity,
-                    child: const Icon(
-                      Icons.remove,
-                      size: 17,
-                      color: darkGreen,
-                    ),
-                  ),
+          const SizedBox(height: 6),
 
-                  const SizedBox(width: 12),
-
-                  Text(
-                    '$quantity',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: textDark,
-                    ),
-                  ),
-
-                  const SizedBox(width: 12),
-
-                  GestureDetector(
-                    onTap: increaseQuantity,
-                    child: const Icon(
-                      Icons.add,
-                      size: 17,
-                      color: darkGreen,
-                    ),
-                  ),
-                ],
-              ),
+          Text(
+            widget.productDescription,
+            style: const TextStyle(
+              fontSize: 15,
+              height: 1.5,
+              color: textDark,
             ),
-          ],
-        ),
+          ),
+        ],
 
         // BUYER REVIEWS
         if (widget.sellerId != null && widget.sellerId! > 0) ...[
@@ -1114,11 +1023,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE65100), Color(0xFFFF8F00)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        // Solid deep orange keeps white text readable (the old light-orange
+        // gradient end was too pale for small text).
+        color: const Color(0xFFC24E00),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -1126,53 +1033,50 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         children: [
           Row(
             children: [
-              const Text('🔥', style: TextStyle(fontSize: 18)),
-              const SizedBox(width: 6),
-              const Text(
-                'BAGSAK PRESYO — SURPLUS OFFER',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  letterSpacing: 0.5,
+              const Expanded(
+                child: Text(
+                  '🔥 Bagsak Presyo',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
                 ),
               ),
-              if (discount.isNotEmpty) ...[
-                const Spacer(),
+              if (discount.isNotEmpty)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     discount,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                    style: const TextStyle(color: Color(0xFFB84A00), fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                 ),
-              ],
             ],
           ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.end,
             children: [
               // Bagsak Price
               Text(
                 '₱${bagsakPrice.toStringAsFixed(0)}/$unit',
-                style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+                style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
               ),
-              const SizedBox(width: 8),
               // Original Price (strikethrough)
               Padding(
-                padding: const EdgeInsets.only(bottom: 2),
+                padding: const EdgeInsets.only(bottom: 3),
                 child: Text(
-                  '₱${origPrice.toStringAsFixed(0)}/$unit',
+                  '₱${origPrice.toStringAsFixed(0)}',
                   style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 13,
+                    color: Colors.white,
+                    fontSize: 15,
                     decoration: TextDecoration.lineThrough,
-                    decorationColor: Colors.white70,
+                    decorationColor: Colors.white,
                   ),
                 ),
               ),
@@ -1182,32 +1086,27 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(height: 4),
             Text(
               'You save $savings',
-              style: const TextStyle(color: Colors.white, fontSize: 11),
+              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ],
-          const SizedBox(height: 8),
-          // Reason chip
-          if (reason.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white24,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                '📦 Reason: $reason',
-                style: const TextStyle(color: Colors.white, fontSize: 11),
-              ),
+          if (reason.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              reason,
+              style: const TextStyle(color: Colors.white, fontSize: 13),
             ),
+          ],
           if (expiresLabel != null) ...[
             const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(Icons.timer_outlined, size: 13, color: Colors.white70),
+                const Icon(Icons.timer_outlined, size: 18, color: Colors.white),
                 const SizedBox(width: 4),
-                Text(
-                  expiresLabel,
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                Flexible(
+                  child: Text(
+                    expiresLabel,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                  ),
                 ),
               ],
             ),

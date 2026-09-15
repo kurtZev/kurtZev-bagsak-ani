@@ -34,13 +34,13 @@ class FreshnessBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.verified, size: compact ? 10 : 13, color: Colors.white),
+            Icon(Icons.verified, size: compact ? 12 : 16, color: Colors.white),
             SizedBox(width: compact ? 3 : 4),
             Text(
               'Fresh & Verified',
               style: TextStyle(
                 color: Colors.white,
-                fontSize: compact ? 9 : 11,
+                fontSize: compact ? 11 : 13,
                 fontWeight: FontWeight.bold,
               ),
             ),

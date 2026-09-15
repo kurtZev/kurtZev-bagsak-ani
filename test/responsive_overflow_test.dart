@@ -12,10 +12,10 @@ import 'package:bagsak_ani/screens/seller/seller_dashboard_screen.dart';
 import 'package:bagsak_ani/services/auth_provider.dart';
 import 'package:bagsak_ani/services/cart_service.dart';
 import 'package:bagsak_ani/services/notification_service.dart';
+import 'package:bagsak_ani/theme/app_theme.dart';
 import 'package:bagsak_ani/models/cart_item.dart';
 import 'package:bagsak_ani/widgets/cart_item_card.dart';
 import 'package:bagsak_ani/widgets/category_chip.dart';
-import 'package:bagsak_ani/widgets/farmer_banner.dart';
 import 'package:bagsak_ani/widgets/location_selector.dart';
 import 'package:bagsak_ani/widgets/product_card.dart';
 import 'package:bagsak_ani/widgets/product_options_sheet.dart';
@@ -149,8 +149,13 @@ Widget hostApp(Widget child) {
       ChangeNotifierProvider<CartService>.value(value: cartService),
       ChangeNotifierProvider<NotificationService>.value(value: notificationService),
     ],
+    // Same theme and text size as the real app, so overflows are checked at
+    // the sizes people actually see.
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      builder: (context, app) =>
+          AppTheme.comfortText(context, app ?? const SizedBox.shrink()),
       home: child,
     ),
   );
@@ -383,6 +388,7 @@ void main() {
         tester,
         hostApp(slot(CartItemCard(
           item: CartItem(product: longProduct(), quantity: 999),
+          onRemove: () {},
         ))),
         width: 320,
       );
@@ -440,8 +446,6 @@ void main() {
             ),
             const SizedBox(height: 8),
             AppSearchBar(controller: TextEditingController()),
-            const SizedBox(height: 8),
-            const FarmerBanner(),
           ],
         ))),
         width: 320,

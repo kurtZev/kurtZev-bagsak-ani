@@ -64,7 +64,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 720),
 
             child: Column(
               children: [
@@ -80,10 +80,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             Navigator.pop(context);
                           }
                         },
+                        tooltip: 'Back',
                         icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
+                          Icons.arrow_back_rounded,
                           color: darkGreen,
-                          size: 20,
+                          size: 26,
                         ),
                       ),
 
@@ -93,7 +94,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         'My Orders',
                         style: TextStyle(
                           color: darkGreen,
-                          fontSize: 19,
+                          fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -106,7 +107,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   color: Colors.white,
                   padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
                   child: SizedBox(
-                    height: 38,
+                    height: 46,
 
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
@@ -126,12 +127,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
+                              horizontal: 16,
                               vertical: 8,
                             ),
 
                             decoration: BoxDecoration(
-                              color: selected ? lightGreen : Colors.white,
+                              color: selected ? darkGreen : Colors.white,
 
                               borderRadius: BorderRadius.circular(20),
 
@@ -145,11 +146,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 label,
 
                                 style: TextStyle(
-                                  color: selected ? darkGreen : softText,
+                                  color: selected ? Colors.white : const Color(0xFF26352B),
 
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
 
-                                  fontSize: 12,
+                                  fontSize: 14,
                                 ),
                               ),
                             ),
@@ -233,31 +234,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
               ),
             ),
 
-            const SizedBox(height: 8),
-
-            // DESCRIPTION
-            Text(
-              'You haven’t placed any orders yet.',
-              textAlign: TextAlign.center,
-
-              style: TextStyle(color: softText, fontSize: 13, height: 1.4),
-            ),
-
-            const SizedBox(height: 6),
-
-            Text(
-              'Start shopping for fresh produce and your orders will appear here.',
-              textAlign: TextAlign.center,
-
-              style: TextStyle(color: softText, fontSize: 12, height: 1.4),
-            ),
-
             const SizedBox(height: 24),
 
             // START SHOPPING BUTTON
             SizedBox(
-              width: 150,
-              height: 44,
+              width: 220,
+              height: 52,
 
               child: ElevatedButton(
                 onPressed: () {
@@ -277,9 +259,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 ),
 
                 child: const Text(
-                  'Start Shopping',
+                  'Start shopping',
 
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -334,7 +316,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
           child: Container(
             margin: const EdgeInsets.only(bottom: 12),
 
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
 
             decoration: BoxDecoration(
               color: Colors.white,
@@ -343,13 +325,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
               border: Border.all(color: softBorder),
 
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0F000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
+
             ),
 
             child: Row(
@@ -359,8 +335,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 // PRODUCT IMAGE — a remote `image_url`, not a bundled asset.
                 SafeNetworkImage(
                   source: product.image,
-                  width: 82,
-                  height: 82,
+                  width: 76,
+                  height: 76,
                   borderRadius: BorderRadius.circular(12),
                   placeholderIconSize: 32,
                 ),
@@ -373,67 +349,41 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
 
                     children: [
-                      // PRODUCT NAME
+                      // PRODUCT NAME (+ how many more items)
                       Text(
-                        product.name,
+                        order.items.length > 1
+                            ? '${product.name} +${order.items.length - 1} more'
+                            : product.name,
 
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
 
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
 
-                          fontSize: 14,
+                          fontSize: 15,
 
                           color: Color(0xFF26352B),
                         ),
                       ),
 
-                      const SizedBox(height: 4),
-
                       // SELLER
-                      Text(
-                        product.seller,
+                      if (product.seller.isNotEmpty)
+                        Text(
+                          product.seller,
 
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
 
-                        style: TextStyle(color: softText, fontSize: 11),
-                      ),
-
-                      const SizedBox(height: 4),
-
-                      // PRICE + QUANTITY
-                      Row(
-                        children: [
-                          Text(
-                            '₱${product.price.toStringAsFixed(0)}/${product.unit ?? 'kg'}',
-
-                            style: const TextStyle(
-                              color: Color(0xFF26352B),
-
-                              fontWeight: FontWeight.w600,
-
-                              fontSize: 12,
-                            ),
-                          ),
-
-                          const SizedBox(width: 8),
-
-                          Text(
-                            'Qty: ${order.items.fold<int>(0, (sum, item) => sum + item.quantity)}',
-
-                            style: TextStyle(color: softText, fontSize: 11),
-                          ),
-                        ],
-                      ),
+                          style: const TextStyle(color: Color(0xFF5C665F), fontSize: 13),
+                        ),
 
                       const SizedBox(height: 8),
 
                       // STATUS
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
+                          horizontal: 10,
                           vertical: 5,
                         ),
 
@@ -447,7 +397,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           order.statusLabel,
 
                           style: const TextStyle(
-                            fontSize: 10,
+                            fontSize: 13,
 
                             fontWeight: FontWeight.w700,
 
@@ -463,33 +413,35 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
                         children: [
-                          Text(
-                            'Order Total:',
+                          const Text(
+                            'Total',
 
-                            style: TextStyle(color: softText, fontSize: 12),
+                            style: TextStyle(color: Color(0xFF5C665F), fontSize: 14),
                           ),
 
-                          Text(
-                            '₱${order.total.toStringAsFixed(0)}',
+                          Flexible(
+                            child: Text(
+                              '₱${order.total.toStringAsFixed(0)}',
 
-                            style: const TextStyle(
-                              color: Color(0xFF26352B),
+                              style: const TextStyle(
+                                color: Color(0xFF26352B),
 
-                              fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
 
-                              fontSize: 12,
+                                fontSize: 17,
+                              ),
                             ),
                           ),
                         ],
                       ),
 
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
 
                       // ACTION BUTTON
                       Align(
                         alignment: Alignment.centerRight,
 
-                        child: TextButton(
+                        child: OutlinedButton(
                           onPressed: () {
                             // BUY AGAIN
                             if (order.status == OrderStatus.completed) {
@@ -501,7 +453,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                               ScaffoldMessenger.of(context).showAppSnackBar(
                                 const SnackBar(
-                                  content: Text('Items added back to cart'),
+                                  content: Text('Added to cart'),
                                 ),
                               );
 
@@ -525,26 +477,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             );
                           },
 
-                          style: TextButton.styleFrom(
-                            side: const BorderSide(color: Color(0xFF26352B)),
-
-                            foregroundColor: darkGreen,
-
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                           ),
 
                           child: Text(
                             actionText,
                             style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),

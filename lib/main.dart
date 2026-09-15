@@ -7,6 +7,7 @@ import 'screens/home/splash_screen.dart';
 import 'services/auth_provider.dart';
 import 'services/cart_service.dart';
 import 'services/notification_service.dart';
+import 'theme/app_theme.dart';
 import 'widgets/app_snackbar.dart';
 
 void main() async {
@@ -33,63 +34,25 @@ void main() async {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  static const Color primaryColor = Color(0xFF175B2A);
-  static const Color secondaryColor = Color(0xFF2E7D4F);
-  static const Color lightGreen = Color(0xFFE8F2EC);
-  static const Color veryLight = Color(0xFFF3F8F4);
-  static const Color textColor = Color(0xFF26352B);
+  static const Color primaryColor = AppTheme.primary;
+  static const Color secondaryColor = AppTheme.secondary;
+  static const Color lightGreen = AppTheme.lightGreen;
+  static const Color veryLight = AppTheme.veryLight;
+  static const Color textColor = AppTheme.text;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.fromSeed(seedColor: primaryColor);
-
     return MaterialApp(
       navigatorKey: notificationService.navigatorKey,
       title: 'BagsakAni',
       debugShowCheckedModeBanner: false,
 
+      theme: AppTheme.light(),
 
-      theme: ThemeData(
-        useMaterial3: true,
-        fontFamily: 'Poppins',
-        colorScheme: colorScheme,
-        scaffoldBackgroundColor: Colors.white,
-
-        textTheme: ThemeData.light().textTheme.apply(
-          bodyColor: textColor,
-          displayColor: textColor,
-          fontFamily: 'Poppins',
-        ),
-
-        appBarTheme: const AppBarTheme(centerTitle: true, elevation: 0),
-
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: primaryColor,
-            foregroundColor: Colors.white,
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            elevation: 4,
-          ),
-        ),
-
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: veryLight,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 14,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFFD9E5DC)),
-          ),
-        ),
+      builder: (context, child) => AppTheme.comfortText(
+        context,
+        AppToastHost(child: child ?? const SizedBox.shrink()),
       ),
-
-      builder: (context, child) => AppToastHost(child: child ?? const SizedBox.shrink()),
 
       home: const SplashScreen(),
     );

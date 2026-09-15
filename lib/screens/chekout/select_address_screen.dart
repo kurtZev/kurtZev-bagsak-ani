@@ -53,15 +53,16 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                     children: [
                       IconButton(
                         onPressed: () => Navigator.maybePop(context),
+                        tooltip: 'Back',
                         icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
+                          Icons.arrow_back_rounded,
                           color: darkGreen,
+                          size: 26,
                         ),
-                        splashRadius: 20,
                       ),
                       const Expanded(
                         child: Text(
-                          'Select Address',
+                          'My Addresses',
                           style: TextStyle(
                             color: darkGreen,
                             fontSize: 20,
@@ -86,24 +87,16 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                   children: [
                                     Icon(
                                       Icons.location_on_outlined,
-                                      size: 56,
-                                      color: Color(0xFFB8C7BA),
+                                      size: 60,
+                                      color: Color(0xFF9AA79C),
                                     ),
                                     SizedBox(height: 12),
                                     Text(
-                                      'No addresses found',
+                                      'No address yet',
                                       style: TextStyle(
                                         color: Color(0xFF26352B),
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    SizedBox(height: 4),
-                                    Text(
-                                      'Add a delivery address to proceed.',
-                                      style: TextStyle(
-                                        color: softText,
-                                        fontSize: 13,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ],
@@ -113,7 +106,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                           )
                         : ListView.builder(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                             itemCount: svc.addresses.length,
                             itemBuilder: (context, index) {
                               final Address a = svc.addresses[index];
@@ -135,13 +128,6 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                       width: isSelected ? 1.5 : 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(12),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: Color(0x0f000000),
-                                        blurRadius: 8,
-                                        offset: Offset(0, 1),
-                                      ),
-                                    ],
                                   ),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,24 +136,30 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                         mainAxisAlignment:
                                             MainAxisAlignment.spaceBetween,
                                         children: [
-                                          Row(
-                                            children: [
-                                              Icon(
-                                                isSelected
-                                                    ? Icons.radio_button_checked
-                                                    : Icons.radio_button_unchecked,
-                                                color: isSelected
-                                                    ? const Color(0xFF2E7D4F)
-                                                    : softText,
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                a.fullName,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.w600,
+                                          Expanded(
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                  isSelected
+                                                      ? Icons.radio_button_checked
+                                                      : Icons.radio_button_unchecked,
+                                                  size: 26,
+                                                  color: isSelected
+                                                      ? const Color(0xFF2E7D4F)
+                                                      : softText,
                                                 ),
-                                              ),
-                                            ],
+                                                const SizedBox(width: 8),
+                                                Flexible(
+                                                  child: Text(
+                                                    a.fullName,
+                                                    style: const TextStyle(
+                                                      fontSize: 16,
+                                                      fontWeight: FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                           if (a.isDefault)
                                             Container(
@@ -181,10 +173,10 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                                     BorderRadius.circular(4),
                                               ),
                                               child: const Text(
-                                                'Default',
+                                                'Main',
                                                 style: TextStyle(
                                                   color: Color(0xFF2E7D4F),
-                                                  fontSize: 12,
+                                                  fontSize: 13,
                                                   fontWeight: FontWeight.w600,
                                                 ),
                                               ),
@@ -193,15 +185,16 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        '${a.street}, ${a.barangay}, ${a.city}, ${a.province}',
+                                        a.displayAddress,
                                         style: const TextStyle(
+                                          fontSize: 15,
                                           color: Color(0xFF26352B),
                                         ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
                                         a.phone,
-                                        style: const TextStyle(color: softText),
+                                        style: const TextStyle(fontSize: 14, color: softText),
                                       ),
                                     ],
                                   ),
@@ -212,52 +205,37 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: Column(
                     children: [
-                      OutlinedButton(
-                        onPressed: () async {
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const AddAddressScreen(),
-                            ),
-                          );
-                          svc.fetchAddresses();
-                        },
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFF2E7D4F)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 12),
-                          child: Text(
-                            '+  Add New Address',
-                            style: TextStyle(
-                              color: Color(0xFF2E7D4F),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
                       SizedBox(
                         width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.pop(context);
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AddAddressScreen(),
+                              ),
+                            );
+                            svc.fetchAddresses();
                           },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF175B2A),
-                          ),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 12),
-                            child: Text('Confirm Selection'),
-                          ),
+                          icon: const Icon(Icons.add_rounded, size: 24),
+                          label: const Text('Add address'),
                         ),
                       ),
+                      if (svc.addresses.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                            },
+                            child: const Text('Done'),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

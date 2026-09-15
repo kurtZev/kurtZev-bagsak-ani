@@ -40,7 +40,7 @@ class ReviewCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: kReviewTextDark,
                       ),
@@ -48,14 +48,14 @@ class ReviewCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        StarRatingDisplay(rating: review.rating.toDouble(), size: 14),
+                        StarRatingDisplay(rating: review.rating.toDouble(), size: 18),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
                             review.ratingLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 10.5, color: kReviewSoftText),
+                            style: const TextStyle(fontSize: 13, color: kReviewSoftText),
                           ),
                         ),
                       ],
@@ -71,7 +71,7 @@ class ReviewCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.end,
-                    style: const TextStyle(fontSize: 10.5, color: kReviewSoftText),
+                    style: const TextStyle(fontSize: 12, color: kReviewSoftText),
                   ),
                 ),
               ],
@@ -83,7 +83,7 @@ class ReviewCard extends StatelessWidget {
             Text(
               review.sellerName,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: kReviewDarkGreen,
               ),
@@ -94,7 +94,7 @@ class ReviewCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               review.reviewText,
-              style: const TextStyle(fontSize: 12.5, height: 1.5, color: kReviewTextDark),
+              style: const TextStyle(fontSize: 14.5, height: 1.5, color: kReviewTextDark),
             ),
           ],
 
@@ -163,8 +163,8 @@ class ReviewCard extends StatelessWidget {
       return ClipOval(
         child: Image.network(
           image,
-          width: 34,
-          height: 34,
+          width: 40,
+          height: 40,
           fit: BoxFit.cover,
           errorBuilder: (context, error, stackTrace) => _initialAvatar(),
         ),
@@ -175,8 +175,8 @@ class ReviewCard extends StatelessWidget {
 
   Widget _initialAvatar() {
     return Container(
-      width: 34,
-      height: 34,
+      width: 40,
+      height: 40,
       decoration: const BoxDecoration(color: kReviewLightGreen, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: Text(
@@ -236,7 +236,8 @@ class _ReviewPhotoViewerState extends State<_ReviewPhotoViewer> {
             alignment: Alignment.centerRight,
             child: IconButton(
               onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close_rounded, color: Colors.white),
+              tooltip: 'Close',
+              icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30),
             ),
           ),
           ConstrainedBox(
@@ -278,7 +279,7 @@ class EmptyReviewsPlaceholder extends StatelessWidget {
 
   const EmptyReviewsPlaceholder({
     super.key,
-    this.message = 'No reviews yet. Be the first to share your experience.',
+    this.message = 'No reviews yet',
   });
 
   @override
@@ -298,7 +299,7 @@ class EmptyReviewsPlaceholder extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: kReviewSoftText, height: 1.4),
+            style: const TextStyle(fontSize: 15, color: kReviewTextDark, height: 1.4),
           ),
         ],
       ),

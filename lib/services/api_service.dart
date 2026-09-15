@@ -53,20 +53,20 @@ class ApiService {
   factory ApiService() => _instance;
   ApiService._internal();
 
-  /// Overridable at build time:
+  /// The hosted backend on Render, used by every build unless overridden.
+  static const String hostedBaseUrl = 'https://bagsakani-backend.onrender.com';
+
+  /// Overridable at build time to test against a local Django server:
   ///   flutter run --dart-define=API_BASE_URL=http://192.168.1.5:8000
-  /// Physical devices reach the host through `adb reverse tcp:8000 tcp:8000`,
-  /// which makes 127.0.0.1:8000 on the phone resolve to the host's port 8000.
+  /// (Physical devices can also use `adb reverse tcp:8000 tcp:8000` with
+  /// API_BASE_URL=http://127.0.0.1:8000.)
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
 
   static String get defaultBaseUrl {
     if (_envBaseUrl.isNotEmpty) {
       return _envBaseUrl;
     }
-    if (kIsWeb) {
-      return 'http://127.0.0.1:8000';
-    }
-    return 'http://127.0.0.1:8000';
+    return hostedBaseUrl;
   }
 
   static String baseUrl = defaultBaseUrl;
@@ -470,10 +470,10 @@ class ApiService {
           'The server is taking too long to respond. It may be starting up — please try again in a moment.');
     } on SocketException {
       throw NetworkException(
-          'Unable to reach server. Please ensure the Django backend is running at $baseUrl.');
+          'Cannot connect to BagsakAni. Check your internet connection and try again.');
     } on http.ClientException {
       throw NetworkException(
-          'Connection refused. Please ensure the Django backend is running at $baseUrl.');
+          'Cannot connect to BagsakAni. Check your internet connection and try again.');
     } catch (e) {
       if (e is ApiException) rethrow;
       final msg = e.toString();
@@ -482,7 +482,7 @@ class ApiService {
           msg.contains('Connection refused') ||
           msg.contains('ERR_CONNECTION_REFUSED')) {
         throw NetworkException(
-            'Connection refused. Please ensure the Django backend is running at $baseUrl.');
+            'Cannot connect to BagsakAni. Check your internet connection and try again.');
       }
       throw ApiException(e.toString());
     }

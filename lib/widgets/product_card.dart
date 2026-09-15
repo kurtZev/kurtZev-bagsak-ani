@@ -99,11 +99,11 @@ class ProductCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.near_me, size: 10, color: Colors.white),
-                              const SizedBox(width: 3),
+                              const Icon(Icons.location_on, size: 13, color: Colors.white),
+                              const SizedBox(width: 2),
                               Text(
                                 product.formattedDistance!,
-                                style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
+                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
                               ),
                             ],
                           ),
@@ -123,13 +123,13 @@ class ProductCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Text('🔥', style: TextStyle(fontSize: 9)),
+                              const Text('🔥', style: TextStyle(fontSize: 11)),
                               const SizedBox(width: 2),
                               Text(
                                 product.discountPercentString,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 9,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -151,25 +151,6 @@ class ProductCard extends StatelessWidget {
                         right: 6,
                         child: ListingChip.featured(),
                       ),
-                    if (!product.isFeatured &&
-                        !product.hasActiveBagsakPresyo &&
-                        product.relevanceLabel.isNotEmpty &&
-                        product.relevanceLabel != 'Relevant')
-                      Positioned(
-                        top: 6,
-                        right: 6,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF175B2A),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            product.relevanceLabel,
-                            style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -179,115 +160,111 @@ class ProductCard extends StatelessWidget {
               product.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+                color: Color(0xFF26352B),
+              ),
             ),
-            const SizedBox(height: 2),
+            if (product.seller.isNotEmpty)
             Row(
               children: [
-                Expanded(
+                Flexible(
                   child: Text(
-                    product.seller.isNotEmpty ? product.seller : 'Local Farmer',
+                    product.seller,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Color(0xFF6B756E), fontSize: 11),
+                    style: const TextStyle(color: Color(0xFF5C665F), fontSize: 12),
                   ),
                 ),
                 if (product.sellerIsVerified) ...[
-                  const SizedBox(width: 2),
+                  const SizedBox(width: 3),
                   const VerifiedSellerBadge(compact: true),
-                ],
-                if (product.formattedDistance != null) ...[
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      product.formattedDistance!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Color(0xFF175B2A), fontSize: 10, fontWeight: FontWeight.w600),
-                    ),
-                  ),
                 ],
               ],
             ),
-            if (product.isPreorder || product.isNewHarvest || product.bulkPrices.isNotEmpty) ...[
-              const SizedBox(height: 4),
+            if (product.isPreorder || product.isNewHarvest || product.bulkPrices.isNotEmpty)
               Text(
                 product.isPreorder
-                    ? 'Pre-order · harvest ${product.expectedHarvestDate == null ? 'soon' : '${product.expectedHarvestDate!.month}/${product.expectedHarvestDate!.day}'}'
+                    ? 'Pre-order'
                     : product.isNewHarvest
                         ? 'New harvest'
-                        : 'Bulk discount available',
+                        : 'Bulk discount',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Color(0xFFB45309), fontSize: 10, fontWeight: FontWeight.w700),
+                style: const TextStyle(color: Color(0xFFA84300), fontSize: 12, fontWeight: FontWeight.w700),
               ),
-            ],
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Price — strikethrough original + Bagsak price if active.
-                // Prices scale down rather than truncate: a clipped amount is
-                // worse than a slightly smaller one.
+                // Price — Bagsak price over the struck-through original when
+                // active. Prices scale down rather than truncate: a clipped
+                // amount is worse than a slightly smaller one.
                 Expanded(
-                  child: product.currentEffectivePrice < product.price
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                '₱${(product.originalPrice ?? product.price).toStringAsFixed(0)}',
-                                maxLines: 1,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey,
-                                  decoration: TextDecoration.lineThrough,
-                                ),
-                              ),
-                            ),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
-                                maxLines: 1,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFFD84315),
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      : FittedBox(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: product.currentEffectivePrice < product.price
+                                ? const Color(0xFFC13B0D)
+                                : const Color(0xFF26352B),
+                          ),
+                        ),
+                      ),
+                      if (product.currentEffectivePrice < product.price)
+                        FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            '₱${product.price.toStringAsFixed(0)}',
+                            '₱${(product.originalPrice ?? product.price).toStringAsFixed(0)}',
                             maxLines: 1,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF6B756E),
+                              decoration: TextDecoration.lineThrough,
+                            ),
                           ),
                         ),
-                ),
-                const SizedBox(width: 6),
-                ElevatedButton(
-                  onPressed: () => quickAddToCart(context, product),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    minimumSize: Size.zero,
-                    elevation: 2,
+                    ],
                   ),
-                  child: const Text('+ Add'),
+                ),
+                const SizedBox(width: 4),
+                // 🛒 Add to cart — the cart icon is familiar at a glance and
+                // leaves room for the price on a narrow two-column grid.
+                Semantics(
+                  button: true,
+                  label: 'Add ${product.name} to cart',
+                  excludeSemantics: true,
+                  child: Tooltip(
+                    message: 'Add to cart',
+                    child: Material(
+                      color: primary,
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => quickAddToCart(context, product),
+                        child: const SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Icon(
+                            Icons.add_shopping_cart_rounded,
+                            color: Colors.white,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

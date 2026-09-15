@@ -54,7 +54,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'We could not load your reviews. Please try again.';
+        _errorMessage = 'Could not load your reviews.';
         _isLoading = false;
       });
     }
@@ -77,10 +77,11 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                     children: [
                       IconButton(
                         onPressed: () => Navigator.pop(context),
+                        tooltip: 'Back',
                         icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
+                          Icons.arrow_back_rounded,
                           color: kReviewDarkGreen,
-                          size: 20,
+                          size: 26,
                         ),
                       ),
                       const SizedBox(width: 2),
@@ -121,18 +122,13 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12.5, color: kReviewSoftText, height: 1.4),
+                style: const TextStyle(fontSize: 15, color: kReviewTextDark, height: 1.4),
               ),
               const SizedBox(height: 14),
-              ElevatedButton(
+              ElevatedButton.icon(
                 onPressed: _load,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: kReviewDarkGreen,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(120, 42),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: const Text('Retry', style: TextStyle(fontSize: 13)),
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Try again'),
               ),
             ],
           ),
@@ -145,8 +141,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
         child: Padding(
           padding: EdgeInsets.all(24),
           child: EmptyReviewsPlaceholder(
-            message: 'You have not reviewed any orders yet.\n'
-                'Once an order is completed you can rate the seller from your order history.',
+            message: 'No reviews yet',
           ),
         ),
       );

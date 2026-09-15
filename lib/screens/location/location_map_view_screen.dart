@@ -127,11 +127,11 @@ class LocationMapViewScreen extends StatelessWidget {
         children: [
           IconButton(
             onPressed: () => Navigator.maybePop(context),
-            splashRadius: 22,
+            tooltip: 'Back',
             icon: const Icon(
-              Icons.arrow_back_ios_new_rounded,
+              Icons.arrow_back_rounded,
               color: darkGreen,
-              size: 20,
+              size: 26,
             ),
           ),
           const SizedBox(width: 2),
@@ -164,23 +164,21 @@ class LocationMapViewScreen extends StatelessWidget {
             const Icon(Icons.location_off_outlined, size: 44, color: softText),
             const SizedBox(height: 12),
             const Text(
-              'No map location saved yet',
+              'Not on the map yet',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 17,
                 fontWeight: FontWeight.w700,
                 color: textDark,
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              sellerAddress.isNotEmpty
-                  ? sellerAddress
-                  : (deliveryAddress.isNotEmpty
-                      ? deliveryAddress
-                      : 'This location has not been pinned on the map.'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, color: softText, height: 1.4),
-            ),
+            if (sellerAddress.isNotEmpty || deliveryAddress.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                sellerAddress.isNotEmpty ? sellerAddress : deliveryAddress,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 15, color: textDark, height: 1.4),
+              ),
+            ],
           ],
         ),
       ),
@@ -220,20 +218,11 @@ class LocationMapViewScreen extends StatelessWidget {
 
             if (deliveryInstructions.trim().isNotEmpty) ...[
               const SizedBox(height: 10),
-              const Text(
-                'Delivery Instructions',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: textDark,
-                  fontSize: 13.5,
-                ),
-              ),
-              const SizedBox(height: 4),
               Text(
-                deliveryInstructions.trim(),
+                'Note: ${deliveryInstructions.trim()}',
                 style: const TextStyle(
-                  fontSize: 12.5,
-                  color: softText,
+                  fontSize: 15,
+                  color: textDark,
                   height: 1.35,
                 ),
               ),
@@ -243,26 +232,16 @@ class LocationMapViewScreen extends StatelessWidget {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const Icon(Icons.straighten, size: 16, color: darkGreen),
-                  const SizedBox(width: 7),
+                  const Icon(Icons.straighten, size: 22, color: darkGreen),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Estimated Distance',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: textDark,
-                          ),
-                        ),
-                        Text(
-                          '${formatDistanceKm(distance)} in a straight line '
-                          '(not driving distance)',
-                          style: const TextStyle(fontSize: 11.5, color: softText),
-                        ),
-                      ],
+                    child: Text(
+                      'About ${formatDistanceKm(distance)} apart (straight line)',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: textDark,
+                      ),
                     ),
                   ),
                 ],
@@ -292,30 +271,31 @@ class LocationMapViewScreen extends StatelessWidget {
           Text(
             label,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 15,
               fontWeight: FontWeight.w700,
               color: darkGreen,
             ),
           ),
-          const SizedBox(height: 3),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('📍 ', style: TextStyle(fontSize: 13)),
-              Expanded(
-                child: Text(
-                  address.trim().isNotEmpty
-                      ? address.trim()
-                      : point.formattedCoordinates,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: textDark,
-                    height: 1.35,
+          if (address.trim().isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.location_on, size: 20, color: darkGreen),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    address.trim(),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      color: textDark,
+                      height: 1.35,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ],
       ),
     );

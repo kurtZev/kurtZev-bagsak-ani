@@ -6,9 +6,10 @@ import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import '../../services/directions_service.dart';
 import '../../services/product_service.dart';
-import '../../widgets/product_options_sheet.dart';
+import '../../widgets/product_card.dart';
 import '../../widgets/seller_reviews_section.dart';
 import '../../widgets/star_rating.dart';
+import '../../widgets/subscription_widgets.dart';
 import '../chat/chat_with_seller_screen.dart';
 import '../location/location_map_view_screen.dart';
 import 'product_detail_screen.dart';
@@ -162,8 +163,8 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
       });
       _showFollowMessage(
         willFollow
-            ? 'Could not follow this shop. Please check your connection and try again.'
-            : 'Could not unfollow this shop. Please check your connection and try again.',
+            ? 'Could not follow. Please try again.'
+            : 'Could not unfollow. Please try again.',
       );
     }
   }
@@ -182,8 +183,9 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
   SellerRatingSummary get ratingSummary =>
       _ratingSummary ?? _sellerDetail?.ratingSummary ?? const SellerRatingSummary();
 
-  String get displayName => _sellerDetail?.shopName ?? (widget.sellerName.isNotEmpty ? widget.sellerName : 'Seller Shop');
-  String get displayLocation => _sellerDetail?.address ?? (widget.sellerLocation.isNotEmpty ? widget.sellerLocation : 'Benguet, Philippines');
+  String get displayName => _sellerDetail?.shopName ?? (widget.sellerName.isNotEmpty ? widget.sellerName : 'Shop');
+  // Empty when unknown — never a made-up place.
+  String get displayLocation => _sellerDetail?.address ?? widget.sellerLocation;
   String get displayRating =>
       ratingSummary.hasReviews ? ratingSummary.averageLabel : widget.sellerRating;
 
@@ -220,7 +222,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
         await directionsService.openExternalNavigation(destination: point);
     if (!opened && mounted) {
       // No navigation app: the in-app map at least shows exactly where it is.
-      _showFollowMessage('Could not open a navigation app. Showing the store on the map.');
+      _showFollowMessage('No map app found. Showing the store here.');
       _viewStoreLocationOnMap();
     }
   }
@@ -233,15 +235,15 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.circle, size: 7, color: color),
-        const SizedBox(width: 4),
+        Icon(Icons.circle, size: 10, color: color),
+        const SizedBox(width: 6),
         Flexible(
           child: Text(
             hours.isEmpty
                 ? (open ? 'Open now' : 'Closed now')
-                : '${open ? 'Open now' : 'Closed now'} · $hours',
+                : '${open ? 'Open now' : 'Closed now'}, $hours',
             style: TextStyle(
-              fontSize: 9,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
               color: color,
             ),
@@ -264,27 +266,6 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
     if (opening.isEmpty || closing.isEmpty) return '';
     if (opening == closing) return 'Open 24 hours';
     return '${format(opening)} - ${format(closing)}';
-  }
-
-  Widget _shopLinkButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-  }) {
-    return TextButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon, size: 14),
-      label: Text(
-        label,
-        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
-      ),
-      style: TextButton.styleFrom(
-        foregroundColor: const Color(0xFF175B2A),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        minimumSize: Size.zero,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-    );
   }
 
   Widget _buildSellerImage() {
@@ -344,181 +325,57 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
     );
   }
 
-  Widget _buildProductCard(Product product) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: const Color(0xFFE1E8E1), width: 0.8),
-      ),
-      padding: const EdgeInsets.all(6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 6,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                width: double.infinity,
-                color: const Color(0xFFF0F3F0),
-                child: _buildProductImage(product.image),
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            product.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF26352B)),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            [
-              if (product.category.isNotEmpty) product.category,
-              product.quantity > 0 ? product.stock : 'Out of stock',
-            ].join(' • '),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 8,
-              color: product.quantity > 0
-                  ? const Color(0xFF6B756E)
-                  : const Color(0xFFB3261E),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  '₱${product.price.toStringAsFixed(0)}',
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF175B2A)),
-                ),
-              ),
-              InkWell(
-                onTap: () => quickAddToCart(context, product),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF83CF8B),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: const Text(
-                    'Add',
-                    style: TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: Colors.white),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+
+  /// Verification comes with the shop's products; the badge is only shown
+  /// when the backend says this seller passed verification.
+  bool get _isVerified => _sellerProducts.any((p) => p.sellerIsVerified);
+
+  void _openProduct(Product product) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductDetailScreen(
+          productId: product.id,
+          sellerId: product.sellerId ?? widget.sellerId,
+          product: product,
+          productName: product.name,
+          productPrice: '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
+          productUnit: product.unit ?? '',
+          productImage: product.image ?? '',
+          sellerName: displayName,
+          sellerLocation: displayLocation,
+          sellerRating: displayRating,
+          sellerImage: displayImage ?? '',
+          productDescription: product.description,
+          stock: product.stock,
+        ),
       ),
     );
   }
 
-  Widget _buildProductImage(String? imageSource) {
-    if (imageSource == null || imageSource.trim().isEmpty) {
-      return const Center(child: Icon(Icons.image_outlined, size: 28, color: Color(0xFFB8C2B8)));
-    }
-    final trimmed = imageSource.trim();
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return Image.network(trimmed, fit: BoxFit.cover, errorBuilder: (c, e, s) => const Center(child: Icon(Icons.image_outlined, size: 28, color: Color(0xFFB8C2B8))));
-    }
-    if (trimmed.startsWith('/media/') || trimmed.startsWith('media/')) {
-      final url = trimmed.startsWith('/') ? '${ApiService.baseUrl}$trimmed' : '${ApiService.baseUrl}/$trimmed';
-      return Image.network(url, fit: BoxFit.cover, errorBuilder: (c, e, s) => const Center(child: Icon(Icons.image_outlined, size: 28, color: Color(0xFFB8C2B8))));
-    }
-    return Image.asset(trimmed, fit: BoxFit.cover, errorBuilder: (c, e, s) => const Center(child: Icon(Icons.image_outlined, size: 28, color: Color(0xFFB8C2B8))));
-  }
-
-  Widget _buildEmptyProductCard() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: const Color(0xFFE1E8E1), width: 0.8),
-      ),
-      padding: const EdgeInsets.all(6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 6,
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0F3F0),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Center(
-                child: Icon(
-                  Icons.image_outlined,
-                  size: 28,
-                  color: Color(0xFFB8C2B8),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            width: 80,
-            height: 8,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8ECE8),
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Container(
-            width: 65,
-            height: 6,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF0F2F0),
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          const SizedBox(height: 5),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                width: 35,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8ECE8),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              Container(
-                width: 39,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF83CF8B),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: const Center(
-                  child: Text(
-                    'Add',
-                    style: TextStyle(
-                      fontSize: 8,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+  void _openChat() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ChatWithSellerScreen(
+          sellerId: widget.sellerId,
+          sellerName: displayName,
+          shopName: displayName,
+          sellerImage: displayImage,
+          // A chat started from the shop is not about one product.
+          productName: null,
+          productPrice: null,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    const darkGreen = Color(0xFF175B2A);
+    const textDark = Color(0xFF26352B);
+    const softText = Color(0xFF5C665F);
+
     return Scaffold(
       backgroundColor: const Color(0xFFF7FAF7),
       body: SafeArea(
@@ -526,29 +383,28 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
           children: [
             // TOP APP BAR
             Container(
-              height: 54,
+              height: 60,
               width: double.infinity,
               color: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_ios, size: 18, color: Color(0xFF234A2A)),
+                    tooltip: 'Back',
+                    icon: const Icon(Icons.arrow_back_rounded, size: 26, color: darkGreen),
                     onPressed: () => Navigator.maybePop(context),
                   ),
+                  const SizedBox(width: 4),
                   const Expanded(
-                    child: Center(
-                      child: Text(
-                        'Seller Shop',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF234A2A),
-                        ),
+                    child: Text(
+                      'Shop',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: darkGreen,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 40),
                 ],
               ),
             ),
@@ -556,394 +412,260 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
             // MAIN CONTENT
             Expanded(
               child: RefreshIndicator(
-                color: const Color(0xFF174C20),
+                color: darkGreen,
                 onRefresh: _loadSellerData,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 30,
-                      vertical: 14,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        // SELLER IMAGE
-                        Container(
-                          width: 64,
-                          height: 64,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(0xFFE9F1E9),
-                            border: Border.all(
-                              color: const Color(0xFF76C985),
-                              width: 2,
-                            ),
-                          ),
-                          child: _buildSellerImage(),
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        // SELLER NAME
-                        Text(
-                          displayName,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF252525),
-                          ),
-                        ),
-
-                        const SizedBox(height: 3),
-
-                        // VERIFIED SELLER
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: const [
-                            Icon(
-                              Icons.verified,
-                              size: 10,
-                              color: Color(0xFF4CAF50),
-                            ),
-                            SizedBox(width: 3),
-                            Flexible(
-                              child: Text(
-                                'Verified Seller',
-                                style: TextStyle(
-                                  fontSize: 8,
-                                  color: Color(0xFF4F654F),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 9),
-
-                        // LOCATION + RATING
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 900),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            const Icon(
-                              Icons.location_on_outlined,
-                              size: 12,
-                              color: Color(0xFF426548),
+                            // SELLER IMAGE
+                            Container(
+                              width: 80,
+                              height: 80,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: const Color(0xFFE9F1E9),
+                                border: Border.all(color: const Color(0xFF76C985), width: 2),
+                              ),
+                              child: _buildSellerImage(),
                             ),
-                            const SizedBox(width: 3),
-                            Flexible(
-                              child: Text(
-                                displayLocation,
-                                style: const TextStyle(
-                                  fontSize: 9,
-                                  color: Color(0xFF536653),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            RatingChip(
-                              summary: ratingSummary,
-                              fontSize: 8,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 3,
-                              ),
-                            ),
-                          ],
-                        ),
 
-                        // OPEN / CLOSED — from the seller's saved hours.
-                        if (_sellerDetail?.isOpen != null) ...[
-                          const SizedBox(height: 6),
-                          _buildOpenStatus(_sellerDetail!),
-                        ],
+                            const SizedBox(height: 10),
 
-                        // STORE LOCATION ON THE MAP — only offered once the
-                        // seller has actually pinned their store.
-                        if (_sellerDetail?.location != null) ...[
-                          const SizedBox(height: 6),
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 4,
-                            children: [
-                              _shopLinkButton(
-                                icon: Icons.map_outlined,
-                                label: 'View on Map',
-                                onPressed: _viewStoreLocationOnMap,
-                              ),
-                              _shopLinkButton(
-                                icon: Icons.directions_rounded,
-                                label: 'Directions',
-                                onPressed: _openDirections,
-                              ),
-                            ],
-                          ),
-                        ],
-
-                        const SizedBox(height: 9),
-
-                        // FOLLOWER COUNT
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.people_outline,
-                              size: 12,
-                              color: Color(0xFF426548),
-                            ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                followersLabel(_followerCount),
-                                style: const TextStyle(
-                                  fontSize: 9,
-                                  color: Color(0xFF536653),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        // SHOP BIO — only ever the text this seller wrote.
-                        // With no bio there is nothing to show and no gap:
-                        // the follower row runs straight into the buttons.
-                        if (shopBio.isNotEmpty) ...[
-                          const SizedBox(height: 9),
-                          Text(
-                            shopBio,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 8.5,
-                              height: 1.45,
-                              color: Color(0xFF6A756A),
-                            ),
-                          ),
-                        ],
-
-                        const SizedBox(height: 11),
-
-                        // FOLLOW + MESSAGE
-                        Row(
-                          children: [
-                            // A seller cannot follow their own shop, so they
-                            // only ever see the Message button.
-                            if (_canFollow) ...[
-                              Expanded(
-                                child: SizedBox(
-                                  height: 27,
-                                  child: OutlinedButton(
-                                    onPressed:
-                                        _isFollowRequestInFlight ? null : _toggleFollow,
-                                    style: OutlinedButton.styleFrom(
-                                      backgroundColor: _isFollowing
-                                          ? const Color(0xFFEAF5EC)
-                                          : Colors.white,
-                                      side: const BorderSide(
-                                        color: Color(0xFF1E4C25),
-                                        width: 1.2,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(9),
-                                      ),
-                                      padding: EdgeInsets.zero,
-                                    ),
-                                    child: Text(
-                                      _isFollowing ? 'Following' : 'Follow',
-                                      style: const TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xFF1E4C25),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 9),
-                            ],
-
-                            Expanded(
-                              child: SizedBox(
-                                height: 27,
-                                child: ElevatedButton(
-                                  onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) {
-                                          return ChatWithSellerScreen(
-                                            sellerId: widget.sellerId,
-                                            sellerName: displayName,
-                                            shopName: displayName,
-                                            sellerImage: displayImage,
-                                            productName: 'Fresh Produce',
-                                            productPrice: 'Direct Farm Price',
-                                          );
-                                        },
-                                      ),
-                                    );
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF174C20),
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(9),
-                                    ),
-                                    padding: EdgeInsets.zero,
-                                  ),
-                                  child: const Text(
-                                    'Message',
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 14),
-
-                        const Divider(
-                          height: 1,
-                          thickness: 0.7,
-                          color: Color(0xFFE2E7E2),
-                        ),
-
-                        const SizedBox(height: 15),
-
-                        // PRODUCTS TITLE
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Flexible(
-                              child: const Text(
-                                'Products',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF273A29),
-                                ),
-                              ),
-                            ),
-                            if (_sellerProducts.isNotEmpty)
-                              Text(
-                                '${_sellerProducts.length} items',
-                                style: const TextStyle(fontSize: 10, color: Color(0xFF536653)),
-                              ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 9),
-
-                        // PRODUCT GRID
-                        if (_isLoading)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 20),
-                            child: Center(child: CircularProgressIndicator(color: Color(0xFF174C20))),
-                          )
-                        else if (_errorMessage != null)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            child: Column(
+                            // SHOP NAME (+ verified tick when real)
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 6,
                               children: [
-                                const Icon(Icons.wifi_off_rounded, color: Colors.orange, size: 30),
-                                const SizedBox(height: 6),
-                                Text(_errorMessage!, style: const TextStyle(fontSize: 10, color: Colors.red)),
-                                const SizedBox(height: 6),
-                                ElevatedButton(
-                                  onPressed: _loadSellerData,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF174C20),
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                Text(
+                                  displayName,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700,
+                                    color: textDark,
                                   ),
-                                  child: const Text('Retry', style: TextStyle(fontSize: 10)),
+                                ),
+                                if (_isVerified) const VerifiedSellerBadge(),
+                              ],
+                            ),
+
+                            const SizedBox(height: 8),
+
+                            // RATING
+                            RatingChip(summary: ratingSummary, fontSize: 14),
+
+                            // LOCATION
+                            if (displayLocation.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(Icons.location_on_outlined, size: 20, color: darkGreen),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      displayLocation,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(fontSize: 14, color: textDark),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+
+                            // OPEN / CLOSED — from the seller's saved hours.
+                            if (_sellerDetail?.isOpen != null) ...[
+                              const SizedBox(height: 6),
+                              _buildOpenStatus(_sellerDetail!),
+                            ],
+
+                            // FOLLOWERS
+                            const SizedBox(height: 6),
+                            Text(
+                              followersLabel(_followerCount),
+                              style: const TextStyle(fontSize: 14, color: softText),
+                            ),
+
+                            // SHOP BIO — only ever the text this seller wrote.
+                            if (shopBio.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                shopBio,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 15, height: 1.45, color: textDark),
+                              ),
+                            ],
+
+                            const SizedBox(height: 16),
+
+                            // 💬 CHAT (main) + FOLLOW
+                            Row(
+                              children: [
+                                // A seller cannot follow their own shop.
+                                if (_canFollow) ...[
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: _isFollowRequestInFlight ? null : _toggleFollow,
+                                      style: OutlinedButton.styleFrom(
+                                        backgroundColor:
+                                            _isFollowing ? const Color(0xFFEAF5EC) : Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                                      ),
+                                      icon: Icon(
+                                        _isFollowing ? Icons.check_rounded : Icons.add_rounded,
+                                        size: 22,
+                                      ),
+                                      label: Text(_isFollowing ? 'Following' : 'Follow'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                ],
+                                Expanded(
+                                  child: ElevatedButton.icon(
+                                    onPressed: _openChat,
+                                    style: ElevatedButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                                    ),
+                                    icon: const Icon(Icons.chat_bubble_outline, size: 22),
+                                    label: const Text('Chat'),
+                                  ),
                                 ),
                               ],
                             ),
-                          )
-                        else if (_sellerProducts.isNotEmpty)
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: _sellerProducts.length,
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 9,
-                              mainAxisSpacing: 9,
-                              childAspectRatio: 0.83,
-                            ),
-                            itemBuilder: (context, index) {
-                              final product = _sellerProducts[index];
-                              return GestureDetector(
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => ProductDetailScreen(
-                                        productId: product.id,
-                                        sellerId: product.sellerId ?? widget.sellerId,
-                                        productName: product.name,
-                                        productPrice: '₱${product.price.toStringAsFixed(0)}',
-                                        productUnit: product.unit ?? 'per kg',
-                                        productImage: product.image ?? '',
-                                        sellerName: displayName,
-                                        sellerLocation: displayLocation,
-                                        sellerRating: displayRating,
-                                        sellerImage: displayImage ?? '',
-                                        productDescription: product.description,
-                                        stock: product.stock,
+
+                            // 🗺️ MAP + DIRECTIONS — once the store is pinned.
+                            if (_sellerDetail?.location != null) ...[
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: _viewStoreLocationOnMap,
+                                      style: OutlinedButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                                      ),
+                                      icon: const Icon(Icons.map_outlined, size: 22),
+                                      label: const Text('Map'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: _openDirections,
+                                      style: OutlinedButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                                      ),
+                                      icon: const Icon(Icons.directions_rounded, size: 22),
+                                      label: const FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text('Directions'),
                                       ),
                                     ),
+                                  ),
+                                ],
+                              ),
+                            ],
+
+                            const SizedBox(height: 20),
+                            const Divider(height: 1),
+                            const SizedBox(height: 16),
+
+                            // PRODUCTS
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                _sellerProducts.isEmpty
+                                    ? 'Products'
+                                    : 'Products (${_sellerProducts.length})',
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                  color: textDark,
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 10),
+
+                            if (_isLoading)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 20),
+                                child: Center(child: CircularProgressIndicator(color: darkGreen)),
+                              )
+                            else if (_errorMessage != null)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                child: Column(
+                                  children: [
+                                    const Icon(Icons.wifi_off_rounded, color: Colors.orange, size: 40),
+                                    const SizedBox(height: 8),
+                                    const Text(
+                                      'Could not load this shop.',
+                                      style: TextStyle(fontSize: 15, color: textDark),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    ElevatedButton.icon(
+                                      onPressed: _loadSellerData,
+                                      icon: const Icon(Icons.refresh_rounded),
+                                      label: const Text('Try again'),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else if (_sellerProducts.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 24),
+                                child: Text(
+                                  'No products yet',
+                                  style: TextStyle(fontSize: 16, color: softText),
+                                ),
+                              )
+                            else
+                              GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: _sellerProducts.length,
+                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: MediaQuery.sizeOf(context).width >= 650 ? 3 : 2,
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 12,
+                                  childAspectRatio: 0.62,
+                                ),
+                                itemBuilder: (context, index) {
+                                  final product = _sellerProducts[index];
+                                  return GestureDetector(
+                                    onTap: () => _openProduct(product),
+                                    child: ProductCard(product: product),
                                   );
                                 },
-                                child: _buildProductCard(product),
-                              );
-                            },
-                          )
-                        else
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: 4,
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 9,
-                              mainAxisSpacing: 9,
-                              childAspectRatio: 0.83,
-                            ),
-                            itemBuilder: (context, index) {
-                              return _buildEmptyProductCard();
-                            },
-                          ),
+                              ),
 
-                        // BUYER REVIEWS
-                        if (widget.sellerId != null && widget.sellerId! > 0) ...[
-                          const SizedBox(height: 18),
-
-                          const Divider(
-                            height: 1,
-                            thickness: 0.7,
-                            color: Color(0xFFE2E7E2),
-                          ),
-
-                          const SizedBox(height: 15),
-
-                          SellerReviewsSection(
-                            sellerId: widget.sellerId!,
-                            shopName: displayName,
-                            onSummaryLoaded: (summary) {
-                              if (mounted) setState(() => _ratingSummary = summary);
-                            },
-                          ),
-                        ],
-
-                        const SizedBox(height: 20),
-                      ],
+                            // BUYER REVIEWS
+                            if (widget.sellerId != null && widget.sellerId! > 0) ...[
+                              const SizedBox(height: 20),
+                              const Divider(height: 1),
+                              const SizedBox(height: 16),
+                              SellerReviewsSection(
+                                sellerId: widget.sellerId!,
+                                shopName: displayName,
+                                onSummaryLoaded: (summary) {
+                                  if (mounted) setState(() => _ratingSummary = summary);
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),

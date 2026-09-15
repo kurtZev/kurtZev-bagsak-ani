@@ -399,7 +399,7 @@ class ProductService {
     required double bagsakPrice,
     double? originalPrice,
     double? bagsakQuantity,
-    String bagsakReason = 'Overflowing Supply',
+    String bagsakReason = '',
     DateTime? bagsakExpiresAt,
     bool reNotify = false,
   }) async {

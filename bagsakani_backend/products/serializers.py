@@ -520,11 +520,9 @@ class ProductSerializer(serializers.ModelSerializer):
             attrs['city'] = resolved_mun
             attrs['province'] = 'Iloilo'
             attrs['district'] = '4th District'
-        else:
-            attrs['municipality'] = 'Barotac Nuevo'
-            attrs['city'] = 'Barotac Nuevo'
-            attrs['province'] = 'Iloilo'
-            attrs['district'] = '4th District'
+        # No town and no coordinates: leave the location unset rather than
+        # placing the product in a municipality the seller never chose. An
+        # update keeps whatever location the product already has.
 
         # Bagsak Presyo validation (only when it's being enabled)
         is_bagsak = attrs.get('is_bagsak_presyo', getattr(self.instance, 'is_bagsak_presyo', False))

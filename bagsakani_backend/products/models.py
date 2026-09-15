@@ -74,8 +74,9 @@ class Product(models.Model):
     )
     barangay = models.CharField(max_length=255, blank=True, default='')
     city = models.CharField(max_length=255, blank=True, default='')
-    municipality = models.CharField(max_length=100, default='Barotac Nuevo', db_index=True)
-    district = models.CharField(max_length=100, default='4th District', db_index=True)
+    # Blank until the seller's location says otherwise — never a stand-in town.
+    municipality = models.CharField(max_length=100, blank=True, default='', db_index=True)
+    district = models.CharField(max_length=100, blank=True, default='', db_index=True)
     province = models.CharField(max_length=255, blank=True, default='Iloilo')
     location_name = models.CharField(max_length=255, blank=True, default='')
 

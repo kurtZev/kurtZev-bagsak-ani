@@ -101,7 +101,7 @@ class ListingChip extends StatelessWidget {
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: color),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
             ),
           ),
         ],
@@ -229,7 +229,7 @@ class LockedFeatureCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(color: PlanColors.goldBg, borderRadius: BorderRadius.circular(20)),
                 child: Text(requiredPlan.toUpperCase(),
-                    style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: PlanColors.gold)),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: PlanColors.gold)),
               ),
             ],
           ),

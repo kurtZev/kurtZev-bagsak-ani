@@ -441,7 +441,7 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
             ),
           ),
           const SizedBox(height: 6),
-          const Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 10.5, color: _mutedText)),
+          const Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 11, color: _mutedText)),
         ],
       ),
     );
@@ -523,7 +523,7 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
               style: const TextStyle(fontSize: 13),
             ),
           const SizedBox(height: 12),
-          const Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 10.5, color: _mutedText)),
+          const Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 11, color: _mutedText)),
         ],
       ),
       actions: [

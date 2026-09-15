@@ -46,14 +46,13 @@ class ProductOffersPanel extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               product.expectedHarvestDate == null
-                  ? 'Upcoming harvest — reserve now, the seller fulfils after harvest.'
-                  : 'Expected harvest: ${product.expectedHarvestDate!.month}/${product.expectedHarvestDate!.day}/${product.expectedHarvestDate!.year}. '
-                      'Your order is a pre-order and ships after harvest.',
-              style: const TextStyle(fontSize: 12.5, color: PlanColors.textDark),
+                  ? 'Pre-order now. Ships after harvest.'
+                  : 'Harvest on ${product.expectedHarvestDate!.month}/${product.expectedHarvestDate!.day}/${product.expectedHarvestDate!.year}. Ships after harvest.',
+              style: const TextStyle(fontSize: 14, color: PlanColors.textDark),
             ),
             if (product.preorderQuantity != null)
-              Text('${_qty(product.preorderQuantity!)} $unit available to pre-order',
-                  style: const TextStyle(fontSize: 11.5, color: PlanColors.softText)),
+              Text('${_qty(product.preorderQuantity!)} $unit left to pre-order',
+                  style: const TextStyle(fontSize: 13, color: PlanColors.softText)),
           ],
           if (salePrice != null) ...[
             const SizedBox(height: 8),
@@ -61,12 +60,12 @@ class ProductOffersPanel extends StatelessWidget {
               product.hasRunningScheduledSale
                   ? 'On sale now: ₱${salePrice.toStringAsFixed(2)}/$unit (was ₱${product.price.toStringAsFixed(2)})'
                   : 'Upcoming sale: ₱${salePrice.toStringAsFixed(2)}/$unit',
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFD84315)),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFFC13B0D)),
             ),
           ],
           if (product.bulkPrices.isNotEmpty) ...[
             const SizedBox(height: 10),
-            const Text('Bulk pricing', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: PlanColors.textDark)),
+            const Text('Bulk prices', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: PlanColors.textDark)),
             const SizedBox(height: 4),
             _row('Standard', '₱${product.price.toStringAsFixed(2)}/$unit', null),
             for (final tier in product.bulkPrices)
@@ -75,8 +74,8 @@ class ProductOffersPanel extends StatelessWidget {
                 '₱${tier.unitPrice.toStringAsFixed(2)}/$unit',
                 'Save ₱${(product.price - tier.unitPrice).toStringAsFixed(2)}/$unit',
               ),
-            const Text('The best price for your quantity is applied at checkout.',
-                style: TextStyle(fontSize: 10.5, color: PlanColors.softText)),
+            const Text('Best price is applied at checkout.',
+                style: TextStyle(fontSize: 13, color: PlanColors.softText)),
           ],
         ],
       ),
@@ -86,11 +85,11 @@ class ProductOffersPanel extends StatelessWidget {
   Widget _row(String qty, String price, String? savings) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(children: [
-          Expanded(child: Text(qty, style: const TextStyle(fontSize: 12.5))),
-          Text(price, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+          Expanded(child: Text(qty, style: const TextStyle(fontSize: 14))),
+          Text(price, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
           if (savings != null) ...[
             const SizedBox(width: 8),
-            Text(savings, style: const TextStyle(fontSize: 11, color: PlanColors.darkGreen)),
+            Text(savings, style: const TextStyle(fontSize: 12, color: PlanColors.darkGreen)),
           ],
         ]),
       );

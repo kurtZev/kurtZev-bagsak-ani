@@ -689,7 +689,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
       shadowColor: Colors.black26,
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        height: 50,
+        height: 56,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: _softBorder),
@@ -701,8 +701,8 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                 tooltip: 'Back',
                 onPressed: () => Navigator.maybePop(context),
                 icon: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 18,
+                  Icons.arrow_back_rounded,
+                  size: 26,
                   color: _darkGreen,
                 ),
               ),
@@ -711,7 +711,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
               child: const Icon(
                 Icons.search_rounded,
                 color: _darkGreen,
-                size: 22,
+                size: 26,
               ),
             ),
             Expanded(
@@ -724,10 +724,10 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                 },
                 textInputAction: TextInputAction.search,
                 cursorColor: _darkGreen,
-                style: const TextStyle(fontSize: 14, color: _textDark),
+                style: const TextStyle(fontSize: 16, color: _textDark),
                 decoration: const InputDecoration(
                   hintText: 'Search stores near you...',
-                  hintStyle: TextStyle(fontSize: 13.5, color: _softText),
+                  hintStyle: TextStyle(fontSize: 15, color: _softText),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
@@ -755,20 +755,13 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                 onPressed: _clearSearch,
                 icon: const Icon(
                   Icons.close_rounded,
-                  size: 19,
-                  color: _softText,
+                  size: 24,
+                  color: _textDark,
                 ),
               ),
-            Container(width: 1, height: 26, color: _softBorder),
-            IconButton(
-              tooltip: _isListView ? 'Map view' : 'List view',
-              onPressed: _toggleView,
-              icon: Icon(
-                _isListView ? Icons.map_outlined : Icons.view_list_rounded,
-                color: _darkGreen,
-                size: 22,
-              ),
-            ),
+            // List / Map switching lives in the chip row with a label, so it
+            // is not repeated here as an unlabeled icon.
+            const SizedBox(width: 6),
           ],
         ),
       ),
@@ -812,7 +805,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
     ];
 
     return SizedBox(
-      height: 40,
+      height: 50,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -872,7 +865,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
               ),
               child: const Icon(
                 Icons.location_off_outlined,
-                size: 16,
+                size: 20,
                 color: _darkGreen,
               ),
             ),
@@ -884,7 +877,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                   Text(
                     issue.message,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 14,
                       color: _textDark,
                       height: 1.35,
                     ),
@@ -894,13 +887,12 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                     style: TextButton.styleFrom(
                       foregroundColor: _darkGreen,
                       padding: EdgeInsets.zero,
-                      minimumSize: const Size(0, 34),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      minimumSize: const Size(0, 50),
                     ),
                     child: Text(
                       issue.actionLabel,
                       style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -909,13 +901,12 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Dismiss',
-              visualDensity: VisualDensity.compact,
+              tooltip: 'Close',
               onPressed: () => setState(() => _locationIssue = null),
               icon: const Icon(
                 Icons.close_rounded,
-                size: 17,
-                color: _softText,
+                size: 24,
+                color: _textDark,
               ),
             ),
           ],
@@ -1050,7 +1041,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                 child: Text(
                   'Finding stores...',
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: _darkGreen,
                   ),
@@ -1071,20 +1062,18 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
     VoidCallback? onAction;
 
     if (_nearbyOnly && _buyerLocation == null) {
-      title = 'Location needed for Nearby';
-      message = 'Allow location access so we can show stores closest to you.';
+      title = 'Location needed';
+      message = 'Turn on location to see stores near you.';
       actionLabel = 'Use My Location';
       onAction = () => _resolveBuyerLocation(userInitiated: true);
     } else if (_stores.isEmpty && _searchController.text.trim().isNotEmpty) {
       title = 'No stores found';
-      message = 'No store, product or category matches '
-          '"${_searchController.text.trim()}".';
+      message = 'Nothing matches "${_searchController.text.trim()}".';
       actionLabel = 'Clear Search';
       onAction = _clearSearch;
     } else if (_stores.isEmpty) {
       title = 'No stores on the map yet';
-      message = 'BagSakAni stores appear here once sellers pin their store '
-          'location. Check back soon.';
+      message = 'Please check again later.';
       actionLabel = 'Refresh';
       onAction = _loadStores;
     } else if (_nearbyOnly && _category == null) {
@@ -1156,7 +1145,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 13.5,
+                      fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: _textDark,
                     ),
@@ -1165,8 +1154,8 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                   Text(
                     message,
                     style: const TextStyle(
-                      fontSize: 11.5,
-                      color: _softText,
+                      fontSize: 14,
+                      color: _textDark,
                       height: 1.35,
                     ),
                   ),
@@ -1178,8 +1167,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                       style: TextButton.styleFrom(
                         foregroundColor: _darkGreen,
                         padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 36),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        minimumSize: const Size(0, 50),
                       ),
                       child: Text(
                         actionLabel,
@@ -1238,23 +1226,21 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                         children: [
                           IconButton(
                             tooltip: 'Close',
-                            visualDensity: VisualDensity.compact,
                             onPressed: _clearSelection,
                             icon: const Icon(
                               Icons.close_rounded,
-                              size: 19,
-                              color: _softText,
+                              size: 24,
+                              color: _textDark,
                             ),
                           ),
                           if (storeCount > 1)
                             IconButton(
                               tooltip: 'Next store',
-                              visualDensity: VisualDensity.compact,
                               onPressed: () => _stepSelection(1),
                               icon: const Icon(
                                 Icons.chevron_right_rounded,
-                                size: 22,
-                                color: _softText,
+                                size: 28,
+                                color: _textDark,
                               ),
                             ),
                         ],
@@ -1285,7 +1271,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
   Widget _buildRouteStrip(InAppRoute route) {
     final distance = formatDistanceKm(route.distanceKm);
     final text = route.isApproximate
-        ? 'Straight-line guide · $distance (road route unavailable)'
+        ? 'Straight-line guide, $distance'
         : [distance, route.durationLabel]
             .where((part) => part.isNotEmpty)
             .join(' · ');
@@ -1298,24 +1284,23 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.route_rounded, size: 16, color: _darkGreen),
+          const Icon(Icons.route_rounded, size: 20, color: _darkGreen),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 11.5, color: _textDark),
+              style: const TextStyle(fontSize: 13, color: _textDark),
             ),
           ),
           TextButton(
             onPressed: _clearRoute,
             style: TextButton.styleFrom(
               foregroundColor: _darkGreen,
-              minimumSize: const Size(0, 32),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
             ),
             child: const Text(
               'Clear',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -1343,7 +1328,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 15.5,
+            fontSize: 16,
             fontWeight: FontWeight.w700,
             color: _textDark,
             height: 1.25,
@@ -1355,7 +1340,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
             'by $seller',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11.5, color: _softText),
+            style: const TextStyle(fontSize: 13, color: _softText),
           ),
         ],
         const SizedBox(height: 4),
@@ -1380,7 +1365,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
             if (status.isNotEmpty)
               _InfoTag(
                 icon: Icons.circle,
-                iconSize: 7,
+                iconSize: 10,
                 text: status,
                 color: store.isOpen! ? _secondaryGreen : _closedRed,
                 bold: true,
@@ -1407,8 +1392,8 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
             maxLines: compact ? 1 : 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 12,
-              color: _softText,
+              fontSize: 14,
+              color: _textDark,
               height: 1.3,
             ),
           ),
@@ -1417,7 +1402,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
           const SizedBox(height: 2),
           Text(
             hours,
-            style: const TextStyle(fontSize: 11.5, color: _softText),
+            style: const TextStyle(fontSize: 13, color: _softText),
           ),
         ],
         if (store.categorySummary.isNotEmpty) ...[
@@ -1427,7 +1412,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 11.5,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: _secondaryGreen,
             ),
@@ -1440,7 +1425,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 11.5,
+              fontSize: 13,
               color: _softText,
               height: 1.35,
             ),
@@ -1456,7 +1441,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
     final labelStyle = Theme.of(context)
         .textTheme
         .labelLarge
-        ?.copyWith(fontSize: 13.5, fontWeight: FontWeight.w700);
+        ?.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
 
     // Directions is the filled BagsakAni green button; View Store is the
     // outlined secondary action, so the two never read as the same thing.
@@ -1464,7 +1449,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
       children: [
         Expanded(
           child: SizedBox(
-            height: 44,
+            height: 50,
             child: ElevatedButton.icon(
               onPressed: loadingDirections ? null : () => _openDirections(store),
               icon: loadingDirections
@@ -1476,7 +1461,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                         color: Colors.white,
                       ),
                     )
-                  : const Icon(Icons.directions_rounded, size: 19),
+                  : const Icon(Icons.directions_rounded, size: 22),
               label: const FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text('Directions'),
@@ -1489,7 +1474,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                 elevation: 0,
                 // The app theme's Size.fromHeight means "infinitely wide",
                 // which a Row cannot lay out.
-                minimumSize: const Size(0, 44),
+                minimumSize: const Size(0, 50),
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 textStyle: labelStyle,
                 shape: RoundedRectangleBorder(
@@ -1502,14 +1487,14 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
         const SizedBox(width: 10),
         Expanded(
           child: SizedBox(
-            height: 44,
+            height: 50,
             child: OutlinedButton(
               onPressed: () => _openStore(store),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _darkGreen,
                 backgroundColor: Colors.white,
                 side: const BorderSide(color: _darkGreen),
-                minimumSize: const Size(0, 44),
+                minimumSize: const Size(0, 50),
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 textStyle: labelStyle,
                 shape: RoundedRectangleBorder(
@@ -1521,7 +1506,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.storefront_rounded, size: 18),
+                    Icon(Icons.storefront_rounded, size: 22),
                     SizedBox(width: 6),
                     Text('View Store'),
                   ],
@@ -1607,7 +1592,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
               Text(
                 sortLabel,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 13,
                   color: _softText,
                 ),
               ),
@@ -1649,7 +1634,6 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                   Expanded(child: _buildStoreDetails(store, compact: true)),
                   IconButton(
                     tooltip: 'Show on map',
-                    visualDensity: VisualDensity.compact,
                     onPressed: () {
                       setState(() => _isListView = false);
                       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1659,7 +1643,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                     icon: const Icon(
                       Icons.location_on_outlined,
                       color: _darkGreen,
-                      size: 22,
+                      size: 26,
                     ),
                   ),
                 ],
@@ -1688,8 +1672,7 @@ class _LocationIssue {
   const _LocationIssue(this.state, this.message, this.actionLabel);
 
   factory _LocationIssue.fromState(LocationPermissionState state) {
-    const why = 'Location lets us show stores closest to you and how far '
-        'away they are. You can still browse every store on the map.';
+    const why = 'You can still browse the map.';
     switch (state) {
       case LocationPermissionState.deniedForever:
         return const _LocationIssue(
@@ -1753,16 +1736,16 @@ class _FilterChipButton extends StatelessWidget {
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 36),
+            constraints: const BoxConstraints(minHeight: 44),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (busy)
                     SizedBox(
-                      width: 14,
-                      height: 14,
+                      width: 16,
+                      height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         color: foreground,
@@ -1771,7 +1754,7 @@ class _FilterChipButton extends StatelessWidget {
                   else
                     Icon(
                       icon,
-                      size: 16,
+                      size: 19,
                       color: selected ? Colors.white : _darkGreen,
                     ),
                   const SizedBox(width: 6),
@@ -1779,7 +1762,7 @@ class _FilterChipButton extends StatelessWidget {
                     label,
                     maxLines: 1,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 14,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                       color: foreground,
                     ),
@@ -1825,8 +1808,8 @@ class _RoundMapButton extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: onPressed,
           child: SizedBox(
-            width: 48,
-            height: 48,
+            width: 52,
+            height: 52,
             child: busy
                 ? const Padding(
                     padding: EdgeInsets.all(14),
@@ -1835,7 +1818,7 @@ class _RoundMapButton extends StatelessWidget {
                       color: _darkGreen,
                     ),
                   )
-                : Icon(icon, size: 23, color: _darkGreen),
+                : Icon(icon, size: 26, color: _darkGreen),
           ),
         ),
       ),
@@ -1855,7 +1838,7 @@ class _InfoTag extends StatelessWidget {
     required this.text,
     required this.color,
     this.bold = false,
-    this.iconSize = 13,
+    this.iconSize = 16,
   });
 
   @override
@@ -1871,7 +1854,7 @@ class _InfoTag extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13.5,
               color: color,
               fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
             ),
@@ -1911,7 +1894,7 @@ class _CenteredState extends StatelessWidget {
               title,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 15,
+                fontSize: 17,
                 fontWeight: FontWeight.w700,
                 color: _textDark,
               ),
@@ -1921,8 +1904,8 @@ class _CenteredState extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 12.5,
-                color: _softText,
+                fontSize: 15,
+                color: _textDark,
                 height: 1.4,
               ),
             ),

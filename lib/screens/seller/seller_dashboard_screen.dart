@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../services/subscription_service.dart';
 import '../../services/auth_provider.dart';
 import '../../services/api_service.dart';
+import '../../services/notification_service.dart';
 import '../home/home_screen.dart';
 import '../home/notification_screen.dart';
 import 'product_repository_screen.dart';
@@ -43,7 +44,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   // ============================================================
 
   static const Color primaryGreen = Color(0xFF1B5E20);
-  static const Color secondaryGreen = Color(0xFF2E7D32);
   static const Color lightGreenBg = Color(0xFFF4F8F4);
   static const Color chipGreen = Color(0xFFE6F4EA);
   static const Color borderColor = Color(0xFFE0E6E1);
@@ -278,10 +278,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          _buildBagsakPresyoSection(context),
-                                          const SizedBox(height: 20),
                                           _buildQuickActions(context),
                                           const SizedBox(height: 20),
+                                          _buildBagsakPresyoSection(context),
                                           _buildSubscriptionCard(context),
                                         ],
                                       ),
@@ -350,11 +349,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                         children: [
                           _buildWelcomeCard(context),
                           const SizedBox(height: 18),
+                          _buildQuickActions(context),
+                          const SizedBox(height: 20),
                           _buildResponsiveStats(),
                           const SizedBox(height: 18),
                           _buildBagsakPresyoSection(context),
-                          const SizedBox(height: 20),
-                          _buildQuickActions(context),
                           const SizedBox(height: 20),
                           _buildSubscriptionCard(context),
                           const SizedBox(height: 22),
@@ -395,21 +394,22 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
+              // Most-used first: who you are, the main actions, then numbers
+              // and details further down.
               _buildHeader(context),
               const SizedBox(height: 14),
               _buildWelcomeCard(context),
               const SizedBox(height: 16),
-              _buildSubscriptionCard(context),
+              _buildQuickActions(context),
               const SizedBox(height: 16),
               _buildStatsRow(),
               const SizedBox(height: 16),
               _buildBagsakPresyoSection(context),
-              const SizedBox(height: 22),
-              _buildQuickActions(context),
-              const SizedBox(height: 22),
               _buildRecentOrdersHeader(context),
               const SizedBox(height: 10),
               _buildRecentOrdersSection(context),
+              const SizedBox(height: 22),
+              _buildSubscriptionCard(context),
               const SizedBox(height: 22),
               _buildShopReviewsSection(context),
             ],
@@ -426,7 +426,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
 
   Widget _buildSidebar(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final shopName = auth.shopName.isNotEmpty ? auth.shopName : 'My Farm Store';
+    final shopName = auth.shopName;
 
     return Container(
       width: 260,
@@ -453,7 +453,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Column(
+                const Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -465,15 +465,15 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                       ),
                     ),
                     Text(
-                      'Seller Portal',
+                      'Seller Mode',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 14,
                         color: textGrey,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
-                ),
+                )),
               ],
             ),
           ),
@@ -501,30 +501,13 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     children: [
                       Text(
                         shopName,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: textDark,
                         ),
-                      ),
-                      Row(
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: const BoxDecoration(
-                              color: secondaryGreen,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          const Text(
-                            'Active Seller',
-                            style: TextStyle(fontSize: 10, color: secondaryGreen, fontWeight: FontWeight.w600),
-                          ),
-                        ],
                       ),
                     ],
                   ),
@@ -573,7 +556,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 ),
                 _sidebarItem(
                   icon: Icons.card_membership_rounded,
-                  label: 'Subscription Plans',
+                  label: 'My Plan',
                   onTap: () {
                     Navigator.push(
                       context,
@@ -635,18 +618,17 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         color: isActive ? chipGreen : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: ListTile(
-          dense: true,
           leading: Icon(
             icon,
             color: isActive ? primaryGreen : textGrey,
-            size: 20,
+            size: 24,
           ),
           title: Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 15,
               fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
               color: isActive ? primaryGreen : textDark,
             ),
@@ -662,7 +644,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     badge,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 10,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -688,85 +670,23 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         children: [
           // Title + status take the leading slot and shrink before anything
           // else does, so a narrow tablet never pushes the actions off-screen.
-          Expanded(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Flexible(
-                  child: Text(
-                    'Seller Dashboard',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                      color: textDark,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: chipGreen,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: secondaryGreen,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        const Flexible(
-                          child: Text(
-                            'Seller Mode Active',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: secondaryGreen,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+          const Expanded(
+            child: Text(
+              'Dashboard',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: textDark,
+              ),
             ),
           ),
           const SizedBox(width: 12),
-          _buildSwitchToBuyerButton(context, fontSize: 12),
-          const SizedBox(width: 14),
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const NotificationScreen()),
-              );
-            },
-            icon: const Icon(Icons.notifications_none_rounded, color: primaryGreen, size: 24),
-          ),
-          const SizedBox(width: 4),
-          IconButton(
-            tooltip: 'Messages',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ConversationsScreen()),
-              );
-            },
-            icon: const Icon(Icons.chat_outlined, color: primaryGreen, size: 22),
-          ),
+          _buildSwitchToBuyerButton(context, fontSize: 14),
+          const SizedBox(width: 8),
+          _buildNotificationButton(context),
+          _buildChatButton(context),
         ],
       ),
     );
@@ -798,10 +718,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         valueColor: textDark,
         icon: Icons.inventory_2_outlined,
       ),
+      // The shop's real average — never a placeholder figure.
       _statCard(
         title: 'Shop Rating',
-        value: '4.9 ★',
-        valueColor: const Color(0xFFE65100),
+        value: _ratingSummary.hasReviews ? '${_ratingSummary.averageLabel} ★' : 'No reviews',
+        valueColor: const Color(0xFFB84A00),
         icon: Icons.star_rounded,
       ),
     ];
@@ -835,21 +756,58 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           );
         }
       },
-      icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+      icon: const Icon(Icons.swap_horiz_rounded, size: 22),
       label: Text(
         'Buyer Mode',
         style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold),
       ),
       style: OutlinedButton.styleFrom(
         foregroundColor: primaryGreen,
-        side: const BorderSide(color: primaryGreen, width: 1.2),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        minimumSize: Size.zero,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        side: const BorderSide(color: primaryGreen, width: 1.5),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        minimumSize: const Size(48, 44),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
         ),
       ),
+    );
+  }
+
+  /// Bell with the real unread count (the old dot was always shown).
+  Widget _buildNotificationButton(BuildContext context) {
+    return ListenableBuilder(
+      listenable: notificationService,
+      builder: (context, _) {
+        final count = notificationService.unreadCount;
+        return IconButton(
+          tooltip: count > 0 ? 'Notifications, $count unread' : 'Notifications',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NotificationScreen()),
+            );
+          },
+          icon: Badge(
+            isLabelVisible: count > 0,
+            label: Text(count > 99 ? '99+' : '$count'),
+            backgroundColor: const Color(0xFFC62828),
+            child: const Icon(Icons.notifications_none_rounded, color: primaryGreen, size: 28),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildChatButton(BuildContext context) {
+    return IconButton(
+      tooltip: 'Chat',
+      onPressed: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ConversationsScreen()),
+        );
+      },
+      icon: const Icon(Icons.chat_bubble_outline, color: primaryGreen, size: 26),
     );
   }
 
@@ -861,43 +819,13 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     // Title block + mode switch flow onto one line while they fit and stack
     // automatically when they do not, so the header adapts to the content
     // rather than to a hardcoded device width.
-    final titleBlock = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Seller Dashboard',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: primaryGreen,
-          ),
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 7,
-              height: 7,
-              decoration: const BoxDecoration(
-                color: secondaryGreen,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 4),
-            const Flexible(
-              child: Text(
-                'Seller Mode Active',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: secondaryGreen,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
+    const titleBlock = Text(
+      'Dashboard',
+      style: TextStyle(
+        fontSize: 21,
+        fontWeight: FontWeight.bold,
+        color: primaryGreen,
+      ),
     );
 
     return Row(
@@ -914,54 +842,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             ],
           ),
         ),
-        const SizedBox(width: 8),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const NotificationScreen()),
-                );
-              },
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  const Icon(
-                    Icons.notifications_none_rounded,
-                    color: primaryGreen,
-                    size: 27,
-                  ),
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Colors.redAccent,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ConversationsScreen()),
-                );
-              },
-              child: const Icon(
-                Icons.chat_outlined,
-                color: primaryGreen,
-                size: 25,
-              ),
-            ),
+            _buildNotificationButton(context),
+            _buildChatButton(context),
           ],
         ),
       ],
@@ -973,31 +858,16 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   // ============================================================
 
   Widget _buildWelcomeCard(BuildContext context) {
-    final badge = _subService.getSellerBadge();
     final auth = context.watch<AuthProvider>();
 
-    final shopName = auth.shopName.isNotEmpty ? auth.shopName : 'My Farm Store';
+    final shopName = auth.shopName;
     final ownerName = auth.ownerName.isNotEmpty ? auth.ownerName : auth.displayName;
-    final sellerType = auth.sellerTypeDisplay.isNotEmpty ? auth.sellerTypeDisplay : badge;
-    final produceType = auth.produceType;
-    final address = auth.sellerAddress;
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [primaryGreen, secondaryGreen],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: primaryGreen,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: primaryGreen.withValues(alpha: 0.25),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1023,18 +893,19 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Welcome, $ownerName!',
+                      ownerName.isNotEmpty ? 'Hello, $ownerName!' : 'Hello!',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                        fontSize: 18,
                       ),
                     ),
+                    if (shopName.isNotEmpty)
                     Text(
                       shopName,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        fontSize: 13,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1042,50 +913,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 10),
-          // Badges flow onto as many lines as they need; each badge also keeps
-          // its own label inside the card when a single value is very long.
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              _welcomeBadge(Icons.verified_user_rounded, sellerType),
-              if (produceType.isNotEmpty)
-                _welcomeBadge(Icons.eco_rounded, produceType),
-              if (address.isNotEmpty)
-                _welcomeBadge(Icons.location_on_rounded, address),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// One badge of the welcome card. The label is [Flexible] so a long seller
-  /// type, produce type or address wraps inside the badge instead of pushing
-  /// the badge past the card edge.
-  Widget _welcomeBadge(IconData icon, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: Colors.white, size: 12),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
           ),
         ],
       ),
@@ -1099,22 +926,14 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   Widget _buildSubscriptionCard(BuildContext context) {
     // Every figure below is the server's own count for the plan that applies
     // now (trial included) — never computed from the app's cache.
+    // AI scans, promotions and featured slots are listed on the plan screen;
+    // the dashboard keeps to the plan and the product allowance.
     final plan = _subService.effectivePlan;
     final productsText = 'Products: ${_subService.productsUsed} / ${_subService.productLimit}';
 
-    final promotionsText = _subService.promotionLimit > 0
-        ? '${_subService.promotionsUsed} / ${_subService.promotionLimit} this month'
-        : 'Pro feature';
-    final featuredText = _subService.featuredLimit > 0
-        ? '${_subService.featuredProductsUsed} / ${_subService.featuredLimit} this month'
-        : 'Pro feature';
-    final aiText = _subService.aiScanLimit > 0
-        ? '${_subService.aiScansUsed} / ${_subService.aiScanLimit} used'
-        : 'Not included';
-
     final String priceText;
     if (_subService.isPending) {
-      priceText = 'Awaiting admin approval';
+      priceText = 'Waiting for approval';
     } else if (_subService.isPro && _subService.expiresAt != null) {
       final e = _subService.expiresAt!.toLocal();
       priceText = 'Expires ${e.month}/${e.day}/${e.year}';
@@ -1131,13 +950,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.035),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1145,11 +957,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           LabelValueRow(
             crossAxisAlignment: CrossAxisAlignment.center,
             label: const Text(
-              'Your Seller Plan',
+              'My plan',
               style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: textGrey,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: textDark,
               ),
             ),
             value: Container(
@@ -1162,9 +974,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                _subService.isPending ? 'PENDING APPROVAL' : plan.display,
+                _subService.isPending ? 'Pending' : plan.display,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 14,
                   fontWeight: FontWeight.bold,
                   color: primaryGreen,
                 ),
@@ -1190,98 +1002,44 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               Text(
                 productsText,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: primaryGreen,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          const Divider(height: 1, color: borderColor),
-          const SizedBox(height: 10),
-          ResponsiveWrapGrid(
-            minItemWidth: 130,
-            spacing: 12,
-            runSpacing: 10,
-            children: [
-              _planUsage('AI Freshness:', aiText),
-              _planUsage('Promotions:', promotionsText),
-              _planUsage('Featured:', featuredText),
-            ],
-          ),
           const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            height: 38,
-            child: OutlinedButton(
-              onPressed: () {
-                Navigator.push(
+          AdaptiveRow(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.start,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const SellerSubscriptionScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.card_membership_rounded, size: 22),
+                label: const Text('See plans'),
+              ),
+              OutlinedButton.icon(
+                key: const Key('sellerToolsButton'),
+                onPressed: () => Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => const SellerSubscriptionScreen(),
-                  ),
-                );
-              },
-              style: OutlinedButton.styleFrom(
-                foregroundColor: primaryGreen,
-                side: const BorderSide(color: primaryGreen, width: 1.2),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  MaterialPageRoute(builder: (_) => const SellerToolsScreen()),
                 ),
+                icon: const Icon(Icons.bar_chart_rounded, size: 22),
+                label: const Text('Seller tools'),
               ),
-              child: const Text(
-                'Manage Subscription',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            height: 38,
-            child: TextButton.icon(
-              key: const Key('sellerToolsButton'),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SellerToolsScreen()),
-              ),
-              icon: const Icon(Icons.build_circle_outlined, size: 18, color: primaryGreen),
-              label: const Text(
-                'Seller Tools: analytics, sales, locations & reports',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: primaryGreen, fontWeight: FontWeight.w600, fontSize: 12.5),
-              ),
-            ),
+            ],
           ),
         ],
       ),
-    );
-  }
-
-  /// One "Promotions: 0 available" style entry of the plan card.
-  Widget _planUsage(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 11, color: textGrey),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: textDark,
-          ),
-        ),
-      ],
     );
   }
 
@@ -1325,18 +1083,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     IconData? icon,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.035),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Row(
         children: [
@@ -1363,7 +1114,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   // "Active Orders" stays readable on a 320px screen.
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: textGrey, fontWeight: FontWeight.w500),
+                  style: const TextStyle(fontSize: 14, color: textDark, fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 4),
                 FittedBox(
@@ -1375,7 +1126,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     value,
                     maxLines: 1,
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: valueColor,
                     ),
@@ -1397,101 +1148,28 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     final activeBagsakProducts =
         _productRepo.products.where((p) => p.hasActiveBagsakPresyo).toList();
 
-    if (activeBagsakProducts.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFF8E1),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFFFCC80)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFE0B2),
-                shape: BoxShape.circle,
-              ),
-              child: const Center(
-                child: Text('🔥', style: TextStyle(fontSize: 20)),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text(
-                    'Bagsak Presyo — Surplus Alert',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFFE65100),
-                    ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Have overflowing harvest? Offer it at a discount to notify nearby buyers in the 4th District.',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF5D4037)),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
+    // Only shown while an offer is running; starting one lives in Add / Edit
+    // Product, so an empty tip card here added nothing to do.
+    if (activeBagsakProducts.isEmpty) return const SizedBox.shrink();
 
     return Container(
+      margin: const EdgeInsets.only(bottom: 22),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFFFB74D), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFE65100).withValues(alpha: 0.08),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Text('🔥', style: TextStyle(fontSize: 18)),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Active Bagsak Presyo (${activeBagsakProducts.length})',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFE65100),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE65100),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Text(
-                  'LIVE ALERTS',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            '🔥 Bagsak Presyo on (${activeBagsakProducts.length})',
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFFB84A00),
+            ),
           ),
           const SizedBox(height: 10),
           ...activeBagsakProducts.map((p) => _buildActiveBagsakItem(context, p)),
@@ -1521,11 +1199,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               children: [
                 Text(
                   p.name,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 13,
+                    fontSize: 15,
                     color: textDark,
                   ),
                 ),
@@ -1538,19 +1216,19 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      '₱${origPrice.toStringAsFixed(0)}',
+                      '₱${bagsakPrice.toStringAsFixed(0)}/${p.unit ?? 'kg'}',
                       style: const TextStyle(
-                        fontSize: 11,
-                        color: Colors.grey,
-                        decoration: TextDecoration.lineThrough,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFFB84A00),
                       ),
                     ),
                     Text(
-                      '₱${bagsakPrice.toStringAsFixed(0)}/${p.unit ?? 'kg'}',
+                      '₱${origPrice.toStringAsFixed(0)}',
                       style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFE65100),
+                        fontSize: 14,
+                        color: Color(0xFF6F776F),
+                        decoration: TextDecoration.lineThrough,
                       ),
                     ),
                     if (discount.isNotEmpty)
@@ -1567,7 +1245,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                           discount,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 9,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -1578,22 +1256,22 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   const SizedBox(height: 2),
                   Text(
                     p.bagsakExpiresFormatted!,
-                    style: const TextStyle(fontSize: 10, color: textGrey),
+                    style: const TextStyle(fontSize: 14, color: textGrey),
                   ),
                 ],
               ],
             ),
           ),
-          Row(
+          Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
                 icon: const Icon(
                   Icons.edit_outlined,
-                  size: 18,
+                  size: 24,
                   color: primaryGreen,
                 ),
-                tooltip: 'Edit Offer',
+                tooltip: 'Edit offer',
                 onPressed: () async {
                   await Navigator.push(
                     context,
@@ -1612,27 +1290,28 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showAppSnackBar(
                         SnackBar(
-                          content: Text('Ended Bagsak Presyo for ${p.name}'),
+                          content: Text('Offer ended: ${p.name}'),
                         ),
                       );
                     }
                   } catch (e) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showAppSnackBar(
-                        SnackBar(content: Text('Failed to end offer: $e')),
+                        const SnackBar(
+                          content: Text('Could not end the offer. Please try again.'),
+                          backgroundColor: Color(0xFFC62828),
+                        ),
                       );
                     }
                   }
                 },
                 style: TextButton.styleFrom(
-                  foregroundColor: Colors.red[700],
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  foregroundColor: const Color(0xFFB3261E),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
                 child: const Text(
                   'End',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
               ),
             ],
@@ -1667,15 +1346,24 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   // ============================================================
 
   Widget _buildQuickActions(BuildContext context) {
+    // Add Product is the main action. Products already has its own tab, so
+    // it is not repeated here; Orders stays because new orders need a reply.
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Quick Actions',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
-            color: textDark,
+        SizedBox(
+          height: 56,
+          child: ElevatedButton.icon(
+            onPressed: () => _handleAddProduct(context),
+            icon: const Icon(Icons.add_rounded, size: 28),
+            label: const Text(
+              'Add Product',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryGreen,
+              foregroundColor: Colors.white,
+            ),
           ),
         ),
         const SizedBox(height: 10),
@@ -1683,38 +1371,15 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           children: [
             Expanded(
               child: _quickActionButton(
-                icon: Icons.add_rounded,
-                label: 'Add Product',
-                filled: true,
-                onTap: () => _handleAddProduct(context),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _quickActionButton(
-                icon: Icons.description_outlined,
-                label: 'View Orders',
+                icon: Icons.receipt_long_outlined,
+                label: _activeOrdersCount > 0
+                    ? 'Orders ($_activeOrdersCount)'
+                    : 'Orders',
                 filled: false,
                 onTap: () => _goToOrders(context),
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _quickActionButton(
-                icon: Icons.grid_view_rounded,
-                label: 'Manage',
-                filled: false,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const SellerProductScreen(),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(
               child: _quickActionButton(
                 icon: Icons.storefront_outlined,
@@ -1748,7 +1413,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             const Positioned(
               top: 4,
               right: 4,
-              child: ProBadge(fontSize: 7.5),
+              child: ProBadge(fontSize: 12.5),
             ),
         ],
       ),
@@ -1761,26 +1426,30 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     required bool filled,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
       decoration: BoxDecoration(
         color: filled ? primaryGreen : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: filled ? primaryGreen : borderColor),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: filled ? primaryGreen : primaryGreen, width: 1.5),
       ),
-      child: Column(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: filled ? Colors.white : primaryGreen, size: 22),
-          const SizedBox(height: 6),
-          Text(
+          Icon(icon, color: filled ? Colors.white : primaryGreen, size: 24),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
             label,
             textAlign: TextAlign.center,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: filled ? Colors.white : textDark,
+              color: filled ? Colors.white : primaryGreen,
             ),
+          ),
           ),
         ],
       ),
@@ -1797,25 +1466,18 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       children: [
         const Expanded(
           child: Text(
-            'Recent Orders',
+            'Recent orders',
             style: TextStyle(
-              fontSize: 15,
+              fontSize: 17,
               fontWeight: FontWeight.bold,
               color: textDark,
             ),
           ),
         ),
         const SizedBox(width: 8),
-        GestureDetector(
-          onTap: () => _goToOrders(context),
-          child: const Text(
-            'See All',
-            style: TextStyle(
-              fontSize: 13,
-              color: primaryGreen,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+        TextButton(
+          onPressed: () => _goToOrders(context),
+          child: const Text('See all'),
         ),
       ],
     );
@@ -1836,9 +1498,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           children: [
             const Expanded(
               child: Text(
-                'Buyer Reviews',
+                'Reviews',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 17,
                   fontWeight: FontWeight.w700,
                   color: textDark,
                 ),
@@ -1846,8 +1508,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             ),
             const SizedBox(width: 8),
             if (_ratingSummary.hasReviews && _myShopSellerId != null)
-              GestureDetector(
-                onTap: () {
+              TextButton(
+                onPressed: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -1858,14 +1520,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     ),
                   );
                 },
-                child: const Text(
-                  'See All',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: primaryGreen,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                child: const Text('See all'),
               ),
           ],
         ),
@@ -1888,21 +1543,15 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             ),
             child: const Column(
               children: [
-                Icon(Icons.rate_review_outlined, size: 30, color: primaryGreen),
+                Icon(Icons.rate_review_outlined, size: 34, color: primaryGreen),
                 SizedBox(height: 8),
                 Text(
-                  'No buyer reviews yet',
+                  'No reviews yet',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: textDark,
                   ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Reviews appear here once buyers rate their completed orders.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 11.5, color: textGrey, height: 1.4),
                 ),
               ],
             ),
@@ -1952,21 +1601,15 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         ),
         child: Column(
           children: [
-            Icon(Icons.inbox_outlined, size: 36, color: Colors.grey.shade400),
+            const Icon(Icons.inbox_outlined, size: 40, color: Color(0xFF9AA79C)),
             const SizedBox(height: 8),
             const Text(
-              'No orders received yet',
+              'No orders yet',
               style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
                 color: textDark,
               ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Customer orders placed for your farm produce will appear here.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, color: textGrey),
             ),
           ],
         ),
@@ -1978,21 +1621,18 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       children: displayOrders.map((orderMap) {
         final orderNum = orderMap['order_number']?.toString() ?? '#${orderMap['id']}';
         final items = orderMap['items'] as List?;
-        String prodName = 'Farm Produce';
-        int qty = 1;
+        String prodName = '';
         if (items != null && items.isNotEmpty) {
           final firstItem = items.first;
-          prodName = firstItem['product_name'] ?? firstItem['name'] ?? 'Farm Produce';
+          prodName = (firstItem['product_name'] ?? firstItem['name'] ?? '').toString();
           if (items.length > 1) {
             prodName = '$prodName (+${items.length - 1} more)';
           }
-          qty = int.tryParse(firstItem['quantity']?.toString() ?? '1') ?? 1;
         }
 
-        final buyerObj = orderMap['buyer'];
-        final buyerName = orderMap['buyer_name'] ?? (buyerObj is Map ? buyerObj['name'] : 'Customer');
-        final total = double.tryParse(orderMap['total_amount']?.toString() ?? '0') ?? 0.0;
-        final status = orderMap['status']?.toString().toUpperCase() ?? 'PENDING';
+        final buyerName = _buyerNameOf(orderMap);
+        final total = double.tryParse(orderMap['total_amount']?.toString() ?? '') ?? 0.0;
+        final status = orderMap['status']?.toString().toUpperCase() ?? '';
 
         Color statusColor = const Color(0xFFFFF3CD);
         Color statusTextColor = const Color(0xFF8A6D1D);
@@ -2013,10 +1653,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             onTap: () => _openOrderDetail(context, orderMap),
             borderRadius: BorderRadius.circular(12),
             child: _buildOrderCard(
-              name: prodName,
-              details: '$buyerName • Qty: $qty • $orderNum',
+              name: prodName.isNotEmpty ? prodName : '#$orderNum',
+              details: buyerName,
               price: '₱${total.toStringAsFixed(2)}',
-              status: status,
+              status: _statusLabel(status),
               statusColor: statusColor,
               statusTextColor: statusTextColor,
             ),
@@ -2026,10 +1666,68 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     );
   }
 
+  /// Words a seller understands instead of backend codes like "TO_SHIP".
+  static String _statusLabel(String status) {
+    switch (status) {
+      case 'PENDING':
+        return 'New';
+      case 'PREPARING':
+      case 'TO_SHIP':
+        return 'Preparing';
+      case 'TO_RECEIVE':
+        return 'On the way';
+      case 'COMPLETED':
+        return 'Completed';
+      case 'CANCELLED':
+        return 'Cancelled';
+      case 'PREORDER':
+        return 'Pre-order';
+      default:
+        return status.isEmpty
+            ? 'New'
+            : '${status[0]}${status.substring(1).toLowerCase().replaceAll('_', ' ')}';
+    }
+  }
+
+  /// The buyer is the order's `user` (falling back to the recipient the buyer
+  /// typed at checkout). Empty when neither exists — never "Customer".
+  static String _buyerNameOf(Map<String, dynamic> orderMap) {
+    final user = orderMap['user'];
+    final name = (user is Map ? (user['name'] ?? user['email']) : null) ??
+        orderMap['recipient_name'];
+    return name?.toString() ?? '';
+  }
+
+  /// Saves a status change; the dashboard only refreshes once the server has
+  /// accepted it, and a failure is reported instead of pretending it worked.
+  Future<void> _updateOrderStatus(
+    BuildContext context,
+    Object? orderId,
+    String status,
+    String doneMessage,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    if (orderId == null) return;
+    try {
+      await apiService.patch('/api/orders/seller/$orderId/status/', body: {'status': status});
+    } catch (e) {
+      debugPrint('Failed to update order status: $e');
+      messenger.showAppSnackBar(const SnackBar(
+        content: Text('Could not update the order. Please try again.'),
+        backgroundColor: Color(0xFFC62828),
+      ));
+      return;
+    }
+    if (navigator.canPop()) navigator.pop();
+    messenger.showAppSnackBar(SnackBar(content: Text(doneMessage)));
+    await _fetchSellerOrders();
+  }
+
   void _openOrderDetail(BuildContext context, Map<String, dynamic> orderMap) {
-    final orderNum = orderMap['order_number']?.toString() ?? '#${orderMap['id']}';
-    final date = DateTime.tryParse(orderMap['created_at']?.toString() ?? '') ?? DateTime.now();
-    final statusStr = orderMap['status']?.toString().toUpperCase() ?? 'PENDING';
+    final orderNum = (orderMap['order_number'] ?? orderMap['id'] ?? '').toString();
+    final date = DateTime.tryParse(orderMap['created_at']?.toString() ?? '');
+    final statusStr = orderMap['status']?.toString().toUpperCase() ?? '';
 
     detail.OrderStatus status = detail.OrderStatus.pending;
     if (statusStr == 'PREPARING' || statusStr == 'TO_SHIP') {
@@ -2042,21 +1740,18 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       status = detail.OrderStatus.rejected;
     }
 
-    final buyerObj = orderMap['buyer'];
-    final buyerName = orderMap['buyer_name'] ?? (buyerObj is Map ? buyerObj['name'] : 'Customer');
-    final shippingAddress = orderMap['shipping_address'] is Map
-        ? '${orderMap['shipping_address']['street_address'] ?? ''}, ${orderMap['shipping_address']['city'] ?? ''}'
-        : 'Customer Address';
+    final buyerName = _buyerNameOf(orderMap);
+    final deliveryAddress = orderMap['delivery_address']?.toString() ?? '';
 
     final itemsList = (orderMap['items'] as List?) ?? [];
     final List<detail.OrderItem> detailItems = itemsList.map((item) {
       return detail.OrderItem(
-        name: item['product_name'] ?? item['name'] ?? 'Farm Produce',
-        sellerName: authProvider.shopName.isNotEmpty ? authProvider.shopName : 'My Farm Store',
+        name: (item['product_name'] ?? item['name'] ?? '').toString(),
+        sellerName: authProvider.shopName,
         location: authProvider.sellerAddress,
-        pricePerUnit: double.tryParse(item['price']?.toString() ?? '0') ?? 0.0,
-        unit: item['unit'] ?? 'kg',
-        qty: int.tryParse(item['quantity']?.toString() ?? '1') ?? 1,
+        pricePerUnit: double.tryParse(item['price']?.toString() ?? '') ?? 0.0,
+        unit: item['unit']?.toString() ?? '',
+        qty: (double.tryParse(item['quantity']?.toString() ?? '') ?? 0).toInt(),
         // `image_url` is what OrderItemSerializer emits; the other two are only
         // ever present on legacy payloads.
         imageUrl:
@@ -2066,29 +1761,17 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       );
     }).toList();
 
-    if (detailItems.isEmpty) {
-      detailItems.add(detail.OrderItem(
-        name: 'Farm Produce',
-        sellerName: authProvider.shopName,
-        location: authProvider.sellerAddress,
-        pricePerUnit: double.tryParse(orderMap['total_amount']?.toString() ?? '0') ?? 0.0,
-        unit: 'kg',
-        qty: 1,
-        imageUrl: '',
-      ));
-    }
-
     final detailOrder = detail.SellerOrder(
       orderId: orderNum,
       date: date,
       status: status,
-      buyerName: buyerName?.toString() ?? 'Customer',
-      buyerAddress: shippingAddress,
+      buyerName: buyerName,
+      buyerAddress: deliveryAddress,
       deliveryLocation: GeoPoint.tryParse(
         orderMap['delivery_latitude'],
         orderMap['delivery_longitude'],
       ),
-      deliveryAddress: orderMap['delivery_address']?.toString() ?? shippingAddress,
+      deliveryAddress: deliveryAddress,
       deliveryInstructions:
           (orderMap['delivery_instructions'] ?? orderMap['delivery_notes'])
                   ?.toString() ??
@@ -2097,28 +1780,20 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       sellerAddress: authProvider.sellerAddress,
       distanceKm: GeoPoint.parseCoordinate(orderMap['estimated_distance_km']),
       items: detailItems,
-      deliveryFee: double.tryParse(orderMap['shipping_fee']?.toString() ?? '50') ?? 50.0,
-      paymentMethod: orderMap['payment_method']?.toString() ?? 'Cash on Delivery',
+      // Stored values only: the real fee, payment method and total.
+      deliveryFee: double.tryParse(orderMap['shipping_fee']?.toString() ?? '') ?? 0.0,
+      paymentMethod: (orderMap['payment_method_display'] ?? orderMap['payment_method'] ?? '').toString(),
+      totalOverride: double.tryParse(orderMap['total_amount']?.toString() ?? ''),
     );
 
     final orderId = orderMap['id'];
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => detail.SellerOrderDetailScreen(
+        builder: (detailContext) => detail.SellerOrderDetailScreen(
           order: detailOrder,
-          onAccept: () async {
-            if (orderId != null) {
-              await apiService.patch('/api/orders/seller/$orderId/status/', body: {'status': 'TO_SHIP'});
-              _fetchSellerOrders();
-            }
-          },
-          onShipOut: () async {
-            if (orderId != null) {
-              await apiService.patch('/api/orders/seller/$orderId/status/', body: {'status': 'COMPLETED'});
-              _fetchSellerOrders();
-            }
-          },
+          onAccept: () => _updateOrderStatus(detailContext, orderId, 'TO_SHIP', 'Order accepted'),
+          onShipOut: () => _updateOrderStatus(detailContext, orderId, 'COMPLETED', 'Order completed'),
         ),
       ),
     );
@@ -2142,13 +1817,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.035),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2161,21 +1829,21 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   name,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: 15,
                     color: textDark,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
                   details,
-                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                  style: const TextStyle(fontSize: 14, color: Color(0xFF5C665F)),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
                   price,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: 16,
                     color: textDark,
                   ),
                 ),
@@ -2192,8 +1860,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             child: Text(
               status,
               style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
                 color: statusTextColor,
               ),
             ),

@@ -131,7 +131,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   bool _bagsakCurrentlyActive = false;
   final TextEditingController _bagsakPriceController = TextEditingController();
   final TextEditingController _bagsakQuantityController = TextEditingController();
-  final TextEditingController _bagsakReasonController = TextEditingController(text: 'Overflowing Supply');
+  final TextEditingController _bagsakReasonController = TextEditingController();
   DateTime? _bagsakExpiresAt;
   bool _isBagsakSubmitting = false;
 
@@ -412,7 +412,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 children: [
                   Text(
                     'Enter a name for your new product category.',
-                    style: TextStyle(fontSize: 12.5, color: Colors.grey[700]),
+                    style: TextStyle(fontSize: 13.5, color: Colors.grey[700]),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -516,7 +516,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 children: [
                   Text(
                     'Enter the unit of measure for this product (e.g. crate, tali, tray).',
-                    style: TextStyle(fontSize: 12.5, color: Colors.grey[700]),
+                    style: TextStyle(fontSize: 13.5, color: Colors.grey[700]),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -674,7 +674,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       bagsakQuantity: double.tryParse(_bagsakQuantityController.text.trim()),
       bagsakReason: _bagsakReasonController.text.trim().isNotEmpty
           ? _bagsakReasonController.text.trim()
-          : 'Overflowing Supply',
+          : '',
       bagsakExpiresAt: _bagsakExpiresAt,
     );
 
@@ -971,11 +971,11 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           children: [
             const Text(
               'Product Photos',
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black87),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.black87),
             ),
             Text(
               '$_totalImageCount / $_maxImages images  •  ${plan.name} Seller',
-              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -1131,7 +1131,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                   : subscriptionService.hasFeature(PlanFeature.aiFreshness)
                       ? 'AI Freshness Scan: 0 remaining'
                       : 'AI freshness check is available with BagSakAni Pro and Premium',
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.black87),
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Colors.black87),
             ),
           ),
           Switch(
@@ -1150,7 +1150,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   Widget _pillBadge(String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(color: darkGreen, borderRadius: BorderRadius.circular(6)),
-        child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700)),
+        child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
       );
 
   Widget _iconBadge(IconData icon) => Container(
@@ -1179,7 +1179,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           Expanded(
             child: Text(
               'Free sellers can add up to 3 photos. Upgrade to Pro for up to 10 photos.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade800),
+              style: TextStyle(fontSize: 13, color: Colors.grey.shade800),
             ),
           ),
           TextButton(
@@ -1189,7 +1189,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 MaterialPageRoute(builder: (context) => const SellerSubscriptionScreen()),
               );
             },
-            child: const Text('Upgrade', style: TextStyle(color: darkGreen, fontWeight: FontWeight.w700, fontSize: 12)),
+            child: const Text('Upgrade', style: TextStyle(color: darkGreen, fontWeight: FontWeight.w700, fontSize: 13)),
           ),
         ],
       ),
@@ -1213,7 +1213,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       child: Text(
         text,
         style: const TextStyle(
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
           color: Colors.black87,
         ),
@@ -1360,7 +1360,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
               Text(
                 'Enable for doorstep and '
                 'logistics partner pickups',
-                style: TextStyle(fontSize: 11.5, color: Colors.grey[600]),
+                style: TextStyle(fontSize: 12.5, color: Colors.grey[600]),
               ),
             ],
           ),
@@ -1430,7 +1430,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                                 'ACTIVE',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 9,
+                                  fontSize: 12.5,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -1441,7 +1441,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       const SizedBox(height: 2),
                       const Text(
                         'Offer excess supply at a discount to alert nearby buyers in the 4th District.',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF6B756E)),
+                        style: TextStyle(fontSize: 12.5, color: Color(0xFF6B756E)),
                       ),
                     ],
                   ),
@@ -1473,7 +1473,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                   const Expanded(
                     child: Text(
                       'Bagsak Presyo is live for this product.',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFE65100)),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFE65100)),
                     ),
                   ),
                   TextButton(
@@ -1484,7 +1484,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: const Text('End Offer', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    child: const Text('End Offer', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   ),
                 ],
               ),
@@ -1501,7 +1501,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                   // Bagsak Price
                   const Text(
                     'Bagsak Presyo Price (₱)',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
                   ),
                   const SizedBox(height: 6),
                   TextField(
@@ -1509,7 +1509,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       hintText: 'Must be lower than regular price',
-                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 12),
+                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 13),
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(
@@ -1528,7 +1528,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                   // Bagsak Quantity
                   const Text(
                     'Surplus Quantity (optional)',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
                   ),
                   const SizedBox(height: 6),
                   TextField(
@@ -1536,7 +1536,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       hintText: 'e.g. 50',
-                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 12),
+                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 13),
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(
@@ -1555,14 +1555,14 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                   // Reason
                   const Text(
                     'Reason for Bagsak Presyo',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: _bagsakReasonController,
                     decoration: InputDecoration(
                       hintText: 'e.g., Overflowing Supply, Near Expiry',
-                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 12),
+                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 13),
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(
@@ -1608,7 +1608,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                                 ? 'Offer ends: ${_bagsakExpiresAt!.day}/${_bagsakExpiresAt!.month}/${_bagsakExpiresAt!.year}'
                                 : 'Set offer expiry date (optional)',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 13,
                               color: _bagsakExpiresAt != null ? const Color(0xFF3A4B3D) : const Color(0xFF8A8F8A),
                             ),
                           ),
@@ -1639,7 +1639,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                             : const Icon(Icons.local_fire_department, size: 18),
                         label: Text(
                           _bagsakCurrentlyActive ? 'Update Bagsak Presyo Offer' : 'Activate Bagsak Presyo Now',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFE65100),
@@ -1683,7 +1683,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
         bagsakQuantity: double.tryParse(_bagsakQuantityController.text.trim()),
         bagsakReason: _bagsakReasonController.text.trim().isNotEmpty
             ? _bagsakReasonController.text.trim()
-            : 'Overflowing Supply',
+            : '',
         bagsakExpiresAt: _bagsakExpiresAt,
         reNotify: true,
       );

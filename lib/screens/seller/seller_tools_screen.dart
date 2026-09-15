@@ -60,7 +60,7 @@ Widget _stat(String label, String value) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: const TextStyle(fontSize: 11.5, color: PlanColors.softText)),
+        Text(label, style: const TextStyle(fontSize: 12.5, color: PlanColors.softText)),
         const SizedBox(height: 2),
         Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: PlanColors.textDark)),
       ],
@@ -123,7 +123,7 @@ class _SellerToolsScreenState extends State<SellerToolsScreen> {
                 children: [
                   Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: PlanColors.textDark)),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: const TextStyle(fontSize: 12, color: PlanColors.softText)),
+                  Text(subtitle, style: const TextStyle(fontSize: 13, color: PlanColors.softText)),
                 ],
               ),
             ),
@@ -135,7 +135,7 @@ class _SellerToolsScreenState extends State<SellerToolsScreen> {
                   const Icon(Icons.lock_outline, size: 12, color: PlanColors.gold),
                   const SizedBox(width: 3),
                   Text(requiredPlan.toUpperCase(),
-                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: PlanColors.gold)),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: PlanColors.gold)),
                 ]),
               )
             else
@@ -339,7 +339,7 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
   Widget _bar(String label, double value, double max) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
-          SizedBox(width: 90, child: Text(label, style: const TextStyle(fontSize: 12))),
+          SizedBox(width: 90, child: Text(label, style: const TextStyle(fontSize: 13))),
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
@@ -519,11 +519,11 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                         Text('${_money(sale['standard_price'])} → ${_money(sale['sale_price'])}'),
                         Text(
                           '${_date(DateTime.parse(sale['starts_at'].toString()))} – ${_date(DateTime.parse(sale['ends_at'].toString()))}',
-                          style: const TextStyle(fontSize: 12, color: PlanColors.softText),
+                          style: const TextStyle(fontSize: 13, color: PlanColors.softText),
                         ),
                       ]),
                     ),
-                    Text('${sale['phase']}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: PlanColors.darkGreen)),
+                    Text('${sale['phase']}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: PlanColors.darkGreen)),
                     if (sale['phase'] == 'SCHEDULED' || sale['phase'] == 'ACTIVE')
                       IconButton(
                         tooltip: 'Cancel sale',
@@ -867,7 +867,7 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${loc['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text('${loc['location_type_display']} · ${loc['address']}',
-                            style: const TextStyle(fontSize: 12, color: PlanColors.softText)),
+                            style: const TextStyle(fontSize: 13, color: PlanColors.softText)),
                       ]),
                     ),
                     IconButton(

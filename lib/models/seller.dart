@@ -133,7 +133,7 @@ class Seller {
   factory Seller.fromJson(Map<String, dynamic> json) {
     return Seller(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
-      shopName: json['shop_name']?.toString() ?? json['name']?.toString() ?? 'Seller Shop',
+      shopName: json['shop_name']?.toString() ?? json['name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       phone: json['phone']?.toString() ?? '',
       address: json['address']?.toString() ?? '',

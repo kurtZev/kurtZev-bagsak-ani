@@ -112,7 +112,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       ScaffoldMessenger.of(context).showAppSnackBar(
         const SnackBar(
-          content: Text('Account created successfully! Please log in.'),
+          content: Text('Account created. Please log in.'),
           backgroundColor: darkGreen,
           duration: Duration(seconds: 2),
         ),
@@ -188,21 +188,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     // Screen title
                     const Text(
-                      'Create Account',
+                      'Create account',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF26352B),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-
-                    // Subtitle
-                    const Text(
-                      'Fill in the details below to create an account.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: softText),
                     ),
                     const SizedBox(height: 28),
 
@@ -212,7 +204,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       style: const TextStyle(color: Color(0xFF26352B)),
                       decoration: InputDecoration(
                         labelText: 'Name',
-                        hintText: 'Enter your name',
                         prefixIcon: const Icon(
                           Icons.person_outline,
                           color: darkGreen,
@@ -262,7 +253,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       style: const TextStyle(color: Color(0xFF26352B)),
                       decoration: InputDecoration(
                         labelText: 'Email',
-                        hintText: 'Enter your email',
                         prefixIcon: const Icon(
                           Icons.email_outlined,
                           color: darkGreen,
@@ -312,7 +302,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       style: const TextStyle(color: Color(0xFF26352B)),
                       decoration: InputDecoration(
                         labelText: 'Password',
-                        hintText: 'Enter your password',
+                        // Shown up front so the rule is not a surprise.
+                        helperText: 'At least 8 characters, letters and numbers',
+                        helperStyle: const TextStyle(fontSize: 13, color: softText),
                         prefixIcon: const Icon(
                           Icons.lock_outline,
                           color: darkGreen,
@@ -372,8 +364,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       obscureText: _obscureConfirmPassword,
                       style: const TextStyle(color: Color(0xFF26352B)),
                       decoration: InputDecoration(
-                        labelText: 'Confirm Password',
-                        hintText: 'Re-enter your password',
+                        labelText: 'Type password again',
                         prefixIcon: const Icon(
                           Icons.lock_outline,
                           color: darkGreen,
@@ -430,7 +421,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     // Register button
                     SizedBox(
-                      height: 50,
+                      height: 56,
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _submitForm,
                         style: ElevatedButton.styleFrom(
@@ -453,11 +444,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                               )
                             : const Text(
-                                'REGISTER',
+                                'Create account',
                                 style: TextStyle(
-                                  fontSize: 15,
+                                  fontSize: 18,
                                   fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.5,
                                 ),
                               ),
                       ),
@@ -465,17 +455,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 18),
 
                     // Bottom link back to Login
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Flexible(
-                          child: const Text(
-                            "Already have an account? ",
-                            style: TextStyle(fontSize: 13, color: softText),
-                          ),
+                        const Text(
+                          'Have an account?',
+                          style: TextStyle(fontSize: 16, color: Color(0xFF26352B)),
                         ),
-                        GestureDetector(
-                          onTap: () {
+                        TextButton(
+                          onPressed: () {
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(
@@ -484,9 +473,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             );
                           },
                           child: const Text(
-                            'Log In',
+                            'Log in',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: darkGreen,
                             ),

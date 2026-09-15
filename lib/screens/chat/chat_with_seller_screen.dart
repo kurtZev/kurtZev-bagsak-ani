@@ -32,12 +32,13 @@ class ChatWithSellerScreen extends StatefulWidget {
     this.participantId,
     this.sellerId,
     this.farmerId,
-    this.sellerName = 'Mang Mar',
-    this.shopName = "Mang Mario's Farm",
+    // No sample defaults: the product card only shows for a real product.
+    this.sellerName = 'Seller',
+    this.shopName = '',
     this.sellerImage,
     this.productId,
-    this.productName = 'Organic Tomatoes',
-    this.productPrice = '₱80 / kg',
+    this.productName,
+    this.productPrice,
     this.productImage,
   });
 
@@ -105,11 +106,12 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
           backgroundColor: Colors.white,
           leading: IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back_ios_new, size: 19, color: Color(0xFF173D20)),
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_rounded, size: 26, color: Color(0xFF175B2A)),
           ),
           title: Text(
             widget.sellerName,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF252B27)),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF252B27)),
           ),
         ),
         body: const Center(
@@ -126,7 +128,8 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
           backgroundColor: Colors.white,
           leading: IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back_ios_new, size: 19, color: Color(0xFF173D20)),
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_rounded, size: 26, color: Color(0xFF175B2A)),
           ),
           title: Text(widget.sellerName),
         ),
@@ -139,15 +142,15 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
                 const Icon(Icons.error_outline, size: 48, color: Colors.grey),
                 const SizedBox(height: 12),
                 Text(
-                  _resolveError ?? 'Unable to connect to chat.',
+                  _resolveError ?? 'Could not open the chat.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Color(0xFF6E7870), fontSize: 13),
+                  style: const TextStyle(color: Color(0xFF26352B), fontSize: 15),
                 ),
                 const SizedBox(height: 16),
-                ElevatedButton(
+                ElevatedButton.icon(
                   onPressed: _resolveConversation,
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF185C26)),
-                  child: const Text('Retry', style: TextStyle(color: Colors.white)),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Try again'),
                 ),
               ],
             ),
@@ -292,10 +295,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         return AlertDialog(
           backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: const Text(
-            'Send Image',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF252B27)),
-          ),
+          title: const Text('Send photo'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -312,10 +312,9 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: captionController,
+                  style: const TextStyle(fontSize: 15),
                   decoration: const InputDecoration(
-                    hintText: 'Add an optional caption...',
-                    hintStyle: TextStyle(fontSize: 12),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    hintText: 'Add a message (optional)',
                   ),
                 ),
               ],
@@ -324,20 +323,17 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel', style: TextStyle(color: Color(0xFF6E7870))),
+              child: const Text('Cancel', style: TextStyle(color: Color(0xFF5C665F))),
             ),
-            ElevatedButton(
+            ElevatedButton.icon(
               onPressed: () {
                 Navigator.pop(ctx);
                 final provider = context.read<ChatProvider>();
                 provider.sendImage(imagePath, caption: captionController.text.trim());
                 Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF185C26),
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Send'),
+              icon: const Icon(Icons.send_rounded, size: 20),
+              label: const Text('Send'),
             ),
           ],
         );
@@ -364,7 +360,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                     backgroundColor: Color(0xFFE7F4E9),
                     child: Icon(Icons.camera_alt, color: Color(0xFF185C26)),
                   ),
-                  title: const Text('Take a Photo', style: TextStyle(fontWeight: FontWeight.w500)),
+                  title: const Text('Take a photo'),
                   onTap: () {
                     Navigator.pop(ctx);
                     _pickAndSendImage(ImageSource.camera);
@@ -375,7 +371,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                     backgroundColor: Color(0xFFE7F4E9),
                     child: Icon(Icons.photo_library, color: Color(0xFF185C26)),
                   ),
-                  title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.w500)),
+                  title: const Text('Choose from gallery'),
                   onTap: () {
                     Navigator.pop(ctx);
                     _pickAndSendImage(ImageSource.gallery);
@@ -409,7 +405,8 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                 top: 40,
                 right: 16,
                 child: IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                  tooltip: 'Close',
+                  icon: const Icon(Icons.close, color: Colors.white, size: 32),
                   onPressed: () => Navigator.pop(ctx),
                 ),
               ),
@@ -443,79 +440,43 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               onPressed: () {
                 Navigator.pop(context);
               },
+              tooltip: 'Back',
               icon: const Icon(
-                Icons.arrow_back_ios_new,
-                size: 19,
-                color: Color(0xFF173D20),
+                Icons.arrow_back_rounded,
+                size: 26,
+                color: Color(0xFF175B2A),
               ),
             ),
 
             // Seller profile
-            _SellerAvatar(imageUrl: widget.sellerImage, isOnline: provider.isConnected),
+            _SellerAvatar(imageUrl: widget.sellerImage),
 
             const SizedBox(width: 10),
 
-            // Seller information
+            // Who you are talking to. (The old "Verified" tag and "Active
+            // now" line were shown for everyone, whatever the real status.)
             Expanded(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          widget.sellerName,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF252B27),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 5),
-
-                      // Verified badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE7F4E9),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.verified, size: 8, color: Color(0xFF4E8A57)),
-                            SizedBox(width: 2),
-                            Text(
-                              'Verified',
-                              style: TextStyle(
-                                fontSize: 7,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF4E8A57),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 2),
-
-                  // Active status / typing
                   Text(
-                    provider.isOtherUserTyping
-                        ? 'typing...'
-                        : (provider.isConnected ? 'Active now' : 'Connecting...'),
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: provider.isOtherUserTyping
-                          ? const Color(0xFF185C26)
-                          : (provider.isConnected ? const Color(0xFF75B57C) : const Color(0xFF9AA39D)),
-                      fontWeight: provider.isOtherUserTyping ? FontWeight.w600 : FontWeight.normal,
+                    widget.sellerName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF252B27),
                     ),
                   ),
+                  if (widget.shopName.isNotEmpty && widget.shopName != widget.sellerName)
+                    Text(
+                      widget.shopName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, color: Color(0xFF5C665F)),
+                    ),
                 ],
               ),
             ),
@@ -536,7 +497,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-                padding: const EdgeInsets.all(9),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
@@ -555,18 +516,22 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 15,
                               fontWeight: FontWeight.w600,
                               color: Color(0xFF303631),
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${widget.productPrice ?? ''} · ${widget.shopName}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 8, color: Color(0xFF89918C)),
-                          ),
+                          if ((widget.productPrice ?? '').isNotEmpty)
+                            Text(
+                              widget.productPrice!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF175B2A),
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -578,12 +543,12 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
             if (!provider.isConnected)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 color: const Color(0xFFFFF3CD),
                 alignment: Alignment.center,
                 child: const Text(
-                  'Reconnecting real-time chat...',
-                  style: TextStyle(fontSize: 10, color: Color(0xFF856404), fontWeight: FontWeight.w500),
+                  'Connecting…',
+                  style: TextStyle(fontSize: 14, color: Color(0xFF6B4F00), fontWeight: FontWeight.w600),
                 ),
               ),
 
@@ -620,14 +585,17 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          '${widget.sellerName} is typing',
-                          style: const TextStyle(fontSize: 10, color: Color(0xFF6E7870)),
+                        Flexible(
+                          child: Text(
+                            '${widget.sellerName} is typing',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13, color: Color(0xFF5C665F)),
+                          ),
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 6),
                         const SizedBox(
-                          width: 8,
-                          height: 8,
+                          width: 12,
+                          height: 12,
                           child: CircularProgressIndicator(
                             strokeWidth: 1.5,
                             color: Color(0xFF185C26),
@@ -644,14 +612,14 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               Container(
                 key: const Key('chatSuggestions'),
                 color: Colors.white,
-                height: 44,
+                height: 58,
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   scrollDirection: Axis.horizontal,
                   itemCount: _suggestions.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 6),
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (context, i) => ActionChip(
-                    label: Text(_suggestions[i], style: const TextStyle(fontSize: 12, color: Color(0xFF185C26))),
+                    label: Text(_suggestions[i], style: const TextStyle(fontSize: 14, color: Color(0xFF185C26))),
                     backgroundColor: const Color(0xFFEAF4EB),
                     side: const BorderSide(color: Color(0xFFD9E5DC)),
                     onPressed: () => _useSuggestion(_suggestions[i]),
@@ -670,23 +638,19 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               ),
               child: Row(
                 children: [
-                  // Attachment button
+                  // 📷 Photo button (chat only sends photos, so a camera
+                  // reads clearer than a paper clip)
                   IconButton(
                     onPressed: _showAttachmentOptions,
-                    splashRadius: 20,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 34,
-                      minHeight: 40,
-                    ),
+                    tooltip: 'Send a photo',
                     icon: const Icon(
-                      Icons.attach_file,
-                      size: 22,
-                      color: Color(0xFF9AA39D),
+                      Icons.photo_camera_outlined,
+                      size: 28,
+                      color: Color(0xFF175B2A),
                     ),
                   ),
 
-                  const SizedBox(width: 3),
+                  const SizedBox(width: 2),
 
                   // Text field
                   Expanded(
@@ -695,29 +659,32 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _sendMessage(),
                       onChanged: (val) => provider.onInputChanged(val),
+                      style: const TextStyle(fontSize: 16),
+                      minLines: 1,
+                      maxLines: 4,
                       decoration: InputDecoration(
-                        hintText: 'Type a message...',
+                        hintText: 'Type a message',
                         hintStyle: const TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFFAAB2AD),
+                          fontSize: 15,
+                          color: Color(0xFF7A847D),
                         ),
                         filled: true,
-                        fillColor: const Color(0xFFF7F9F8),
+                        fillColor: const Color(0xFFF3F6F4),
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 11,
+                          horizontal: 16,
+                          vertical: 12,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          borderSide: BorderSide.none,
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: const BorderSide(color: Color(0xFFD9E5DC)),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          borderSide: BorderSide.none,
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: const BorderSide(color: Color(0xFFD9E5DC)),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          borderSide: BorderSide.none,
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: const BorderSide(color: Color(0xFF175B2A), width: 2),
                         ),
                       ),
                     ),
@@ -726,19 +693,24 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                   const SizedBox(width: 8),
 
                   // Send button
-                  Material(
-                    color: const Color(0xFF185C26),
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _sendMessage,
-                      child: const SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: Icon(
-                          Icons.send_rounded,
-                          size: 19,
-                          color: Colors.white,
+                  Semantics(
+                    button: true,
+                    label: 'Send',
+                    excludeSemantics: true,
+                    child: Material(
+                      color: const Color(0xFF185C26),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: _sendMessage,
+                        child: const SizedBox(
+                          width: 50,
+                          height: 50,
+                          child: Icon(
+                            Icons.send_rounded,
+                            size: 24,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
@@ -759,16 +731,11 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.chat_bubble_outline_rounded, size: 48, color: Colors.grey.shade300),
+          const Icon(Icons.chat_bubble_outline_rounded, size: 56, color: Color(0xFF9AA79C)),
           const SizedBox(height: 10),
           const Text(
             'No messages yet',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF4A554D)),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Send a message to start communicating.',
-            style: TextStyle(fontSize: 11, color: Color(0xFF89918C)),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF26352B)),
           ),
         ],
       ),
@@ -848,7 +815,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                       child: Text(
                         msg.content,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 15,
                           color: isMine ? Colors.white : const Color(0xFF252B27),
                           height: 1.3,
                         ),
@@ -866,27 +833,27 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               children: [
                 Text(
                   timeStr,
-                  style: const TextStyle(fontSize: 8, color: Color(0xFF89918C)),
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF5C665F)),
                 ),
                 if (isMine) ...[
                   const SizedBox(width: 4),
                   if (msg.isPending)
-                    const Icon(Icons.access_time, size: 10, color: Color(0xFF89918C))
+                    const Icon(Icons.access_time, size: 15, color: Color(0xFF5C665F))
                   else if (msg.hasError)
-                    GestureDetector(
-                      onTap: () => provider.retryMessage(msg),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.error_outline, size: 11, color: Colors.red),
-                          SizedBox(width: 2),
-                          Text('Retry', style: TextStyle(fontSize: 8, color: Colors.red, fontWeight: FontWeight.bold)),
-                        ],
+                    TextButton.icon(
+                      onPressed: () => provider.retryMessage(msg),
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFFC62828),
+                        minimumSize: const Size(48, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
+                      icon: const Icon(Icons.error_outline, size: 18),
+                      label: const Text('Not sent. Try again'),
                     )
                   else if (msg.isRead)
-                    const Icon(Icons.done_all, size: 11, color: Color(0xFF185C26))
+                    const Icon(Icons.done_all, size: 16, color: Color(0xFF185C26))
                   else
-                    const Icon(Icons.done, size: 10, color: Color(0xFF89918C)),
+                    const Icon(Icons.done, size: 15, color: Color(0xFF5C665F)),
                 ],
               ],
             ),
@@ -907,38 +874,16 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
 // SELLER AVATAR
 class _SellerAvatar extends StatelessWidget {
   final String? imageUrl;
-  final bool isOnline;
 
-  const _SellerAvatar({this.imageUrl, this.isOnline = true});
+  const _SellerAvatar({this.imageUrl});
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        UserAvatar(
-          imageUrl: imageUrl,
-          radius: 17,
-          background: const Color(0xFFE4EEE6),
-          foreground: const Color(0xFF6E8872),
-        ),
-
-        // Online indicator
-        if (isOnline)
-          Positioned(
-            right: -1,
-            bottom: -1,
-            child: Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(
-                color: const Color(0xFF62B86C),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.5),
-              ),
-            ),
-          ),
-      ],
+    return UserAvatar(
+      imageUrl: imageUrl,
+      radius: 21,
+      background: const Color(0xFFE4EEE6),
+      foreground: const Color(0xFF6E8872),
     );
   }
 }
@@ -952,8 +897,8 @@ class _ProductImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 48,
-      height: 43,
+      width: 52,
+      height: 52,
       decoration: BoxDecoration(
         color: const Color(0xFFE9EFEA),
         borderRadius: BorderRadius.circular(7),

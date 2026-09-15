@@ -303,7 +303,7 @@ void main() {
 
       final mapNav = find.byKey(const ValueKey('buyer-nav-Map'));
       expect(mapNav, findsOneWidget);
-      for (final label in ['Home', 'Cart', 'Messages', 'Orders', 'Profile']) {
+      for (final label in ['Home', 'Cart', 'Chat', 'Orders', 'Profile']) {
         expect(find.byKey(ValueKey('buyer-nav-$label')), findsOneWidget);
       }
 

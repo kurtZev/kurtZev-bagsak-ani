@@ -5,12 +5,11 @@ import '../../widgets/app_avatar.dart';
 
 import '../../services/subscription_service.dart';
 import '../../services/auth_provider.dart';
+import '../../services/review_service.dart';
 import '../home/home_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
 import 'seller_edit_profile_screen.dart';
 import 'seller_navigation.dart';
-import 'seller_orders_screen.dart';
-import 'seller_product_screen.dart';
 import 'seller_subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
@@ -66,11 +65,13 @@ class SellerProfileScreen extends StatefulWidget {
 class _SellerProfileScreenState extends State<SellerProfileScreen> {
   final SubscriptionService _subService = subscriptionService;
 
+  // Every field starts empty/zero and is filled only from this seller's real
+  // account, store and reviews — never from sample values.
   SellerProfile _profile = SellerProfile(
-    name: 'Mang Mar',
-    isVerified: true,
-    rating: 4.8,
-    reviewCount: 120,
+    name: '',
+    isVerified: false,
+    rating: 0,
+    reviewCount: 0,
     // Real values are filled from the seller's saved store below; these stay
     // empty so no placeholder can ever be saved as store data.
     location: '',
@@ -89,6 +90,21 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     super.initState();
     _subService.addListener(_onServiceChanged);
     _initProfileFromAuth();
+    _loadShopRating();
+  }
+
+  /// The shop's real rating, from its stored buyer reviews.
+  Future<void> _loadShopRating() async {
+    try {
+      final result = await reviewService.getMyShopReviews(limit: 1);
+      if (!mounted) return;
+      setState(() {
+        _profile.rating = result.summary.averageRating;
+        _profile.reviewCount = result.summary.reviewCount;
+      });
+    } catch (_) {
+      // Leaves "No reviews yet" rather than a guessed score.
+    }
   }
 
   void _initProfileFromAuth() {
@@ -98,6 +114,9 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
           ? auth.shopName
           : (auth.ownerName.isNotEmpty ? auth.ownerName : _profile.name);
       _profile.name = name;
+      // "Verified" is the admin-approved seller application, as on the
+      // buyer-facing shop and product pages.
+      _profile.isVerified = auth.isSellerApproved;
       if (auth.email.isNotEmpty) _profile.email = auth.email;
       // Store fields come only from the store (seller profile), assigned
       // unconditionally: an empty store phone or address stays empty rather
@@ -159,19 +178,6 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     }
   }
 
-  void _goToMyProducts() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const SellerProductScreen()),
-    );
-  }
-
-  void _goToOrders() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const SellerOrdersScreen()),
-    );
-  }
 
   void _goToSubscription() {
     Navigator.push(
@@ -201,18 +207,20 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                   child: Row(
                     children: [
                       IconButton(
+                        tooltip: 'Back',
                         icon: const Icon(
-                          Icons.arrow_back,
-                          color: Colors.black87,
+                          Icons.arrow_back_rounded,
+                          color: darkGreen,
+                          size: 26,
                         ),
                         onPressed: () => Navigator.maybePop(context),
                       ),
                       const Expanded(
                         child: Text(
-                          'Seller Profile',
+                          'Shop Profile',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 18,
+                            fontSize: 20,
                             fontWeight: FontWeight.bold,
                             color: darkGreen,
                           ),
@@ -236,11 +244,11 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                         const SizedBox(height: 12),
                         const DeliveryCapabilityCard(),
                         const SizedBox(height: 12),
+                        // Products and Orders are in the bottom bar, so they
+                        // are not repeated in this list.
                         _ActionsCard(
                           onSwitchToBuyer: _switchToBuyer,
                           onEditProfile: _goToEditProfile,
-                          onMyProducts: _goToMyProducts,
-                          onOrders: _goToOrders,
                           onSubscription: _goToSubscription,
                           onLogout: _goToLogout,
                         ),
@@ -294,8 +302,8 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
             behavior: SnackBarBehavior.floating,
             content: Text(
               enabled
-                  ? 'Delivery enabled. Buyers can now choose Delivery at checkout.'
-                  : 'Delivery disabled. Buyers can only meet up or pick up.',
+                  ? 'Delivery on'
+                  : 'Delivery off',
             ),
           ),
         );
@@ -307,7 +315,7 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
           const SnackBar(
             behavior: SnackBarBehavior.floating,
             content: Text(
-              'Could not update your delivery setting. Please try again.',
+              'Could not save. Please try again.',
             ),
           ),
         );
@@ -343,15 +351,15 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
                 child: const Icon(
                   Icons.local_shipping_outlined,
                   color: darkGreen,
-                  size: 19,
+                  size: 22,
                 ),
               ),
               const SizedBox(width: 10),
               const Expanded(
                 child: Text(
-                  'Delivery Capability',
+                  'I offer delivery',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 17,
                     fontWeight: FontWeight.bold,
                     color: darkGreen,
                   ),
@@ -375,26 +383,15 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             enabled
-                ? 'ON — I can provide delivery for my products.'
-                : 'OFF — I do not provide delivery.',
+                ? 'On: buyers can choose Delivery.'
+                : 'Off: buyers can meet up or pick up only.',
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: enabled ? darkGreen : const Color(0xFF6B756E),
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Enable this option only if you are capable of providing delivery for '
-            'your products. When it is off, buyers can still meet up with you or '
-            'pick up their order at your store.',
-            style: TextStyle(
-              fontSize: 11.5,
-              color: Color(0xFF6B756E),
-              height: 1.4,
+              color: enabled ? darkGreen : const Color(0xFF5C665F),
             ),
           ),
         ],
@@ -438,8 +435,9 @@ class _ProfileCard extends StatelessWidget {
               Flexible(
                 child: Text(
                   profile.name,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -458,13 +456,13 @@ class _ProfileCard extends StatelessWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.verified, size: 12, color: Color(0xFF2E7D32)),
+                      Icon(Icons.verified, size: 16, color: Color(0xFF2E7D32)),
                       SizedBox(width: 3),
                       Flexible(
                         child: Text(
-                          'VERIFIED',
+                          'Verified',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 14,
                             color: Color(0xFF2E7D32),
                             fontWeight: FontWeight.bold,
                           ),
@@ -488,67 +486,74 @@ class _ProfileCard extends StatelessWidget {
             child: Text(
               badge,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF1D5128),
               ),
             ),
           ),
           const SizedBox(height: 6),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.star, size: 16, color: Colors.amber),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  '${profile.rating}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  '(${profile.reviewCount} reviews)',
-                  style: const TextStyle(color: Colors.black54, fontSize: 12),
-                ),
-              ),
-            ],
-          ),
-          const Divider(height: 24),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Row(
+          if (profile.reviewCount > 0)
+            Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.place_outlined,
-                  size: 18,
-                  color: Color(0xFF1B4332),
+                const Icon(Icons.star, size: 20, color: Colors.amber),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    profile.rating.toStringAsFixed(1),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
                 ),
-                const SizedBox(width: 8),
-                Flexible(child: Text(profile.location)),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    '(${profile.reviewCount} ${profile.reviewCount == 1 ? 'review' : 'reviews'})',
+                    style: const TextStyle(color: Color(0xFF5C665F), fontSize: 14),
+                  ),
+                ),
               ],
+            )
+          else
+            const Text(
+              'No reviews yet',
+              style: TextStyle(color: Color(0xFF5C665F), fontSize: 14),
             ),
+          const Divider(height: 24),
+          _infoLine(
+            Icons.place_outlined,
+            profile.location.isNotEmpty ? profile.location : 'Shop location not set',
+            muted: profile.location.isEmpty,
           ),
           const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.phone_outlined,
-                  size: 18,
-                  color: Color(0xFF1B4332),
-                ),
-                const SizedBox(width: 8),
-                Flexible(child: Text(profile.phone)),
-              ],
-            ),
+          _infoLine(
+            Icons.phone_outlined,
+            profile.phone.isNotEmpty ? profile.phone : 'Phone not set',
+            muted: profile.phone.isEmpty,
           ),
         ],
       ),
     );
   }
+}
+
+Widget _infoLine(IconData icon, String text, {bool muted = false}) {
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, size: 22, color: const Color(0xFF1B4332)),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 15,
+            color: muted ? const Color(0xFF5C665F) : const Color(0xFF26352B),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class _AboutCard extends StatelessWidget {
@@ -574,8 +579,9 @@ class _AboutCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'About Seller',
+            'About my shop',
             style: TextStyle(
+              fontSize: 17,
               fontWeight: FontWeight.bold,
               color: Color(0xFF1B4332),
             ),
@@ -584,7 +590,8 @@ class _AboutCard extends StatelessWidget {
           Text(
             isEmpty ? 'Add a short description of your shop.' : bio,
             style: TextStyle(
-              color: isEmpty ? Colors.black45 : Colors.black87,
+              fontSize: 15,
+              color: isEmpty ? const Color(0xFF5C665F) : Colors.black87,
               fontStyle: isEmpty ? FontStyle.italic : FontStyle.normal,
               height: 1.4,
             ),
@@ -598,16 +605,12 @@ class _AboutCard extends StatelessWidget {
 class _ActionsCard extends StatelessWidget {
   final VoidCallback onSwitchToBuyer;
   final VoidCallback onEditProfile;
-  final VoidCallback onMyProducts;
-  final VoidCallback onOrders;
   final VoidCallback onSubscription;
   final VoidCallback onLogout;
 
   const _ActionsCard({
     required this.onSwitchToBuyer,
     required this.onEditProfile,
-    required this.onMyProducts,
-    required this.onOrders,
     required this.onSubscription,
     required this.onLogout,
   });
@@ -632,33 +635,21 @@ class _ActionsCard extends StatelessWidget {
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(
             icon: Icons.edit_outlined,
-            label: 'Edit Profile',
+            label: 'Edit shop profile',
             onTap: onEditProfile,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(
-            icon: Icons.inventory_2_outlined,
-            label: 'My Products',
-            onTap: onMyProducts,
-          ),
-          const Divider(height: 1, indent: 16, endIndent: 16),
-          _ActionTile(
-            icon: Icons.receipt_long_outlined,
-            label: 'Orders',
-            onTap: onOrders,
-          ),
-          const Divider(height: 1, indent: 16, endIndent: 16),
-          _ActionTile(
             icon: Icons.card_membership_outlined,
-            label: 'Seller Subscription',
+            label: 'My Plan',
             onTap: onSubscription,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(
             icon: Icons.logout,
-            label: 'Logout',
-            labelColor: Colors.red,
-            iconColor: Colors.red,
+            label: 'Log out',
+            labelColor: const Color(0xFFC62828),
+            iconColor: const Color(0xFFC62828),
             onTap: onLogout,
           ),
         ],
@@ -685,16 +676,19 @@ class _ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, color: iconColor ?? const Color(0xFF1B4332)),
+      minTileHeight: 60,
+      leading: Icon(icon, size: 26, color: iconColor ?? const Color(0xFF1B4332)),
       title: Text(
         label,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
+          fontSize: 16,
           color: labelColor ?? Colors.black87,
           fontWeight: FontWeight.w600,
         ),
       ),
+      trailing: Icon(Icons.chevron_right, color: labelColor ?? const Color(0xFF1B4332)),
       onTap: onTap,
     );
   }

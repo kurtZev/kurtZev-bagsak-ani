@@ -127,21 +127,13 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Add a Product Photo',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kReviewTextDark),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Show other buyers what you actually received',
-                style: TextStyle(fontSize: 12, color: kReviewSoftText),
+                'Add a photo',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: kReviewTextDark),
               ),
               const SizedBox(height: 12),
               ListTile(
                 leading: _sheetIcon(Icons.camera_alt_outlined),
-                title: const Text(
-                  'Take Photo with Camera',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                ),
+                title: const Text('Take a photo'),
                 onTap: () async {
                   Navigator.pop(sheetContext);
                   await _pickPhotos(ImageSource.camera);
@@ -149,10 +141,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
               ),
               ListTile(
                 leading: _sheetIcon(Icons.photo_library_outlined),
-                title: const Text(
-                  'Choose from Photo Gallery',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                ),
+                title: const Text('Choose from gallery'),
                 onTap: () async {
                   Navigator.pop(sheetContext);
                   await _pickPhotos(ImageSource.gallery);
@@ -302,8 +291,8 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           backgroundColor: kReviewDarkGreen,
           content: Text(
             _isEditing
-                ? 'Your review has been updated.'
-                : 'Thank you! Your review has been submitted.',
+                ? 'Review saved'
+                : 'Thank you! Review posted',
           ),
         ),
       );
@@ -389,12 +378,13 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
         children: [
           IconButton(
             onPressed: _isSubmitting ? null : () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: kReviewDarkGreen, size: 20),
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_rounded, color: kReviewDarkGreen, size: 26),
           ),
           const SizedBox(width: 2),
           Flexible(
             child: Text(
-              _isEditing ? 'Edit Review' : 'Leave a Review',
+              _isEditing ? 'Edit review' : 'Write a review',
               style: const TextStyle(
                 color: kReviewDarkGreen,
                 fontSize: 19,
@@ -419,19 +409,19 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       child: Column(
         children: [
           const Text(
-            'How was your purchase?',
+            'How was your order?',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 18,
+              fontSize: 20,
               fontWeight: FontWeight.w700,
               color: kReviewTextDark,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
-            'Order #${widget.order.orderNumber} • $_shopName',
+            _shopName,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: kReviewSoftText),
+            style: const TextStyle(fontSize: 15, color: kReviewSoftText),
           ),
           const SizedBox(height: 18),
           StarRatingSelector(
@@ -456,16 +446,10 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Share your experience (optional)',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kReviewTextDark),
+          'Your review (optional)',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: kReviewTextDark),
         ),
-        const SizedBox(height: 6),
-        const Text(
-          'Tell other buyers about the product quality, how the seller communicated, '
-          'whether the listing was accurate, and how the transaction went overall.',
-          style: TextStyle(fontSize: 11.5, height: 1.45, color: kReviewSoftText),
-        ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         TextField(
           controller: _reviewController,
           enabled: !_isSubmitting,
@@ -473,10 +457,9 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           maxLength: kMaxReviewTextLength,
           // The counter is rendered below so the field keeps the app's styling.
           buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
-          style: const TextStyle(fontSize: 13, height: 1.5),
+          style: const TextStyle(fontSize: 16, height: 1.5),
           decoration: const InputDecoration(
-            hintText: 'e.g. Fresh products and the seller was very responsive.',
-            hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFF9AA79E)),
+            hintText: 'e.g. Very fresh, and the seller was kind.',
           ),
         ),
         const SizedBox(height: 6),
@@ -485,7 +468,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           child: Text(
             '$length / $kMaxReviewTextLength',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               color: length >= kMaxReviewTextLength ? const Color(0xFFC0392B) : kReviewSoftText,
             ),
           ),
@@ -503,25 +486,20 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       children: [
         Row(
           children: [
-            Flexible(
-              child: const Text(
-                'Add Product Photos',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kReviewTextDark),
+            const Flexible(
+              child: Text(
+                'Photos (optional)',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: kReviewTextDark),
               ),
             ),
             const Spacer(),
             Flexible(
               child: Text(
                 '$_photoCount / $kMaxReviewPhotos',
-                style: const TextStyle(fontSize: 11, color: kReviewSoftText),
+                style: const TextStyle(fontSize: 13, color: kReviewSoftText),
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Optional. JPG, PNG or WEBP, up to 5MB each.',
-          style: TextStyle(fontSize: 11.5, color: kReviewSoftText),
         ),
         const SizedBox(height: 10),
 
@@ -574,29 +552,35 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
   Widget _buildThumbnail({required Widget child, VoidCallback? onRemove}) {
     return SizedBox(
-      width: 92,
-      height: 92,
+      width: 100,
+      height: 100,
       child: Stack(
         children: [
           Positioned(
             left: 0,
-            top: 8,
+            top: 16,
             child: ClipRRect(borderRadius: BorderRadius.circular(12), child: child),
           ),
           if (onRemove != null)
             Positioned(
               right: 0,
               top: 0,
-              child: GestureDetector(
-                onTap: onRemove,
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFC0392B),
-                    shape: BoxShape.circle,
+              child: Semantics(
+                button: true,
+                label: 'Remove photo',
+                excludeSemantics: true,
+                child: GestureDetector(
+                  onTap: onRemove,
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFC0392B),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                    child: const Icon(Icons.close_rounded, size: 18, color: Colors.white),
                   ),
-                  child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
                 ),
               ),
             ),
@@ -607,7 +591,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
   Widget _buildAddPhotoTile() {
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: 16),
       child: GestureDetector(
         onTap: (_isSubmitting || _isPickingImage) ? null : _showPhotoSourceSheet,
         child: Container(
@@ -629,9 +613,9 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
               : const Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.add_a_photo_outlined, size: 22, color: kReviewDarkGreen),
+                    Icon(Icons.add_a_photo_outlined, size: 26, color: kReviewDarkGreen),
                     SizedBox(height: 4),
-                    Text('Add Photo', style: TextStyle(fontSize: 9.5, color: kReviewSoftText)),
+                    Text('Add photo', style: TextStyle(fontSize: 13, color: kReviewTextDark)),
                   ],
                 ),
         ),
@@ -651,12 +635,12 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline_rounded, size: 18, color: Color(0xFFC0392B)),
+          const Icon(Icons.error_outline_rounded, size: 22, color: Color(0xFFC0392B)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               _errorMessage!,
-              style: const TextStyle(fontSize: 12, height: 1.4, color: Color(0xFFA5352A)),
+              style: const TextStyle(fontSize: 15, height: 1.4, color: Color(0xFF8E2A20)),
             ),
           ),
         ],
@@ -680,7 +664,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           const SizedBox(height: 8),
           Text(
             'Uploading ${_photos.length} photo${_photos.length == 1 ? '' : 's'}…',
-            style: const TextStyle(fontSize: 11.5, color: kReviewSoftText),
+            style: const TextStyle(fontSize: 14, color: kReviewSoftText),
           ),
           const SizedBox(height: 12),
         ],
@@ -692,7 +676,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: kReviewDarkGreen,
               foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(50),
+              minimumSize: const Size.fromHeight(54),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
             child: _isSubmitting
@@ -702,8 +686,8 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
                 : Text(
-                    _isEditing ? 'Save Changes' : 'Submit Review',
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                    _isEditing ? 'Save' : 'Post review',
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                   ),
           ),
         ),
@@ -714,11 +698,11 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           onPressed: _isSubmitting ? null : () => Navigator.pop(context),
           style: TextButton.styleFrom(
             foregroundColor: kReviewSoftText,
-            minimumSize: const Size.fromHeight(44),
+            minimumSize: const Size.fromHeight(48),
           ),
           child: Text(
-            _isEditing ? 'Cancel' : 'Not Now',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            _isEditing ? 'Cancel' : 'Not now',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           ),
         ),
       ],

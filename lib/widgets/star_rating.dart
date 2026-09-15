@@ -106,7 +106,7 @@ class StarRatingSelector extends StatelessWidget {
           Text(
             rating == 0 ? 'Tap a star to rate' : kRatingLabels[rating]!,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 16,
               fontWeight: rating == 0 ? FontWeight.w500 : FontWeight.w700,
               color: rating == 0 ? kReviewSoftText : kReviewDarkGreen,
             ),
@@ -118,7 +118,7 @@ class StarRatingSelector extends StatelessWidget {
           Text(
             errorText!,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: Color(0xFFC0392B)),
+            style: const TextStyle(fontSize: 14, color: Color(0xFFB3261E)),
           ),
         ],
       ],
@@ -189,33 +189,42 @@ class RatingBreakdown extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // AVERAGE SCORE
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              summary.averageLabel,
-              style: const TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.w700,
-                color: kReviewTextDark,
-                height: 1.1,
+        // AVERAGE SCORE — shares the width with the bars, so a long
+        // "12,345 reviews" wraps instead of squeezing the bars off-screen.
+        Flexible(
+          flex: 2,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                summary.averageLabel,
+                style: const TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.w700,
+                  color: kReviewTextDark,
+                  height: 1.1,
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            StarRatingDisplay(rating: summary.averageRating, size: 15),
-            const SizedBox(height: 4),
-            Text(
-              summary.countLabel,
-              style: const TextStyle(fontSize: 11, color: kReviewSoftText),
-            ),
-          ],
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: StarRatingDisplay(rating: summary.averageRating, size: 18),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                summary.countLabel,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: kReviewSoftText),
+              ),
+            ],
+          ),
         ),
 
-        const SizedBox(width: 18),
+        const SizedBox(width: 14),
 
         // DISTRIBUTION BARS
         Expanded(
+          flex: 3,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -225,24 +234,24 @@ class RatingBreakdown extends StatelessWidget {
                   child: Row(
                     children: [
                       SizedBox(
-                        width: 12,
+                        width: 14,
                         child: Text(
                           '$star',
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: kReviewTextDark,
                           ),
                         ),
                       ),
-                      const Icon(Icons.star_rounded, size: 12, color: kStarColor),
+                      const Icon(Icons.star_rounded, size: 15, color: kStarColor),
                       const SizedBox(width: 6),
                       Expanded(
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(6),
                           child: LinearProgressIndicator(
                             value: summary.fractionFor(star),
-                            minHeight: 7,
+                            minHeight: 9,
                             backgroundColor: kReviewVeryLight,
                             valueColor: const AlwaysStoppedAnimation(kStarColor),
                           ),
@@ -250,11 +259,12 @@ class RatingBreakdown extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       SizedBox(
-                        width: 24,
+                        width: 44,
                         child: Text(
                           '${summary.countFor(star)}',
                           textAlign: TextAlign.right,
-                          style: const TextStyle(fontSize: 11, color: kReviewSoftText),
+                          maxLines: 1,
+                          style: const TextStyle(fontSize: 13, color: kReviewSoftText),
                         ),
                       ),
                     ],

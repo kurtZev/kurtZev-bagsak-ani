@@ -67,17 +67,16 @@ class _CartScreenState extends State<CartScreen> {
                       IconButton(
                         onPressed: _goBack,
                         icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
+                          Icons.arrow_back_rounded,
                           color: darkGreen,
-                          size: 20,
+                          size: 26,
                         ),
-                        splashRadius: 20,
                         tooltip: 'Back',
                       ),
 
                       const Expanded(
                         child: Text(
-                          'My Cart',
+                          'Cart',
                           style: TextStyle(
                             color: darkGreen,
                             fontSize: 20,
@@ -177,11 +176,17 @@ class _CartScreenState extends State<CartScreen> {
             activeColor: darkGreen,
           ),
           Flexible(
-            child: Text(
-              'Select All (${cart.count} items)',
-              style: const TextStyle(
-                color: Color(0xFF26352B),
-                fontWeight: FontWeight.w600,
+            child: GestureDetector(
+              onTap: cart.items.isEmpty
+                  ? null
+                  : () => cart.selectAll(!cart.allSelected),
+              child: Text(
+                'Select all (${cart.count})',
+                style: const TextStyle(
+                  color: Color(0xFF26352B),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -205,28 +210,16 @@ class _CartScreenState extends State<CartScreen> {
                     children: [
                       Icon(
                         Icons.shopping_cart_outlined,
-                        size: 65,
-                        color: Color(0xFFB8C7BA),
+                        size: 72,
+                        color: Color(0xFF9AA79C),
                       ),
                       SizedBox(height: 12),
                       Text(
                         'Your cart is empty',
                         style: TextStyle(
                           color: Color(0xFF26352B),
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      SizedBox(height: 5),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        child: Text(
-                          'Add products to your cart to see them here.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Color(0xFF7A857C),
-                            fontSize: 13,
-                          ),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
@@ -240,25 +233,9 @@ class _CartScreenState extends State<CartScreen> {
               itemCount: cart.items.length,
               itemBuilder: (context, index) {
                 final CartItem item = cart.items[index];
-                return Column(
-                  children: [
-                    CartItemCard(item: item),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(
-                          onPressed: () => cart.removeItem(item),
-                          child: const Text(
-                            'Remove',
-                            style: TextStyle(
-                              color: Color(0xFF2E7D4F),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                    ),
-                  ],
+                return CartItemCard(
+                  item: item,
+                  onRemove: () => cart.removeItem(item),
                 );
               },
             ),
@@ -270,68 +247,17 @@ class _CartScreenState extends State<CartScreen> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Order Summary',
-          style: TextStyle(
-            color: Color(0xFF26352B),
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 12),
-        // SUBTOTAL
+        // TOTAL — goods only; any delivery fee is added at checkout.
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Flexible(
-              child: const Text(
-                'Subtotal',
-                style: TextStyle(color: Color(0xFF667067)),
-              ),
-            ),
-            Flexible(
+            const Flexible(
               child: Text(
-                '₱${cart.selectedSubtotal.toStringAsFixed(2)}',
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-
-        // DELIVERY FEE NOTE
-        const Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: Text(
-                'Delivery Fee',
-                style: TextStyle(color: Color(0xFF667067)),
-              ),
-            ),
-            Flexible(
-              child: Text(
-                'At checkout',
-                style: TextStyle(
-                  color: Color(0xFF667067),
-                  fontSize: 12.5,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const Divider(height: 20),
-
-        // TOTAL
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: const Text(
                 'Total',
                 style: TextStyle(
-                  color: darkGreen,
-                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF26352B),
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -340,14 +266,18 @@ class _CartScreenState extends State<CartScreen> {
                 '₱${total.toStringAsFixed(2)}',
                 style: const TextStyle(
                   color: darkGreen,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const Text(
+          'Delivery fee is added at checkout',
+          style: TextStyle(color: Color(0xFF5C665F), fontSize: 13),
+        ),
+        const SizedBox(height: 12),
 
         // CHECKOUT BUTTON
         SizedBox(
@@ -376,13 +306,13 @@ class _CartScreenState extends State<CartScreen> {
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 14),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
               child: Text(
-                'Checkout',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+                cart.selectedCount == 0 ? 'Select items to checkout' : 'Checkout',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),

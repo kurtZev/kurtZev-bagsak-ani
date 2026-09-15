@@ -18,9 +18,15 @@ class SellerOrder {
   final String buyerName;
   final double price;
   final int quantity;
-  final DateTime date;
+  final DateTime? date;
   final OrderStatus status;
   final String? imageUrl;
+
+  /// The order's own figures from the backend.
+  final double total;
+  final double shippingFee;
+  final String paymentMethod;
+  final String unit;
 
   /// The buyer's drop-off point and instructions, when this is a delivery
   /// order that was pinned on the map. Null otherwise.
@@ -43,9 +49,11 @@ class SellerOrder {
     this.deliveryAddress = '',
     this.deliveryInstructions = '',
     this.distanceKm,
+    this.total = 0,
+    this.shippingFee = 0,
+    this.paymentMethod = '',
+    this.unit = '',
   });
-
-  double get totalPayout => price * quantity;
 }
 
 /// -----------------------------------------------------------------------
@@ -64,10 +72,11 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
-  // Starts empty. Replace with a real data source (API / Firestore / etc).
+  // Filled only from GET /api/orders/seller/.
   List<SellerOrder> _orders = [];
 
   bool _isLoading = false;
+  String? _loadError;
 
   @override
   void initState() {
@@ -85,7 +94,10 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
   }
 
   Future<void> _loadOrders() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
 
     try {
       final response = await apiService.get('/api/orders/seller/');
@@ -93,28 +105,31 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
         final List<SellerOrder> loaded = [];
         for (var item in response) {
           final itemsList = item['items'] as List?;
-          String prodName = 'Farm Produce';
+          String prodName = '';
           String? img;
-          int qty = 1;
-          double price = double.tryParse(item['total_amount']?.toString() ?? '0') ?? 0.0;
+          int qty = 0;
+          String unit = '';
+          double price = 0.0;
+          final total = double.tryParse(item['total_amount']?.toString() ?? '') ?? 0.0;
 
           if (itemsList != null && itemsList.isNotEmpty) {
             final firstItem = itemsList.first;
-            prodName = firstItem['product_name'] ?? firstItem['name'] ?? 'Farm Produce';
+            prodName = (firstItem['product_name'] ?? firstItem['name'] ?? '').toString();
             if (itemsList.length > 1) {
               prodName = '$prodName (+${itemsList.length - 1} more)';
             }
+            unit = firstItem['unit']?.toString() ?? '';
             // `image_url` is what OrderItemSerializer emits; the other two are
             // only ever present on legacy payloads.
             img = (firstItem['image_url'] ??
                     firstItem['product_image'] ??
                     firstItem['image'])
                 ?.toString();
-            qty = int.tryParse(firstItem['quantity']?.toString() ?? '1') ?? 1;
-            price = double.tryParse(firstItem['price']?.toString() ?? price.toString()) ?? price;
+            qty = (double.tryParse(firstItem['quantity']?.toString() ?? '') ?? 0).toInt();
+            price = double.tryParse(firstItem['price']?.toString() ?? '') ?? 0.0;
           }
 
-          final statusStr = item['status']?.toString().toUpperCase() ?? 'PENDING';
+          final statusStr = item['status']?.toString().toUpperCase() ?? '';
           OrderStatus orderStatus = OrderStatus.pending;
           if (statusStr == 'PREPARING' || statusStr == 'TO_SHIP' || statusStr == 'TO_RECEIVE') {
             orderStatus = OrderStatus.preparing;
@@ -122,15 +137,25 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
             orderStatus = OrderStatus.completed;
           }
 
-          final buyerObj = item['buyer'];
-          final buyerName = item['buyer_name'] ?? (buyerObj is Map ? buyerObj['name'] : 'Customer');
-          final orderDate = DateTime.tryParse(item['created_at']?.toString() ?? '') ?? DateTime.now();
+          // The buyer is the order's `user`; the recipient name is the
+          // person the buyer entered at checkout.
+          final userObj = item['user'];
+          final buyerName = (userObj is Map
+                  ? (userObj['name'] ?? userObj['email'])
+                  : null) ??
+              item['recipient_name'] ??
+              '';
+          final orderDate = DateTime.tryParse(item['created_at']?.toString() ?? '');
 
           loaded.add(SellerOrder(
             rawId: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
-            id: item['order_number'] ?? '#${item['id']}',
+            id: (item['order_number'] ?? item['id'] ?? '').toString(),
             productName: prodName,
-            buyerName: buyerName?.toString() ?? 'Buyer',
+            buyerName: buyerName.toString(),
+            total: total,
+            shippingFee: double.tryParse(item['shipping_fee']?.toString() ?? '') ?? 0.0,
+            paymentMethod: (item['payment_method_display'] ?? item['payment_method'] ?? '').toString(),
+            unit: unit,
             price: price,
             quantity: qty,
             date: orderDate,
@@ -161,8 +186,12 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       debugPrint('Error loading seller orders: $e');
     }
 
+    // Reached only when the request failed: say so, never keep stale rows.
     if (mounted) {
-      setState(() => _isLoading = false);
+      setState(() {
+        _isLoading = false;
+        _loadError = 'Could not load orders.';
+      });
     }
   }
 
@@ -197,74 +226,47 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
     return list.toList();
   }
 
-  Future<void> _acceptOrder(SellerOrder order) async {
-    if (order.rawId != null) {
-      try {
-        await apiService.patch(
-          '/api/orders/seller/${order.rawId}/status/',
-          body: {'status': 'TO_SHIP'},
-        );
-      } catch (e) {
-        debugPrint('Failed to patch order on server: $e');
-      }
+  Future<void> _acceptOrder(SellerOrder order, {bool closeDetail = false}) =>
+      _updateStatus(order, 'TO_SHIP', 'Order accepted', closeDetail: closeDetail);
+
+  Future<void> _shipOrder(SellerOrder order, {bool closeDetail = false}) =>
+      _updateStatus(order, 'COMPLETED', 'Order completed', closeDetail: closeDetail);
+
+  /// Saves the new status on the server, then reloads the list from it. The
+  /// screen only changes after the server confirms — a failed request never
+  /// shows the order as updated.
+  Future<void> _updateStatus(
+    SellerOrder order,
+    String status,
+    String doneMessage, {
+    bool closeDetail = false,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    if (order.rawId == null) {
+      messenger.showAppSnackBar(const SnackBar(
+        content: Text('Could not update this order.'),
+        backgroundColor: Color(0xFFC62828),
+      ));
+      return;
+    }
+    try {
+      await apiService.patch(
+        '/api/orders/seller/${order.rawId}/status/',
+        body: {'status': status},
+      );
+    } catch (e) {
+      debugPrint('Failed to patch order on server: $e');
+      messenger.showAppSnackBar(const SnackBar(
+        content: Text('Could not update the order. Please try again.'),
+        backgroundColor: Color(0xFFC62828),
+      ));
+      return;
     }
 
-    setState(() {
-      final index = _orders.indexWhere((o) => o.id == order.id);
-      if (index != -1) {
-        _orders[index] = SellerOrder(
-          rawId: order.rawId,
-          id: order.id,
-          productName: order.productName,
-          buyerName: order.buyerName,
-          price: order.price,
-          quantity: order.quantity,
-          date: order.date,
-          status: OrderStatus.preparing,
-          imageUrl: order.imageUrl,
-        );
-      }
-    });
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showAppSnackBar(SnackBar(content: Text('Order ${order.id} accepted for preparation')));
-  }
-
-  Future<void> _shipOrder(SellerOrder order) async {
-    if (order.rawId != null) {
-      try {
-        await apiService.patch(
-          '/api/orders/seller/${order.rawId}/status/',
-          body: {'status': 'COMPLETED'},
-        );
-      } catch (e) {
-        debugPrint('Failed to patch order on server: $e');
-      }
-    }
-
-    setState(() {
-      final index = _orders.indexWhere((o) => o.id == order.id);
-      if (index != -1) {
-        _orders[index] = SellerOrder(
-          rawId: order.rawId,
-          id: order.id,
-          productName: order.productName,
-          buyerName: order.buyerName,
-          price: order.price,
-          quantity: order.quantity,
-          date: order.date,
-          status: OrderStatus.completed,
-          imageUrl: order.imageUrl,
-        );
-      }
-    });
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showAppSnackBar(SnackBar(content: Text('Order ${order.id} marked as completed')));
+    if (closeDetail && navigator.canPop()) navigator.pop();
+    messenger.showAppSnackBar(SnackBar(content: Text(doneMessage)));
+    await _loadOrders();
   }
 
   @override
@@ -276,11 +278,12 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black87),
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF175B2A), size: 26),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: const Text(
-          'Seller Orders',
+          'Orders',
           style: TextStyle(
             color: Colors.black87,
             fontWeight: FontWeight.bold,
@@ -298,6 +301,8 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
+                  : _loadError != null
+                  ? _buildErrorState()
                   : _filteredOrders.isEmpty
                   ? _buildEmptyState()
                   : _buildOrdersList(),
@@ -317,8 +322,34 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       indicatorWeight: 3,
       labelColor: const Color(0xFF2E7D32),
       unselectedLabelColor: Colors.grey[600],
-      labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-      tabs: labels.map((l) => Tab(text: l)).toList(),
+      labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+      unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15),
+      tabs: labels.map((l) => Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text(l)))).toList(),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(24),
+      children: [
+        const SizedBox(height: 40),
+        const Icon(Icons.wifi_off_rounded, size: 56, color: Colors.orange),
+        const SizedBox(height: 12),
+        Text(
+          _loadError!,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: ElevatedButton.icon(
+            onPressed: _loadOrders,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Try again'),
+          ),
+        ),
+      ],
     );
   }
 
@@ -328,13 +359,13 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       child: TextField(
         controller: _searchController,
         onChanged: (value) => setState(() => _searchQuery = value),
+        style: const TextStyle(fontSize: 16),
         decoration: InputDecoration(
-          hintText: 'Search orders...',
-          hintStyle: TextStyle(color: Colors.grey[500]),
-          prefixIcon: Icon(Icons.search, color: Colors.grey[500]),
+          hintText: 'Search orders',
+          prefixIcon: const Icon(Icons.search, color: Color(0xFF175B2A), size: 26),
           filled: true,
           fillColor: Colors.white,
-          contentPadding: const EdgeInsets.symmetric(vertical: 0),
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(30),
             borderSide: BorderSide(color: Colors.grey.shade200),
@@ -372,17 +403,6 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
             color: Colors.grey[700],
           ),
         ),
-        const SizedBox(height: 8),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 40),
-          child: Text(
-            _searchQuery.isNotEmpty
-                ? 'Try a different search term.'
-                : 'New orders from buyers will show up here.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: Colors.grey[500]),
-          ),
-        ),
       ],
     );
   }
@@ -396,13 +416,11 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
     }
 
     final detailOrder = detail.SellerOrder(
-      orderId: '#${order.id}',
+      orderId: order.id,
       date: order.date,
       status: status,
       buyerName: order.buyerName,
-      buyerAddress: order.deliveryAddress.isNotEmpty
-          ? order.deliveryAddress
-          : 'Customer Delivery Address',
+      buyerAddress: order.deliveryAddress,
       deliveryLocation: order.deliveryLocation,
       deliveryAddress: order.deliveryAddress,
       deliveryInstructions: order.deliveryInstructions,
@@ -412,16 +430,18 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       items: [
         detail.OrderItem(
           name: order.productName,
-          sellerName: authProvider.shopName.isNotEmpty ? authProvider.shopName : 'My Farm Store',
+          sellerName: authProvider.shopName,
           location: authProvider.sellerAddress,
           pricePerUnit: order.price,
-          unit: 'unit',
+          unit: order.unit,
           qty: order.quantity,
           imageUrl: order.imageUrl ?? '',
         ),
       ],
-      deliveryFee: 50.0,
-      paymentMethod: 'Cash on Delivery',
+      // The order's real fee and payment method, as stored.
+      deliveryFee: order.shippingFee,
+      paymentMethod: order.paymentMethod,
+      totalOverride: order.total,
     );
 
     Navigator.push(
@@ -429,8 +449,8 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       MaterialPageRoute(
         builder: (context) => detail.SellerOrderDetailScreen(
           order: detailOrder,
-          onAccept: () => _acceptOrder(order),
-          onShipOut: () => _shipOrder(order),
+          onAccept: () => _acceptOrder(order, closeDetail: true),
+          onShipOut: () => _shipOrder(order, closeDetail: true),
         ),
       ),
     );
@@ -531,17 +551,21 @@ class _OrderCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '#${order.id}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
+              Flexible(
+                child: Text(
+                  '#${order.id}',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
                 ),
               ),
-              Text(
-                '${order.date.month}/${order.date.day}/${order.date.year}',
-                style: TextStyle(color: Colors.grey[500], fontSize: 12),
-              ),
+              if (order.date != null)
+                Text(
+                  '${order.date!.month}/${order.date!.day}/${order.date!.year}',
+                  style: const TextStyle(color: Color(0xFF5C665F), fontSize: 14),
+                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -559,22 +583,21 @@ class _OrderCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      order.productName,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
+                    if (order.productName.isNotEmpty)
+                      Text(
+                        order.productName,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Buyer: ${order.buyerName}',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                    ),
-                    Text(
-                      '₱${order.price.toStringAsFixed(0)}',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                    ),
+                    if (order.buyerName.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        order.buyerName,
+                        style: const TextStyle(color: Color(0xFF5C665F), fontSize: 14),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -591,7 +614,7 @@ class _OrderCard extends StatelessWidget {
                   _statusLabel,
                   style: TextStyle(
                     color: _statusTextColor,
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -599,38 +622,28 @@ class _OrderCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // The order's stored total, not a figure rebuilt from one line.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
             children: [
               Text(
-                'Total Payout: ₱${order.totalPayout.toStringAsFixed(0)}',
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                'Total ₱${order.total.toStringAsFixed(2)}',
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
               ),
-              OutlinedButton(
-                onPressed: order.status == OrderStatus.pending
-                    ? onAccept
-                    : order.status == OrderStatus.preparing
-                    ? onShip
-                    : null,
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFF2E7D32)),
-                  foregroundColor: const Color(0xFF2E7D32),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
+              if (order.status != OrderStatus.completed)
+                ElevatedButton(
+                  onPressed: order.status == OrderStatus.pending ? onAccept : onShip,
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    minimumSize: const Size(48, 48),
                   ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
+                  child: Text(
+                    order.status == OrderStatus.pending ? 'Accept Order' : 'Ship Out',
                   ),
                 ),
-                child: Text(
-                  order.status == OrderStatus.pending
-                      ? 'Accept Order'
-                      : order.status == OrderStatus.preparing
-                      ? 'Ship Out'
-                      : 'Completed',
-                ),
-              ),
             ],
           ),
         ],

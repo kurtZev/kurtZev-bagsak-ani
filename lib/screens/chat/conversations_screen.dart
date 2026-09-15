@@ -41,7 +41,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
       debugPrint('[ConversationsScreen] Error: $e');
       if (mounted) {
         setState(() {
-          _errorMessage = 'Unable to load conversations. Please try again.';
+          _errorMessage = 'Could not load your chats.';
           _isLoading = false;
         });
       }
@@ -60,20 +60,15 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
         surfaceTintColor: Colors.white,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back_ios_new, size: 19, color: Color(0xFF173D20)),
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back_rounded, size: 26, color: Color(0xFF175B2A)),
         ),
-        title: const Text(
-          'Messages',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF252B27),
-          ),
-        ),
+        title: const Text('Chat'),
         actions: [
           IconButton(
             onPressed: _loadConversations,
-            icon: const Icon(Icons.refresh, color: Color(0xFF173D20), size: 20),
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh, color: Color(0xFF175B2A), size: 26),
           ),
         ],
       ),
@@ -91,12 +86,16 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                           children: [
                             const Icon(Icons.error_outline, size: 48, color: Colors.grey),
                             const SizedBox(height: 12),
-                            Text(_errorMessage!, style: const TextStyle(color: Color(0xFF6E7870))),
+                            Text(
+                              _errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Color(0xFF26352B), fontSize: 15),
+                            ),
                             const SizedBox(height: 16),
-                            ElevatedButton(
+                            ElevatedButton.icon(
                               onPressed: _loadConversations,
-                              style: ElevatedButton.styleFrom(backgroundColor: primary),
-                              child: const Text('Retry', style: TextStyle(color: Colors.white)),
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Try again'),
                             ),
                           ],
                         ),
@@ -107,17 +106,11 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.chat_outlined, size: 54, color: Colors.grey.shade300),
+                              const Icon(Icons.chat_bubble_outline, size: 60, color: Color(0xFF9AA79C)),
                               const SizedBox(height: 12),
                               const Text(
-                                'No messages yet',
-                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF252B27)),
-                              ),
-                              const SizedBox(height: 4),
-                              const Text(
-                                'Connect with buyers and local farmers to start chatting.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 12, color: Color(0xFF89918C)),
+                                'No chats yet',
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF252B27)),
                               ),
                             ],
                           ),
@@ -149,13 +142,13 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     final timeStr = conv.latestMessageTime != null ? _formatDate(conv.latestMessageTime!) : '';
 
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       leading: Stack(
         clipBehavior: Clip.none,
         children: [
           UserAvatar(
             imageUrl: conv.otherUserImage,
-            radius: 24,
+            radius: 26,
             background: const Color(0xFFE4EEE6),
             foreground: const Color(0xFF6E8872),
           ),
@@ -169,7 +162,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                   color: Color(0xFF185C26),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.storefront, size: 10, color: Colors.white),
+                child: const Icon(Icons.storefront, size: 13, color: Colors.white),
               ),
             ),
         ],
@@ -182,7 +175,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
               conv.displayName,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 16,
                 fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w600,
                 color: const Color(0xFF252B27),
               ),
@@ -192,8 +185,8 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
             Text(
               timeStr,
               style: TextStyle(
-                fontSize: 10,
-                color: hasUnread ? const Color(0xFF185C26) : const Color(0xFF89918C),
+                fontSize: 12,
+                color: hasUnread ? const Color(0xFF185C26) : const Color(0xFF5C665F),
                 fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
               ),
             ),
@@ -211,8 +204,8 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
-                  color: hasUnread ? const Color(0xFF252B27) : const Color(0xFF89918C),
+                  fontSize: 14,
+                  color: hasUnread ? const Color(0xFF252B27) : const Color(0xFF5C665F),
                   fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
                 ),
               ),
@@ -229,7 +222,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                   conv.unreadCount > 99 ? '99+' : conv.unreadCount.toString(),
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -247,8 +240,8 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
               shopName: conv.shopName ?? conv.displayName,
               sellerImage: conv.otherUserImage,
               productId: conv.productId,
-              productName: conv.productName ?? 'Produce',
-              productPrice: conv.productPrice ?? '',
+              productName: conv.productName,
+              productPrice: conv.productPrice,
               productImage: conv.productImage,
             ),
           ),

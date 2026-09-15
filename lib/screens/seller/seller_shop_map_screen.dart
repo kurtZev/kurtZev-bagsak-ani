@@ -436,7 +436,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                       child: Text(
                         'Your shop is not on the map yet. Set your shop '
                         'location so buyers can find you.',
-                        style: TextStyle(fontSize: 12.5, color: textDark, height: 1.35),
+                        style: TextStyle(fontSize: 13.5, color: textDark, height: 1.35),
                       ),
                     ),
                   ],
@@ -500,7 +500,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                             Text(
                               place.isNotEmpty ? place : 'No address saved',
                               style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 color: textDark,
                                 height: 1.35,
                               ),
@@ -509,13 +509,13 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                             Text(
                               point.formattedCoordinates,
                               key: const ValueKey('saved-shop-coordinates'),
-                              style: const TextStyle(fontSize: 11.5, color: softText),
+                              style: const TextStyle(fontSize: 12.5, color: softText),
                             ),
                           ],
                         )
                       : const Text(
                           'No shop location saved yet.',
-                          style: TextStyle(fontSize: 12.5, color: softText),
+                          style: TextStyle(fontSize: 13.5, color: softText),
                         ),
                 ),
               ],
@@ -592,7 +592,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                 : 'Your shop location is saved to your seller profile and shown '
                     'to buyers on the BagSakAni Map. It is separate from your '
                     'buyer location and delivery addresses.',
-            style: const TextStyle(fontSize: 11.5, color: softText, height: 1.4),
+            style: const TextStyle(fontSize: 12.5, color: softText, height: 1.4),
           ),
         ],
       ),
@@ -614,7 +614,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
           Expanded(
             child: Text(
               'Not saved: $_saveError',
-              style: const TextStyle(fontSize: 12, color: errorRed, height: 1.35),
+              style: const TextStyle(fontSize: 13, color: errorRed, height: 1.35),
             ),
           ),
           if (_failedSave != null)
@@ -694,8 +694,8 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
         isDense: true,
         filled: true,
         fillColor: Colors.white,
-        labelStyle: const TextStyle(fontSize: 13, color: softText),
-        hintStyle: const TextStyle(fontSize: 12.5, color: softText),
+        labelStyle: const TextStyle(fontSize: 14, color: softText),
+        hintStyle: const TextStyle(fontSize: 13.5, color: softText),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: softBorder),
@@ -738,7 +738,7 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
                 const SizedBox(height: 6),
                 Text(
                   'Coordinates: ${widget.point.formattedCoordinates}',
-                  style: const TextStyle(fontSize: 12, color: textDark),
+                  style: const TextStyle(fontSize: 13, color: textDark),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -746,7 +746,7 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
                   controller: _address,
                   maxLines: 2,
                   minLines: 1,
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: 14),
                   decoration: _decoration(
                     'Shop Address *',
                     'e.g. Poblacion, Barotac Nuevo, Iloilo',
@@ -758,7 +758,7 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _barangay,
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: 14),
                   decoration: _decoration('Barangay', 'e.g. Sohoton'),
                 ),
                 const SizedBox(height: 16),
@@ -840,7 +840,7 @@ class _StatusChip extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             onMap ? 'On the map' : 'Not on map',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color),
           ),
         ],
       ),
@@ -887,7 +887,7 @@ class _CenteredMessage extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: 13.5,
                 color: _SellerShopMapScreenState.softText,
                 height: 1.4,
               ),

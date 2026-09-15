@@ -388,7 +388,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           const SizedBox(height: 4),
           const Text(
             'Connect with the marketplace around you.',
-            style: TextStyle(fontSize: 12.5, color: textGrey),
+            style: TextStyle(fontSize: 13.5, color: textGrey),
           ),
           const SizedBox(height: 14),
           if (isWide)
@@ -438,7 +438,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(emoji, style: const TextStyle(fontSize: 13)),
+                Text(emoji, style: const TextStyle(fontSize: 14)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -447,7 +447,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       Text(
                         name,
                         style: const TextStyle(
-                          fontSize: 12.5,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w700,
                           color: textDark,
                         ),
@@ -455,7 +455,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       Text(
                         description,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12.5,
                           color: textGrey,
                           height: 1.3,
                         ),
@@ -589,7 +589,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       line,
-                      style: const TextStyle(fontSize: 12.5, color: textDark, height: 1.35),
+                      style: const TextStyle(fontSize: 13.5, color: textDark, height: 1.35),
                     ),
                   ),
               ],
@@ -663,7 +663,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Current plan', style: TextStyle(fontSize: 12, color: textGrey)),
+          const Text('Current plan', style: TextStyle(fontSize: 13, color: textGrey)),
           const SizedBox(height: 2),
           Row(
             children: [
@@ -679,7 +679,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 decoration: BoxDecoration(color: lightGreen, borderRadius: BorderRadius.circular(20)),
                 child: Text(
                   statusLabel,
-                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: primaryGreen),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: primaryGreen),
                 ),
               ),
             ],
@@ -688,7 +688,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text('Expires ${_formatDate(expires)}',
-                  style: const TextStyle(fontSize: 12.5, color: textDark)),
+                  style: const TextStyle(fontSize: 13.5, color: textDark)),
             ),
           const SizedBox(height: 12),
           UsageMeter(label: 'Products', used: _service.productsUsed, limit: _service.productLimit),
@@ -696,7 +696,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             Text(
               '${_service.productsOverLimit} product(s) are hidden from buyers because they exceed your plan. '
               'They are kept and come back when you upgrade.',
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFFB91C1C)),
+              style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C)),
             ),
           UsageMeter(
             label: plan.id == SubscriptionPlan.premium.id ? 'AI Freshness Photos' : 'AI Freshness scans',
@@ -724,12 +724,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   Expanded(
                     child: Text(name,
                         style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 13.5,
                             color: _service.hasFeature(feature) ? textDark : textGrey)),
                   ),
-                  if (!_service.hasFeature(feature))
-                    Text('Upgrade to $required',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF8A6A12))),
+                  if (!_service.hasFeature(feature)) ...[
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text('Upgrade to $required',
+                          textAlign: TextAlign.end,
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF8A6A12))),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -813,7 +818,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           const SizedBox(height: 6),
           const Text(
             'Basic selling features for beginner sellers.',
-            style: TextStyle(fontSize: 12, color: textGrey),
+            style: TextStyle(fontSize: 13, color: textGrey),
           ),
           const SizedBox(height: 14),
           const Row(
@@ -834,7 +839,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: Text(
                   ' forever',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: textGrey,
                     fontWeight: FontWeight.w500,
                   ),
@@ -903,7 +908,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: const Text(
                   'MOST POPULAR',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: primaryGreen,
                     letterSpacing: 0.5,
@@ -915,7 +920,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           const SizedBox(height: 6),
           const Text(
             'Perfect for established sellers looking to scale.',
-            style: TextStyle(fontSize: 12, color: textGrey),
+            style: TextStyle(fontSize: 13, color: textGrey),
           ),
           const SizedBox(height: 14),
           const Row(
@@ -936,7 +941,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: Text(
                   ' / 1 month',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: textGrey,
                     fontWeight: FontWeight.w500,
                   ),
@@ -1001,7 +1006,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: const Text(
                   'BEST VALUE',
                   style: TextStyle(
-                    fontSize: 9.5,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFFC2410C),
                     letterSpacing: 0.3,
@@ -1013,7 +1018,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           const SizedBox(height: 6),
           const Text(
             'Ultimate tools and highest visibility for top sellers.',
-            style: TextStyle(fontSize: 12, color: textGrey),
+            style: TextStyle(fontSize: 13, color: textGrey),
           ),
           const SizedBox(height: 14),
           const Row(
@@ -1034,7 +1039,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: Text(
                   ' / 3 months',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: textGrey,
                     fontWeight: FontWeight.w500,
                   ),
@@ -1077,7 +1082,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             child: Text(
               featureText,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 color: isIncluded ? textDark : textGrey,
                 height: 1.3,
               ),

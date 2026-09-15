@@ -12,7 +12,6 @@ import '../../services/notification_service.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/search_bar.dart';
-import '../../widgets/farmer_banner.dart';
 import '../../widgets/responsive_layout.dart';
 
 import '../product/product_detail_screen.dart';
@@ -232,9 +231,9 @@ class _HomeScreenState extends State<HomeScreen> {
             sellerId: product.sellerId,
             productName: product.name,
             productPrice: displayPrice,
-            productUnit: product.unit ?? 'per kg',
+            productUnit: product.unit ?? '',
             productImage: product.image ?? '',
-            sellerName: product.seller.isNotEmpty ? product.seller : 'Local Farmer',
+            sellerName: product.seller,
             sellerLocation: product.sellerLocation,
             sellerRating: product.sellerRating,
             sellerImage: product.sellerImage,
@@ -252,9 +251,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     const primary = Color(0xFF175B2A);
 
-    // PROFILE
+    // PROFILE — keeps the same bottom bar as every other buyer tab.
     if (_selectedIndex == _profileTab) {
-      return const ProfileScreen();
+      return ProfileScreen(bottomBar: _buildBottomNav(primary));
     }
 
     // CART
@@ -347,238 +346,67 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // HEADER
+        // HEADER — greeting and notifications. Chat lives in the bottom bar.
         Row(
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Hello, $greetingName! 👋',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF26352B),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Find fresh produce today',
-                    style: TextStyle(color: Color(0xFF6B756E)),
-                  ),
-                ],
-              ),
-            ),
-
-            // NOTIFICATION
-            GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const NotificationScreen()),
-                ).then((_) {
-                  if (mounted) setState(() {});
-                });
-              },
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFD9E5DC)),
-                ),
-                child: ListenableBuilder(
-                  listenable: notificationService,
-                  builder: (context, _) {
-                    final count = notificationService.unreadCount;
-                    return Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        const Icon(
-                          Icons.notifications_none,
-                          color: Color(0xFF175B2A),
-                        ),
-                        if (count > 0)
-                          Positioned(
-                            top: -4,
-                            right: -4,
-                            child: Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: const BoxDecoration(
-                                color: Colors.red,
-                                shape: BoxShape.circle,
-                              ),
-                              constraints: const BoxConstraints(
-                                minWidth: 16,
-                                minHeight: 16,
-                              ),
-                              child: Text(
-                                count > 99 ? '99+' : '$count',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
+              child: Text(
+                'Hello, $greetingName! 👋',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF26352B),
                 ),
               ),
             ),
-
             const SizedBox(width: 8),
-
-            // MESSAGES
-            GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ConversationsScreen()),
-                );
-              },
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFD9E5DC)),
-                ),
-                child: const Icon(
-                  Icons.chat_outlined,
-                  color: Color(0xFF175B2A),
-                ),
-              ),
-            ),
+            _buildNotificationButton(),
           ],
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
 
         // SELLER MODE BANNER / SWITCHER
-        if (auth.isSellerApproved) ...[
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF1B5E20), Color(0xFF2E7D32)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.storefront_rounded, color: Colors.white, size: 20),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        auth.shopName.isNotEmpty ? auth.shopName : 'Seller Account Active',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                      const Text(
-                        'Manage inventory, orders & farm sales',
-                        style: TextStyle(color: Colors.white70, fontSize: 10),
-                      ),
-                    ],
-                  ),
+        if (auth.isSellerApproved)
+          _buildModeBanner(
+            icon: Icons.storefront_rounded,
+            title: auth.shopName.isNotEmpty ? auth.shopName : 'Your shop',
+            titleColor: Colors.white,
+            background: primary,
+            buttonLabel: 'Seller Mode',
+            buttonBackground: Colors.white,
+            buttonForeground: primary,
+            onPressed: () async {
+              await auth.switchMode('seller');
+              if (mounted) {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
+                );
+              }
+            },
+          )
+        else if (auth.isSellerPending)
+          _buildModeBanner(
+            icon: Icons.hourglass_top_rounded,
+            title: 'Seller approval pending',
+            titleColor: const Color(0xFF8A3A00),
+            background: const Color(0xFFFFF8E1),
+            borderColor: const Color(0xFFFFD54F),
+            buttonLabel: 'View',
+            buttonBackground: const Color(0xFFB84A00),
+            buttonForeground: Colors.white,
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const SellerApplicationStatusScreen(),
                 ),
-                ElevatedButton(
-                  onPressed: () async {
-                    await auth.switchMode('seller');
-                    if (mounted) {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
-                      );
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF1B5E20),
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
-                  child: const Text('Seller Mode', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-                ),
-              ],
-            ),
+              );
+            },
           ),
-        ] else if (auth.isSellerPending) ...[
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF8E1),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFFFD54F)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.hourglass_top_rounded, color: Color(0xFFE65100), size: 20),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Seller Verification Pending',
-                        style: TextStyle(
-                          color: Color(0xFFE65100),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                      Text(
-                        'Waiting for admin verification before opening seller store.',
-                        style: TextStyle(color: Color(0xFF795548), fontSize: 10),
-                      ),
-                    ],
-                  ),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const SellerApplicationStatusScreen(),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE65100),
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
-                  child: const Text('Status', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-                ),
-              ],
-            ),
-          ),
-        ],
-
-        const SizedBox(height: 12),
 
         // SEARCH BAR
         SizedBox(
@@ -589,117 +417,52 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
 
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
 
-        // NEARBY STORES — a shortcut into the Map tab, open to every buyer.
-        InkWell(
-          onTap: () => setState(() => _selectedIndex = _mapTab),
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFD9E5DC)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFEAF4EB),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.map_outlined,
-                    size: 18,
-                    color: Color(0xFF175B2A),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Nearby Stores',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF26352B),
-                        ),
-                      ),
-                      const Text(
-                        'Stores and farms near you',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF6B756E)),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: Color(0xFF6B756E),
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 10),
-
-        // 4TH DISTRICT OF ILOILO MUNICIPALITY FILTER BAR
+        // TOWN FILTER (4th District of Iloilo)
         SizedBox(
-          height: 34,
+          height: 46,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: district4Filters.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 6),
+            separatorBuilder: (context, index) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
               final item = district4Filters[index];
               final isSelected = selectedMunicipality == item;
               final isNearMe = item == 'Near Me';
+              final isAll = item == 'All 4th District';
+              final color = isSelected ? Colors.white : const Color(0xFF26352B);
 
               return ChoiceChip(
-                labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-                visualDensity: VisualDensity.compact,
+                showCheckmark: false,
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (isNearMe) ...[
+                    if (isNearMe || isAll) ...[
                       Icon(
-                        Icons.my_location,
-                        size: 13,
-                        color: isSelected ? Colors.white : const Color(0xFF175B2A),
-                      ),
-                      const SizedBox(width: 4),
-                    ] else if (item == 'All 4th District') ...[
-                      Icon(
-                        Icons.map_outlined,
-                        size: 13,
-                        color: isSelected ? Colors.white : const Color(0xFF175B2A),
+                        isNearMe ? Icons.my_location : Icons.location_on_outlined,
+                        size: 17,
+                        color: isSelected ? Colors.white : primary,
                       ),
                       const SizedBox(width: 4),
                     ],
-                    Flexible(
-                      child: Text(
-                        item,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                          color: isSelected ? Colors.white : const Color(0xFF26352B),
-                        ),
+                    Text(
+                      isAll ? 'All towns' : item,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                        color: color,
                       ),
                     ),
                   ],
                 ),
                 selected: isSelected,
-                selectedColor: const Color(0xFF175B2A),
+                selectedColor: primary,
                 backgroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(22),
                   side: BorderSide(
-                    color: isSelected ? const Color(0xFF175B2A) : const Color(0xFFD9E5DC),
+                    color: isSelected ? primary : const Color(0xFFD9E5DC),
                   ),
                 ),
                 onSelected: (selected) {
@@ -714,60 +477,40 @@ class _HomeScreenState extends State<HomeScreen> {
 
         const SizedBox(height: 8),
 
-        // CATEGORIES — the grid button opens the full Categories page.
-        Row(
-          children: [
-            Expanded(
-              child: SizedBox(
-                height: 40,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: categoryLabels.length,
-                  itemBuilder: (context, index) {
-                    final catName = categoryLabels[index];
-                    int? catId;
-                    if (catName != 'All') {
-                      final match = apiCategories.where((c) => c.name == catName).firstOrNull;
-                      catId = match?.id;
-                    }
+        // CATEGORIES — "More" opens the full Categories page.
+        SizedBox(
+          height: 46,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: categoryLabels.length + 1,
+            itemBuilder: (context, index) {
+              if (index == categoryLabels.length) {
+                return CategoryChip(
+                  label: 'More',
+                  icon: Icons.grid_view_rounded,
+                  onTap: () => setState(() => _selectedIndex = _categoriesTab),
+                );
+              }
 
-                    return CategoryChip(
-                      label: catName,
-                      selected: selectedCategory == catName,
-                      onTap: () {
-                        _onCategorySelected(catName, catId);
-                      },
-                    );
-                  },
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Tooltip(
-              message: 'All categories',
-              child: InkWell(
-                onTap: () => setState(() => _selectedIndex = _categoriesTab),
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFD9E5DC)),
-                  ),
-                  child: const Icon(
-                    Icons.grid_view_rounded,
-                    size: 20,
-                    color: Color(0xFF175B2A),
-                  ),
-                ),
-              ),
-            ),
-          ],
+              final catName = categoryLabels[index];
+              int? catId;
+              if (catName != 'All') {
+                final match = apiCategories.where((c) => c.name == catName).firstOrNull;
+                catId = match?.id;
+              }
+
+              return CategoryChip(
+                label: catName,
+                selected: selectedCategory == catName,
+                onTap: () {
+                  _onCategorySelected(catName, catId);
+                },
+              );
+            },
+          ),
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
 
         // PRODUCTS SECTION
         if (_isLoading)
@@ -786,18 +529,18 @@ class _HomeScreenState extends State<HomeScreen> {
           if (featuredProducts.isNotEmpty) ...[
             const Row(
               children: [
-                Icon(Icons.star_rounded, color: Color(0xFF8A6A12), size: 20),
+                Icon(Icons.star_rounded, color: Color(0xFF8A6A12), size: 22),
                 SizedBox(width: 4),
                 Text(
                   'Featured',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF26352B)),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF26352B)),
                 ),
               ],
             ),
             const SizedBox(height: 10),
             SizedBox(
               key: const Key('featuredProductsSection'),
-              height: 180,
+              height: 104,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 itemCount: featuredProducts.length,
@@ -830,9 +573,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               childAspectRatio: Responsive.value(
                 context: context,
-                mobile: 0.68,
-                tablet: 0.72,
-                desktop: 0.75,
+                mobile: 0.62,
+                tablet: 0.68,
+                desktop: 0.72,
               ),
               crossAxisSpacing: 14,
               mainAxisSpacing: 14,
@@ -850,51 +593,141 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
 
-        const SizedBox(height: 16),
-
-        // POPULAR NEAR YOU
-        if (!_isLoading && allProducts.isNotEmpty) ...[
-          const Text(
-            'Popular Near You',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF26352B),
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
-          SizedBox(
-            height: 180,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: allProducts.length,
-              itemBuilder: (context, index) {
-                final product = allProducts[index];
-
-                return GestureDetector(
-                  onTap: () {
-                    _openProductDetail(product);
-                  },
-                  child: _buildPopularProductCard(product),
-                );
-              },
-            ),
-          ),
-        ],
-
-        const SizedBox(height: 16),
-
-        // FARMER BANNER
-        const FarmerBanner(),
-
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
       ],
     );
   }
 
-  // POPULAR PRODUCT CARD
+  /// Bell with the unread count, sized as a full tap target.
+  Widget _buildNotificationButton() {
+    return ListenableBuilder(
+      listenable: notificationService,
+      builder: (context, _) {
+        final count = notificationService.unreadCount;
+        return Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: Color(0xFFD9E5DC)),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const NotificationScreen()),
+              ).then((_) {
+                if (mounted) setState(() {});
+              });
+            },
+            child: Semantics(
+              button: true,
+              label: count > 0 ? 'Notifications, $count unread' : 'Notifications',
+              excludeSemantics: true,
+              child: SizedBox(
+                width: 52,
+                height: 52,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    const Icon(
+                      Icons.notifications_none,
+                      size: 28,
+                      color: Color(0xFF175B2A),
+                    ),
+                    if (count > 0)
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFC62828),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                          alignment: Alignment.center,
+                          child: Text(
+                            count > 99 ? '99+' : '$count',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// One-line banner for switching to Seller Mode (or checking a pending
+  /// seller application).
+  Widget _buildModeBanner({
+    required IconData icon,
+    required String title,
+    required Color titleColor,
+    required Color background,
+    Color? borderColor,
+    required String buttonLabel,
+    required Color buttonBackground,
+    required Color buttonForeground,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(14),
+        border: borderColor == null ? null : Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: titleColor, size: 24),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: titleColor,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            onPressed: onPressed,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: buttonBackground,
+              foregroundColor: buttonForeground,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              minimumSize: const Size(48, 44),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: Text(
+              buttonLabel,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // FEATURED PRODUCT CARD
   Widget _buildPopularProductCard(Product product) {
     return Container(
       width: 260,
@@ -929,27 +762,30 @@ class _HomeScreenState extends State<HomeScreen> {
                   product.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                 ),
 
-                const SizedBox(height: 4),
-
+                // Seller name only when the backend gave one — never a
+                // made-up "Local Farmer".
+                if (product.seller.isNotEmpty)
                 Text(
-                  product.seller.isNotEmpty ? product.seller : 'Local Farmer',
+                  product.seller,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Color(0xFF6B756E),
-                    fontSize: 11,
+                    color: Color(0xFF5C665F),
+                    fontSize: 12,
                   ),
                 ),
 
-                const SizedBox(height: 7),
+                const SizedBox(height: 2),
 
                 Text(
-                  '₱${product.price.toStringAsFixed(0)}',
+                  '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
+                  maxLines: 1,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
+                    fontSize: 15,
                     color: Color(0xFF175B2A),
                   ),
                 ),
@@ -969,47 +805,17 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Text('🔥', style: TextStyle(fontSize: 18)),
-            const SizedBox(width: 6),
-            const Expanded(
-              child: Text(
-                'Bagsak Presyo Surplus Deals',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFFE65100),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF3E0),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFFFB74D)),
-              ),
-              child: Text(
-                '${deals.length} active',
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFFE65100),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 3),
         const Text(
-          'Overflowing supply at discounted prices from nearby 4th District farmers',
-          style: TextStyle(fontSize: 11, color: Color(0xFF6B756E)),
+          '🔥 Bagsak Presyo deals',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFFB84A00),
+          ),
         ),
         const SizedBox(height: 10),
         SizedBox(
-          height: 120,
+          height: 124,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             itemCount: deals.length,
@@ -1039,13 +845,6 @@ class _HomeScreenState extends State<HomeScreen> {
         color: const Color(0xFFFFFBF5),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFFFCC80), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFE65100).withValues(alpha: 0.06),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Row(
         children: [
@@ -1075,7 +874,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       discount,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 8,
+                        fontSize: 11,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -1095,63 +894,39 @@ class _HomeScreenState extends State<HomeScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 13,
+                    fontSize: 14,
                     color: Color(0xFF26352B),
                   ),
                 ),
-                const SizedBox(height: 3),
+                // Seller name only when the backend gave one — never a
+                // made-up "Local Farmer".
+                if (product.seller.isNotEmpty)
                 Text(
-                  product.seller.isNotEmpty ? product.seller : 'Local Farmer',
+                  product.seller,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Color(0xFF6B756E), fontSize: 11),
+                  style: const TextStyle(color: Color(0xFF5C665F), fontSize: 12),
                 ),
-                const SizedBox(height: 5),
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        '₱${origPrice.toStringAsFixed(0)}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey,
-                          decoration: TextDecoration.lineThrough,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        '₱${bagsakPrice.toStringAsFixed(0)}/${product.unit ?? 'kg'}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFFE65100),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (product.bagsakReason.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFE0B2),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      product.bagsakReason,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFFE65100),
-                        fontSize: 9,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                const SizedBox(height: 4),
+                Text(
+                  '₱${bagsakPrice.toStringAsFixed(0)}/${product.unit ?? 'kg'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFB84A00),
                   ),
-                ],
+                ),
+                Text(
+                  '₱${origPrice.toStringAsFixed(0)}',
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF6B756E),
+                    decoration: TextDecoration.lineThrough,
+                  ),
+                ),
               ],
             ),
           ),
@@ -1199,22 +974,19 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: Column(
         children: [
-          const Icon(Icons.wifi_off_rounded, size: 45, color: Colors.orange),
+          const Icon(Icons.wifi_off_rounded, size: 48, color: Colors.orange),
           const SizedBox(height: 12),
-          Text(
-            _errorMessage ?? 'Failed to load products.',
+          // The raw error is for developers; buyers get what to do next.
+          const Text(
+            'Could not load products.\nCheck your internet and try again.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF26352B)),
+            style: TextStyle(fontSize: 15, height: 1.4, color: Color(0xFF26352B)),
           ),
-          const SizedBox(height: 12),
-          ElevatedButton(
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
             onPressed: _loadInitialData,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF175B2A),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            child: const Text('Retry'),
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Try again'),
           ),
         ],
       ),
@@ -1235,23 +1007,18 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Icon(
             Icons.shopping_basket_outlined,
-            size: 45,
-            color: Color(0xFFB8C2B8),
+            size: 48,
+            color: Color(0xFF9AA79C),
           ),
           SizedBox(height: 12),
           Text(
-            'No products available yet',
+            'No products yet',
+            textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w700,
               color: Color(0xFF26352B),
             ),
-          ),
-          SizedBox(height: 5),
-          Text(
-            'Products will appear here when sellers add them.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: Color(0xFF6B756E)),
           ),
         ],
       ),
@@ -1259,7 +1026,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // BOTTOM NAVIGATION
-  // Home | Map | Cart | Messages | Orders | Profile. Categories stays one tap
+  // Home | Map | Cart | Chat | Orders | Profile. Categories stays one tap
   // away from the Home tab's category row.
   Widget _buildBottomNav(Color primary) {
     return Consumer<CartService>(
@@ -1300,7 +1067,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _navItem(
                 icon: Icons.chat_bubble_outline,
                 activeIcon: Icons.chat_bubble,
-                label: 'Messages',
+                label: 'Chat',
                 selected: false,
                 onTap: () => Navigator.push(
                   context,
@@ -1340,7 +1107,7 @@ class _HomeScreenState extends State<HomeScreen> {
     int badgeCount = 0,
   }) {
     const primary = Color(0xFF175B2A);
-    const inactive = Color(0xFF6B756E);
+    const inactive = Color(0xFF5C665F);
 
     // Expanded so every destination shares the bar evenly, whatever the
     // screen width or the label length.
@@ -1355,7 +1122,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(vertical: 5),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1378,7 +1145,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       child: Icon(
                         selected ? activeIcon : icon,
-                        size: 23,
+                        size: 26,
                         color: selected ? primary : inactive,
                       ),
                     ),
@@ -1402,7 +1169,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             badgeCount > 99 ? '99+' : '$badgeCount',
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -1419,8 +1186,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: selected ? primary : inactive,
-                      fontSize: 11.5,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      fontSize: 12.5,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     ),
                   ),
                 ),

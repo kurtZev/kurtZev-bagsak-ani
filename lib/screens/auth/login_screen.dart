@@ -34,7 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Validates email format
   String? _validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Email is required.';
+      return 'Please enter your email.';
     }
 
     final trimmedEmail = value.trim();
@@ -53,7 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Validates password presence
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Password is required.';
+      return 'Please enter your password.';
     }
     return null;
   }
@@ -82,7 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       ScaffoldMessenger.of(context).showAppSnackBar(
         const SnackBar(
-          content: Text('Login successful!'),
+          content: Text('Welcome back!'),
           backgroundColor: Color(0xFF175B2A),
           duration: Duration(seconds: 1),
         ),
@@ -110,13 +110,15 @@ class _LoginScreenState extends State<LoginScreen> {
           (e is ApiException && (e.statusCode == 400 || e.statusCode == 401));
 
       if (isAuthFailure) {
-        _showLoginErrorDialog(
-          'Incorrect email or password. Please check your credentials and try again.',
-        );
+        _showLoginErrorDialog('Wrong email or password. Please try again.');
       } else {
         ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
-            content: Text(e is ApiException ? e.message : e.toString()),
+            content: Text(
+              e is ApiException
+                  ? e.message
+                  : 'Could not log in. Check your internet and try again.',
+            ),
             backgroundColor: const Color(0xFFD32F2F),
             duration: const Duration(seconds: 3),
           ),
@@ -147,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
             SizedBox(width: 10),
             Flexible(
               child: Text(
-                'Login Failed',
+                'Could not log in',
                 style: TextStyle(fontWeight: FontWeight.bold, color: darkGreen),
               ),
             ),
@@ -155,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         content: Text(
           message,
-          style: const TextStyle(color: Color(0xFF26352B), fontSize: 14),
+          style: const TextStyle(color: Color(0xFF26352B), fontSize: 16),
         ),
         actions: [
           ElevatedButton(
@@ -217,19 +219,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Welcome Back!',
+                    'Log in',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFF26352B),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Log in to continue to your account.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: Color(0xFF6B756E)),
                   ),
                   const SizedBox(height: 28),
                   // Form
@@ -244,7 +240,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           keyboardType: TextInputType.emailAddress,
                           decoration: InputDecoration(
                             labelText: 'Email',
-                            hintText: 'Enter your email',
                             prefixIcon: const Icon(
                               Icons.email_outlined,
                               color: darkGreen,
@@ -294,12 +289,12 @@ class _LoginScreenState extends State<LoginScreen> {
                           obscureText: _obscurePassword,
                           decoration: InputDecoration(
                             labelText: 'Password',
-                            hintText: 'Enter your password',
                             prefixIcon: const Icon(
                               Icons.lock_outline,
                               color: darkGreen,
                             ),
                             suffixIcon: IconButton(
+                              tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                               icon: Icon(
                                 _obscurePassword
                                     ? Icons.visibility_off_outlined
@@ -359,7 +354,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ScaffoldMessenger.of(context).showAppSnackBar(
                                 const SnackBar(
                                   content: Text(
-                                    'Please contact support or reset password via email.',
+                                    'Please contact support to reset your password.',
                                   ),
                                 ),
                               );
@@ -368,7 +363,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               padding: EdgeInsets.zero,
                             ),
                             child: const Text(
-                              'Forgot Password?',
+                              'Forgot password?',
                               style: TextStyle(
                                 color: darkGreen,
                                 fontWeight: FontWeight.w600,
@@ -384,11 +379,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: darkGreen,
                             foregroundColor: Colors.white,
-                            minimumSize: const Size.fromHeight(48),
+                            minimumSize: const Size.fromHeight(56),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(14),
                             ),
-                            elevation: 2,
+                            elevation: 0,
                           ),
                           child: _isLoading
                               ? const SizedBox(
@@ -402,11 +397,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 )
                               : const Text(
-                                  'LOGIN',
+                                  'Log in',
                                   style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 0.5,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                         ),
@@ -416,16 +410,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 20),
 
                   // Sign Up Link
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Flexible(
-                        child: const Text(
-                          "Don't have an account? ",
-                          style: TextStyle(
-                            color: Color(0xFF26352B),
-                            fontSize: 14,
-                          ),
+                      const Text(
+                        'No account yet?',
+                        style: TextStyle(
+                          color: Color(0xFF26352B),
+                          fontSize: 16,
                         ),
                       ),
                       TextButton(
@@ -437,13 +430,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           );
                         },
-                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
                         child: const Text(
-                          'Sign Up',
+                          'Sign up',
                           style: TextStyle(
                             color: darkGreen,
                             fontWeight: FontWeight.w700,
-                            fontSize: 14,
+                            fontSize: 16,
                           ),
                         ),
                       ),

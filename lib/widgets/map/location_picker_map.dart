@@ -552,7 +552,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: emphasised ? Colors.white : _textDark,
               ),
@@ -701,7 +701,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
         child: Text(
           MapProviderConfig.attribution,
           textAlign: TextAlign.right,
-          style: const TextStyle(fontSize: 9.5, color: _softText),
+          style: const TextStyle(fontSize: 11, color: _softText),
         ),
       ),
     );
@@ -770,7 +770,7 @@ class _StoreAvatarMarker extends StatelessWidget {
                     Text(
                       data.badge,
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: selected
                             ? Colors.white.withValues(alpha: 0.85)

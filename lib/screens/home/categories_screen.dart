@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../../models/product.dart';
 import '../../models/category.dart';
-import '../../services/api_service.dart';
 import '../../services/product_service.dart';
-import '../../widgets/product_options_sheet.dart';
+import '../../widgets/product_card.dart';
 import '../../widgets/responsive_layout.dart';
+import '../../widgets/search_bar.dart';
 import '../product/product_detail_screen.dart';
 
 class CategoriesScreen extends StatefulWidget {
@@ -24,8 +24,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   String _selectedCategory = 'All';
   int? _selectedCategoryId;
+  final TextEditingController _searchController = TextEditingController();
   String _searchText = '';
-  bool _searchOpen = false;
   bool _isLoading = true;
   String? _errorMessage;
   Timer? _debounce;
@@ -43,6 +43,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -118,52 +119,21 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     });
   }
 
-
-  Widget _buildProductImage(String? imageSource) {
-    if (imageSource == null || imageSource.trim().isEmpty) {
-      return const Center(
-        child: Icon(Icons.image_outlined, size: 40, color: Color(0xFF175B2A)),
-      );
-    }
-    final trimmed = imageSource.trim();
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return Image.network(
-        trimmed,
-        fit: BoxFit.cover,
-        errorBuilder: (c, e, s) => const Center(
-          child: Icon(Icons.image_outlined, size: 40, color: Color(0xFF175B2A)),
-        ),
-      );
-    }
-    if (trimmed.startsWith('/media/') || trimmed.startsWith('media/')) {
-      final url = trimmed.startsWith('/') ? '${ApiService.baseUrl}$trimmed' : '${ApiService.baseUrl}/$trimmed';
-      return Image.network(
-        url,
-        fit: BoxFit.cover,
-        errorBuilder: (c, e, s) => const Center(
-          child: Icon(Icons.image_outlined, size: 40, color: Color(0xFF175B2A)),
-        ),
-      );
-    }
-    return Image.asset(
-      trimmed,
-      fit: BoxFit.cover,
-      errorBuilder: (c, e, s) => const Center(
-        child: Icon(Icons.image_outlined, size: 40, color: Color(0xFF175B2A)),
-      ),
-    );
-  }
-
   void _openProductDetail(Product product) {
+    productService.recordProductView(product.id);
     Navigator.push(
       context,
       MaterialPageRoute(
+        // Same arguments as Home, so the product can be bought from here.
         builder: (context) => ProductDetailScreen(
+          productId: product.id,
+          sellerId: product.sellerId,
+          product: product,
           productName: product.name,
-          productPrice: '₱${product.price.toStringAsFixed(0)}',
-          productUnit: product.unit ?? 'per kg',
+          productPrice: '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
+          productUnit: product.unit ?? '',
           productImage: product.image ?? '',
-          sellerName: product.seller.isNotEmpty ? product.seller : 'Local Farmer',
+          sellerName: product.seller,
           sellerLocation: product.sellerLocation,
           sellerRating: product.sellerRating,
           sellerImage: product.sellerImage,
@@ -177,9 +147,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   @override
   Widget build(BuildContext context) {
     const darkGreen = Color(0xFF175B2A);
-    const lightGreen = Color(0xFFE8F2EC);
     const softBorder = Color(0xFFD9E5DC);
-    const softText = Color(0xFF6B756E);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,11 +165,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     Navigator.maybePop(context);
                   }
                 },
+                tooltip: 'Back',
                 icon: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
+                  Icons.arrow_back_rounded,
                   color: darkGreen,
+                  size: 26,
                 ),
-                splashRadius: 20,
               ),
 
               Expanded(
@@ -219,52 +188,17 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 ),
               ),
 
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () {
-                      setState(() {
-                        _searchOpen = !_searchOpen;
-                      });
-                    },
-                    icon: const Icon(Icons.search_rounded, color: darkGreen),
-                    splashRadius: 20,
-                  ),
-
-                  IconButton(
-                    onPressed: () {},
-                    icon: const Icon(
-                      Icons.favorite_border_rounded,
-                      color: darkGreen,
-                    ),
-                    splashRadius: 20,
-                  ),
-                ],
-              ),
             ],
           ),
         ),
 
-        // SEARCH BAR
-        if (_searchOpen)
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF3F8F4),
-              border: Border.all(color: softBorder),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: TextField(
-              autofocus: true,
-              decoration: const InputDecoration(
-                border: InputBorder.none,
-                hintText: 'Search products, seller, category',
-                hintStyle: TextStyle(color: softText),
-              ),
-              onChanged: _onSearchChanged,
-            ),
-          ),
+        // SEARCH BAR — always visible, like on Home.
+        AppSearchBar(
+          controller: _searchController,
+          onChanged: _onSearchChanged,
+        ),
+
+        const SizedBox(height: 14),
 
         // CATEGORY CHIPS — "All" plus every category from the API, including
         // ones that have no products yet.
@@ -281,21 +215,22 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 _onCategoryTapped(label, catId);
               },
               child: Container(
+                constraints: const BoxConstraints(minHeight: 44),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
+                  horizontal: 16,
+                  vertical: 10,
                 ),
                 decoration: BoxDecoration(
                   color: selected ? darkGreen : const Color(0xFFF3F8F4),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(22),
                   border: Border.all(color: selected ? darkGreen : softBorder),
                 ),
                 child: Text(
                   label,
                   style: TextStyle(
-                    color: selected ? Colors.white : darkGreen,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    color: selected ? Colors.white : const Color(0xFF26352B),
+                    fontSize: 14,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
               ),
@@ -314,25 +249,16 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             ),
           )
         else if (_errorMessage != null)
-          _buildErrorState(darkGreen: darkGreen, softBorder: softBorder)
+          _buildErrorState(softBorder: softBorder)
         else if (_products.isEmpty)
-          _buildEmptyProductsState(
-            darkGreen: darkGreen,
-            softBorder: softBorder,
-            softText: softText,
-          )
+          _buildEmptyProductsState(softBorder: softBorder)
         else
-          _buildProductGrid(
-            darkGreen: darkGreen,
-            lightGreen: lightGreen,
-            softBorder: softBorder,
-            softText: softText,
-          ),
+          _buildProductGrid(),
       ],
     );
   }
 
-  Widget _buildErrorState({required Color darkGreen, required Color softBorder}) {
+  Widget _buildErrorState({required Color softBorder}) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
@@ -343,22 +269,18 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       ),
       child: Column(
         children: [
-          const Icon(Icons.wifi_off_rounded, size: 40, color: Colors.orange),
+          const Icon(Icons.wifi_off_rounded, size: 48, color: Colors.orange),
           const SizedBox(height: 10),
-          Text(
-            _errorMessage ?? 'Failed to load products.',
+          const Text(
+            'Could not load products.\nCheck your internet and try again.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF26352B)),
+            style: TextStyle(fontSize: 15, height: 1.4, color: Color(0xFF26352B)),
           ),
-          const SizedBox(height: 12),
-          ElevatedButton(
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
             onPressed: _loadData,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: darkGreen,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            child: const Text('Retry'),
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Try again'),
           ),
         ],
       ),
@@ -366,25 +288,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   }
 
   // EMPTY PRODUCTS STATE
-  Widget _buildEmptyProductsState({
-    required Color darkGreen,
-    required Color softBorder,
-    required Color softText,
-  }) {
+  Widget _buildEmptyProductsState({required Color softBorder}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 45),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: softBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x08000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         children: [
@@ -410,37 +321,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 : 'No products available in $_selectedCategory',
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w700,
               color: Color(0xFF26352B),
-            ),
-          ),
-
-          const SizedBox(height: 6),
-
-          Text(
-            _searchText.isNotEmpty
-                ? 'No products match your search in this category.'
-                : 'Products will appear here when sellers add them.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, height: 1.4, color: softText),
-          ),
-
-          const SizedBox(height: 18),
-
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF3F8F4),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              _selectedCategory == 'All' ? 'All Categories' : _selectedCategory,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: darkGreen,
-              ),
             ),
           ),
         ],
@@ -448,13 +331,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     );
   }
 
-  // PRODUCT GRID
-  Widget _buildProductGrid({
-    required Color darkGreen,
-    required Color lightGreen,
-    required Color softBorder,
-    required Color softText,
-  }) {
+  // PRODUCT GRID — the same product card as Home.
+  Widget _buildProductGrid() {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -469,9 +347,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         ),
         childAspectRatio: Responsive.value(
           context: context,
-          mobile: 0.68,
-          tablet: 0.72,
-          desktop: 0.75,
+          mobile: 0.62,
+          tablet: 0.68,
+          desktop: 0.72,
         ),
         crossAxisSpacing: 14,
         mainAxisSpacing: 14,
@@ -481,105 +359,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
         return GestureDetector(
           onTap: () => _openProductDetail(product),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: softBorder),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x12000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      width: double.infinity,
-                      color: lightGreen,
-                      child: _buildProductImage(product.image),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                Text(
-                  product.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF26352B),
-                    fontSize: 13,
-                  ),
-                ),
-
-                const SizedBox(height: 4),
-
-                Text(
-                  product.seller.isNotEmpty ? product.seller : 'Local Farmer',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Color(0xFF6B756E), fontSize: 11),
-                ),
-
-                const SizedBox(height: 8),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '₱${product.price.toStringAsFixed(0)}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF26352B),
-                            fontSize: 13,
-                          ),
-                        ),
-
-                        Text(
-                          product.unit ?? 'per kg',
-                          style: const TextStyle(
-                            color: Color(0xFF6B756E),
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    ElevatedButton(
-                      onPressed: () => quickAddToCart(context, product),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2E7D4F),
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 0),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: const Text('+ Add'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          child: ProductCard(product: product),
         );
       },
     );

@@ -154,10 +154,10 @@ class Order {
         if (raw is Map<String, dynamic>) {
           final prod = Product(
             id: raw['product'] is int ? raw['product'] : int.tryParse(raw['product']?.toString() ?? '') ?? 0,
-            name: raw['product_name']?.toString() ?? 'Produce Item',
+            name: raw['product_name']?.toString() ?? '',
             price: double.tryParse(raw['price']?.toString() ?? '') ?? 0.0,
             imageUrl: raw['image_url']?.toString(),
-            category: 'Vegetables',
+            category: '',
             seller: raw['seller_name']?.toString(),
             sellerId: raw['seller_id'] is int
                 ? raw['seller_id']
@@ -211,7 +211,8 @@ class Order {
             '';
 
     final sub = double.tryParse(json['subtotal']?.toString() ?? '') ?? 0.0;
-    final ship = double.tryParse(json['shipping_fee']?.toString() ?? '') ?? 50.0;
+    // The stored fee; an order without one has none (never a guessed ₱50).
+    final ship = double.tryParse(json['shipping_fee']?.toString() ?? '') ?? 0.0;
     final tot = double.tryParse(json['total_amount']?.toString() ?? '') ?? (sub + ship);
 
     return Order(
@@ -219,7 +220,7 @@ class Order {
       orderNumber: json['order_number']?.toString() ?? '',
       items: parsedItems,
       address: address,
-      paymentMethod: json['payment_method_display']?.toString() ?? json['payment_method']?.toString() ?? 'COD',
+      paymentMethod: json['payment_method_display']?.toString() ?? json['payment_method']?.toString() ?? '',
       transactionMethod: json['transaction_method']?.toString() ?? 'MEET_UP',
       transactionMethodDisplay: json['transaction_method_display']?.toString(),
       meetupDetails: json['meetup_details']?.toString() ?? '',

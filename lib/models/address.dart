@@ -40,6 +40,15 @@ class Address {
   String get formattedAddress =>
       '$street, $barangay, $city, $province $postalCode'.trim();
 
+  /// Address for display: only the parts that are filled in, so an order that
+  /// carries just a street never reads "Purok 5, , , ,".
+  String get displayAddress => [
+        street,
+        barangay,
+        city,
+        '$province $postalCode'.trim(),
+      ].map((part) => part.trim()).where((part) => part.isNotEmpty).join(', ');
+
   factory Address.fromJson(Map<String, dynamic> json) {
     return Address(
       id: json['id'] != null ? json['id'].toString() : '',

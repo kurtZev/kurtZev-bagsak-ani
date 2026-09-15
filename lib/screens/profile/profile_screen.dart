@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import '../home/home_screen.dart';
-import '../orders/orders_screen.dart';
 import '../reviews/my_reviews_screen.dart';
 import '../chekout/select_address_screen.dart';
 import '../seller/become_a_seller_screen.dart';
@@ -15,8 +13,6 @@ import '../seller/seller_registration_screen.dart';
 import 'settings_screen.dart';
 import '../support/help_center_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
-import '../chekout/payment_method_screen.dart';
-import '../seller/seller_subscription_screen.dart';
 import '../../services/auth_provider.dart';
 import '../../utils/image_picking.dart';
 import '../../widgets/app_avatar.dart';
@@ -47,7 +43,11 @@ class ProfileData {
 // ============================================================
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  /// The app's bottom navigation, passed in when Profile is shown as a Home
+  /// tab so every buyer tab shares one bar.
+  final Widget? bottomBar;
+
+  const ProfileScreen({super.key, this.bottomBar});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -108,19 +108,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
 
     ScaffoldMessenger.of(context).showAppSnackBar(
-      const SnackBar(content: Text('Profile updated successfully.')),
-    );
-  }
-
-  // ============================================================
-  // GO TO HOME
-  // ============================================================
-
-  void _goBackToHome() {
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const HomeScreen()),
-      (route) => false,
+      const SnackBar(content: Text('Profile saved')),
     );
   }
 
@@ -136,24 +124,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // ============================================================
-  // OPEN PAYMENT METHODS
-  // ============================================================
-
-  void _openPaymentMethods() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const PaymentMethodScreen()),
-    );
-  }
-
-  // ============================================================
   // BUILD
   // ============================================================
 
   @override
   Widget build(BuildContext context) {
     const darkGreen = Color(0xFF175B2A);
-    const softText = Color(0xFF6B756E);
+    const softText = Color(0xFF5C665F);
     const lightGreen = Color(0xFFE8F2EC);
 
     // ==========================================================
@@ -193,18 +170,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     final String displayName = auth.displayName.isNotEmpty
         ? auth.displayName
-        : (profileData.fullName.trim().isNotEmpty
-            ? profileData.fullName.trim()
-            : 'Your Name');
+        : profileData.fullName.trim();
 
     final String displayEmail = auth.email.isNotEmpty
         ? auth.email
-        : (profileData.email.trim().isNotEmpty
-            ? profileData.email.trim()
-            : 'No email added');
-
-    final bool hasName = displayName.isNotEmpty && displayName != 'Your Name';
-    final bool hasEmail = displayEmail.isNotEmpty && displayEmail != 'No email added';
+        : profileData.email.trim();
 
     // ==========================================================
     // MAIN PROFILE
@@ -214,464 +184,130 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: Colors.white,
 
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 750),
+        child: Column(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 750),
 
-            child: Column(
-              children: [
-                // ==================================================
-                // CONTENT
-                // ==================================================
-                Expanded(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
 
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
 
                     child: Column(
                       children: [
                         // =================================================
                         // HEADER
                         // =================================================
-                        Row(
-                          children: [
-                            // -------------------------------------------------
-                            // BACK TO HOME
-                            // -------------------------------------------------
-                            Material(
-                              color: Colors.transparent,
-
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(24),
-
-                                onTap: _goBackToHome,
-
-                                child: const Padding(
-                                  padding: EdgeInsets.all(10),
-
-                                  child: Icon(
-                                    Icons.arrow_back_ios_new_rounded,
-                                    color: darkGreen,
-                                    size: 20,
-                                  ),
-                                ),
-                              ),
+                        const Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'My Account',
+                            style: TextStyle(
+                              color: darkGreen,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
                             ),
-
-                            const SizedBox(width: 4),
-
-                            // -------------------------------------------------
-                            // TITLE
-                            // -------------------------------------------------
-                            const Expanded(
-                              child: Text(
-                                'My Account',
-
-                                style: TextStyle(
-                                  color: darkGreen,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-
-                            // -------------------------------------------------
-                            // SETTINGS
-                            // -------------------------------------------------
-                            IconButton(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const SettingsScreen(),
-                                  ),
-                                );
-                              },
-
-                              icon: const Icon(
-                                Icons.settings_outlined,
-                                color: darkGreen,
-                              ),
-
-                              tooltip: 'Settings',
-                            ),
-                          ],
+                          ),
                         ),
 
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
 
                         // =================================================
-                        // PROFILE IMAGE
+                        // PROFILE IMAGE, NAME AND EMAIL
                         // =================================================
                         // Shows this account's own picture, or the BagSakAni
                         // blank avatar when it has none. Never the app logo,
                         // an asset photo, or anyone else's image.
                         CircleAvatar(
-                          radius: 44,
-
+                          radius: 46,
                           backgroundColor: lightGreen,
-
                           child: UserAvatar(
                             imageUrl: auth.profileImageUrl,
-                            radius: 38,
+                            radius: 40,
                             background: const Color(0xFFEAF3EA),
                             foreground: darkGreen,
                           ),
                         ),
 
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
 
-                        // =================================================
-                        // NAME
-                        // =================================================
-                        Text(
-                          displayName,
-
-                          style: TextStyle(
-                            color: hasName ? const Color(0xFF26352B) : softText,
-
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
+                        if (displayName.isNotEmpty)
+                          Text(
+                            displayName,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Color(0xFF26352B),
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
 
-                        const SizedBox(height: 4),
-
-                        // =================================================
-                        // EMAIL
-                        // =================================================
-                        Text(
-                          displayEmail,
-
-                          style: TextStyle(
-                            color: hasEmail ? softText : softText.withValues(alpha: 0.6),
-                            fontSize: 13,
+                        if (displayEmail.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            displayEmail,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: softText, fontSize: 15),
                           ),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        // =================================================
-                        // CURRENT MODE BADGE
-                        // =================================================
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: lightGreen,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.shopping_bag_outlined, size: 13, color: darkGreen),
-                              SizedBox(width: 4),
-                              Text(
-                                'Buyer Mode',
-                                style: TextStyle(
-                                  color: darkGreen,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        ],
 
                         const SizedBox(height: 14),
 
                         // =================================================
                         // EDIT PROFILE BUTTON
                         // =================================================
-                        SizedBox(
-                          width: 130,
-                          height: 40,
-
-                          child: ElevatedButton(
-                            onPressed: () {
-                              setState(() {
-                                isEditing = true;
-                              });
-                            },
-
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: darkGreen,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-
-                            child: const Text(
-                              'Edit Profile',
-
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              isEditing = true;
+                            });
+                          },
+                          icon: const Icon(Icons.edit_outlined, size: 22),
+                          label: const Text('Edit profile'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
                           ),
                         ),
 
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 20),
 
                         // =================================================
-                        // SELLER CARD / BECOME A SELLER
+                        // SELLER MODE / APPLICATION / BECOME A SELLER
                         // =================================================
-                        // =================================================
-                        // SELLER CARD / BECOME A SELLER
-                        // =================================================
-                        if (auth.isSellerApproved) ...[
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF175B2A), Color(0xFF2E7D4F)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              borderRadius: BorderRadius.circular(14),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x20175B2A),
-                                  blurRadius: 10,
-                                  offset: Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.2),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 22),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Seller Mode Available',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                      Text(
-                                        auth.shopName.isNotEmpty ? auth.shopName : 'Manage your farm store & sales',
-                                        style: TextStyle(
-                                          color: Colors.white.withValues(alpha: 0.85),
-                                          fontSize: 11,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                ElevatedButton.icon(
-                                  onPressed: () async {
-                                    await auth.switchMode('seller');
-                                    if (context.mounted) {
-                                      Navigator.pushReplacement(
-                                        context,
-                                        MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
-                                      );
-                                    }
-                                  },
-                                  icon: const Icon(Icons.swap_horiz_rounded, size: 16),
-                                  label: const Text('Switch', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.white,
-                                    foregroundColor: darkGreen,
-                                    elevation: 0,
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                        ] else if (auth.isSellerPending) ...[
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFF8E1),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFFFD54F)),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x10FFA000),
-                                  blurRadius: 8,
-                                  offset: Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFFFFECB3),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(Icons.hourglass_top_rounded, color: Color(0xFFE65100), size: 22),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: const [
-                                      Text(
-                                        'Seller Verification Pending',
-                                        style: TextStyle(
-                                          color: Color(0xFFE65100),
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                      SizedBox(height: 2),
-                                      Text(
-                                        'Waiting for admin verification before switching to Seller Mode.',
-                                        style: TextStyle(
-                                          color: Color(0xFF795548),
-                                          fontSize: 11,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                ElevatedButton(
-                                  onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => const SellerApplicationStatusScreen(),
-                                      ),
-                                    );
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFE65100),
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  ),
-                                  child: const Text('Status', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                        ] else if (auth.isSellerRejected) ...[
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFEBEE),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFEF9A9A)),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFFFFCDD2),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(Icons.error_outline_rounded, color: Color(0xFFC62828), size: 22),
-                                ),
-                                const SizedBox(width: 12),
-                                const Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Seller Application Needs Review',
-                                        style: TextStyle(
-                                          color: Color(0xFFC62828),
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                      SizedBox(height: 2),
-                                      Text(
-                                        'Please review feedback and re-apply.',
-                                        style: TextStyle(color: Color(0xFF5D4037), fontSize: 11),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                ElevatedButton(
-                                  onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => const SellerRegistrationScreen(),
-                                      ),
-                                    );
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFC62828),
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  ),
-                                  child: const Text('Re-apply', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                        ] else ...[
-                          SizedBox(
-                            width: double.infinity,
-                            height: 42,
-                            child: OutlinedButton.icon(
-                              onPressed: _openBecomeASeller,
-                              icon: const Icon(Icons.storefront_outlined, size: 18),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: darkGreen,
-                                side: const BorderSide(color: darkGreen),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              label: const Text(
-                                'Become a Seller',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                        ],
-
-                        if (auth.isSellerPending)
-                          _ProfileMenuItem(
+                        if (auth.isSellerApproved)
+                          _SellerStatusBanner(
+                            icon: Icons.storefront_rounded,
+                            title: auth.shopName.isNotEmpty ? auth.shopName : 'Your shop',
+                            titleColor: Colors.white,
+                            background: darkGreen,
+                            buttonLabel: 'Seller Mode',
+                            buttonBackground: Colors.white,
+                            buttonForeground: darkGreen,
+                            onPressed: () async {
+                              await auth.switchMode('seller');
+                              if (context.mounted) {
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
+                                );
+                              }
+                            },
+                          )
+                        else if (auth.isSellerPending)
+                          _SellerStatusBanner(
                             icon: Icons.hourglass_top_rounded,
-                            label: 'Seller Application Status (Pending Review)',
-                            labelColor: const Color(0xFFE65100),
-                            iconColor: const Color(0xFFE65100),
-                            onTap: () {
+                            title: 'Seller approval pending',
+                            titleColor: const Color(0xFF8A3A00),
+                            background: const Color(0xFFFFF8E1),
+                            borderColor: const Color(0xFFFFD54F),
+                            buttonLabel: 'View',
+                            buttonBackground: const Color(0xFFB84A00),
+                            buttonForeground: Colors.white,
+                            onPressed: () {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
@@ -679,66 +315,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                               );
                             },
+                          )
+                        else if (auth.isSellerRejected)
+                          _SellerStatusBanner(
+                            icon: Icons.error_outline_rounded,
+                            title: 'Seller application not approved',
+                            titleColor: const Color(0xFFB3261E),
+                            background: const Color(0xFFFFEBEE),
+                            borderColor: const Color(0xFFEF9A9A),
+                            buttonLabel: 'Apply again',
+                            buttonBackground: const Color(0xFFC62828),
+                            buttonForeground: Colors.white,
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const SellerRegistrationScreen(),
+                                ),
+                              );
+                            },
+                          )
+                        else
+                          _ProfileMenuItem(
+                            icon: Icons.storefront_outlined,
+                            label: 'Become a Seller',
+                            onTap: _openBecomeASeller,
                           ),
 
                         // =================================================
-                        // SELLER SUBSCRIPTION
-                        // =================================================
-                        _ProfileMenuItem(
-                          icon: Icons.card_membership_outlined,
-                          label: 'Seller Subscription',
-
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const SellerSubscriptionScreen(),
-                              ),
-                            );
-                          },
-                        ),
-
-                        // =================================================
-                        // MY ORDERS
-                        // =================================================
-                        _ProfileMenuItem(
-                          icon: Icons.receipt_long_outlined,
-                          label: 'My Orders',
-
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const OrdersScreen(),
-                              ),
-                            );
-                          },
-                        ),
-
-                        // =================================================
-                        // MY REVIEWS
-                        // =================================================
-                        _ProfileMenuItem(
-                          icon: Icons.star_outline_rounded,
-                          label: 'My Reviews',
-
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const MyReviewsScreen(),
-                              ),
-                            );
-                          },
-                        ),
-
-                        // =================================================
-                        // MY ADDRESSES
+                        // MENU — Orders and Chat live in the bottom bar.
                         // =================================================
                         _ProfileMenuItem(
                           icon: Icons.location_on_outlined,
                           label: 'My Addresses',
-
                           onTap: () {
                             Navigator.push(
                               context,
@@ -749,23 +358,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           },
                         ),
 
-                        // =================================================
-                        // PAYMENT METHODS
-                        // =================================================
                         _ProfileMenuItem(
-                          icon: Icons.credit_card_outlined,
-                          label: 'Payment Methods',
-
-                          onTap: _openPaymentMethods,
+                          icon: Icons.star_outline_rounded,
+                          label: 'My Reviews',
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const MyReviewsScreen(),
+                              ),
+                            );
+                          },
                         ),
 
-                        // =================================================
-                        // HELP CENTER
-                        // =================================================
                         _ProfileMenuItem(
                           icon: Icons.help_outline,
-                          label: 'Help Center',
-
+                          label: 'Help',
                           onTap: () {
                             Navigator.push(
                               context,
@@ -776,13 +384,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           },
                         ),
 
-                        // =================================================
-                        // SETTINGS
-                        // =================================================
                         _ProfileMenuItem(
                           icon: Icons.settings_outlined,
                           label: 'Settings',
-
                           onTap: () {
                             Navigator.push(
                               context,
@@ -793,67 +397,108 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           },
                         ),
 
-                        // =================================================
-                        // LOGOUT
-                        // =================================================
                         _ProfileMenuItem(
                           icon: Icons.logout,
-                          label: 'Logout',
-
-                          labelColor: const Color(0xFFE53935),
-
-                          iconColor: const Color(0xFFE53935),
-
+                          label: 'Log out',
+                          labelColor: const Color(0xFFC62828),
+                          iconColor: const Color(0xFFC62828),
                           onTap: () {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) =>
-                                    const LogoutConfirmationScreen(),
+                                builder: (_) => const LogoutConfirmationScreen(),
                               ),
                             );
                           },
                         ),
-
-                        const SizedBox(height: 10),
                       ],
                     ),
                   ),
                 ),
+              ),
+            ),
 
-                // ==================================================
-                // BOTTOM NAVIGATION
-                // ==================================================
-                _ProfileBottomNavigation(
-                  onHome: _goBackToHome,
+            // The app's shared bottom bar, when shown as a Home tab.
+            ?widget.bottomBar,
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-                  onCategories: () {
-                    // Keeps the existing behavior.
-                    if (Navigator.canPop(context)) {
-                      Navigator.pop(context);
-                    }
-                  },
+// ============================================================
+// SELLER STATUS BANNER
+// ============================================================
 
-                  onCart: () {
-                    // Keeps the existing behavior.
-                    if (Navigator.canPop(context)) {
-                      Navigator.pop(context);
-                    }
-                  },
+/// One-line seller status with a single action, matching the banner on Home.
+class _SellerStatusBanner extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final Color titleColor;
+  final Color background;
+  final Color? borderColor;
+  final String buttonLabel;
+  final Color buttonBackground;
+  final Color buttonForeground;
+  final VoidCallback onPressed;
 
-                  onOrders: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const OrdersScreen()),
-                    );
-                  },
+  const _SellerStatusBanner({
+    required this.icon,
+    required this.title,
+    required this.titleColor,
+    required this.background,
+    this.borderColor,
+    required this.buttonLabel,
+    required this.buttonBackground,
+    required this.buttonForeground,
+    required this.onPressed,
+  });
 
-                  onProfile: () {},
-                ),
-              ],
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(14),
+        border: borderColor == null ? null : Border.all(color: borderColor!),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: titleColor, size: 24),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: titleColor,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+              ),
             ),
           ),
-        ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            onPressed: onPressed,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: buttonBackground,
+              foregroundColor: buttonForeground,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              minimumSize: const Size(48, 44),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: Text(
+              buttonLabel,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -890,7 +535,8 @@ class _ProfileMenuItem extends StatelessWidget {
         onTap: onTap,
 
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+          constraints: const BoxConstraints(minHeight: 60),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
 
           decoration: const BoxDecoration(
             border: Border(bottom: BorderSide(color: softBorder)),
@@ -899,9 +545,9 @@ class _ProfileMenuItem extends StatelessWidget {
           child: Row(
             children: [
               // ICON
-              Icon(icon, color: iconColor ?? darkGreen, size: 21),
+              Icon(icon, color: iconColor ?? darkGreen, size: 26),
 
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
 
               // LABEL
               Expanded(
@@ -911,8 +557,8 @@ class _ProfileMenuItem extends StatelessWidget {
                   style: TextStyle(
                     color: labelColor ?? const Color(0xFF26352B),
 
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -921,154 +567,7 @@ class _ProfileMenuItem extends StatelessWidget {
               Icon(
                 Icons.chevron_right,
                 color: labelColor ?? darkGreen,
-                size: 20,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================
-// PROFILE BOTTOM NAVIGATION
-// ============================================================
-
-class _ProfileBottomNavigation extends StatelessWidget {
-  final VoidCallback onHome;
-  final VoidCallback onCategories;
-  final VoidCallback onCart;
-  final VoidCallback onOrders;
-  final VoidCallback onProfile;
-
-  const _ProfileBottomNavigation({
-    required this.onHome,
-    required this.onCategories,
-    required this.onCart,
-    required this.onOrders,
-    required this.onProfile,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 62,
-
-      decoration: const BoxDecoration(
-        color: Colors.white,
-
-        border: Border(top: BorderSide(color: Color(0xFFD9E5DC))),
-
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x12000000),
-            blurRadius: 6,
-            offset: Offset(0, -2),
-          ),
-        ],
-      ),
-
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-
-        children: [
-          // HOME
-          _BottomItem(
-            icon: Icons.home_outlined,
-            label: 'Home',
-            selected: false,
-            onTap: onHome,
-          ),
-
-          // CATEGORIES
-          _BottomItem(
-            icon: Icons.grid_view_outlined,
-            label: 'Categories',
-            selected: false,
-            onTap: onCategories,
-          ),
-
-          // CART
-          _BottomItem(
-            icon: Icons.shopping_cart_outlined,
-            label: 'Cart',
-            selected: false,
-            onTap: onCart,
-          ),
-
-          // ORDERS
-          _BottomItem(
-            icon: Icons.receipt_long_outlined,
-            label: 'Orders',
-            selected: false,
-            onTap: onOrders,
-          ),
-
-          // PROFILE
-          _BottomItem(
-            icon: Icons.person_outline,
-            label: 'Profile',
-            selected: true,
-            onTap: onProfile,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ============================================================
-// BOTTOM NAVIGATION ITEM
-// ============================================================
-
-class _BottomItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _BottomItem({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const softText = Color(0xFF6B756E);
-
-    return Material(
-      color: Colors.transparent,
-
-      child: InkWell(
-        onTap: onTap,
-
-        borderRadius: BorderRadius.circular(12),
-
-        child: SizedBox(
-          width: 58,
-
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-
-            children: [
-              Icon(icon, size: 21, color: selected ? darkGreen : softText),
-
-              const SizedBox(height: 3),
-
-              Text(
-                label,
-
-                style: TextStyle(
-                  fontSize: 9,
-
-                  color: selected ? darkGreen : softText,
-
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                ),
+                size: 26,
               ),
             ],
           ),
@@ -1172,13 +671,13 @@ class _EditProfileViewState extends State<_EditProfileView> {
             const Padding(
               padding: EdgeInsets.only(top: 16, bottom: 4),
               child: Text(
-                'Profile Photo',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                'Profile photo',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
               ),
             ),
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined, color: darkGreen),
-              title: const Text('Take Photo with Camera'),
+              title: const Text('Take a photo'),
               onTap: () {
                 Navigator.pop(ctx);
                 _pickProfilePhoto(ImageSource.camera);
@@ -1186,7 +685,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined, color: darkGreen),
-              title: const Text('Choose from Photo Gallery'),
+              title: const Text('Choose from gallery'),
               onTap: () {
                 Navigator.pop(ctx);
                 _pickProfilePhoto(ImageSource.gallery);
@@ -1196,7 +695,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
               ListTile(
                 leading: const Icon(Icons.delete_outline, color: Colors.red),
                 title: const Text(
-                  'Remove Photo',
+                  'Remove photo',
                   style: TextStyle(color: Colors.red),
                 ),
                 onTap: () {
@@ -1290,7 +789,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
         updated.phone.isEmpty ||
         updated.dob.isEmpty) {
       ScaffoldMessenger.of(context).showAppSnackBar(
-        const SnackBar(content: Text('Please complete all profile fields.')),
+        const SnackBar(content: Text('Please fill in every field.')),
       );
 
       return;
@@ -1338,23 +837,13 @@ class _EditProfileViewState extends State<_EditProfileView> {
                   // ==================================================
                   Row(
                     children: [
-                      Material(
-                        color: Colors.transparent,
-
-                        child: InkWell(
-                          onTap: isSaving ? null : widget.onBack,
-
-                          borderRadius: BorderRadius.circular(24),
-
-                          child: const Padding(
-                            padding: EdgeInsets.all(10),
-
-                            child: Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              color: darkGreen,
-                              size: 19,
-                            ),
-                          ),
+                      IconButton(
+                        onPressed: isSaving ? null : widget.onBack,
+                        tooltip: 'Back',
+                        icon: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: darkGreen,
+                          size: 26,
                         ),
                       ),
 
@@ -1362,7 +851,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
                       const Expanded(
                         child: Text(
-                          'Edit Profile',
+                          'Edit profile',
 
                           style: TextStyle(
                             color: darkGreen,
@@ -1413,8 +902,8 @@ class _EditProfileViewState extends State<_EditProfileView> {
                         ),
 
                         Container(
-                          width: 30,
-                          height: 30,
+                          width: 36,
+                          height: 36,
 
                           decoration: const BoxDecoration(
                             color: darkGreen,
@@ -1432,7 +921,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                               : const Icon(
                                   Icons.camera_alt,
                                   color: Colors.white,
-                                  size: 16,
+                                  size: 20,
                                 ),
                         ),
                       ],
@@ -1517,7 +1006,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                   // ==================================================
                   SizedBox(
                     width: double.infinity,
-                    height: 44,
+                    height: 54,
 
                     child: ElevatedButton(
                       onPressed: isSaving ? null : _handleSave,
@@ -1545,11 +1034,11 @@ class _EditProfileViewState extends State<_EditProfileView> {
                               ),
                             )
                           : const Text(
-                              'Save Changes',
+                              'Save',
 
                               style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                     ),
@@ -1590,7 +1079,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
             style: const TextStyle(
               color: Color(0xFF26352B),
-              fontSize: 12,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1602,7 +1091,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
             keyboardType: keyboardType,
 
-            style: const TextStyle(color: Color(0xFF26352B), fontSize: 13),
+            style: const TextStyle(color: Color(0xFF26352B), fontSize: 16),
 
             decoration: InputDecoration(
               filled: true,

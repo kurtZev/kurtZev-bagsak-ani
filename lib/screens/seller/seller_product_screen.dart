@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../services/subscription_service.dart';
 import 'product_repository_screen.dart';
+import 'seller_add_product_screen.dart';
 import 'seller_edit_product_screen.dart';
 import 'seller_subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
@@ -117,10 +118,11 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       return;
     }
 
-    final Product? result = await Navigator.push<Product>(
+    // The same Add Product screen as the Dashboard (with the freshness scan).
+    final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const SellerEditProductScreen(product: null),
+        builder: (context) => const SellerAddProductScreen(),
       ),
     );
 
@@ -163,9 +165,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       final until = ends == null ? '' : ' until ${ends.month}/${ends.day}';
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: Text(featured
-              ? '"${product.name}" is now featured on the home screen$until.'
-              : '"${product.name}" is now promoted$until.'),
+          content: Text(featured ? 'Featured$until' : 'Promoted$until'),
           backgroundColor: darkGreen,
           behavior: SnackBarBehavior.floating,
         ),
@@ -188,19 +188,21 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text(
-            'Delete Product',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          content: Text('Are you sure you want to delete "${product.name}"?'),
+          title: const Text('Delete this product?'),
+          content: Text(product.name),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('Cancel'),
             ),
-            TextButton(
+            ElevatedButton.icon(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFC62828),
+                foregroundColor: Colors.white,
+              ),
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: const Text('Delete'),
             ),
           ],
         );
@@ -213,83 +215,19 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       await _repo.removeProduct(product.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showAppSnackBar(
-          SnackBar(content: Text('${product.name} deleted successfully')),
+          const SnackBar(content: Text('Product deleted')),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showAppSnackBar(
-          SnackBar(content: Text('Failed to delete product: $e'), backgroundColor: Colors.red),
+          const SnackBar(
+            content: Text('Could not delete. Please try again.'),
+            backgroundColor: Color(0xFFC62828),
+          ),
         );
       }
     }
-  }
-
-  void _openFilterSheet() {
-    bool temporaryActiveOnly = _activeOnly;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Filter Products',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 16),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Active products only'),
-                    value: temporaryActiveOnly,
-                    activeThumbColor: darkGreen,
-                    onChanged: (value) {
-                      setSheetState(() {
-                        temporaryActiveOnly = value;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        setState(() {
-                          _activeOnly = temporaryActiveOnly;
-                        });
-                        Navigator.pop(sheetContext);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: darkGreen,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: const Text(
-                        'Apply Filter',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
   }
 
   @override
@@ -311,17 +249,21 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                   child: Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.arrow_back, color: Colors.black87),
+                        tooltip: 'Back',
+                        icon: const Icon(Icons.arrow_back_rounded, color: darkGreen, size: 26),
                         onPressed: () => Navigator.maybePop(context),
                       ),
                       const SizedBox(width: 4),
-                      const Text(
+                      const Expanded(
+                        child: Text(
                         'My Products',
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                           color: darkGreen,
                         ),
+                      ),
                       ),
                     ],
                   ),
@@ -337,9 +279,10 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                         _query = value;
                       });
                     },
+                    style: const TextStyle(fontSize: 16),
                     decoration: InputDecoration(
-                      hintText: 'Search products...',
-                      prefixIcon: const Icon(Icons.search),
+                      hintText: 'Search my products',
+                      prefixIcon: const Icon(Icons.search, color: darkGreen, size: 26),
                       suffixIcon: _query.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.clear),
@@ -365,51 +308,29 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                 // FILTER + ADD
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
+                  // The filter is a plain on/off chip, not a hidden sheet.
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
-                      IconButton(
-                        tooltip: 'Filter',
-                        icon: const Icon(Icons.filter_list),
-                        onPressed: _openFilterSheet,
+                      FilterChip(
+                        label: const Text('Active only', style: TextStyle(fontSize: 15)),
+                        selected: _activeOnly,
+                        selectedColor: const Color(0xFFDDF2E1),
+                        checkmarkColor: darkGreen,
+                        onSelected: (value) => setState(() => _activeOnly = value),
                       ),
-                      if (_activeOnly)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFDDF2E1),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Text(
-                            'Active only',
-                            style: TextStyle(
-                              color: darkGreen,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      const Spacer(),
                       ElevatedButton.icon(
                         onPressed: _goToAddProduct,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: darkGreen,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 11,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
                         ),
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text(
-                          'Add Product',
-                          style: TextStyle(fontWeight: FontWeight.w600),
-                        ),
+                        icon: const Icon(Icons.add, size: 24),
+                        label: const Text('Add Product'),
                       ),
                     ],
                   ),
@@ -436,7 +357,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
                                       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                                         maxCrossAxisExtent: 560,
-                                        mainAxisExtent: 185,
+                                        mainAxisExtent: 250,
                                         crossAxisSpacing: 16,
                                         mainAxisSpacing: 14,
                                       ),
@@ -497,15 +418,6 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
             color: Colors.black54,
           ),
         ),
-        const SizedBox(height: 8),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 40),
-          child: Text(
-            'Add your first product so buyers can start ordering from you.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: Colors.black45),
-          ),
-        ),
         const SizedBox(height: 20),
         Center(
           child: ElevatedButton.icon(
@@ -541,12 +453,6 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
             fontWeight: FontWeight.w600,
             color: Colors.black54,
           ),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Try a different search term or filter.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, color: Colors.black45),
         ),
       ],
     );
@@ -590,14 +496,8 @@ class _ProductCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFD9E5DC)),
       ),
       child: Column(
         children: [
@@ -615,22 +515,22 @@ class _ProductCard extends StatelessWidget {
                   children: [
                     Text(
                       product.name,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
-                      '₱${product.pricePerUnit.toStringAsFixed(2)}/${product.unit ?? 'kg'}',
-                      style: const TextStyle(fontSize: 14, color: Colors.black87),
+                      '₱${product.pricePerUnit.toStringAsFixed(2)}/${product.unit ?? ''}',
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.black87),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
-                      'Available: ${product.stockQty} ${product.unit ?? 'kg'}',
-                      style: const TextStyle(fontSize: 12, color: Colors.black54),
+                      'In stock: ${product.stockQty} ${product.unit ?? ''}',
+                      style: const TextStyle(fontSize: 14, color: Color(0xFF5C665F)),
                     ),
                     if (product.isFeatured || product.isPromoted || product.isOverPlanLimit ||
                         product.isPreorder || product.isNewHarvest) ...[
@@ -659,9 +559,9 @@ class _ProductCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  product.isActive ? 'Active' : 'Inactive',
+                  product.isActive ? 'Active' : 'Hidden',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: product.isActive
                         ? const Color(0xFF2E7D32)
@@ -674,79 +574,34 @@ class _ProductCard extends StatelessWidget {
           const SizedBox(height: 10),
           const Divider(height: 1, color: Color(0xFFF0F0F0)),
           const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          // Edit is the main action; Delete stays red and apart from it.
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
             children: [
-              InkWell(
-                onTap: onPromote,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  child: Row(
-                    children: [
-                      Icon(Icons.campaign_outlined, size: 15, color: Color(0xFF1B4332)),
-                      SizedBox(width: 4),
-                      Text(
-                        'Promote',
-                        style: TextStyle(
-                          color: Color(0xFF1B4332),
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
+              OutlinedButton.icon(
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                label: const Text('Edit'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
               ),
-              const SizedBox(width: 10),
-              InkWell(
-                onTap: onFeature,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  child: Row(
-                    children: [
-                      Icon(Icons.star_outline, size: 15, color: Color(0xFF1B4332)),
-                      SizedBox(width: 4),
-                      Text(
-                        'Feature',
-                        style: TextStyle(
-                          color: Color(0xFF1B4332),
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              TextButton.icon(
+                onPressed: onPromote,
+                icon: const Icon(Icons.campaign_outlined, size: 20),
+                label: const Text('Promote'),
               ),
-              const SizedBox(width: 10),
-              InkWell(
-                onTap: onEdit,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  child: Text(
-                    'Edit',
-                    style: TextStyle(
-                      color: Color(0xFF1B4332),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
+              TextButton.icon(
+                onPressed: onFeature,
+                icon: const Icon(Icons.star_outline, size: 20),
+                label: const Text('Feature'),
               ),
-              const SizedBox(width: 10),
-              InkWell(
-                onTap: onDelete,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  child: Text(
-                    'Delete',
-                    style: TextStyle(
-                      color: Colors.red,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
+              TextButton.icon(
+                onPressed: onDelete,
+                style: TextButton.styleFrom(foregroundColor: const Color(0xFFC62828)),
+                icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                label: const Text('Delete'),
               ),
             ],
           ),

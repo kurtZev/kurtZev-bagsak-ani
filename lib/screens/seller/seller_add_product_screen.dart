@@ -91,7 +91,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   bool _isBagsakPresyoEnabled = false;
   final TextEditingController _bagsakPriceController = TextEditingController();
   final TextEditingController _bagsakQuantityController = TextEditingController();
-  final TextEditingController _bagsakReasonController = TextEditingController(text: 'Overflowing Supply');
+  final TextEditingController _bagsakReasonController = TextEditingController();
   DateTime? _bagsakExpiresAt;
 
   Future<void> _showImageSourceSheet() async {
@@ -125,7 +125,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               const SizedBox(height: 6),
               Text(
                 'Choose clear photos of your fresh farm harvest ($remaining more allowed)',
-                style: const TextStyle(fontSize: 12, color: grayText),
+                style: const TextStyle(fontSize: 13, color: grayText),
               ),
               const SizedBox(height: 16),
               ListTile(
@@ -137,7 +137,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   ),
                   child: const Icon(Icons.camera_alt_outlined, color: darkGreen),
                 ),
-                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _pickSingleImage(ImageSource.camera);
@@ -152,7 +152,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   ),
                   child: const Icon(Icons.photo_library_outlined, color: darkGreen),
                 ),
-                title: const Text('Choose from Photo Gallery', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                title: const Text('Choose from Photo Gallery', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _pickMultipleImages();
@@ -436,7 +436,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               bagsakQuantity: double.tryParse(_bagsakQuantityController.text.trim()),
               bagsakReason: _bagsakReasonController.text.trim().isNotEmpty
                   ? _bagsakReasonController.text.trim()
-                  : 'Overflowing Supply',
+                  : '',
               bagsakExpiresAt: _bagsakExpiresAt,
             );
           } catch (e) {
@@ -662,7 +662,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   'Upload Product Photos',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 13,
+                    fontSize: 14,
                     color: labelText,
                   ),
                 ),
@@ -670,7 +670,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 const Text(
                   'Tap to take a photo or choose from gallery',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 11, color: grayText),
+                  style: TextStyle(fontSize: 12.5, color: grayText),
                 ),
               ],
             ),
@@ -719,7 +719,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     decoration: BoxDecoration(color: darkGreen, borderRadius: BorderRadius.circular(6)),
                     child: const Text(
                       'Cover Photo',
-                      style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                      style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -731,26 +731,26 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                       GestureDetector(
                         onTap: atLimit ? null : _showImageSourceSheet,
                         child: Container(
-                          padding: const EdgeInsets.all(6),
+                          padding: const EdgeInsets.all(10),
                           decoration: const BoxDecoration(
                             color: Colors.white,
                             shape: BoxShape.circle,
                             boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 4)],
                           ),
-                          child: Icon(Icons.add_a_photo_outlined, size: 18, color: atLimit ? grayText : mediumGreen),
+                          child: Icon(Icons.add_a_photo_outlined, size: 24, color: atLimit ? grayText : mediumGreen),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 12),
                       GestureDetector(
                         onTap: () => _removePickedImage(_pickedImages.first),
                         child: Container(
-                          padding: const EdgeInsets.all(6),
+                          padding: const EdgeInsets.all(10),
                           decoration: const BoxDecoration(
                             color: Colors.white,
                             shape: BoxShape.circle,
                             boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 4)],
                           ),
-                          child: const Icon(Icons.close, size: 18, color: Colors.redAccent),
+                          child: const Icon(Icons.close, size: 24, color: Colors.redAccent),
                         ),
                       ),
                     ],
@@ -765,7 +765,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           children: [
             Text(
               '${_pickedImages.length} / $_maxImages images',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: labelText),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: labelText),
             ),
           ],
         ),
@@ -808,9 +808,9 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             child: GestureDetector(
               onTap: () => _removePickedImage(image),
               child: Container(
-                padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
-                child: const Icon(Icons.close, color: Colors.white, size: 12),
+                padding: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                child: const Icon(Icons.close, color: Colors.white, size: 16),
               ),
             ),
           ),
@@ -1025,7 +1025,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               const Expanded(
                 child: Text(
                   'AI Freshness Scan',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: labelText),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: labelText),
                 ),
               ),
               if (!hasAiFreshness)
@@ -1040,7 +1040,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     children: [
                       Icon(Icons.lock_outline, size: 12, color: darkGreen),
                       SizedBox(width: 3),
-                      Text('Pro', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: darkGreen)),
+                      Text('Pro', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: darkGreen)),
                     ],
                   ),
                 ),
@@ -1052,7 +1052,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               'AI Freshness Scan: $remaining remaining',
               key: const Key('aiScansRemaining'),
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 color: remaining > 0 ? darkGreen : Colors.red.shade700,
               ),
@@ -1063,7 +1063,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             _pickedImages.isEmpty
                 ? 'Add a product photo, then scan it to check its visible freshness.'
                 : 'Checks the visible freshness of your cover photo.',
-            style: const TextStyle(fontSize: 11, color: grayText),
+            style: const TextStyle(fontSize: 12.5, color: grayText),
           ),
           const SizedBox(height: 10),
           SizedBox(
@@ -1105,14 +1105,14 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           ),
           if (_scanError != null) ...[
             const SizedBox(height: 8),
-            Text(_scanError!, style: const TextStyle(fontSize: 12, color: Colors.red)),
+            Text(_scanError!, style: const TextStyle(fontSize: 13, color: Colors.red)),
           ],
           if (result != null) ...[
             const SizedBox(height: 12),
             FreshnessScanResultView(result: result, matchesCoverPhoto: _scanMatchesCover),
           ],
           const SizedBox(height: 8),
-          const Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 10.5, color: grayText)),
+          const Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 12.5, color: grayText)),
         ],
       ),
     );
@@ -1129,7 +1129,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           const Expanded(
             child: Text(
               'Free sellers can add up to 3 photos. Upgrade to Pro for up to 10 photos.',
-              style: TextStyle(fontSize: 12, color: labelText),
+              style: TextStyle(fontSize: 13, color: labelText),
             ),
           ),
           TextButton(
@@ -1139,7 +1139,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 MaterialPageRoute(builder: (context) => const SellerSubscriptionScreen()),
               );
             },
-            child: const Text('Upgrade', style: TextStyle(color: darkGreen, fontWeight: FontWeight.w700, fontSize: 12)),
+            child: const Text('Upgrade', style: TextStyle(color: darkGreen, fontWeight: FontWeight.w700, fontSize: 13)),
           ),
         ],
       ),
@@ -1152,7 +1152,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       child: Text(
         text,
         style: const TextStyle(
-          fontSize: 12.5,
+          fontSize: 13.5,
           fontWeight: FontWeight.w600,
           color: labelText,
         ),
@@ -1171,11 +1171,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       controller: controller,
       maxLines: maxLines,
       keyboardType: keyboardType,
-      style: const TextStyle(fontSize: 13, color: Colors.black87),
+      style: const TextStyle(fontSize: 14, color: Colors.black87),
       decoration: InputDecoration(
         hintText: hint,
         prefixText: prefixText,
-        hintStyle: const TextStyle(fontSize: 13, color: grayText),
+        hintStyle: const TextStyle(fontSize: 14, color: grayText),
         filled: true,
         fillColor: fieldFill,
         contentPadding: const EdgeInsets.symmetric(
@@ -1218,10 +1218,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           isExpanded: true,
           hint: Text(
             hint,
-            style: const TextStyle(fontSize: 13, color: grayText),
+            style: const TextStyle(fontSize: 14, color: grayText),
           ),
           icon: const Icon(Icons.keyboard_arrow_down, color: grayText),
-          style: const TextStyle(fontSize: 13, color: Colors.black87),
+          style: const TextStyle(fontSize: 14, color: Colors.black87),
           items: items.map((item) {
             final specialLabel = specialLabels?[item];
             return DropdownMenuItem(
@@ -1265,7 +1265,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 children: [
                   const Text(
                     'Enter a name for your new product category.',
-                    style: TextStyle(fontSize: 12.5, color: grayText),
+                    style: TextStyle(fontSize: 13.5, color: grayText),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -1276,7 +1276,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     decoration: InputDecoration(
                       hintText: 'e.g. Handmade Accessories',
                       errorText: errorText,
-                      hintStyle: const TextStyle(fontSize: 13, color: grayText),
+                      hintStyle: const TextStyle(fontSize: 14, color: grayText),
                       filled: true,
                       fillColor: fieldFill,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1387,7 +1387,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 children: [
                   const Text(
                     'Enter the unit of measure for this product (e.g. crate, tali, tray).',
-                    style: TextStyle(fontSize: 12.5, color: grayText),
+                    style: TextStyle(fontSize: 13.5, color: grayText),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -1396,7 +1396,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     decoration: InputDecoration(
                       hintText: 'e.g. crate',
                       errorText: errorText,
-                      hintStyle: const TextStyle(fontSize: 13, color: grayText),
+                      hintStyle: const TextStyle(fontSize: 14, color: grayText),
                       filled: true,
                       fillColor: fieldFill,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1476,7 +1476,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               child: Text(
                 _selectedHarvestDate ?? 'e.g. August 1, 2025',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   color: _selectedHarvestDate == null ? grayText : Colors.black87,
                 ),
               ),
@@ -1517,7 +1517,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               Text(
                 'Available for Delivery',
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                   color: labelText,
                 ),
@@ -1525,7 +1525,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               SizedBox(height: 3),
               Text(
                 'Enable for doorstep and logistics partner pickups',
-                style: TextStyle(fontSize: 11, color: grayText),
+                style: TextStyle(fontSize: 12.5, color: grayText),
               ),
             ],
           ),
@@ -1550,7 +1550,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         const SizedBox(height: 4),
         const Text(
           'Used to notify closest buyers first. This is where your produce can be picked up or dispatched from.',
-          style: TextStyle(fontSize: 11, color: grayText),
+          style: TextStyle(fontSize: 12.5, color: grayText),
         ),
         const SizedBox(height: 10),
 
@@ -1568,7 +1568,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 label: Text(
                   _isUsingCurrentLocation ? 'Using GPS Location' : 'Use Current Location',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: _isUsingCurrentLocation ? darkGreen : Colors.black87,
                   ),
@@ -1601,7 +1601,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 label: Text(
                   _isManualLocationExpanded ? 'Hide Location Form' : 'Select Manually',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: _isManualLocationExpanded ? darkGreen : Colors.black87,
                   ),
@@ -1642,12 +1642,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                       _locationNameController.text.isNotEmpty
                           ? _locationNameController.text
                           : '${_barangayController.text}, ${_cityController.text}, ${_provinceController.text}',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: darkGreen),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: darkGreen),
                     ),
                     if (_latitude != null && _longitude != null)
                       Text(
                         'Coords: ${_latitude!.toStringAsFixed(4)}, ${_longitude!.toStringAsFixed(4)}',
-                        style: const TextStyle(fontSize: 10, color: grayText),
+                        style: const TextStyle(fontSize: 12.5, color: grayText),
                       ),
                   ],
                 ),
@@ -1698,11 +1698,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                           value: _selectedMunicipality,
                           isExpanded: true,
                           icon: const Icon(Icons.keyboard_arrow_down, color: grayText, size: 20),
-                          style: const TextStyle(fontSize: 12, color: Colors.black87),
+                          style: const TextStyle(fontSize: 13, color: Colors.black87),
                           items: LocationService.district4Municipalities.map((muni) {
                             return DropdownMenuItem<String>(
                               value: muni,
-                              child: Text(muni, style: const TextStyle(fontSize: 12)),
+                              child: Text(muni, style: const TextStyle(fontSize: 13)),
                             );
                           }).toList(),
                           onChanged: (val) {
@@ -1735,14 +1735,14 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           ),
           const SizedBox(height: 10),
           // Presets row
-          const Text('4th District Produce Hub Presets:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: grayText)),
+          const Text('4th District Produce Hub Presets:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: grayText)),
           const SizedBox(height: 6),
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: LocationService.presetLocations.map((preset) {
               return ActionChip(
-                label: Text(preset['name'].toString().split(',')[0], style: const TextStyle(fontSize: 10)),
+                label: Text(preset['name'].toString().split(',')[0], style: const TextStyle(fontSize: 12.5)),
                 backgroundColor: Colors.white,
                 side: const BorderSide(color: borderGray),
                 onPressed: () {
@@ -1825,7 +1825,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     ? null
                     : () => setState(() => _variants.add(_VariantDraft())),
                 icon: const Icon(Icons.add, size: 16),
-                label: const Text('Add Option', style: TextStyle(fontSize: 12)),
+                label: const Text('Add Option', style: TextStyle(fontSize: 13)),
                 style: TextButton.styleFrom(
                   foregroundColor: mediumGreen,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1840,7 +1840,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             'Optional. Add colour or size choices (e.g. Red / 1kg pack) when your '
             'product comes in different variations. Buyers must pick one before '
             'ordering, and stock is tracked per option.',
-            style: TextStyle(fontSize: 11, color: grayText, height: 1.4),
+            style: TextStyle(fontSize: 12.5, color: grayText, height: 1.4),
           ),
 
           if (_variants.isEmpty)
@@ -1848,7 +1848,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               padding: EdgeInsets.only(top: 10),
               child: Text(
                 'No options added — the product is sold using the stock quantity above.',
-                style: TextStyle(fontSize: 11.5, color: grayText, fontStyle: FontStyle.italic),
+                style: TextStyle(fontSize: 12.5, color: grayText, fontStyle: FontStyle.italic),
               ),
             )
           else
@@ -1870,7 +1870,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                           Text(
                             'Option ${index + 1}',
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: labelText,
                             ),
@@ -1949,10 +1949,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       controller: controller,
       keyboardType: keyboardType,
       enabled: !_isSubmitting,
-      style: const TextStyle(fontSize: 12.5, color: Colors.black87),
+      style: const TextStyle(fontSize: 13.5, color: Colors.black87),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(fontSize: 12, color: grayText),
+        hintStyle: const TextStyle(fontSize: 13, color: grayText),
         filled: true,
         fillColor: Colors.white,
         isDense: true,
@@ -2050,7 +2050,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                       SizedBox(height: 2),
                       Text(
                         'Have overflowing supply? Offer it at a discounted price and alert nearby buyers.',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF6B756E)),
+                        style: TextStyle(fontSize: 12.5, color: Color(0xFF6B756E)),
                       ),
                     ],
                   ),
@@ -2074,7 +2074,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   // Bagsak Price
                   Text(
                     'Bagsak Presyo Price  (₱)',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
                   ),
                   const SizedBox(height: 6),
                   TextField(
@@ -2082,7 +2082,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       hintText: 'Must be lower than your regular price',
-                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 12),
+                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 13),
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(
@@ -2100,7 +2100,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   // Bagsak Quantity
                   const Text(
                     'Surplus Quantity (optional)',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
                   ),
                   const SizedBox(height: 6),
                   TextField(
@@ -2108,7 +2108,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       hintText: 'How much surplus supply do you have?',
-                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 12),
+                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 13),
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E5E2))),
@@ -2120,14 +2120,14 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   // Reason
                   const Text(
                     'Reason for Bagsak Presyo',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF3A4B3D)),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: _bagsakReasonController,
                     decoration: InputDecoration(
                       hintText: 'e.g., Overflowing Supply, Near Expiry',
-                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 12),
+                      hintStyle: const TextStyle(color: Color(0xFF8A8F8A), fontSize: 13),
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E5E2))),
@@ -2167,7 +2167,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                                   ? 'Offer ends: ${_bagsakExpiresAt!.day}/${_bagsakExpiresAt!.month}/${_bagsakExpiresAt!.year}'
                                   : 'Set offer expiry date (optional)',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
                                 color: _bagsakExpiresAt != null ? const Color(0xFF3A4B3D) : const Color(0xFF8A8F8A),
                               ),
                             ),
@@ -2186,7 +2186,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   const SizedBox(height: 8),
                   const Text(
                     '🛡️ Buyers within 4th District of Iloilo will be notified nearest-first.',
-                    style: TextStyle(fontSize: 10, color: Color(0xFF6B756E)),
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF6B756E)),
                   ),
                 ],
               ),

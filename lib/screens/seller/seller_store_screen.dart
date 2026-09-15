@@ -382,7 +382,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
         Text(
           label,
           style: const TextStyle(
-            fontSize: 11.5,
+            fontSize: 12.5,
             fontWeight: FontWeight.w700,
             color: softText,
           ),
@@ -550,7 +550,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             Text(
               _loadError!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: softText, height: 1.4),
+              style: const TextStyle(fontSize: 14, color: softText, height: 1.4),
             ),
             const SizedBox(height: 14),
             OutlinedButton.icon(
@@ -594,7 +594,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               'Register as a BagSakAni seller first, then add your store '
               'location so buyers can find you.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: softText, height: 1.4),
+              style: TextStyle(fontSize: 13.5, color: softText, height: 1.4),
             ),
           ],
         ),
@@ -625,7 +625,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             const Text(
               'Add your store so buyers can discover you on the BagSakAni map.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: softText, height: 1.4),
+              style: TextStyle(fontSize: 13.5, color: softText, height: 1.4),
             ),
             const SizedBox(height: 18),
             SizedBox(
@@ -696,7 +696,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                       Text(
                         store.isOpen! ? 'Open now' : 'Closed now',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: store.isOpen!
                               ? const Color(0xFF2E7D4F)
@@ -733,7 +733,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                                     : store.location!.formattedCoordinates,
                               ].join(', '),
                               style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 color: textDark,
                                 height: 1.35,
                               ),
@@ -742,7 +742,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                             Text(
                               store.location!.formattedCoordinates,
                               style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 12.5,
                                 color: softText,
                               ),
                             ),
@@ -757,7 +757,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                   Text(
                     store.description,
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 13.5,
                       color: softText,
                       height: 1.4,
                     ),
@@ -840,7 +840,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             'Your store is visible to buyers on the BagSakAni Map. Buyers can '
             'tap your pin to see your store, get directions, and shop your '
             'products.',
-            style: TextStyle(fontSize: 11.5, color: softText, height: 1.4),
+            style: TextStyle(fontSize: 12.5, color: softText, height: 1.4),
           ),
         ],
       ),
@@ -910,7 +910,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(fontSize: 12, color: softText),
+            style: const TextStyle(fontSize: 13, color: softText),
           ),
         ),
       ],
@@ -1021,7 +1021,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               const Text(
                 'Store hours are a Pro feature. Your store and its map '
                 'location save on any plan.',
-                style: TextStyle(fontSize: 11.5, color: softText, height: 1.35),
+                style: TextStyle(fontSize: 12.5, color: softText, height: 1.35),
               ),
             ],
             const SizedBox(height: 12),
@@ -1178,7 +1178,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                   child: location == null
                       ? const Text(
                           'No store location selected yet.',
-                          style: TextStyle(fontSize: 12.5, color: softText),
+                          style: TextStyle(fontSize: 13.5, color: softText),
                         )
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1186,7 +1186,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                             Text(
                               location.displayLabel,
                               style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 color: textDark,
                                 height: 1.35,
                               ),
@@ -1195,7 +1195,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                             Text(
                               location.point.formattedCoordinates,
                               style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 12.5,
                                 color: softText,
                               ),
                             ),
@@ -1260,7 +1260,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           'Store Category',
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            fontSize: 12.5,
+            fontSize: 13.5,
             color: textDark,
           ),
         ),
@@ -1270,13 +1270,13 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           isExpanded: true,
           hint: const Text(
             'Select a category',
-            style: TextStyle(fontSize: 13, color: softText),
+            style: TextStyle(fontSize: 14, color: softText),
           ),
           items: names
               .map(
                 (name) => DropdownMenuItem(
                   value: name,
-                  child: Text(name, style: const TextStyle(fontSize: 13)),
+                  child: Text(name, style: const TextStyle(fontSize: 14)),
                 ),
               )
               .toList(),
@@ -1313,7 +1313,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           'Store Photo',
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            fontSize: 12.5,
+            fontSize: 13.5,
             color: textDark,
           ),
         ),
@@ -1338,7 +1338,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                 icon: const Icon(Icons.add_a_photo_outlined, size: 18),
                 label: const Text(
                   'Add Store Photo',
-                  style: TextStyle(fontSize: 13),
+                  style: TextStyle(fontSize: 14),
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: darkGreen,
@@ -1391,7 +1391,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           label,
           style: const TextStyle(
             fontWeight: FontWeight.w600,
-            fontSize: 12.5,
+            fontSize: 13.5,
             color: textDark,
           ),
         ),
@@ -1404,11 +1404,11 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           validator: validator,
           onChanged: onChanged,
           enabled: !_isSaving,
-          style: const TextStyle(fontSize: 13),
+          style: const TextStyle(fontSize: 14),
           decoration: InputDecoration(
             isDense: true,
             hintText: hint,
-            hintStyle: const TextStyle(fontSize: 12.5, color: softText),
+            hintStyle: const TextStyle(fontSize: 13.5, color: softText),
             filled: true,
             fillColor: Colors.white,
             contentPadding:
@@ -1443,7 +1443,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           label,
           style: const TextStyle(
             fontWeight: FontWeight.w600,
-            fontSize: 12.5,
+            fontSize: 13.5,
             color: textDark,
           ),
         ),
@@ -1467,7 +1467,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                   child: Text(
                     time == null ? 'Not set' : time.format(context),
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: time == null ? softText : textDark,
                     ),
                   ),

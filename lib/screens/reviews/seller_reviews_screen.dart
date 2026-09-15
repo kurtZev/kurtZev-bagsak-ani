@@ -61,7 +61,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'We could not load these reviews. Please try again.';
+        _errorMessage = 'Could not load reviews.';
         _isLoading = false;
       });
     }
@@ -100,7 +100,8 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
         children: [
           IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: kReviewDarkGreen, size: 20),
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_rounded, color: kReviewDarkGreen, size: 26),
           ),
           const SizedBox(width: 2),
           Expanded(
@@ -108,7 +109,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Buyer Reviews',
+                  'Reviews',
                   style: TextStyle(
                     color: kReviewDarkGreen,
                     fontSize: 19,
@@ -120,7 +121,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
                     widget.shopName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: kReviewSoftText),
+                    style: const TextStyle(fontSize: 14, color: kReviewSoftText),
                   ),
               ],
             ),
@@ -147,18 +148,13 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12.5, color: kReviewSoftText, height: 1.4),
+                style: const TextStyle(fontSize: 15, color: kReviewTextDark, height: 1.4),
               ),
               const SizedBox(height: 14),
-              ElevatedButton(
+              ElevatedButton.icon(
                 onPressed: _load,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: kReviewDarkGreen,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(120, 42),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: const Text('Retry', style: TextStyle(fontSize: 13)),
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Try again'),
               ),
             ],
           ),
@@ -194,7 +190,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
           if (visible.isEmpty)
             EmptyReviewsPlaceholder(
               message: _starFilter == null
-                  ? 'No reviews yet. Be the first to share your experience.'
+                  ? 'No reviews yet'
                   : 'No $_starFilter-star reviews yet.',
             )
           else
@@ -208,7 +204,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
     final filters = <int?>[null, 5, 4, 3, 2, 1];
 
     return SizedBox(
-      height: 34,
+      height: 46,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: filters.length,
@@ -220,7 +216,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
           return GestureDetector(
             onTap: () => setState(() => _starFilter = value),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
                 color: selected ? kReviewLightGreen : Colors.white,
                 borderRadius: BorderRadius.circular(20),
@@ -229,15 +225,15 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
               child: Row(
                 children: [
                   if (value != null) ...[
-                    const Icon(Icons.star_rounded, size: 13, color: kStarColor),
+                    const Icon(Icons.star_rounded, size: 18, color: kStarColor),
                     const SizedBox(width: 3),
                   ],
                   Text(
                     value == null ? 'All' : '$value (${_summary.countFor(value)})',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: selected ? kReviewDarkGreen : kReviewSoftText,
+                      color: selected ? kReviewDarkGreen : kReviewTextDark,
                     ),
                   ),
                 ],
