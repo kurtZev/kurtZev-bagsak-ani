@@ -143,7 +143,7 @@ void main() {
   setUp(NearbyStoresScreen.resetSessionState);
 
   group('Buyer Map screen', () {
-    testWidgets('shows the dark search bar, chips and store data', (tester) async {
+    testWidgets('shows the search bar, chips and store data', (tester) async {
       await pumpMap(tester,
           backend: FakeBackend([green, coastal, orchard]),
           locator: FakeLocator.at(buyerPoint));
@@ -240,7 +240,7 @@ void main() {
       await tester.tap(find.text('Green Harvest Farm'));
       await settle(tester);
 
-      expect(find.text('Shop'), findsOneWidget);
+      expect(find.text('View Store'), findsOneWidget);
       expect(find.text('Directions'), findsOneWidget);
       expect(find.text('Open'), findsOneWidget);
       expect(find.text('Brgy. Poblacion, Barotac Nuevo, Iloilo'), findsOneWidget);
@@ -254,14 +254,14 @@ void main() {
       expect(calls.single.$2, isNot(buyerPoint));
     });
 
-    testWidgets('Shop opens the matching seller shop page', (tester) async {
+    testWidgets('View Store opens the matching seller shop page', (tester) async {
       await pumpMap(tester,
           backend: FakeBackend([green, coastal]),
           locator: FakeLocator.at(buyerPoint));
       await openListView(tester);
 
-      // The second card's Shop button belongs to the second store.
-      final shopButtons = find.text('Shop');
+      // The second card's View Store button belongs to the second store.
+      final shopButtons = find.text('View Store');
       expect(shopButtons, findsNWidgets(2));
       await tester.tap(shopButtons.at(1));
       await tester.pump();

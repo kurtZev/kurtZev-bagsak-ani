@@ -6,7 +6,6 @@ import '../../models/geo_point.dart';
 import '../../services/location_service.dart';
 import '../../services/map_service.dart';
 import '../app_avatar.dart';
-import 'map_palette.dart';
 
 /// How a [MapMarkerData] is drawn.
 enum MapMarkerStyle {
@@ -716,11 +715,15 @@ class _StoreAvatarMarker extends StatelessWidget {
 
   const _StoreAvatarMarker({required this.data});
 
+  static const Color _darkGreen = Color(0xFF175B2A);
+  static const Color _textDark = Color(0xFF26352B);
+  static const Color _softBorder = Color(0xFFD9E5DC);
+
   @override
   Widget build(BuildContext context) {
     final selected = data.isSelected;
-    // Selected store: orange pill and glow. Others: dark pill, white ring.
-    final accent = data.color ?? MapPalette.accent;
+    // Selected store: green pill and glow. Others: white pill, white ring.
+    final accent = data.color ?? _darkGreen;
     final ring = selected ? accent : Colors.white;
     final avatarRadius = selected ? 22.0 : 18.0;
 
@@ -736,15 +739,13 @@ class _StoreAvatarMarker extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 176),
               padding: const EdgeInsets.fromLTRB(9, 4, 9, 4),
               decoration: BoxDecoration(
-                color: selected ? accent : MapPalette.surface,
+                color: selected ? accent : Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: selected ? accent : MapPalette.outline,
-                ),
+                border: Border.all(color: selected ? accent : _softBorder),
                 boxShadow: const [
                   BoxShadow(
-                    color: Color(0x40000000),
-                    blurRadius: 8,
+                    color: Color(0x26000000),
+                    blurRadius: 6,
                     offset: Offset(0, 2),
                   ),
                 ],
@@ -757,10 +758,10 @@ class _StoreAvatarMarker extends StatelessWidget {
                       data.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: selected ? Colors.white : _textDark,
                       ),
                     ),
                   ),
@@ -772,8 +773,8 @@ class _StoreAvatarMarker extends StatelessWidget {
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                         color: selected
-                            ? Colors.white.withValues(alpha: 0.9)
-                            : MapPalette.accentOnDark,
+                            ? Colors.white.withValues(alpha: 0.85)
+                            : accent,
                       ),
                     ),
                   ],
@@ -788,11 +789,9 @@ class _StoreAvatarMarker extends StatelessWidget {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: selected
-                      ? accent.withValues(alpha: 0.55)
-                      : const Color(0x40000000),
-                  blurRadius: selected ? 16 : 6,
-                  spreadRadius: selected ? 4 : 0,
+                  color: accent.withValues(alpha: selected ? 0.45 : 0.25),
+                  blurRadius: selected ? 12 : 6,
+                  spreadRadius: selected ? 2 : 0,
                 ),
               ],
             ),

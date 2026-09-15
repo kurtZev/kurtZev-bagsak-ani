@@ -6,11 +6,6 @@ from django.shortcuts import get_object_or_404
 
 from accounts.permissions import IsAdminRole
 from config.geo import InvalidCoordinates, clean_coordinate_pair, straight_line_distance_km
-from subscriptions.services import (
-    PRO_REQUIRED_MESSAGE,
-    active_pro_subscription_filter,
-    user_has_active_pro_subscription,
-)
 from .models import SellerFollow, SellerProfile
 from .services import follower_count, is_following, with_follower_counts
 from .serializers import (
@@ -189,10 +184,10 @@ class NearbyStoresView(APIView):
     Filtering happens server-side: with coordinates the buyer only ever
     downloads shops inside `radius` km, never the whole seller table.
 
-    Open to every signed-in buyer. Putting a store *on* the map is the Pro
-    feature (enforced on the write paths and by the listing filter below);
-    discovering those stores is not, so a free buyer is never locked out of
-    shops that paid to be found.
+    Open to every signed-in buyer, and every approved seller's pinned shop is
+    listed whatever their plan — a seller's primary shop location is a basic
+    marketplace feature, not a paid one. (Premium's *additional* locations stay
+    gated; see NearbyStoreSerializer.get_additional_locations.)
     """
     permission_classes = [permissions.IsAuthenticated]
     # Loads every listed shop and its products, then measures distances in
@@ -225,9 +220,9 @@ class NearbyStoresView(APIView):
 
         limit = self._parse_limit(params.get('limit'))
 
-        # Only approved, pinned shops whose seller currently holds Pro. A
-        # lapsed seller keeps their store row; it simply stops being listed
-        # until they renew. Done in SQL to avoid a query per shop.
+        # Only approved shops with a valid saved pin — a seller without a shop
+        # location never gets a marker. Done in SQL to avoid a query per shop;
+        # the subscription is joined for the per-shop Pro/Premium extras.
         queryset = with_follower_counts(
             SellerProfile.objects.filter(
                 status=SellerProfile.Status.APPROVED,
@@ -235,18 +230,15 @@ class NearbyStoresView(APIView):
                 user__is_active=True,
                 latitude__isnull=False,
                 longitude__isnull=False,
-            ).filter(
-                active_pro_subscription_filter('user')
             ).select_related('user', 'user__subscription')
         )
 
         from django.db.models import Prefetch, Q
         from products.models import Product
 
-        # The buyer map shows *other* stores. An account that is also a seller
-        # manages its own store from Seller Mode, not the buyer map — so its
-        # store location is never shown back to it as a nearby shop.
-        queryset = queryset.exclude(user=request.user)
+        # An account that is also a seller still sees its own shop here, so a
+        # pin saved in Seller Mode is visibly live on the buyer map. The
+        # serializer flags it (`is_own_store`); it is managed from Seller Mode.
 
         from products.services.visibility import publicly_listed
 
@@ -379,9 +371,8 @@ class SellerLocationView(APIView):
         coordinates are returned — never the seller's private details.
 
     PUT /api/sellers/{id}/location/
-        Lets the owning seller (or an administrator) save the farm pin. Nobody
-        else may write another shop's location, and saving requires an active
-        Pro plan — a lapsed seller's saved pin stays readable but frozen.
+        Lets the owning seller (or an administrator) save the farm pin, on any
+        plan. Nobody else may write another shop's location.
     """
     permission_classes = [permissions.AllowAny]
     throttle_scope = 'store_location'
@@ -427,13 +418,6 @@ class SellerLocationView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        # Store mapping is a Pro feature. Administrators are exempt so support
-        # can still correct a shop's pin.
-        if not is_admin and not user_has_active_pro_subscription(request.user):
-            from subscriptions import plans
-            from subscriptions.entitlements import denial
-            raise denial(request.user, plans.STORE_CUSTOMIZATION)
-
         serializer = SellerLocationSerializer(
             seller,
             data=request.data,
@@ -467,11 +451,10 @@ class MySellerProfileView(generics.RetrieveUpdateAPIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     throttle_scope = 'profile_update'
 
-    # The store map pin (existing Pro feature).
-    PRO_ONLY_FIELDS = ('latitude', 'longitude')
     # Pro store customization: banner, opening hours / days and delivery
-    # capacity. Everything else on the profile — shop name, bio, phone, photo
-    # and the basic delivery on/off switch — stays editable on every plan.
+    # capacity. Everything else on the profile — shop name, bio, phone, photo,
+    # address, the shop map pin and the basic delivery on/off switch — stays
+    # editable on every plan.
     STORE_CUSTOMIZATION_FIELDS = (
         'banner_image', 'opening_time', 'closing_time', 'operating_days',
         'delivery_max_orders_per_day', 'delivery_notes',
@@ -485,16 +468,13 @@ class MySellerProfileView(generics.RetrieveUpdateAPIView):
 
     def update(self, request, *args, **kwargs):
         """
-        Refuses Pro-only writes on the server for sellers without an active
-        Pro/Premium plan, while the rest of the profile stays editable.
+        Refuses Pro-only writes on the server for sellers without the store
+        customization feature, while the rest of the profile stays editable.
         """
         from subscriptions import plans
-        from subscriptions.entitlements import denial, require_feature
+        from subscriptions.entitlements import require_feature
 
         if not getattr(request.user, 'is_admin_user', False):
-            if any(field in request.data for field in self.PRO_ONLY_FIELDS):
-                if not user_has_active_pro_subscription(request.user):
-                    raise denial(request.user, plans.STORE_CUSTOMIZATION)
             if any(field in request.data for field in self.STORE_CUSTOMIZATION_FIELDS):
                 require_feature(request.user, plans.STORE_CUSTOMIZATION)
 

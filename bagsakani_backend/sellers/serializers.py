@@ -527,10 +527,13 @@ class NearbyStoreSerializer(
     banner_image = serializers.SerializerMethodField()
     # Premium sellers' extra farms / pickup points, public while Premium is active.
     additional_locations = serializers.SerializerMethodField()
+    # True for the viewer's own shop, so the buyer map can label it.
+    is_own_store = serializers.SerializerMethodField()
 
     class Meta:
         model = SellerProfile
         fields = [
+            'is_own_store',
             'is_verified',
             'banner_image',
             'operating_days',
@@ -570,6 +573,11 @@ class NearbyStoreSerializer(
 
     def get_distance_km(self, obj):
         return getattr(obj, 'annotated_distance_km', None)
+
+    def get_is_own_store(self, obj):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        return bool(user and user.is_authenticated and obj.user_id == user.pk)
 
     def _available_products(self, obj):
         # The view prefetches these into ``available_products``; fall back to a

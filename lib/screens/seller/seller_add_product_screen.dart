@@ -1772,7 +1772,8 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       const SnackBar(content: Text('Acquiring current GPS location in 4th District...'), duration: Duration(seconds: 1)),
     );
     try {
-      final coords = await locationService.getCurrentLocation();
+      // A product pin, not the buyer's location: never sync it as BuyerLocation.
+      final coords = await locationService.getCurrentLocation(syncToBackend: false);
       setState(() {
         _latitude = coords.latitude;
         _longitude = coords.longitude;

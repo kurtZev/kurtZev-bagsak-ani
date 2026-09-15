@@ -114,10 +114,11 @@ class SubscriptionApprovalTestCase(APITestCase):
 
     # Paid benefits, exercised through the real APIs.
 
-    def can_set_store_location(self, user=None):
-        response = self.client_for(user or self.seller_user).put(
-            f'/api/sellers/{self.seller.id}/location/',
-            {'address': 'Brgy. Sohoton', 'latitude': '10.900000', 'longitude': '122.710000'},
+    def can_set_store_hours(self, user=None):
+        # Store customization is Pro; the shop map pin itself is open to every plan.
+        response = self.client_for(user or self.seller_user).patch(
+            '/api/sellers/me/',
+            {'opening_time': '06:00:00', 'closing_time': '18:00:00'},
             format='json',
         )
         self.assertIn(response.status_code, (status.HTTP_200_OK, status.HTTP_403_FORBIDDEN))
@@ -157,7 +158,7 @@ class SubscriptionApprovalTestCase(APITestCase):
         self.assertFalse(user_has_active_premium_subscription(user))
         self.assertFalse(self.client_for(user).get('/api/users/me/').data['is_pro'])
         if user.pk == self.seller_user.pk:
-            self.assertFalse(self.can_set_store_location())
+            self.assertFalse(self.can_set_store_hours())
             self.assertFalse(self.can_create_product_with_images(4))
 
 
@@ -253,7 +254,7 @@ class ApprovalTests(SubscriptionApprovalTestCase):
         self.assertAlmostEqual(expires, timezone.now() + timedelta(days=30), delta=timedelta(minutes=1))
         self.assertEqual(req.expires_at, expires)
 
-        self.assertTrue(self.can_set_store_location())
+        self.assertTrue(self.can_set_store_hours())
         self.assertTrue(self.can_create_product_with_images(10))
         self.assertTrue(self.can_exceed_free_product_limit())
         # Premium-only limits stay locked for Pro.
@@ -272,17 +273,18 @@ class ApprovalTests(SubscriptionApprovalTestCase):
         user = self.fresh(self.seller_user)
         self.assertTrue(user_has_active_premium_subscription(user))
         self.assertTrue(user_has_active_pro_subscription(user))
-        self.assertTrue(self.can_set_store_location())
+        self.assertTrue(self.can_set_store_hours())
         self.assertTrue(self.can_create_product_with_images(20))
 
-    def test_seller_appears_on_nearby_map_only_after_approval(self):
+    def test_seller_is_on_nearby_map_before_and_after_plan_approval(self):
         request_id = self.submit('pro').data['request']['id']
         nearby = lambda: [  # noqa: E731
             row['store_name'] for row in self.client_for(self.other_user).get(
                 '/api/sellers/nearby/', {'latitude': LAT, 'longitude': LON, 'radius': 'all'}
             ).data['results']
         ]
-        self.assertNotIn('Approval Farm', nearby())
+        # An approved, pinned seller is listed whatever their plan.
+        self.assertIn('Approval Farm', nearby())
 
         self.approve(request_id)
         self.assertIn('Approval Farm', nearby())
@@ -524,10 +526,10 @@ class AuthorizationTests(SubscriptionApprovalTestCase):
         client = self.client_for(self.seller_user)
 
         self.assertEqual(
-            client.patch('/api/sellers/me/', {'latitude': '10.9', 'longitude': '122.71'}, format='json').status_code,
+            client.patch('/api/sellers/me/', {'banner_image': None}, format='json').status_code,
             status.HTTP_403_FORBIDDEN,
         )
-        self.assertFalse(self.can_set_store_location())
+        self.assertFalse(self.can_set_store_hours())
         for url in ('/api/subscriptions/use-promotion/', '/api/subscriptions/use-featured/'):
             response = client.post(url)
             self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN, url)

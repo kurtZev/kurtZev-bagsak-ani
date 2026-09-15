@@ -11,6 +11,7 @@ import '../../services/api_service.dart';
 import '../../services/product_service.dart';
 import '../../services/map_service.dart';
 import '../../services/store_service.dart';
+import '../../services/subscription_service.dart';
 import '../../widgets/map/location_picker_map.dart';
 import '../../widgets/responsive_layout.dart';
 import '../location/location_map_view_screen.dart';
@@ -407,8 +408,10 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
         description: _descriptionController.text,
         category: _category,
         contactNumber: _contactController.text,
-        openingTime: _formatTimeForApi(_openingTime),
-        closingTime: _formatTimeForApi(_closingTime),
+        // Hours are Pro store customization; sending them on another plan
+        // would make the server refuse the whole save, pin included.
+        openingTime: _canSetHours ? _formatTimeForApi(_openingTime) : null,
+        closingTime: _canSetHours ? _formatTimeForApi(_closingTime) : null,
         imageBytes: _pickedImageBytes,
         imageFilename: _pickedImageName,
       );
@@ -429,6 +432,9 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
       _showMessage(_friendlyError(e));
     }
   }
+
+  bool get _canSetHours =>
+      subscriptionService.hasFeature(PlanFeature.storeCustomization);
 
   /// Django's TimeField wants "HH:MM:SS"; null when the seller left it unset.
   String? _formatTimeForApi(TimeOfDay? time) {
@@ -997,7 +1003,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                   child: _timeField(
                     label: 'Opening Time',
                     time: _openingTime,
-                    onTap: () => _pickTime(isOpening: true),
+                    onTap: _canSetHours ? () => _pickTime(isOpening: true) : null,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1005,11 +1011,19 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                   child: _timeField(
                     label: 'Closing Time',
                     time: _closingTime,
-                    onTap: () => _pickTime(isOpening: false),
+                    onTap: _canSetHours ? () => _pickTime(isOpening: false) : null,
                   ),
                 ),
               ],
             ),
+            if (!_canSetHours) ...[
+              const SizedBox(height: 6),
+              const Text(
+                'Store hours are a Pro feature. Your store and its map '
+                'location save on any plan.',
+                style: TextStyle(fontSize: 11.5, color: softText, height: 1.35),
+              ),
+            ],
             const SizedBox(height: 12),
 
             _buildPhotoField(),
@@ -1420,7 +1434,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
   Widget _timeField({
     required String label,
     required TimeOfDay? time,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -12,6 +12,8 @@ import 'seller_add_product_screen.dart';
 import 'seller_order_detail_screen.dart' as detail;
 import 'seller_orders_screen.dart';
 import 'seller_product_screen.dart';
+import 'seller_navigation.dart';
+import 'seller_shop_map_screen.dart';
 import 'seller_store_screen.dart';
 import 'seller_profile_screen.dart';
 import 'seller_subscription_screen.dart';
@@ -580,10 +582,13 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   },
                 ),
                 _sidebarItem(
+                  icon: Icons.add_location_alt_outlined,
+                  label: 'Shop Location Map',
+                  onTap: () => _goToShopMap(context),
+                ),
+                _sidebarItem(
                   icon: Icons.storefront_outlined,
                   label: 'My Store',
-                  badge: _subService.isPro ? null : 'PRO',
-                  badgeColor: const Color(0xFF8A6A12),
                   onTap: () => _goToMyStore(context),
                 ),
                 _sidebarItem(
@@ -1637,19 +1642,22 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     );
   }
 
-  /// Opens store location management. Refreshes the dashboard afterwards so a
-  /// newly saved shop name / photo shows up straight away.
+  /// Opens store details management. Refreshes the dashboard afterwards so a
+  /// newly saved shop name / photo shows up straight away. Open on every plan;
+  /// only the Pro customization fields inside it are locked.
   Future<void> _goToMyStore(BuildContext context) async {
-    // Free sellers still see the entry — the gate shows them what store
-    // mapping does and routes them to the existing subscription screen.
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => ProGate(
-          proScreen: () => const SellerStoreScreen(),
-          lockedScreen: ProFeatures.myStoreGuard,
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => const SellerStoreScreen()),
+    );
+    if (mounted) setState(() {});
+  }
+
+  /// Seller Map: add / edit this seller's own shop location.
+  Future<void> _goToShopMap(BuildContext context) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SellerShopMapScreen()),
     );
     if (mounted) setState(() {});
   }
@@ -1712,7 +1720,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 icon: Icons.storefront_outlined,
                 label: 'My Store',
                 filled: false,
-                showProBadge: !_subService.isPro,
                 onTap: () => _goToMyStore(context),
               ),
             ),
@@ -2200,76 +2207,23 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   // BOTTOM NAVIGATION BAR
   // ============================================================
 
+  /// Seller Mode navigation (see seller_navigation.dart). Add Product stays
+  /// one tap away in Quick Actions and the Products screen.
   Widget _buildBottomNavBar(BuildContext context) {
-    return BottomNavigationBar(
-      type: BottomNavigationBarType.fixed,
-      backgroundColor: Colors.white,
-      selectedItemColor: primaryGreen,
-      unselectedItemColor: Colors.black45,
-      selectedFontSize: 11,
-      unselectedFontSize: 11,
-      showUnselectedLabels: true,
-      currentIndex: 0,
-      onTap: (index) {
-        if (index == 0) {
+    return SellerBottomNav(
+      current: SellerNavTab.dashboard,
+      onSelect: (tab) async {
+        if (tab == SellerNavTab.dashboard) {
           _fetchSellerOrders();
           _productRepo.fetchProducts();
           return;
         }
-        if (index == 1) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const SellerProductScreen(),
-            ),
-          );
+        if (tab == SellerNavTab.map) {
+          await _goToShopMap(context);
           return;
         }
-        if (index == 2) {
-          _handleAddProduct(context);
-          return;
-        }
-        if (index == 3) {
-          _goToOrders(context);
-          return;
-        }
-        if (index == 4) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const SellerProfileScreen(),
-            ),
-          );
-          return;
-        }
+        openSellerTab(context, tab, from: SellerNavTab.dashboard);
       },
-      items: const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.dashboard_outlined),
-          activeIcon: Icon(Icons.dashboard_rounded),
-          label: 'Dashboard',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.inventory_2_outlined),
-          activeIcon: Icon(Icons.inventory_2_rounded),
-          label: 'Products',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.add_circle_outline_rounded),
-          activeIcon: Icon(Icons.add_circle_rounded),
-          label: 'Add',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.description_outlined),
-          activeIcon: Icon(Icons.description_rounded),
-          label: 'Orders',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person_outline),
-          activeIcon: Icon(Icons.person_rounded),
-          label: 'Profile',
-        ),
-      ],
     );
   }
 

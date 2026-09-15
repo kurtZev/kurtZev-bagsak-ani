@@ -39,6 +39,7 @@ import 'package:bagsak_ani/screens/seller/seller_product_screen.dart';
 import 'package:bagsak_ani/screens/seller/seller_profile_screen.dart';
 import 'package:bagsak_ani/screens/seller/seller_registration_screen.dart';
 import 'package:bagsak_ani/screens/seller/seller_store_screen.dart';
+import 'package:bagsak_ani/screens/seller/seller_shop_map_screen.dart';
 import 'package:bagsak_ani/screens/seller/subscription_screen.dart';
 import 'package:bagsak_ani/screens/stores/nearby_stores_screen.dart';
 import 'package:bagsak_ani/widgets/pro_feature_guard.dart';
@@ -229,6 +230,7 @@ Map<String, Widget Function()> screens() => {
       'SubscriptionScreen': () => const SubscriptionScreen(),
       'NearbyStoresScreen': () => const NearbyStoresScreen(),
       'SellerStoreScreen': () => const SellerStoreScreen(),
+      'SellerShopMapScreen': () => const SellerShopMapScreen(),
       'ProFeatureGuardNearbyStores': () => ProFeatures.nearbyStoresGuard(),
       'ProFeatureGuardMyStore': () => ProFeatures.myStoreGuard(),
     };

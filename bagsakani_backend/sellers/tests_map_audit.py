@@ -2,10 +2,13 @@
 Map / store-location audit.
 
 Exercises the public store map and every store-location write path the way a
-client would — through the API — against the real subscription workflow:
-a plan request is submitted, and only an administrator's approval grants
-benefits. Pending, rejected, expired and cancelled plans must never publish a
-store or unlock a store-location write, whatever the request body claims.
+client would — through the API — against the real subscription workflow.
+
+A seller's primary shop pin is not a paid feature: every approved, active,
+pinned shop is public, and its owner can save the pin on any plan (free,
+pending, rejected, expired or cancelled). What must never happen is a store
+that is unapproved, deactivated or unpinned appearing on the map, or one
+seller writing another seller's pin.
 """
 
 from datetime import timedelta
@@ -135,10 +138,13 @@ class StoreVisibilityAuditTests(MapAuditTestCase):
         self.banned = self.seller('Deactivated Store', 'pro')
         User.objects.filter(pk=self.banned.user_id).update(is_active=False)
 
-    def test_only_approved_active_paid_pinned_stores_are_public(self):
-        self.assertEqual(
-            self.names(self.nearby()), ['Premium Store', 'Pro Store']
-        )
+    PUBLIC = [
+        'Cancelled Store', 'Expired Store', 'Free Store', 'Pending Store',
+        'Premium Store', 'Pro Store', 'Rejected Store',
+    ]
+
+    def test_only_approved_active_pinned_stores_are_public_on_any_plan(self):
+        self.assertEqual(self.names(self.nearby()), self.PUBLIC)
 
     def test_pending_request_really_is_pending_and_grants_nothing(self):
         self.assertTrue(
@@ -153,20 +159,18 @@ class StoreVisibilityAuditTests(MapAuditTestCase):
         self.assertFalse(me['is_pro'])
 
     def test_search_and_category_never_reveal_ineligible_stores(self):
-        for store in (self.free, self.pending, self.rejected, self.expired,
-                      self.cancelled, self.banned):
+        for store in (self.unpinned, self.unapproved, self.banned):
             self.product(store, 'Secret Mango', 'Fruits')
-        self.product(self.pro, 'Carabao Mango', 'Fruits')
+        self.product(self.free, 'Carabao Mango', 'Fruits')
 
-        self.assertEqual(self.names(self.nearby(search='mango')), ['Pro Store'])
-        self.assertEqual(self.names(self.nearby(category='Fruits')), ['Pro Store'])
-        self.assertEqual(self.names(self.nearby(search='Store')),
-                         ['Premium Store', 'Pro Store'])
+        self.assertEqual(self.names(self.nearby(search='mango')), ['Free Store'])
+        self.assertEqual(self.names(self.nearby(category='Fruits')), ['Free Store'])
+        self.assertEqual(self.names(self.nearby(search='Store')), self.PUBLIC)
 
     def test_radius_and_no_location_also_respect_eligibility(self):
         self.client.force_authenticate(user=self.buyer)
         response = self.client.get(NEARBY_URL)  # no coordinates at all
-        self.assertEqual(self.names(response), ['Premium Store', 'Pro Store'])
+        self.assertEqual(self.names(response), self.PUBLIC)
 
     def test_payload_coordinates_belong_to_the_right_store(self):
         far = self.seller('Far Store', 'pro', lat='11.100000', lon='122.600000')
@@ -185,44 +189,97 @@ class StoreVisibilityAuditTests(MapAuditTestCase):
 
 class StoreLocationWriteAuditTests(MapAuditTestCase):
 
-    def assert_write_refused(self, store, expected=status.HTTP_403_FORBIDDEN):
-        before = (store.latitude, store.longitude)
+    def test_every_plan_can_save_its_own_pin_through_both_endpoints(self):
+        for plan in (None, 'pending', 'rejected', 'expired', 'cancelled', 'pro', 'premium'):
+            with self.subTest(plan=plan):
+                store = self.seller(f'Writer {plan}', plan, lat=None, lon=None)
+                self.client.force_authenticate(user=store.user)
+
+                patch = self.client.patch(ME_URL, PIN, format='json')
+                self.assertEqual(patch.status_code, status.HTTP_200_OK, patch.data)
+                store.refresh_from_db()
+                self.assertEqual(store.latitude, Decimal('10.900000'))
+
+                moved = {'latitude': '10.910000', 'longitude': '122.720000'}
+                put = self.client.put(
+                    f'/api/sellers/{store.id}/location/', moved, format='json'
+                )
+                self.assertEqual(put.status_code, status.HTTP_200_OK, put.data)
+                store.refresh_from_db()
+                self.assertEqual(store.longitude, Decimal('122.720000'))
+
+    def test_saved_pin_is_what_buyers_see(self):
+        store = self.seller('Fresh Pin Store', lat=None, lon=None)
+        self.assertNotIn('Fresh Pin Store', self.names(self.nearby()))
+
+        self.client.force_authenticate(user=store.user)
+        self.client.patch(ME_URL, PIN, format='json')
+
+        rows = {r['id']: r for r in self.nearby().data['results']}
+        self.assertEqual(rows[store.id]['store_name'], 'Fresh Pin Store')
+        self.assertEqual(Decimal(rows[store.id]['latitude']), Decimal('10.900000'))
+        self.assertFalse(rows[store.id]['is_own_store'])
+
+    def test_seller_in_buyer_mode_sees_their_own_saved_pin_flagged(self):
+        store = self.seller('My Own Store', lat=None, lon=None)
+        self.client.force_authenticate(user=store.user)
+        self.client.patch(ME_URL, PIN, format='json')
+
+        rows = {r['id']: r for r in self.nearby(user=store.user).data['results']}
+        self.assertTrue(rows[store.id]['is_own_store'])
+        self.assertEqual(Decimal(rows[store.id]['longitude']), Decimal('122.710000'))
+
+    def test_buyer_location_and_shop_pin_never_overwrite_each_other(self):
+        """One account in both modes keeps three separate locations."""
+        from accounts.models import BuyerLocation
+        from orders.models import Order
+
+        store = self.seller('Dual Mode Store')
         self.client.force_authenticate(user=store.user)
 
-        patch = self.client.patch(ME_URL, PIN, format='json')
-        put = self.client.put(f'/api/sellers/{store.id}/location/', PIN, format='json')
-
-        self.assertEqual(patch.status_code, expected, patch.data)
-        self.assertEqual(put.status_code, expected, put.data)
+        # Buyer mode: GPS sync and a delivery pin on an order.
+        gps = self.client.post(
+            '/api/users/location/',
+            {'latitude': 11.000000, 'longitude': 122.600000},
+            format='json',
+        )
+        self.assertEqual(gps.status_code, status.HTTP_200_OK, gps.data)
+        order = Order.objects.create(
+            user=store.user,
+            transaction_method=Order.TransactionMethod.DELIVERY,
+            delivery_address='Drop-off',
+            delivery_latitude=Decimal('10.950000'),
+            delivery_longitude=Decimal('122.650000'),
+        )
         store.refresh_from_db()
-        self.assertEqual((store.latitude, store.longitude), before)
+        self.assertEqual(store.latitude, Decimal(BUYER_LAT))
 
-    def test_pro_and_premium_can_save_their_pin(self):
-        for plan in ('pro', 'premium'):
-            store = self.seller(f'{plan} writer', plan)
-            self.client.force_authenticate(user=store.user)
-            response = self.client.patch(ME_URL, PIN, format='json')
-            self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
-            store.refresh_from_db()
-            self.assertEqual(store.latitude, Decimal('10.900000'))
-
-    def test_free_pending_rejected_expired_cancelled_cannot_save_a_pin(self):
-        for plan in (None, 'pending', 'rejected', 'expired', 'cancelled'):
-            with self.subTest(plan=plan):
-                self.assert_write_refused(self.seller(f'Blocked {plan}', plan))
+        # Seller mode: moving the shop pin touches neither buyer location.
+        self.client.patch(ME_URL, PIN, format='json')
+        store.refresh_from_db()
+        order.refresh_from_db()
+        buyer_location = BuyerLocation.objects.get(user=store.user)
+        self.assertEqual(store.latitude, Decimal('10.900000'))
+        self.assertEqual(buyer_location.latitude, Decimal('11.000000'))
+        self.assertEqual(order.delivery_latitude, Decimal('10.950000'))
 
     def test_client_supplied_plan_fields_are_ignored(self):
-        store = self.seller('Sneaky Store', 'pending')
+        store = self.seller(
+            'Sneaky Store', 'pending', status=SellerProfile.Status.PENDING
+        )
         self.client.force_authenticate(user=store.user)
         response = self.client.patch(ME_URL, {
             **PIN, 'is_pro': True, 'plan': 'premium', 'status': 'APPROVED',
             'subscription': {'status': 'ACTIVE', 'plan_id': 'premium'},
         }, format='json')
 
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-        # A pending request creates no entitlement at all.
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        # A pending request creates no entitlement, and status is read-only.
         sub = SellerSubscription.objects.filter(user=store.user).first()
         self.assertTrue(sub is None or not sub.is_paid_plan_active)
+        store.refresh_from_db()
+        self.assertEqual(store.status, SellerProfile.Status.PENDING)
+        self.assertNotIn('Sneaky Store', self.names(self.nearby()))
 
     def test_unauthenticated_writes_are_refused(self):
         store = self.seller('Target Store', 'pro')

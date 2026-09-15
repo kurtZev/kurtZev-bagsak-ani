@@ -1,10 +1,11 @@
 """
-Pro gating for the map features.
+Plan rules for the map features.
 
-Free sellers must not reach any store-location write path, even by calling the
-API directly, and only Pro sellers' stores are listed. Buyers on any plan can
-browse the Nearby Stores map. Lapsed sellers keep their store data — it simply
-stops being listed and stops being editable until they renew.
+A seller's primary shop location is a basic marketplace feature: every
+approved seller, on any plan, can save and edit their pin and is listed on the
+buyers' Nearby Stores map. Buyers on any plan can browse that map. Pro only
+gates store customization (hours, banner, delivery capacity), and Premium the
+additional locations.
 """
 
 from datetime import timedelta
@@ -140,10 +141,7 @@ class ProHelperTests(ProMapAccessTestCase):
 
 
 class NearbyStoresBuyerAccessTests(ProMapAccessTestCase):
-    """
-    Discovering stores is open to every signed-in buyer. Only putting a store
-    on the map is a Pro (seller) feature.
-    """
+    """Discovering stores is open to every signed-in buyer."""
 
     def test_free_buyer_gets_the_map(self):
         self.as_user(self.free_buyer)
@@ -177,36 +175,31 @@ class NearbyStoresBuyerAccessTests(ProMapAccessTestCase):
 
 class StoreVisibilityByPlanTests(ProMapAccessTestCase):
 
-    def test_free_sellers_store_is_not_listed(self):
-        self.as_user(self.pro_buyer)
+    def test_free_and_pro_sellers_stores_are_both_listed(self):
+        self.as_user(self.free_buyer)
         response = self.get_nearby()
 
-        self.assertNotIn('Free Seller Farm', self.store_names(response))
+        self.assertIn('Free Seller Farm', self.store_names(response))
         self.assertIn('Pro Seller Farm', self.store_names(response))
 
-    def test_lapsed_sellers_store_is_hidden_but_not_deleted(self):
+    def test_lapsed_sellers_store_stays_listed(self):
         self.pro_seller_user.subscription.upgrade_to(SellerSubscription.PlanId.FREE)
         _drop_cached_subscription(self.pro_seller_user)
 
         self.as_user(self.pro_buyer)
         response = self.get_nearby()
 
-        self.assertNotIn('Pro Seller Farm', self.store_names(response))
-
-        # The row and its coordinates survive untouched.
+        self.assertIn('Pro Seller Farm', self.store_names(response))
         self.pro_seller.refresh_from_db()
         self.assertEqual(self.pro_seller.latitude, Decimal(BUYER_LAT))
-        self.assertTrue(self.pro_seller.has_map_location)
 
-    def test_renewed_seller_reappears_on_the_map(self):
-        self.pro_seller_user.subscription.upgrade_to(SellerSubscription.PlanId.FREE)
-        _drop_cached_subscription(self.pro_seller_user)
-        self.as_user(self.pro_buyer)
-        self.assertNotIn('Pro Seller Farm', self.store_names(self.get_nearby()))
+    def test_seller_without_a_saved_pin_is_not_listed(self):
+        SellerProfile.objects.filter(pk=self.free_seller.pk).update(
+            latitude=None, longitude=None,
+        )
+        self.as_user(self.free_buyer)
 
-        make_pro(self.pro_seller_user)
-
-        self.assertIn('Pro Seller Farm', self.store_names(self.get_nearby()))
+        self.assertNotIn('Free Seller Farm', self.store_names(self.get_nearby()))
 
 
 class StoreWriteProAccessTests(ProMapAccessTestCase):
@@ -218,7 +211,7 @@ class StoreWriteProAccessTests(ProMapAccessTestCase):
             'longitude': '122.710000',
         }
 
-    def test_free_seller_cannot_save_a_store_location(self):
+    def test_free_seller_can_save_a_store_location(self):
         self.as_user(self.free_seller_user)
         response = self.client.put(
             f'/api/sellers/{self.free_seller.id}/location/',
@@ -226,9 +219,9 @@ class StoreWriteProAccessTests(ProMapAccessTestCase):
             format='json',
         )
 
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.free_seller.refresh_from_db()
-        self.assertEqual(self.free_seller.latitude, Decimal(BUYER_LAT))
+        self.assertEqual(self.free_seller.latitude, Decimal('10.900000'))
 
     def test_pro_seller_can_save_a_store_location(self):
         self.as_user(self.pro_seller_user)
@@ -269,11 +262,26 @@ class StoreWriteProAccessTests(ProMapAccessTestCase):
         # The rest of the store survives the deactivation untouched.
         self.assertEqual(self.pro_seller.shop_name, 'Pro Seller Farm')
 
-    def test_free_seller_cannot_write_coordinates_through_the_profile_endpoint(self):
+    def test_free_seller_saves_their_pin_through_the_profile_endpoint(self):
+        self.as_user(self.free_seller_user)
+        response = self.client.patch(
+            '/api/sellers/me/', self.location_payload(), format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(Decimal(response.data['latitude']), Decimal('10.900000'))
+        self.free_seller.refresh_from_db()
+        self.assertEqual(self.free_seller.longitude, Decimal('122.710000'))
+        self.assertEqual(
+            self.free_seller.address, 'Brgy. Sohoton, Barotac Nuevo, Iloilo'
+        )
+
+    def test_free_seller_still_cannot_set_pro_store_hours(self):
+        """Pro keeps store customization; the pin in the same request is not saved."""
         self.as_user(self.free_seller_user)
         response = self.client.patch(
             '/api/sellers/me/',
-            {'latitude': '10.900000', 'longitude': '122.710000'},
+            {**self.location_payload(), 'opening_time': '06:00:00'},
             format='json',
         )
 
@@ -282,7 +290,6 @@ class StoreWriteProAccessTests(ProMapAccessTestCase):
         self.assertEqual(self.free_seller.latitude, Decimal(BUYER_LAT))
 
     def test_free_seller_can_still_edit_the_rest_of_their_profile(self):
-        """The Pro lock is scoped to the store pin — nothing else regresses."""
         self.as_user(self.free_seller_user)
         response = self.client.patch(
             '/api/sellers/me/',
@@ -294,7 +301,7 @@ class StoreWriteProAccessTests(ProMapAccessTestCase):
         self.free_seller.refresh_from_db()
         self.assertEqual(self.free_seller.description, 'Fresh produce')
 
-    def test_lapsed_seller_cannot_edit_but_keeps_their_pin(self):
+    def test_lapsed_seller_can_still_edit_their_pin(self):
         self.pro_seller_user.subscription.upgrade_to(SellerSubscription.PlanId.FREE)
         _drop_cached_subscription(self.pro_seller_user)
         self.as_user(self.pro_seller_user)
@@ -305,9 +312,31 @@ class StoreWriteProAccessTests(ProMapAccessTestCase):
             format='json',
         )
 
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.pro_seller.refresh_from_db()
+        self.assertEqual(self.pro_seller.latitude, Decimal('10.900000'))
+
+    def test_free_seller_cannot_move_another_sellers_pin(self):
+        self.as_user(self.free_seller_user)
+
+        put = self.client.put(
+            f'/api/sellers/{self.pro_seller.id}/location/',
+            self.location_payload(),
+            format='json',
+        )
+        # /me/ always resolves to the caller, whatever id the body carries.
+        patch = self.client.patch(
+            '/api/sellers/me/',
+            {**self.location_payload(), 'id': self.pro_seller.id},
+            format='json',
+        )
+
+        self.assertEqual(put.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(patch.status_code, status.HTTP_200_OK)
+        self.pro_seller.refresh_from_db()
+        self.free_seller.refresh_from_db()
         self.assertEqual(self.pro_seller.latitude, Decimal(BUYER_LAT))
+        self.assertEqual(self.free_seller.latitude, Decimal('10.900000'))
 
     def test_reading_a_store_location_stays_open_to_free_users(self):
         """Product and shop pages must keep working on the Free plan."""

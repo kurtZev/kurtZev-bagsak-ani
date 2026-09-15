@@ -8,6 +8,7 @@ import '../../services/auth_provider.dart';
 import '../home/home_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
 import 'seller_edit_profile_screen.dart';
+import 'seller_navigation.dart';
 import 'seller_orders_screen.dart';
 import 'seller_product_screen.dart';
 import 'seller_subscription_screen.dart';
@@ -82,8 +83,6 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     // filled from their account below. Never a stock or sample image.
     photoUrl: '',
   );
-
-  int _navIndex = 4;
 
   @override
   void initState() {
@@ -181,31 +180,9 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     );
   }
 
-  void _onNavTap(int index) {
-    if (index == _navIndex) return;
-    setState(() => _navIndex = index);
-
-    switch (index) {
-      case 0:
-        Navigator.pop(context);
-        break;
-      case 1:
-        ScaffoldMessenger.of(
-          context,
-        ).showAppSnackBar(const SnackBar(content: Text('Navigate to Categories')));
-        break;
-      case 2:
-        ScaffoldMessenger.of(
-          context,
-        ).showAppSnackBar(const SnackBar(content: Text('Navigate to Cart')));
-        break;
-      case 3:
-        _goToOrders();
-        break;
-      case 4:
-        break;
-    }
-  }
+  /// Seller Mode navigation — never the buyer's Home/Categories/Cart bar.
+  void _onNavTap(SellerNavTab tab) =>
+      openSellerTab(context, tab, from: SellerNavTab.profile);
 
   @override
   Widget build(BuildContext context) {
@@ -277,10 +254,9 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: _BottomNav(
-        currentIndex: _navIndex,
-        onTap: _onNavTap,
-        cartCount: 3,
+      bottomNavigationBar: SellerBottomNav(
+        current: SellerNavTab.profile,
+        onSelect: _onNavTap,
       ),
     );
   }
@@ -720,122 +696,6 @@ class _ActionTile extends StatelessWidget {
         ),
       ),
       onTap: onTap,
-    );
-  }
-}
-
-class _BottomNav extends StatelessWidget {
-  final int currentIndex;
-  final ValueChanged<int> onTap;
-  final int cartCount;
-
-  const _BottomNav({
-    required this.currentIndex,
-    required this.onTap,
-    this.cartCount = 0,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF1B4332);
-    final items = [
-      (Icons.home_outlined, 'Home'),
-      (Icons.grid_view_outlined, 'Categories'),
-      (Icons.shopping_cart_outlined, 'Cart'),
-      (Icons.inventory_2_outlined, 'Orders'),
-      (Icons.person_outline, 'Profile'),
-    ];
-
-    return BottomAppBar(
-      color: Colors.white,
-      child: SizedBox(
-        height: 62,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: List.generate(items.length, (index) {
-            final selected = index == currentIndex;
-            final (icon, label) = items[index];
-
-            // Expanded so the five destinations always share the bar evenly,
-            // whatever the screen width or label length.
-            return Expanded(
-              child: InkWell(
-                onTap: () => onTap(index),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 6,
-                    horizontal: 4,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Icon(
-                            icon,
-                            color: selected ? darkGreen : Colors.black45,
-                            size: 22,
-                          ),
-                          if (index == 2 && cartCount > 0)
-                            Positioned(
-                              right: -6,
-                              top: -4,
-                              child: Container(
-                                padding: const EdgeInsets.all(3),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF2E7D32),
-                                  shape: BoxShape.circle,
-                                ),
-                                constraints: const BoxConstraints(
-                                  minWidth: 16,
-                                  minHeight: 16,
-                                ),
-                                child: Text(
-                                  '$cartCount',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Flexible(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: selected ? darkGreen : Colors.black45,
-                          ),
-                        ),
-                      ),
-                      if (selected) ...[
-                        const SizedBox(height: 2),
-                        Container(
-                          width: 4,
-                          height: 4,
-                          decoration: const BoxDecoration(
-                            color: darkGreen,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }),
-        ),
-      ),
     );
   }
 }

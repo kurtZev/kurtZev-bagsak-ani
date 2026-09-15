@@ -25,7 +25,6 @@ import '../seller/seller_dashboard_screen.dart';
 import '../seller/seller_application_status_screen.dart';
 import '../chat/conversations_screen.dart';
 import '../stores/nearby_stores_screen.dart';
-import '../../widgets/map/map_palette.dart';
 import '../../services/auth_provider.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -272,7 +271,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return ChangeNotifierProvider.value(
         value: cartService,
         child: Scaffold(
-          backgroundColor: MapPalette.background,
+          backgroundColor: const Color(0xFFF8FAF8),
           body: SafeArea(
             child: Column(
               children: [
@@ -1265,18 +1264,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildBottomNav(Color primary) {
     return Consumer<CartService>(
       builder: (context, cart, _) {
-        // A dark rounded bar floating above the content, with the active
-        // destination in an orange pill — the Map tab is always one tap away.
+        // One navigation bar for every buyer tab (Home and Map included), so
+        // the Map reads as part of BagsakAni rather than a separate app.
         return Container(
-          margin: const EdgeInsets.fromLTRB(10, 4, 10, 8),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          decoration: BoxDecoration(
-            color: MapPalette.surface,
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: MapPalette.outline),
-            boxShadow: const [
-              BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 4)),
-            ],
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 6)],
           ),
           child: Row(
             children: [
@@ -1345,8 +1339,8 @@ class _HomeScreenState extends State<HomeScreen> {
     required VoidCallback onTap,
     int badgeCount = 0,
   }) {
-    const active = MapPalette.accentOnDark;
-    const inactive = MapPalette.onSurfaceMuted;
+    const primary = Color(0xFF175B2A);
+    const inactive = Color(0xFF6B756E);
 
     // Expanded so every destination shares the bar evenly, whatever the
     // screen width or the label length.
@@ -1359,38 +1353,33 @@ class _HomeScreenState extends State<HomeScreen> {
         excludeSemantics: true,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(14),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    // The active destination sits in an orange pill, so it
-                    // reads at a glance even on a small phone.
+                    // The active destination sits in a soft green pill, so
+                    // it reads at a glance even on a small phone.
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 13,
-                        vertical: 4,
+                        horizontal: 12,
+                        vertical: 3,
                       ),
                       decoration: BoxDecoration(
                         color: selected
-                            ? MapPalette.accentSoft
+                            ? const Color(0xFFE8F2EC)
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: selected
-                              ? MapPalette.accent.withValues(alpha: 0.6)
-                              : Colors.transparent,
-                        ),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(
                         selected ? activeIcon : icon,
                         size: 23,
-                        color: selected ? active : inactive,
+                        color: selected ? primary : inactive,
                       ),
                     ),
                     if (badgeCount > 0)
@@ -1405,9 +1394,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: MapPalette.accent,
+                            color: const Color(0xFF2E7D4F),
                             borderRadius: BorderRadius.circular(9),
-                            border: Border.all(color: MapPalette.surface, width: 1.5),
+                            border: Border.all(color: Colors.white, width: 1.5),
                           ),
                           child: Text(
                             badgeCount > 99 ? '99+' : '$badgeCount',
@@ -1429,7 +1418,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     maxLines: 1,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: selected ? active : inactive,
+                      color: selected ? primary : inactive,
                       fontSize: 11.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),

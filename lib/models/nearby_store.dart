@@ -51,6 +51,10 @@ class NearbyStore {
   /// list is simply not distance-sorted.
   final double? distanceKm;
 
+  /// The signed-in account's own shop (it is also a seller). Managed from
+  /// Seller Mode; the buyer map only labels it.
+  final bool isOwnStore;
+
   const NearbyStore({
     required this.id,
     required this.storeName,
@@ -73,6 +77,7 @@ class NearbyStore {
     this.followersCount,
     this.isFollowing = false,
     this.distanceKm,
+    this.isOwnStore = false,
   });
 
   double get latitude => point.latitude;
@@ -209,6 +214,7 @@ class NearbyStore {
       followersCount: parseFollowersCount(json['followers_count']),
       isFollowing: json['is_following'] == true,
       distanceKm: GeoPoint.parseCoordinate(json['distance_km']),
+      isOwnStore: json['is_own_store'] == true,
     );
   }
 
@@ -236,6 +242,7 @@ class NearbyStore {
         followersCount: followersCount,
         isFollowing: isFollowing,
         distanceKm: origin.distanceKmTo(point),
+        isOwnStore: isOwnStore,
       );
 }
 

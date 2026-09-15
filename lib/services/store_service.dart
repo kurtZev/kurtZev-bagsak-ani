@@ -188,6 +188,41 @@ class StoreService {
     );
   }
 
+  /// PATCH /api/sellers/me/ with the shop pin only.
+  ///
+  /// Used by the Seller Map. Sends nothing but the coordinates and the shop's
+  /// address / barangay, so it works on every plan (no Pro-only fields) and
+  /// never touches the buyer's own location or any order's delivery pin.
+  /// The endpoint always resolves to the signed-in seller's own profile.
+  Future<Seller> saveMyShopLocation({
+    required GeoPoint point,
+    required String address,
+    String? barangay,
+  }) async {
+    final body = <String, dynamic>{
+      'latitude': point.latitude.toStringAsFixed(6),
+      'longitude': point.longitude.toStringAsFixed(6),
+      'address': address.trim(),
+      if (barangay != null) 'barangay': barangay.trim(),
+    };
+
+    final response = await _api.patch('/api/sellers/me/', body: body);
+    if (response is Map<String, dynamic>) {
+      final saved = Seller.fromJson(response);
+      // Trust only what the server stored, never the request we sent.
+      if (saved.location == null) {
+        throw ApiException(
+          'The server did not save your shop location. Please try again.',
+        );
+      }
+      return saved;
+    }
+
+    throw ApiException(
+      'The server did not confirm your shop location. Please try again.',
+    );
+  }
+
   /// PATCH /api/sellers/me/ with the pin cleared.
   ///
   /// Soft-deactivates the store from the buyers' Nearby Stores map: the shop

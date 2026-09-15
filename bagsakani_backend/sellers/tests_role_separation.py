@@ -281,16 +281,18 @@ class RolePermissionBoundaries(RoleSeparationTestCase):
         self.assertEqual(self.snapshot_store()['pin'],
                          (Decimal('10.828600'), Decimal('122.712100')))
 
-    def test_buyer_map_shows_other_stores_not_the_accounts_own_store(self):
+    def test_buyer_map_flags_the_accounts_own_store_among_other_stores(self):
         self.as_user(self.juan)
         response = self.client.get('/api/sellers/nearby/', {
             'latitude': '10.894100', 'longitude': '122.703500', 'radius': 'all',
         })
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        names = [row['store_name'] for row in response.data['results']]
+        rows = {row['store_name']: row for row in response.data['results']}
 
-        self.assertIn("Maria's Gulayan", names)
-        self.assertNotIn("Juan's Farm Store", names)
+        # A pin saved in Seller Mode is visible in Buyer Mode, marked as the
+        # account's own store; every other store is not.
+        self.assertTrue(rows["Juan's Farm Store"]['is_own_store'])
+        self.assertFalse(rows["Maria's Gulayan"]['is_own_store'])
         # The buyer's own GPS position is used only to measure distance; it is
         # never echoed back as a store coordinate.
         self.assertNotIn('10.894100', str(response.data['results']))
