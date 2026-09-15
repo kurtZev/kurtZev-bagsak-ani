@@ -422,21 +422,50 @@ class FreshnessCheckEndpointTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(client.calls, [])
 
-    # -- Premium gate ---------------------------------------------------------
+    # -- Plan gate (Trial 1 scan, Pro 3 / month, Premium 100 photos) -----------
 
-    def test_only_an_approved_active_premium_seller_can_check(self):
-        for state in ('free', 'pending', 'rejected', 'expired', 'pro'):
+    def _end_trial(self):
+        from subscriptions.entitlements import get_subscription
+        get_subscription(self.seller_user)  # the trial is granted on first use; then backdate it
+        SellerSubscription.objects.filter(user=self.seller_user).update(
+            trial_started_at=timezone.now() - timedelta(days=20),
+            trial_ends_at=timezone.now() - timedelta(days=6),
+        )
+        from subscriptions.models import TrialRedemption
+        TrialRedemption.objects.filter(user=self.seller_user).update(
+            started_at=timezone.now() - timedelta(days=20),
+            ends_at=timezone.now() - timedelta(days=6),
+        )
+        self.seller_user = User.objects.get(pk=self.seller_user.pk)
+
+    def test_plans_without_ai_freshness_are_refused_before_gemini(self):
+        expected = {
+            'free': 'SUBSCRIPTION_REQUIRED',
+            'pending': 'SUBSCRIPTION_PENDING_APPROVAL',
+            'rejected': 'SUBSCRIPTION_REQUIRED',
+            'expired': 'SUBSCRIPTION_EXPIRED',
+        }
+        for state, code in expected.items():
             with self.subTest(state=state):
                 self._set_plan_state(state)
+                self._end_trial()
                 response, client = self._check(text=gemini_json())
                 self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN, response.data)
-                self.assertEqual(response.data['error_code'], 'PREMIUM_REQUIRED')
+                self.assertEqual(response.data['error_code'], code)
                 self.assertEqual(client.calls, [])
                 self.product.refresh_from_db()
                 self.assertFalse(self.product.ai_verified)
 
-    def test_premium_approval_unlocks_the_check(self):
+    def test_pro_seller_can_check_within_the_monthly_allowance(self):
+        self._set_plan_state('pro')
+        response, client = self._check(text=gemini_json())
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(len(client.calls), 1)
+        self.assertEqual(response.data['scan_allowance']['remaining'], 2)
+
+    def test_approval_unlocks_the_check(self):
         self._set_plan_state('pending')
+        self._end_trial()
         self.assertEqual(self._check(text=gemini_json())[0].status_code, status.HTTP_403_FORBIDDEN)
 
         approve_subscription_request(SubscriptionRequest.objects.get(user=self.seller_user), self.admin)
@@ -902,35 +931,55 @@ class FreshnessScanBeforePublishTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(client.calls, [])
 
-    def test_only_admin_approved_active_premium_can_scan(self):
+    @staticmethod
+    def _without_trial(user):
+        from subscriptions.entitlements import get_subscription
+        from subscriptions.models import TrialRedemption
+        get_subscription(user)  # the trial is granted on first use; then backdate it
+        past = dict(trial_started_at=timezone.now() - timedelta(days=20), trial_ends_at=timezone.now() - timedelta(days=6))
+        SellerSubscription.objects.filter(user=user).update(**past)
+        TrialRedemption.objects.filter(user=user).update(started_at=past['trial_started_at'], ends_at=past['trial_ends_at'])
+        return User.objects.get(pk=user.pk)
+
+    def test_plans_without_ai_freshness_cannot_scan(self):
         def free():
-            return self._seller('scan_free@example.com')
+            return self._without_trial(self._seller('scan_free@example.com'))
 
         def pending():
             user = self._seller('scan_pending@example.com')
             submit_subscription_request(user, 'premium')
-            return User.objects.get(pk=user.pk)
+            return self._without_trial(user)
 
         def rejected():
             user = self._seller('scan_rejected@example.com')
             req, _ = submit_subscription_request(user, 'premium')
             reject_subscription_request(req, self.admin, 'Unverified payment')
-            return User.objects.get(pk=user.pk)
+            return self._without_trial(user)
 
         def expired():
             user = self._seller('scan_expired@example.com', plan='premium')
             SellerSubscription.objects.filter(user=user).update(end_date=timezone.now() - timedelta(minutes=1))
-            return User.objects.get(pk=user.pk)
+            return self._without_trial(user)
 
-        def pro():
-            return self._seller('scan_pro@example.com', plan='pro')
-
-        for make in (free, pending, rejected, expired, pro):
+        expected = {
+            'free': 'SUBSCRIPTION_REQUIRED',
+            'pending': 'SUBSCRIPTION_PENDING_APPROVAL',
+            'rejected': 'SUBSCRIPTION_REQUIRED',
+            'expired': 'SUBSCRIPTION_EXPIRED',
+        }
+        for make in (free, pending, rejected, expired):
             with self.subTest(plan=make.__name__):
                 response, client = self._scan(text=gemini_json(), user=make())
                 self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-                self.assertEqual(response.data['error_code'], 'PREMIUM_REQUIRED')
+                self.assertEqual(response.data['error_code'], expected[make.__name__])
                 self.assertEqual(client.calls, [])
+
+    def test_trial_and_pro_sellers_can_scan(self):
+        for email, plan in (('scan_trial@example.com', None), ('scan_pro@example.com', 'pro')):
+            with self.subTest(plan=plan or 'trial'):
+                response, client = self._scan(text=gemini_json(), user=self._seller(email, plan=plan))
+                self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+                self.assertEqual(len(client.calls), 1)
 
     # -- publishing with the scanned photo ---------------------------------------
 
@@ -980,12 +1029,12 @@ class FreshnessScanBeforePublishTests(APITestCase):
             _, product = self._publish(scan.data['scan_token'])
         self.assertFalse(product.ai_verified)
 
-    def test_premium_lost_between_scan_and_publish_is_not_verified(self):
+    def test_ai_freshness_lost_between_scan_and_publish_is_not_verified(self):
         scan, _ = self._scan(text=gemini_json())
         SellerSubscription.objects.filter(user=self.seller_user).update(
             end_date=timezone.now() - timedelta(minutes=1))
         # Real requests load the user afresh; the test client reuses one instance.
-        self.seller_user = User.objects.get(pk=self.seller_user.pk)
+        self.seller_user = self._without_trial(self.seller_user)
         _, product = self._publish(scan.data['scan_token'])
         self.assertFalse(product.ai_verified)
 

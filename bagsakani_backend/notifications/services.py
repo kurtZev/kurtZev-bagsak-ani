@@ -49,8 +49,14 @@ class NotificationService:
         if notification_type == Notification.NotificationType.BAGSAK_PRESYO:
             return pref.bagsak_presyo_enabled
 
-        if notification_type == Notification.NotificationType.PRODUCT_RECOMMENDATION:
+        if notification_type in (
+            Notification.NotificationType.PRODUCT_RECOMMENDATION,
+            Notification.NotificationType.NEW_HARVEST,
+        ):
             return pref.product_notifications_enabled
+
+        if notification_type == Notification.NotificationType.PREORDER_AVAILABLE:
+            return pref.order_updates_enabled
 
         if notification_type in (
             Notification.NotificationType.SUBSCRIPTION_RENEWAL_REMINDER,
@@ -221,6 +227,11 @@ class NotificationService:
         prod_name = first_item.product_name if first_item else 'produce'
 
         status_mapping = {
+            'PREORDER': (
+                Notification.NotificationType.ORDER_UPDATE,
+                "Pre-order Placed 🌱",
+                f"Your pre-order #{order.order_number} for {prod_name} is reserved. We'll let you know when it is harvested."
+            ),
             'TO_PAY': (
                 Notification.NotificationType.ORDER_UPDATE,
                 "Order Awaiting Payment",

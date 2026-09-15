@@ -3,7 +3,7 @@ from rest_framework import serializers
 from accounts.serializers import UserSummarySerializer
 from config.geo import InvalidCoordinates, clean_coordinate_pair
 from config.upload_validation import validate_image_upload, validate_verification_upload
-from .models import MAX_SHOP_DESCRIPTION_LENGTH, SellerProfile
+from .models import MAX_SHOP_DESCRIPTION_LENGTH, SellerLocation, SellerProfile
 from .services import followed_seller_ids, follower_count, is_store_open
 
 
@@ -101,6 +101,47 @@ class StoreOpenStatusMixin:
         return is_store_open(obj.opening_time, obj.closing_time)
 
 
+WEEKDAY_CODES = ('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN')
+
+
+class StoreTrustMixin:
+    """
+    ``is_verified``: the seller passed the admin verification of their
+    application (ID / permit review). It is independent of the subscription —
+    a Premium plan alone never earns the badge.
+
+    ``banner_image``: the Pro store banner, shown only while the seller holds
+    an active Pro/Premium plan. The file itself is kept when a plan lapses.
+    """
+
+    def get_is_verified(self, obj):
+        return obj.status == SellerProfile.Status.APPROVED and obj.user.is_active
+
+    def get_banner_image(self, obj):
+        from subscriptions.services import user_has_active_pro_subscription
+
+        if not obj.banner_image or not user_has_active_pro_subscription(obj.user):
+            return None
+        request = self.context.get('request')
+        url = obj.banner_image.url
+        return request.build_absolute_uri(url) if request and url.startswith('/') else url
+
+
+def validate_operating_days(value):
+    if value in (None, ''):
+        return []
+    if not isinstance(value, list):
+        raise serializers.ValidationError('Operating days must be a list such as ["MON", "TUE"].')
+    days = []
+    for item in value:
+        code = str(item).strip().upper()[:3]
+        if code not in WEEKDAY_CODES:
+            raise serializers.ValidationError(f"'{item}' is not a weekday.")
+        if code not in days:
+            days.append(code)
+    return sorted(days, key=WEEKDAY_CODES.index)
+
+
 def shop_description_field():
     """
     The shop bio field, exactly as the seller typed it.
@@ -177,6 +218,22 @@ class SellerProfileSerializer(
     followers_count = serializers.SerializerMethodField()
     is_following = serializers.SerializerMethodField()
     is_open = serializers.SerializerMethodField()
+    is_verified = serializers.SerializerMethodField()
+    # The owner always sees their stored banner, even while it is hidden
+    # from buyers because the plan lapsed.
+    banner_image = serializers.ImageField(required=False, allow_null=True)
+    operating_days = serializers.JSONField(required=False)
+
+    def get_is_verified(self, obj):
+        return StoreTrustMixin.get_is_verified(self, obj)
+
+    def validate_banner_image(self, value):
+        if value is None:
+            return value
+        return validate_image_upload(value, max_mb=5, field_label='Store banner')
+
+    def validate_operating_days(self, value):
+        return validate_operating_days(value)
 
     class Meta:
         model = SellerProfile
@@ -197,8 +254,13 @@ class SellerProfileSerializer(
             'opening_time',
             'closing_time',
             'is_open',
+            'operating_days',
             'shop_image',
+            'banner_image',
             'delivery_enabled',
+            'delivery_max_orders_per_day',
+            'delivery_notes',
+            'is_verified',
             'average_rating',
             'review_count',
             'rating_distribution',
@@ -223,7 +285,7 @@ class SellerProfileSerializer(
 
 
 class SellerPublicSerializer(
-    StoreOpenStatusMixin, SellerFollowMixin, SellerRatingMixin, serializers.ModelSerializer
+    StoreTrustMixin, StoreOpenStatusMixin, SellerFollowMixin, SellerRatingMixin, serializers.ModelSerializer
 ):
     """
     Public shop serializer for viewing approved seller shops.
@@ -236,6 +298,8 @@ class SellerPublicSerializer(
     followers_count = serializers.SerializerMethodField()
     is_following = serializers.SerializerMethodField()
     is_open = serializers.SerializerMethodField()
+    is_verified = serializers.SerializerMethodField()
+    banner_image = serializers.SerializerMethodField()
 
     class Meta:
         model = SellerProfile
@@ -256,8 +320,13 @@ class SellerPublicSerializer(
             'opening_time',
             'closing_time',
             'is_open',
+            'operating_days',
             'shop_image',
+            'banner_image',
             'delivery_enabled',
+            'delivery_max_orders_per_day',
+            'delivery_notes',
+            'is_verified',
             'average_rating',
             'review_count',
             'rating_distribution',
@@ -424,7 +493,7 @@ class SellerLocationSerializer(SellerLocationValidationMixin, serializers.ModelS
 
 
 class NearbyStoreSerializer(
-    StoreOpenStatusMixin, SellerFollowMixin, SellerRatingMixin, serializers.ModelSerializer
+    StoreTrustMixin, StoreOpenStatusMixin, SellerFollowMixin, SellerRatingMixin, serializers.ModelSerializer
 ):
     """
     One shop on the buyers' Nearby Stores map.
@@ -454,10 +523,19 @@ class NearbyStoreSerializer(
     # available products — the same catalogue the rest of the app shows.
     product_categories = serializers.SerializerMethodField()
     product_count = serializers.SerializerMethodField()
+    is_verified = serializers.SerializerMethodField()
+    banner_image = serializers.SerializerMethodField()
+    # Premium sellers' extra farms / pickup points, public while Premium is active.
+    additional_locations = serializers.SerializerMethodField()
 
     class Meta:
         model = SellerProfile
         fields = [
+            'is_verified',
+            'banner_image',
+            'operating_days',
+            'delivery_notes',
+            'additional_locations',
             'id',
             'store_name',
             'shop_name',
@@ -511,3 +589,39 @@ class NearbyStoreSerializer(
 
     def get_product_count(self, obj):
         return len(self._available_products(obj))
+
+    def get_additional_locations(self, obj):
+        from subscriptions import plans
+        from products.services.pricing import seller_has_paid_feature
+
+        if not seller_has_paid_feature(obj, plans.MULTIPLE_LOCATIONS):
+            return []
+        return SellerExtraLocationSerializer(obj.locations.all(), many=True).data
+
+
+class SellerExtraLocationSerializer(SellerLocationValidationMixin, serializers.ModelSerializer):
+    """
+    A Premium seller's additional location (farm, pickup point, store,
+    warehouse). Seller data only — buyer locations are separate models.
+    """
+    location_type_display = serializers.CharField(source='get_location_type_display', read_only=True)
+
+    class Meta:
+        model = SellerLocation
+        fields = [
+            'id', 'name', 'location_type', 'location_type_display', 'address', 'barangay',
+            'latitude', 'longitude', 'contact_number', 'notes', 'created_at', 'updated_at',
+        ]
+        read_only_fields = ['id', 'location_type_display', 'created_at', 'updated_at']
+
+    def validate_name(self, value):
+        value = (value or '').strip()
+        if not value:
+            raise serializers.ValidationError('Give this location a name.')
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if self.instance is None and ('latitude' not in attrs or 'longitude' not in attrs):
+            raise serializers.ValidationError({'latitude': 'Pick this location on the map.'})
+        return attrs

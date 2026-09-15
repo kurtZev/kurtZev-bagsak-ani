@@ -123,3 +123,23 @@ class ProductAdmin(admin.ModelAdmin):
     @admin.display(description='Seller Shop', ordering='seller__shop_name')
     def get_shop_name(self, obj):
         return obj.seller.shop_name
+
+
+from .models import ProductPromotion, ScheduledSale  # noqa: E402
+
+
+@admin.register(ProductPromotion)
+class ProductPromotionAdmin(admin.ModelAdmin):
+    """Promote / Feature placements (the Pro credit ledger)."""
+    list_display = ('product', 'seller', 'kind', 'starts_at', 'ends_at', 'cancelled_at', 'created_at')
+    list_filter = ('kind',)
+    search_fields = ('product__name', 'seller__shop_name')
+    raw_id_fields = ('product', 'seller')
+
+
+@admin.register(ScheduledSale)
+class ScheduledSaleAdmin(admin.ModelAdmin):
+    list_display = ('product', 'seller', 'sale_price', 'starts_at', 'ends_at', 'status', 'buyers_notified_at')
+    list_filter = ('status',)
+    search_fields = ('product__name', 'seller__shop_name')
+    raw_id_fields = ('product', 'seller')

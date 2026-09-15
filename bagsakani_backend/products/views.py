@@ -15,9 +15,21 @@ from ai_services.freshness_service import (
     FreshnessServiceError,
 )
 from sellers.models import SellerProfile
-from subscriptions.services import PREMIUM_REQUIRED_MESSAGE, user_has_active_premium_subscription
+from subscriptions import plans as plan_matrix
+from subscriptions.entitlements import (
+    ai_scan_usage,
+    complete_ai_scan,
+    get_entitlement,
+    release_ai_scan,
+    require_approved_seller,
+    require_feature,
+    reserve_ai_scan,
+)
+from subscriptions.models import AIScanUsage
 from .models import Category, Product, ProductInteraction
 from .serializers import CategorySerializer, ProductSerializer, ProductInteractionSerializer
+from .services.promotions import with_placement_flags, with_placement_rank
+from .services.visibility import is_publicly_listed, publicly_listed
 from .permissions import IsAdminOrReadOnly, IsAdminOrApprovedSellerCreateOrReadOnly, IsProductSellerOrAdminOrReadOnly
 from products.services.recommendation_engine import (
     rank_newsfeed_products,
@@ -85,7 +97,12 @@ class ProductListCreateView(generics.ListCreateAPIView):
     read_throttle_scope = 'browse'
 
     def get_queryset(self):
-        queryset = Product.objects.select_related('seller', 'category', 'seller__user').filter(is_available=True)
+        # Only listings within each seller's plan limit are public; over-limit
+        # products are kept and restored automatically on upgrade.
+        queryset = with_placement_flags(publicly_listed(
+            Product.objects.select_related('seller', 'category', 'seller__user', 'seller__user__subscription')
+            .prefetch_related('bulk_prices')
+        ))
 
         # Search parameter (?search=tomato)
         search = self.request.query_params.get('search')
@@ -144,10 +161,13 @@ class ProductListCreateView(generics.ListCreateAPIView):
         is_near_me = self.request.query_params.get('near_me', '').lower() in ('true', '1')
         if not is_feed and not is_near_me:
             ordering = self.request.query_params.get('ordering')
-            if ordering:
-                valid_fields = ['price', '-price', 'created_at', '-created_at', 'name', '-name', 'quantity', '-quantity']
-                if ordering in valid_fields:
-                    queryset = queryset.order_by(ordering)
+            valid_fields = ['price', '-price', 'created_at', '-created_at', 'name', '-name', 'quantity', '-quantity']
+            if ordering in valid_fields:
+                queryset = queryset.order_by(ordering)
+            else:
+                # Priority listing: featured, then promoted, then Pro/Premium
+                # sellers, each newest first. An explicit sort always wins.
+                queryset = with_placement_rank(queryset).order_by('placement_rank', '-created_at', '-id')
 
         return queryset
 
@@ -198,12 +218,46 @@ class ProductListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         product = serializer.save()
-        # Trigger background notification processing after product is published
-        # Non-blocking: product publishing remains fast
-        try:
+        _announce_new_product(product)
+
+
+def _announce_new_product(product):
+    """
+    Non-blocking buyer notifications after publishing. A listing marked as a
+    new harvest sends the New Harvest Alert (with push) instead of the
+    generic recommendation, so buyers are never told twice.
+    """
+    try:
+        if product.is_new_harvest:
+            trigger_new_harvest_alert_async(product.id)
+        else:
             trigger_product_notification_async(product.id)
+    except Exception as e:
+        logger.warning(f"Failed to trigger notification processing for product {product.id}: {e}")
+
+
+def trigger_new_harvest_alert_async(product_id):
+    import sys
+    import threading
+    from django.db import connection
+    from products.services.alerts import notify_new_harvest
+
+    def _run():
+        product = Product.objects.select_related('seller__user', 'category').get(pk=product_id)
+        return notify_new_harvest(product)
+
+    if 'test' in sys.argv:
+        return _run()
+
+    def _worker():
+        try:
+            _run()
         except Exception as e:
-            logger.warning(f"Failed to trigger notification processing for product {product.id}: {e}")
+            logger.warning(f"New harvest alert failed for product {product_id}: {e}")
+        finally:
+            connection.close()
+
+    threading.Thread(target=_worker, daemon=True, name=f'NewHarvestAlert-{product_id}').start()
 
 
 class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -222,6 +276,13 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
     def retrieve(self, request, *args, **kwargs):
         """Track product view for interest scoring (authenticated buyers)."""
         instance = self.get_object()
+        user = request.user
+        is_owner_or_admin = user.is_authenticated and (
+            getattr(user, 'is_admin_user', False) or user == getattr(instance.seller, 'user', None)
+        )
+        if instance.is_available and not is_owner_or_admin and not is_publicly_listed(instance):
+            # Hidden by the seller's plan limit: not public, but never deleted.
+            return Response({'detail': 'Product not found.'}, status=status.HTTP_404_NOT_FOUND)
         # Persist an elapsed freshness verification; the serializer already
         # reports it as EXPIRED either way.
         instance.expire_ai_verification_if_due()
@@ -259,14 +320,16 @@ class SellerMyProductsView(generics.ListCreateAPIView):
         user = self.request.user
         if not hasattr(user, 'seller_profile'):
             return Product.objects.none()
-        return Product.objects.filter(seller=user.seller_profile).select_related('category').order_by('-created_at')
+        return (
+            Product.objects.filter(seller=user.seller_profile)
+            .select_related('category', 'seller__user__subscription')
+            .prefetch_related('bulk_prices')
+            .order_by('-created_at')
+        )
 
     def perform_create(self, serializer):
         product = serializer.save()
-        try:
-            trigger_product_notification_async(product.id)
-        except Exception as e:
-            logger.warning(f"Failed to trigger notification processing for seller product {product.id}: {e}")
+        _announce_new_product(product)
 
 
 class ProductSearchLogView(APIView):
@@ -342,7 +405,7 @@ class ProductFavoriteListView(generics.ListAPIView):
             interaction_type=ProductInteraction.InteractionType.FAVORITE,
             product__isnull=False,
         ).values_list('product_id', flat=True)
-        return Product.objects.filter(id__in=fav_product_ids, is_available=True).select_related('seller', 'category')
+        return publicly_listed(Product.objects.filter(id__in=fav_product_ids)).select_related('seller', 'category')
  
  
 class ServiceAreaListView(APIView):
@@ -555,30 +618,27 @@ class EndBagsakPresyoView(APIView):
 # AI Visual Freshness Assessment
 # ==============================================================================
 
-def _freshness_access_denied(user):
-    """
-    Response refusing the assessment, or None when ``user`` may run it: an
-    approved seller with an admin-approved, active Premium plan. Pending,
-    rejected, expired and Pro-only plans are refused before any (paid) Gemini
-    call is made.
-    """
-    seller_profile = getattr(user, 'seller_profile', None)
-    if seller_profile is None or seller_profile.status != SellerProfile.Status.APPROVED:
-        return Response(
-            {'detail': 'Only approved sellers can request a freshness assessment.'},
-            status=status.HTTP_403_FORBIDDEN,
-        )
-    if not user_has_active_premium_subscription(user):
-        return Response(
-            {
-                'success': False,
-                'error_code': 'PREMIUM_REQUIRED',
-                'detail': PREMIUM_REQUIRED_MESSAGE,
-                'message': PREMIUM_REQUIRED_MESSAGE,
-            },
-            status=status.HTTP_403_FORBIDDEN,
-        )
-    return None
+def _scan_allowance(user):
+    """What the app shows next to the scanner, e.g. "AI Freshness Scan: 0 remaining"."""
+    ent = get_entitlement(user)
+    usage = ai_scan_usage(user, ent)
+    return {
+        'plan': ent.plan_id,
+        'limit': usage['limit'],
+        'used': usage['used'],
+        'remaining': usage['remaining'],
+        'period_end': usage['period_end'].isoformat() if usage['period_end'] else None,
+    }
+
+
+def _assessment_extras(assessment):
+    """Extra AI observations. Harvest timing is only ever labelled an AI estimate."""
+    estimated = getattr(assessment, 'estimated_harvest', '') or ''
+    return {
+        'quality_concerns': list(getattr(assessment, 'quality_concerns', []) or []),
+        'ai_estimated_harvest': estimated or None,
+        'ai_estimated_harvest_label': 'AI Estimated' if estimated else None,
+    }
 
 
 def _freshness_error_status(exc):
@@ -596,8 +656,12 @@ class ProductFreshnessScanView(APIView):
     POST /api/products/freshness-scan/   (multipart: image)
 
     Scans the photo a seller has selected on Add Product, before the product
-    exists. Same Gemini service, same Django rules and the same Premium gate as
-    the saved-product check, but nothing is stored and nothing is verified.
+    exists. Same Gemini service, same Django rules and the same plan
+    allowance as the saved-product check; the product itself is not changed.
+
+    Every analysis is charged to the account's AI scan allowance (Trial 1,
+    Pro 3 per month, Premium 100 photos per term) *before* Gemini is called;
+    a request that fails without a result is not charged.
 
     A FRESH result returns a signed ``scan_token`` bound to this seller and to
     these exact photo bytes. Sending it as ``freshness_scan_token`` when
@@ -608,15 +672,16 @@ class ProductFreshnessScanView(APIView):
     throttle_scope = 'freshness_check'
 
     def post(self, request):
-        denied = _freshness_access_denied(request.user)
-        if denied is not None:
-            return denied
-
         def failure(exc):
             return Response(
-                {'success': False, 'error_code': exc.code, 'message': exc.user_message},
+                {'success': False, 'error_code': exc.code, 'message': exc.user_message,
+                 'scan_allowance': _scan_allowance(request.user)},
                 status=_freshness_error_status(exc),
             )
+
+        # Plan checks first, so a refused seller learns why before anything else.
+        require_approved_seller(request.user)
+        require_feature(request.user, plan_matrix.AI_FRESHNESS)
 
         upload = request.FILES.get('image')
         if upload is None:
@@ -628,11 +693,18 @@ class ProductFreshnessScanView(APIView):
             return failure(FreshnessImageError(
                 f'The product photo is too large. Please use a photo under {settings.FRESHNESS_MAX_IMAGE_MB}MB.'))
 
+        # Charges one scan, or refuses with AI_SCAN_LIMIT_REACHED.
+        usage = reserve_ai_scan(request.user, AIScanUsage.Kind.PHOTO_SCAN)
         try:
             image_bytes = upload.read(max_bytes + 1)
             assessment, decision, token = scan_photo(image_bytes, request.user)
         except FreshnessServiceError as exc:
+            release_ai_scan(usage)
             return failure(exc)
+        except Exception:
+            release_ai_scan(usage)
+            raise
+        complete_ai_scan(usage, assessment, decision.status)
 
         logger.info(
             'Freshness scan (unsaved photo) by user %s: AI=%s score=%s conf=%s -> %s',
@@ -652,9 +724,12 @@ class ProductFreshnessScanView(APIView):
             'detected_product': assessment.detected_product,
             'visible_indicators': assessment.visible_indicators,
             'image_quality': assessment.image_quality.value,
+            **_assessment_extras(assessment),
             'message': MESSAGES[decision.status],
             'disclaimer': DISCLAIMER,
             'scan_token': token,
+            'scan_id': usage.id,
+            'scan_allowance': _scan_allowance(request.user),
         }
         return Response(body, status=status.HTTP_200_OK)
 
@@ -664,8 +739,8 @@ class ProductFreshnessCheckView(APIView):
     POST /api/products/{id}/freshness-check/
 
     Runs the AI visual freshness assessment on the product's *saved* cover
-    photo. Only the owning, approved seller holding an admin-approved, active
-    Premium subscription may request it.
+    photo. Only the owning, approved seller may request it, and each analysis
+    is charged to their plan's AI scan allowance before Gemini is called.
 
     The request body is ignored: the photo is read from storage server-side
     and every verification value (status, verified flag, score, confidence,
@@ -685,9 +760,8 @@ class ProductFreshnessCheckView(APIView):
         seller_profile = getattr(request.user, 'seller_profile', None)
         if seller_profile is None or product.seller_id != seller_profile.id:
             return Response({'detail': 'You do not own this product.'}, status=status.HTTP_403_FORBIDDEN)
-        denied = _freshness_access_denied(request.user)
-        if denied is not None:
-            return denied
+        require_approved_seller(request.user)
+        require_feature(request.user, plan_matrix.AI_FRESHNESS)
 
         product.expire_ai_verification_if_due()
 
@@ -699,18 +773,31 @@ class ProductFreshnessCheckView(APIView):
                 'ai_verified': product.is_ai_verification_active,
                 'ai_verification_active': product.is_ai_verification_active,
                 'message': message,
+                'scan_allowance': _scan_allowance(request.user),
             }, status=http_status)
 
+        # A product with no photo is refused before anything is charged.
+        if not product.current_ai_image_reference():
+            exc = FreshnessMissingImageError()
+            return failure(exc.code, exc.user_message, _freshness_error_status(exc))
+
+        usage = reserve_ai_scan(request.user, AIScanUsage.Kind.PRODUCT_CHECK, product=product)
         try:
             saved, assessment, decision = run_freshness_check(product)
         except PhotoChangedDuringCheck:
+            release_ai_scan(usage)
             return failure(
                 'PHOTO_CHANGED',
                 'The product photo changed during the assessment. Please try again.',
                 status.HTTP_409_CONFLICT,
             )
         except FreshnessServiceError as exc:
+            release_ai_scan(usage)
             return failure(exc.code, exc.user_message, _freshness_error_status(exc))
+        except Exception:
+            release_ai_scan(usage)
+            raise
+        complete_ai_scan(usage, assessment, decision.status)
 
         logger.info(
             'Freshness check for product %s by user %s: AI=%s score=%s conf=%s -> %s',
@@ -731,8 +818,11 @@ class ProductFreshnessCheckView(APIView):
             'detected_product': assessment.detected_product,
             'visible_indicators': assessment.visible_indicators,
             'image_quality': assessment.image_quality.value,
+            **_assessment_extras(assessment),
             'message': MESSAGES[decision.status],
             'disclaimer': DISCLAIMER,
+            'scan_id': usage.id,
+            'scan_allowance': _scan_allowance(request.user),
             'product': ProductSerializer(saved, context={'request': request}).data,
         }
         if is_invalid:
@@ -757,13 +847,12 @@ class BagsakPresyoListView(generics.ListAPIView):
     def get_queryset(self):
         from django.utils import timezone as tz
         now = tz.now()
-        qs = Product.objects.filter(
-            is_available=True,
+        qs = with_placement_flags(publicly_listed(Product.objects.filter(
             is_bagsak_presyo=True,
             bagsak_is_active=True,
-        ).exclude(
+        )).exclude(
             bagsak_expires_at__lte=now
-        ).select_related('seller', 'category').order_by('-bagsak_started_at')
+        )).select_related('seller', 'category').order_by('-bagsak_started_at')
 
         # Check and auto-deactivate expired/sold-out products on read
         live_ids = []
@@ -792,3 +881,205 @@ class BagsakPresyoListView(generics.ListAPIView):
 
         serializer = self.get_serializer(annotated, many=True)
         return Response(serializer.data)
+
+
+# ==============================================================================
+# Pro placements: Promote & Feature
+# ==============================================================================
+
+class _OwnedProductMixin:
+    def owned_product(self, request, id):
+        from django.shortcuts import get_object_or_404
+
+        product = get_object_or_404(Product.objects.select_related('seller__user'), id=id)
+        profile = getattr(request.user, 'seller_profile', None)
+        if profile is None or product.seller_id != profile.id:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('You do not own this product.')
+        return product
+
+
+class ProductPlacementView(_OwnedProductMixin, APIView):
+    """
+    POST   /api/products/{id}/promote/   start a 7-day promotion (Pro/Premium)
+    DELETE /api/products/{id}/promote/   end it early
+    POST   /api/products/{id}/feature/   start a 7-day featured placement
+    DELETE /api/products/{id}/feature/   end it early
+
+    Credits per 30-day cycle: Pro 1 promotion + 1 featured, Premium 3 + 3.
+    Refused with SUBSCRIPTION_REQUIRED / SUBSCRIPTION_PENDING_APPROVAL /
+    SUBSCRIPTION_EXPIRED, or PROMOTION_LIMIT_REACHED / FEATURED_LIMIT_REACHED.
+    """
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'subscription_credit'
+    kind = None
+
+    def _response(self, request, product, placement=None, created=False):
+        from subscriptions.entitlements import credit_usage
+
+        product = with_placement_flags(Product.objects.filter(pk=product.pk)).first()
+        return Response({
+            'product_id': product.id,
+            'kind': self.kind,
+            'started': created,
+            'starts_at': placement.starts_at if placement else None,
+            'ends_at': placement.ends_at if placement else None,
+            'credits': credit_usage(request.user, self.kind),
+            'product': ProductSerializer(product, context={'request': request}).data,
+        }, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    def post(self, request, id):
+        from products.services.promotions import start_placement
+
+        product = self.owned_product(request, id)
+        placement, created = start_placement(request.user, product, self.kind)
+        return self._response(request, product, placement, created)
+
+    def delete(self, request, id):
+        from products.services.promotions import stop_placement
+
+        product = self.owned_product(request, id)
+        stop_placement(request.user, product, self.kind)
+        return self._response(request, product)
+
+
+class FeaturedProductListView(generics.ListAPIView):
+    """
+    GET /api/products/featured/?lat=&lon=
+    The home screen's Featured section: products with a running featured
+    placement whose seller still holds an active Pro/Premium plan, nearest
+    first when the buyer's location is known.
+    """
+    serializer_class = ProductSerializer
+    permission_classes = [AllowAny]
+    pagination_class = None
+    read_throttle_scope = 'browse'
+
+    def list(self, request, *args, **kwargs):
+        from products.models import ProductPromotion
+
+        now = timezone.now()
+        featured_ids = ProductPromotion.objects.filter(
+            kind=ProductPromotion.Kind.FEATURED, cancelled_at__isnull=True,
+            starts_at__lte=now, ends_at__gt=now,
+        ).values('product_id')
+        queryset = with_placement_flags(publicly_listed(
+            Product.objects.filter(id__in=featured_ids)
+            .select_related('seller__user__subscription', 'category')
+            .prefetch_related('bulk_prices')
+        )).filter(is_priority_seller=True, has_featured_window=True)
+
+        try:
+            lat = float(request.query_params.get('lat')) if request.query_params.get('lat') else None
+            lon = float(request.query_params.get('lon')) if request.query_params.get('lon') else None
+        except (TypeError, ValueError):
+            lat = lon = None
+        buyer = request.user if request.user.is_authenticated else None
+        ranked = rank_newsfeed_products(list(queryset[:50]), buyer_lat=lat, buyer_lon=lon, buyer=buyer)
+        products = []
+        for item in ranked:
+            prod = item['product']
+            prod.annotated_distance_km = item['distance_km']
+            prod.annotated_distance_tier = item['distance_tier']
+            prod.annotated_relevance_label = item['relevance_label']
+            products.append(prod)
+        return Response(self.get_serializer(products, many=True).data)
+
+
+# ==============================================================================
+# Pro: Scheduled Bagsak Presyo sale
+# ==============================================================================
+
+class ScheduledSaleListCreateView(APIView):
+    """
+    GET  /api/products/scheduled-sales/      the seller's sales (any plan may read)
+    POST /api/products/scheduled-sales/      schedule a sale (Pro/Premium)
+         {"product_ids": [1, 2], "sale_price": "80.00" | "discount_percent": 20,
+          "starts_at": ISO, "ends_at": ISO}
+    """
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'bagsak_presyo'
+
+    def get(self, request):
+        from products.models import ScheduledSale
+        from products.serializers import ScheduledSaleSerializer
+
+        profile = getattr(request.user, 'seller_profile', None)
+        sales = ScheduledSale.objects.none() if profile is None else (
+            ScheduledSale.objects.filter(seller=profile).select_related('product').order_by('-starts_at')
+        )
+        return Response(ScheduledSaleSerializer(sales, many=True).data)
+
+    def post(self, request):
+        from products.serializers import ScheduledSaleCreateSerializer, ScheduledSaleSerializer
+        from products.services.alerts import notify_sale_scheduled
+
+        seller = require_approved_seller(request.user)
+        require_feature(request.user, plan_matrix.SCHEDULED_SALE)
+
+        serializer = ScheduledSaleCreateSerializer(data=request.data, context={'request': request, 'seller': seller})
+        serializer.is_valid(raise_exception=True)
+        sales = serializer.save()
+        for sale in sales:
+            try:
+                notify_sale_scheduled(sale)
+            except Exception as e:  # pragma: no cover - never block scheduling
+                logger.warning(f'Scheduled sale notification failed for sale {sale.id}: {e}')
+        return Response(ScheduledSaleSerializer(sales, many=True).data, status=status.HTTP_201_CREATED)
+
+
+class ScheduledSaleCancelView(APIView):
+    """DELETE /api/products/scheduled-sales/{id}/ — cancels a sale (kept for history)."""
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'product_modify'
+
+    def delete(self, request, id):
+        from django.shortcuts import get_object_or_404
+        from products.models import ScheduledSale
+        from products.serializers import ScheduledSaleSerializer
+
+        sale = get_object_or_404(ScheduledSale, id=id, seller__user=request.user)
+        if sale.status != ScheduledSale.Status.CANCELLED:
+            sale.status = ScheduledSale.Status.CANCELLED
+            sale.save(update_fields=['status'])
+        return Response(ScheduledSaleSerializer(sale).data)
+
+
+# ==============================================================================
+# AI freshness scan history and allowance
+# ==============================================================================
+
+class FreshnessScanHistoryView(APIView):
+    """
+    GET /api/products/freshness-scans/
+    The account's AI scan allowance and its saved analyses. Results are kept
+    whatever the current plan is.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        scans = AIScanUsage.objects.filter(
+            user=request.user, status=AIScanUsage.Status.COMPLETED,
+        ).select_related('product')[:100]
+        return Response({
+            'scan_allowance': _scan_allowance(request.user),
+            'results': [
+                {
+                    'id': scan.id,
+                    'kind': scan.kind,
+                    'plan': scan.plan_id,
+                    'product_id': scan.product_id,
+                    'product_name': scan.product.name if scan.product else None,
+                    'freshness_status': scan.freshness_status,
+                    'freshness_score': scan.freshness_score,
+                    'confidence': scan.confidence,
+                    'detected_product': scan.detected_product,
+                    'visible_indicators': scan.visible_indicators,
+                    'quality_concerns': scan.quality_concerns,
+                    'ai_estimated_harvest': scan.ai_estimated_harvest or None,
+                    'ai_estimated_harvest_label': 'AI Estimated' if scan.ai_estimated_harvest else None,
+                    'created_at': scan.created_at,
+                }
+                for scan in scans
+            ],
+        })

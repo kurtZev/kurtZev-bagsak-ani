@@ -12,6 +12,15 @@ class ApiException implements Exception {
 
   ApiException(this.message, {this.statusCode, this.data});
 
+  /// Machine-readable reason from the backend, e.g. `PRODUCT_LIMIT_REACHED`.
+  String? get errorCode {
+    final body = data;
+    if (body is Map && body['error_code'] != null) {
+      return body['error_code'].toString();
+    }
+    return null;
+  }
+
   @override
   String toString() => message;
 }

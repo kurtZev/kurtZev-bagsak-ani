@@ -322,42 +322,58 @@ void main() {
         }));
   });
 
-  group('Premium gating (button always visible, scan only for approved Premium)', () {
-    Future<void> expectBlocked(WidgetTester tester, String message) async {
+  group('Plan gating (button always visible; the server meters AI scans)', () {
+    Future<void> expectBlocked(WidgetTester tester, String message, {bool lockBadge = true}) async {
       await openAddProduct(tester);
       await expectScanButtonVisible(tester);
-      expect(find.text('Premium'), findsOneWidget);
+      expect(find.text('Pro'), lockBadge ? findsOneWidget : findsNothing);
       await takePhoto(tester, kCameraBytes);
       await tapScan(tester);
 
-      expect(find.textContaining(message), findsOneWidget);
+      expect(find.textContaining(message), findsWidgets);
       expect(backend.scanRequests, isEmpty, reason: 'the AI scan must not run');
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       await expectScanButtonVisible(tester);
     }
 
-    testWidgets('free seller sees the upgrade message', (tester) => withBackend(tester, () async {
-          subscriptionService.applyBackendState(backendState());
-          backend.subscription = backendState();
-          await expectBlocked(tester, 'Freshness Scan is available for Premium sellers.');
+    testWidgets('free seller (trial over) sees the upgrade message', (tester) => withBackend(tester, () async {
+          subscriptionService.applyBackendState(backendState(trialStatus: 'EXPIRED'));
+          backend.subscription = backendState(trialStatus: 'EXPIRED');
+          await expectBlocked(tester, 'AI Freshness Scan is included with Pro');
           expect(find.text('View Plans'), findsNothing); // dialog closed
         }));
 
-    testWidgets('pending Premium request cannot scan', (tester) => withBackend(tester, () async {
+    testWidgets('pending request cannot scan', (tester) => withBackend(tester, () async {
           final pending = backendState(status: 'PENDING', plan: 'premium', pendingPlan: 'premium');
           subscriptionService.applyBackendState(pending);
           backend.subscription = pending;
-          await expectBlocked(tester, 'waiting for admin approval');
+          await expectBlocked(tester, 'awaiting admin approval');
         }));
 
-    testWidgets('Pro (not Premium) cannot scan', (tester) => withBackend(tester, () async {
-          subscriptionService.applyBackendState(activeState('pro'));
-          backend.subscription = activeState('pro');
-          await expectBlocked(tester, 'Freshness Scan is available for Premium sellers.');
+    testWidgets('Pro seller who used all 3 monthly scans cannot scan', (tester) => withBackend(tester, () async {
+          final usedUp = backendState(
+            status: 'ACTIVE',
+            plan: 'pro',
+            isActive: true,
+            activePlan: 'pro',
+            expiresAt: DateTime.now().add(const Duration(days: 20)),
+            aiScansUsed: 3,
+          );
+          subscriptionService.applyBackendState(usedUp);
+          backend.subscription = usedUp;
+          await expectBlocked(tester, 'AI Freshness Scan: 0 remaining', lockBadge: false);
         }));
 
-    testWidgets('a Premium approval made since the app loaded is picked up before refusing',
+    testWidgets('trial seller sees the remaining scan count', (tester) => withBackend(tester, () async {
+          final trial = backendState(status: 'TRIAL', plan: 'trial', effectivePlan: 'trial', trialStatus: 'ACTIVE');
+          subscriptionService.applyBackendState(trial);
+          backend.subscription = trial;
+          await openAddProduct(tester);
+          expect(find.text('AI Freshness Scan: 1 remaining'), findsOneWidget);
+        }));
+
+    testWidgets('an approval made since the app loaded is picked up before refusing',
         (tester) => withBackend(tester, () async {
               subscriptionService.applyBackendState(backendState());
               backend.subscription = activeState('premium'); // approved by admin meanwhile
@@ -369,22 +385,22 @@ void main() {
               expect(find.text('Status: Fresh'), findsOneWidget);
             }));
 
-    testWidgets('server-side Premium refusal is respected even if the app thought it was Premium',
+    testWidgets('a server-side scan limit refusal is respected even if the app thought scans remained',
         (tester) => withBackend(tester, () async {
               backend.scanResponse = (403, {
-                'success': false,
-                'error_code': 'PREMIUM_REQUIRED',
-                'detail': 'This feature is available to BagSakAni Premium subscribers.',
+                'error_code': 'AI_SCAN_LIMIT_REACHED',
+                'detail': 'You have used all AI freshness scans included in your plan.',
+                'limit': 100,
+                'used': 100,
               });
               await openAddProduct(tester);
               await takePhoto(tester, kCameraBytes);
               await tapScan(tester);
 
-              expect(find.textContaining('Freshness Scan is available for Premium sellers.'), findsOneWidget);
+              expect(find.textContaining('AI Freshness Scan: 0 remaining'), findsOneWidget);
               expect(find.text('Freshness Result'), findsNothing);
             }));
   });
-
   group('Publishing after a scan', () {
     Future<void> fillAndPublish(WidgetTester tester) async {
       await tester.enterText(find.byType(TextField).at(0), 'Native Tomatoes');

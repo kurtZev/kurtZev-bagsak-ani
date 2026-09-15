@@ -1,3 +1,6 @@
+import '../../utils/subscription_errors.dart';
+import '../../widgets/product_selling_options.dart';
+import '../../widgets/subscription_widgets.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -271,17 +274,22 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     for (final draft in _variants) {
       draft.dispose();
     }
+    _sellingOptions.dispose();
     super.dispose();
   }
+
+  final SellingOptionsController _sellingOptions = SellingOptionsController();
 
   List<String> get availableCategories {
     return _apiCategories.map((c) => c.name).toList();
   }
 
   Future<void> _publishProduct() async {
-    final int currentCount = ProductRepository.instance.count;
+    // Only active listings count toward the plan limit; the server re-checks
+    // and answers PRODUCT_LIMIT_REACHED if the app's view is stale.
+    final int currentCount = ProductRepository.instance.products.where((p) => p.isActive).length;
     if (!subscriptionService.canAddProduct(currentCount)) {
-      final plan = subscriptionService.currentPlan;
+      final plan = subscriptionService.effectivePlan;
       showDialog(
         context: context,
         builder: (dialogCtx) => AlertDialog(
@@ -297,7 +305,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             ),
           ),
           content: Text(
-            "You've reached the ${plan.maximumProducts}-product limit of the ${plan.name} plan.",
+            "You've reached the ${subscriptionService.productLimit}-active-product limit of the ${plan.name} plan. Archive a product or upgrade to add more.",
             style: const TextStyle(color: Color(0xFF26302A), fontSize: 14),
           ),
           actions: [
@@ -357,6 +365,9 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     final variantPayload = _collectVariants();
     if (variantPayload == null) return;
 
+    final sellingPayload = _sellingOptions.toPayload(standardPrice: price, onError: _showError);
+    if (sellingPayload == null) return;
+
     setState(() {
       _isSubmitting = true;
     });
@@ -369,6 +380,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         'quantity': stock.toStringAsFixed(2),
         'unit': _selectedUnit ?? 'kg',
         'is_available': true,
+        ...sellingPayload,
       };
 
       if (_selectedCategoryId != null) {
@@ -456,7 +468,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         setState(() {
           _isSubmitting = false;
         });
-        _showError(e.toString());
+        if (SubscriptionErrors.isSubscriptionError(e)) {
+          await showSubscriptionErrorDialog(context, e, title: 'Cannot publish product');
+        } else {
+          _showError(SubscriptionErrors.describe(e));
+        }
       }
     }
   }
@@ -485,6 +501,8 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               // Always visible, whatever the photo or subscription state.
               const SizedBox(height: 12),
               _buildFreshnessScanSection(),
+              const SizedBox(height: 12),
+              ProductSellingOptions(controller: _sellingOptions, unit: _selectedUnit ?? 'kg'),
               const SizedBox(height: 20),
 
               _buildLabel('Product Name'),
@@ -883,11 +901,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     });
 
     // The local plan can be stale (e.g. approved by an admin a minute ago),
-    // so re-read it before turning the seller away. The backend still decides.
-    if (!subscriptionService.isPremium) {
+    // so re-read it before turning the seller away. The backend still decides
+    // and counts the scan.
+    if (!_canScan) {
       await subscriptionService.syncWithBackend();
       if (!mounted) return;
-      if (!subscriptionService.isPremium) {
+      if (!_canScan) {
         setState(() => _isScanningFreshness = false);
         _showPremiumRequired();
         return;
@@ -903,12 +922,15 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         _scannedImage = cover;
         _isScanningFreshness = false;
       });
+      // Show the server's new remaining count.
+      subscriptionService.syncWithBackend();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isScanningFreshness = false);
       final data = e.data;
-      if (e.statusCode == 403 && data is Map && data['error_code'] == 'PREMIUM_REQUIRED') {
-        _showPremiumRequired();
+      if (e.statusCode == 403 && data is Map && data['error_code'] != null) {
+        subscriptionService.syncWithBackend();
+        await showSubscriptionErrorDialog(context, e, title: 'AI Freshness Scan');
         return;
       }
       setState(() => _scanError = e.message);
@@ -927,23 +949,31 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     }
   }
 
+  /// AI freshness is included (Trial 1, Pro 3/month, Premium 100) and scans remain.
+  bool get _canScan =>
+      subscriptionService.hasFeature(PlanFeature.aiFreshness) && subscriptionService.aiScansRemaining > 0;
+
   void _showPremiumRequired() {
     final pending = subscriptionService.isPending || subscriptionService.pendingPlan != null;
+    final outOfScans = subscriptionService.hasFeature(PlanFeature.aiFreshness);
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Premium Feature',
-          style: TextStyle(fontWeight: FontWeight.bold, color: darkGreen),
+        title: Text(
+          outOfScans ? 'No scans remaining' : 'AI Freshness Scan',
+          style: const TextStyle(fontWeight: FontWeight.bold, color: darkGreen),
         ),
         content: Text(
-          pending
-              ? 'Your subscription request is still waiting for admin approval. '
-                  'Freshness Scan unlocks once your Premium plan is approved.'
-              : 'Freshness Scan is available for Premium sellers. '
-                  'Upgrade to Premium to use AI freshness verification.',
+          outOfScans
+              ? 'AI Freshness Scan: 0 remaining. You have used all scans included in your '
+                  '${subscriptionService.effectivePlan.name} plan${subscriptionService.isPro ? ' for this period' : ''}.'
+              : pending
+                  ? 'Your subscription is awaiting admin approval. '
+                      'Freshness Scan unlocks once your plan is approved.'
+                  : 'AI Freshness Scan is included with Pro (3 scans per month) and '
+                      'Premium (100 photos). Upgrade to use it.',
           style: const TextStyle(color: Color(0xFF26302A), fontSize: 14),
         ),
         actions: [
@@ -974,7 +1004,8 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
   Widget _buildFreshnessScanSection() {
     final result = _scanResult;
-    final bool isPremium = subscriptionService.isPremium;
+    final bool hasAiFreshness = subscriptionService.hasFeature(PlanFeature.aiFreshness);
+    final int remaining = subscriptionService.aiScansRemaining;
 
     return Container(
       width: double.infinity,
@@ -997,7 +1028,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: labelText),
                 ),
               ),
-              if (!isPremium)
+              if (!hasAiFreshness)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
@@ -1009,12 +1040,24 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     children: [
                       Icon(Icons.lock_outline, size: 12, color: darkGreen),
                       SizedBox(width: 3),
-                      Text('Premium', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: darkGreen)),
+                      Text('Pro', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: darkGreen)),
                     ],
                   ),
                 ),
             ],
           ),
+          if (hasAiFreshness) ...[
+            const SizedBox(height: 2),
+            Text(
+              'AI Freshness Scan: $remaining remaining',
+              key: const Key('aiScansRemaining'),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: remaining > 0 ? darkGreen : Colors.red.shade700,
+              ),
+            ),
+          ],
           const SizedBox(height: 4),
           Text(
             _pickedImages.isEmpty

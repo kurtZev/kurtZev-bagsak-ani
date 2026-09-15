@@ -21,16 +21,39 @@ def rating_summary(seller) -> dict:
     Resolved with a single grouped query; the average is derived from the
     distribution rather than costing a second aggregate.
     """
-    distribution = {str(star): 0 for star in range(1, 6)}
-    total = 0
-    weighted = 0
-
     rows = (
         Review.objects
         .filter(seller=seller)
         .values('rating')
         .annotate(count=Count('id'))
     )
+    return _summary_from_rows(rows)
+
+
+def rating_summaries(seller_ids) -> dict:
+    """
+    ``{seller_id: summary}`` for many sellers in one grouped query, in exactly
+    the shape :func:`rating_summary` returns. Sellers without reviews get the
+    empty summary. Used where a list of shops is serialized at once.
+    """
+    seller_ids = list(seller_ids)
+    grouped = {seller_id: [] for seller_id in seller_ids}
+    rows = (
+        Review.objects
+        .filter(seller_id__in=seller_ids)
+        .values('seller_id', 'rating')
+        .annotate(count=Count('id'))
+    )
+    for row in rows:
+        grouped[row['seller_id']].append(row)
+    return {seller_id: _summary_from_rows(r) for seller_id, r in grouped.items()}
+
+
+def _summary_from_rows(rows) -> dict:
+    distribution = {str(star): 0 for star in range(1, 6)}
+    total = 0
+    weighted = 0
+
     for row in rows:
         distribution[str(row['rating'])] = row['count']
         total += row['count']

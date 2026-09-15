@@ -2,6 +2,24 @@ import 'geo_point.dart';
 import 'product_image.dart';
 import 'product_variant.dart';
 
+/// One wholesale tier: at least [minQuantity] units cost [unitPrice] each.
+class BulkPriceTier {
+  final double minQuantity;
+  final double unitPrice;
+
+  const BulkPriceTier({required this.minQuantity, required this.unitPrice});
+
+  factory BulkPriceTier.fromJson(Map<String, dynamic> json) => BulkPriceTier(
+        minQuantity: double.tryParse(json['min_quantity']?.toString() ?? '') ?? 0,
+        unitPrice: double.tryParse(json['unit_price']?.toString() ?? '') ?? 0,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'min_quantity': minQuantity.toStringAsFixed(2),
+        'unit_price': unitPrice.toStringAsFixed(2),
+      };
+}
+
 class Product {
   final int id;
   final String name;
@@ -83,6 +101,20 @@ class Product {
   final DateTime? aiVerifiedAt;
   final DateTime? aiVerificationExpiresAt;
 
+  // ── Subscription-era marketplace fields (all computed by the server) ─────
+  final bool isNewHarvest;
+  final bool isPreorder;
+  final DateTime? expectedHarvestDate;
+  final double? preorderQuantity;
+  final List<BulkPriceTier> bulkPrices;
+  final bool isFeatured;
+  final bool isPromoted;
+  final bool sellerIsVerified;
+  /// Owner-only: hidden from buyers because the plan's product limit is exceeded.
+  final bool isOverPlanLimit;
+  final Map<String, dynamic>? scheduledSale;
+  final String pricingRule;
+
   Product({
     dynamic id = 0,
     required this.name,
@@ -147,6 +179,17 @@ class Product {
     this.aiConfidence,
     this.aiVerifiedAt,
     this.aiVerificationExpiresAt,
+    this.isNewHarvest = false,
+    this.isPreorder = false,
+    this.expectedHarvestDate,
+    this.preorderQuantity,
+    this.bulkPrices = const [],
+    this.isFeatured = false,
+    this.isPromoted = false,
+    this.sellerIsVerified = false,
+    this.isOverPlanLimit = false,
+    this.scheduledSale,
+    this.pricingRule = 'STANDARD',
   })  : id = id is int
             ? id
             : (id != null ? int.tryParse(id.toString()) ?? 0 : 0),
@@ -269,6 +312,10 @@ class Product {
     final min = dt.minute.toString().padLeft(2, '0');
     return 'Ends ${months[dt.month - 1]} ${dt.day}, $hour:$min $ampm';
   }
+
+  /// The running or upcoming scheduled sale, if the seller has one.
+  double? get scheduledSalePrice => double.tryParse(scheduledSale?['sale_price']?.toString() ?? '');
+  bool get hasRunningScheduledSale => scheduledSale?['phase'] == 'ACTIVE';
 
   factory Product.fromJson(Map<String, dynamic> json) {
     // Parse seller info if nested object or string
@@ -453,6 +500,24 @@ class Product {
       aiVerificationExpiresAt: json['ai_verification_expires_at'] != null
           ? DateTime.tryParse(json['ai_verification_expires_at'].toString())
           : null,
+      isNewHarvest: json['is_new_harvest'] as bool? ?? false,
+      isPreorder: json['is_preorder'] as bool? ?? false,
+      expectedHarvestDate: json['expected_harvest_date'] != null
+          ? DateTime.tryParse(json['expected_harvest_date'].toString())
+          : null,
+      preorderQuantity: json['preorder_quantity'] != null
+          ? double.tryParse(json['preorder_quantity'].toString())
+          : null,
+      bulkPrices: json['bulk_prices'] is List
+          ? (json['bulk_prices'] as List).whereType<Map<String, dynamic>>().map(BulkPriceTier.fromJson).toList()
+          : const [],
+      isFeatured: json['is_featured'] as bool? ?? false,
+      isPromoted: json['is_promoted'] as bool? ?? false,
+      sellerIsVerified: json['seller_is_verified'] as bool? ??
+          (json['seller'] is Map ? (json['seller']['is_verified'] as bool? ?? false) : false),
+      isOverPlanLimit: json['is_over_plan_limit'] as bool? ?? false,
+      scheduledSale: json['scheduled_sale'] is Map<String, dynamic> ? json['scheduled_sale'] as Map<String, dynamic> : null,
+      pricingRule: json['pricing_rule']?.toString() ?? 'STANDARD',
     );
   }
 
@@ -619,6 +684,17 @@ class Product {
       aiConfidence: aiConfidence ?? this.aiConfidence,
       aiVerifiedAt: aiVerifiedAt ?? this.aiVerifiedAt,
       aiVerificationExpiresAt: aiVerificationExpiresAt ?? this.aiVerificationExpiresAt,
+      isNewHarvest: isNewHarvest,
+      isPreorder: isPreorder,
+      expectedHarvestDate: expectedHarvestDate,
+      preorderQuantity: preorderQuantity,
+      bulkPrices: bulkPrices,
+      isFeatured: isFeatured,
+      isPromoted: isPromoted,
+      sellerIsVerified: sellerIsVerified,
+      isOverPlanLimit: isOverPlanLimit,
+      scheduledSale: scheduledSale,
+      pricingRule: pricingRule,
     );
   }
 

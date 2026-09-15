@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/subscription_service.dart';
+import '../../widgets/subscription_widgets.dart';
 import '../chekout/payment_method_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 
@@ -83,7 +84,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             ),
           ),
           content: const Text(
-            'Your store will switch to the Free plan (₱0/month) with a 10-product limit.',
+            'Your store will switch to the Free plan with a 10-active-product limit. Nothing is deleted; extra listings are hidden until you upgrade.',
             style: TextStyle(color: textDark, fontSize: 14),
           ),
           actions: [
@@ -256,6 +257,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                               _buildStatusBanner(),
                               const SizedBox(height: 20),
                             ],
+
+                            // Current plan, expiry and server-counted usage.
+                            _buildCurrentPlanPanel(),
+                            const SizedBox(height: 20),
 
                             // What Pro unlocks, split by the two modes the
                             // app supports.
@@ -490,15 +495,22 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     final lines = <String>[];
 
     switch (_service.status) {
+      case SubscriptionService.statusTrial:
+        icon = Icons.celebration_outlined;
+        accent = primaryGreen;
+        background = lightGreen;
+        title = 'Free Trial Active';
+        final ends = _service.trialEndsAt;
+        if (ends != null) lines.add('Your 14-day trial ends on ${_formatDate(ends)}.');
+        lines.add('Up to 10 active products and 1 AI freshness scan during the trial.');
+        break;
       case SubscriptionService.statusPending:
         icon = Icons.hourglass_top_rounded;
         accent = const Color(0xFFB45309);
         background = const Color(0xFFFFF7ED);
         title = 'Pending Approval';
         final submitted = _service.submittedAt;
-        lines.add(
-          'Your subscription request has been submitted and is waiting for admin approval.',
-        );
+        lines.add('Your subscription is awaiting admin approval.');
         lines.add(
           'Requested: $planName'
           '${submitted != null ? ' on ${_formatDate(submitted)}' : ''}. '
@@ -533,8 +545,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         icon = Icons.event_busy_rounded;
         accent = textGrey;
         background = const Color(0xFFF4F5F4);
-        title = 'Subscription Expired';
-        lines.add('Your $planName plan has expired. Subscribe again to restore its benefits.');
+        title = _service.statusPlan.id == SubscriptionPlan.trial.id ? 'Free Trial Ended' : 'Subscription Expired';
+        lines.add(_service.statusPlan.id == SubscriptionPlan.trial.id
+            ? 'Your 14-day trial has ended. Your store is on the Free plan; your products and data are kept.'
+            : 'Your $planName plan has expired. Your products and data are kept — subscribe again to restore its benefits.');
         break;
       default:
         icon = Icons.info_outline_rounded;
@@ -599,15 +613,129 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   /// What an approved plan unlocks, listed in the "Active" banner.
   static List<String> _activeBenefits(SubscriptionPlan plan) {
-    if (plan.id == SubscriptionPlan.free.id) return const [];
+    if (!plan.isPaid) return const [];
     final isPremium = plan.id == SubscriptionPlan.premium.id;
     return [
       if (isPremium) 'Everything in Pro' else 'Add your store to the Nearby Stores map',
-      plan.isUnlimitedProducts ? 'Unlimited products' : 'Up to ${plan.maximumProducts} products',
-      'Up to ${plan.maxImages} photos per product',
-      if (isPremium) 'AI freshness verification',
-      '${plan.productPromotionLimit} promotion(s) & ${plan.featuredProducts} featured product(s) per month',
+      'Up to ${plan.maximumProducts} active products',
+      isPremium ? 'AI freshness: 100 photos this term' : 'AI freshness: 3 scans per month',
+      'Promote & feature products, advanced analytics, scheduled sales',
+      if (isPremium) 'Up to 10 store locations and downloadable sales reports',
     ];
+  }
+
+  // ============================================================
+  // CURRENT PLAN & USAGE (server counts)
+  // ============================================================
+
+  Widget _buildCurrentPlanPanel() {
+    final plan = _service.effectivePlan;
+    final isPaid = _service.isPro;
+    final expires = isPaid ? _service.expiresAt : (_service.isTrialActive ? _service.trialEndsAt : null);
+    final statusLabel = switch (_service.status) {
+      SubscriptionService.statusActive => 'ACTIVE',
+      SubscriptionService.statusTrial => 'TRIAL',
+      SubscriptionService.statusPending => 'PENDING APPROVAL',
+      SubscriptionService.statusExpired => 'EXPIRED',
+      SubscriptionService.statusCancelled => 'CANCELLED',
+      SubscriptionService.statusRejected => 'REJECTED',
+      _ => 'FREE',
+    };
+
+    const lockedRows = <(String, String, String)>[
+      (PlanFeature.promote, 'Promote products', 'Pro'),
+      (PlanFeature.featured, 'Featured products', 'Pro'),
+      (PlanFeature.advancedAnalytics, 'Advanced store analytics', 'Pro'),
+      (PlanFeature.scheduledSale, 'Scheduled Bagsak Presyo sale', 'Pro'),
+      (PlanFeature.storeCustomization, 'Store banner, hours & delivery', 'Pro'),
+      (PlanFeature.multipleLocations, 'Multiple store locations', 'Premium'),
+      (PlanFeature.salesReport, 'Downloadable sales report', 'Premium'),
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderGreen),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Current plan', style: TextStyle(fontSize: 12, color: textGrey)),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  plan.name.toUpperCase(),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryGreen),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(color: lightGreen, borderRadius: BorderRadius.circular(20)),
+                child: Text(
+                  statusLabel,
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: primaryGreen),
+                ),
+              ),
+            ],
+          ),
+          if (expires != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('Expires ${_formatDate(expires)}',
+                  style: const TextStyle(fontSize: 12.5, color: textDark)),
+            ),
+          const SizedBox(height: 12),
+          UsageMeter(label: 'Products', used: _service.productsUsed, limit: _service.productLimit),
+          if (_service.productsOverLimit > 0)
+            Text(
+              '${_service.productsOverLimit} product(s) are hidden from buyers because they exceed your plan. '
+              'They are kept and come back when you upgrade.',
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFFB91C1C)),
+            ),
+          UsageMeter(
+            label: plan.id == SubscriptionPlan.premium.id ? 'AI Freshness Photos' : 'AI Freshness scans',
+            used: _service.aiScansUsed,
+            limit: _service.aiScanLimit,
+          ),
+          if (_service.locationLimit > 0)
+            UsageMeter(label: 'Locations', used: _service.locationsUsed, limit: _service.locationLimit),
+          if (_service.promotionLimit > 0) ...[
+            UsageMeter(label: 'Promotions this month', used: _service.promotionsUsed, limit: _service.promotionLimit),
+            UsageMeter(label: 'Featured this month', used: _service.featuredProductsUsed, limit: _service.featuredLimit),
+          ],
+          const SizedBox(height: 10),
+          for (final (feature, name, required) in lockedRows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  Icon(
+                    _service.hasFeature(feature) ? Icons.check_circle_rounded : Icons.lock_outline,
+                    size: 16,
+                    color: _service.hasFeature(feature) ? accentGreen : Colors.black38,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(name,
+                        style: TextStyle(
+                            fontSize: 12.5,
+                            color: _service.hasFeature(feature) ? textDark : textGrey)),
+                  ),
+                  if (!_service.hasFeature(feature))
+                    Text('Upgrade to $required',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF8A6A12))),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   /// Button for a paid plan card, reflecting the backend state of that plan.
@@ -704,7 +832,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
               Flexible(
                 child: Text(
-                  ' /month',
+                  ' forever',
                   style: TextStyle(
                     fontSize: 13,
                     color: textGrey,
@@ -718,12 +846,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           const Divider(height: 1, color: cardBorder),
           const SizedBox(height: 16),
 
-          _buildFeatureRow('Browse, search & order products', isIncluded: true),
-          _buildFeatureRow('Chat with sellers and buyers', isIncluded: true),
-          _buildFeatureRow('Maximum products: 10', isIncluded: true),
-          _buildFeatureRow('Basic seller features', isIncluded: true),
-          _buildFeatureRow('No featured product promotion', isIncluded: false),
-          _buildFeatureRow('Nearby Stores map', isIncluded: true),
+          _buildFeatureRow('New sellers start with a 14-day Free Trial', isIncluded: true),
+          _buildFeatureRow('Browse, search, order & chat', isIncluded: true),
+          _buildFeatureRow('Maximum active products: 10', isIncluded: true),
+          _buildFeatureRow('AI freshness: 1 scan during the trial', isIncluded: true),
+          _buildFeatureRow('Basic sales summary & reminders', isIncluded: true),
+          _buildFeatureRow('Bulk pricing, pre-orders, new harvest alerts', isIncluded: true),
+          _buildFeatureRow('Promote / Feature products', isIncluded: false),
           _buildFeatureRow('Add your store to the map', isIncluded: false),
 
           if (isRowLayout) const Spacer() else const SizedBox(height: 22),
@@ -805,7 +934,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
               Flexible(
                 child: Text(
-                  ' /month',
+                  ' / 1 month',
                   style: TextStyle(
                     fontSize: 13,
                     color: textGrey,
@@ -820,12 +949,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           const SizedBox(height: 16),
 
           _buildFeatureRow('Everything in Free, plus:', isIncluded: true),
-          _buildFeatureRow('Add your store to the map', isIncluded: true),
-          _buildFeatureRow("Appear on buyers' Nearby Stores map", isIncluded: true),
-          _buildFeatureRow('Store location management', isIncluded: true),
-          _buildFeatureRow('Maximum products: 50', isIncluded: true),
-          _buildFeatureRow('Promotion: 1/month', isIncluded: true),
-          _buildFeatureRow('Featured product promotion', isIncluded: true),
+          _buildFeatureRow('Maximum active products: 50', isIncluded: true),
+          _buildFeatureRow('AI freshness: 3 scans per month', isIncluded: true),
+          _buildFeatureRow('Promote & Feature (1 each per month)', isIncluded: true),
+          _buildFeatureRow('Priority listing & priority support', isIncluded: true),
+          _buildFeatureRow('Advanced store analytics', isIncluded: true),
+          _buildFeatureRow('Scheduled Bagsak Presyo sales', isIncluded: true),
+          _buildFeatureRow('Store banner, hours & delivery settings', isIncluded: true),
+          _buildFeatureRow("Your store on buyers' Nearby Stores map", isIncluded: true),
 
           if (isRowLayout) const Spacer() else const SizedBox(height: 22),
 
@@ -901,7 +1032,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
               Flexible(
                 child: Text(
-                  ' /month',
+                  ' / 3 months',
                   style: TextStyle(
                     fontSize: 13,
                     color: textGrey,
@@ -915,15 +1046,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           const Divider(height: 1, color: cardBorder),
           const SizedBox(height: 16),
 
-          _buildFeatureRow('Maximum products: 100', isIncluded: true),
-          _buildFeatureRow('Product management', isIncluded: true),
-          _buildFeatureRow('Featured products: 3/month', isIncluded: true),
-          _buildFeatureRow('Promotion tools', isIncluded: true),
-          _buildFeatureRow('Higher shop visibility', isIncluded: true),
-          _buildFeatureRow('Everything in Pro, including the map', isIncluded: true),
-          _buildFeatureRow('AI freshness verification', isIncluded: true),
-          _buildFeatureRow('Premium seller features', isIncluded: true),
-          _buildFeatureRow('Priority seller features', isIncluded: true),
+          _buildFeatureRow('Everything in Pro, plus:', isIncluded: true),
+          _buildFeatureRow('Maximum active products: 100', isIncluded: true),
+          _buildFeatureRow('AI freshness: up to 100 photos per term', isIncluded: true),
+          _buildFeatureRow('Promote & Feature (3 each per month)', isIncluded: true),
+          _buildFeatureRow('Up to 10 store locations', isIncluded: true),
+          _buildFeatureRow('Downloadable sales reports', isIncluded: true),
 
           if (isRowLayout) const Spacer() else const SizedBox(height: 22),
 

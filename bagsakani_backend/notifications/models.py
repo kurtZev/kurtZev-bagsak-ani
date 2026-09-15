@@ -67,6 +67,11 @@ class Notification(models.Model):
         SUBSCRIPTION_RENEWAL_REMINDER = 'SUBSCRIPTION_RENEWAL_REMINDER', _('Subscription Renewal Reminder')
         SUBSCRIPTION_RENEWED = 'SUBSCRIPTION_RENEWED', _('Subscription Renewed')
         SUBSCRIPTION_EXPIRED = 'SUBSCRIPTION_EXPIRED', _('Subscription Expired')
+        NEW_HARVEST = 'NEW_HARVEST', _('New Harvest Alert')
+        LOW_STOCK_REMINDER = 'LOW_STOCK_REMINDER', _('Low Stock Reminder')
+        LISTING_EXPIRATION_REMINDER = 'LISTING_EXPIRATION_REMINDER', _('Listing Expiration Reminder')
+        SCHEDULED_SALE = 'SCHEDULED_SALE', _('Scheduled Sale')
+        PREORDER_AVAILABLE = 'PREORDER_AVAILABLE', _('Pre-order Harvest Available')
         SYSTEM = 'SYSTEM', _('System Alert')
 
     class PushStatus(models.TextChoices):

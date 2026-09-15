@@ -333,7 +333,11 @@ extension LocationServiceMapSupport on LocationService {
   /// PRIVACY: this is only ever called from an explicit user action (the
   /// "Use My Current Location" button) — BagSakAni never tracks a buyer or a
   /// seller in the background.
-  Future<LocationPermissionState> ensurePermission() async {
+  ///
+  /// With [allowPrompt] false the current permission is only *checked*: a
+  /// buyer who has not granted it yet is reported as denied without showing
+  /// the system dialog again.
+  Future<LocationPermissionState> ensurePermission({bool allowPrompt = true}) async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
         return LocationPermissionState.serviceDisabled;
@@ -346,7 +350,7 @@ extension LocationServiceMapSupport on LocationService {
         return LocationPermissionState.deniedForever;
       }
 
-      if (permission == LocationPermission.denied) {
+      if (permission == LocationPermission.denied && allowPrompt) {
         permission = await Geolocator.requestPermission();
       }
 
@@ -375,8 +379,9 @@ extension LocationServiceMapSupport on LocationService {
   /// the map; it becomes an order location only once the buyer confirms.
   Future<GeoPoint> getCurrentPoint({
     Duration timeLimit = const Duration(seconds: 12),
+    bool allowPrompt = true,
   }) async {
-    final state = await ensurePermission();
+    final state = await ensurePermission(allowPrompt: allowPrompt);
     if (state != LocationPermissionState.granted) {
       throw LocationUnavailableException(state.message, state);
     }

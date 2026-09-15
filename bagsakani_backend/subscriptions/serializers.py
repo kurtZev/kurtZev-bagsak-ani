@@ -9,11 +9,11 @@ class SellerSubscriptionSerializer(serializers.ModelSerializer):
     featured_limit = serializers.IntegerField(read_only=True)
     seller_badge = serializers.CharField(read_only=True)
     effective_plan_id = serializers.CharField(read_only=True)
+    current_plan_id = serializers.CharField(read_only=True)
+    ai_scan_limit = serializers.IntegerField(read_only=True)
+    max_locations = serializers.IntegerField(read_only=True)
     is_active = serializers.BooleanField(source='is_paid_plan_active', read_only=True)
-    # `can_promote` / `can_feature` are methods on the model, not properties,
-    # so they are called explicitly here. Declaring them as BooleanFields with
-    # a redundant `source` made DRF assert and every subscription response
-    # fail with a 500.
+    is_trial_active = serializers.BooleanField(read_only=True)
     can_promote = serializers.SerializerMethodField()
     can_feature = serializers.SerializerMethodField()
 
@@ -24,7 +24,11 @@ class SellerSubscriptionSerializer(serializers.ModelSerializer):
             'plan_id',
             'plan_name',
             'effective_plan_id',
+            'current_plan_id',
             'is_active',
+            'is_trial_active',
+            'trial_started_at',
+            'trial_ends_at',
             'price',
             'status',
             'start_date',
@@ -33,6 +37,8 @@ class SellerSubscriptionSerializer(serializers.ModelSerializer):
             'featured_products_used',
             'max_products',
             'max_images_per_product',
+            'ai_scan_limit',
+            'max_locations',
             'promo_limit',
             'featured_limit',
             'seller_badge',
@@ -45,11 +51,25 @@ class SellerSubscriptionSerializer(serializers.ModelSerializer):
         # Nothing on the entitlement is client-writable.
         read_only_fields = fields
 
+    def to_representation(self, obj):
+        from products.models import ProductPromotion
+        from .entitlements import credit_usage
+
+        data = super().to_representation(obj)
+        # The credit counters come from the placement ledger, not stored ints.
+        promoted = credit_usage(obj.user, ProductPromotion.Kind.PROMOTED)
+        featured = credit_usage(obj.user, ProductPromotion.Kind.FEATURED)
+        data['promotions_used'] = promoted['used']
+        data['featured_products_used'] = featured['used']
+        data['can_promote'] = promoted['remaining'] > 0
+        data['can_feature'] = featured['remaining'] > 0
+        return data
+
     def get_can_promote(self, obj):
-        return obj.can_promote()
+        return False
 
     def get_can_feature(self, obj):
-        return obj.can_feature()
+        return False
 
 
 class SubscribeRequestSerializer(serializers.Serializer):

@@ -27,10 +27,12 @@ ADMIN_ONLY_MESSAGE = 'Subscription status can only be changed by an administrato
 
 def _subscription_payload(user, sub=None):
     """The current-subscription response: entitlement, plan table and display state."""
+    from . import plans
+
     sub = sub or get_or_create_subscription(user)
     return {
         "subscription": SellerSubscriptionSerializer(sub).data,
-        "plans": SellerSubscription.PLAN_CONFIGS,
+        "plans": plans.public_matrix(),
         **subscription_state(user),
     }
 
@@ -144,66 +146,53 @@ class MySubscriptionRequestsView(generics.ListAPIView):
         return SubscriptionRequest.objects.filter(user=self.request.user)
 
 
-class UsePromotionView(APIView):
+class _LegacyPlacementView(APIView):
     """
-    POST /api/subscriptions/use-promotion/
-    Consumes 1 promotion credit for the active monthly cycle.
-    """
-    permission_classes = [permissions.IsAuthenticated]
-    throttle_scope = 'subscription_credit'
-
-    def post(self, request):
-        sub = get_or_create_subscription(request.user)
-        if sub.use_promotion():
-            return Response(
-                {
-                    "success": True,
-                    "message": "Promotion used successfully.",
-                    "promotions_used": sub.promotions_used,
-                    "promo_limit": sub.promo_limit,
-                },
-                status=status.HTTP_200_OK
-            )
-        return Response(
-            {
-                "success": False,
-                "error": "Monthly promotion limit reached. Please upgrade your plan for more promotions.",
-                "promotions_used": sub.promotions_used,
-                "promo_limit": sub.promo_limit,
-            },
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-
-class UseFeaturedView(APIView):
-    """
-    POST /api/subscriptions/use-featured/
-    Consumes 1 featured product credit for the active monthly cycle.
+    Older app builds spent a credit without naming a product, which changed
+    nothing buyers saw. These URLs now start a real placement for
+    ``product_id`` — through the same server-side checks as
+    ``/api/products/{id}/promote|feature/``.
     """
     permission_classes = [permissions.IsAuthenticated]
     throttle_scope = 'subscription_credit'
+    kind = None
+    feature = None
 
     def post(self, request):
-        sub = get_or_create_subscription(request.user)
-        if sub.use_featured():
-            return Response(
-                {
-                    "success": True,
-                    "message": "Featured product credit used successfully.",
-                    "featured_products_used": sub.featured_products_used,
-                    "featured_limit": sub.featured_limit,
-                },
-                status=status.HTTP_200_OK
-            )
-        return Response(
-            {
-                "success": False,
-                "error": "Monthly featured product limit reached. Please upgrade your plan.",
-                "featured_products_used": sub.featured_products_used,
-                "featured_limit": sub.featured_limit,
-            },
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        from rest_framework.exceptions import ValidationError
+        from products.models import Product
+        from products.services.promotions import start_placement
+        from .entitlements import credit_usage, require_approved_seller, require_feature
+
+        require_approved_seller(request.user)
+        require_feature(request.user, self.feature)
+        product_id = request.data.get('product_id')
+        if not product_id:
+            raise ValidationError({'product_id': 'Choose the product to place.'})
+        product = get_object_or_404(Product, id=product_id, seller__user=request.user)
+        placement, created = start_placement(request.user, product, self.kind)
+        credits = credit_usage(request.user, self.kind)
+        return Response({
+            "success": True,
+            "started": created,
+            "product_id": product.id,
+            "ends_at": placement.ends_at,
+            "used": credits['used'],
+            "limit": credits['limit'],
+            "promotions_used" if self.kind == 'PROMOTED' else "featured_products_used": credits['used'],
+        }, status=status.HTTP_200_OK)
+
+
+class UsePromotionView(_LegacyPlacementView):
+    """POST /api/subscriptions/use-promotion/ {"product_id": 1}"""
+    kind = 'PROMOTED'
+    feature = 'promote'
+
+
+class UseFeaturedView(_LegacyPlacementView):
+    """POST /api/subscriptions/use-featured/ {"product_id": 1}"""
+    kind = 'FEATURED'
+    feature = 'featured'
 
 
 # ==========================================

@@ -6,6 +6,7 @@ import 'product_repository_screen.dart';
 import 'seller_edit_product_screen.dart';
 import 'seller_subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../widgets/subscription_widgets.dart';
 
 /// ============================================================================
 /// SELLER PRODUCT SCREEN
@@ -64,9 +65,10 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
 
   // ADD PRODUCT WITH LIMIT CHECK
   Future<void> _goToAddProduct() async {
-    final int currentCount = _repo.count;
+    // Only active listings count toward the plan limit; the server re-checks.
+    final int currentCount = _allProducts.where((p) => p.isActive).length;
     if (!_subService.canAddProduct(currentCount)) {
-      final plan = _subService.currentPlan;
+      final plan = _subService.effectivePlan;
       showDialog(
         context: context,
         builder: (dialogCtx) => AlertDialog(
@@ -82,7 +84,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
             ),
           ),
           content: Text(
-            "You've reached the ${plan.maximumProducts}-product limit of the ${plan.name} plan.",
+            "You've reached the ${_subService.productLimit}-active-product limit of the ${plan.name} plan. Archive a product or upgrade to add more.",
             style: const TextStyle(color: Color(0xFF26302A), fontSize: 14),
           ),
           actions: [
@@ -143,134 +145,42 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
     }
   }
 
-  // PROMOTE PRODUCT
-  Future<void> _handlePromoteProduct(Product product) async {
-    final plan = _subService.currentPlan;
+  // PROMOTE / FEATURE PRODUCT
+  //
+  // Both are decided by the backend (plan, approval, expiry, monthly credits).
+  // The app only asks and shows the server's answer.
+  Future<void> _handlePromoteProduct(Product product) => _startPlacement(product, featured: false);
 
-    if (plan.id == SubscriptionPlan.free.id) {
-      _showUpgradeDialog(
-        title: 'Promotion Limit Reached',
-        content: 'Your Free plan does not include product promotions.',
-      );
-      return;
-    }
+  Future<void> _handleFeatureProduct(Product product) => _startPlacement(product, featured: true);
 
-    if (plan.id == SubscriptionPlan.pro.id && !_subService.canPromoteProduct()) {
-      _showUpgradeDialog(
-        title: 'Promotion Limit Reached',
-        content: 'Your Pro plan includes 1 promotion per month.',
-      );
-      return;
-    }
-
-    if (plan.id == SubscriptionPlan.premium.id && !_subService.canPromoteProduct()) {
-      ScaffoldMessenger.of(context).showAppSnackBar(
-        const SnackBar(
-          content: Text('Monthly promotion limit reached.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    final success = await _subService.usePromotion();
-    if (success && mounted) {
+  Future<void> _startPlacement(Product product, {required bool featured}) async {
+    try {
+      final response = featured
+          ? await _subService.featureProduct(product.id)
+          : await _subService.promoteProduct(product.id);
+      if (!mounted) return;
+      final ends = DateTime.tryParse(response['ends_at']?.toString() ?? '')?.toLocal();
+      final until = ends == null ? '' : ' until ${ends.month}/${ends.day}';
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: Text('"${product.name}" promoted! (Promotions used: ${_subService.promotionsUsed}/${plan.productPromotionLimit})'),
+          content: Text(featured
+              ? '"${product.name}" is now featured on the home screen$until.'
+              : '"${product.name}" is now promoted$until.'),
           backgroundColor: darkGreen,
           behavior: SnackBarBehavior.floating,
         ),
       );
-    }
-  }
-
-  // FEATURE PRODUCT
-  Future<void> _handleFeatureProduct(Product product) async {
-    final plan = _subService.currentPlan;
-
-    if (plan.id == SubscriptionPlan.free.id) {
-      _showUpgradeDialog(
-        title: 'Featured Limit Reached',
-        content: 'Your Free plan does not include featured products.',
-      );
-      return;
-    }
-
-    if (plan.id == SubscriptionPlan.pro.id && !_subService.canFeatureProduct()) {
-      _showUpgradeDialog(
-        title: 'Featured Limit Reached',
-        content: 'Your Pro plan includes 1 featured product per month.',
-      );
-      return;
-    }
-
-    if (plan.id == SubscriptionPlan.premium.id && !_subService.canFeatureProduct()) {
-      ScaffoldMessenger.of(context).showAppSnackBar(
-        const SnackBar(
-          content: Text('Monthly featured product limit reached.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    final success = await _subService.useFeaturedProduct();
-    if (success && mounted) {
-      ScaffoldMessenger.of(context).showAppSnackBar(
-        SnackBar(
-          content: Text('"${product.name}" is now featured! (Featured used: ${_subService.featuredProductsUsed}/${plan.featuredProducts})'),
-          backgroundColor: darkGreen,
-          behavior: SnackBarBehavior.floating,
-        ),
+      _repo.fetchProducts();
+    } catch (e) {
+      if (!mounted) return;
+      await showSubscriptionErrorDialog(
+        context,
+        e,
+        title: featured ? 'Cannot feature product' : 'Cannot promote product',
       );
     }
   }
 
-  void _showUpgradeDialog({required String title, required String content}) {
-    showDialog(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.bold, color: darkGreen),
-        ),
-        content: Text(
-          content,
-          style: const TextStyle(color: Color(0xFF26302A), fontSize: 14),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancel', style: TextStyle(color: Colors.black54)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(dialogCtx);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const SellerSubscriptionScreen(),
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: darkGreen,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            child: const Text('Upgrade Plan'),
-          ),
-        ],
-      ),
-    );
-  }
 
   // DELETE PRODUCT
   Future<void> _confirmDelete(Product product) async {
@@ -722,7 +632,21 @@ class _ProductCard extends StatelessWidget {
                       'Available: ${product.stockQty} ${product.unit ?? 'kg'}',
                       style: const TextStyle(fontSize: 12, color: Colors.black54),
                     ),
-                  ],
+                    if (product.isFeatured || product.isPromoted || product.isOverPlanLimit ||
+                        product.isPreorder || product.isNewHarvest) ...[
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 5,
+                        runSpacing: 4,
+                        children: [
+                          if (product.isOverPlanLimit) const ListingChip.overLimit(),
+                          if (product.isFeatured) const ListingChip.featured(),
+                          if (product.isPromoted) const ListingChip.promoted(),
+                          if (product.isPreorder) const ListingChip.preorder(),
+                          if (product.isNewHarvest) const ListingChip.newHarvest(),
+                        ],
+                      ),
+                    ],                  ],
                 ),
               ),
               const SizedBox(width: 8),

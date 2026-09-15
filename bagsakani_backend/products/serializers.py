@@ -4,7 +4,15 @@ from django.db.models import Max
 from rest_framework import serializers
 from sellers.serializers import SellerPublicSerializer
 from sellers.models import SellerProfile
-from .models import Category, Product, ProductImage, ProductInteraction, ProductVariant
+from .models import (
+    Category,
+    Product,
+    ProductBulkPrice,
+    ProductImage,
+    ProductInteraction,
+    ProductVariant,
+    ScheduledSale,
+)
 from config.district4_boundaries import (
     normalize_municipality_name,
     validate_municipality_coordinates,
@@ -87,6 +95,28 @@ class ProductVariantSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class ProductBulkPriceSerializer(serializers.ModelSerializer):
+    """
+    One wholesale tier ("10+ kg at ₱90/kg"). Written by the owning seller
+    through the nested ``bulk_prices`` field; the server applies it at
+    checkout from the ordered quantity.
+    """
+    class Meta:
+        model = ProductBulkPrice
+        fields = ['id', 'min_quantity', 'unit_price']
+        read_only_fields = ['id']
+
+    def validate_min_quantity(self, value):
+        if value is None or value <= Decimal('1'):
+            raise serializers.ValidationError('A bulk tier must start above 1 unit.')
+        return value
+
+    def validate_unit_price(self, value):
+        if value is None or value <= Decimal('0'):
+            raise serializers.ValidationError('Bulk price must be greater than 0.')
+        return value
+
+
 class ProductImageSerializer(serializers.ModelSerializer):
     """
     One photo in a product's gallery. Read-only here — writes go through the
@@ -162,6 +192,21 @@ class ProductSerializer(serializers.ModelSerializer):
         write_only=True, required=False, allow_blank=True, max_length=2000
     )
 
+    # Wholesale tiers (all plans). Replaced only when the client sends them.
+    bulk_prices = ProductBulkPriceSerializer(many=True, required=False)
+
+    # Placement and trust signals, computed from the live subscription and
+    # the seller's verification — never accepted from the client.
+    is_featured = serializers.SerializerMethodField()
+    is_promoted = serializers.SerializerMethodField()
+    is_priority_listing = serializers.SerializerMethodField()
+    seller_is_verified = serializers.SerializerMethodField()
+    # Owner-only: this listing is hidden from buyers because the seller has
+    # more active listings than their current plan allows.
+    is_over_plan_limit = serializers.SerializerMethodField()
+    scheduled_sale = serializers.SerializerMethodField()
+    pricing_rule = serializers.SerializerMethodField()
+
     class Meta:
         model = Product
         fields = [
@@ -220,10 +265,30 @@ class ProductSerializer(serializers.ModelSerializer):
             'ai_confidence',
             'ai_verified_at',
             'ai_verification_expires_at',
+            # Subscription-era marketplace fields
+            'bulk_prices',
+            'is_new_harvest',
+            'is_preorder',
+            'expected_harvest_date',
+            'preorder_quantity',
+            'is_featured',
+            'is_promoted',
+            'is_priority_listing',
+            'seller_is_verified',
+            'is_over_plan_limit',
+            'scheduled_sale',
+            'pricing_rule',
             'created_at',
             'updated_at',
         ]
         read_only_fields = [
+            'is_featured',
+            'is_promoted',
+            'is_priority_listing',
+            'seller_is_verified',
+            'is_over_plan_limit',
+            'scheduled_sale',
+            'pricing_rule',
             'freshness_status',
             'ai_verified',
             'ai_verification_active',
@@ -249,7 +314,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
     # Fields that are logically lists but, over multipart (which cannot carry
     # nested JSON), arrive as one JSON-encoded string field.
-    _JSON_LIST_FIELDS = ('variants', 'remove_image_ids', 'image_order')
+    _JSON_LIST_FIELDS = ('variants', 'remove_image_ids', 'image_order', 'bulk_prices')
 
     def to_internal_value(self, data):
         if not any(isinstance(data.get(f), str) for f in self._JSON_LIST_FIELDS):
@@ -302,8 +367,79 @@ class ProductSerializer(serializers.ModelSerializer):
     def get_is_bagsak_currently_active(self, obj):
         return obj.is_bagsak_currently_active
 
+    def _quote(self, obj):
+        from products.services.pricing import quote
+
+        cache = self.context.setdefault('_price_quote_cache', {})
+        if obj.pk not in cache:
+            cache[obj.pk] = quote(obj)
+        return cache[obj.pk]
+
     def get_effective_price(self, obj):
-        return str(obj.effective_price)
+        # Price for one unit right now: Bagsak Presyo or a running scheduled
+        # sale when lower than the standard price. Bulk tiers depend on the
+        # quantity and are applied in the cart and at checkout.
+        return str(self._quote(obj).unit_price)
+
+    def get_pricing_rule(self, obj):
+        return self._quote(obj).rule
+
+    def get_scheduled_sale(self, obj):
+        """The running sale, else the next upcoming one, while the seller holds Pro."""
+        from django.utils import timezone as tz
+        from products.models import ScheduledSale
+        from products.services.pricing import seller_has_paid_feature
+        from subscriptions import plans
+
+        if obj.pk is None or not seller_has_paid_feature(obj.seller, plans.SCHEDULED_SALE):
+            return None
+        sale = obj.scheduled_sales.filter(
+            status=ScheduledSale.Status.SCHEDULED, ends_at__gt=tz.now(),
+        ).order_by('starts_at').first()
+        if sale is None:
+            return None
+        return {
+            'id': sale.id,
+            'sale_price': str(sale.sale_price),
+            'starts_at': sale.starts_at,
+            'ends_at': sale.ends_at,
+            'phase': sale.phase,
+        }
+
+    def _placement(self, obj):
+        from products.services.promotions import placement_state
+
+        cache = self.context.setdefault('_placement_cache', {})
+        if obj.pk not in cache:
+            cache[obj.pk] = placement_state(obj)
+        return cache[obj.pk]
+
+    def get_is_featured(self, obj):
+        return self._placement(obj)[0]
+
+    def get_is_promoted(self, obj):
+        return self._placement(obj)[1]
+
+    def get_is_priority_listing(self, obj):
+        return self._placement(obj)[2]
+
+    def get_seller_is_verified(self, obj):
+        # Verification is the admin-approved seller application (ID / permit
+        # review) — independent of any subscription plan.
+        seller = obj.seller
+        return bool(seller and seller.status == SellerProfile.Status.APPROVED and seller.user.is_active)
+
+    def get_is_over_plan_limit(self, obj):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if not obj.is_available or user is None or not user.is_authenticated or obj.seller.user_id != user.id:
+            return False
+        from products.services.visibility import over_limit_ids
+
+        cache = self.context.setdefault('_over_limit_cache', {})
+        if obj.seller_id not in cache:
+            cache[obj.seller_id] = over_limit_ids(obj.seller)
+        return obj.pk in cache[obj.seller_id]
 
     def get_bagsak_savings_amount(self, obj):
         if obj.is_bagsak_currently_active and obj.bagsak_price is not None:
@@ -424,26 +560,60 @@ class ProductSerializer(serializers.ModelSerializer):
                         'bagsak_expires_at': 'Offer expiration must be a future date and time.'
                     })
 
-        # Product count is a plan limit (Free 10, Pro 50, Premium unlimited),
-        # enforced here against the server-side subscription, not the app's.
+        # Active listings are a plan limit (Trial/Free 10, Pro 50, Premium 100),
+        # enforced against the server-side subscription, never the app's.
+        # Creating an active product and re-listing an archived one both add
+        # an active listing; archived products never count.
         request_user = getattr(self.context.get('request'), 'user', None)
         if (
-            self.instance is None
-            and request_user is not None
+            request_user is not None
             and getattr(request_user, 'is_authenticated', False)
             and not getattr(request_user, 'is_admin_user', False)
         ):
-            seller_profile = getattr(request_user, 'seller_profile', None)
-            if seller_profile is not None:
-                from subscriptions.services import get_or_create_subscription
-                sub = get_or_create_subscription(request_user)
-                if not sub.can_add_product(Product.objects.filter(seller=seller_profile).count()):
+            from subscriptions.entitlements import check_product_limit
+
+            becomes_available = attrs.get('is_available', True if self.instance is None else self.instance.is_available)
+            if self.instance is None:
+                seller_profile = getattr(request_user, 'seller_profile', None)
+                if seller_profile is not None and becomes_available:
+                    check_product_limit(request_user, seller_profile)
+            elif becomes_available and not self.instance.is_available:
+                check_product_limit(request_user, self.instance.seller, exclude_pk=self.instance.pk)
+
+        # Pre-order for an upcoming harvest.
+        is_preorder = attrs.get('is_preorder', getattr(self.instance, 'is_preorder', False))
+        if is_preorder:
+            harvest = attrs.get('expected_harvest_date', getattr(self.instance, 'expected_harvest_date', None))
+            preorder_qty = attrs.get('preorder_quantity', getattr(self.instance, 'preorder_quantity', None))
+            from django.utils import timezone as tz
+            if harvest is None:
+                raise serializers.ValidationError({'expected_harvest_date': 'Set the expected harvest date for a pre-order.'})
+            date_being_set = 'expected_harvest_date' in attrs or attrs.get('is_preorder')
+            if date_being_set and harvest < tz.localdate():
+                raise serializers.ValidationError({'expected_harvest_date': 'The expected harvest date cannot be in the past.'})
+            if preorder_qty is None or preorder_qty <= Decimal('0'):
+                raise serializers.ValidationError({'preorder_quantity': 'Set how much can be pre-ordered.'})
+
+        # Wholesale tiers must get cheaper as the quantity grows, and stay
+        # below the standard price.
+        tiers = attrs.get('bulk_prices')
+        if tiers is not None:
+            standard = attrs.get('price', getattr(self.instance, 'price', None))
+            ordered = sorted(tiers, key=lambda t: t['min_quantity'])
+            if len(ordered) > 5:
+                raise serializers.ValidationError({'bulk_prices': 'A product can have at most 5 bulk price tiers.'})
+            seen = set()
+            previous = standard
+            for tier in ordered:
+                if tier['min_quantity'] in seen:
+                    raise serializers.ValidationError({'bulk_prices': 'Each bulk tier needs a different minimum quantity.'})
+                seen.add(tier['min_quantity'])
+                if previous is not None and tier['unit_price'] >= previous:
                     raise serializers.ValidationError({
-                        'max_products': (
-                            f"Your {sub.config['name']} plan allows up to {sub.max_products} "
-                            "products. Upgrade your subscription to add more."
-                        )
+                        'bulk_prices': 'Each bulk tier must be cheaper than the standard price and the tier before it.',
                     })
+                previous = tier['unit_price']
+            attrs['bulk_prices'] = ordered
 
         new_images = attrs.get('new_images') or []
         if new_images:
@@ -475,6 +645,7 @@ class ProductSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         user = request.user if request else None
         variants_data = validated_data.pop('variants', None)
+        bulk_prices_data = validated_data.pop('bulk_prices', None)
         new_images = validated_data.pop('new_images', None) or []
         # Edit-only fields; harmless to receive on create, never acted on here.
         validated_data.pop('remove_image_ids', None)
@@ -500,6 +671,9 @@ class ProductSerializer(serializers.ModelSerializer):
 
         for variant in variants_data or []:
             ProductVariant.objects.create(product=product, **variant)
+
+        for tier in bulk_prices_data or []:
+            ProductBulkPrice.objects.create(product=product, **tier)
 
         if new_images:
             primary_image = None
@@ -536,6 +710,8 @@ class ProductSerializer(serializers.ModelSerializer):
         # `variants` is only replaced when the client explicitly sends it, so
         # ordinary product edits (name, price, image, …) leave options untouched.
         variants_data = validated_data.pop('variants', None)
+        bulk_prices_data = validated_data.pop('bulk_prices', None)
+        was_preorder = instance.is_preorder
         # Scan tokens only apply to a product being created; edits re-check the saved photo.
         validated_data.pop('freshness_scan_token', None)
         new_images = validated_data.pop('new_images', None) or []
@@ -555,6 +731,20 @@ class ProductSerializer(serializers.ModelSerializer):
             product.variants.all().delete()
             for variant in variants_data:
                 ProductVariant.objects.create(product=product, **variant)
+
+        if bulk_prices_data is not None:
+            product.bulk_prices.all().delete()
+            for tier in bulk_prices_data:
+                ProductBulkPrice.objects.create(product=product, **tier)
+
+        if was_preorder and not product.is_preorder:
+            # The harvest is in: tell buyers holding pre-orders.
+            try:
+                from products.services.alerts import notify_preorder_available
+                notify_preorder_available(product)
+            except Exception:  # pragma: no cover - never block the edit
+                import logging
+                logging.getLogger(__name__).exception('Pre-order availability alert failed for %s', product.pk)
 
         # Only ever remove images that actually belong to this product — an id
         # for another seller's product simply matches nothing here.
@@ -638,3 +828,88 @@ class ProductInteractionSerializer(serializers.ModelSerializer):
             'created_at',
         ]
         read_only_fields = ['id', 'user', 'created_at']
+
+
+class ScheduledSaleSerializer(serializers.ModelSerializer):
+    product_name = serializers.CharField(source='product.name', read_only=True)
+    standard_price = serializers.DecimalField(source='product.price', max_digits=10, decimal_places=2, read_only=True)
+    phase = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = ScheduledSale
+        fields = [
+            'id', 'product', 'product_name', 'standard_price', 'sale_price',
+            'starts_at', 'ends_at', 'status', 'phase', 'created_at',
+        ]
+        read_only_fields = fields
+
+
+class ScheduledSaleCreateSerializer(serializers.Serializer):
+    """
+    Schedules one sale per selected product. Either a fixed ``sale_price`` or a
+    ``discount_percent`` (applied to each product's standard price). Windows
+    may not overlap an existing scheduled sale of the same product.
+    """
+    product_ids = serializers.ListField(child=serializers.IntegerField(), allow_empty=False, max_length=50)
+    sale_price = serializers.DecimalField(max_digits=10, decimal_places=2, required=False)
+    discount_percent = serializers.DecimalField(max_digits=5, decimal_places=2, required=False)
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+
+    MAX_DURATION_DAYS = 30
+
+    def validate(self, attrs):
+        from datetime import timedelta
+        from django.utils import timezone as tz
+        from .models import ScheduledSale
+
+        seller = self.context['seller']
+        if (attrs.get('sale_price') is None) == (attrs.get('discount_percent') is None):
+            raise serializers.ValidationError('Provide either a sale price or a discount percentage.')
+        if attrs['starts_at'] <= tz.now():
+            raise serializers.ValidationError({'starts_at': 'The sale must start in the future.'})
+        if attrs['ends_at'] <= attrs['starts_at']:
+            raise serializers.ValidationError({'ends_at': 'The sale must end after it starts.'})
+        if attrs['ends_at'] - attrs['starts_at'] > timedelta(days=self.MAX_DURATION_DAYS):
+            raise serializers.ValidationError({'ends_at': f'A sale can run for at most {self.MAX_DURATION_DAYS} days.'})
+        discount = attrs.get('discount_percent')
+        if discount is not None and not (Decimal('0') < discount < Decimal('100')):
+            raise serializers.ValidationError({'discount_percent': 'Discount must be between 0 and 100 percent.'})
+
+        ids = list(dict.fromkeys(attrs['product_ids']))
+        products = list(Product.objects.filter(id__in=ids, seller=seller))
+        if len(products) != len(ids):
+            raise serializers.ValidationError({'product_ids': 'You can only schedule sales for your own products.'})
+
+        plans_out = []
+        for product in products:
+            price = attrs.get('sale_price')
+            if price is None:
+                price = (product.price * (Decimal('100') - discount) / Decimal('100')).quantize(Decimal('0.01'))
+            if price <= Decimal('0') or price >= product.price:
+                raise serializers.ValidationError({
+                    'sale_price': f"The sale price for '{product.name}' must be above 0 and below ₱{product.price}.",
+                })
+            overlaps = ScheduledSale.objects.filter(
+                product=product, status=ScheduledSale.Status.SCHEDULED,
+                starts_at__lt=attrs['ends_at'], ends_at__gt=attrs['starts_at'],
+            ).exists()
+            if overlaps:
+                raise serializers.ValidationError({
+                    'starts_at': f"'{product.name}' already has a sale scheduled in that time.",
+                })
+            plans_out.append((product, price))
+        attrs['planned'] = plans_out
+        return attrs
+
+    def create(self, validated_data):
+        from .models import ScheduledSale
+
+        seller = self.context['seller']
+        return [
+            ScheduledSale.objects.create(
+                product=product, seller=seller, sale_price=price,
+                starts_at=validated_data['starts_at'], ends_at=validated_data['ends_at'],
+            )
+            for product, price in validated_data['planned']
+        ]

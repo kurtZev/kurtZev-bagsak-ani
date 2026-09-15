@@ -6,6 +6,7 @@ import '../../models/geo_point.dart';
 import '../../services/location_service.dart';
 import '../../services/map_service.dart';
 import '../app_avatar.dart';
+import 'map_palette.dart';
 
 /// How a [MapMarkerData] is drawn.
 enum MapMarkerStyle {
@@ -715,14 +716,12 @@ class _StoreAvatarMarker extends StatelessWidget {
 
   const _StoreAvatarMarker({required this.data});
 
-  static const Color _darkGreen = Color(0xFF175B2A);
-  static const Color _textDark = Color(0xFF26352B);
-  static const Color _softBorder = Color(0xFFD9E5DC);
-
   @override
   Widget build(BuildContext context) {
     final selected = data.isSelected;
-    final accent = data.color ?? _darkGreen;
+    // Selected store: orange pill and glow. Others: dark pill, white ring.
+    final accent = data.color ?? MapPalette.accent;
+    final ring = selected ? accent : Colors.white;
     final avatarRadius = selected ? 22.0 : 18.0;
 
     // Markers are drawn in map space, so they keep a fixed size rather than
@@ -737,13 +736,15 @@ class _StoreAvatarMarker extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 176),
               padding: const EdgeInsets.fromLTRB(9, 4, 9, 4),
               decoration: BoxDecoration(
-                color: selected ? accent : Colors.white,
+                color: selected ? accent : MapPalette.surface,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: selected ? accent : _softBorder),
+                border: Border.all(
+                  color: selected ? accent : MapPalette.outline,
+                ),
                 boxShadow: const [
                   BoxShadow(
-                    color: Color(0x26000000),
-                    blurRadius: 6,
+                    color: Color(0x40000000),
+                    blurRadius: 8,
                     offset: Offset(0, 2),
                   ),
                 ],
@@ -756,10 +757,10 @@ class _StoreAvatarMarker extends StatelessWidget {
                       data.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: selected ? Colors.white : _textDark,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -771,8 +772,8 @@ class _StoreAvatarMarker extends StatelessWidget {
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                         color: selected
-                            ? Colors.white.withValues(alpha: 0.85)
-                            : accent,
+                            ? Colors.white.withValues(alpha: 0.9)
+                            : MapPalette.accentOnDark,
                       ),
                     ),
                   ],
@@ -783,13 +784,15 @@ class _StoreAvatarMarker extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(2.5),
             decoration: BoxDecoration(
-              color: selected ? accent : Colors.white,
+              color: ring,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: accent.withValues(alpha: selected ? 0.45 : 0.25),
-                  blurRadius: selected ? 12 : 6,
-                  spreadRadius: selected ? 2 : 0,
+                  color: selected
+                      ? accent.withValues(alpha: 0.55)
+                      : const Color(0x40000000),
+                  blurRadius: selected ? 16 : 6,
+                  spreadRadius: selected ? 4 : 0,
                 ),
               ],
             ),
@@ -797,7 +800,7 @@ class _StoreAvatarMarker extends StatelessWidget {
           ),
           CustomPaint(
             size: const Size(12, 7),
-            painter: _PointerPainter(color: selected ? accent : Colors.white),
+            painter: _PointerPainter(color: ring),
           ),
         ],
       ),

@@ -55,13 +55,10 @@ class SubscriptionRequestError(Exception):
 # ---------------------------------------------------------------------------
 
 def get_or_create_subscription(user):
-    """The user's entitlement row, with lapsed plans and monthly usage rolled over."""
-    sub, _ = SellerSubscription.objects.get_or_create(
-        user=user,
-        defaults={'plan_id': PlanId.FREE, 'plan_name': 'Free', 'price': 0.00},
-    )
-    sub.check_and_update_lifecycle()
-    return sub
+    """The user's entitlement row, with lapsed plans rolled over and the trial granted."""
+    from .entitlements import get_subscription
+
+    return get_subscription(user)
 
 
 def has_active_subscription(user, plan=None):
@@ -160,6 +157,8 @@ def submit_subscription_request(user, plan_id, payment_method='', payment_refere
             user=user,
             plan_id=plan_id,
             price=cfg['price'],
+            # Pro runs 1 month, Premium 3 months.
+            duration_days=cfg['duration_days'],
             payment_method=(payment_method or '')[:30],
             payment_reference=(payment_reference or '')[:100],
         )
@@ -302,11 +301,16 @@ def subscription_state(user) -> dict:
     """
     What the app should display, computed entirely on the server.
 
-    ``status`` is one of FREE, PENDING, ACTIVE, REJECTED, EXPIRED, CANCELLED.
-    ``is_active`` is only ever true for an approved, active, unexpired paid
-    plan — never for a pending request. ``active_plan`` is the plan whose
-    limits apply right now.
+    ``status`` is one of FREE, TRIAL, PENDING, ACTIVE, REJECTED, EXPIRED,
+    CANCELLED. ``is_active`` is only ever true for an approved, active,
+    unexpired paid plan — never for a pending request or the trial.
+    ``active_plan`` is the stored plan whose paid benefits apply right now;
+    ``effective_plan`` (trial / free / pro / premium) is the plan whose limits
+    apply, and ``limits`` / ``usage`` / ``features`` spell those out.
     """
+    from . import plans as plan_matrix
+    from .entitlements import usage_summary
+
     state = {
         'plan': PlanId.FREE.value,
         'plan_name': 'Free',
@@ -325,6 +329,10 @@ def subscription_state(user) -> dict:
     }
     if not user or not getattr(user, 'is_authenticated', False):
         return state
+
+    # Grants the trial when due, so every field below reflects it.
+    summary = usage_summary(user)
+    state.update(summary)
 
     active = has_active_subscription(user)
     try:
@@ -374,6 +382,20 @@ def subscription_state(user) -> dict:
             use_plan(last_approved.plan_id)
             state['approved_at'] = last_approved.reviewed_at
         state['status'] = str(sub.status)
+    elif summary['trial']['status'] == 'ACTIVE':
+        state.update({
+            'plan': plan_matrix.TRIAL,
+            'plan_name': plan_matrix.PLANS[plan_matrix.TRIAL]['name'],
+            'status': 'TRIAL',
+            'expires_at': summary['trial']['ends_at'],
+        })
+    elif summary['trial']['status'] == 'EXPIRED':
+        # The trial ended and no paid plan followed: the seller is on Free.
+        state.update({
+            'plan': plan_matrix.TRIAL,
+            'plan_name': plan_matrix.PLANS[plan_matrix.TRIAL]['name'],
+            'status': 'EXPIRED',
+        })
 
     return state
 

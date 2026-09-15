@@ -426,6 +426,21 @@ class ProductService {
 
   /// GET /api/products/bagsak-presyo/
   /// Returns all currently active Bagsak Presyo offers sorted by distance (nearest first).
+  /// GET /api/products/featured/ — products Pro/Premium sellers are featuring
+  /// right now (the server drops them the moment a plan lapses).
+  Future<List<Product>> getFeaturedProducts({double? lat, double? lon}) async {
+    try {
+      final response = await _api.get('/api/products/featured/', queryParams: {
+        if (lat != null) 'lat': lat.toString(),
+        if (lon != null) 'lon': lon.toString(),
+      });
+      if (response is List) {
+        return response.map((item) => Product.fromJson(item as Map<String, dynamic>)).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
   Future<List<Product>> getBagsakPresyoProducts() async {
     try {
       final response = await _api.get('/api/products/bagsak-presyo/');

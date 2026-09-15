@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     'notifications',
     'chat',
     'reviews',
+    'analytics',
 ]
 
 MIDDLEWARE = [
@@ -160,6 +161,11 @@ if _db['ENGINE'].endswith('postgresql'):
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
+
+if 'test' in sys.argv:
+    # Test runs only: hashing every fixture password with PBKDF2 dominates the
+    # suite's run time and proves nothing about the code under test.
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
 AUTH_PASSWORD_VALIDATORS = [
     {

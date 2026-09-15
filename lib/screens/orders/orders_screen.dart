@@ -444,7 +444,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         ),
 
                         child: Text(
-                          order.status.label,
+                          order.statusLabel,
 
                           style: const TextStyle(
                             fontSize: 10,

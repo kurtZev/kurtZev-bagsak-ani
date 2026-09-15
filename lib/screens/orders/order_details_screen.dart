@@ -182,7 +182,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            'Status: ${order.status.label}',
+                            'Status: ${order.statusLabel}',
                             style: const TextStyle(
                               color: darkGreen,
                               fontWeight: FontWeight.w700,

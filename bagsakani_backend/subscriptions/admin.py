@@ -6,7 +6,7 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
-from .models import SellerSubscription, SubscriptionRequest
+from .models import AIScanUsage, SellerSubscription, SubscriptionRequest, TrialRedemption
 from .services import (
     SubscriptionRequestError,
     approve_subscription_request,
@@ -17,20 +17,22 @@ from .services import (
 @admin.register(SellerSubscription)
 class SellerSubscriptionAdmin(admin.ModelAdmin):
     """
-    The entitlement each user currently holds. Plan and term are read-only
-    here: paid plans are granted only by approving a Subscription Request, so
-    every activation has a reviewer and a timestamp.
+    The entitlement each user currently holds. Plan, term, trial and usage are
+    read-only here: paid plans are granted only by approving a Subscription
+    Request, so every activation has a reviewer and a timestamp.
     """
     list_display = (
         'get_user_email',
         'plan_name',
+        'current_plan',
         'price',
         'status',
-        'seller_badge',
-        'promotions_used',
-        'featured_products_used',
         'start_date',
         'end_date',
+        'trial_ends_at',
+        'products_usage',
+        'ai_scan_usage',
+        'locations_usage',
     )
     list_filter = ('plan_id', 'status', 'start_date')
     search_fields = ('user__email', 'user__name', 'plan_name')
@@ -38,22 +40,28 @@ class SellerSubscriptionAdmin(admin.ModelAdmin):
 
     fieldsets = (
         (_('User & Plan'), {
-            'fields': ('user', 'plan_id', 'plan_name', 'price', 'status')
+            'fields': ('user', 'plan_id', 'plan_name', 'current_plan', 'price', 'status')
         }),
         (_('Billing & Cycle Dates'), {
             'fields': ('start_date', 'end_date', 'usage_period_start')
         }),
-        (_('Monthly Credit Usage'), {
-            'fields': ('promotions_used', 'featured_products_used')
+        (_('14-day Trial'), {
+            'fields': ('trial_started_at', 'trial_ends_at')
+        }),
+        (_('Usage (live, from the ledgers)'), {
+            'fields': ('products_usage', 'ai_scan_usage', 'locations_usage', 'credits_usage')
         }),
         (_('Timestamps'), {
             'fields': ('created_at', 'updated_at')
         }),
     )
     readonly_fields = (
-        'user', 'plan_id', 'plan_name', 'price', 'status', 'start_date', 'end_date',
+        'user', 'plan_id', 'plan_name', 'current_plan', 'price', 'status', 'start_date', 'end_date',
+        'usage_period_start', 'trial_started_at', 'trial_ends_at',
+        'products_usage', 'ai_scan_usage', 'locations_usage', 'credits_usage',
         'created_at', 'updated_at',
     )
+    exclude = ('promotions_used', 'featured_products_used')
 
     def has_add_permission(self, request):
         return False
@@ -61,6 +69,71 @@ class SellerSubscriptionAdmin(admin.ModelAdmin):
     @admin.display(description='User Email', ordering='user__email')
     def get_user_email(self, obj):
         return obj.user.email
+
+    @admin.display(description='Applies now')
+    def current_plan(self, obj):
+        return obj.config['name']
+
+    def _summary(self, obj):
+        from .entitlements import usage_summary
+
+        cache = getattr(self, '_summary_cache', {})
+        if obj.pk not in cache:
+            cache[obj.pk] = usage_summary(obj.user)
+            self._summary_cache = cache
+        return cache[obj.pk]
+
+    @admin.display(description='Products')
+    def products_usage(self, obj):
+        s = self._summary(obj)
+        return f"{s['usage']['products']} / {s['limits']['max_products']}"
+
+    @admin.display(description='AI scans')
+    def ai_scan_usage(self, obj):
+        s = self._summary(obj)
+        return f"{s['usage']['ai_scans_used']} / {s['limits']['ai_scans']}"
+
+    @admin.display(description='Locations')
+    def locations_usage(self, obj):
+        s = self._summary(obj)
+        return f"{s['usage']['locations']} / {s['limits']['max_locations']}"
+
+    @admin.display(description='Promotions / featured this cycle')
+    def credits_usage(self, obj):
+        s = self._summary(obj)
+        return (
+            f"{s['usage']['promotions_used']} / {s['limits']['promotions']} promoted, "
+            f"{s['usage']['featured_used']} / {s['limits']['featured']} featured"
+        )
+
+
+@admin.register(TrialRedemption)
+class TrialRedemptionAdmin(admin.ModelAdmin):
+    """Who has used their one trial. Read-only: deleting a row would re-open the trial."""
+    list_display = ('email', 'user', 'started_at', 'ends_at')
+    search_fields = ('email',)
+    readonly_fields = ('email', 'user', 'started_at', 'ends_at', 'created_at')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(AIScanUsage)
+class AIScanUsageAdmin(admin.ModelAdmin):
+    """Every AI freshness analysis charged to a plan, with its result."""
+    list_display = ('user', 'plan_id', 'kind', 'status', 'freshness_status', 'freshness_score', 'product', 'created_at')
+    list_filter = ('plan_id', 'kind', 'status', 'freshness_status')
+    search_fields = ('user__email', 'product__name')
+    readonly_fields = [f.name for f in AIScanUsage._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(SubscriptionRequest)

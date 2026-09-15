@@ -70,9 +70,11 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     isVerified: true,
     rating: 4.8,
     reviewCount: 120,
-    location: 'Iloilo, Philippines',
-    phone: '0917-XXX-XXXX',
-    email: 'mangmar@email.com',
+    // Real values are filled from the seller's saved store below; these stay
+    // empty so no placeholder can ever be saved as store data.
+    location: '',
+    phone: '',
+    email: '',
     // The bio starts empty and only ever holds what this seller wrote: it is
     // filled from their saved profile below, never from a default.
     about: '',
@@ -98,13 +100,15 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
           : (auth.ownerName.isNotEmpty ? auth.ownerName : _profile.name);
       _profile.name = name;
       if (auth.email.isNotEmpty) _profile.email = auth.email;
-      if (auth.sellerPhone.isNotEmpty) _profile.phone = auth.sellerPhone;
-      if (auth.sellerAddress.isNotEmpty) _profile.location = auth.sellerAddress;
-      // Assigned unconditionally: clearing the bio must clear it here too.
+      // Store fields come only from the store (seller profile), assigned
+      // unconditionally: an empty store phone or address stays empty rather
+      // than showing a placeholder or the buyer's personal details, which a
+      // later save would otherwise write into the public store.
+      _profile.phone = auth.sellerPhone;
+      _profile.location = auth.sellerAddress;
       _profile.about = auth.sellerDescription.trim();
-      // Same rule for the photo: an account with no picture must show the
-      // blank avatar, not a leftover or stand-in image.
-      _profile.photoUrl = auth.profileImageUrl;
+      // The store photo, never the account's personal (buyer) photo.
+      _profile.photoUrl = auth.shopImageUrl;
     }
   }
 

@@ -1,3 +1,4 @@
+import 'seller_tools_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -151,9 +152,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   }
 
   void _handleAddProduct(BuildContext context) async {
-    final currentCount = _productRepo.count;
+    final currentCount = _productRepo.activeCount;
     if (!_subService.canAddProduct(currentCount)) {
-      final plan = _subService.currentPlan;
+      final plan = _subService.effectivePlan;
       showDialog(
         context: context,
         builder: (dialogCtx) => AlertDialog(
@@ -169,7 +170,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             ),
           ),
           content: Text(
-            "You've reached the ${plan.maximumProducts}-product limit of the ${plan.name} plan.",
+            "You've reached the ${_subService.productLimit}-active-product limit of the ${plan.name} plan. Archive a product or upgrade to add more.",
             style: const TextStyle(color: textDark, fontSize: 14),
           ),
           actions: [
@@ -584,6 +585,14 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   badge: _subService.isPro ? null : 'PRO',
                   badgeColor: const Color(0xFF8A6A12),
                   onTap: () => _goToMyStore(context),
+                ),
+                _sidebarItem(
+                  icon: Icons.build_circle_outlined,
+                  label: 'Seller Tools',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SellerToolsScreen()),
+                  ),
                 ),
                 _sidebarItem(
                   icon: Icons.person_outline_rounded,
@@ -1083,30 +1092,32 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   // ============================================================
 
   Widget _buildSubscriptionCard(BuildContext context) {
-    final plan = _subService.currentPlan;
-    final productCount = _productRepo.count;
+    // Every figure below is the server's own count for the plan that applies
+    // now (trial included) — never computed from the app's cache.
+    final plan = _subService.effectivePlan;
+    final productsText = 'Products: ${_subService.productsUsed} / ${_subService.productLimit}';
 
-    String productsText;
-    if (plan.isUnlimitedProducts) {
-      productsText = 'Unlimited Products';
-    } else {
-      productsText = '$productCount / ${plan.maximumProducts} Products';
-    }
+    final promotionsText = _subService.promotionLimit > 0
+        ? '${_subService.promotionsUsed} / ${_subService.promotionLimit} this month'
+        : 'Pro feature';
+    final featuredText = _subService.featuredLimit > 0
+        ? '${_subService.featuredProductsUsed} / ${_subService.featuredLimit} this month'
+        : 'Pro feature';
+    final aiText = _subService.aiScanLimit > 0
+        ? '${_subService.aiScansUsed} / ${_subService.aiScanLimit} used'
+        : 'Not included';
 
-    String promotionsText;
-    if (plan.productPromotionLimit > 0) {
-      promotionsText =
-          '${_subService.promotionsUsed} / ${plan.productPromotionLimit} this month';
+    final String priceText;
+    if (_subService.isPending) {
+      priceText = 'Awaiting admin approval';
+    } else if (_subService.isPro && _subService.expiresAt != null) {
+      final e = _subService.expiresAt!.toLocal();
+      priceText = 'Expires ${e.month}/${e.day}/${e.year}';
+    } else if (_subService.isTrialActive && _subService.trialEndsAt != null) {
+      final e = _subService.trialEndsAt!.toLocal();
+      priceText = 'Trial ends ${e.month}/${e.day}/${e.year}';
     } else {
-      promotionsText = '0 available';
-    }
-
-    String featuredText;
-    if (plan.featuredProducts > 0) {
-      featuredText =
-          '${_subService.featuredProductsUsed} / ${plan.featuredProducts} this month';
-    } else {
-      featuredText = '0 available';
+      priceText = plan.formattedPrice;
     }
 
     return Container(
@@ -1146,7 +1157,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                plan.display,
+                _subService.isPending ? 'PENDING APPROVAL' : plan.display,
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -1164,7 +1175,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             crossAxisAlignment: WrapCrossAlignment.end,
             children: [
               Text(
-                plan.formattedPrice,
+                priceText,
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -1189,6 +1200,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             spacing: 12,
             runSpacing: 10,
             children: [
+              _planUsage('AI Freshness:', aiText),
               _planUsage('Promotions:', promotionsText),
               _planUsage('Featured:', featuredText),
             ],
@@ -1219,6 +1231,24 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                 ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            height: 38,
+            child: TextButton.icon(
+              key: const Key('sellerToolsButton'),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SellerToolsScreen()),
+              ),
+              icon: const Icon(Icons.build_circle_outlined, size: 18, color: primaryGreen),
+              label: const Text(
+                'Seller Tools: analytics, sales, locations & reports',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: primaryGreen, fontWeight: FontWeight.w600, fontSize: 12.5),
               ),
             ),
           ),

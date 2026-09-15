@@ -133,17 +133,19 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
     });
 
     try {
-      await authProvider.updateProfileImage(
+      // The store photo — Seller Mode must never replace the account's
+      // personal (buyer) profile photo.
+      await authProvider.updateShopImage(
         bytes: picked.bytes,
         filename: picked.filename,
       );
       if (!mounted) return;
       setState(() {
-        _photoUrl = authProvider.profileImageUrl;
+        _photoUrl = authProvider.shopImageUrl;
         _pendingPhotoBytes = null;
         _isPhotoBusy = false;
       });
-      _showPhotoMessage('Profile photo updated.');
+      _showPhotoMessage('Store photo updated.');
     } catch (_) {
       if (!mounted) return;
       // Upload failed — fall back to whatever the account really has.
@@ -158,14 +160,14 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
   Future<void> _removePhoto() async {
     setState(() => _isPhotoBusy = true);
     try {
-      await authProvider.removeProfileImage();
+      await authProvider.removeShopImage();
       if (!mounted) return;
       setState(() {
         _photoUrl = '';
         _pendingPhotoBytes = null;
         _isPhotoBusy = false;
       });
-      _showPhotoMessage('Profile photo removed.');
+      _showPhotoMessage('Store photo removed.');
     } catch (_) {
       if (!mounted) return;
       setState(() => _isPhotoBusy = false);

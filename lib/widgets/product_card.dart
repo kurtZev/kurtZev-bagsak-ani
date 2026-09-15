@@ -1,3 +1,4 @@
+import 'subscription_widgets.dart';
 import 'package:flutter/material.dart';
 
 import '../models/product.dart';
@@ -143,7 +144,15 @@ class ProductCard extends StatelessWidget {
                         right: 6,
                         child: FreshnessBadge(product: product, compact: true),
                       ),
-                    if (!product.hasActiveBagsakPresyo &&
+                    // Featured by a Pro/Premium seller (the server also ranks it first).
+                    if (product.isFeatured)
+                      const Positioned(
+                        top: 6,
+                        right: 6,
+                        child: ListingChip.featured(),
+                      ),
+                    if (!product.isFeatured &&
+                        !product.hasActiveBagsakPresyo &&
                         product.relevanceLabel.isNotEmpty &&
                         product.relevanceLabel != 'Relevant')
                       Positioned(
@@ -183,6 +192,10 @@ class ProductCard extends StatelessWidget {
                     style: const TextStyle(color: Color(0xFF6B756E), fontSize: 11),
                   ),
                 ),
+                if (product.sellerIsVerified) ...[
+                  const SizedBox(width: 2),
+                  const VerifiedSellerBadge(compact: true),
+                ],
                 if (product.formattedDistance != null) ...[
                   const SizedBox(width: 4),
                   Flexible(
@@ -196,6 +209,19 @@ class ProductCard extends StatelessWidget {
                 ],
               ],
             ),
+            if (product.isPreorder || product.isNewHarvest || product.bulkPrices.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                product.isPreorder
+                    ? 'Pre-order · harvest ${product.expectedHarvestDate == null ? 'soon' : '${product.expectedHarvestDate!.month}/${product.expectedHarvestDate!.day}'}'
+                    : product.isNewHarvest
+                        ? 'New harvest'
+                        : 'Bulk discount available',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xFFB45309), fontSize: 10, fontWeight: FontWeight.w700),
+              ),
+            ],
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -204,7 +230,7 @@ class ProductCard extends StatelessWidget {
                 // Prices scale down rather than truncate: a clipped amount is
                 // worse than a slightly smaller one.
                 Expanded(
-                  child: product.hasActiveBagsakPresyo
+                  child: product.currentEffectivePrice < product.price
                       ? Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
@@ -226,7 +252,7 @@ class ProductCard extends StatelessWidget {
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                '₱${product.bagsakPrice!.toStringAsFixed(0)}',
+                                '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
                                 maxLines: 1,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,

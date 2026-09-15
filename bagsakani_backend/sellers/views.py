@@ -160,7 +160,10 @@ class SellerProductsView(APIView):
             id=id,
             status=SellerProfile.Status.APPROVED,
         )
-        products = seller.products.filter(is_available=True)
+        from products.services.visibility import publicly_listed
+
+        # Listings beyond the seller's current plan limit stay hidden (not deleted).
+        products = publicly_listed(seller.products.all()).prefetch_related('bulk_prices')
         serializer = ProductSerializer(products, many=True, context={'request': request})
         return Response(
             {
@@ -228,6 +231,8 @@ class NearbyStoresView(APIView):
         queryset = with_follower_counts(
             SellerProfile.objects.filter(
                 status=SellerProfile.Status.APPROVED,
+                # A deactivated (banned / closed) account is never public.
+                user__is_active=True,
                 latitude__isnull=False,
                 longitude__isnull=False,
             ).filter(
@@ -238,7 +243,14 @@ class NearbyStoresView(APIView):
         from django.db.models import Prefetch, Q
         from products.models import Product
 
-        available_products = Product.objects.filter(is_available=True)
+        # The buyer map shows *other* stores. An account that is also a seller
+        # manages its own store from Seller Mode, not the buyer map — so its
+        # store location is never shown back to it as a nearby shop.
+        queryset = queryset.exclude(user=request.user)
+
+        from products.services.visibility import publicly_listed
+
+        available_products = publicly_listed(Product.objects.all())
 
         search = (params.get('search') or '').strip()
         if search:
@@ -292,8 +304,17 @@ class NearbyStoresView(APIView):
         truncated = len(stores) > limit
         stores = stores[:limit]
 
+        from reviews.services import rating_summaries
+
+        # One grouped query for every listed shop's rating, filling the cache
+        # SellerRatingMixin reads — otherwise each shop costs its own query.
         serializer = NearbyStoreSerializer(
-            stores, many=True, context={'request': request}
+            stores,
+            many=True,
+            context={
+                'request': request,
+                '_seller_rating_cache': rating_summaries(s.pk for s in stores),
+            },
         )
         return Response(
             {
@@ -409,10 +430,9 @@ class SellerLocationView(APIView):
         # Store mapping is a Pro feature. Administrators are exempt so support
         # can still correct a shop's pin.
         if not is_admin and not user_has_active_pro_subscription(request.user):
-            return Response(
-                {"detail": PRO_REQUIRED_MESSAGE},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+            from subscriptions import plans
+            from subscriptions.entitlements import denial
+            raise denial(request.user, plans.STORE_CUSTOMIZATION)
 
         serializer = SellerLocationSerializer(
             seller,
@@ -447,9 +467,15 @@ class MySellerProfileView(generics.RetrieveUpdateAPIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     throttle_scope = 'profile_update'
 
-    # Only these fields are Pro-gated. Everything else on the seller profile
-    # stays editable on the Free plan, so existing sellers keep working.
+    # The store map pin (existing Pro feature).
     PRO_ONLY_FIELDS = ('latitude', 'longitude')
+    # Pro store customization: banner, opening hours / days and delivery
+    # capacity. Everything else on the profile — shop name, bio, phone, photo
+    # and the basic delivery on/off switch — stays editable on every plan.
+    STORE_CUSTOMIZATION_FIELDS = (
+        'banner_image', 'opening_time', 'closing_time', 'operating_days',
+        'delivery_max_orders_per_day', 'delivery_notes',
+    )
 
     def get_object(self):
         return get_object_or_404(
@@ -459,18 +485,18 @@ class MySellerProfileView(generics.RetrieveUpdateAPIView):
 
     def update(self, request, *args, **kwargs):
         """
-        Blocks store-location writes for free sellers while leaving the rest of
-        the profile (shop name, description, phone, photo, delivery) editable.
+        Refuses Pro-only writes on the server for sellers without an active
+        Pro/Premium plan, while the rest of the profile stays editable.
         """
-        touches_location = any(
-            field in request.data for field in self.PRO_ONLY_FIELDS
-        )
-        if touches_location and not getattr(request.user, 'is_admin_user', False):
-            if not user_has_active_pro_subscription(request.user):
-                return Response(
-                    {"detail": PRO_REQUIRED_MESSAGE},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+        from subscriptions import plans
+        from subscriptions.entitlements import denial, require_feature
+
+        if not getattr(request.user, 'is_admin_user', False):
+            if any(field in request.data for field in self.PRO_ONLY_FIELDS):
+                if not user_has_active_pro_subscription(request.user):
+                    raise denial(request.user, plans.STORE_CUSTOMIZATION)
+            if any(field in request.data for field in self.STORE_CUSTOMIZATION_FIELDS):
+                require_feature(request.user, plans.STORE_CUSTOMIZATION)
 
         return super().update(request, *args, **kwargs)
 
@@ -600,3 +626,89 @@ class AdminRejectSellerView(APIView):
             },
             status=status.HTTP_200_OK
         )
+
+
+# ==========================================
+# PREMIUM: MULTIPLE STORE LOCATIONS
+# ==========================================
+
+class MySellerLocationsView(APIView):
+    """
+    GET  /api/sellers/me/locations/   the seller's additional locations (any plan
+                                      may read — data is kept after a downgrade)
+    POST /api/sellers/me/locations/   add one (Premium, at most 10)
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'store_location'
+
+    def get(self, request):
+        from subscriptions.entitlements import get_entitlement
+        from .serializers import SellerExtraLocationSerializer
+
+        profile = get_object_or_404(SellerProfile, user=request.user)
+        ent = get_entitlement(request.user)
+        return Response({
+            'limit': ent.config['max_locations'],
+            'used': profile.locations.count(),
+            'can_manage': ent.has('multiple_locations'),
+            'results': SellerExtraLocationSerializer(profile.locations.all(), many=True).data,
+        })
+
+    def post(self, request):
+        from subscriptions.entitlements import check_location_limit, require_approved_seller
+        from django.db import transaction
+        from subscriptions.models import SellerSubscription
+        from .serializers import SellerExtraLocationSerializer
+
+        profile = require_approved_seller(request.user)
+        with transaction.atomic():
+            # Serialise adds so two parallel requests cannot both take slot 10.
+            SellerSubscription.objects.select_for_update().filter(user=request.user).first()
+            check_location_limit(request.user, profile)
+            serializer = SellerExtraLocationSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            location = serializer.save(seller=profile)
+        return Response(SellerExtraLocationSerializer(location).data, status=status.HTTP_201_CREATED)
+
+
+class MySellerLocationDetailView(APIView):
+    """
+    PATCH  /api/sellers/me/locations/{id}/   edit (Premium)
+    DELETE /api/sellers/me/locations/{id}/   remove (always allowed — it is the seller's own data)
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'store_location'
+
+    def _location(self, request, id):
+        from .models import SellerLocation
+
+        return get_object_or_404(SellerLocation, id=id, seller__user=request.user)
+
+    def patch(self, request, id):
+        from subscriptions.entitlements import require_feature
+        from .serializers import SellerExtraLocationSerializer
+
+        location = self._location(request, id)
+        require_feature(request.user, 'multiple_locations')
+        serializer = SellerExtraLocationSerializer(location, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request, id):
+        self._location(request, id).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SellerPublicLocationsView(APIView):
+    """GET /api/sellers/{id}/locations/ — public while the seller holds Premium."""
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, id):
+        from products.services.pricing import seller_has_paid_feature
+        from .serializers import SellerExtraLocationSerializer
+
+        seller = get_object_or_404(SellerProfile.objects.select_related('user'), id=id, status=SellerProfile.Status.APPROVED)
+        if not seller_has_paid_feature(seller, 'multiple_locations'):
+            return Response({'results': []})
+        return Response({'results': SellerExtraLocationSerializer(seller.locations.all(), many=True).data})

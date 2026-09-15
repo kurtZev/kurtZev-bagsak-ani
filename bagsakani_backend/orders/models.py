@@ -11,6 +11,9 @@ class Order(models.Model):
     Order model representing a customer order placed on BagSakAni.
     """
     class Status(models.TextChoices):
+        # A pre-order for an upcoming harvest: accepted, but nothing to ship
+        # until the seller moves it on to TO_SHIP once the harvest is in.
+        PREORDER = 'PREORDER', _('Pre-order (awaiting harvest)')
         TO_PAY = 'TO_PAY', _('To Pay')
         TO_SHIP = 'TO_SHIP', _('To Ship')
         TO_RECEIVE = 'TO_RECEIVE', _('To Receive')
@@ -93,6 +96,7 @@ class Order(models.Model):
         help_text=_('Buyer delivery instructions, e.g. landmarks near the drop-off point')
     )
     tracking_number = models.CharField(max_length=100, blank=True, default='')
+    is_preorder = models.BooleanField(default=False, db_default=False, db_index=True)
 
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -153,6 +157,11 @@ class OrderItem(models.Model):
     variant_label = models.CharField(max_length=200, blank=True, default='')
     quantity = models.DecimalField(max_digits=10, decimal_places=2, default=1.0)
     price = models.DecimalField(max_digits=10, decimal_places=2)
+    # Standard unit price at checkout, so a bulk / sale discount stays visible.
+    standard_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    pricing_rule = models.CharField(max_length=20, blank=True, default='')
+    is_preorder = models.BooleanField(default=False, db_default=False)
+    expected_harvest_date = models.DateField(null=True, blank=True)
     unit = models.CharField(max_length=50, default='kg')
     image_url = models.CharField(max_length=500, blank=True, default='')
 

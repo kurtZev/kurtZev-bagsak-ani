@@ -51,10 +51,14 @@ class ProductRepository extends ChangeNotifier {
   }
 
   /// Adds a product to API and local cache
-  Future<Product?> addProduct(Product product, {List<PickedImage> images = const []}) async {
+  Future<Product?> addProduct(
+    Product product, {
+    List<PickedImage> images = const [],
+    Map<String, dynamic> extraFields = const {},
+  }) async {
     try {
       final created = await productService.createProduct(
-        product.toJson(),
+        {...product.toJson(), ...extraFields},
         images: images,
       );
       _products.insert(0, created);
@@ -77,11 +81,12 @@ class ProductRepository extends ChangeNotifier {
     List<int>? removeImageIds,
     List<int>? imageOrder,
     int? primaryImageId,
+    Map<String, dynamic> extraFields = const {},
   }) async {
     try {
       final updated = await productService.updateProduct(
         product.id,
-        product.toJson(),
+        {...product.toJson(), ...extraFields},
         newImages: newImages,
         removeImageIds: removeImageIds,
         imageOrder: imageOrder,

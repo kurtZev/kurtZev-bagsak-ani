@@ -86,6 +86,14 @@ class Order {
 
   OrderStatus status;
 
+  /// A pre-order for an upcoming harvest: the backend keeps it in PREORDER
+  /// until the seller marks the harvest ready.
+  final bool isPreorder;
+  final bool awaitingHarvest;
+
+  /// "Pre-order (awaiting harvest)" while waiting, otherwise the status label.
+  String get statusLabel => awaitingHarvest ? 'Pre-order (awaiting harvest)' : status.label;
+
   Order({
     required this.id,
     String? orderNumber,
@@ -107,6 +115,8 @@ class Order {
     this.sellerId,
     this.sellerName = '',
     this.reviewStatus = const OrderReviewStatus(),
+    this.isPreorder = false,
+    this.awaitingHarvest = false,
     DateTime? createdAt,
   })  : orderNumber = orderNumber ?? id,
         transactionMethodDisplay =
@@ -231,6 +241,8 @@ class Order {
       reviewStatus: json['review_status'] is Map<String, dynamic>
           ? OrderReviewStatus.fromJson(json['review_status'] as Map<String, dynamic>)
           : const OrderReviewStatus(),
+      isPreorder: json['is_preorder'] as bool? ?? false,
+      awaitingHarvest: json['status']?.toString().toUpperCase() == 'PREORDER',
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
     );
   }

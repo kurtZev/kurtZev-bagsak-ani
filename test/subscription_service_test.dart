@@ -32,19 +32,62 @@ class FakeSubscriptionApi implements ApiService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Limits and features exactly as `subscriptions/plans.py` reports them.
+const Map<String, Map<String, dynamic>> serverPlans = {
+  'trial': {'max_products': 10, 'max_images_per_product': 3, 'ai_scans': 1, 'max_locations': 0, 'promotions': 0, 'featured': 0},
+  'free': {'max_products': 10, 'max_images_per_product': 3, 'ai_scans': 0, 'max_locations': 0, 'promotions': 0, 'featured': 0},
+  'pro': {'max_products': 50, 'max_images_per_product': 10, 'ai_scans': 3, 'max_locations': 0, 'promotions': 1, 'featured': 1},
+  'premium': {'max_products': 100, 'max_images_per_product': 20, 'ai_scans': 100, 'max_locations': 10, 'promotions': 3, 'featured': 3},
+};
+
+Map<String, bool> serverFeatures(String plan) {
+  final paid = plan == 'pro' || plan == 'premium';
+  return {
+    'ai_freshness': plan != 'free',
+    'basic_sales_summary': true,
+    'promote': paid,
+    'featured': paid,
+    'advanced_analytics': paid,
+    'priority_listing': paid,
+    'priority_support': paid,
+    'scheduled_sale': paid,
+    'store_customization': paid,
+    'multiple_locations': plan == 'premium',
+    'sales_report': plan == 'premium',
+  };
+}
+
 /// A `/api/subscriptions/current/` payload.
 Map<String, dynamic> backendState({
   String status = 'FREE',
   String plan = 'free',
   bool isActive = false,
   String? activePlan,
+  String? effectivePlan,
   DateTime? expiresAt,
   String? pendingPlan,
   String? rejectionReason,
   int promotionsUsed = 0,
   int featuredUsed = 0,
+  int productsUsed = 0,
+  int aiScansUsed = 0,
+  String trialStatus = 'NOT_STARTED',
 }) {
+  final effective = effectivePlan ?? (isActive ? (activePlan ?? 'free') : 'free');
+  final limits = serverPlans[effective]!;
   return {
+    'effective_plan': effective,
+    'trial': {'status': trialStatus, 'ends_at': null},
+    'limits': limits,
+    'usage': {
+      'products': productsUsed,
+      'ai_scans_used': aiScansUsed,
+      'ai_scans_remaining': (limits['ai_scans'] as int) - aiScansUsed,
+      'locations': 0,
+      'promotions_used': promotionsUsed,
+      'featured_used': featuredUsed,
+    },
+    'features': serverFeatures(effective),
     'subscription': {
       'plan_id': activePlan ?? 'free',
       'effective_plan_id': activePlan ?? 'free',
@@ -100,7 +143,7 @@ void main() {
       expect(free.premiumBadge, isFalse);
       expect(free.prioritySupport, isFalse);
       expect(free.sellerBadge, equals('Free Seller'));
-      expect(free.formattedPrice, equals('₱0/month'));
+      expect(free.formattedPrice, equals('₱0'));
       expect(free.isUnlimitedProducts, isFalse);
     });
 
@@ -119,7 +162,7 @@ void main() {
       expect(pro.display, equals('🌿 PRO'));
       expect(pro.label, equals('Most Popular'));
       expect(pro.sellerBadge, equals('🌿 Pro Seller'));
-      expect(pro.formattedPrice, equals('₱99/month'));
+      expect(pro.formattedPrice, equals('₱99 / 1 month'));
       expect(pro.isUnlimitedProducts, isFalse);
     });
 
@@ -128,7 +171,10 @@ void main() {
       expect(premium.id, equals('premium'));
       expect(premium.name, equals('Premium'));
       expect(premium.price, equals(199));
-      expect(premium.maximumProducts, equals(-1));
+      expect(premium.maximumProducts, equals(100));
+      expect(premium.durationDays, equals(90));
+      expect(premium.aiScans, equals(100));
+      expect(premium.maxLocations, equals(10));
       expect(premium.productPromotionLimit, equals(3));
       expect(premium.featuredProducts, equals(3));
       expect(premium.advancedAnalytics, isTrue);
@@ -138,8 +184,8 @@ void main() {
       expect(premium.display, equals('⭐ PREMIUM'));
       expect(premium.label, equals('Best for Growing Sellers'));
       expect(premium.sellerBadge, equals('⭐ Premium Seller'));
-      expect(premium.formattedPrice, equals('₱199/month'));
-      expect(premium.isUnlimitedProducts, isTrue);
+      expect(premium.formattedPrice, equals('₱199 / 3 months'));
+      expect(premium.isUnlimitedProducts, isFalse);
     });
   });
 
@@ -223,28 +269,42 @@ void main() {
       expect(service.canAddProduct(49), isTrue);
       expect(service.canAddProduct(50), isFalse);
 
-      api.onPost = (endpoint, _) => {'success': true, 'promotions_used': 1};
-      expect(await service.usePromotion(), isTrue);
+      // Promoting a product asks the server, then re-reads the counts.
+      api.onPost = (endpoint, _) {
+        api.current = activeState('pro', promotionsUsed: 1);
+        return {'ends_at': DateTime.now().add(const Duration(days: 7)).toIso8601String()};
+      };
+      await service.promoteProduct(7);
+      expect(api.posts.last.$1, '/api/products/7/promote/');
       expect(service.promotionsUsed, equals(1));
       expect(service.canPromoteProduct(), isFalse);
-      expect(await service.usePromotion(), isFalse);
     });
 
-    test('A promotion refused by the backend is not counted', () async {
+    test('A promotion refused by the backend surfaces its error code', () async {
       service.applyBackendState(activeState('pro'));
-      api.onPost = (_, _) => throw ApiException('Monthly promotion limit reached.', statusCode: 400);
+      api.onPost = (_, _) => throw ApiException(
+            'You have used all product promotions for this period.',
+            statusCode: 403,
+            data: {'error_code': 'PROMOTION_LIMIT_REACHED'},
+          );
 
-      expect(await service.usePromotion(), isFalse);
+      await expectLater(
+        service.promoteProduct(7),
+        throwsA(isA<ApiException>().having((e) => e.errorCode, 'errorCode', 'PROMOTION_LIMIT_REACHED')),
+      );
     });
 
-    test('Approved Premium allows unlimited products and inherits Pro', () async {
+    test('Approved Premium allows 100 products and inherits Pro', () async {
       service.applyBackendState(activeState('premium'));
 
       expect(service.currentPlan.id, equals('premium'));
       expect(service.isPro, isTrue);
       expect(service.isPremium, isTrue);
-      expect(service.getProductLimit(), equals(-1));
-      expect(service.canAddProduct(1000), isTrue);
+      expect(service.getProductLimit(), equals(100));
+      expect(service.canAddProduct(99), isTrue);
+      expect(service.canAddProduct(100), isFalse);
+      expect(service.hasFeature(PlanFeature.salesReport), isTrue);
+      expect(service.locationLimit, 10);
       expect(service.hasPremiumBadge(), isTrue);
       expect(service.getSellerBadge(), equals('⭐ Premium Seller'));
     });
@@ -333,6 +393,34 @@ void main() {
       await offlineService.init();
 
       expect(offlineService.isPro, isFalse);
+    });
+
+    test('Trial shows its limits and remaining AI scans from the server', () {
+      service.applyBackendState(backendState(
+        status: 'TRIAL',
+        plan: 'trial',
+        effectivePlan: 'trial',
+        trialStatus: 'ACTIVE',
+        productsUsed: 4,
+      ));
+
+      expect(service.isTrialActive, isTrue);
+      expect(service.isPro, isFalse);
+      expect(service.effectivePlan.id, 'trial');
+      expect(service.productLimit, 10);
+      expect(service.productsUsed, 4);
+      expect(service.aiScansRemaining, 1);
+      expect(service.hasFeature(PlanFeature.aiFreshness), isTrue);
+      expect(service.hasFeature(PlanFeature.promote), isFalse);
+    });
+
+    test('A client-claimed paid effective plan without is_active is ignored', () {
+      service.applyBackendState(backendState(status: 'PENDING', plan: 'premium', effectivePlan: 'premium'));
+
+      expect(service.effectivePlan.id, 'free');
+      expect(service.isPremium, isFalse);
+      expect(service.hasFeature(PlanFeature.salesReport), isFalse);
+      expect(service.productLimit, 10);
     });
 
     test('Logging out forgets the plan', () {

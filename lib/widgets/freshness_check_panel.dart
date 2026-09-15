@@ -6,6 +6,7 @@ import '../screens/seller/subscription_screen.dart';
 import '../services/api_service.dart';
 import '../services/product_service.dart';
 import '../services/subscription_service.dart';
+import '../utils/subscription_errors.dart';
 
 const Color _freshGreen = Color(0xFF1D5128);
 const Color _warnAmber = Color(0xFFB26A00);
@@ -283,12 +284,14 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
         _analyzing = false;
       });
       if (result.product != null) widget.onProductUpdated?.call(result.product!);
+      _subscription.syncWithBackend();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.message;
+        _error = SubscriptionErrors.describe(e);
         _analyzing = false;
       });
+      _subscription.syncWithBackend();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -326,15 +329,21 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    final isPremium = _subscription.isPremium;
+    // Included on Trial (1 scan), Pro (3 / month) and Premium (100 photos);
+    // the server counts every analysis and refuses past the allowance.
+    final hasFeature = _subscription.hasFeature(PlanFeature.aiFreshness);
+    final remaining = _subscription.aiScansRemaining;
+    final isPremium = hasFeature && remaining > 0;
     final canAnalyze =
         isPremium && widget.hasSavedCoverPhoto && !widget.hasUnsavedPhotoChanges && !_analyzing;
 
     String? hint;
-    if (!isPremium) {
+    if (!hasFeature) {
       hint = _subscription.isPending
-          ? 'AI Freshness Check unlocks once your subscription is approved (Premium only).'
-          : 'AI Freshness Check is available with BagSakAni Premium.';
+          ? 'Your subscription is awaiting admin approval. AI Freshness Check unlocks once it is approved.'
+          : 'AI Freshness Check is available with BagSakAni Pro and Premium.';
+    } else if (remaining <= 0) {
+      hint = 'AI Freshness Scan: 0 remaining. You have used all scans included in your plan.';
     } else if (!widget.hasSavedCoverPhoto) {
       hint = 'Add a cover photo and save the product to analyze freshness.';
     } else if (widget.hasUnsavedPhotoChanges) {
@@ -352,8 +361,8 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
-            children: [
+          Row(
+            children: const [
               Icon(Icons.auto_awesome, color: _freshGreen, size: 18),
               SizedBox(width: 6),
               Text(
@@ -362,6 +371,16 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
               ),
             ],
           ),
+          if (hasFeature)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(
+                _subscription.effectivePlan.id == SubscriptionPlan.premium.id
+                    ? 'Freshness scans: ${_subscription.aiScansUsed} / ${_subscription.aiScanLimit} used'
+                    : 'AI Freshness Scan: $remaining remaining',
+                style: const TextStyle(fontSize: 11.5, color: _mutedText),
+              ),
+            ),
           const SizedBox(height: 10),
           if (_analyzing)
             const Row(
@@ -405,17 +424,17 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
             width: double.infinity,
             height: 40,
             child: OutlinedButton.icon(
-              onPressed: !isPremium ? _openPlans : (canAnalyze ? _analyze : null),
+              onPressed: !hasFeature ? _openPlans : (canAnalyze ? _analyze : null),
               icon: Icon(isPremium ? Icons.eco_outlined : Icons.lock_outline, size: 18),
               label: Text(
-                !isPremium
-                    ? 'Upgrade to Premium'
+                !hasFeature
+                    ? 'Upgrade to Pro'
                     : (_analyzing ? 'Analyzing freshness...' : 'Analyze Freshness'),
               ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _freshGreen,
                 side: BorderSide(
-                  color: canAnalyze || !isPremium ? _freshGreen : const Color(0xFFE2E5E2),
+                  color: canAnalyze || !hasFeature ? _freshGreen : const Color(0xFFE2E5E2),
                 ),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -465,10 +484,11 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
   try {
     result = await productService.checkFreshness(productId);
   } on ApiException catch (e) {
-    error = e.message;
+    error = SubscriptionErrors.describe(e);
   } catch (_) {
     error = 'The freshness assessment failed. You can try again from Edit Product.';
   }
+  subscriptionService.syncWithBackend();
 
   navigator.pop();
   if (!context.mounted) return result?.product;

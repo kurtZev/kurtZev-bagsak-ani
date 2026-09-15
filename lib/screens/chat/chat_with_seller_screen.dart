@@ -1,3 +1,4 @@
+import '../../services/seller_tools_service.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -167,6 +168,10 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
         productName: widget.productName,
         productPrice: widget.productPrice,
         productImage: widget.productImage,
+        conversationId: _resolvedConversationId,
+        productId: widget.productId,
+        // Suggestions are for a buyer who started this chat with a seller.
+        showSuggestions: widget.productId != null || widget.sellerId != null || widget.farmerId != null,
       ),
     );
   }
@@ -180,6 +185,10 @@ class _ChatScreenContent extends StatefulWidget {
   final String? productPrice;
   final String? productImage;
 
+  final int? conversationId;
+  final int? productId;
+  final bool showSuggestions;
+
   const _ChatScreenContent({
     required this.sellerName,
     required this.shopName,
@@ -187,6 +196,9 @@ class _ChatScreenContent extends StatefulWidget {
     this.productName,
     this.productPrice,
     this.productImage,
+    this.conversationId,
+    this.productId,
+    this.showSuggestions = false,
   });
 
   @override
@@ -197,6 +209,32 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final ImagePicker _picker = ImagePicker();
+  List<String> _suggestions = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.showSuggestions) _loadSuggestions();
+  }
+
+  Future<void> _loadSuggestions() async {
+    try {
+      final list = await sellerToolsService.messageSuggestions(
+        productId: widget.productId,
+        conversationId: widget.productId == null ? widget.conversationId : null,
+      );
+      if (mounted) setState(() => _suggestions = list);
+    } catch (_) {
+      // Suggestions are optional; the chat works without them.
+    }
+  }
+
+  /// Puts a suggestion in the message box. It is never sent automatically —
+  /// the buyer can edit it and presses Send themselves.
+  void _useSuggestion(String text) {
+    _textController.text = text;
+    _textController.selection = TextSelection.collapsed(offset: text.length);
+  }
 
   @override
   void dispose() {
@@ -597,6 +635,26 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                         ),
                       ],
                     ),
+                  ),
+                ),
+              ),
+
+            // SUGGESTED QUESTIONS (tap to fill the message box)
+            if (_suggestions.isNotEmpty)
+              Container(
+                key: const Key('chatSuggestions'),
+                color: Colors.white,
+                height: 44,
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _suggestions.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 6),
+                  itemBuilder: (context, i) => ActionChip(
+                    label: Text(_suggestions[i], style: const TextStyle(fontSize: 12, color: Color(0xFF185C26))),
+                    backgroundColor: const Color(0xFFEAF4EB),
+                    side: const BorderSide(color: Color(0xFFD9E5DC)),
+                    onPressed: () => _useSuggestion(_suggestions[i]),
                   ),
                 ),
               ),

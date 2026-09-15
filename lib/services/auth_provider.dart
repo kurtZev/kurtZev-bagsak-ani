@@ -122,11 +122,14 @@ class AuthProvider extends ChangeNotifier {
     );
   }
 
+  /// The store's own contact number. Empty when the seller has not set one —
+  /// it never falls back to the account's personal phone, so saving the store
+  /// can never copy buyer information into the public store profile.
   String get sellerPhone {
     if (_sellerProfile != null && _sellerProfile!['phone'] != null && _sellerProfile!['phone'].toString().isNotEmpty) {
       return _sellerProfile!['phone'].toString();
     }
-    return phone;
+    return '';
   }
 
   String get sellerDescription {
@@ -237,6 +240,54 @@ class AuthProvider extends ChangeNotifier {
       await apiService.saveUser(response);
       notifyListeners();
     }
+  }
+
+  // ============================================================
+  // STORE PHOTO (seller side)
+  // ============================================================
+
+  /// Uploads the store's photo to the seller profile. Kept apart from
+  /// [updateProfileImage] so Seller Mode never replaces the account's personal
+  /// (buyer) photo, and Buyer Mode never replaces the store photo.
+  Future<void> updateShopImage({
+    required Uint8List bytes,
+    String? filename,
+  }) async {
+    if (bytes.isEmpty) {
+      throw ArgumentError('updateShopImage requires real image bytes.');
+    }
+
+    final response = await apiService.multipartRequest(
+      method: 'PATCH',
+      endpoint: '/api/sellers/me/',
+      fileField: 'shop_image',
+      fileBytes: bytes,
+      fileName: (filename != null && filename.isNotEmpty) ? filename : 'store.jpg',
+    );
+    await _applySellerProfileResponse(response);
+  }
+
+  /// Clears the store photo only; the personal account photo is untouched.
+  Future<void> removeShopImage() async {
+    final response = await apiService.patch(
+      '/api/sellers/me/',
+      body: {'shop_image': null},
+    );
+    await _applySellerProfileResponse(response);
+  }
+
+  Future<void> _applySellerProfileResponse(dynamic response) async {
+    if (response is! Map<String, dynamic>) return;
+    if (_sellerProfile != null) {
+      _sellerProfile!.addAll(response);
+    } else {
+      _sellerProfile = Map<String, dynamic>.from(response);
+    }
+    if (_currentUser != null) {
+      _currentUser!['seller_profile'] = _sellerProfile;
+      await apiService.saveUser(_currentUser!);
+    }
+    notifyListeners();
   }
 
   // ============================================================

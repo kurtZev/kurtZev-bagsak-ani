@@ -216,9 +216,12 @@ def apply_scan_token(product, token, cover_bytes, user):
     Every condition is re-checked here, so a token can never verify anything
     it was not issued for: a valid signature, issued to this user within
     FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES, for these exact photo bytes, still
-    passing today's thresholds, and the seller still holding approved Premium.
+    passing today's thresholds, and the seller's current plan still including
+    AI freshness. Applying a token is not charged again: the scan that issued
+    it already was.
     """
-    from subscriptions.services import user_has_active_premium_subscription
+    from subscriptions import plans
+    from subscriptions.entitlements import has_feature
 
     if not token or not cover_bytes or user is None:
         return False
@@ -244,7 +247,7 @@ def apply_scan_token(product, token, cover_bytes, user):
 
     if score < settings.FRESHNESS_MIN_SCORE or confidence < settings.FRESHNESS_MIN_CONFIDENCE:
         return False
-    if not user_has_active_premium_subscription(user):
+    if not has_feature(user, plans.AI_FRESHNESS):
         return False
 
     reference = product.current_ai_image_reference()

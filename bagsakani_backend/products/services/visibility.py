@@ -1,0 +1,76 @@
+"""
+Which products buyers may see, given each seller's current plan limit.
+
+When a seller has more available products than their plan allows (for
+example Premium with 70 listings lapsing to Free's 10), nothing is deleted
+or rewritten. Instead each seller's available products are ranked oldest
+first (created_at, then id) and only the first ``limit`` are public. The rule
+is evaluated in SQL at read time from the live subscription, so:
+
+* it takes effect the instant a plan lapses, with no background job;
+* upgrading again restores every hidden listing automatically;
+* a seller chooses which listings stay public by archiving others
+  (``is_available=False`` never counts toward the limit).
+"""
+
+from django.db.models import Count, F, OuterRef, Q, Subquery, Value
+from django.db.models.functions import Coalesce
+
+from subscriptions.entitlements import product_limit_expression
+
+
+def _earlier_available_count():
+    from products.models import Product
+
+    earlier = (
+        Product.objects
+        .filter(seller_id=OuterRef('seller_id'), is_available=True)
+        .filter(
+            Q(created_at__lt=OuterRef('created_at'))
+            | Q(created_at=OuterRef('created_at'), id__lt=OuterRef('id'))
+        )
+        .order_by()
+        .values('seller_id')
+        .annotate(n=Count('id'))
+        .values('n')
+    )
+    return Coalesce(Subquery(earlier), Value(0))
+
+
+def with_listing_rank(queryset):
+    """Annotates ``listing_rank`` (0-based) and ``listing_limit`` on each product."""
+    return queryset.annotate(
+        listing_rank=_earlier_available_count(),
+        listing_limit=product_limit_expression(),
+    )
+
+
+def within_plan_limit(queryset):
+    """Drops available products that sit beyond their seller's plan limit."""
+    return queryset.alias(
+        _listing_rank=_earlier_available_count(),
+        _listing_limit=product_limit_expression(),
+    ).filter(Q(is_available=False) | Q(_listing_rank__lt=F('_listing_limit')))
+
+
+def publicly_listed(queryset):
+    """Available products buyers may browse, search, order and be notified about."""
+    return within_plan_limit(queryset.filter(is_available=True))
+
+
+def is_publicly_listed(product):
+    from products.models import Product
+
+    return publicly_listed(Product.objects.filter(pk=product.pk)).exists()
+
+
+def over_limit_ids(seller_profile):
+    """Ids of this seller's available products currently hidden by the plan limit."""
+    from products.models import Product
+
+    listed = publicly_listed(Product.objects.filter(seller=seller_profile)).values_list('id', flat=True)
+    return set(
+        Product.objects.filter(seller=seller_profile, is_available=True)
+        .exclude(id__in=list(listed))
+        .values_list('id', flat=True)
+    )

@@ -42,6 +42,10 @@ class OrderItemSerializer(serializers.ModelSerializer):
             'variant_label',
             'quantity',
             'price',
+            'standard_price',
+            'pricing_rule',
+            'is_preorder',
+            'expected_harvest_date',
             'unit',
             'image_url',
             'total_price',
@@ -137,6 +141,7 @@ class OrderSerializer(serializers.ModelSerializer):
             'delivery_instructions',
             'estimated_distance_km',
             'tracking_number',
+            'is_preorder',
             'items',
             'review_status',
             'created_at',
@@ -197,6 +202,34 @@ class OrderItemCreateInputSerializer(serializers.Serializer):
 # Delivery is the only method that incurs a shipping fee; meet-up and store
 # pickup are handled directly between buyer and seller.
 DELIVERY_SHIPPING_FEE = Decimal('45.00')
+
+
+def _available_stock(product, variant):
+    """The stock pool an order line draws from: variant, pre-order allocation, or on-hand."""
+    if variant is not None:
+        return variant.stock
+    if product.is_preorder:
+        return product.preorder_quantity or Decimal('0')
+    return product.quantity
+
+
+def _delivery_capacity_reached(seller):
+    """A Pro seller's optional daily delivery cap, applied while their plan is active."""
+    from django.utils import timezone
+    from products.services.pricing import seller_has_paid_feature
+    from subscriptions import plans
+
+    cap = seller.delivery_max_orders_per_day
+    if not cap or not seller_has_paid_feature(seller, plans.STORE_CUSTOMIZATION):
+        return False
+    today = timezone.localdate()
+    start = timezone.make_aware(timezone.datetime(today.year, today.month, today.day))
+    booked = Order.objects.filter(
+        items__seller=seller,
+        transaction_method=Order.TransactionMethod.DELIVERY,
+        created_at__gte=start,
+    ).exclude(status=Order.Status.CANCELLED).distinct().count()
+    return booked >= cap
 
 
 class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
@@ -264,7 +297,8 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {'items': f"Product #{entry['product_id']} no longer exists."}
                 )
-            if not product.is_available:
+            from products.services.visibility import is_publicly_listed
+            if not product.is_available or not is_publicly_listed(product):
                 raise serializers.ValidationError(
                     {'items': f"'{product.name}' is no longer available."}
                 )
@@ -287,7 +321,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                 )
 
             quantity = entry['quantity']
-            available = variant.stock if variant else product.quantity
+            available = _available_stock(product, variant)
             if quantity > available:
                 raise serializers.ValidationError({
                     'items': (
@@ -300,8 +334,16 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                 'product': product,
                 'variant': variant,
                 'quantity': quantity,
-                'unit_price': variant.effective_price if variant else product.price,
             })
+
+        # A pre-order waits for a harvest, so it cannot share an order with
+        # produce that ships now.
+        preorder_flags = {line['product'].is_preorder for line in resolved}
+        if len(preorder_flags) > 1:
+            raise serializers.ValidationError({
+                'items': 'Pre-order items must be checked out separately from items available now.',
+            })
+        attrs['is_preorder'] = preorder_flags == {True}
 
         # Delivery is only permitted when every seller in the order supports it.
         if transaction_method == Order.TransactionMethod.DELIVERY:
@@ -311,6 +353,13 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                     raise serializers.ValidationError({
                         'transaction_method': (
                             f"{seller.shop_name} does not offer delivery. "
+                            f"Please choose meet up or store pickup."
+                        )
+                    })
+                if _delivery_capacity_reached(seller):
+                    raise serializers.ValidationError({
+                        'transaction_method': (
+                            f"{seller.shop_name} has reached today's delivery capacity. "
                             f"Please choose meet up or store pickup."
                         )
                     })
@@ -337,8 +386,11 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
+        from products.services.pricing import quote
+
         validated_data.pop('items', None)
         resolved = validated_data.pop('resolved_items')
+        is_preorder = validated_data.pop('is_preorder', False)
         user = self.context['request'].user
 
         transaction_method = validated_data.get('transaction_method')
@@ -349,7 +401,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
         locked_lines = []
 
         for line in resolved:
-            product = Product.objects.select_for_update().get(id=line['product'].id)
+            product = Product.objects.select_for_update().select_related('seller__user').get(id=line['product'].id)
             variant = None
             if line['variant'] is not None:
                 variant = product.variants.select_for_update().filter(id=line['variant'].id).first()
@@ -359,7 +411,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                     )
 
             quantity = line['quantity']
-            available = variant.stock if variant else product.quantity
+            available = _available_stock(product, variant)
             if quantity > available:
                 raise serializers.ValidationError({
                     'items': (
@@ -368,9 +420,11 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                     )
                 })
 
-            unit_price = variant.effective_price if variant else product.price
-            subtotal += (quantity * unit_price)
-            locked_lines.append((product, variant, quantity, unit_price))
+            # The price is always recomputed here from the database: standard,
+            # Bagsak Presyo, scheduled sale or bulk tier — never the client's.
+            price = quote(product, variant, quantity)
+            subtotal += price.line_total
+            locked_lines.append((product, variant, quantity, price))
 
         shipping_fee = (
             DELIVERY_SHIPPING_FEE
@@ -383,11 +437,13 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             subtotal=subtotal.quantize(Decimal('0.01')),
             shipping_fee=shipping_fee,
             total_amount=(subtotal + shipping_fee).quantize(Decimal('0.01')),
-            status=Order.Status.TO_SHIP,
+            status=Order.Status.PREORDER if is_preorder else Order.Status.TO_SHIP,
+            is_preorder=is_preorder,
             **validated_data
         )
 
-        for product, variant, quantity, unit_price in locked_lines:
+        low_stock = []
+        for product, variant, quantity, price in locked_lines:
             OrderItem.objects.create(
                 order=order,
                 product=product,
@@ -396,7 +452,11 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                 product_name=product.name,
                 variant_label=variant.label if variant else '',
                 quantity=quantity,
-                price=unit_price,
+                price=price.unit_price,
+                standard_price=price.standard_price,
+                pricing_rule=price.rule,
+                is_preorder=product.is_preorder,
+                expected_harvest_date=product.expected_harvest_date if product.is_preorder else None,
                 unit=product.unit,
                 image_url=product.image.url if product.image else '',
             )
@@ -405,9 +465,23 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             if variant is not None:
                 variant.stock = variant.stock - quantity
                 variant.save(update_fields=['stock', 'updated_at'])
-            product.quantity = max(Decimal('0.00'), product.quantity - quantity)
-            product.save(update_fields=['quantity', 'updated_at'])
+            if product.is_preorder and variant is None:
+                product.preorder_quantity = max(Decimal('0.00'), (product.preorder_quantity or Decimal('0')) - quantity)
+                product.save(update_fields=['preorder_quantity', 'updated_at'])
+            else:
+                product.quantity = max(Decimal('0.00'), product.quantity - quantity)
+                product.save(update_fields=['quantity', 'updated_at'])
+                low_stock.append(product)
 
+        def remind_low_stock():
+            from products.services.alerts import notify_low_stock
+            for product in low_stock:
+                try:
+                    notify_low_stock(product)
+                except Exception:  # pragma: no cover - never affects the order
+                    pass
+
+        transaction.on_commit(remind_low_stock)
         return order
 
 
@@ -415,6 +489,13 @@ class OrderStatusUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ['status', 'tracking_number']
+
+    def validate_status(self, value):
+        # Only the seller's harvest turns a pre-order into a shippable order;
+        # a normal order can never be moved back into the pre-order state.
+        if value == Order.Status.PREORDER and self.instance is not None and not self.instance.is_preorder:
+            raise serializers.ValidationError('Only pre-orders can be in the pre-order state.')
+        return value
 
 
 class OrderDeliveryLocationSerializer(DeliveryLocationMixin, serializers.ModelSerializer):

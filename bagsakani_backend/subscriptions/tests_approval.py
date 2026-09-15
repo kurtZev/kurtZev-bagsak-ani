@@ -145,8 +145,9 @@ class SubscriptionApprovalTestCase(APITestCase):
             'name': 'Eleventh', 'price': '10.00', 'quantity': '1', 'unit': 'kg',
             'category_id': self.category.id,
         }, format='json')
-        self.assertIn(response.status_code, (status.HTTP_201_CREATED, status.HTTP_400_BAD_REQUEST), response.data)
-        if response.status_code == status.HTTP_400_BAD_REQUEST:
+        self.assertIn(response.status_code, (status.HTTP_201_CREATED, status.HTTP_403_FORBIDDEN), response.data)
+        if response.status_code == status.HTTP_403_FORBIDDEN:
+            self.assertEqual(response.data['error_code'], 'PRODUCT_LIMIT_REACHED')
             self.assertIn('max_products', response.data)
         return response.status_code == status.HTTP_201_CREATED
 
@@ -453,7 +454,10 @@ class AuthorizationTests(SubscriptionApprovalTestCase):
         self.assertEqual(self.approve(request_id, actor=staff).status_code, status.HTTP_200_OK)
 
     def test_approval_flags_in_user_payloads_are_ignored(self):
-        response = self.submit('premium', approved=True, status='APPROVED', plan='premium', tier='premium')
+        response = self.client_for(self.seller_user).post(SUBSCRIBE_URL, {
+            'plan_id': 'premium', 'approved': True, 'status': 'APPROVED', 'plan': 'premium',
+            'tier': 'premium', 'is_active': True,
+        }, format='json')
         self.assertEqual(response.data['status'], 'PENDING')
 
         request_id = response.data['request']['id']
@@ -524,8 +528,10 @@ class AuthorizationTests(SubscriptionApprovalTestCase):
             status.HTTP_403_FORBIDDEN,
         )
         self.assertFalse(self.can_set_store_location())
-        self.assertEqual(client.post('/api/subscriptions/use-promotion/').status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(client.post('/api/subscriptions/use-featured/').status_code, status.HTTP_400_BAD_REQUEST)
+        for url in ('/api/subscriptions/use-promotion/', '/api/subscriptions/use-featured/'):
+            response = client.post(url)
+            self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN, url)
+            self.assertEqual(response.data['error_code'], 'SUBSCRIPTION_PENDING_APPROVAL', url)
 
 
 class DjangoAdminReviewTests(SubscriptionApprovalTestCase):

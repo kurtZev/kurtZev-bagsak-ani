@@ -1,3 +1,5 @@
+import '../../widgets/product_offers_panel.dart';
+import '../../widgets/subscription_widgets.dart';
 import 'package:flutter/material.dart';
 import '../../models/geo_point.dart';
 import '../../models/product.dart';
@@ -878,6 +880,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         if (widget.product != null && widget.product!.hasActiveBagsakPresyo)
           _buildBagsakPresyoBanner(widget.product!),
 
+        // PRE-ORDER, NEW HARVEST, SCHEDULED SALE AND BULK PRICING
+        if (_resolvedProduct != null) ProductOffersPanel(product: _resolvedProduct!),
+
         // SELLER CARD
         Container(
           width: double.infinity,
@@ -905,13 +910,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      widget.sellerName.isEmpty ? 'Seller' : widget.sellerName,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: textDark,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            widget.sellerName.isEmpty ? 'Seller' : widget.sellerName,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: textDark,
+                            ),
+                          ),
+                        ),
+                        // Admin-verified seller; independent of any plan.
+                        if (_resolvedProduct?.sellerIsVerified ?? false) ...[
+                          const SizedBox(width: 6),
+                          const VerifiedSellerBadge(),
+                        ],
+                      ],
                     ),
 
                     const SizedBox(height: 3),

@@ -738,12 +738,20 @@ def rank_newsfeed_products(products_list, buyer_lat=None, buyer_lon=None, buyer=
         # 8. Engagement (order_count and view_count)
         engagement_score = (prod.order_count * 5) + prod.view_count
 
+        # Priority listing (Pro/Premium): featured, then promoted, then
+        # priority sellers — only *within* a distance tier, so a paid plan
+        # never pushes a far product above a near one.
+        from products.services.promotions import rank_placement_key
+        placement_sort = rank_placement_key(prod)
+
         # Composite Hierarchical Sort Key:
-        # Distance Tier (ascending), Bagsak status (0=active first), Interest (descending),
+        # Distance Tier (ascending), Placement (featured/promoted/priority),
+        # Bagsak status (0=active first), Interest (descending),
         # Discount (descending), Freshness (descending), Supply (descending),
         # Quality (descending), Engagement (descending)
         sort_key = (
             tier_sort_order,
+            placement_sort,
             bagsak_sort,
             -interest_score,
             discount_sort,

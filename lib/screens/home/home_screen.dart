@@ -25,6 +25,7 @@ import '../seller/seller_dashboard_screen.dart';
 import '../seller/seller_application_status_screen.dart';
 import '../chat/conversations_screen.dart';
 import '../stores/nearby_stores_screen.dart';
+import '../../widgets/map/map_palette.dart';
 import '../../services/auth_provider.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -59,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // PRODUCTS & CATEGORIES
   List<Product> allProducts = [];
+  List<Product> featuredProducts = [];
   List<Category> apiCategories = [];
 
   // 4th Congressional District of Iloilo Service Area Filter
@@ -113,12 +115,14 @@ class _HomeScreenState extends State<HomeScreen> {
         lon: loc?.longitude,
       );
       final notifFuture = notificationService.fetchNotifications();
+      final featuredFuture = productService.getFeaturedProducts(lat: loc?.latitude, lon: loc?.longitude);
 
-      final results = await Future.wait([categoriesFuture, productsFuture, notifFuture]);
+      final results = await Future.wait([categoriesFuture, productsFuture, notifFuture, featuredFuture]);
       if (mounted) {
         setState(() {
           apiCategories = results[0] as List<Category>;
           allProducts = results[1] as List<Product>;
+          featuredProducts = results[3] as List<Product>;
           _isLoading = false;
         });
       }
@@ -268,7 +272,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return ChangeNotifierProvider.value(
         value: cartService,
         child: Scaffold(
-          backgroundColor: const Color(0xFFF8FAF8),
+          backgroundColor: MapPalette.background,
           body: SafeArea(
             child: Column(
               children: [
@@ -779,6 +783,36 @@ class _HomeScreenState extends State<HomeScreen> {
         else if (allProducts.isEmpty)
           _buildEmptyProductsState()
         else ...[
+          // FEATURED (Pro/Premium placements, ranked by the server)
+          if (featuredProducts.isNotEmpty) ...[
+            const Row(
+              children: [
+                Icon(Icons.star_rounded, color: Color(0xFF8A6A12), size: 20),
+                SizedBox(width: 4),
+                Text(
+                  'Featured',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF26352B)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              key: const Key('featuredProductsSection'),
+              height: 180,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: featuredProducts.length,
+                itemBuilder: (context, index) {
+                  final product = featuredProducts[index];
+                  return GestureDetector(
+                    onTap: () => _openProductDetail(product),
+                    child: _buildPopularProductCard(product),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           if (allProducts.any((p) => p.hasActiveBagsakPresyo)) ...[
             _buildBagsakPresyoSpotlight(),
             const SizedBox(height: 16),
@@ -1231,11 +1265,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildBottomNav(Color primary) {
     return Consumer<CartService>(
       builder: (context, cart, _) {
+        // A dark rounded bar floating above the content, with the active
+        // destination in an orange pill — the Map tab is always one tap away.
         return Container(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 6)],
+          margin: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          decoration: BoxDecoration(
+            color: MapPalette.surface,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: MapPalette.outline),
+            boxShadow: const [
+              BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 4)),
+            ],
           ),
           child: Row(
             children: [
@@ -1304,46 +1345,52 @@ class _HomeScreenState extends State<HomeScreen> {
     required VoidCallback onTap,
     int badgeCount = 0,
   }) {
-    const primary = Color(0xFF175B2A);
-    const inactive = Color(0xFF6B756E);
+    const active = MapPalette.accentOnDark;
+    const inactive = MapPalette.onSurfaceMuted;
 
     // Expanded so every destination shares the bar evenly, whatever the
     // screen width or the label length.
     return Expanded(
       child: Semantics(
+        key: ValueKey('buyer-nav-$label'),
         button: true,
         selected: selected,
         label: label,
         excludeSemantics: true,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(vertical: 3),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    // The active destination sits in a soft green pill, so
-                    // it reads at a glance even on a small phone.
+                    // The active destination sits in an orange pill, so it
+                    // reads at a glance even on a small phone.
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 3,
+                        horizontal: 13,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
                         color: selected
-                            ? const Color(0xFFE8F2EC)
+                            ? MapPalette.accentSoft
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: selected
+                              ? MapPalette.accent.withValues(alpha: 0.6)
+                              : Colors.transparent,
+                        ),
                       ),
                       child: Icon(
                         selected ? activeIcon : icon,
                         size: 23,
-                        color: selected ? primary : inactive,
+                        color: selected ? active : inactive,
                       ),
                     ),
                     if (badgeCount > 0)
@@ -1358,9 +1405,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF2E7D4F),
+                            color: MapPalette.accent,
                             borderRadius: BorderRadius.circular(9),
-                            border: Border.all(color: Colors.white, width: 1.5),
+                            border: Border.all(color: MapPalette.surface, width: 1.5),
                           ),
                           child: Text(
                             badgeCount > 99 ? '99+' : '$badgeCount',
@@ -1382,7 +1429,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     maxLines: 1,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: selected ? primary : inactive,
+                      color: selected ? active : inactive,
                       fontSize: 11.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),

@@ -7,7 +7,10 @@ from .views import (
     SellerProductsView,
     SellerFollowView,
     MySellerProfileView,
+    MySellerLocationsView,
+    MySellerLocationDetailView,
     SellerLocationView,
+    SellerPublicLocationsView,
     NearbyStoresView,
     AdminSellerApplicationsListView,
     AdminApproveSellerView,
@@ -20,6 +23,8 @@ urlpatterns = [
     path('apply/', SellerRegisterView.as_view(), name='seller_apply'),
     path('application-status/', SellerApplicationStatusView.as_view(), name='seller_application_status'),
     path('me/', MySellerProfileView.as_view(), name='seller_me'),
+    path('me/locations/', MySellerLocationsView.as_view(), name='seller_my_locations'),
+    path('me/locations/<int:id>/', MySellerLocationDetailView.as_view(), name='seller_my_location_detail'),
 
     # Buyer store discovery (Nearby Stores map)
     path('nearby/', NearbyStoresView.as_view(), name='seller_nearby_stores'),
@@ -35,4 +40,5 @@ urlpatterns = [
     path('<int:id>/products/', SellerProductsView.as_view(), name='seller_products'),
     path('<int:id>/follow/', SellerFollowView.as_view(), name='seller_follow'),
     path('<int:id>/location/', SellerLocationView.as_view(), name='seller_location'),
+    path('<int:id>/locations/', SellerPublicLocationsView.as_view(), name='seller_public_locations'),
 ]

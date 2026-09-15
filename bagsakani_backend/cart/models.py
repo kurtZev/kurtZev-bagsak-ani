@@ -92,16 +92,29 @@ class CartItem(models.Model):
         return f"{self.quantity} x {self.product.name}{label} (User: {self.cart.user.email})"
 
     @property
+    def price_quote(self):
+        """Server-side price for this line's quantity (variant, sale and bulk rules)."""
+        from products.services.pricing import quote
+
+        return quote(self.product, self.variant, self.quantity)
+
+    @property
     def unit_price(self):
-        """Current unit price from database (variant override wins)."""
-        if self.variant and self.variant.price is not None:
-            return self.variant.price
-        return self.product.price
+        """Current unit price from database: variant override, sale or bulk tier."""
+        return self.price_quote.unit_price
+
+    @property
+    def standard_unit_price(self):
+        return self.price_quote.standard_price
 
     @property
     def available_stock(self):
-        """Stock the buyer may draw from for this line."""
-        return self.variant.stock if self.variant else self.product.quantity
+        """Stock the buyer may draw from for this line (the pre-order pool for pre-orders)."""
+        if self.variant:
+            return self.variant.stock
+        if self.product.is_preorder:
+            return self.product.preorder_quantity or Decimal('0')
+        return self.product.quantity
 
     @property
     def subtotal(self):

@@ -173,6 +173,17 @@ class Product(models.Model):
         help_text=_('Storage path of the exact photo that was assessed'),
     )
 
+    # New Harvest Alert: the seller marks a freshly harvested listing, and
+    # nearby buyers are notified when it is published.
+    is_new_harvest = models.BooleanField(default=False, db_default=False, db_index=True)
+
+    # Pre-order for an upcoming harvest. While set, buyers order against
+    # `preorder_quantity` instead of the on-hand `quantity`, and the order is
+    # created in the PREORDER state rather than as an immediate purchase.
+    is_preorder = models.BooleanField(default=False, db_default=False, db_index=True)
+    expected_harvest_date = models.DateField(null=True, blank=True)
+    preorder_quantity = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -405,6 +416,106 @@ class ProductVariant(models.Model):
 
     def __str__(self):
         return f"{self.product.name} — {self.label}"
+
+
+class ProductBulkPrice(models.Model):
+    """
+    One wholesale tier: buying at least ``min_quantity`` costs ``unit_price``
+    per unit. Below the lowest tier the standard price applies. The server
+    always picks the tier from the ordered quantity (products.services.pricing).
+    """
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='bulk_prices')
+    min_quantity = models.DecimalField(max_digits=10, decimal_places=2)
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('Bulk Price Tier')
+        verbose_name_plural = _('Bulk Price Tiers')
+        ordering = ['min_quantity']
+        constraints = [
+            models.UniqueConstraint(fields=['product', 'min_quantity'], name='uniq_bulk_tier_per_quantity'),
+        ]
+
+    def __str__(self):
+        return f"{self.product.name}: {self.min_quantity}+ @ ₱{self.unit_price}"
+
+
+class ProductPromotion(models.Model):
+    """
+    A paid-plan placement: PROMOTED (boosted in feeds) or FEATURED (the home
+    Featured section). Placement only counts while the window is open *and*
+    the seller still holds an active Pro/Premium plan, so it stops the moment
+    a subscription lapses. Rows are the credit ledger and are never deleted.
+    """
+    class Kind(models.TextChoices):
+        PROMOTED = 'PROMOTED', _('Promoted')
+        FEATURED = 'FEATURED', _('Featured')
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='promotions')
+    seller = models.ForeignKey(SellerProfile, on_delete=models.CASCADE, related_name='promotions')
+    kind = models.CharField(max_length=20, choices=Kind.choices, db_index=True)
+    starts_at = models.DateTimeField(db_index=True)
+    ends_at = models.DateTimeField(db_index=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        verbose_name = _('Product Promotion')
+        verbose_name_plural = _('Product Promotions')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.get_kind_display()}: {self.product.name} until {self.ends_at:%Y-%m-%d}"
+
+    @property
+    def is_running(self):
+        now = timezone.now()
+        return self.cancelled_at is None and self.starts_at <= now < self.ends_at
+
+
+class ScheduledSale(models.Model):
+    """
+    A Pro "Bagsak Presyo" sale that starts and ends on its own schedule.
+
+    Whether it applies is decided from the clock at the moment a price is
+    read or an order is placed, so it activates and expires without the
+    seller opening the app. The notification sweep
+    (``manage.py run_subscription_jobs``) only announces it.
+    """
+    class Status(models.TextChoices):
+        SCHEDULED = 'SCHEDULED', _('Scheduled')
+        CANCELLED = 'CANCELLED', _('Cancelled')
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='scheduled_sales')
+    seller = models.ForeignKey(SellerProfile, on_delete=models.CASCADE, related_name='scheduled_sales')
+    sale_price = models.DecimalField(max_digits=10, decimal_places=2)
+    starts_at = models.DateTimeField(db_index=True)
+    ends_at = models.DateTimeField(db_index=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.SCHEDULED, db_index=True)
+    seller_notified_at = models.DateTimeField(null=True, blank=True)
+    buyers_notified_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('Scheduled Sale')
+        verbose_name_plural = _('Scheduled Sales')
+        ordering = ['starts_at']
+
+    def __str__(self):
+        return f"{self.product.name} ₱{self.sale_price} {self.starts_at:%Y-%m-%d %H:%M} → {self.ends_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def phase(self):
+        """SCHEDULED (upcoming), ACTIVE, ENDED or CANCELLED — from the clock."""
+        if self.status == self.Status.CANCELLED:
+            return 'CANCELLED'
+        now = timezone.now()
+        if now < self.starts_at:
+            return 'SCHEDULED'
+        if now < self.ends_at:
+            return 'ACTIVE'
+        return 'ENDED'
 
 
 class ProductInteraction(models.Model):

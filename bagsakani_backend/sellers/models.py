@@ -89,6 +89,18 @@ class SellerProfile(models.Model):
         help_text=_('Seller is capable of providing or arranging delivery for their products')
     )
 
+    # ── Pro store customization ─────────────────────────────────────────────
+    # Written only while the seller holds an active Pro/Premium plan (see
+    # MySellerProfileView). Kept when a plan lapses; the banner simply stops
+    # being shown to buyers until the seller renews.
+    banner_image = models.ImageField(upload_to='shop_banners/', blank=True, null=True)
+    # Operating days as weekday codes, e.g. ["MON", "TUE", "SAT"]. Empty means
+    # the seller has not said.
+    operating_days = models.JSONField(default=list, blank=True)
+    # Most delivery orders the seller accepts per day; null means no cap.
+    delivery_max_orders_per_day = models.PositiveIntegerField(null=True, blank=True)
+    delivery_notes = models.CharField(max_length=255, blank=True, default='')
+
     # Verification Fields
     verification_doc_type = models.CharField(
         max_length=100,
@@ -171,6 +183,11 @@ class SellerProfile(models.Model):
             self.user.role = User.Role.SELLER
             self.user.save(update_fields=['role', 'updated_at'])
 
+        # The one-time 14-day trial starts the moment the seller is approved
+        # (a no-op when this account or email has already had it).
+        from subscriptions.entitlements import get_subscription
+        get_subscription(self.user)
+
     def reject(self, reason=None):
         """
         Rejects the seller application.
@@ -179,6 +196,45 @@ class SellerProfile(models.Model):
         if reason:
             self.rejection_reason = reason
         self.save(update_fields=['status', 'rejection_reason', 'updated_at'])
+
+
+class SellerLocation(models.Model):
+    """
+    An additional place a Premium seller operates from — a farm, pickup
+    point, store or warehouse.
+
+    Seller-only data: it never touches the buyer's own location
+    (accounts.BuyerLocation, addresses.Address, or an order's drop-off pin),
+    and the store's primary pin stays on SellerProfile. Rows survive a
+    downgrade; they stop being public and editable until Premium returns.
+    """
+    class LocationType(models.TextChoices):
+        MAIN_FARM = 'MAIN_FARM', _('Main farm')
+        PICKUP_POINT = 'PICKUP_POINT', _('Pickup point')
+        STORE = 'STORE', _('Store')
+        SECONDARY_FARM = 'SECONDARY_FARM', _('Secondary farm')
+        WAREHOUSE = 'WAREHOUSE', _('Warehouse')
+        OTHER = 'OTHER', _('Other')
+
+    seller = models.ForeignKey(SellerProfile, on_delete=models.CASCADE, related_name='locations')
+    name = models.CharField(max_length=120)
+    location_type = models.CharField(max_length=20, choices=LocationType.choices, default=LocationType.STORE)
+    address = models.CharField(max_length=255, blank=True, default='')
+    barangay = models.CharField(max_length=255, blank=True, default='')
+    latitude = models.DecimalField(max_digits=10, decimal_places=6)
+    longitude = models.DecimalField(max_digits=10, decimal_places=6)
+    contact_number = models.CharField(max_length=50, blank=True, default='')
+    notes = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _('Seller Location')
+        verbose_name_plural = _('Seller Locations')
+        ordering = ['created_at', 'id']
+
+    def __str__(self):
+        return f"{self.seller.shop_name}: {self.name} ({self.get_location_type_display()})"
 
 
 class SellerFollow(models.Model):

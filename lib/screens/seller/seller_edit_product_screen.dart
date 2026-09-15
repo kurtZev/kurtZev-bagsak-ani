@@ -1,3 +1,6 @@
+import '../../utils/subscription_errors.dart';
+import '../../widgets/product_selling_options.dart';
+import '../../widgets/subscription_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../utils/image_picking.dart';
@@ -164,11 +167,14 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   }
 
   // INIT
+  late final SellingOptionsController _sellingOptions;
+
   @override
   void initState() {
     super.initState();
 
     final Product? product = widget.product;
+    _sellingOptions = SellingOptionsController.fromProduct(product);
 
     _nameController = TextEditingController(text: product?.name ?? '');
 
@@ -246,6 +252,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   // DISPOSE
   @override
   void dispose() {
+    _sellingOptions.dispose();
     _nameController.dispose();
     _priceController.dispose();
     _stockController.dispose();
@@ -554,9 +561,9 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     if (_isSaving) return;
 
     if (!_isEditing) {
-      final int currentCount = ProductRepository.instance.count;
+      final int currentCount = ProductRepository.instance.activeCount;
       if (!subscriptionService.canAddProduct(currentCount)) {
-        final plan = subscriptionService.currentPlan;
+        final plan = subscriptionService.effectivePlan;
         showDialog(
           context: context,
           builder: (dialogCtx) => AlertDialog(
@@ -572,7 +579,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
               ),
             ),
             content: Text(
-              "You've reached the ${plan.maximumProducts}-product limit of the ${plan.name} plan.",
+              "You've reached the ${subscriptionService.productLimit}-active-product limit of the ${plan.name} plan. Archive a product or upgrade to add more.",
               style: const TextStyle(color: Color(0xFF26302A), fontSize: 14),
             ),
             actions: [
@@ -640,6 +647,9 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       return;
     }
 
+    final sellingPayload = _sellingOptions.toPayload(standardPrice: price, onError: _showError);
+    if (sellingPayload == null) return;
+
     final Product product = Product(
       id: widget.product?.id ?? 0,
       name: _nameController.text.trim(),
@@ -679,13 +689,15 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           removeImageIds: _removedExistingImageIds.toList(),
           imageOrder: _existingImages.map((img) => img.id).toList(),
           primaryImageId: _existingImages.isNotEmpty ? _existingImages.first.id : null,
+          extraFields: sellingPayload,
         );
       } else {
         saved = await ProductRepository.instance.addProduct(
           product,
           images: _newImages,
+          extraFields: sellingPayload,
         );
-        if (saved != null && _analyzeFreshnessAfterSave && subscriptionService.isPremium && _newImages.isNotEmpty && mounted) {
+        if (saved != null && _analyzeFreshnessAfterSave && _canScan && _newImages.isNotEmpty && mounted) {
           setState(() => _isAnalyzingFreshness = true);
           final refreshed = await runFreshnessCheckWithDialog(context, saved.id);
           if (refreshed != null) {
@@ -703,7 +715,12 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        _showError(_isEditing ? 'Failed to update product: $e' : 'Failed to add product: $e');
+        if (SubscriptionErrors.isSubscriptionError(e)) {
+          await showSubscriptionErrorDialog(context, e, title: _isEditing ? 'Cannot update product' : 'Cannot add product');
+        } else {
+          _showError(SubscriptionErrors.describe(e,
+              fallback: _isEditing ? 'Failed to update product.' : 'Failed to add product.'));
+        }
       }
     }
   }
@@ -755,6 +772,8 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       _buildFreshnessAfterSaveOption(),
                     ],
 
+                    const SizedBox(height: 12),
+                    ProductSellingOptions(controller: _sellingOptions, unit: _unit ?? 'kg'),
                     const SizedBox(height: 20),
 
                     _fieldLabel('Product Name'),
@@ -1093,6 +1112,10 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     );
   }
 
+  /// AI freshness is on the plan and scans remain (the server counts them).
+  bool get _canScan =>
+      subscriptionService.hasFeature(PlanFeature.aiFreshness) && subscriptionService.aiScansRemaining > 0;
+
   Widget _buildFreshnessAfterSaveOption() {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
@@ -1103,17 +1126,19 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              subscriptionService.isPremium
-                  ? 'Analyze freshness of the cover photo after saving'
-                  : 'AI freshness check is available with BagSakAni Premium',
+              _canScan
+                  ? 'Analyze freshness after saving (${subscriptionService.aiScansRemaining} scans remaining)'
+                  : subscriptionService.hasFeature(PlanFeature.aiFreshness)
+                      ? 'AI Freshness Scan: 0 remaining'
+                      : 'AI freshness check is available with BagSakAni Pro and Premium',
               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.black87),
             ),
           ),
           Switch(
-            value: _analyzeFreshnessAfterSave && subscriptionService.isPremium,
+            value: _analyzeFreshnessAfterSave && _canScan,
             activeThumbColor: Colors.white,
             activeTrackColor: darkGreen,
-            onChanged: _isSaving || !subscriptionService.isPremium
+            onChanged: _isSaving || !_canScan
                 ? null
                 : (value) => setState(() => _analyzeFreshnessAfterSave = value),
           ),

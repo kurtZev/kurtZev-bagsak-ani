@@ -10,6 +10,7 @@ import 'api_service.dart';
 // Screens for deep linking
 import '../screens/orders/orders_screen.dart';
 import '../screens/seller/seller_orders_screen.dart';
+import '../screens/seller/seller_product_screen.dart';
 import '../screens/chat/chat_with_seller_screen.dart';
 import '../screens/chat/conversations_screen.dart';
 import '../screens/product/product_detail_screen.dart';
@@ -359,6 +360,17 @@ class NotificationService extends ChangeNotifier {
 
     debugPrint('[NotificationService] Navigating for screen: $screen, type: $notifType');
 
+    // 0. Seller product reminders (low stock, listing expiring, scheduled sale)
+    if (screen == 'seller_products' ||
+        notifType == 'LOW_STOCK_REMINDER' ||
+        notifType == 'LISTING_EXPIRATION_REMINDER') {
+      Navigator.push(
+        navContext,
+        MaterialPageRoute(builder: (_) => const SellerProductScreen()),
+      );
+      return;
+    }
+
     // 1. Seller Orders (New Order received by seller)
     if (screen == 'seller_order_detail' || screen == 'seller_orders' || notifType == 'NEW_ORDER') {
       Navigator.push(
@@ -377,7 +389,8 @@ class NotificationService extends ChangeNotifier {
         notifType == 'ORDER_OUT_FOR_DELIVERY' ||
         notifType == 'ORDER_DELIVERED' ||
         notifType == 'ORDER_CANCELLED' ||
-        notifType == 'ORDER_UPDATE') {
+        notifType == 'ORDER_UPDATE' ||
+        notifType == 'PREORDER_AVAILABLE') {
       Navigator.push(
         navContext,
         MaterialPageRoute(builder: (_) => const OrdersScreen()),
@@ -425,6 +438,7 @@ class NotificationService extends ChangeNotifier {
     // 5. Product Details (Bagsak Presyo & Recommendations)
     if (screen == 'product_detail' ||
         notifType == 'BAGSAK_PRESYO' ||
+        notifType == 'NEW_HARVEST' ||
         notifType == 'PRODUCT_RECOMMENDATION') {
       final prodId = int.tryParse(data['product_id']?.toString() ?? '');
       if (prodId != null) {

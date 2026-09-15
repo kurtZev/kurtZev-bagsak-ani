@@ -19,6 +19,7 @@ class CartItemProductSerializer(serializers.ModelSerializer):
     seller_phone = serializers.CharField(source='seller.phone', read_only=True, default='')
     category_name = serializers.CharField(source='category.name', read_only=True, default='')
     stock_quantity = serializers.DecimalField(source='quantity', max_digits=10, decimal_places=2, read_only=True)
+    bulk_prices = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -32,6 +33,10 @@ class CartItemProductSerializer(serializers.ModelSerializer):
             'unit',
             'image',
             'is_available',
+            'is_preorder',
+            'expected_harvest_date',
+            'preorder_quantity',
+            'bulk_prices',
             'seller_id',
             'seller_name',
             'seller_delivery_enabled',
@@ -40,6 +45,12 @@ class CartItemProductSerializer(serializers.ModelSerializer):
             'category_name',
         ]
         read_only_fields = fields
+
+    def get_bulk_prices(self, obj):
+        return [
+            {'min_quantity': str(tier.min_quantity), 'unit_price': str(tier.unit_price)}
+            for tier in obj.bulk_prices.all()
+        ]
 
 
 class CartItemSerializer(serializers.ModelSerializer):
@@ -50,6 +61,9 @@ class CartItemSerializer(serializers.ModelSerializer):
     variant = ProductVariantSerializer(read_only=True)
     variant_label = serializers.CharField(source='variant.label', read_only=True, default='')
     unit_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    standard_unit_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    pricing_rule = serializers.SerializerMethodField()
+    savings = serializers.SerializerMethodField()
     subtotal = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     available_stock = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
 
@@ -62,6 +76,9 @@ class CartItemSerializer(serializers.ModelSerializer):
             'variant_label',
             'quantity',
             'unit_price',
+            'standard_unit_price',
+            'pricing_rule',
+            'savings',
             'subtotal',
             'available_stock',
             'created_at',
@@ -73,11 +90,21 @@ class CartItemSerializer(serializers.ModelSerializer):
             'variant',
             'variant_label',
             'unit_price',
+            'standard_unit_price',
+            'pricing_rule',
+            'savings',
             'subtotal',
             'available_stock',
             'created_at',
             'updated_at',
         ]
+
+    def get_pricing_rule(self, obj):
+        return obj.price_quote.rule
+
+    def get_savings(self, obj):
+        q = obj.price_quote
+        return str((q.savings_per_unit * q.quantity).quantize(Decimal('0.01')))
 
 
 class CartItemAddSerializer(serializers.Serializer):
@@ -106,8 +133,10 @@ class CartItemAddSerializer(serializers.Serializer):
         except Product.DoesNotExist:
             raise serializers.ValidationError({"product_id": "Product does not exist."})
 
-        # 2. Validate product availability
-        if not product.is_available:
+        # 2. Validate product availability (including listings hidden by the
+        # seller's plan limit)
+        from products.services.visibility import is_publicly_listed
+        if not product.is_available or not is_publicly_listed(product):
             raise serializers.ValidationError({"product": "This product is currently unavailable."})
 
         # 3. Resolve the selected option and decide which stock pool applies
@@ -125,7 +154,12 @@ class CartItemAddSerializer(serializers.Serializer):
                 {"variant_id": "Please select a product option before adding to cart."}
             )
 
-        available_stock = variant.stock if variant else product.quantity
+        if variant:
+            available_stock = variant.stock
+        elif product.is_preorder:
+            available_stock = product.preorder_quantity or Decimal('0')
+        else:
+            available_stock = product.quantity
         if available_stock <= Decimal('0'):
             raise serializers.ValidationError({
                 "quantity": "This option is out of stock." if variant else "This product is out of stock."
@@ -164,6 +198,17 @@ class CartItemAddSerializer(serializers.Serializer):
         variant = validated_data.get('variant')
         quantity = validated_data['quantity']
         existing_item = validated_data.get('existing_item')
+
+        # Add-to-cart event for the seller's store analytics.
+        from products.models import ProductInteraction
+        if cart.user_id != product.seller.user_id:
+            ProductInteraction.objects.create(
+                user=cart.user,
+                product=product,
+                category=product.category,
+                seller=product.seller,
+                interaction_type=ProductInteraction.InteractionType.CART,
+            )
 
         if existing_item:
             existing_item.quantity += quantity

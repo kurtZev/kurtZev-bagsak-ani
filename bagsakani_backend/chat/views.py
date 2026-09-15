@@ -238,3 +238,64 @@ class MarkMessagesReadView(APIView):
             'marked_count': len(updated_ids),
             'marked_ids': updated_ids,
         }, status=status.HTTP_200_OK)
+
+
+class MessageSuggestionsView(APIView):
+    """
+    GET /api/chat/suggestions/?product_id=12   (or ?conversation_id=5)
+
+    Context-aware questions a buyer can tap to put into the message box. They
+    are never sent automatically. Built from the product's live data, e.g. a
+    pre-order question only for pre-order products, a bulk question only when
+    the seller has wholesale tiers.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from products.models import Product
+
+        product = None
+        product_id = request.query_params.get('product_id')
+        conversation_id = request.query_params.get('conversation_id')
+        if product_id:
+            product = Product.objects.select_related('seller').filter(pk=product_id).first()
+        elif conversation_id:
+            conversation = Conversation.objects.select_related('product__seller').filter(
+                pk=conversation_id,
+            ).filter(Q(buyer=request.user) | Q(farmer=request.user)).first()
+            product = conversation.product if conversation else None
+
+        return Response({'suggestions': build_message_suggestions(product)})
+
+
+def build_message_suggestions(product):
+    if product is None:
+        return [
+            'Hello! What fresh produce do you have available today?',
+            'Do you offer delivery?',
+            'When can I pick up an order?',
+        ]
+
+    name = product.name
+    suggestions = []
+    if product.is_preorder:
+        when = f' on {product.expected_harvest_date:%b %d}' if product.expected_harvest_date else ''
+        suggestions.append(f'Can I pre-order {name} for the harvest{when}?')
+    elif product.quantity <= 0:
+        suggestions.append(f'Will {name} be back in stock soon?')
+    else:
+        suggestions.append(f'Is {name} still available?')
+    suggestions.append(f'Is the {name} freshly harvested?')
+    suggestions.append('What is the minimum order?')
+    if product.bulk_prices.exists():
+        suggestions.append('Can you tell me more about your bulk pricing?')
+    else:
+        suggestions.append('Do you offer bulk pricing?')
+    suggestions.append('When can I pick this up?')
+    if product.seller and product.seller.delivery_enabled:
+        suggestions.append('Can you deliver to my area?')
+    else:
+        suggestions.append('Do you offer delivery?')
+    if not product.is_preorder:
+        suggestions.append('Can I pre-order for the next harvest?')
+    return suggestions

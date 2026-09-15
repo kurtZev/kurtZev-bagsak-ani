@@ -138,3 +138,15 @@ class SellerFollowAdmin(admin.ModelAdmin):
     @admin.display(description=_('Follower'), ordering='follower__email')
     def get_follower_email(self, obj):
         return obj.follower.email
+
+
+from .models import SellerLocation  # noqa: E402
+
+
+@admin.register(SellerLocation)
+class SellerLocationAdmin(admin.ModelAdmin):
+    """Premium sellers' additional farms / pickup points (seller data only)."""
+    list_display = ('name', 'seller', 'location_type', 'address', 'latitude', 'longitude', 'updated_at')
+    list_filter = ('location_type',)
+    search_fields = ('name', 'seller__shop_name', 'address')
+    raw_id_fields = ('seller',)
