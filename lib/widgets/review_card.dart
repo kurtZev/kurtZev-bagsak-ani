@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../models/review.dart';
 import 'star_rating.dart';
+import '../theme/app_colors.dart';
+import 'skeleton/skeleton.dart';
+import 'motion.dart';
 
 /// A single buyer review: name, stars, text, uploaded photos and date.
 ///
@@ -15,13 +18,13 @@ class ReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Entrance(stagger: true, child: Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kReviewBorder),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -39,10 +42,10 @@ class ReviewCard extends StatelessWidget {
                       review.buyer.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: kReviewTextDark,
+                        color: AppColors.primaryText,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -55,7 +58,7 @@ class ReviewCard extends StatelessWidget {
                             review.ratingLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, color: kReviewSoftText),
+                            style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
                           ),
                         ),
                       ],
@@ -71,7 +74,7 @@ class ReviewCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.end,
-                    style: const TextStyle(fontSize: 12, color: kReviewSoftText),
+                    style: TextStyle(fontSize: 12, color: AppColors.secondaryText),
                   ),
                 ),
               ],
@@ -82,10 +85,10 @@ class ReviewCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               review.sellerName,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: kReviewDarkGreen,
+                color: AppColors.primaryGreen,
               ),
             ),
           ],
@@ -94,7 +97,7 @@ class ReviewCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               review.reviewText,
-              style: const TextStyle(fontSize: 14.5, height: 1.5, color: kReviewTextDark),
+              style: TextStyle(fontSize: 14.5, height: 1.5, color: AppColors.primaryText),
             ),
           ],
 
@@ -117,32 +120,15 @@ class ReviewCard extends StatelessWidget {
                         width: 72,
                         height: 72,
                         fit: BoxFit.cover,
-                        loadingBuilder: (context, child, progress) {
-                          if (progress == null) return child;
-                          return Container(
-                            width: 72,
-                            height: 72,
-                            color: kReviewVeryLight,
-                            child: const Center(
-                              child: SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: kReviewDarkGreen,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                        frameBuilder: skeletonImageFrameBuilder,
                         errorBuilder: (context, error, stackTrace) => Container(
                           width: 72,
                           height: 72,
-                          color: kReviewVeryLight,
-                          child: const Icon(
+                          color: AppColors.inputBackground,
+                          child: Icon(
                             Icons.broken_image_outlined,
                             size: 24,
-                            color: kReviewSoftText,
+                            color: AppColors.secondaryText,
                           ),
                         ),
                       ),
@@ -154,7 +140,7 @@ class ReviewCard extends StatelessWidget {
           ],
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildAvatar() {
@@ -163,6 +149,7 @@ class ReviewCard extends StatelessWidget {
       return ClipOval(
         child: Image.network(
           image,
+          frameBuilder: skeletonImageFrameBuilder,
           width: 40,
           height: 40,
           fit: BoxFit.cover,
@@ -177,14 +164,14 @@ class ReviewCard extends StatelessWidget {
     return Container(
       width: 40,
       height: 40,
-      decoration: const BoxDecoration(color: kReviewLightGreen, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: AppColors.elevatedSurface, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: Text(
         review.buyer.initial,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w700,
-          color: kReviewDarkGreen,
+          color: AppColors.primaryGreen,
         ),
       ),
     );
@@ -193,7 +180,7 @@ class ReviewCard extends StatelessWidget {
   void _openPhoto(BuildContext context, int initialIndex) {
     showDialog(
       context: context,
-      barrierColor: Colors.black87,
+      barrierColor: AppColors.shadow.withValues(alpha: 0.87),
       builder: (dialogContext) => _ReviewPhotoViewer(
         photos: review.photos,
         initialIndex: initialIndex,
@@ -237,7 +224,7 @@ class _ReviewPhotoViewerState extends State<_ReviewPhotoViewer> {
             child: IconButton(
               onPressed: () => Navigator.pop(context),
               tooltip: 'Close',
-              icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30),
+              icon: Icon(Icons.close_rounded, color: AppColors.onPrimary, size: 30),
             ),
           ),
           ConstrainedBox(
@@ -252,9 +239,10 @@ class _ReviewPhotoViewerState extends State<_ReviewPhotoViewer> {
               itemBuilder: (context, index) => InteractiveViewer(
                 child: Image.network(
                   widget.photos[index].imageUrl,
+                  frameBuilder: skeletonImageFrameBuilder,
                   fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => const Center(
-                    child: Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48),
+                  errorBuilder: (context, error, stackTrace) => Center(
+                    child: Icon(Icons.broken_image_outlined, color: AppColors.onPrimary.withValues(alpha: 0.54), size: 48),
                   ),
                 ),
               ),
@@ -264,7 +252,7 @@ class _ReviewPhotoViewerState extends State<_ReviewPhotoViewer> {
             const SizedBox(height: 12),
             Text(
               '${_index + 1} / ${widget.photos.length}',
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
+              style: TextStyle(color: AppColors.onPrimary.withValues(alpha: 0.7), fontSize: 12),
             ),
           ],
         ],
@@ -288,18 +276,18 @@ class EmptyReviewsPlaceholder extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
       decoration: BoxDecoration(
-        color: kReviewVeryLight,
+        color: AppColors.inputBackground,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kReviewBorder),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
-          const Icon(Icons.rate_review_outlined, size: 30, color: kReviewDarkGreen),
+          Icon(Icons.rate_review_outlined, size: 30, color: AppColors.primaryGreen),
           const SizedBox(height: 8),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15, color: kReviewTextDark, height: 1.4),
+            style: TextStyle(fontSize: 15, color: AppColors.primaryText, height: 1.4),
           ),
         ],
       ),

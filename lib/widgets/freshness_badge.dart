@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/product.dart';
+import '../theme/app_colors.dart';
 
 /// Small "✓ Fresh & Verified" chip for buyers.
 ///
@@ -15,7 +16,6 @@ class FreshnessBadge extends StatelessWidget {
 
   const FreshnessBadge({super.key, required this.product, this.compact = false});
 
-  static const Color _green = Color(0xFF175B2A);
 
   @override
   Widget build(BuildContext context) {
@@ -28,18 +28,18 @@ class FreshnessBadge extends StatelessWidget {
             ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
             : const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: _green,
+          color: AppColors.primaryGreen,
           borderRadius: BorderRadius.circular(compact ? 6 : 8),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.verified, size: compact ? 12 : 16, color: Colors.white),
+            Icon(Icons.verified, size: compact ? 12 : 16, color: AppColors.onPrimary),
             SizedBox(width: compact ? 3 : 4),
             Text(
               'Fresh & Verified',
               style: TextStyle(
-                color: Colors.white,
+                color: AppColors.onPrimary,
                 fontSize: compact ? 11 : 13,
                 fontWeight: FontWeight.bold,
               ),

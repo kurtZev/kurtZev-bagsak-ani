@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 
 /// App-wide replacement for Material's bottom snack bar.
 ///
@@ -13,7 +14,6 @@ class AppToast {
   const AppToast._();
 
   /// Default background, matching the app's primary green.
-  static const Color successColor = Color(0xFF2E7D4F);
 
   /// How long a plain message stays on screen.
   static const Duration shortDuration = Duration(milliseconds: 1800);
@@ -126,7 +126,7 @@ class _ToastCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = snackBar.backgroundColor ?? AppToast.successColor;
+    final color = snackBar.backgroundColor ?? AppColors.success;
     // Callers flag failures with a red-ish background; everything else reads as
     // a confirmation.
     final isError = color.r > color.g;
@@ -159,7 +159,7 @@ class _ToastCard extends StatelessWidget {
                   child: Material(
                     color: color,
                     elevation: 6,
-                    shadowColor: Colors.black26,
+                    shadowColor: AppColors.shadow.withValues(alpha: 0.26),
                     borderRadius: BorderRadius.circular(14),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(14),
@@ -175,19 +175,19 @@ class _ToastCard extends StatelessWidget {
                               isError
                                   ? Icons.error_outline
                                   : Icons.check_circle_outline,
-                              color: Colors.white,
+                              color: AppColors.onStatus,
                               size: 20,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: DefaultTextStyle.merge(
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: AppColors.onStatus,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
                                 ),
                                 child: IconTheme(
-                                  data: const IconThemeData(color: Colors.white),
+                                  data: IconThemeData(color: AppColors.onStatus),
                                   child: snackBar.content,
                                 ),
                               ),
@@ -197,7 +197,7 @@ class _ToastCard extends StatelessWidget {
                               TextButton(
                                 style: TextButton.styleFrom(
                                   foregroundColor:
-                                      action.textColor ?? Colors.white,
+                                      action.textColor ?? AppColors.onStatus,
                                   padding:
                                       const EdgeInsets.symmetric(horizontal: 12),
                                   minimumSize: const Size(0, 36),

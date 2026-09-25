@@ -63,13 +63,15 @@ class CategoryListCompletenessTests(APITestCase):
     def test_category_with_products_returns_them(self):
         response = self.client.get(f'/api/products/?category={self.vegetables.id}')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 3)
+        self.assertEqual(response.data['count'], 3)
+        self.assertEqual(len(response.data['results']), 3)
 
     def test_empty_category_returns_empty_product_list(self):
         fish = Category.objects.get(name='Fish')
         response = self.client.get(f'/api/products/?category={fish.id}')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data, [])
+        self.assertEqual(response.data['count'], 0)
+        self.assertEqual(response.data['results'], [])
 
     def test_category_created_by_seller_is_listed_without_products(self):
         self._login('cat_seller@example.com')

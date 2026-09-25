@@ -8,6 +8,7 @@ import '../../widgets/meeting_place_dialog.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/safe_network_image.dart';
 import '../location/location_map_view_screen.dart';
+import '../../theme/app_colors.dart';
 
 /// ---------------------------------------------------------------------------
 /// STATUS
@@ -22,28 +23,28 @@ class SellerOrderStatus {
   static Color badgeBg(String status) {
     switch (status.toUpperCase()) {
       case 'CANCELLED':
-        return const Color(0xFFFBDCDF);
+        return AppColors.errorSoft;
       case 'COMPLETED':
-        return const Color(0xFFD9F2DD);
+        return AppColors.elevatedSurface;
       case 'TO_SHIP':
       case 'TO_RECEIVE':
-        return const Color(0xFFD9EAFB);
+        return AppColors.elevatedSurface;
       default:
-        return const Color(0xFFFFF3CD);
+        return AppColors.warningSoft;
     }
   }
 
   static Color badgeText(String status) {
     switch (status.toUpperCase()) {
       case 'CANCELLED':
-        return const Color(0xFFC0324B);
+        return AppColors.error;
       case 'COMPLETED':
-        return const Color(0xFF2E7D32);
+        return AppColors.primaryGreen;
       case 'TO_SHIP':
       case 'TO_RECEIVE':
-        return const Color(0xFF2F6FDB);
+        return AppColors.brightAccent;
       default:
-        return const Color(0xFF8A6D1D);
+        return AppColors.warning;
     }
   }
 }
@@ -201,7 +202,7 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
         upper != 'CANCELLED';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F3F3),
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -236,8 +237,8 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                                 if (order.buyerName.trim().isNotEmpty)
                                   Text(
                                     order.buyerName,
-                                    style: const TextStyle(
-                                      color: Colors.black87,
+                                    style: TextStyle(
+                                      color: AppColors.primaryText,
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600,
                                       height: 1.4,
@@ -246,8 +247,8 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                                 if (order.buyerAddress.trim().isNotEmpty)
                                   Text(
                                     order.buyerAddress,
-                                    style: const TextStyle(
-                                      color: Colors.black87,
+                                    style: TextStyle(
+                                      color: AppColors.primaryText,
                                       fontSize: 15,
                                       height: 1.4,
                                     ),
@@ -270,8 +271,8 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                                 if (_meetupDetails.trim().isNotEmpty)
                                   Text(
                                     _meetupDetails.trim(),
-                                    style: const TextStyle(
-                                      color: Colors.black87,
+                                    style: TextStyle(
+                                      color: AppColors.primaryText,
                                       fontSize: 15,
                                       height: 1.4,
                                     ),
@@ -343,10 +344,10 @@ class _AppBar extends StatelessWidget {
         children: [
           IconButton(
             tooltip: 'Back',
-            icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1B4332), size: 26),
+            icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
             onPressed: () => Navigator.maybePop(context),
           ),
-          const Expanded(
+          Expanded(
             child: Text(
               'Order Details',
               maxLines: 1,
@@ -354,7 +355,7 @@ class _AppBar extends StatelessWidget {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1B4332),
+                color: AppColors.primaryGreen,
               ),
             ),
           ),
@@ -403,7 +404,7 @@ class _OrderHeader extends StatelessWidget {
         if (order.date != null)
           Text(
             '${order.date!.month}/${order.date!.day}/${order.date!.year}',
-            style: const TextStyle(color: Color(0xFF5C665F), fontSize: 14),
+            style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
           ),
       ],
     );
@@ -421,8 +422,8 @@ class _StatusStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final isCancelled = SellerOrderStatus.isCancelled(status);
     final activeColor = isCancelled
-        ? Colors.red
-        : const Color(0xFF1B4332);
+        ? AppColors.error
+        : AppColors.primaryGreen;
     final reached = OrderProgress.indexOfRaw(status);
 
     // Every node and connector is flex-sized, so the tracker rescales to the
@@ -445,7 +446,7 @@ class _StatusStepper extends StatelessWidget {
                   padding: EdgeInsets.only(top: circle / 2 - 1),
                   child: Container(
                     height: 2,
-                    color: filled ? activeColor : Colors.grey.shade300,
+                    color: filled ? activeColor : AppColors.border,
                   ),
                 ),
               );
@@ -463,13 +464,13 @@ class _StatusStepper extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: isRejectedNode
-                          ? Colors.red
-                          : (isReached ? activeColor : Colors.grey.shade300),
+                          ? AppColors.error
+                          : (isReached ? activeColor : AppColors.border),
                     ),
                     child: Icon(
                       isRejectedNode ? Icons.close : Icons.check,
                       size: circle * 0.64,
-                      color: Colors.white,
+                      color: AppColors.onPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -483,8 +484,8 @@ class _StatusStepper extends StatelessWidget {
                       style: TextStyle(
                         fontSize: labelSize,
                         color: isRejectedNode
-                            ? Colors.red
-                            : (isReached ? Colors.black87 : Colors.black38),
+                            ? AppColors.error
+                            : (isReached ? AppColors.primaryText : AppColors.secondaryText),
                       ),
                     ),
                   ),
@@ -510,7 +511,7 @@ class _InfoCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -539,7 +540,6 @@ class _OrderItemCard extends StatelessWidget {
 
   const _OrderItemCard({required this.item, required this.isLast});
 
-  static const Color _soft = Colors.black54;
 
   @override
   Widget build(BuildContext context) {
@@ -571,7 +571,7 @@ class _OrderItemCard extends StatelessWidget {
                 subtitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, color: _soft),
+                style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
               ),
             ],
           ];
@@ -605,13 +605,13 @@ class _OrderItemCard extends StatelessWidget {
                       Text(
                         'Qty: $quantity',
                         textAlign: TextAlign.end,
-                        style: const TextStyle(fontSize: 14, color: _soft),
+                        style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         unitPrice,
                         textAlign: TextAlign.end,
-                        style: const TextStyle(fontSize: 13, color: _soft),
+                        style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -659,7 +659,7 @@ class _OrderItemCard extends StatelessWidget {
       child: LabelValueRow(
         label: Text(
           label,
-          style: const TextStyle(fontSize: 14, color: _soft),
+          style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
         ),
         value: Text(
           value,
@@ -667,7 +667,7 @@ class _OrderItemCard extends StatelessWidget {
           style: TextStyle(
             fontSize: emphasised ? 15 : 14,
             fontWeight: emphasised ? FontWeight.w700 : FontWeight.w500,
-            color: emphasised ? Colors.black87 : _soft,
+            color: emphasised ? AppColors.primaryText : AppColors.secondaryText,
           ),
         ),
       ),
@@ -777,7 +777,6 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final darkGreen = const Color(0xFF1B4332);
 
     switch (status.toUpperCase()) {
       case 'TO_SHIP':
@@ -789,13 +788,13 @@ class _Footer extends StatelessWidget {
             width: double.infinity,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: darkGreen,
+                backgroundColor: AppColors.primaryGreen,
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
               onPressed: onShipOut,
-              child: const Text(
+              child: Text(
                 'Ship Out',
-                style: TextStyle(color: Colors.white, fontSize: 17),
+                style: TextStyle(color: AppColors.onPrimary, fontSize: 17),
               ),
             ),
           ),
@@ -807,10 +806,10 @@ class _Footer extends StatelessWidget {
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+              Text(
                 'Shipped. Waiting for the buyer to confirm they received it.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFF2F6FDB), fontWeight: FontWeight.w600),
+                style: TextStyle(color: AppColors.brightAccent, fontWeight: FontWeight.w600),
               ),
               if (onComplete != null) ...[
                 const SizedBox(height: 10),
@@ -819,12 +818,12 @@ class _Footer extends StatelessWidget {
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: BorderSide(color: darkGreen),
+                      side: BorderSide(color: AppColors.primaryGreen),
                     ),
                     onPressed: onComplete,
                     child: Text(
                       'Mark as Completed',
-                      style: TextStyle(color: darkGreen, fontSize: 16),
+                      style: TextStyle(color: AppColors.primaryGreen, fontSize: 16),
                     ),
                   ),
                 ),
@@ -837,8 +836,8 @@ class _Footer extends StatelessWidget {
         return _banner(
           context,
           'Cancelled by the buyer',
-          const Color(0xFFFBDCDF),
-          const Color(0xFFC0324B),
+          AppColors.errorSoft,
+          AppColors.error,
         );
 
       case 'COMPLETED':
@@ -855,13 +854,13 @@ class _Footer extends StatelessWidget {
                 width: double.infinity,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: darkGreen,
+                    backgroundColor: AppColors.primaryGreen,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   onPressed: onAccept,
-                  child: const Text(
+                  child: Text(
                     'Accept Order',
-                    style: TextStyle(color: Colors.white, fontSize: 17),
+                    style: TextStyle(color: AppColors.onPrimary, fontSize: 17),
                   ),
                 ),
               ),
@@ -874,12 +873,12 @@ class _Footer extends StatelessWidget {
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: BorderSide(color: darkGreen),
+                      side: BorderSide(color: AppColors.primaryGreen),
                     ),
                     onPressed: onReject,
                     child: Text(
                       'Reject Order',
-                      style: TextStyle(color: darkGreen, fontSize: 16),
+                      style: TextStyle(color: AppColors.primaryGreen, fontSize: 16),
                     ),
                   ),
                 ),
@@ -900,7 +899,6 @@ class _DeliveryLocationCard extends StatelessWidget {
 
   const _DeliveryLocationCard({required this.order});
 
-  static const Color softText = Color(0xFF6B756E);
 
   void _openMap(BuildContext context) {
     Navigator.push(
@@ -935,14 +933,14 @@ class _DeliveryLocationCard extends StatelessWidget {
           if (address.isNotEmpty)
             Text(
               address,
-              style: const TextStyle(color: Colors.black87, fontSize: 15, height: 1.4),
+              style: TextStyle(color: AppColors.primaryText, fontSize: 15, height: 1.4),
             ),
           if (order.deliveryInstructions.trim().isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
               'Note: ${order.deliveryInstructions.trim()}',
-              style: const TextStyle(
-                color: softText,
+              style: TextStyle(
+                color: AppColors.secondaryText,
                 fontSize: 15,
                 height: 1.35,
               ),
@@ -952,7 +950,7 @@ class _DeliveryLocationCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'About ${formatDistanceKm(order.distanceKm)} away (straight line)',
-              style: const TextStyle(color: softText, fontSize: 14),
+              style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
             ),
           ],
           const SizedBox(height: 10),

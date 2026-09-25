@@ -7,6 +7,9 @@ import '../../models/cart_item.dart';
 import '../chekout/checkout_screen.dart';
 import '../home/home_screen.dart';
 import '../../widgets/responsive_layout.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
+import '../../widgets/motion.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -16,15 +19,25 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
-  static const Color darkGreen = Color(0xFF175B2A);
+  /// True until this screen's first cart fetch settles. Together with an empty
+  /// cart it means "not known yet" rather than "empty", so the skeleton shows
+  /// instead of a momentary "Your cart is empty".
+  bool _awaitingFirstFetch = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<CartService>().fetchCart();
+      context.read<CartService>().fetchCart().whenComplete(() {
+        if (mounted) setState(() => _awaitingFirstFetch = false);
+      });
     });
   }
+
+  /// Cold load only: items the shared cart already holds are shown straight
+  /// away, and a pull-to-refresh keeps them on screen.
+  bool _showSkeleton(CartService cart) =>
+      (cart.isLoading || _awaitingFirstFetch) && cart.items.isEmpty;
 
   // BACK BUTTON
 
@@ -50,7 +63,7 @@ class _CartScreenState extends State<CartScreen> {
     final double total = cart.selectedSubtotal;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F7),
+      backgroundColor: AppColors.primaryBackground,
 
       body: SafeArea(
         child: Center(
@@ -66,19 +79,19 @@ class _CartScreenState extends State<CartScreen> {
                       // BACK BUTTON
                       IconButton(
                         onPressed: _goBack,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           size: 26,
                         ),
                         tooltip: 'Back',
                       ),
 
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Cart',
                           style: TextStyle(
-                            color: darkGreen,
+                            color: AppColors.primaryGreen,
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
                           ),
@@ -88,7 +101,7 @@ class _CartScreenState extends State<CartScreen> {
                   ),
                 ),
 
-                const Divider(height: 1, color: Color(0xFFE1E8E2)),
+                Divider(height: 1, color: AppColors.border),
 
                 // CONTENT
                 Expanded(
@@ -115,12 +128,12 @@ class _CartScreenState extends State<CartScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.all(20),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: AppColors.surface,
                                     borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: const Color(0xFFE1E8E2)),
-                                    boxShadow: const [
+                                    border: Border.all(color: AppColors.border),
+                                    boxShadow: [
                                       BoxShadow(
-                                        color: Color(0x0A000000),
+                                        color: AppColors.shadow.withValues(alpha: 0.04),
                                         blurRadius: 10,
                                         offset: Offset(0, 4),
                                       ),
@@ -139,10 +152,10 @@ class _CartScreenState extends State<CartScreen> {
                             Container(
                               width: double.infinity,
                               padding: const EdgeInsets.all(16),
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
                                 boxShadow: [
-                                  BoxShadow(color: Colors.black12, blurRadius: 6),
+                                  BoxShadow(color: AppColors.shadow.withValues(alpha: 0.12), blurRadius: 6),
                                 ],
                               ),
                               child: _buildCheckoutSummary(cart, total),
@@ -173,7 +186,7 @@ class _CartScreenState extends State<CartScreen> {
                 : (value) {
                     cart.selectAll(value ?? false);
                   },
-            activeColor: darkGreen,
+            activeColor: AppColors.primaryGreen,
           ),
           Flexible(
             child: GestureDetector(
@@ -182,8 +195,8 @@ class _CartScreenState extends State<CartScreen> {
                   : () => cart.selectAll(!cart.allSelected),
               child: Text(
                 'Select all (${cart.count})',
-                style: const TextStyle(
-                  color: Color(0xFF26352B),
+                style: TextStyle(
+                  color: AppColors.primaryText,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
@@ -196,13 +209,22 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Widget _buildCartItemsList(CartService cart) {
+    if (_showSkeleton(cart)) {
+      return SkeletonList(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        itemCount: 3,
+        semanticLabel: 'Loading cart',
+        itemBuilder: (_, _) => const SkeletonCartItem(),
+      );
+    }
+
     return RefreshIndicator(
       onRefresh: () => cart.fetchCart(),
-      color: darkGreen,
+      color: AppColors.primaryGreen,
       child: cart.items.isEmpty
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: const [
+              children: [
                 SizedBox(height: 100),
                 Center(
                   child: Column(
@@ -211,13 +233,13 @@ class _CartScreenState extends State<CartScreen> {
                       Icon(
                         Icons.shopping_cart_outlined,
                         size: 72,
-                        color: Color(0xFF9AA79C),
+                        color: AppColors.secondaryText,
                       ),
                       SizedBox(height: 12),
                       Text(
                         'Your cart is empty',
                         style: TextStyle(
-                          color: Color(0xFF26352B),
+                          color: AppColors.primaryText,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                         ),
@@ -233,9 +255,12 @@ class _CartScreenState extends State<CartScreen> {
               itemCount: cart.items.length,
               itemBuilder: (context, index) {
                 final CartItem item = cart.items[index];
-                return CartItemCard(
-                  item: item,
-                  onRemove: () => cart.removeItem(item),
+                return Entrance(
+                  stagger: true,
+                  child: CartItemCard(
+                    item: item,
+                    onRemove: () => cart.removeItem(item),
+                  ),
                 );
               },
             ),
@@ -243,6 +268,8 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Widget _buildCheckoutSummary(CartService cart, double total) {
+    if (_showSkeleton(cart)) return const SkeletonOrderSummary(framed: false);
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -251,11 +278,11 @@ class _CartScreenState extends State<CartScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Flexible(
+            Flexible(
               child: Text(
                 'Total',
                 style: TextStyle(
-                  color: Color(0xFF26352B),
+                  color: AppColors.primaryText,
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                 ),
@@ -264,8 +291,8 @@ class _CartScreenState extends State<CartScreen> {
             Flexible(
               child: Text(
                 '₱${total.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  color: darkGreen,
+                style: TextStyle(
+                  color: AppColors.primaryGreen,
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                 ),
@@ -273,16 +300,16 @@ class _CartScreenState extends State<CartScreen> {
             ),
           ],
         ),
-        const Text(
+        Text(
           'Delivery fee is added at checkout',
-          style: TextStyle(color: Color(0xFF5C665F), fontSize: 13),
+          style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
         ),
         const SizedBox(height: 12),
 
         // CHECKOUT BUTTON
         SizedBox(
           width: double.infinity,
-          child: ElevatedButton(
+          child: PressScale(child: ElevatedButton(
             onPressed: cart.selectedCount == 0
                 ? null
                 : () {
@@ -297,10 +324,10 @@ class _CartScreenState extends State<CartScreen> {
                     );
                   },
             style: ElevatedButton.styleFrom(
-              backgroundColor: darkGreen,
-              disabledBackgroundColor: Colors.grey.shade300,
-              foregroundColor: Colors.white,
-              disabledForegroundColor: Colors.grey.shade600,
+              backgroundColor: AppColors.primaryGreen,
+              disabledBackgroundColor: AppColors.border,
+              foregroundColor: AppColors.onPrimary,
+              disabledForegroundColor: AppColors.secondaryText,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -316,7 +343,7 @@ class _CartScreenState extends State<CartScreen> {
                 ),
               ),
             ),
-          ),
+          )),
         ),
       ],
     );

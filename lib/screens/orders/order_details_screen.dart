@@ -9,10 +9,10 @@ import '../../widgets/app_snackbar.dart';
 import '../../widgets/meeting_place_dialog.dart';
 import '../../widgets/review_card.dart';
 import '../../widgets/safe_network_image.dart';
-import '../../widgets/star_rating.dart';
 import '../location/location_map_view_screen.dart';
 import '../reviews/write_review_screen.dart';
 import 'track_order_screen.dart';
+import '../../theme/app_colors.dart';
 
 class OrderDetailsScreen extends StatefulWidget {
   final Order order;
@@ -83,7 +83,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(foregroundColor: const Color(0xFFC62828)),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
             child: const Text('Cancel order'),
           ),
         ],
@@ -223,10 +223,6 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const softText = Color(0xFF6B756E);
-    const softBorder = Color(0xFFD9E5DC);
-    const lightGreen = Color(0xFFE8F2EC);
 
     final address = order.address;
     final orderStatus = order.status;
@@ -250,17 +246,17 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                       IconButton(
                         onPressed: () => Navigator.pop(context),
                         tooltip: 'Back',
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           size: 26,
                         ),
                       ),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Order Details',
                           style: TextStyle(
-                            color: darkGreen,
+                            color: AppColors.primaryGreen,
                             fontSize: 19,
                             fontWeight: FontWeight.w700,
                           ),
@@ -277,10 +273,10 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                       children: [
                         Text(
                           'Order #${order.orderNumber}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
-                            color: Color(0xFF26352B),
+                            color: AppColors.primaryText,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -291,14 +287,14 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: orderStatus == OrderStatus.cancelled
-                                ? const Color(0xFFF9D7D7)
-                                : const Color(0xFFFFF1B8),
+                                ? AppColors.errorSoft
+                                : AppColors.warningSoft,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
                             order.statusLabel,
-                            style: const TextStyle(
-                              color: Color(0xFF26352B),
+                            style: TextStyle(
+                              color: AppColors.primaryText,
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
                             ),
@@ -323,26 +319,26 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                             height: 26,
                                             decoration: BoxDecoration(
                                               color: isCompleted
-                                                  ? darkGreen
-                                                  : Colors.white,
+                                                  ? AppColors.primaryGreen
+                                                  : AppColors.surface,
                                               shape: BoxShape.circle,
                                               border: Border.all(
                                                 color: isCompleted
-                                                    ? darkGreen
-                                                    : const Color(0xFFBFC9C3),
+                                                    ? AppColors.primaryGreen
+                                                    : AppColors.secondaryText,
                                               ),
                                             ),
                                             child: isCompleted
-                                                ? const Icon(
+                                                ? Icon(
                                                     Icons.check,
                                                     size: 18,
-                                                    color: Colors.white,
+                                                    color: AppColors.onPrimary,
                                                   )
                                                 : (isCurrent
-                                                      ? const Icon(
+                                                      ? Icon(
                                                           Icons.circle,
                                                           size: 10,
-                                                          color: darkGreen,
+                                                          color: AppColors.primaryGreen,
                                                         )
                                                       : null),
                                           ),
@@ -358,8 +354,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 color: isCompleted
-                                                    ? darkGreen
-                                                    : softText,
+                                                    ? AppColors.primaryGreen
+                                                    : AppColors.secondaryText,
                                                 fontWeight: isCurrent
                                                     ? FontWeight.w700
                                                     : FontWeight.w500,
@@ -374,8 +370,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                         child: Container(
                                           height: 2,
                                           color: index < currentIndex
-                                              ? darkGreen
-                                              : const Color(0xFFDBE4E0),
+                                              ? AppColors.primaryGreen
+                                              : AppColors.border,
                                         ),
                                       ),
                                   ],
@@ -389,21 +385,21 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: lightGreen,
+                            color: AppColors.elevatedSurface,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: softBorder),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: order.isDelivery
                               ? _buildDeliveryInfo(order, address)
                               : _buildHandoverInfo(order),
                         ),
                         const SizedBox(height: 18),
-                        const Text(
+                        Text(
                           'Items',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 17,
-                            color: Color(0xFF26352B),
+                            color: AppColors.primaryText,
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -412,9 +408,9 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             margin: const EdgeInsets.only(bottom: 12),
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: AppColors.surface,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: softBorder),
+                              border: Border.all(color: AppColors.border),
                             ),
                             child: Row(
                               children: [
@@ -435,25 +431,25 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                     children: [
                                       Text(
                                         item.product.name,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.w700,
                                           fontSize: 15,
-                                          color: Color(0xFF26352B),
+                                          color: AppColors.primaryText,
                                         ),
                                       ),
                                       if (item.product.seller.isNotEmpty)
                                         Text(
                                           item.product.seller,
-                                          style: const TextStyle(
-                                            color: softText,
+                                          style: TextStyle(
+                                            color: AppColors.secondaryText,
                                             fontSize: 13,
                                           ),
                                         ),
                                       const SizedBox(height: 4),
                                       Text(
                                         '${item.quantity} × ₱${item.product.price.toStringAsFixed(0)}/${item.product.unit ?? 'kg'}',
-                                        style: const TextStyle(
-                                          color: Color(0xFF26352B),
+                                        style: TextStyle(
+                                          color: AppColors.primaryText,
                                           fontWeight: FontWeight.w600,
                                           fontSize: 14,
                                         ),
@@ -469,9 +465,9 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.surface,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: softBorder),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: Column(
                             children: [
@@ -544,8 +540,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             child: OutlinedButton.icon(
                               onPressed: _busy ? null : _cancelOrder,
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFFC62828),
-                                side: const BorderSide(color: Color(0xFFC62828)),
+                                foregroundColor: AppColors.error,
+                                side: BorderSide(color: AppColors.error),
                                 minimumSize: const Size.fromHeight(48),
                               ),
                               icon: const Icon(Icons.cancel_outlined),
@@ -569,13 +565,13 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   /// "How was your purchase?" prompt, or the review the buyer already left.
   Widget _buildReviewSection() {
     if (_isLoadingReview) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 16),
         child: Center(
           child: SizedBox(
             width: 22,
             height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2, color: kReviewDarkGreen),
+            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryGreen),
           ),
         ),
       );
@@ -586,18 +582,18 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: kReviewLightGreen,
+          color: AppColors.elevatedSurface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: kReviewBorder),
+          border: Border.all(color: AppColors.border),
         ),
         child: Column(
           children: [
-            const Text(
+            Text(
               'How was your order?',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: kReviewTextDark,
+                color: AppColors.primaryText,
               ),
             ),
             const SizedBox(height: 12),
@@ -605,7 +601,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: () => _openReviewScreen(),
-                icon: const Icon(Icons.star_rounded, size: 24, color: kStarColor),
+                icon: Icon(Icons.star_rounded, size: 24, color: AppColors.warning),
                 label: const Text('Write a review'),
               ),
             ),
@@ -620,14 +616,14 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.check_circle_rounded, size: 22, color: kReviewDarkGreen),
+              Icon(Icons.check_circle_rounded, size: 22, color: AppColors.primaryGreen),
               const SizedBox(width: 6),
-              const Text(
+              Text(
                 'Your review',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: kReviewDarkGreen,
+                  color: AppColors.primaryGreen,
                 ),
               ),
               const Spacer(),
@@ -652,17 +648,16 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
   /// Where the order goes: the delivery address and drop-off pin.
   Widget _buildDeliveryInfo(Order order, Address address) {
-    const textDark = Color(0xFF26352B);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
-            Icon(Icons.local_shipping_outlined, size: 22, color: Color(0xFF175B2A)),
+            Icon(Icons.local_shipping_outlined, size: 22, color: AppColors.primaryGreen),
             SizedBox(width: 8),
             Text(
               'Delivery',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: textDark),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.primaryText),
             ),
           ],
         ),
@@ -670,20 +665,20 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         if (address.fullName.isNotEmpty || address.phone.isNotEmpty)
           Text(
             [address.fullName, address.phone].where((s) => s.isNotEmpty).join(' · '),
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: textDark),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.primaryText),
           ),
         if (address.displayAddress.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(
             address.displayAddress,
-            style: const TextStyle(color: textDark, fontSize: 14, height: 1.35),
+            style: TextStyle(color: AppColors.primaryText, fontSize: 14, height: 1.35),
           ),
         ],
         if (order.deliveryInstructions.trim().isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(
             'Note: ${order.deliveryInstructions.trim()}',
-            style: const TextStyle(color: Color(0xFF5C665F), fontSize: 14),
+            style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
           ),
         ],
 
@@ -706,7 +701,6 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
   /// Meet-up and pickup orders have no delivery address to show.
   Widget _buildHandoverInfo(Order order) {
-    const textDark = Color(0xFF26352B);
     final isPickup = order.isPickup;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -716,13 +710,13 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
             Icon(
               isPickup ? Icons.storefront_outlined : Icons.handshake_outlined,
               size: 22,
-              color: const Color(0xFF175B2A),
+              color: AppColors.primaryGreen,
             ),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
                 isPickup ? 'Pick up at store' : 'Meet up with seller',
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: textDark),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.primaryText),
               ),
             ),
           ],
@@ -731,7 +725,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
           const SizedBox(height: 6),
           Text(
             order.meetupDetails.trim(),
-            style: const TextStyle(color: textDark, fontSize: 14, height: 1.35),
+            style: TextStyle(color: AppColors.primaryText, fontSize: 14, height: 1.35),
           ),
         ],
         // The meeting place is shared with the seller; either side may set it
@@ -765,7 +759,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
           child: Text(
             label,
             style: TextStyle(
-              color: isBold ? const Color(0xFF26352B) : const Color(0xFF5C665F),
+              color: isBold ? AppColors.primaryText : AppColors.secondaryText,
               fontSize: isBold ? 18 : 15,
               fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
             ),
@@ -777,7 +771,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
             value,
             textAlign: TextAlign.end,
             style: TextStyle(
-              color: isBold ? const Color(0xFF175B2A) : const Color(0xFF26352B),
+              color: isBold ? AppColors.primaryGreen : AppColors.primaryText,
               fontSize: isBold ? 20 : 15,
               fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
             ),

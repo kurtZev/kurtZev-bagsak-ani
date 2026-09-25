@@ -4,6 +4,8 @@ import 'seller_orders_screen.dart';
 import 'seller_product_screen.dart';
 import 'seller_profile_screen.dart';
 import 'seller_shop_map_screen.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/motion.dart';
 
 /// Seller Mode destinations. This is the SELLER navigation only — the buyer's
 /// bottom bar (Home / Categories / Cart / Map / Profile) lives in HomeScreen
@@ -13,7 +15,6 @@ enum SellerNavTab { dashboard, products, orders, map, profile }
 /// The seller bottom navigation bar, shared by every seller screen that shows
 /// one so the destinations and their routes are defined exactly once.
 class SellerBottomNav extends StatelessWidget {
-  static const Color _primaryGreen = Color(0xFF1B5E20);
 
   final SellerNavTab current;
   final ValueChanged<SellerNavTab> onSelect;
@@ -29,9 +30,9 @@ class SellerBottomNav extends StatelessWidget {
     return BottomNavigationBar(
       key: const ValueKey('seller-bottom-nav'),
       type: BottomNavigationBarType.fixed,
-      backgroundColor: Colors.white,
-      selectedItemColor: _primaryGreen,
-      unselectedItemColor: const Color(0xFF5C665F),
+      backgroundColor: AppColors.surface,
+      selectedItemColor: AppColors.primaryGreen,
+      unselectedItemColor: AppColors.secondaryText,
       iconSize: 26,
       selectedFontSize: 12.5,
       unselectedFontSize: 12.5,
@@ -42,31 +43,52 @@ class SellerBottomNav extends StatelessWidget {
       items: const [
         BottomNavigationBarItem(
           icon: Icon(Icons.dashboard_outlined),
-          activeIcon: Icon(Icons.dashboard_rounded),
+          activeIcon: _ActiveIcon(Icons.dashboard_rounded),
           label: 'Dashboard',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.inventory_2_outlined),
-          activeIcon: Icon(Icons.inventory_2_rounded),
+          activeIcon: _ActiveIcon(Icons.inventory_2_rounded),
           label: 'Products',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.description_outlined),
-          activeIcon: Icon(Icons.description_rounded),
+          activeIcon: _ActiveIcon(Icons.description_rounded),
           label: 'Orders',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.add_location_alt_outlined),
-          activeIcon: Icon(Icons.add_location_alt_rounded),
+          activeIcon: _ActiveIcon(Icons.add_location_alt_rounded),
           label: 'Map',
           tooltip: 'Shop Location Map',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),
-          activeIcon: Icon(Icons.person_rounded),
+          activeIcon: _ActiveIcon(Icons.person_rounded),
           label: 'Profile',
         ),
       ],
+    );
+  }
+}
+
+/// The selected tab's icon settles in with a slight grow, so the active
+/// destination is noticed without anything moving around the bar.
+class _ActiveIcon extends StatelessWidget {
+  final IconData icon;
+
+  const _ActiveIcon(this.icon);
+
+  @override
+  Widget build(BuildContext context) {
+    if (AppMotion.reduced(context)) return Icon(icon);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.85, end: 1.08),
+      duration: AppMotion.medium,
+      curve: AppMotion.ease,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: Icon(icon),
     );
   }
 }

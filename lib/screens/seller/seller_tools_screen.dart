@@ -10,6 +10,8 @@ import '../../services/subscription_service.dart';
 import '../../utils/subscription_errors.dart';
 import '../../widgets/subscription_widgets.dart';
 import 'product_repository_screen.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton.dart';
 
 String _money(dynamic v) {
   final d = double.tryParse(v?.toString() ?? '') ?? 0;
@@ -27,13 +29,13 @@ String _ymd(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 PreferredSizeWidget _appBar(BuildContext context, String title) => AppBar(
-      backgroundColor: Colors.white,
-      foregroundColor: PlanColors.darkGreen,
+      backgroundColor: AppColors.surface,
+      foregroundColor: AppColors.primaryGreen,
       elevation: 0,
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
-      bottom: const PreferredSize(
+      bottom: PreferredSize(
         preferredSize: Size.fromHeight(1),
-        child: Divider(height: 1, color: PlanColors.border),
+        child: Divider(height: 1, color: AppColors.border),
       ),
     );
 
@@ -49,9 +51,9 @@ Widget _card({required Widget child}) => Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: PlanColors.border),
+        border: Border.all(color: AppColors.border),
       ),
       child: child,
     );
@@ -60,9 +62,9 @@ Widget _stat(String label, String value) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: const TextStyle(fontSize: 12.5, color: PlanColors.softText)),
+        Text(label, style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText)),
         const SizedBox(height: 2),
-        Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: PlanColors.textDark)),
+        Text(value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
       ],
     );
 
@@ -113,33 +115,33 @@ class _SellerToolsScreenState extends State<SellerToolsScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(10),
-              decoration: const BoxDecoration(color: PlanColors.lightGreen, shape: BoxShape.circle),
-              child: Icon(icon, color: PlanColors.darkGreen, size: 22),
+              decoration: BoxDecoration(color: AppColors.elevatedSurface, shape: BoxShape.circle),
+              child: Icon(icon, color: AppColors.primaryGreen, size: 22),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: PlanColors.textDark)),
+                  Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: AppColors.primaryText)),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: const TextStyle(fontSize: 13, color: PlanColors.softText)),
+                  Text(subtitle, style: TextStyle(fontSize: 13, color: AppColors.secondaryText)),
                 ],
               ),
             ),
             if (!unlocked)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: PlanColors.goldBg, borderRadius: BorderRadius.circular(20)),
+                decoration: BoxDecoration(color: AppColors.warningSoft, borderRadius: BorderRadius.circular(20)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.lock_outline, size: 12, color: PlanColors.gold),
+                  Icon(Icons.lock_outline, size: 12, color: AppColors.warning),
                   const SizedBox(width: 3),
                   Text(requiredPlan.toUpperCase(),
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: PlanColors.gold)),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.warning)),
                 ]),
               )
             else
-              const Icon(Icons.chevron_right_rounded, color: PlanColors.softText),
+              Icon(Icons.chevron_right_rounded, color: AppColors.secondaryText),
           ],
         ),
       ),
@@ -149,7 +151,7 @@ class _SellerToolsScreenState extends State<SellerToolsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF8),
+      backgroundColor: AppColors.primaryBackground,
       appBar: _appBar(context, 'Seller Tools'),
       body: _page([
         _tile(
@@ -242,18 +244,18 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
     final s = _summary;
     final a = _advanced;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF8),
+      backgroundColor: AppColors.primaryBackground,
       appBar: _appBar(context, 'Analytics'),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: PlanColors.darkGreen))
+          ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
           : RefreshIndicator(
               onRefresh: _load,
               child: _page([
-                const Text('Sales summary',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: PlanColors.textDark)),
+                Text('Sales summary',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
                 const SizedBox(height: 8),
                 if (_error != null)
-                  _card(child: Text(_error!, style: const TextStyle(color: Colors.red)))
+                  _card(child: Text(_error!, style: TextStyle(color: AppColors.error)))
                 else if (s != null)
                   _card(
                     child: Wrap(spacing: 28, runSpacing: 12, children: [
@@ -264,8 +266,8 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
                     ]),
                   ),
                 const SizedBox(height: 8),
-                const Text('Store analytics (last 30 days)',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: PlanColors.textDark)),
+                Text('Store analytics (last 30 days)',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
                 const SizedBox(height: 8),
                 if (a == null)
                   LockedFeatureCard(
@@ -297,7 +299,7 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
                       const Text('Best-selling products', style: TextStyle(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 6),
                       if ((a['best_selling_products'] as List? ?? const []).isEmpty)
-                        const Text('No sales in this period yet.', style: TextStyle(color: PlanColors.softText)),
+                        Text('No sales in this period yet.', style: TextStyle(color: AppColors.secondaryText)),
                       for (final row in (a['best_selling_products'] as List? ?? const []).whereType<Map>())
                         ListTile(
                           dense: true,
@@ -313,7 +315,7 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
                       const Text('Peak buying hours', style: TextStyle(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 6),
                       if ((a['peak_buying_hours'] as List? ?? const []).isEmpty)
-                        const Text('No orders in this period yet.', style: TextStyle(color: PlanColors.softText)),
+                        Text('No orders in this period yet.', style: TextStyle(color: AppColors.secondaryText)),
                       for (final h in (a['peak_buying_hours'] as List? ?? const []).whereType<Map>())
                         Text('${_hour(h['hour'])} — ${h['orders']} order(s)'),
                     ]),
@@ -346,8 +348,8 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
               child: LinearProgressIndicator(
                 value: max <= 0 ? 0 : value / max,
                 minHeight: 10,
-                color: PlanColors.darkGreen,
-                backgroundColor: PlanColors.border,
+                color: AppColors.primaryGreen,
+                backgroundColor: AppColors.border,
               ),
             ),
           ),
@@ -447,10 +449,10 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
   Widget build(BuildContext context) {
     final products = ProductRepository.instance.products.where((p) => p.isActive).toList();
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF8),
+      backgroundColor: AppColors.primaryBackground,
       appBar: _appBar(context, 'Scheduled Sales'),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: PlanColors.darkGreen))
+          ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
           : _page([
               if (!_unlocked)
                 const LockedFeatureCard(
@@ -466,7 +468,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                       CheckboxListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        activeColor: PlanColors.darkGreen,
+                        activeColor: AppColors.primaryGreen,
                         value: _selected.contains(p.id),
                         title: Text(p.name),
                         subtitle: Text('₱${p.price.toStringAsFixed(2)}/${p.unit ?? 'kg'}'),
@@ -501,7 +503,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: _saving ? null : _save,
-                        style: ElevatedButton.styleFrom(backgroundColor: PlanColors.darkGreen, foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen, foregroundColor: AppColors.onPrimary),
                         child: Text(_saving ? 'Saving…' : 'Schedule sale'),
                       ),
                     ),
@@ -509,7 +511,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                 ),
               const Text('Your sales', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
               const SizedBox(height: 8),
-              if (_sales.isEmpty) const Text('No scheduled sales yet.', style: TextStyle(color: PlanColors.softText)),
+              if (_sales.isEmpty) Text('No scheduled sales yet.', style: TextStyle(color: AppColors.secondaryText)),
               for (final sale in _sales)
                 _card(
                   child: Row(children: [
@@ -519,11 +521,11 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                         Text('${_money(sale['standard_price'])} → ${_money(sale['sale_price'])}'),
                         Text(
                           '${_date(DateTime.parse(sale['starts_at'].toString()))} – ${_date(DateTime.parse(sale['ends_at'].toString()))}',
-                          style: const TextStyle(fontSize: 13, color: PlanColors.softText),
+                          style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
                         ),
                       ]),
                     ),
-                    Text('${sale['phase']}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: PlanColors.darkGreen)),
+                    Text('${sale['phase']}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.primaryGreen)),
                     if (sale['phase'] == 'SCHEDULED' || sale['phase'] == 'ACTIVE')
                       IconButton(
                         tooltip: 'Cancel sale',
@@ -647,10 +649,10 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF8),
+      backgroundColor: AppColors.primaryBackground,
       appBar: _appBar(context, 'Store Customization'),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: PlanColors.darkGreen))
+          ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
           : _page([
               if (!_unlocked)
                 const LockedFeatureCard(
@@ -665,11 +667,11 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                     if (_bannerUrl != null && _bannerUrl!.isNotEmpty)
                       ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-                        child: Image.network(_bannerUrl!, height: 110, width: double.infinity, fit: BoxFit.cover,
+                        child: Image.network(_bannerUrl!, frameBuilder: skeletonImageFrameBuilder, height: 110, width: double.infinity, fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => const SizedBox.shrink()),
                       )
                     else
-                      const Text('No banner yet.', style: TextStyle(color: PlanColors.softText)),
+                      Text('No banner yet.', style: TextStyle(color: AppColors.secondaryText)),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: _saving ? null : _uploadBanner,
@@ -705,7 +707,7 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                         FilterChip(
                           label: Text(d),
                           selected: _selectedDays.contains(d),
-                          selectedColor: PlanColors.lightGreen,
+                          selectedColor: AppColors.elevatedSurface,
                           onSelected: (v) => setState(() => v ? _selectedDays.add(d) : _selectedDays.remove(d)),
                         ),
                     ]),
@@ -729,7 +731,7 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: _saving ? null : _save,
-                    style: ElevatedButton.styleFrom(backgroundColor: PlanColors.darkGreen, foregroundColor: Colors.white),
+                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen, foregroundColor: AppColors.onPrimary),
                     child: Text(_saving ? 'Saving…' : 'Save'),
                   ),
                 ),
@@ -836,19 +838,19 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
     final canManage = _data['can_manage'] == true;
     final limit = (_data['limit'] as num?)?.toInt() ?? 0;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF8),
+      backgroundColor: AppColors.primaryBackground,
       appBar: _appBar(context, 'Store Locations'),
       floatingActionButton: canManage && results.length < limit
           ? FloatingActionButton.extended(
               onPressed: _add,
-              backgroundColor: PlanColors.darkGreen,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.primaryGreen,
+              foregroundColor: AppColors.onPrimary,
               icon: const Icon(Icons.add_location_alt_outlined),
               label: const Text('Add location'),
             )
           : null,
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: PlanColors.darkGreen))
+          ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
           : _page([
               if (!canManage)
                 const LockedFeatureCard(
@@ -861,13 +863,13 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
               for (final loc in results)
                 _card(
                   child: Row(children: [
-                    const Icon(Icons.place_outlined, color: PlanColors.darkGreen),
+                    Icon(Icons.place_outlined, color: AppColors.primaryGreen),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${loc['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text('${loc['location_type_display']} · ${loc['address']}',
-                            style: const TextStyle(fontSize: 13, color: PlanColors.softText)),
+                            style: TextStyle(fontSize: 13, color: AppColors.secondaryText)),
                       ]),
                     ),
                     IconButton(
@@ -935,10 +937,10 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
   Widget build(BuildContext context) {
     final r = _report;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF8),
+      backgroundColor: AppColors.primaryBackground,
       appBar: _appBar(context, 'Sales Report'),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: PlanColors.darkGreen))
+          ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
           : _page([
               if (_error != null)
                 LockedFeatureCard(
@@ -978,7 +980,7 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
                         onPressed: _download,
                         icon: const Icon(Icons.download_outlined),
                         label: const Text('Download CSV'),
-                        style: ElevatedButton.styleFrom(backgroundColor: PlanColors.darkGreen, foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen, foregroundColor: AppColors.onPrimary),
                       ),
                     ),
                   ]),
@@ -987,7 +989,7 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Products sold', style: TextStyle(fontWeight: FontWeight.w700)),
                     if ((r['products'] as List? ?? const []).isEmpty)
-                      const Text('No sales in this range.', style: TextStyle(color: PlanColors.softText)),
+                      Text('No sales in this range.', style: TextStyle(color: AppColors.secondaryText)),
                     for (final p in (r['products'] as List? ?? const []).whereType<Map>())
                       ListTile(
                         dense: true,

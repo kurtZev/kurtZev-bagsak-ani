@@ -7,6 +7,9 @@ import '../../services/auth_provider.dart';
 import '../../widgets/safe_network_image.dart';
 import 'seller_order_detail_screen.dart' as detail;
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
+import '../../widgets/motion.dart';
 
 /// -----------------------------------------------------------------------
 /// MODEL
@@ -251,9 +254,9 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     if (order.rawId == null) {
-      messenger.showAppSnackBar(const SnackBar(
+      messenger.showAppSnackBar(SnackBar(
         content: Text('Could not update this order.'),
-        backgroundColor: Color(0xFFC62828),
+        backgroundColor: AppColors.error,
       ));
       return;
     }
@@ -271,7 +274,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
           : 'Could not update the order. Please try again.';
       messenger.showAppSnackBar(SnackBar(
         content: Text(reason),
-        backgroundColor: const Color(0xFFC62828),
+        backgroundColor: AppColors.error,
       ));
       if (closeDetail && navigator.canPop()) navigator.pop();
       await _loadOrders();
@@ -286,20 +289,20 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7F5),
+      backgroundColor: AppColors.primaryBackground,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF6F7F5),
+        backgroundColor: AppColors.primaryBackground,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
           tooltip: 'Back',
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF175B2A), size: 26),
+          icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
+        title: Text(
           'Orders',
           style: TextStyle(
-            color: Colors.black87,
+            color: AppColors.primaryText,
             fontWeight: FontWeight.bold,
             fontSize: 20,
           ),
@@ -313,8 +316,13 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
             const Divider(height: 1),
             _buildSearchBar(),
             Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
+              child: _isLoading && _orders.isEmpty
+                  ? SkeletonList(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                      itemCount: 4,
+                      semanticLabel: 'Loading orders',
+                      itemBuilder: (_, _) => const SkeletonOrderCard(),
+                    )
                   : _loadError != null
                   ? _buildErrorState()
                   : _filteredOrders.isEmpty
@@ -333,10 +341,10 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       controller: _tabController,
       isScrollable: true,
       tabAlignment: TabAlignment.start,
-      indicatorColor: const Color(0xFF2E7D32),
+      indicatorColor: AppColors.primaryGreen,
       indicatorWeight: 3,
-      labelColor: const Color(0xFF2E7D32),
-      unselectedLabelColor: Colors.grey[600],
+      labelColor: AppColors.primaryGreen,
+      unselectedLabelColor: AppColors.secondaryText,
       labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
       unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15),
       tabs: labels.map((l) => Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text(l)))).toList(),
@@ -349,7 +357,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       padding: const EdgeInsets.all(24),
       children: [
         const SizedBox(height: 40),
-        const Icon(Icons.wifi_off_rounded, size: 56, color: Colors.orange),
+        Icon(Icons.wifi_off_rounded, size: 56, color: AppColors.warning),
         const SizedBox(height: 12),
         Text(
           _loadError!,
@@ -377,17 +385,17 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
         style: const TextStyle(fontSize: 16),
         decoration: InputDecoration(
           hintText: 'Search orders',
-          prefixIcon: const Icon(Icons.search, color: Color(0xFF175B2A), size: 26),
+          prefixIcon: Icon(Icons.search, color: AppColors.primaryGreen, size: 26),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: AppColors.inputBackground,
           contentPadding: const EdgeInsets.symmetric(vertical: 14),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(30),
-            borderSide: BorderSide(color: Colors.grey.shade200),
+            borderSide: BorderSide(color: AppColors.border),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(30),
-            borderSide: BorderSide(color: Colors.grey.shade200),
+            borderSide: BorderSide(color: AppColors.border),
           ),
         ),
       ),
@@ -404,7 +412,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.12),
-        Icon(Icons.receipt_long_outlined, size: 80, color: Colors.grey[350]),
+        Icon(Icons.receipt_long_outlined, size: 80, color: AppColors.border),
         const SizedBox(height: 20),
         Text(
           _searchQuery.isNotEmpty ? 'No results found' : 'No $tabLabel yet',
@@ -412,7 +420,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w600,
-            color: Colors.grey[700],
+            color: AppColors.secondaryText,
           ),
         ),
       ],
@@ -482,12 +490,12 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       itemCount: _filteredOrders.length,
       itemBuilder: (context, index) {
         final order = _filteredOrders[index];
-        return _OrderCard(
+        return Entrance(stagger: true, child: _OrderCard(
           order: order,
           onTap: () => _openOrderDetail(order),
           onAccept: () => _acceptOrder(order),
           onShip: () => _shipOrder(order),
-        );
+        ));
       },
     );
   }
@@ -525,11 +533,11 @@ class _OrderCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: AppColors.shadow.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -561,7 +569,7 @@ class _OrderCard extends StatelessWidget {
               if (order.date != null)
                 Text(
                   '${order.date!.month}/${order.date!.day}/${order.date!.year}',
-                  style: const TextStyle(color: Color(0xFF5C665F), fontSize: 14),
+                  style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
                 ),
             ],
           ),
@@ -592,7 +600,7 @@ class _OrderCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         order.buyerName,
-                        style: const TextStyle(color: Color(0xFF5C665F), fontSize: 14),
+                        style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
                       ),
                     ],
                   ],

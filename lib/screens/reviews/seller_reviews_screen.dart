@@ -6,6 +6,8 @@ import '../../services/review_service.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/review_card.dart';
 import '../../widgets/star_rating.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
 
 /// Full "Buyer Reviews" list for one shop, with the rating breakdown on top
 /// and a star filter.
@@ -75,7 +77,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F7),
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -94,24 +96,24 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
 
   Widget _buildHeader() {
     return Container(
-      color: Colors.white,
+      color: AppColors.surface,
       padding: const EdgeInsets.fromLTRB(4, 8, 14, 8),
       child: Row(
         children: [
           IconButton(
             onPressed: () => Navigator.pop(context),
             tooltip: 'Back',
-            icon: const Icon(Icons.arrow_back_rounded, color: kReviewDarkGreen, size: 26),
+            icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
           ),
           const SizedBox(width: 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Reviews',
                   style: TextStyle(
-                    color: kReviewDarkGreen,
+                    color: AppColors.primaryGreen,
                     fontSize: 19,
                     fontWeight: FontWeight.w700,
                   ),
@@ -121,7 +123,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
                     widget.shopName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, color: kReviewSoftText),
+                    style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
                   ),
               ],
             ),
@@ -133,7 +135,12 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: kReviewDarkGreen));
+      return SkeletonList(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+        itemCount: 4,
+        semanticLabel: 'Loading reviews',
+        itemBuilder: (_, _) => const SkeletonReviewTile(),
+      );
     }
 
     if (_errorMessage != null) {
@@ -143,12 +150,12 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.wifi_off_rounded, size: 34, color: Color(0xFFE08A2E)),
+              Icon(Icons.wifi_off_rounded, size: 34, color: AppColors.warning),
               const SizedBox(height: 10),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15, color: kReviewTextDark, height: 1.4),
+                style: TextStyle(fontSize: 15, color: AppColors.primaryText, height: 1.4),
               ),
               const SizedBox(height: 14),
               ElevatedButton.icon(
@@ -165,7 +172,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
     final visible = _visibleReviews;
 
     return RefreshIndicator(
-      color: kReviewDarkGreen,
+      color: AppColors.primaryGreen,
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
@@ -173,9 +180,9 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: kReviewBorder),
+              border: Border.all(color: AppColors.border),
             ),
             child: RatingBreakdown(summary: _summary),
           ),
@@ -218,14 +225,14 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: selected ? kReviewLightGreen : Colors.white,
+                color: selected ? AppColors.elevatedSurface : AppColors.surface,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: selected ? kReviewDarkGreen : kReviewBorder),
+                border: Border.all(color: selected ? AppColors.primaryGreen : AppColors.border),
               ),
               child: Row(
                 children: [
                   if (value != null) ...[
-                    const Icon(Icons.star_rounded, size: 18, color: kStarColor),
+                    Icon(Icons.star_rounded, size: 18, color: AppColors.warning),
                     const SizedBox(width: 3),
                   ],
                   Text(
@@ -233,7 +240,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: selected ? kReviewDarkGreen : kReviewTextDark,
+                      color: selected ? AppColors.primaryGreen : AppColors.primaryText,
                     ),
                   ),
                 ],

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../utils/media_url.dart';
+import '../theme/app_colors.dart';
+import 'skeleton/skeleton.dart';
 
 /// A remote image that degrades to a neutral placeholder instead of throwing.
 ///
@@ -33,19 +35,17 @@ class SafeNetworkImage extends StatelessWidget {
     this.placeholderIconSize = 24,
   });
 
-  static const Color _placeholderBg = Color(0xFFF1F5F2);
-  static const Color _placeholderIcon = Color(0xFFB8C2B8);
 
   Widget _placeholder() {
     return Container(
       width: width,
       height: height,
-      color: _placeholderBg,
+      color: AppColors.elevatedSurface,
       alignment: Alignment.center,
       child: Icon(
         Icons.image_outlined,
         size: placeholderIconSize,
-        color: _placeholderIcon,
+        color: AppColors.secondaryText,
       ),
     );
   }
@@ -62,10 +62,9 @@ class SafeNetworkImage extends StatelessWidget {
             height: height,
             fit: fit,
             errorBuilder: (context, error, stackTrace) => _placeholder(),
-            // Holding the placeholder's footprint while bytes arrive keeps the
-            // surrounding layout from reflowing once the photo lands.
-            loadingBuilder: (context, child, progress) =>
-                progress == null ? child : _placeholder(),
+            // A shimmer holds the image's footprint while bytes arrive, so the
+            // surrounding layout does not reflow once the photo lands.
+            frameBuilder: skeletonImageFrameBuilder,
           );
 
     if (borderRadius == null) return image;

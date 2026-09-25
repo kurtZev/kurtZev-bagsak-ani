@@ -4,6 +4,9 @@ import '../../widgets/app_avatar.dart';
 import '../../models/chat_conversation.dart';
 import '../../services/chat_service.dart';
 import 'chat_with_seller_screen.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
+import '../../widgets/motion.dart';
 
 class ConversationsScreen extends StatefulWidget {
   const ConversationsScreen({super.key});
@@ -50,33 +53,43 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primary = Color(0xFF185C26);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7FAF8),
+      backgroundColor: AppColors.primaryBackground,
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: AppColors.surface,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
           tooltip: 'Back',
-          icon: const Icon(Icons.arrow_back_rounded, size: 26, color: Color(0xFF175B2A)),
+          icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
         ),
         title: const Text('Chat'),
         actions: [
           IconButton(
             onPressed: _loadConversations,
             tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh, color: Color(0xFF175B2A), size: 26),
+            icon: Icon(Icons.refresh, color: AppColors.primaryGreen, size: 26),
           ),
         ],
       ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
-          child: _isLoading
-              ? const Center(child: CircularProgressIndicator(color: primary))
+          // Skeleton on a cold load only; a pull-to-refresh keeps the list.
+          child: _isLoading && _conversations.isEmpty
+              ? SkeletonList(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: 8,
+                  semanticLabel: 'Loading conversations',
+                  separator: Divider(
+                    height: 1,
+                    color: AppColors.elevatedSurface,
+                    indent: 72,
+                  ),
+                  itemBuilder: (_, _) => const SkeletonMessageTile(),
+                )
               : _errorMessage != null
                   ? Center(
                       child: Padding(
@@ -84,12 +97,12 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.error_outline, size: 48, color: Colors.grey),
+                            Icon(Icons.error_outline, size: 48, color: AppColors.secondaryText),
                             const SizedBox(height: 12),
                             Text(
                               _errorMessage!,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: Color(0xFF26352B), fontSize: 15),
+                              style: TextStyle(color: AppColors.primaryText, fontSize: 15),
                             ),
                             const SizedBox(height: 16),
                             ElevatedButton.icon(
@@ -106,29 +119,29 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.chat_bubble_outline, size: 60, color: Color(0xFF9AA79C)),
+                              Icon(Icons.chat_bubble_outline, size: 60, color: AppColors.secondaryText),
                               const SizedBox(height: 12),
-                              const Text(
+                              Text(
                                 'No chats yet',
-                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF252B27)),
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primaryText),
                               ),
                             ],
                           ),
                         )
                       : RefreshIndicator(
-                          color: primary,
+                          color: AppColors.primaryGreen,
                           onRefresh: _loadConversations,
                           child: ListView.separated(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             itemCount: _conversations.length,
-                            separatorBuilder: (context, index) => const Divider(
+                            separatorBuilder: (context, index) => Divider(
                               height: 1,
-                              color: Color(0xFFF0F4F1),
+                              color: AppColors.elevatedSurface,
                               indent: 72,
                             ),
                             itemBuilder: (context, index) {
                               final conv = _conversations[index];
-                              return _buildConversationTile(conv);
+                              return Entrance(stagger: true, child: _buildConversationTile(conv));
                             },
                           ),
                         ),
@@ -149,8 +162,8 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
           UserAvatar(
             imageUrl: conv.otherUserImage,
             radius: 26,
-            background: const Color(0xFFE4EEE6),
-            foreground: const Color(0xFF6E8872),
+            background: AppColors.elevatedSurface,
+            foreground: AppColors.secondaryText,
           ),
           if (conv.otherUserRole == 'SELLER')
             Positioned(
@@ -158,11 +171,11 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
               bottom: -2,
               child: Container(
                 padding: const EdgeInsets.all(2),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF185C26),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryGreen,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.storefront, size: 13, color: Colors.white),
+                child: Icon(Icons.storefront, size: 13, color: AppColors.onPrimary),
               ),
             ),
         ],
@@ -177,7 +190,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w600,
-                color: const Color(0xFF252B27),
+                color: AppColors.primaryText,
               ),
             ),
           ),
@@ -186,7 +199,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
               timeStr,
               style: TextStyle(
                 fontSize: 12,
-                color: hasUnread ? const Color(0xFF185C26) : const Color(0xFF5C665F),
+                color: hasUnread ? AppColors.primaryGreen : AppColors.secondaryText,
                 fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
               ),
             ),
@@ -205,7 +218,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 14,
-                  color: hasUnread ? const Color(0xFF252B27) : const Color(0xFF5C665F),
+                  color: hasUnread ? AppColors.primaryText : AppColors.secondaryText,
                   fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
                 ),
               ),
@@ -215,13 +228,13 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                 margin: const EdgeInsets.only(left: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF185C26),
+                  color: AppColors.primaryGreen,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   conv.unreadCount > 99 ? '99+' : conv.unreadCount.toString(),
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppColors.onPrimary,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),

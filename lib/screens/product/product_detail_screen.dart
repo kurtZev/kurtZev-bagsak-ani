@@ -18,6 +18,10 @@ import '../../widgets/responsive_layout.dart';
 import '../../widgets/seller_reviews_section.dart';
 import '../../widgets/star_rating.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
+import '../../widgets/motion.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final int? productId;
@@ -65,11 +69,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   /// Falls back to whatever rating the calling screen passed in.
   SellerRatingSummary? _sellerRating;
 
-  static const Color darkGreen = Color(0xFF194D20);
-  static const Color lightGreen = Color(0xFFF4F8F4);
-  static const Color borderGreen = Color(0xFFDCE8DC);
-  static const Color textDark = Color(0xFF1F2D21);
-  static const Color textGrey = Color(0xFF718071);
 
   /// Full product record (variants, stock, seller delivery capability). The
   /// screen can be opened from cards that only pass display strings, so it is
@@ -86,6 +85,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     _resolvedProduct = widget.product;
     _loadFullProduct();
   }
+
+  /// Opened with nothing but an id (e.g. from a notification) and the record
+  /// is still on its way: show the page's skeleton rather than empty fields.
+  /// Screens that open this page from a product card pass its data along, so
+  /// they render straight away and never see the skeleton.
+  bool get _showDetailSkeleton =>
+      _isLoadingProduct &&
+      _resolvedProduct == null &&
+      widget.productName.isEmpty;
 
   Future<void> _loadFullProduct() async {
     final id = widget.productId ?? widget.product?.id;
@@ -126,21 +134,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(height: 22, color: borderGreen),
+        Divider(height: 22, color: AppColors.border),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 1),
-              child: Icon(Icons.location_on_outlined, size: 22, color: darkGreen),
+              child: Icon(Icons.location_on_outlined, size: 22, color: AppColors.primaryGreen),
             ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 address.isNotEmpty ? address : 'Farm location',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: textDark,
+                  color: AppColors.primaryText,
                   height: 1.35,
                 ),
               ),
@@ -151,11 +159,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton.icon(
+            child: PressScale(child: OutlinedButton.icon(
               onPressed: () => _viewFarmOnMap(point, address),
               icon: const Icon(Icons.map_outlined, size: 22),
               label: const Text('View on map'),
-            ),
+            )),
           ),
         ],
       ],
@@ -257,8 +265,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   /// widget. Shared by the single-photo fallback and every gallery page.
   Widget _resolveProductImage(String path) {
     if (path.isEmpty) {
-      return const Center(
-        child: Icon(Icons.image_outlined, size: 70, color: Color(0xFFB7C4B7)),
+      return Center(
+        child: Icon(Icons.image_outlined, size: 70, color: AppColors.secondaryText),
       );
     }
 
@@ -266,11 +274,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       return Image.network(
         trimmed,
+        frameBuilder: skeletonImageFrameBuilder,
         width: double.infinity,
         height: double.infinity,
         fit: BoxFit.cover,
-        errorBuilder: (c, e, s) => const Center(
-          child: Icon(Icons.image_outlined, size: 70, color: Color(0xFFB7C4B7)),
+        errorBuilder: (c, e, s) => Center(
+          child: Icon(Icons.image_outlined, size: 70, color: AppColors.secondaryText),
         ),
       );
     }
@@ -278,11 +287,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       final url = trimmed.startsWith('/') ? '${ApiService.baseUrl}$trimmed' : '${ApiService.baseUrl}/$trimmed';
       return Image.network(
         url,
+        frameBuilder: skeletonImageFrameBuilder,
         width: double.infinity,
         height: double.infinity,
         fit: BoxFit.cover,
-        errorBuilder: (c, e, s) => const Center(
-          child: Icon(Icons.image_outlined, size: 70, color: Color(0xFFB7C4B7)),
+        errorBuilder: (c, e, s) => Center(
+          child: Icon(Icons.image_outlined, size: 70, color: AppColors.secondaryText),
         ),
       );
     }
@@ -293,8 +303,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       height: double.infinity,
       fit: BoxFit.cover,
       errorBuilder: (context, error, stackTrace) {
-        return const Center(
-          child: Icon(Icons.image_outlined, size: 70, color: Color(0xFFB7C4B7)),
+        return Center(
+          child: Icon(Icons.image_outlined, size: 70, color: AppColors.secondaryText),
         );
       },
     );
@@ -304,6 +314,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   /// thumbnail strip, and a tap-to-zoom full-screen viewer. Falls back to a
   /// single photo (or the placeholder) for products with none.
   Widget _buildProductImageGallery() {
+    if (_showDetailSkeleton) return const SkeletonImage();
     final urls = _purchasableProduct.galleryImageUrls;
 
     if (urls.isEmpty) {
@@ -337,12 +348,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.black54,
+                color: AppColors.shadow.withValues(alpha: 0.54),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${_galleryIndex + 1} / ${urls.length}',
-                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(color: AppColors.onPrimary, fontSize: 12, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -369,7 +380,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       margin: const EdgeInsets.symmetric(horizontal: 3),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: isActive ? Colors.white : Colors.white54, width: isActive ? 2 : 1),
+                        border: Border.all(color: isActive ? AppColors.surface : AppColors.onPrimary.withValues(alpha: 0.54), width: isActive ? 2 : 1),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: _resolveProductImage(urls[index]),
@@ -387,10 +398,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   // SELLER IMAGE
   Widget _buildSellerImage() {
     if (widget.sellerImage.isEmpty) {
-      return const Icon(
+      return Icon(
         Icons.person_outline,
         size: 25,
-        color: Color(0xFF76A77B),
+        color: AppColors.lightAccent,
       );
     }
 
@@ -399,13 +410,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       return ClipOval(
         child: Image.network(
           trimmed,
+          frameBuilder: skeletonImageFrameBuilder,
           width: 44,
           height: 44,
           fit: BoxFit.cover,
-          errorBuilder: (c, e, s) => const Icon(
+          errorBuilder: (c, e, s) => Icon(
             Icons.person_outline,
             size: 25,
-            color: Color(0xFF76A77B),
+            color: AppColors.lightAccent,
           ),
         ),
       );
@@ -418,10 +430,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         height: 44,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) {
-          return const Icon(
+          return Icon(
             Icons.person_outline,
             size: 25,
-            color: Color(0xFF76A77B),
+            color: AppColors.lightAccent,
           );
         },
       ),
@@ -456,7 +468,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             content: const Text('Added to cart'),
             action: SnackBarAction(
               label: 'View cart',
-              textColor: Colors.white,
+              textColor: AppColors.onPrimary,
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const CartScreen()),
@@ -489,7 +501,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.primaryBackground,
 
       // BOTTOM BUTTONS (Shown on mobile or embedded in right column on desktop)
       bottomNavigationBar: Responsive.isDesktop(context)
@@ -498,9 +510,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               top: false,
               child: Container(
                 padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: Color(0xFFE7EDE7), width: 1)),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.border, width: 1)),
                 ),
                 child: _buildActionButtonsRow(),
               ),
@@ -518,10 +530,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   height: 60,
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
                     border: Border(
-                      bottom: BorderSide(color: Color(0xFFE5EBE5), width: 1),
+                      bottom: BorderSide(color: AppColors.border, width: 1),
                     ),
                   ),
                   child: Row(
@@ -529,22 +541,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       IconButton(
                         onPressed: () => Navigator.pop(context),
                         tooltip: 'Back',
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
                           size: 26,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                         ),
                       ),
 
                       const SizedBox(width: 4),
 
-                      const Flexible(
+                      Flexible(
                         child: Text(
                           'Product',
                           style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w700,
-                            color: darkGreen,
+                            color: AppColors.primaryGreen,
                           ),
                         ),
                       ),
@@ -568,9 +580,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 flex: 5,
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF2F5F2),
+                                    color: AppColors.elevatedSurface,
                                     borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: borderGreen),
+                                    border: Border.all(color: AppColors.border),
                                   ),
                                   clipBehavior: Clip.antiAlias,
                                   child: AspectRatio(
@@ -588,12 +600,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.all(24),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: AppColors.surface,
                                     borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: borderGreen),
-                                    boxShadow: const [
+                                    border: Border.all(color: AppColors.border),
+                                    boxShadow: [
                                       BoxShadow(
-                                        color: Color(0x0A000000),
+                                        color: AppColors.shadow.withValues(alpha: 0.04),
                                         blurRadius: 10,
                                         offset: Offset(0, 4),
                                       ),
@@ -604,7 +616,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                     children: [
                                       _buildProductInfoSection(),
                                       const SizedBox(height: 24),
-                                      const Divider(height: 1, color: Color(0xFFE7EDE7)),
+                                      Divider(height: 1, color: AppColors.border),
                                       const SizedBox(height: 24),
                                       _buildActionButtonsRow(),
                                     ],
@@ -621,7 +633,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 aspectRatio: 1.35,
                                 child: Container(
                                   width: double.infinity,
-                                  color: const Color(0xFFF2F5F2),
+                                  color: AppColors.elevatedSurface,
                                   child: _buildProductImageGallery(),
                                 ),
                               ),
@@ -643,6 +655,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Widget _buildActionButtonsRow() {
+    if (_showDetailSkeleton) return const SkeletonActionButtons();
     return Row(
       children: [
         // 💬 CHAT WITH SELLER — icon with a label so it is never a guess.
@@ -658,14 +671,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               width: 56,
               margin: const EdgeInsets.only(right: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0F6F1),
-                border: Border.all(color: const Color(0xFFD9E5DC), width: 1.5),
+                color: AppColors.elevatedSurface,
+                border: Border.all(color: AppColors.border, width: 1.5),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Column(
+              child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.chat_bubble_outline, color: darkGreen, size: 22),
+                  Icon(Icons.chat_bubble_outline, color: AppColors.primaryGreen, size: 22),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
@@ -673,7 +686,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: darkGreen,
+                        color: AppColors.primaryGreen,
                       ),
                     ),
                   ),
@@ -686,27 +699,27 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         Expanded(
           child: SizedBox(
             height: 52,
-            child: OutlinedButton(
+            child: PressScale(child: OutlinedButton(
               onPressed: _isLoadingProduct ? null : _openPurchaseOptions,
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                side: const BorderSide(color: darkGreen, width: 1.5),
+                side: BorderSide(color: AppColors.primaryGreen, width: 1.5),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              child: const FittedBox(
+              child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   'Add to Cart',
                   style: TextStyle(
-                    color: darkGreen,
+                    color: AppColors.primaryGreen,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-            ),
+            )),
           ),
         ),
 
@@ -715,11 +728,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         Expanded(
           child: SizedBox(
             height: 52,
-            child: ElevatedButton(
+            child: PressScale(child: ElevatedButton(
               onPressed: _isLoadingProduct ? null : _openPurchaseOptions,
               style: ElevatedButton.styleFrom(
-                backgroundColor: darkGreen,
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.primaryGreen,
+                foregroundColor: AppColors.onPrimary,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 shape: RoundedRectangleBorder(
@@ -727,12 +740,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ),
               ),
               child: _isLoadingProduct
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: AppColors.onPrimary,
                       ),
                     )
                   : const FittedBox(
@@ -745,7 +758,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         ),
                       ),
                     ),
-            ),
+            )),
           ),
         ),
       ],
@@ -753,7 +766,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Widget _buildProductInfoSection() {
-    return Column(
+    if (_showDetailSkeleton) return const SkeletonProductDetailInfo();
+    return Entrance(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // PRODUCT NAME
@@ -766,10 +780,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 children: [
                   Text(
                     widget.productName.isEmpty ? 'Product' : widget.productName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.w700,
-                      color: textDark,
+                      color: AppColors.primaryText,
                     ),
                   ),
 
@@ -781,8 +795,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       Flexible(
                         child: Text(
                           widget.productPrice.isEmpty ? '₱—' : widget.productPrice,
-                          style: const TextStyle(
-                            color: darkGreen,
+                          style: TextStyle(
+                            color: AppColors.primaryGreen,
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
                           ),
@@ -796,8 +810,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           padding: const EdgeInsets.only(bottom: 2),
                           child: Text(
                             widget.productUnit.isEmpty ? '' : '/ ${widget.productUnit}',
-                            style: const TextStyle(
-                              color: textGrey,
+                            style: TextStyle(
+                              color: AppColors.secondaryText,
                               fontSize: 14,
                             ),
                           ),
@@ -820,23 +834,23 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF5F8F5),
+                  color: AppColors.elevatedSurface,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.star,
                       size: 17,
-                      color: Color(0xFFE7B93D),
+                      color: AppColors.warning,
                     ),
                     const SizedBox(width: 3),
                     Text(
                       widget.sellerRating,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: textDark,
+                        color: AppColors.primaryText,
                       ),
                     ),
                   ],
@@ -854,9 +868,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               FreshnessBadge(product: _resolvedProduct!),
-              const Text(
+              Text(
                 'AI photo check, not a safety guarantee',
-                style: TextStyle(color: textGrey, fontSize: 12),
+                style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
               ),
             ],
           ),
@@ -876,9 +890,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderGreen),
+            border: Border.all(color: AppColors.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -888,8 +902,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   Container(
                     width: 48,
                     height: 48,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFEAF1EA),
+                    decoration: BoxDecoration(
+                      color: AppColors.elevatedSurface,
                       shape: BoxShape.circle,
                     ),
                     child: _buildSellerImage(),
@@ -905,10 +919,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             widget.sellerName.isEmpty ? 'Seller' : widget.sellerName,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: textDark,
+                              color: AppColors.primaryText,
                             ),
                           ),
                         ),
@@ -924,10 +938,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   const SizedBox(width: 8),
 
                   // 🏪 VISIT SHOP
-                  TextButton.icon(
+                  PressScale(child: TextButton.icon(
                     onPressed: _visitShop,
                     style: TextButton.styleFrom(
-                      backgroundColor: lightGreen,
+                      backgroundColor: AppColors.primaryBackground,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -935,7 +949,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                     icon: const Icon(Icons.storefront_outlined, size: 20),
                     label: const Text('Shop'),
-                  ),
+                  )),
                 ],
               ),
 
@@ -950,18 +964,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         // STOCK
         Row(
           children: [
-            const Icon(
+            Icon(
               Icons.inventory_2_outlined,
               size: 22,
-              color: Color(0xFF9A7040),
+              color: AppColors.warning,
             ),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
                 widget.stock.isEmpty ? 'In stock' : widget.stock,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: textDark,
+                  color: AppColors.primaryText,
                 ),
               ),
             ),
@@ -972,12 +986,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         if (widget.productDescription.trim().isNotEmpty) ...[
           const SizedBox(height: 18),
 
-          const Text(
+          Text(
             'About this product',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
-              color: textDark,
+              color: AppColors.primaryText,
             ),
           ),
 
@@ -985,10 +999,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
           Text(
             widget.productDescription,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               height: 1.5,
-              color: textDark,
+              color: AppColors.primaryText,
             ),
           ),
         ],
@@ -996,7 +1010,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         // BUYER REVIEWS
         if (widget.sellerId != null && widget.sellerId! > 0) ...[
           const SizedBox(height: 22),
-          const Divider(height: 1, color: Color(0xFFE7EDE7)),
+          Divider(height: 1, color: AppColors.border),
           const SizedBox(height: 18),
           SellerReviewsSection(
             sellerId: widget.sellerId!,
@@ -1007,7 +1021,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ),
         ],
       ],
-    );
+    ));
   }
 
   Widget _buildBagsakPresyoBanner(Product product) {
@@ -1025,7 +1039,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       decoration: BoxDecoration(
         // Solid deep orange keeps white text readable (the old light-orange
         // gradient end was too pale for small text).
-        color: const Color(0xFFC24E00),
+        color: AppColors.warning,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -1033,11 +1047,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   '🔥 Bagsak Presyo',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.onStatus,
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
                   ),
@@ -1047,12 +1061,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     discount,
-                    style: const TextStyle(color: Color(0xFFB84A00), fontWeight: FontWeight.bold, fontSize: 14),
+                    style: TextStyle(color: AppColors.warning, fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                 ),
             ],
@@ -1065,18 +1079,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               // Bagsak Price
               Text(
                 '₱${bagsakPrice.toStringAsFixed(0)}/$unit',
-                style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
+                style: TextStyle(color: AppColors.onStatus, fontSize: 24, fontWeight: FontWeight.w800),
               ),
               // Original Price (strikethrough)
               Padding(
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Text(
                   '₱${origPrice.toStringAsFixed(0)}',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppColors.onStatus,
                     fontSize: 15,
                     decoration: TextDecoration.lineThrough,
-                    decorationColor: Colors.white,
+                    decorationColor: AppColors.onStatus,
                   ),
                 ),
               ),
@@ -1086,26 +1100,26 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(height: 4),
             Text(
               'You save $savings',
-              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+              style: TextStyle(color: AppColors.onStatus, fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ],
           if (reason.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
               reason,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              style: TextStyle(color: AppColors.onStatus, fontSize: 13),
             ),
           ],
           if (expiresLabel != null) ...[
             const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(Icons.timer_outlined, size: 18, color: Colors.white),
+                Icon(Icons.timer_outlined, size: 18, color: AppColors.onStatus),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
                     expiresLabel,
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    style: TextStyle(color: AppColors.onStatus, fontSize: 13),
                   ),
                 ),
               ],

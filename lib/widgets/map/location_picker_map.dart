@@ -6,6 +6,8 @@ import '../../models/geo_point.dart';
 import '../../services/location_service.dart';
 import '../../services/map_service.dart';
 import '../app_avatar.dart';
+import '../../theme/app_colors.dart';
+import '../motion.dart';
 
 /// How a [MapMarkerData] is drawn.
 enum MapMarkerStyle {
@@ -169,11 +171,6 @@ class LocationPickerMap extends StatefulWidget {
 }
 
 class LocationPickerMapState extends State<LocationPickerMap> {
-  static const Color _darkGreen = Color(0xFF175B2A);
-  static const Color _textDark = Color(0xFF26352B);
-  static const Color _softText = Color(0xFF6B756E);
-  static const Color _softBorder = Color(0xFFD9E5DC);
-  static const Color _deliveryRed = Color(0xFFB3261E);
 
   /// Last-resort centre when nothing else is known: the marketplace's home
   /// municipality, taken from the existing LocationService constants rather
@@ -384,9 +381,9 @@ class LocationPickerMapState extends State<LocationPickerMap> {
                   Polyline(
                     points: widget.routePoints.map(_toLatLng).toList(),
                     strokeWidth: 5,
-                    color: _darkGreen.withValues(alpha: 0.85),
+                    color: AppColors.primaryGreen.withValues(alpha: 0.85),
                     borderStrokeWidth: 2,
-                    borderColor: Colors.white,
+                    borderColor: AppColors.surface,
                     pattern: widget.routeIsApproximate
                         ? const StrokePattern.dotted(spacingFactor: 2)
                         : const StrokePattern.solid(),
@@ -407,7 +404,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
                 // Lift the pin so its tip sits on the map centre.
                 padding: const EdgeInsets.only(bottom: 34),
                 child: _pinIcon(
-                  color: _deliveryRed,
+                  color: AppColors.error,
                   icon: Icons.location_on,
                   size: 42,
                 ),
@@ -438,6 +435,9 @@ class LocationPickerMapState extends State<LocationPickerMap> {
       if (data.style == MapMarkerStyle.avatar) {
         markers.add(
           Marker(
+            // Keyed by store so a pin keeps its state (and doesn't replay its
+            // entrance) when the selected one is moved to the top.
+            key: ValueKey('store-marker-${data.id}'),
             point: _toLatLng(data.point),
             width: 180,
             height: data.isSelected ? 104 : 94,
@@ -467,7 +467,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
             behavior: HitTestBehavior.opaque,
             child: _labelledMarker(
               label: data.label,
-              color: data.color ?? _darkGreen,
+              color: data.color ?? AppColors.primaryGreen,
               icon: data.icon,
               emphasised: data.isSelected,
             ),
@@ -496,7 +496,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
           alignment: Alignment.topCenter,
           child: _labelledMarker(
             label: widget.sellerLabel,
-            color: _darkGreen,
+            color: AppColors.primaryGreen,
             icon: Icons.storefront,
           ),
         ),
@@ -518,7 +518,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
           alignment: Alignment.topCenter,
           child: _labelledMarker(
             label: widget.deliveryLabel,
-            color: _deliveryRed,
+            color: AppColors.error,
             icon: Icons.location_on,
           ),
         ),
@@ -543,9 +543,9 @@ class LocationPickerMapState extends State<LocationPickerMap> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: BoxDecoration(
-              color: emphasised ? color : Colors.white,
+              color: emphasised ? color : AppColors.surface,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: emphasised ? color : _softBorder),
+              border: Border.all(color: emphasised ? color : AppColors.border),
             ),
             child: Text(
               label,
@@ -554,7 +554,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: emphasised ? Colors.white : _textDark,
+                color: emphasised ? AppColors.onPrimary : AppColors.primaryText,
               ),
             ),
           ),
@@ -572,8 +572,8 @@ class LocationPickerMapState extends State<LocationPickerMap> {
       icon,
       size: size,
       color: color,
-      shadows: const [
-        Shadow(color: Color(0x55000000), blurRadius: 4, offset: Offset(0, 2)),
+      shadows: [
+        Shadow(color: AppColors.shadow.withValues(alpha: 0.33), blurRadius: 4, offset: Offset(0, 2)),
       ],
     );
   }
@@ -619,11 +619,11 @@ class LocationPickerMapState extends State<LocationPickerMap> {
     bool busy = false,
   }) {
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       elevation: 1.5,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: _softBorder),
+        side: BorderSide(color: AppColors.border),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -634,14 +634,14 @@ class LocationPickerMapState extends State<LocationPickerMap> {
             width: 40,
             height: 40,
             child: busy
-                ? const Padding(
+                ? Padding(
                     padding: EdgeInsets.all(11),
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
-                      color: _darkGreen,
+                      color: AppColors.primaryGreen,
                     ),
                   )
-                : Icon(icon, size: 21, color: _darkGreen),
+                : Icon(icon, size: 21, color: AppColors.primaryGreen),
           ),
         ),
       ),
@@ -656,24 +656,24 @@ class LocationPickerMapState extends State<LocationPickerMap> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _softBorder),
+          border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
-            const Icon(Icons.wifi_off_rounded, size: 18, color: _softText),
+            Icon(Icons.wifi_off_rounded, size: 18, color: AppColors.secondaryText),
             const SizedBox(width: 8),
-            const Expanded(
+            Expanded(
               child: Text(
                 'The map could not load completely. Check your connection.',
-                style: TextStyle(fontSize: 11.5, color: _softText),
+                style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText),
               ),
             ),
             TextButton(
               onPressed: _retryTiles,
               style: TextButton.styleFrom(
-                foregroundColor: _darkGreen,
+                foregroundColor: AppColors.primaryGreen,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -696,12 +696,12 @@ class LocationPickerMapState extends State<LocationPickerMap> {
       right: 0,
       bottom: widget.bottomInset,
       child: Container(
-        color: Colors.white.withValues(alpha: 0.78),
+        color: AppColors.onPrimary.withValues(alpha: 0.78),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         child: Text(
           MapProviderConfig.attribution,
           textAlign: TextAlign.right,
-          style: const TextStyle(fontSize: 11, color: _softText),
+          style: TextStyle(fontSize: 11, color: AppColors.secondaryText),
         ),
       ),
     );
@@ -715,22 +715,26 @@ class _StoreAvatarMarker extends StatelessWidget {
 
   const _StoreAvatarMarker({required this.data});
 
-  static const Color _darkGreen = Color(0xFF175B2A);
-  static const Color _textDark = Color(0xFF26352B);
-  static const Color _softBorder = Color(0xFFD9E5DC);
 
   @override
   Widget build(BuildContext context) {
     final selected = data.isSelected;
     // Selected store: green pill and glow. Others: white pill, white ring.
-    final accent = data.color ?? _darkGreen;
-    final ring = selected ? accent : Colors.white;
+    final accent = data.color ?? AppColors.primaryGreen;
+    final ring = selected ? accent : AppColors.surface;
     final avatarRadius = selected ? 22.0 : 18.0;
 
     // Markers are drawn in map space, so they keep a fixed size rather than
     // growing with the device font scale and colliding with each other.
+    // Pins pop in when they first appear and pulse once when selected; the
+    // pin's tip stays anchored on the store's location.
     return MediaQuery.withNoTextScaling(
-      child: Column(
+      child: PopOnChange(
+        value: selected,
+        peak: 1.08,
+        popIn: true,
+        alignment: Alignment.bottomCenter,
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
@@ -739,12 +743,12 @@ class _StoreAvatarMarker extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 176),
               padding: const EdgeInsets.fromLTRB(9, 4, 9, 4),
               decoration: BoxDecoration(
-                color: selected ? accent : Colors.white,
+                color: selected ? accent : AppColors.surface,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: selected ? accent : _softBorder),
-                boxShadow: const [
+                border: Border.all(color: selected ? accent : AppColors.border),
+                boxShadow: [
                   BoxShadow(
-                    color: Color(0x26000000),
+                    color: AppColors.shadow.withValues(alpha: 0.15),
                     blurRadius: 6,
                     offset: Offset(0, 2),
                   ),
@@ -761,7 +765,7 @@ class _StoreAvatarMarker extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: selected ? Colors.white : _textDark,
+                        color: selected ? AppColors.onPrimary : AppColors.primaryText,
                       ),
                     ),
                   ),
@@ -773,7 +777,7 @@ class _StoreAvatarMarker extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: selected
-                            ? Colors.white.withValues(alpha: 0.85)
+                            ? AppColors.onPrimary.withValues(alpha: 0.85)
                             : accent,
                       ),
                     ),
@@ -802,6 +806,7 @@ class _StoreAvatarMarker extends StatelessWidget {
             painter: _PointerPainter(color: ring),
           ),
         ],
+      ),
       ),
     );
   }
@@ -833,18 +838,17 @@ class _CurrentLocationDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const blue = Color(0xFF1A73E8);
 
     return Center(
       child: Container(
         width: 18,
         height: 18,
         decoration: BoxDecoration(
-          color: blue,
+          color: AppColors.brightAccent,
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 3),
-          boxShadow: const [
-            BoxShadow(color: Color(0x551A73E8), blurRadius: 6, spreadRadius: 2),
+          border: Border.all(color: AppColors.surface, width: 3),
+          boxShadow: [
+            BoxShadow(color: AppColors.brightAccent.withValues(alpha: 0.33), blurRadius: 6, spreadRadius: 2),
           ],
         ),
       ),

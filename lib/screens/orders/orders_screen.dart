@@ -8,6 +8,9 @@ import '../cart/cart_screen.dart';
 import 'track_order_screen.dart';
 import 'order_details_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
+import '../../widgets/motion.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -80,15 +83,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const softText = Color(0xFF6B756E);
-    const softBorder = Color(0xFFD9E5DC);
-    const lightGreen = Color(0xFFF3F8F4);
 
     final orders = filteredOrders;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F7),
+      backgroundColor: AppColors.primaryBackground,
 
       body: SafeArea(
         child: Center(
@@ -99,7 +98,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               children: [
                 // HEADER
                 Container(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   padding: const EdgeInsets.fromLTRB(4, 8, 14, 8),
                   child: Row(
                     children: [
@@ -110,19 +109,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           }
                         },
                         tooltip: 'Back',
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           size: 26,
                         ),
                       ),
 
                       const SizedBox(width: 2),
 
-                      const Text(
+                      Text(
                         'My Orders',
                         style: TextStyle(
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
@@ -133,7 +132,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                 // FILTERS
                 Container(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
                   child: SizedBox(
                     height: 46,
@@ -161,12 +160,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             ),
 
                             decoration: BoxDecoration(
-                              color: selected ? darkGreen : Colors.white,
+                              color: selected ? AppColors.primaryGreen : AppColors.surface,
 
                               borderRadius: BorderRadius.circular(20),
 
                               border: Border.all(
-                                color: selected ? darkGreen : softBorder,
+                                color: selected ? AppColors.primaryGreen : AppColors.border,
                               ),
                             ),
 
@@ -175,7 +174,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 label,
 
                                 style: TextStyle(
-                                  color: selected ? Colors.white : const Color(0xFF26352B),
+                                  color: selected ? AppColors.onPrimary : AppColors.primaryText,
 
                                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
 
@@ -195,9 +194,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 // EMPTY ORDERS OR ORDERS LIST
                 Expanded(
                   child: _loading && orders.isEmpty
-                      ? const Center(child: CircularProgressIndicator(color: darkGreen))
+                      ? SkeletonList(
+                          padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+                          itemCount: 4,
+                          semanticLabel: 'Loading orders',
+                          itemBuilder: (_, _) => const SkeletonOrderCard(),
+                        )
                       : RefreshIndicator(
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           onRefresh: _load,
                           child: orders.isEmpty
                               ? LayoutBuilder(
@@ -208,9 +212,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                       constraints: BoxConstraints(minHeight: constraints.maxHeight),
                                       child: _buildEmptyOrders(
                                         context,
-                                        darkGreen,
-                                        softText,
-                                        lightGreen,
+                                        AppColors.primaryGreen,
+                                        AppColors.secondaryText,
+                                        AppColors.inputBackground,
                                       ),
                                     ),
                                   ),
@@ -218,10 +222,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               : _buildOrdersList(
                                   context,
                                   orders,
-                                  darkGreen,
-                                  softText,
-                                  softBorder,
-                                  lightGreen,
+                                  AppColors.primaryGreen,
+                                  AppColors.secondaryText,
+                                  AppColors.border,
+                                  AppColors.inputBackground,
                                 ),
                         ),
                 ),
@@ -257,22 +261,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 shape: BoxShape.circle,
               ),
 
-              child: const Icon(
+              child: Icon(
                 Icons.receipt_long_outlined,
                 size: 45,
-                color: Color(0xFF175B2A),
+                color: AppColors.primaryGreen,
               ),
             ),
 
             const SizedBox(height: 20),
 
             // TITLE
-            const Text(
+            Text(
               'No Orders Yet',
               textAlign: TextAlign.center,
 
               style: TextStyle(
-                color: Color(0xFF26352B),
+                color: AppColors.primaryText,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
@@ -294,7 +298,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                 style: ElevatedButton.styleFrom(
                   backgroundColor: darkGreen,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.onPrimary,
                   elevation: 0,
 
                   shape: RoundedRectangleBorder(
@@ -345,7 +349,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ? 'Buy Again'
             : 'Track Order';
 
-        return InkWell(
+        return Entrance(stagger: true, child: InkWell(
           onTap: () => _open(OrderDetailsScreen(order: order)),
 
           borderRadius: BorderRadius.circular(16),
@@ -356,7 +360,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             padding: const EdgeInsets.all(12),
 
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
 
               borderRadius: BorderRadius.circular(16),
 
@@ -395,12 +399,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
 
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
 
                           fontSize: 15,
 
-                          color: Color(0xFF26352B),
+                          color: AppColors.primaryText,
                         ),
                       ),
 
@@ -412,7 +416,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
 
-                          style: const TextStyle(color: Color(0xFF5C665F), fontSize: 13),
+                          style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
                         ),
 
                       const SizedBox(height: 8),
@@ -433,12 +437,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         child: Text(
                           order.statusLabel,
 
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
 
                             fontWeight: FontWeight.w700,
 
-                            color: Color(0xFF26352B),
+                            color: AppColors.primaryText,
                           ),
                         ),
                       ),
@@ -450,18 +454,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
                         children: [
-                          const Text(
+                          Text(
                             'Total',
 
-                            style: TextStyle(color: Color(0xFF5C665F), fontSize: 14),
+                            style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
                           ),
 
                           Flexible(
                             child: Text(
                               '₱${order.total.toStringAsFixed(0)}',
 
-                              style: const TextStyle(
-                                color: Color(0xFF26352B),
+                              style: TextStyle(
+                                color: AppColors.primaryText,
 
                                 fontWeight: FontWeight.w800,
 
@@ -528,7 +532,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               ],
             ),
           ),
-        );
+        ));
       },
     );
   }
@@ -537,19 +541,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Color _statusColor(OrderStatus status) {
     switch (status) {
       case OrderStatus.toPay:
-        return const Color(0xFFFFE8C2);
+        return AppColors.warningSoft;
 
       case OrderStatus.toShip:
-        return const Color(0xFFFFF1B8);
+        return AppColors.warningSoft;
 
       case OrderStatus.toReceive:
-        return const Color(0xFFDDEEFF);
+        return AppColors.elevatedSurface;
 
       case OrderStatus.completed:
-        return const Color(0xFFDFF5E4);
+        return AppColors.elevatedSurface;
 
       case OrderStatus.cancelled:
-        return const Color(0xFFF9D7D7);
+        return AppColors.errorSoft;
     }
   }
 }

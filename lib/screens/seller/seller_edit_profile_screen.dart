@@ -8,6 +8,7 @@ import '../../utils/image_picking.dart';
 import '../../widgets/app_avatar.dart';
 import 'seller_profile_screen.dart' show SellerProfile;
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
 
 /// ---------------------------------------------------------------------------
 /// EDIT PROFILE SCREEN
@@ -69,7 +70,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
     ScaffoldMessenger.of(context).showAppSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? Colors.red : null,
+        backgroundColor: isError ? AppColors.error : null,
       ),
     );
   }
@@ -102,10 +103,10 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
             ),
             if (hasPhoto)
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
-                title: const Text(
+                leading: Icon(Icons.delete_outline, color: AppColors.error),
+                title: Text(
                   'Remove Photo',
-                  style: TextStyle(color: Colors.red),
+                  style: TextStyle(color: AppColors.error),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -210,10 +211,9 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final darkGreen = const Color(0xFF1B4332);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F3F3),
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -225,7 +225,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Colors.black87),
+                    icon: Icon(Icons.arrow_back, color: AppColors.primaryText),
                     onPressed: _cancel,
                   ),
                   Expanded(
@@ -235,7 +235,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: darkGreen,
+                        color: AppColors.primaryGreen,
                       ),
                     ),
                   ),
@@ -257,10 +257,10 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                             _isPhotoBusy && _pendingPhotoBytes == null
                                 ? CircleAvatar(
                                     radius: 42,
-                                    backgroundColor: const Color(0xFFE8F2EC),
+                                    backgroundColor: AppColors.elevatedSurface,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.4,
-                                      color: darkGreen,
+                                      color: AppColors.primaryGreen,
                                     ),
                                   )
                                 : UserAvatar(
@@ -274,17 +274,17 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                               child: Container(
                                 padding: const EdgeInsets.all(5),
                                 decoration: BoxDecoration(
-                                  color: darkGreen,
+                                  color: AppColors.primaryGreen,
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: Colors.white,
+                                    color: AppColors.surface,
                                     width: 2,
                                   ),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.camera_alt,
                                   size: 14,
-                                  color: Colors.white,
+                                  color: AppColors.onPrimary,
                                 ),
                               ),
                             ),
@@ -297,7 +297,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                         child: Text(
                           'Change Photo',
                           style: TextStyle(
-                            color: darkGreen,
+                            color: AppColors.primaryGreen,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -364,22 +364,22 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                         width: double.infinity,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: darkGreen,
+                            backgroundColor: AppColors.primaryGreen,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
                           onPressed: _isSaving ? null : _save,
                           child: _isSaving
-                              ? const SizedBox(
+                              ? SizedBox(
                                   height: 20,
                                   width: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: AppColors.onPrimary,
                                   ),
                                 )
-                              : const Text(
+                              : Text(
                                   'Save Changes',
-                                  style: TextStyle(color: Colors.white, fontSize: 16),
+                                  style: TextStyle(color: AppColors.onPrimary, fontSize: 16),
                                 ),
                         ),
                       ),
@@ -398,12 +398,12 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: BorderSide(color: darkGreen),
+                        side: BorderSide(color: AppColors.primaryGreen),
                       ),
                       onPressed: _cancel,
                       child: Text(
                         'Cancel',
-                        style: TextStyle(color: darkGreen, fontSize: 16),
+                        style: TextStyle(color: AppColors.primaryGreen, fontSize: 16),
                       ),
                     ),
                   ),
@@ -443,9 +443,9 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
           validator: validator,
           decoration: InputDecoration(
             filled: true,
-            fillColor: Colors.white,
+            fillColor: AppColors.inputBackground,
             hintText: hintText,
-            hintStyle: const TextStyle(color: Colors.black38, fontSize: 14),
+            hintStyle: TextStyle(color: AppColors.secondaryText, fontSize: 14),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 12,

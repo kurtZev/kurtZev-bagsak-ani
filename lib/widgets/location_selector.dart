@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 
 class LocationSelector extends StatelessWidget {
   final String location;
@@ -17,9 +18,9 @@ class LocationSelector extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFD9E5DC)),
+          border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [

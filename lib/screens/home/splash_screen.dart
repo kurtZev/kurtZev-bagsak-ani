@@ -5,6 +5,8 @@ import '../auth/login_screen.dart';
 import 'home_screen.dart';
 import '../seller/seller_dashboard_screen.dart';
 import '../../services/auth_provider.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/motion.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -14,7 +16,6 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  static const Color darkGreen = Color(0xFF175B2A);
   bool _isChecking = true;
 
   @override
@@ -36,11 +37,11 @@ class _SplashScreenState extends State<SplashScreen> {
     if (isValid && auth.isLoggedIn) {
       if (auth.isSellerMode && auth.isSeller) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
+          FadeScalePageRoute(builder: (_) => const SellerDashboardScreen()),
         );
       } else {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          FadeScalePageRoute(builder: (_) => const HomeScreen()),
         );
       }
     } else {
@@ -55,16 +56,16 @@ class _SplashScreenState extends State<SplashScreen> {
     if (auth.isLoggedIn) {
       if (auth.isSellerMode && auth.isSeller) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
+          FadeScalePageRoute(builder: (_) => const SellerDashboardScreen()),
         );
       } else {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          FadeScalePageRoute(builder: (_) => const HomeScreen()),
         );
       }
     } else {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        FadeScalePageRoute(builder: (_) => const LoginScreen()),
       );
     }
   }
@@ -72,7 +73,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -91,13 +92,13 @@ class _SplashScreenState extends State<SplashScreen> {
                         height: 145,
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) {
-                          return const SizedBox(
+                          return SizedBox(
                             width: 145,
                             height: 145,
                             child: Icon(
                               Icons.eco_outlined,
                               size: 90,
-                              color: darkGreen,
+                              color: AppColors.primaryGreen,
                             ),
                           );
                         },
@@ -106,12 +107,12 @@ class _SplashScreenState extends State<SplashScreen> {
                       const SizedBox(height: 4),
 
                       // App name
-                      const Text(
+                      Text(
                         'BagsakAni',
                         style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           height: 1.0,
                           letterSpacing: -0.7,
                         ),
@@ -124,17 +125,17 @@ class _SplashScreenState extends State<SplashScreen> {
                         width: 236,
                         height: 49,
                         child: _isChecking
-                            ? const Center(
+                            ? Center(
                                 child: CircularProgressIndicator(
-                                  valueColor: AlwaysStoppedAnimation<Color>(darkGreen),
+                                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryGreen),
                                   strokeWidth: 2.5,
                                 ),
                               )
                             : ElevatedButton(
                                 onPressed: _onGetStarted,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: darkGreen,
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: AppColors.primaryGreen,
+                                  foregroundColor: AppColors.onPrimary,
                                   elevation: 0,
                                   padding: EdgeInsets.zero,
                                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -166,7 +167,9 @@ class _SplashScreenState extends State<SplashScreen> {
                   child: IgnorePointer(
                     child: SizedBox(
                       height: 180,
-                      child: CustomPaint(painter: _LandscapePainter()),
+                      child: CustomPaint(
+                        painter: _LandscapePainter(dark: AppColors.isDark),
+                      ),
                     ),
                   ),
                 ),
@@ -179,15 +182,26 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 }
 
+/// The splash landscape. Light mode keeps the original illustration colors;
+/// dark mode draws the same shapes with BagsakAni palette tokens so the art
+/// sits on the dark background like the rest of the app.
 class _LandscapePainter extends CustomPainter {
+  _LandscapePainter({required this.dark});
+
+  final bool dark;
+
   @override
   void paint(Canvas canvas, Size size) {
     // Colors
-    const lightGreen = Color(0xFFD1E9A8);
-    const lightGreen2 = Color(0xFFB9D987);
-    const mediumGreen = Color(0xFF91C568);
-    const mediumGreen2 = Color(0xFF75AD52);
-    const darkGreen = Color(0xFF4F943D);
+    final lightGreen = dark ? AppColors.elevatedSurface : const Color(0xFFD1E9A8);
+    final lightGreen2 = dark ? AppColors.border : const Color(0xFFB9D987);
+    final mediumGreen = dark ? AppColors.primaryGreen : const Color(0xFF91C568);
+    final mediumGreen2 = dark ? AppColors.brightAccent : const Color(0xFF75AD52);
+    final darkGreen = dark ? AppColors.lightAccent : const Color(0xFF4F943D);
+    final leftLeafColor = dark ? AppColors.brightAccent : const Color(0xFF9FCB6B);
+    final veinColor = dark ? AppColors.lightAccent : const Color(0xFFD7EBAF);
+    final rightLeafColor = dark ? AppColors.brightAccent : const Color(0xFFA8CF72);
+    final smallLeafColor = dark ? AppColors.primaryGreen : const Color(0xFF6EAA4F);
 
     // BACKGROUND HILL
     final backHill = Path()
@@ -330,11 +344,11 @@ class _LandscapePainter extends CustomPainter {
       )
       ..close();
 
-    canvas.drawPath(leftLeaf, Paint()..color = const Color(0xFF9FCB6B));
+    canvas.drawPath(leftLeaf, Paint()..color = leftLeafColor);
 
     // Leaf vein
     final leafVeinPaint = Paint()
-      ..color = const Color(0xFFD7EBAF)
+      ..color = veinColor
       ..strokeWidth = 1.8
       ..strokeCap = StrokeCap.round;
 
@@ -366,7 +380,7 @@ class _LandscapePainter extends CustomPainter {
       )
       ..close();
 
-    canvas.drawPath(rightLeaf, Paint()..color = const Color(0xFFA8CF72));
+    canvas.drawPath(rightLeaf, Paint()..color = rightLeafColor);
 
     // Upper leaf vein
     canvas.drawLine(
@@ -397,11 +411,11 @@ class _LandscapePainter extends CustomPainter {
       )
       ..close();
 
-    canvas.drawPath(smallLeaf, Paint()..color = const Color(0xFF6EAA4F));
+    canvas.drawPath(smallLeaf, Paint()..color = smallLeafColor);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return false;
+  bool shouldRepaint(covariant _LandscapePainter oldDelegate) {
+    return oldDelegate.dark != dark;
   }
 }

@@ -9,9 +9,12 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from config.pagination import StandardResultsPagination
+
 from ai_services.freshness_service import (
     FreshnessImageError,
     FreshnessMissingImageError,
+    FreshnessProductUndetectedError,
     FreshnessServiceError,
 )
 from sellers.models import SellerProfile
@@ -38,13 +41,16 @@ from products.services.recommendation_engine import (
 )
 from products.services.freshness_verification import (
     DISCLAIMER,
-    MESSAGES,
     PhotoChangedDuringCheck,
+    result_payload,
     run_freshness_check,
     scan_photo,
+    undetected_payload,
 )
 
 logger = logging.getLogger(__name__)
+# Step-by-step scanner diagnostics; configured in settings.LOGGING.
+scan_logger = logging.getLogger('products.freshness')
 
 
 class CategoryListCreateView(generics.ListCreateAPIView):
@@ -91,8 +97,9 @@ class ProductListCreateView(generics.ListCreateAPIView):
     """
     serializer_class = ProductSerializer
     permission_classes = [IsProductSellerOrAdminOrReadOnly]
-    # Publishing notifies nearby buyers; the unpaginated (and feed-ranked)
-    # listing is the main scraping target.
+    # Publishing notifies nearby buyers; the feed-ranked listing is the main
+    # scraping target, so it is paginated and capped at max_page_size.
+    pagination_class = StandardResultsPagination
     throttle_scope = 'product_create'
     read_throttle_scope = 'browse'
 
@@ -213,6 +220,17 @@ class ProductListCreateView(generics.ListCreateAPIView):
             prod.annotated_relevance_label = item['relevance_label']
             annotated_products.append(prod)
 
+        # Ranking is a Python pass over the whole match set -- distance tiers
+        # and interest scores are not expressible as SQL ordering -- so the
+        # rows are already in memory by this point. Paginating the ranked list
+        # still bounds the expensive half: serializing each product with its
+        # nested seller, category and bulk prices. `paginate_queryset` accepts
+        # any sliceable sequence, so the ordering the engine produced is kept.
+        page = self.paginate_queryset(annotated_products)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
         serializer = self.get_serializer(annotated_products, many=True)
         return Response(serializer.data)
 
@@ -314,6 +332,7 @@ class SellerMyProductsView(generics.ListCreateAPIView):
     """
     serializer_class = ProductSerializer
     permission_classes = [IsAuthenticated, IsProductSellerOrAdminOrReadOnly]
+    pagination_class = StandardResultsPagination
     throttle_scope = 'product_create'
 
     def get_queryset(self):
@@ -398,6 +417,7 @@ class ProductFavoriteListView(generics.ListAPIView):
     """
     serializer_class = ProductSerializer
     permission_classes = [IsAuthenticated]
+    pagination_class = StandardResultsPagination
 
     def get_queryset(self):
         fav_product_ids = ProductInteraction.objects.filter(
@@ -642,13 +662,24 @@ def _assessment_extras(assessment):
 
 
 def _freshness_error_status(exc):
-    if isinstance(exc, FreshnessImageError):
-        return status.HTTP_400_BAD_REQUEST
-    return {
-        'AI_RATE_LIMITED': status.HTTP_429_TOO_MANY_REQUESTS,
-        'AI_TIMEOUT': status.HTTP_504_GATEWAY_TIMEOUT,
-        'AI_INVALID_RESPONSE': status.HTTP_502_BAD_GATEWAY,
-    }.get(exc.code, status.HTTP_503_SERVICE_UNAVAILABLE)
+    return getattr(exc, 'http_status', status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+def _freshness_error_body(exc):
+    """Safe structured failure. Product undetected carries the empty AI result."""
+    body = {'success': False, 'error_code': exc.code, 'message': exc.user_message}
+    if exc.details:
+        body['details'] = exc.details
+    if isinstance(exc, FreshnessProductUndetectedError):
+        body.update(undetected_payload())
+    return body
+
+
+def _log_scan_failure(kind, user, exc, usage=None):
+    expected = isinstance(exc, (FreshnessImageError, FreshnessProductUndetectedError))
+    log = scan_logger.info if expected else scan_logger.warning
+    log('Freshness %s not completed: user=%s code=%s http=%s usage=%s (not charged).',
+        kind, user.id, exc.code, _freshness_error_status(exc), getattr(usage, 'id', None))
 
 
 class ProductFreshnessScanView(APIView):
@@ -672,18 +703,21 @@ class ProductFreshnessScanView(APIView):
     throttle_scope = 'freshness_check'
 
     def post(self, request):
-        def failure(exc):
+        def failure(exc, usage=None):
+            _log_scan_failure('scan', request.user, exc, usage)
             return Response(
-                {'success': False, 'error_code': exc.code, 'message': exc.user_message,
-                 'scan_allowance': _scan_allowance(request.user)},
+                {**_freshness_error_body(exc), 'scan_allowance': _scan_allowance(request.user)},
                 status=_freshness_error_status(exc),
             )
+
+        upload = request.FILES.get('image')
+        scan_logger.info('Freshness scan request: user=%s upload_bytes=%s',
+                         request.user.id, getattr(upload, 'size', None))
 
         # Plan checks first, so a refused seller learns why before anything else.
         require_approved_seller(request.user)
         require_feature(request.user, plan_matrix.AI_FRESHNESS)
 
-        upload = request.FILES.get('image')
         if upload is None:
             return failure(FreshnessMissingImageError(
                 'Please add a product photo first before scanning freshness.'))
@@ -695,22 +729,20 @@ class ProductFreshnessScanView(APIView):
 
         # Charges one scan, or refuses with AI_SCAN_LIMIT_REACHED.
         usage = reserve_ai_scan(request.user, AIScanUsage.Kind.PHOTO_SCAN)
+        scan_logger.info('Scan reserved: user=%s usage=%s', request.user.id, usage.id)
         try:
             image_bytes = upload.read(max_bytes + 1)
             assessment, decision, token = scan_photo(image_bytes, request.user)
         except FreshnessServiceError as exc:
+            # Invalid photo, product undetected or an AI failure: not a
+            # completed assessment, so it is not charged.
             release_ai_scan(usage)
-            return failure(exc)
+            return failure(exc, usage)
         except Exception:
             release_ai_scan(usage)
+            scan_logger.exception('Freshness scan crashed: user=%s usage=%s', request.user.id, usage.id)
             raise
         complete_ai_scan(usage, assessment, decision.status)
-
-        logger.info(
-            'Freshness scan (unsaved photo) by user %s: AI=%s score=%s conf=%s -> %s',
-            request.user.id, assessment.status.value, assessment.freshness_score,
-            assessment.confidence, decision.status,
-        )
 
         is_invalid = decision.status == Product.FreshnessStatus.INVALID_IMAGE
         body = {
@@ -725,12 +757,17 @@ class ProductFreshnessScanView(APIView):
             'visible_indicators': assessment.visible_indicators,
             'image_quality': assessment.image_quality.value,
             **_assessment_extras(assessment),
-            'message': MESSAGES[decision.status],
+            **result_payload(assessment, decision),
             'disclaimer': DISCLAIMER,
             'scan_token': token,
             'scan_id': usage.id,
             'scan_allowance': _scan_allowance(request.user),
         }
+        scan_logger.info(
+            'Freshness scan completed: user=%s usage=%s product="%s" AI=%s score=%s conf=%s -> %s (%s)',
+            request.user.id, usage.id, assessment.detected_product, assessment.status.value,
+            assessment.freshness_score, assessment.confidence, decision.status, body['freshness_result'],
+        )
         return Response(body, status=status.HTTP_200_OK)
 
 
@@ -765,44 +802,52 @@ class ProductFreshnessCheckView(APIView):
 
         product.expire_ai_verification_if_due()
 
-        def failure(error_code, message, http_status):
+        def failure(body, http_status):
+            # The product's stored state is untouched by a failed check.
             return Response({
-                'success': False,
-                'error_code': error_code,
+                **body,
                 'freshness_status': product.effective_freshness_status,
                 'ai_verified': product.is_ai_verification_active,
                 'ai_verification_active': product.is_ai_verification_active,
-                'message': message,
                 'scan_allowance': _scan_allowance(request.user),
             }, status=http_status)
 
+        def service_failure(exc, usage=None):
+            _log_scan_failure('check', request.user, exc, usage)
+            return failure(_freshness_error_body(exc), _freshness_error_status(exc))
+
+        scan_logger.info('Freshness check request: user=%s product=%s', request.user.id, product.id)
+
         # A product with no photo is refused before anything is charged.
         if not product.current_ai_image_reference():
-            exc = FreshnessMissingImageError()
-            return failure(exc.code, exc.user_message, _freshness_error_status(exc))
+            return service_failure(FreshnessMissingImageError())
 
         usage = reserve_ai_scan(request.user, AIScanUsage.Kind.PRODUCT_CHECK, product=product)
+        scan_logger.info('Scan reserved: user=%s usage=%s', request.user.id, usage.id)
         try:
             saved, assessment, decision = run_freshness_check(product)
         except PhotoChangedDuringCheck:
             release_ai_scan(usage)
-            return failure(
-                'PHOTO_CHANGED',
-                'The product photo changed during the assessment. Please try again.',
-                status.HTTP_409_CONFLICT,
-            )
+            scan_logger.info('Freshness check for product %s abandoned: photo changed.', product.id)
+            return failure({
+                'success': False,
+                'error_code': 'PHOTO_CHANGED',
+                'message': 'The product photo changed during the assessment. Please try again.',
+            }, status.HTTP_409_CONFLICT)
         except FreshnessServiceError as exc:
+            # Nothing was saved to the product, and nothing is charged.
             release_ai_scan(usage)
-            return failure(exc.code, exc.user_message, _freshness_error_status(exc))
+            return service_failure(exc, usage)
         except Exception:
             release_ai_scan(usage)
+            scan_logger.exception('Freshness check crashed: user=%s usage=%s', request.user.id, usage.id)
             raise
         complete_ai_scan(usage, assessment, decision.status)
 
-        logger.info(
-            'Freshness check for product %s by user %s: AI=%s score=%s conf=%s -> %s',
-            saved.id, request.user.id, assessment.status.value, assessment.freshness_score,
-            assessment.confidence, decision.status,
+        scan_logger.info(
+            'Freshness check completed: product=%s user=%s usage=%s detected="%s" AI=%s score=%s conf=%s -> %s',
+            saved.id, request.user.id, usage.id, assessment.detected_product, assessment.status.value,
+            assessment.freshness_score, assessment.confidence, decision.status,
         )
 
         is_invalid = decision.status == Product.FreshnessStatus.INVALID_IMAGE
@@ -819,7 +864,7 @@ class ProductFreshnessCheckView(APIView):
             'visible_indicators': assessment.visible_indicators,
             'image_quality': assessment.image_quality.value,
             **_assessment_extras(assessment),
-            'message': MESSAGES[decision.status],
+            **result_payload(assessment, decision),
             'disclaimer': DISCLAIMER,
             'scan_id': usage.id,
             'scan_allowance': _scan_allowance(request.user),

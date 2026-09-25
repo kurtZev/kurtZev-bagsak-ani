@@ -8,6 +8,10 @@ import 'seller_edit_product_screen.dart';
 import 'seller_subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../widgets/subscription_widgets.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
+import '../../widgets/motion.dart';
 
 /// ============================================================================
 /// SELLER PRODUCT SCREEN
@@ -21,7 +25,6 @@ class SellerProductScreen extends StatefulWidget {
 }
 
 class _SellerProductScreenState extends State<SellerProductScreen> {
-  static const Color darkGreen = Color(0xFF1B4332);
 
   final TextEditingController _searchController = TextEditingController();
   final ProductRepository _repo = ProductRepository.instance;
@@ -73,27 +76,27 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       showDialog(
         context: context,
         builder: (dialogCtx) => AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          title: const Text(
+          title: Text(
             'Product Limit Reached',
             style: TextStyle(
               fontWeight: FontWeight.bold,
-              color: darkGreen,
+              color: AppColors.primaryGreen,
             ),
           ),
           content: Text(
             "You've reached the ${_subService.productLimit}-active-product limit of the ${plan.name} plan. Archive a product or upgrade to add more.",
-            style: const TextStyle(color: Color(0xFF26302A), fontSize: 14),
+            style: TextStyle(color: AppColors.primaryText, fontSize: 14),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel', style: TextStyle(color: Colors.black54)),
+              child: Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
             ),
-            ElevatedButton(
+            PressScale(child: ElevatedButton(
               onPressed: () {
                 Navigator.pop(dialogCtx);
                 Navigator.push(
@@ -104,14 +107,14 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: darkGreen,
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.primaryGreen,
+                foregroundColor: AppColors.onPrimary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
               child: const Text('View Plans'),
-            ),
+            )),
           ],
         ),
       );
@@ -166,7 +169,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
           content: Text(featured ? 'Featured$until' : 'Promoted$until'),
-          backgroundColor: darkGreen,
+          backgroundColor: AppColors.primaryGreen,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -195,15 +198,15 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
               onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('Cancel'),
             ),
-            ElevatedButton.icon(
+            PressScale(child: ElevatedButton.icon(
               onPressed: () => Navigator.pop(dialogContext, true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFC62828),
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.error,
+                foregroundColor: AppColors.onStatus,
               ),
               icon: const Icon(Icons.delete_outline_rounded),
               label: const Text('Delete'),
-            ),
+            )),
           ],
         );
       },
@@ -221,9 +224,9 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showAppSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Could not delete. Please try again.'),
-            backgroundColor: Color(0xFFC62828),
+            backgroundColor: AppColors.error,
           ),
         );
       }
@@ -236,7 +239,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
     final bool hasProducts = _allProducts.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F3F3),
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -250,18 +253,18 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                     children: [
                       IconButton(
                         tooltip: 'Back',
-                        icon: const Icon(Icons.arrow_back_rounded, color: darkGreen, size: 26),
+                        icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
                         onPressed: () => Navigator.maybePop(context),
                       ),
                       const SizedBox(width: 4),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                         'My Products',
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                         ),
                       ),
                       ),
@@ -282,7 +285,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                     style: const TextStyle(fontSize: 16),
                     decoration: InputDecoration(
                       hintText: 'Search my products',
-                      prefixIcon: const Icon(Icons.search, color: darkGreen, size: 26),
+                      prefixIcon: Icon(Icons.search, color: AppColors.primaryGreen, size: 26),
                       suffixIcon: _query.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.clear),
@@ -295,7 +298,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                             )
                           : null,
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: AppColors.inputBackground,
                       contentPadding: const EdgeInsets.symmetric(vertical: 14),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -318,20 +321,20 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                       FilterChip(
                         label: const Text('Active only', style: TextStyle(fontSize: 15)),
                         selected: _activeOnly,
-                        selectedColor: const Color(0xFFDDF2E1),
-                        checkmarkColor: darkGreen,
+                        selectedColor: AppColors.elevatedSurface,
+                        checkmarkColor: AppColors.primaryGreen,
                         onSelected: (value) => setState(() => _activeOnly = value),
                       ),
-                      ElevatedButton.icon(
+                      PressScale(child: ElevatedButton.icon(
                         onPressed: _goToAddProduct,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: darkGreen,
-                          foregroundColor: Colors.white,
+                          backgroundColor: AppColors.primaryGreen,
+                          foregroundColor: AppColors.onPrimary,
                           padding: const EdgeInsets.symmetric(horizontal: 18),
                         ),
                         icon: const Icon(Icons.add, size: 24),
                         label: const Text('Add Product'),
-                      ),
+                      )),
                     ],
                   ),
                 ),
@@ -341,10 +344,17 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                 // PRODUCT LIST
                 Expanded(
                   child: RefreshIndicator(
-                    color: darkGreen,
+                    color: AppColors.primaryGreen,
                     onRefresh: () => _repo.fetchProducts(),
-                    child: _repo.isLoading
-                        ? const Center(child: CircularProgressIndicator(color: darkGreen))
+                    // Skeleton on a cold load only; a pull-to-refresh keeps
+                    // the listings already on screen.
+                    child: _repo.isLoading && !hasProducts
+                        ? SkeletonList(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                            itemCount: 4,
+                            semanticLabel: 'Loading products',
+                            itemBuilder: (_, _) => const SkeletonOrderCard(),
+                          )
                         : products.isEmpty
                             ? hasProducts
                                 ? _buildNoResultsState()
@@ -364,13 +374,13 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                                       itemCount: products.length,
                                       itemBuilder: (context, index) {
                                         final Product product = products[index];
-                                        return _ProductCard(
+                                        return Entrance(stagger: true, child: _ProductCard(
                                           product: product,
                                           onEdit: () => _goToEditProduct(product),
                                           onDelete: () => _confirmDelete(product),
                                           onPromote: () => _handlePromoteProduct(product),
                                           onFeature: () => _handleFeatureProduct(product),
-                                        );
+                                        ));
                                       },
                                     );
                                   }
@@ -381,13 +391,13 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                                     itemBuilder: (context, index) {
                                       final Product product = products[index];
 
-                                      return _ProductCard(
+                                      return Entrance(stagger: true, child: _ProductCard(
                                         product: product,
                                         onEdit: () => _goToEditProduct(product),
                                         onDelete: () => _confirmDelete(product),
                                         onPromote: () => _handlePromoteProduct(product),
                                         onFeature: () => _handleFeatureProduct(product),
-                                      );
+                                      ));
                                     },
                                   );
                                 },
@@ -407,24 +417,24 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.10),
-        Icon(Icons.inventory_2_outlined, size: 80, color: Colors.grey.shade400),
+        Icon(Icons.inventory_2_outlined, size: 80, color: AppColors.secondaryText),
         const SizedBox(height: 20),
-        const Text(
+        Text(
           'No products yet',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w600,
-            color: Colors.black54,
+            color: AppColors.secondaryText,
           ),
         ),
         const SizedBox(height: 20),
         Center(
-          child: ElevatedButton.icon(
+          child: PressScale(child: ElevatedButton.icon(
             onPressed: _goToAddProduct,
             style: ElevatedButton.styleFrom(
-              backgroundColor: darkGreen,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.primaryGreen,
+              foregroundColor: AppColors.onPrimary,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -432,7 +442,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
             ),
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Add Product'),
-          ),
+          )),
         ),
       ],
     );
@@ -443,15 +453,15 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.12),
-        Icon(Icons.search_off_rounded, size: 72, color: Colors.grey.shade400),
+        Icon(Icons.search_off_rounded, size: 72, color: AppColors.secondaryText),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'No products found',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: Colors.black54,
+            color: AppColors.secondaryText,
           ),
         ),
       ],
@@ -480,11 +490,11 @@ class _ProductCard extends StatelessWidget {
     }
     final trimmed = imageSource.trim();
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return Image.network(trimmed, width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (c, e, s) => _imagePlaceholder());
+      return Image.network(trimmed, frameBuilder: skeletonImageFrameBuilder, width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (c, e, s) => _imagePlaceholder());
     }
     if (trimmed.startsWith('/media/') || trimmed.startsWith('media/')) {
       final url = trimmed.startsWith('/') ? '${ApiService.baseUrl}$trimmed' : '${ApiService.baseUrl}/$trimmed';
-      return Image.network(url, width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (c, e, s) => _imagePlaceholder());
+      return Image.network(url, frameBuilder: skeletonImageFrameBuilder, width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (c, e, s) => _imagePlaceholder());
     }
     return Image.asset(trimmed, width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (c, e, s) => _imagePlaceholder());
   }
@@ -495,9 +505,9 @@ class _ProductCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFD9E5DC)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
@@ -525,12 +535,12 @@ class _ProductCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '₱${product.pricePerUnit.toStringAsFixed(2)}/${product.unit ?? ''}',
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.black87),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primaryText),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'In stock: ${product.stockQty} ${product.unit ?? ''}',
-                      style: const TextStyle(fontSize: 14, color: Color(0xFF5C665F)),
+                      style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
                     ),
                     if (product.isFeatured || product.isPromoted || product.isOverPlanLimit ||
                         product.isPreorder || product.isNewHarvest) ...[
@@ -554,8 +564,8 @@ class _ProductCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: product.isActive
-                      ? const Color(0xFFDDF2E1)
-                      : const Color(0xFFEDEDED),
+                      ? AppColors.elevatedSurface
+                      : AppColors.elevatedSurface,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -564,45 +574,45 @@ class _ProductCard extends StatelessWidget {
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: product.isActive
-                        ? const Color(0xFF2E7D32)
-                        : Colors.black54,
+                        ? AppColors.primaryGreen
+                        : AppColors.secondaryText,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          const Divider(height: 1, color: Color(0xFFF0F0F0)),
+          Divider(height: 1, color: AppColors.border),
           const SizedBox(height: 8),
           // Edit is the main action; Delete stays red and apart from it.
           Wrap(
             spacing: 4,
             runSpacing: 4,
             children: [
-              OutlinedButton.icon(
+              PressScale(child: OutlinedButton.icon(
                 onPressed: onEdit,
                 icon: const Icon(Icons.edit_outlined, size: 20),
                 label: const Text('Edit'),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
-              ),
-              TextButton.icon(
+              )),
+              PressScale(child: TextButton.icon(
                 onPressed: onPromote,
                 icon: const Icon(Icons.campaign_outlined, size: 20),
                 label: const Text('Promote'),
-              ),
-              TextButton.icon(
+              )),
+              PressScale(child: TextButton.icon(
                 onPressed: onFeature,
                 icon: const Icon(Icons.star_outline, size: 20),
                 label: const Text('Feature'),
-              ),
-              TextButton.icon(
+              )),
+              PressScale(child: TextButton.icon(
                 onPressed: onDelete,
-                style: TextButton.styleFrom(foregroundColor: const Color(0xFFC62828)),
+                style: TextButton.styleFrom(foregroundColor: AppColors.error),
                 icon: const Icon(Icons.delete_outline_rounded, size: 20),
                 label: const Text('Delete'),
-              ),
+              )),
             ],
           ),
         ],
@@ -614,8 +624,8 @@ class _ProductCard extends StatelessWidget {
     return Container(
       width: 64,
       height: 64,
-      color: Colors.grey.shade200,
-      child: Icon(Icons.image_outlined, color: Colors.grey.shade500, size: 28),
+      color: AppColors.elevatedSurface,
+      child: Icon(Icons.image_outlined, color: AppColors.secondaryText, size: 28),
     );
   }
 }

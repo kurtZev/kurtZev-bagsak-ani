@@ -13,6 +13,8 @@ import 'seller_navigation.dart';
 import 'seller_subscription_screen.dart';
 import 'seller_tools_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/motion.dart';
 
 /// ---------------------------------------------------------------------------
 /// MODEL — shared with seller_edit_profile_screen.dart
@@ -136,7 +138,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     if (mounted) {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        FadeScalePageRoute(builder: (_) => const HomeScreen()),
         (route) => false,
       );
     }
@@ -201,10 +203,9 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF1B4332);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F3F3),
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -217,21 +218,21 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                     children: [
                       IconButton(
                         tooltip: 'Back',
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           size: 26,
                         ),
                         onPressed: () => Navigator.maybePop(context),
                       ),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Shop Profile',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: darkGreen,
+                            color: AppColors.primaryGreen,
                           ),
                         ),
                       ),
@@ -295,7 +296,6 @@ class DeliveryCapabilityCard extends StatefulWidget {
 }
 
 class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
-  static const Color darkGreen = Color(0xFF1B4332);
   bool _isSaving = false;
 
   Future<void> _toggle(AuthProvider auth, bool enabled) async {
@@ -343,7 +343,7 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -354,41 +354,41 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
               Container(
                 width: 36,
                 height: 36,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEAF4EB),
+                decoration: BoxDecoration(
+                  color: AppColors.elevatedSurface,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.local_shipping_outlined,
-                  color: darkGreen,
+                  color: AppColors.primaryGreen,
                   size: 22,
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'I offer delivery',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
-                    color: darkGreen,
+                    color: AppColors.primaryGreen,
                   ),
                 ),
               ),
               if (_isSaving)
-                const SizedBox(
+                SizedBox(
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: darkGreen,
+                    color: AppColors.primaryGreen,
                   ),
                 )
               else
                 Switch(
                   value: enabled,
-                  activeThumbColor: Colors.white,
-                  activeTrackColor: darkGreen,
+                  activeThumbColor: AppColors.surface,
+                  activeTrackColor: AppColors.primaryGreen,
                   onChanged: (value) => _toggle(auth, value),
                 ),
             ],
@@ -401,7 +401,7 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: enabled ? darkGreen : const Color(0xFF5C665F),
+              color: enabled ? AppColors.primaryGreen : AppColors.secondaryText,
             ),
           ),
         ],
@@ -422,7 +422,7 @@ class _ProfileCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -431,7 +431,7 @@ class _ProfileCard extends StatelessWidget {
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFF7BC77E), width: 2),
+              border: Border.all(color: AppColors.brightAccent, width: 2),
             ),
             child: UserAvatar(
               imageUrl: profile.photoUrl,
@@ -460,20 +460,20 @@ class _ProfileCard extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDDF2E1),
+                    color: AppColors.elevatedSurface,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.verified, size: 16, color: Color(0xFF2E7D32)),
+                      Icon(Icons.verified, size: 16, color: AppColors.primaryGreen),
                       SizedBox(width: 3),
                       Flexible(
                         child: Text(
                           'Verified',
                           style: TextStyle(
                             fontSize: 14,
-                            color: Color(0xFF2E7D32),
+                            color: AppColors.primaryGreen,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -489,16 +489,16 @@ class _ProfileCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
-              color: const Color(0xFFEAF4EC),
+              color: AppColors.elevatedSurface,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFD4EAD6)),
+              border: Border.all(color: AppColors.border),
             ),
             child: Text(
               badge,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1D5128),
+                color: AppColors.primaryGreen,
               ),
             ),
           ),
@@ -507,7 +507,7 @@ class _ProfileCard extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.star, size: 20, color: Colors.amber),
+                Icon(Icons.star, size: 20, color: AppColors.warning),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
@@ -519,15 +519,15 @@ class _ProfileCard extends StatelessWidget {
                 Flexible(
                   child: Text(
                     '(${profile.reviewCount} ${profile.reviewCount == 1 ? 'review' : 'reviews'})',
-                    style: const TextStyle(color: Color(0xFF5C665F), fontSize: 14),
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
                   ),
                 ),
               ],
             )
           else
-            const Text(
+            Text(
               'No reviews yet',
-              style: TextStyle(color: Color(0xFF5C665F), fontSize: 14),
+              style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
             ),
           const Divider(height: 24),
           _infoLine(
@@ -551,14 +551,14 @@ Widget _infoLine(IconData icon, String text, {bool muted = false}) {
   return Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(icon, size: 22, color: const Color(0xFF1B4332)),
+      Icon(icon, size: 22, color: AppColors.primaryGreen),
       const SizedBox(width: 8),
       Expanded(
         child: Text(
           text,
           style: TextStyle(
             fontSize: 15,
-            color: muted ? const Color(0xFF5C665F) : const Color(0xFF26352B),
+            color: muted ? AppColors.secondaryText : AppColors.primaryText,
           ),
         ),
       ),
@@ -582,18 +582,18 @@ class _AboutCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'About my shop',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF1B4332),
+              color: AppColors.primaryGreen,
             ),
           ),
           const SizedBox(height: 6),
@@ -601,7 +601,7 @@ class _AboutCard extends StatelessWidget {
             isEmpty ? 'Add a short description of your shop.' : bio,
             style: TextStyle(
               fontSize: 15,
-              color: isEmpty ? const Color(0xFF5C665F) : Colors.black87,
+              color: isEmpty ? AppColors.secondaryText : AppColors.primaryText,
               fontStyle: isEmpty ? FontStyle.italic : FontStyle.normal,
               height: 1.4,
             ),
@@ -632,7 +632,7 @@ class _ActionsCard extends StatelessWidget {
     // Material rather than a DecoratedBox so each tile's ink splash stays
     // visible on top of the card background.
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -640,8 +640,8 @@ class _ActionsCard extends StatelessWidget {
           _ActionTile(
             icon: Icons.swap_horiz_rounded,
             label: 'Switch to Buyer Mode',
-            labelColor: const Color(0xFF1B4332),
-            iconColor: const Color(0xFF1B4332),
+            labelColor: AppColors.primaryGreen,
+            iconColor: AppColors.primaryGreen,
             onTap: onSwitchToBuyer,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
@@ -666,8 +666,8 @@ class _ActionsCard extends StatelessWidget {
           _ActionTile(
             icon: Icons.logout,
             label: 'Log out',
-            labelColor: const Color(0xFFC62828),
-            iconColor: const Color(0xFFC62828),
+            labelColor: AppColors.error,
+            iconColor: AppColors.error,
             onTap: onLogout,
           ),
         ],
@@ -695,18 +695,18 @@ class _ActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       minTileHeight: 60,
-      leading: Icon(icon, size: 26, color: iconColor ?? const Color(0xFF1B4332)),
+      leading: Icon(icon, size: 26, color: iconColor ?? AppColors.primaryGreen),
       title: Text(
         label,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 16,
-          color: labelColor ?? Colors.black87,
+          color: labelColor ?? AppColors.primaryText,
           fontWeight: FontWeight.w600,
         ),
       ),
-      trailing: Icon(Icons.chevron_right, color: labelColor ?? const Color(0xFF1B4332)),
+      trailing: Icon(Icons.chevron_right, color: labelColor ?? AppColors.primaryGreen),
       onTap: onTap,
     );
   }

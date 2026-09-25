@@ -1,3 +1,4 @@
+import 'package:bagsak_ani/theme/app_colors.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,7 +49,7 @@ void main() {
     final material = tester.widget<Material>(
       find.ancestor(of: find.text('Saved'), matching: find.byType(Material)).first,
     );
-    expect(material.color, AppToast.successColor);
+    expect(material.color, AppColors.success);
 
     // Gone well before Material's default four seconds.
     await tester.pump(const Duration(milliseconds: 1800));

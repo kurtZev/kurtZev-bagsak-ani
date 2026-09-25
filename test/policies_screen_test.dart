@@ -1,0 +1,173 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:bagsak_ani/screens/profile/policies_screen.dart';
+import 'package:bagsak_ani/screens/profile/settings_screen.dart';
+import 'package:bagsak_ani/theme/app_colors.dart';
+import 'package:bagsak_ani/theme/theme_controller.dart';
+
+import 'responsive_overflow_test.dart' show hostApp, pumpAtWidth;
+
+const _allSections = [
+  PolicySectionId.privacy,
+  PolicySectionId.terms,
+  PolicySectionId.seller,
+  PolicySectionId.buyer,
+  PolicySectionId.marketplace,
+  PolicySectionId.aiScanner,
+  PolicySectionId.location,
+  PolicySectionId.messaging,
+  PolicySectionId.reviews,
+  PolicySectionId.subscription,
+  PolicySectionId.payment,
+  PolicySectionId.accountData,
+  PolicySectionId.contact,
+];
+
+const _titles = [
+  'Privacy Policy',
+  'Terms & Conditions',
+  'Seller Policy',
+  'Buyer Policy',
+  'Marketplace & Product Policy',
+  'AI Freshness Scanner Policy',
+  'Location Policy',
+  'Messaging Policy',
+  'Reviews & Ratings Policy',
+  'Subscription Policy',
+  'Payment Policy',
+  'Account & Data Rights',
+  'Contact & Support',
+];
+
+Finder _section(String id) => find.byKey(ValueKey('policy-section-$id'));
+
+Future<void> _tapHeader(WidgetTester tester, String id) async {
+  await tester.scrollUntilVisible(_section(id), 200);
+  final header = find.descendant(of: _section(id), matching: find.byType(InkWell));
+  await tester.ensureVisible(header.first);
+  await tester.pumpAndSettle();
+  await tester.tap(header.first);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await themeController.setDark(false);
+  });
+
+  tearDown(() => themeController.setDark(false));
+
+  testWidgets('shows the header, every section and the notice', (tester) async {
+    await pumpAtWidth(tester, hostApp(const PoliciesScreen()), width: 360, height: 640);
+
+    expect(find.text('Please review our policies and terms before using BagsakAni.'),
+        findsOneWidget);
+    expect(find.textContaining('Last updated:'), findsOneWidget);
+
+    for (var i = 0; i < _allSections.length; i++) {
+      await tester.scrollUntilVisible(_section(_allSections[i]), 200);
+      expect(
+        find.descendant(of: _section(_allSections[i]), matching: find.text(_titles[i])),
+        findsOneWidget,
+      );
+    }
+
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('policies-disclaimer')), 300);
+    expect(find.textContaining('provided for informational purposes'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every section expands and collapses without overflow on a small phone',
+      (tester) async {
+    await pumpAtWidth(tester, hostApp(const PoliciesScreen()), width: 320, height: 568);
+
+    for (final id in _allSections) {
+      await _tapHeader(tester, id);
+      expect(
+        tester.widget<Semantics>(find
+                .descendant(of: _section(id), matching: find.byType(Semantics))
+                .first)
+            .properties
+            .expanded,
+        isTrue,
+        reason: '$id should be open',
+      );
+      expect(tester.takeException(), isNull, reason: '$id overflowed');
+
+      await _tapHeader(tester, id);
+      expect(
+        tester.widget<Semantics>(find
+                .descendant(of: _section(id), matching: find.byType(Semantics))
+                .first)
+            .properties
+            .expanded,
+        isFalse,
+        reason: '$id should be closed',
+      );
+    }
+  });
+
+  testWidgets('opens on the requested section', (tester) async {
+    await pumpAtWidth(
+      tester,
+      hostApp(const PoliciesScreen(initialSectionId: PolicySectionId.aiScanner)),
+      width: 360,
+    );
+
+    await tester.scrollUntilVisible(find.textContaining('NOT a guarantee'), 300);
+    expect(find.textContaining('NOT a guarantee'), findsOneWidget);
+    // Collapsed sections do not render their body.
+    expect(find.text('Information we collect'), findsNothing);
+  });
+
+  testWidgets('placeholders are shown instead of invented contact details', (tester) async {
+    await pumpAtWidth(
+      tester,
+      hostApp(const PoliciesScreen(initialSectionId: PolicySectionId.contact)),
+      width: 360,
+    );
+
+    await tester.scrollUntilVisible(find.text('[INSERT OFFICIAL INFORMATION]'), 300);
+    expect(find.text('[INSERT OFFICIAL BAGSAKANI SUPPORT EMAIL]'), findsOneWidget);
+    expect(find.text('[INSERT PRIVACY CONTACT]'), findsOneWidget);
+  });
+
+  testWidgets('Settings opens Policies & Legal and Back returns', (tester) async {
+    await pumpAtWidth(tester, hostApp(const SettingsScreen()), width: 360, height: 800);
+
+    await tester.ensureVisible(find.text('Policies & Legal'));
+    await tester.tap(find.text('Policies & Legal'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PoliciesScreen), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PoliciesScreen), findsNothing);
+    expect(find.text('Settings'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Terms and Conditions'));
+    await tester.tap(find.text('Terms and Conditions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eligibility'), findsOneWidget);
+  });
+
+  testWidgets('follows the dark palette', (tester) async {
+    await themeController.setDark(true);
+    await pumpAtWidth(
+      tester,
+      hostApp(const PoliciesScreen(initialSectionId: PolicySectionId.privacy)),
+      width: 360,
+    );
+
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+    expect(scaffold.backgroundColor, AppPalette.dark.primaryBackground);
+
+    final title = tester.widget<Text>(find
+        .descendant(of: _section(PolicySectionId.privacy), matching: find.text('Privacy Policy')));
+    expect(title.style?.color, AppPalette.dark.primaryText);
+    expect(tester.takeException(), isNull);
+  });
+}

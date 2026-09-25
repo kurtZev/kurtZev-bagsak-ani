@@ -6,6 +6,8 @@ import '../services/api_service.dart';
 import '../services/review_service.dart';
 import 'review_card.dart';
 import 'star_rating.dart';
+import '../theme/app_colors.dart';
+import 'skeleton/skeleton_layouts.dart';
 
 /// "Buyer Reviews" preview embedded in the product and shop screens: the
 /// seller's rating breakdown plus the most recent reviews, with a link to the
@@ -110,23 +112,18 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Reviews',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: kReviewTextDark),
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText),
         ),
 
         const SizedBox(height: 10),
 
         if (_isLoading)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 18),
-            child: Center(
-              child: SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2, color: kReviewDarkGreen),
-              ),
-            ),
+          SkeletonColumn(
+            itemCount: 2,
+            semanticLabel: 'Loading reviews',
+            itemBuilder: (_, _) => const SkeletonReviewTile(),
           )
         else if (_errorMessage != null)
           _buildErrorState()
@@ -136,9 +133,9 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: kReviewBorder),
+              border: Border.all(color: AppColors.border),
             ),
             child: RatingBreakdown(summary: _summary),
           ),
@@ -149,7 +146,7 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
             child: OutlinedButton(
               onPressed: _openAll,
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: kReviewBorder, width: 1.5),
+                side: BorderSide(color: AppColors.border, width: 1.5),
                 minimumSize: const Size.fromHeight(48),
               ),
               child: Text(
@@ -168,18 +165,18 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: kReviewVeryLight,
+        color: AppColors.inputBackground,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kReviewBorder),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
-          const Icon(Icons.wifi_off_rounded, size: 24, color: Color(0xFFE08A2E)),
+          Icon(Icons.wifi_off_rounded, size: 24, color: AppColors.warning),
           const SizedBox(height: 8),
           Text(
             _errorMessage!,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, color: kReviewTextDark),
+            style: TextStyle(fontSize: 14, color: AppColors.primaryText),
           ),
           const SizedBox(height: 10),
           TextButton.icon(

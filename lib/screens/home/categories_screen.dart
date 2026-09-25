@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
+import '../../models/paginated.dart';
 import '../../models/product.dart';
 import '../../models/category.dart';
 import '../../services/product_service.dart';
 import '../../widgets/product_card.dart';
-import '../../widgets/responsive_layout.dart';
 import '../../widgets/search_bar.dart';
+import '../../widgets/top_nav_actions.dart';
 import '../product/product_detail_screen.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
 
 class CategoriesScreen extends StatefulWidget {
   final VoidCallback? onBack;
@@ -33,6 +36,15 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   // Bumped on every product request so a slow response for a previously
   // tapped category can't overwrite the products of the current one.
   int _productRequestId = 0;
+
+  // Paging state. This screen renders as a plain Column inside the Home
+  // screen's scroll view, so it has no scroll position of its own to watch --
+  // the next page is requested by an explicit button under the grid rather
+  // than on scroll.
+  int _productPage = 1;
+  bool _hasMoreProducts = false;
+  bool _isLoadingMore = false;
+  bool _loadMoreFailed = false;
 
   @override
   void initState() {
@@ -66,7 +78,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         setState(() {
           _apiCategories = results[0] as List<Category>;
           if (requestId == _productRequestId) {
-            _products = results[1] as List<Product>;
+            final firstPage = results[1] as PaginatedResult<Product>;
+            _products = firstPage.items;
+            _productPage = firstPage.page;
+            _hasMoreProducts = firstPage.hasMore;
+            _loadMoreFailed = false;
           }
           _isLoading = false;
         });
@@ -84,13 +100,17 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   Future<void> _fetchFilteredProducts() async {
     final requestId = ++_productRequestId;
     try {
-      final products = await productService.getProducts(
+      final firstPage = await productService.getProducts(
         categoryId: _selectedCategoryId,
         search: _searchText.isNotEmpty ? _searchText : null,
       );
       if (mounted && requestId == _productRequestId) {
         setState(() {
-          _products = products;
+          // A new category or search is a new result set: paging restarts.
+          _products = firstPage.items;
+          _productPage = firstPage.page;
+          _hasMoreProducts = firstPage.hasMore;
+          _loadMoreFailed = false;
           _errorMessage = null;
         });
       }
@@ -100,6 +120,44 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           _errorMessage = e.toString();
         });
       }
+    }
+  }
+
+  /// Appends the next page for the current category and search.
+  ///
+  /// Shares the `_productRequestId` guard with the other fetches, so a page
+  /// that arrives after the buyer has switched category is discarded instead
+  /// of being appended to a grid it does not belong to.
+  Future<void> _loadMoreProducts() async {
+    if (_isLoadingMore || !_hasMoreProducts) return;
+
+    final requestId = _productRequestId;
+    setState(() {
+      _isLoadingMore = true;
+      _loadMoreFailed = false;
+    });
+
+    try {
+      final next = await productService.getProducts(
+        categoryId: _selectedCategoryId,
+        search: _searchText.isNotEmpty ? _searchText : null,
+        page: _productPage + 1,
+      );
+      if (!mounted || requestId != _productRequestId) return;
+      setState(() {
+        final seen = _products.map((p) => p.id).toSet();
+        _products = [..._products, ...next.items.where((p) => seen.add(p.id))];
+        _productPage = next.page;
+        _hasMoreProducts = next.hasMore;
+        _isLoadingMore = false;
+      });
+    } catch (e) {
+      debugPrint('[CategoriesScreen] Could not load page ${_productPage + 1}: $e');
+      if (!mounted || requestId != _productRequestId) return;
+      setState(() {
+        _isLoadingMore = false;
+        _loadMoreFailed = true;
+      });
     }
   }
 
@@ -146,8 +204,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const softBorder = Color(0xFFD9E5DC);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,9 +222,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   }
                 },
                 tooltip: 'Back',
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_rounded,
-                  color: darkGreen,
+                  color: AppColors.primaryGreen,
                   size: 26,
                 ),
               ),
@@ -178,16 +234,17 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   'Categories',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: darkGreen,
+                            color: AppColors.primaryGreen,
                           ) ??
-                      const TextStyle(
+                      TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
-                        color: darkGreen,
+                        color: AppColors.primaryGreen,
                       ),
                 ),
               ),
 
+              const TopNavActions(),
             ],
           ),
         ),
@@ -221,14 +278,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: selected ? darkGreen : const Color(0xFFF3F8F4),
+                  color: selected ? AppColors.primaryGreen : AppColors.inputBackground,
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: selected ? darkGreen : softBorder),
+                  border: Border.all(color: selected ? AppColors.primaryGreen : AppColors.border),
                 ),
                 child: Text(
                   label,
                   style: TextStyle(
-                    color: selected ? Colors.white : const Color(0xFF26352B),
+                    color: selected ? AppColors.onPrimary : AppColors.primaryText,
                     fontSize: 14,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
@@ -238,22 +295,26 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           }).toList(),
         ),
 
+        // Category names still on their way from the API: placeholder pills
+        // after "All" instead of an empty row.
+        if (_isLoading && _apiCategories.isEmpty) ...[
+          const SizedBox(height: 10),
+          const SkeletonChips(),
+        ],
+
         const SizedBox(height: 16),
 
         // PRODUCT AREA
         if (_isLoading)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(
-              child: CircularProgressIndicator(color: darkGreen),
-            ),
-          )
+          SkeletonProductGrid(gridDelegate: productGridDelegate(context))
         else if (_errorMessage != null)
-          _buildErrorState(softBorder: softBorder)
+          _buildErrorState(softBorder: AppColors.border)
         else if (_products.isEmpty)
-          _buildEmptyProductsState(softBorder: softBorder)
-        else
+          _buildEmptyProductsState(softBorder: AppColors.border)
+        else ...[
           _buildProductGrid(),
+          _buildLoadMore(),
+        ],
       ],
     );
   }
@@ -263,18 +324,18 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: softBorder),
       ),
       child: Column(
         children: [
-          const Icon(Icons.wifi_off_rounded, size: 48, color: Colors.orange),
+          Icon(Icons.wifi_off_rounded, size: 48, color: AppColors.warning),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Could not load products.\nCheck your internet and try again.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, height: 1.4, color: Color(0xFF26352B)),
+            style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.primaryText),
           ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
@@ -293,7 +354,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: softBorder),
       ),
@@ -302,14 +363,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           Container(
             width: 70,
             height: 70,
-            decoration: const BoxDecoration(
-              color: Color(0xFFE8F2EC),
+            decoration: BoxDecoration(
+              color: AppColors.elevatedSurface,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.shopping_basket_outlined,
               size: 34,
-              color: Color(0xFF75A67C),
+              color: AppColors.lightAccent,
             ),
           ),
 
@@ -320,10 +381,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 ? 'No products available yet'
                 : 'No products available in $_selectedCategory',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF26352B),
+              color: AppColors.primaryText,
             ),
           ),
         ],
@@ -337,23 +398,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _products.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: Responsive.gridColumns(
-          context: context,
-          mobile: 2,
-          tablet: 3,
-          desktop: 4,
-          wide: 5,
-        ),
-        childAspectRatio: Responsive.value(
-          context: context,
-          mobile: 0.62,
-          tablet: 0.68,
-          desktop: 0.72,
-        ),
-        crossAxisSpacing: 14,
-        mainAxisSpacing: 14,
-      ),
+      gridDelegate: productGridDelegate(context),
       itemBuilder: (context, index) {
         final product = _products[index];
 
@@ -362,6 +407,49 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           child: ProductCard(product: product),
         );
       },
+    );
+  }
+
+  /// Under the grid: the control that pulls the next page, a spinner while it
+  /// is in flight, or a retry when it failed. Nothing once the last page has
+  /// arrived.
+  Widget _buildLoadMore() {
+    if (_isLoadingMore) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 20),
+        child: Center(
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+        ),
+      );
+    }
+
+    if (!_hasMoreProducts) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(
+        children: [
+          if (_loadMoreFailed) ...[
+            Text(
+              'Could not load more products.',
+              style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+          ],
+          OutlinedButton.icon(
+            onPressed: _loadMoreProducts,
+            icon: Icon(
+              _loadMoreFailed ? Icons.refresh : Icons.expand_more_rounded,
+              size: 18,
+            ),
+            label: Text(_loadMoreFailed ? 'Try again' : 'Show more'),
+          ),
+        ],
+      ),
     );
   }
 }

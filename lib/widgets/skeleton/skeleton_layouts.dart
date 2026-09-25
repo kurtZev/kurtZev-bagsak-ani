@@ -1,0 +1,916 @@
+import 'package:flutter/material.dart';
+
+import '../../theme/app_colors.dart';
+import '../responsive_layout.dart';
+import 'skeleton.dart';
+
+/// Screen-level skeletons. Each one mirrors the footprint of the real widget it
+/// stands in for (same card shape, padding and line heights) so nothing jumps
+/// when the data lands. None of them draws text, prices or images.
+
+// ---------------------------------------------------------------------------
+// PRODUCTS
+// ---------------------------------------------------------------------------
+
+/// Mirrors [ProductCard]: image, name, seller line, price and cart button.
+class SkeletonProductCard extends StatelessWidget {
+  const SkeletonProductCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      child: Card(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        elevation: 2,
+        child: const Padding(
+          padding: EdgeInsets.all(8.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: SkeletonBox(width: double.infinity, radius: 10)),
+              SizedBox(height: 8),
+              SkeletonText(fontSize: 14, widthFactor: 0.85),
+              SkeletonText(fontSize: 12, widthFactor: 0.55),
+              SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(child: SkeletonText(fontSize: 16, widthFactor: 0.5)),
+                  SizedBox(width: 4),
+                  SkeletonBox(width: 44, height: 44, radius: 12),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A non-scrolling grid of [SkeletonProductCard]s laid out with the same
+/// [gridDelegate] as the real product grid it replaces.
+class SkeletonProductGrid extends StatelessWidget {
+  final SliverGridDelegate gridDelegate;
+  final int itemCount;
+
+  const SkeletonProductGrid({
+    super.key,
+    required this.gridDelegate,
+    this.itemCount = 6,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      semanticLabel: 'Loading products',
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: itemCount,
+        gridDelegate: gridDelegate,
+        itemBuilder: (_, _) => const SkeletonProductCard(),
+      ),
+    );
+  }
+}
+
+/// Placeholder pills for a row of category / filter chips.
+class SkeletonChips extends StatelessWidget {
+  final int count;
+  final double height;
+
+  const SkeletonChips({super.key, this.count = 5, this.height = 44});
+
+  static const _widths = [72.0, 96.0, 84.0, 110.0, 78.0, 92.0];
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      semanticLabel: 'Loading categories',
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 10,
+        children: [
+          for (var i = 0; i < count; i++)
+            SkeletonBox(
+              width: _widths[i % _widths.length],
+              height: height,
+              radius: height / 2,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// GENERIC LIST
+// ---------------------------------------------------------------------------
+
+/// Repeats [itemBuilder] [itemCount] times in a non-interactive list under a
+/// single shimmer. [physics] defaults to always-scrollable so pull-to-refresh
+/// wrappers keep working while the skeleton is up.
+class SkeletonList extends StatelessWidget {
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+  final EdgeInsetsGeometry? padding;
+  final Widget? separator;
+  final String semanticLabel;
+
+  const SkeletonList({
+    super.key,
+    required this.itemBuilder,
+    this.itemCount = 6,
+    this.padding,
+    this.separator,
+    this.semanticLabel = 'Loading',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      semanticLabel: semanticLabel,
+      child: ListView.separated(
+        padding: padding,
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: itemCount,
+        separatorBuilder: (_, _) => separator ?? const SizedBox.shrink(),
+        itemBuilder: itemBuilder,
+      ),
+    );
+  }
+}
+
+/// A short, non-scrolling stack of skeleton rows for sections embedded in a
+/// larger scroll view (dashboard, shop reviews).
+class SkeletonColumn extends StatelessWidget {
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+  final String semanticLabel;
+
+  const SkeletonColumn({
+    super.key,
+    required this.itemBuilder,
+    this.itemCount = 3,
+    this.semanticLabel = 'Loading',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      semanticLabel: semanticLabel,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < itemCount; i++) itemBuilder(context, i),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ORDERS
+// ---------------------------------------------------------------------------
+
+/// Mirrors the buyer / seller order card: thumbnail, name, status pill,
+/// total row and action button.
+class SkeletonOrderCard extends StatelessWidget {
+  final bool showImage;
+  final bool showAction;
+
+  const SkeletonOrderCard({
+    super.key,
+    this.showImage = true,
+    this.showAction = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (showImage) ...[
+              const SkeletonBox(width: 76, height: 76, radius: 12),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SkeletonText(fontSize: 15, widthFactor: 0.8),
+                  const SkeletonText(fontSize: 13, widthFactor: 0.5),
+                  const SizedBox(height: 8),
+                  const SkeletonBox(width: 86, height: 26, radius: 12),
+                  const SizedBox(height: 8),
+                  const Row(
+                    children: [
+                      SkeletonText(width: 40, fontSize: 14),
+                      Spacer(),
+                      SkeletonText(width: 64, fontSize: 17),
+                    ],
+                  ),
+                  if (showAction) ...[
+                    const SizedBox(height: 8),
+                    const Align(
+                      alignment: Alignment.centerRight,
+                      child: SkeletonBox(width: 112, height: 40, radius: 12),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// MESSAGES & NOTIFICATIONS
+// ---------------------------------------------------------------------------
+
+/// Mirrors a conversation [ListTile]: avatar, name, timestamp, last message.
+class SkeletonMessageTile extends StatelessWidget {
+  const SkeletonMessageTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SkeletonShimmer(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            SkeletonCircle(size: 52),
+            SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: SkeletonText(fontSize: 16, widthFactor: 0.6)),
+                      SizedBox(width: 12),
+                      SkeletonText(width: 36, fontSize: 12),
+                    ],
+                  ),
+                  SizedBox(height: 3),
+                  SkeletonText(fontSize: 14, widthFactor: 0.85),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Mirrors a notification row: round icon, title, message, timestamp.
+class SkeletonNotificationTile extends StatelessWidget {
+  const SkeletonNotificationTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      child: Container(
+        color: AppColors.surface,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: const Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SkeletonCircle(size: 44),
+            SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonText(fontSize: 15, widthFactor: 0.65),
+                  SizedBox(height: 2),
+                  SkeletonText(fontSize: 14, lines: 2, lastLineFactor: 0.7),
+                  SizedBox(height: 4),
+                  SkeletonText(width: 70, fontSize: 12),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Alternating chat bubbles shown while a conversation's history loads.
+class SkeletonChatBubbles extends StatelessWidget {
+  final int count;
+
+  const SkeletonChatBubbles({super.key, this.count = 7});
+
+  static const _widthFactors = [0.55, 0.42, 0.62, 0.35, 0.5, 0.45, 0.58];
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      semanticLabel: 'Loading messages',
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxWidth = constraints.maxWidth;
+          return ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: count,
+            itemBuilder: (context, index) {
+              final isMine = index.isOdd;
+              final factor = _widthFactors[index % _widthFactors.length];
+              return Align(
+                alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: SkeletonBox(
+                    width: maxWidth * factor,
+                    height: index % 3 == 0 ? 58 : 40,
+                    borderRadius: BorderRadius.only(
+                      topLeft: const Radius.circular(14),
+                      topRight: const Radius.circular(14),
+                      bottomLeft: Radius.circular(isMine ? 14 : 3),
+                      bottomRight: Radius.circular(isMine ? 3 : 14),
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// REVIEWS
+// ---------------------------------------------------------------------------
+
+/// A review row: avatar, name + stars, two lines of comment.
+class SkeletonReviewTile extends StatelessWidget {
+  const SkeletonReviewTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: const Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SkeletonCircle(size: 40),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonText(fontSize: 15, widthFactor: 0.5),
+                  SkeletonText(width: 90, fontSize: 14),
+                  SizedBox(height: 4),
+                  SkeletonText(fontSize: 14, lines: 2),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// CART
+// ---------------------------------------------------------------------------
+
+/// Mirrors [CartItemCard]: checkbox, thumbnail, name, prices, quantity row.
+class SkeletonCartItem extends StatelessWidget {
+  const SkeletonCartItem({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      child: Card(
+        elevation: 0,
+        color: AppColors.surface,
+        margin: const EdgeInsets.only(bottom: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: AppColors.border),
+        ),
+        child: const Padding(
+          padding: EdgeInsets.fromLTRB(4, 12, 12, 8),
+          child: Column(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Checkbox footprint.
+                  SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(child: SkeletonBox(width: 18, height: 18, radius: 3)),
+                  ),
+                  SkeletonBox(width: 64, height: 64, radius: 8),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SkeletonText(fontSize: 15, widthFactor: 0.8),
+                        SizedBox(height: 2),
+                        SkeletonText(fontSize: 13, widthFactor: 0.45),
+                        SkeletonText(fontSize: 16, widthFactor: 0.35),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 6),
+              Row(
+                children: [
+                  SizedBox(width: 10),
+                  SkeletonText(width: 72, fontSize: 14),
+                  Spacer(),
+                  SkeletonBox(width: 40, height: 40, radius: 10),
+                  SizedBox(width: 44),
+                  SkeletonBox(width: 40, height: 40, radius: 10),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The order-summary panel of the cart (subtotal lines + checkout button).
+/// Set [framed] to false when the screen already draws the panel's card.
+class SkeletonOrderSummary extends StatelessWidget {
+  final bool framed;
+
+  const SkeletonOrderSummary({super.key, this.framed = true});
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      semanticLabel: 'Loading order summary',
+      child: Container(
+        padding: framed ? const EdgeInsets.all(16) : EdgeInsets.zero,
+        decoration: framed
+            ? BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              )
+            : null,
+        child: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SkeletonText(width: 120, fontSize: 17),
+            SizedBox(height: 12),
+            Row(children: [SkeletonText(width: 80), Spacer(), SkeletonText(width: 60)]),
+            SizedBox(height: 8),
+            Row(children: [SkeletonText(width: 60, fontSize: 16), Spacer(), SkeletonText(width: 80, fontSize: 18)]),
+            SizedBox(height: 16),
+            SkeletonBox(width: double.infinity, height: 52, radius: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// SHOP / PROFILE
+// ---------------------------------------------------------------------------
+
+/// Mirrors the centered shop header on the seller shop page: round photo,
+/// shop name, rating, location, followers and the Follow / Chat buttons.
+class SkeletonShopHeader extends StatelessWidget {
+  const SkeletonShopHeader({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SkeletonShimmer(
+      semanticLabel: 'Loading shop',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SkeletonCircle(size: 80),
+          SizedBox(height: 10),
+          SkeletonText(width: 170, fontSize: 20, alignment: Alignment.center),
+          SizedBox(height: 8),
+          SkeletonBox(width: 110, height: 26, radius: 13),
+          SizedBox(height: 8),
+          SkeletonText(width: 190, fontSize: 14, alignment: Alignment.center),
+          SizedBox(height: 6),
+          SkeletonText(width: 90, fontSize: 14, alignment: Alignment.center),
+          SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: SkeletonBox(height: 48, radius: 12)),
+              SizedBox(width: 10),
+              Expanded(child: SkeletonBox(height: 48, radius: 12)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Mirrors the My Account header: avatar, name, email and Edit button, plus a
+/// few menu rows.
+class SkeletonProfile extends StatelessWidget {
+  final int menuItems;
+
+  const SkeletonProfile({super.key, this.menuItems = 4});
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      semanticLabel: 'Loading profile',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SkeletonCircle(size: 92),
+          const SizedBox(height: 12),
+          const SkeletonText(width: 160, fontSize: 21, alignment: Alignment.center),
+          const SizedBox(height: 2),
+          const SkeletonText(width: 200, fontSize: 15, alignment: Alignment.center),
+          const SizedBox(height: 14),
+          const SkeletonBox(width: 150, height: 44, radius: 12),
+          const SizedBox(height: 20),
+          for (var i = 0; i < menuItems; i++)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: const Row(
+                children: [
+                  SkeletonBox(width: 26, height: 26, radius: 6),
+                  SizedBox(width: 14),
+                  Expanded(child: SkeletonText(fontSize: 15, widthFactor: 0.5)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// SELLER DASHBOARD
+// ---------------------------------------------------------------------------
+
+/// A stat value still on its way, sized like the 20pt figure it replaces.
+class SkeletonStatValue extends StatelessWidget {
+  final double width;
+  final Alignment alignment;
+
+  const SkeletonStatValue({
+    super.key,
+    this.width = 64,
+    this.alignment = Alignment.centerLeft,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      child: Align(
+        alignment: alignment,
+        child: SkeletonText(width: width, fontSize: 20),
+      ),
+    );
+  }
+}
+
+/// A grid of analytics cards (icon + label + value) for dashboards that have
+/// nothing to show yet.
+class SkeletonDashboard extends StatelessWidget {
+  final int cards;
+
+  const SkeletonDashboard({super.key, this.cards = 4});
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      semanticLabel: 'Loading dashboard',
+      child: ResponsiveWrapGrid(
+        minItemWidth: 160,
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          for (var i = 0; i < cards; i++)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: const Row(
+                children: [
+                  SkeletonBox(width: 42, height: 42, radius: 10),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SkeletonText(fontSize: 14, widthFactor: 0.7),
+                        SizedBox(height: 4),
+                        SkeletonText(fontSize: 20, widthFactor: 0.5),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// PRODUCT DETAIL
+// ---------------------------------------------------------------------------
+
+/// The information column of the product page: title, price, seller row,
+/// option chips, quantity control and description.
+class SkeletonProductDetailInfo extends StatelessWidget {
+  const SkeletonProductDetailInfo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SkeletonShimmer(
+      semanticLabel: 'Loading product',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SkeletonText(fontSize: 24, widthFactor: 0.75),
+          SizedBox(height: 8),
+          SkeletonText(width: 120, fontSize: 26),
+          SizedBox(height: 4),
+          SkeletonText(width: 70, fontSize: 14),
+          SizedBox(height: 18),
+          // Seller
+          Row(
+            children: [
+              SkeletonCircle(size: 44),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonText(fontSize: 15, widthFactor: 0.5),
+                    SkeletonText(fontSize: 13, widthFactor: 0.7),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 18),
+          // Options (unit / colour)
+          SkeletonText(width: 80, fontSize: 15),
+          SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              SkeletonBox(width: 70, height: 38, radius: 19),
+              SkeletonBox(width: 86, height: 38, radius: 19),
+              SkeletonBox(width: 64, height: 38, radius: 19),
+            ],
+          ),
+          SizedBox(height: 18),
+          // Quantity
+          Row(
+            children: [
+              SkeletonText(width: 70, fontSize: 15),
+              Spacer(),
+              SkeletonBox(width: 124, height: 44, radius: 12),
+            ],
+          ),
+          SizedBox(height: 18),
+          // Description
+          SkeletonText(width: 100, fontSize: 16),
+          SizedBox(height: 6),
+          SkeletonText(fontSize: 15, lines: 4),
+        ],
+      ),
+    );
+  }
+}
+
+/// Mirrors the product page action bar: chat button + two main buttons.
+class SkeletonActionButtons extends StatelessWidget {
+  const SkeletonActionButtons({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SkeletonShimmer(
+      child: Row(
+        children: [
+          SkeletonBox(width: 52, height: 52, radius: 12),
+          SizedBox(width: 10),
+          Expanded(child: SkeletonBox(height: 52, radius: 12)),
+          SizedBox(width: 10),
+          Expanded(child: SkeletonBox(height: 52, radius: 12)),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// GENERIC CARD
+// ---------------------------------------------------------------------------
+
+/// A bordered list card with a square thumbnail and three text lines (store
+/// lists, simple record rows).
+class SkeletonListCard extends StatelessWidget {
+  final double thumbnailSize;
+
+  const SkeletonListCard({super.key, this.thumbnailSize = 64});
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            SkeletonBox(width: thumbnailSize, height: thumbnailSize, radius: 10),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonText(fontSize: 15, widthFactor: 0.7),
+                  SizedBox(height: 2),
+                  SkeletonText(fontSize: 13, widthFactor: 0.9),
+                  SizedBox(height: 2),
+                  SkeletonText(fontSize: 13, widthFactor: 0.4),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// AI FRESHNESS SCANNER
+// ---------------------------------------------------------------------------
+
+/// Where the freshness result will appear, while the AI is still analysing.
+/// Shapes only — it never shows a status, score or confidence, so nothing on
+/// it can be read as a verdict before the real one arrives.
+class SkeletonFreshnessResult extends StatelessWidget {
+  const SkeletonFreshnessResult({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SkeletonShimmer(
+      semanticLabel: 'Analyzing freshness',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SkeletonText(width: 110, fontSize: 12),
+          SizedBox(height: 6),
+          Row(
+            children: [
+              SkeletonCircle(size: 20),
+              SizedBox(width: 6),
+              SkeletonText(width: 130, fontSize: 13.5),
+            ],
+          ),
+          SizedBox(height: 4),
+          SkeletonText(fontSize: 12, widthFactor: 0.55),
+          SkeletonText(fontSize: 12, widthFactor: 0.4),
+          SkeletonText(fontSize: 12, widthFactor: 0.45),
+          SkeletonText(fontSize: 12, lines: 2, lastLineFactor: 0.7),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// MAP
+// ---------------------------------------------------------------------------
+
+/// Details panel beside / below a map: a heading, a few lines and a button.
+class SkeletonMapPanel extends StatelessWidget {
+  const SkeletonMapPanel({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SkeletonShimmer(
+      child: Padding(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SkeletonText(fontSize: 18, widthFactor: 0.6),
+            SizedBox(height: 8),
+            SkeletonText(fontSize: 14, lines: 2),
+            SizedBox(height: 16),
+            SkeletonBox(width: double.infinity, height: 48, radius: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Stand-in for a map while shop locations load. Deliberately blank — no
+/// pins, no tiles — so nothing on it can be mistaken for a real location.
+class SkeletonMap extends StatelessWidget {
+  final String label;
+
+  const SkeletonMap({super.key, this.label = 'Loading map'});
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      semanticLabel: label,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const SkeletonBox(radius: 0),
+          Center(
+            child: Icon(
+              Icons.map_outlined,
+              size: 48,
+              // Drawn in the placeholder's own tone so it reads as part of
+              // the skeleton, not as map content.
+              color: SkeletonColors.highlight,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Convenience: the product grid delegate is defined by each screen; this
+/// mirrors the Home / Categories one so both screens share a single source.
+SliverGridDelegate productGridDelegate(BuildContext context) {
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: Responsive.gridColumns(
+      context: context,
+      mobile: 2,
+      tablet: 3,
+      desktop: 4,
+      wide: 5,
+    ),
+    childAspectRatio: Responsive.value(
+      context: context,
+      mobile: 0.62,
+      tablet: 0.68,
+      desktop: 0.72,
+    ),
+    crossAxisSpacing: 14,
+    mainAxisSpacing: 14,
+  );
+}

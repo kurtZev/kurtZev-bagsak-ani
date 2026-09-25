@@ -6,14 +6,89 @@ import '../screens/seller/subscription_screen.dart';
 import '../services/api_service.dart';
 import '../services/product_service.dart';
 import '../services/subscription_service.dart';
-import '../utils/subscription_errors.dart';
+import '../utils/freshness_errors.dart';
+import '../theme/app_colors.dart';
+import 'skeleton/skeleton_layouts.dart';
+import 'motion.dart';
 
-const Color _freshGreen = Color(0xFF1D5128);
-const Color _warnAmber = Color(0xFFB26A00);
-const Color _mutedText = Color(0xFF6B756E);
 
 const String kFreshnessDisclaimer =
-    'AI check of visible appearance only — not a food-safety guarantee.';
+    'AI-assisted check of visible appearance only — not a laboratory test, and not a food-safety guarantee.';
+
+const String _uncertainAnalysis = "We couldn't confidently assess this product. Try taking a clearer photo.";
+
+/// Why a scan produced no result (product undetected, invalid photo, no
+/// connection, scanner error), with a "Try Again" action: a new photo when
+/// the photo is the problem ([onNewPhoto]), otherwise the same scan again
+/// ([onRetry]).
+class FreshnessIssueView extends StatelessWidget {
+  final FreshnessScanIssue issue;
+  final VoidCallback? onNewPhoto;
+  final VoidCallback? onRetry;
+
+  const FreshnessIssueView({super.key, required this.issue, this.onNewPhoto, this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final title = issue.title;
+    if (title == null) {
+      return Text(issue.message, style: TextStyle(fontSize: 13, color: AppColors.error));
+    }
+    return Column(
+      key: const Key('freshnessIssue'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 20),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(color: AppColors.warning, fontWeight: FontWeight.w700, fontSize: 13.5),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(issue.message, style: TextStyle(fontSize: 12.5, color: AppColors.primaryText)),
+                  if (issue.details != null && issue.details!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(issue.details!, style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText)),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (issue.suggestNewPhoto && onNewPhoto != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PressScale(child: TextButton.icon(
+              key: const Key('freshnessNewPhotoButton'),
+              onPressed: onNewPhoto,
+              icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+              label: const Text('Try Again'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.primaryGreen),
+            )),
+          )
+        else if (!issue.suggestNewPhoto && onRetry != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PressScale(child: TextButton.icon(
+              key: const Key('freshnessRetryButton'),
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Try Again'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.primaryGreen),
+            )),
+          ),
+      ],
+    );
+  }
+}
 
 /// Seller-side result block for the AI Visual Freshness Assessment.
 ///
@@ -29,6 +104,11 @@ class FreshnessResultView extends StatelessWidget {
   /// an expiry time.
   final bool justChecked;
 
+  /// The AI's result label (`moderately_fresh`, ...) and product, right after
+  /// a check. Empty when showing the product's stored state.
+  final String result;
+  final String detectedProduct;
+
   const FreshnessResultView({
     super.key,
     required this.status,
@@ -37,16 +117,20 @@ class FreshnessResultView extends StatelessWidget {
     this.confidence,
     this.expiresAt,
     this.justChecked = false,
+    this.result = '',
+    this.detectedProduct = '',
   });
 
   @override
   Widget build(BuildContext context) {
+    final detected = [if (detectedProduct.isNotEmpty) 'Detected product: $detectedProduct'];
     if (verifiedNow) {
       return _block(
-        color: _freshGreen,
+        color: AppColors.primaryGreen,
         icon: Icons.verified,
         title: '✓ Fresh & Verified',
         lines: [
+          ...detected,
           if (score != null) 'Freshness Score: $score%',
           if (confidence != null) 'Confidence: ${(confidence! * 100).round()}%',
           justChecked || expiresAt == null
@@ -56,27 +140,42 @@ class FreshnessResultView extends StatelessWidget {
       );
     }
 
+    if (status == 'REVIEW' && result == 'moderately_fresh') {
+      return _block(
+        color: AppColors.warning,
+        icon: Icons.eco_outlined,
+        title: 'Moderately Fresh',
+        lines: [
+          ...detected,
+          if (score != null) 'Freshness Score: $score%',
+          if (confidence != null) 'Confidence: ${(confidence! * 100).round()}%',
+          'Some visible loss of freshness — not enough for the "Fresh & Verified" badge.',
+        ],
+      );
+    }
+
     switch (status) {
       case 'REVIEW':
         return _block(
-          color: _warnAmber,
+          color: AppColors.warning,
           icon: Icons.warning_amber_rounded,
           title: '⚠ Unable to Verify',
-          lines: const [
+          lines: [
+            ...detected,
             'The image does not provide enough visual information.',
             'Please provide a clearer product photo.',
           ],
         );
       case 'NOT_FRESH':
         return _block(
-          color: _warnAmber,
+          color: AppColors.warning,
           icon: Icons.warning_amber_rounded,
           title: '⚠ Freshness Assessment',
-          lines: const ['Visible signs of reduced freshness were detected.'],
+          lines: [...detected, 'Visible signs of reduced freshness were detected.'],
         );
       case 'INVALID_IMAGE':
         return _block(
-          color: _warnAmber,
+          color: AppColors.warning,
           icon: Icons.warning_amber_rounded,
           title: '⚠ Image Not Suitable',
           lines: const ['Please take a clearer photo showing the product.'],
@@ -85,14 +184,14 @@ class FreshnessResultView extends StatelessWidget {
       case 'EXPIRED':
         // FRESH but no longer verified by this device's clock is an expiry too.
         return _block(
-          color: _mutedText,
+          color: AppColors.secondaryText,
           icon: Icons.history,
           title: 'Verification Expired',
           lines: const ['Analyze the photo again to renew the badge for 24 hours.'],
         );
       default:
         return _block(
-          color: _mutedText,
+          color: AppColors.secondaryText,
           icon: Icons.eco_outlined,
           title: 'Not yet analyzed',
           lines: const [
@@ -122,7 +221,7 @@ class FreshnessResultView extends StatelessWidget {
               for (final line in lines)
                 Padding(
                   padding: const EdgeInsets.only(top: 1),
-                  child: Text(line, style: const TextStyle(fontSize: 12, color: Color(0xFF3A4B3D))),
+                  child: Text(line, style: TextStyle(fontSize: 12, color: AppColors.primaryText)),
                 ),
             ],
           ),
@@ -158,44 +257,70 @@ class FreshnessScanResultView extends StatelessWidget {
     this.matchesCoverPhoto = true,
   });
 
+  /// The label to show: the backend's AI result, or the stored status from
+  /// an older backend that did not send one.
+  String get _resultKey {
+    if (result.freshnessStatus == 'INVALID_IMAGE') return 'invalid_image';
+    if (result.freshnessResult.isNotEmpty) return result.freshnessResult;
+    return switch (result.freshnessStatus) {
+      'FRESH' => 'fresh',
+      'NOT_FRESH' => 'not_fresh',
+      _ => 'legacy_review',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
-    final (label, color, icon, analysis) = switch (result.freshnessStatus) {
-      'FRESH' => (
+    final aiText = result.assessment;
+    final (label, color, icon, canned) = switch (_resultKey) {
+      'fresh' => (
           'Fresh',
-          _freshGreen,
+          AppColors.primaryGreen,
           Icons.check_circle_outline,
           'The product appears fresh based on its visible condition.',
         ),
-      'NOT_FRESH' => (
+      'moderately_fresh' => (
+          'Moderately Fresh',
+          AppColors.warning,
+          Icons.eco_outlined,
+          'The product looks moderately fresh, with some visible loss of freshness.',
+        ),
+      'not_fresh' => (
           'Not Fresh',
-          _warnAmber,
+          AppColors.warning,
           Icons.warning_amber_rounded,
           'Visible signs of reduced freshness were detected.',
         ),
-      'INVALID_IMAGE' => (
+      'invalid_image' => (
           'Image Not Suitable',
-          _warnAmber,
+          AppColors.warning,
           Icons.warning_amber_rounded,
           'The photo is not clear enough. Please take a clearer photo showing the product.',
         ),
+      'uncertain' => ('Uncertain', AppColors.warning, Icons.help_outline, _uncertainAnalysis),
       _ => (
           'Unable to Verify',
-          _warnAmber,
+          AppColors.warning,
           Icons.warning_amber_rounded,
           'Unable to confidently determine freshness. Please inspect the product manually '
               'or scan a clearer photo.',
         ),
     };
+    // An uncertain result always leads with what to do next; the AI's own
+    // words follow as a note.
+    final bool leadWithCanned = _resultKey == 'uncertain' || _resultKey == 'invalid_image' || aiText.isEmpty;
+    final analysis = leadWithCanned ? canned : aiText;
 
-    final observations = result.visibleIndicators.take(2).toList();
+    final observations = result.visibleIndicators.take(3).toList();
+    final confidence = result.displayConfidence;
+    final harvest = result.estimatedHarvestAge;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Freshness Result',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _mutedText),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.secondaryText),
         ),
         const SizedBox(height: 6),
         Row(
@@ -211,21 +336,24 @@ class FreshnessScanResultView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
+        if (result.detectedProduct.isNotEmpty) _line('Detected product: ${result.detectedProduct}'),
         if (result.freshnessScore != null) _line('Freshness Score: ${result.freshnessScore}%'),
-        if (result.aiConfidence != null) _line('Confidence: ${(result.aiConfidence! * 100).round()}%'),
+        if (confidence != null) _line('Confidence: $confidence%'),
+        if (harvest != null) _line('Estimated harvest age (AI estimate): $harvest'),
         _line('Analysis: $analysis'),
+        if (leadWithCanned && aiText.isNotEmpty && aiText != canned) _line(aiText),
         for (final note in observations) _line('• $note'),
         if (!matchesCoverPhoto) ...[
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Your cover photo changed after this scan. Scan again to check the new cover photo.',
-            style: TextStyle(fontSize: 11.5, color: _warnAmber, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 11.5, color: AppColors.warning, fontWeight: FontWeight.w600),
           ),
         ] else if (result.scanToken != null) ...[
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Publish with this cover photo to show "Fresh & Verified" to buyers for 24 hours.',
-            style: TextStyle(fontSize: 11.5, color: _freshGreen, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 11.5, color: AppColors.primaryGreen, fontWeight: FontWeight.w600),
           ),
         ],
       ],
@@ -234,7 +362,7 @@ class FreshnessScanResultView extends StatelessWidget {
 
   Widget _line(String text) => Padding(
         padding: const EdgeInsets.only(top: 2),
-        child: Text(text, style: const TextStyle(fontSize: 12, color: Color(0xFF3A4B3D))),
+        child: Text(text, style: TextStyle(fontSize: 12, color: AppColors.primaryText)),
       );
 }
 
@@ -269,7 +397,7 @@ class FreshnessCheckPanel extends StatefulWidget {
 class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
   bool _analyzing = false;
   FreshnessCheckResult? _result;
-  String? _error;
+  FreshnessScanIssue? _error;
 
   Future<void> _analyze() async {
     setState(() {
@@ -288,14 +416,16 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = SubscriptionErrors.describe(e);
+        // A failed check leaves the last result out of date.
+        _result = null;
+        _error = FreshnessScanIssue.fromError(e);
         _analyzing = false;
       });
       _subscription.syncWithBackend();
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'The freshness assessment failed. Please try again.';
+        _error = FreshnessScanIssue.fromError(e);
         _analyzing = false;
       });
     }
@@ -354,20 +484,20 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E5E2)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
-              Icon(Icons.auto_awesome, color: _freshGreen, size: 18),
+            children: [
+              Icon(Icons.auto_awesome, color: AppColors.primaryGreen, size: 18),
               SizedBox(width: 6),
               Text(
                 'AI Freshness Check',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: _freshGreen),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: AppColors.primaryGreen),
               ),
             ],
           ),
@@ -378,52 +508,57 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
                 _subscription.effectivePlan.id == SubscriptionPlan.premium.id
                     ? 'Freshness scans: ${_subscription.aiScansUsed} / ${_subscription.aiScanLimit} used'
                     : 'AI Freshness Scan: $remaining remaining',
-                style: const TextStyle(fontSize: 11.5, color: _mutedText),
+                style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText),
               ),
             ),
           const SizedBox(height: 10),
           if (_analyzing)
-            const Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: _freshGreen),
-                ),
-                SizedBox(width: 10),
-                Text('Analyzing freshness...', style: TextStyle(fontSize: 12.5, color: Color(0xFF3A4B3D))),
+                Text('Analyzing freshness...', style: TextStyle(fontSize: 12.5, color: AppColors.primaryText)),
+                const SizedBox(height: 8),
+                const SkeletonFreshnessResult(),
               ],
             )
           else if (result != null)
-            FreshnessResultView(
+            Entrance(key: ValueKey(result), child: FreshnessResultView(
               status: result.freshnessStatus,
               verifiedNow: result.isVerifiedNow,
               score: result.freshnessScore,
               confidence: result.aiConfidence,
               expiresAt: result.aiVerificationExpiresAt,
               justChecked: true,
-            )
+              result: result.freshnessResult,
+              detectedProduct: result.detectedProduct,
+            ))
           else
-            FreshnessResultView(
+            Entrance(key: const ValueKey('stored-freshness'), child: FreshnessResultView(
               status: widget.product.freshnessStatus,
               verifiedNow: widget.product.hasActiveFreshVerification,
               score: widget.product.freshnessScore,
               confidence: widget.product.aiConfidence,
               expiresAt: widget.product.aiVerificationExpiresAt,
-            ),
+            )),
           if (_error != null) ...[
             const SizedBox(height: 8),
-            Text(_error!, style: const TextStyle(fontSize: 12, color: Colors.red)),
+            // The cover photo is changed in the gallery above, then saved.
+            Entrance(key: ValueKey(_error), child: FreshnessIssueView(issue: _error!, onRetry: canAnalyze ? _analyze : null)),
+            if (_error!.suggestNewPhoto)
+              Text(
+                'Replace the cover photo above with a clear photo of the product, save, then analyze again.',
+                style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText),
+              ),
           ],
           if (hint != null) ...[
             const SizedBox(height: 8),
-            Text(hint, style: const TextStyle(fontSize: 11.5, color: _mutedText)),
+            Text(hint, style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText)),
           ],
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
             height: 40,
-            child: OutlinedButton.icon(
+            child: PressScale(child: OutlinedButton.icon(
               onPressed: !hasFeature ? _openPlans : (canAnalyze ? _analyze : null),
               icon: Icon(isPremium ? Icons.eco_outlined : Icons.lock_outline, size: 18),
               label: Text(
@@ -432,16 +567,16 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
                     : (_analyzing ? 'Analyzing freshness...' : 'Analyze Freshness'),
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: _freshGreen,
+                foregroundColor: AppColors.primaryGreen,
                 side: BorderSide(
-                  color: canAnalyze || !hasFeature ? _freshGreen : const Color(0xFFE2E5E2),
+                  color: canAnalyze || !hasFeature ? AppColors.primaryGreen : AppColors.border,
                 ),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
-            ),
+            )),
           ),
           const SizedBox(height: 6),
-          const Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 11, color: _mutedText)),
+          Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 11, color: AppColors.secondaryText)),
         ],
       ),
     );
@@ -460,16 +595,16 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
     context: context,
     barrierDismissible: false,
     useRootNavigator: true,
-    builder: (_) => const PopScope(
+    builder: (_) => PopScope(
       canPop: false,
       child: AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         content: Row(
           children: [
             SizedBox(
               width: 22,
               height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.5, color: _freshGreen),
+              child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primaryGreen),
             ),
             SizedBox(width: 16),
             Expanded(child: Text('Analyzing freshness...')),
@@ -483,10 +618,8 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
   String? error;
   try {
     result = await productService.checkFreshness(productId);
-  } on ApiException catch (e) {
-    error = SubscriptionErrors.describe(e);
-  } catch (_) {
-    error = 'The freshness assessment failed. You can try again from Edit Product.';
+  } catch (e) {
+    error = FreshnessScanIssue.fromError(e).asText;
   }
   subscriptionService.syncWithBackend();
 
@@ -497,25 +630,27 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
     context: context,
     useRootNavigator: true,
     builder: (dialogCtx) => AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text(
+      title: Text(
         'AI Freshness Check',
-        style: TextStyle(fontWeight: FontWeight.bold, color: _freshGreen),
+        style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (result != null)
-            FreshnessResultView(
+            Entrance(key: ValueKey(result), child: FreshnessResultView(
               status: result.freshnessStatus,
               verifiedNow: result.isVerifiedNow,
               score: result.freshnessScore,
               confidence: result.aiConfidence,
               expiresAt: result.aiVerificationExpiresAt,
               justChecked: true,
-            )
+              result: result.freshnessResult,
+              detectedProduct: result.detectedProduct,
+            ))
           else
             Text(
               '${error ?? 'The freshness assessment failed.'}\n\nYour product was published. '
@@ -523,13 +658,13 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
               style: const TextStyle(fontSize: 13),
             ),
           const SizedBox(height: 12),
-          const Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 11, color: _mutedText)),
+          Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 11, color: AppColors.secondaryText)),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogCtx),
-          child: const Text('OK', style: TextStyle(color: _freshGreen, fontWeight: FontWeight.w700)),
+          child: Text('OK', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700)),
         ),
       ],
     ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/address_service.dart';
 import '../../models/address.dart';
 import 'add_address_screen.dart';
+import '../../theme/app_colors.dart';
 
 class SelectAddressScreen extends StatefulWidget {
   const SelectAddressScreen({super.key});
@@ -36,9 +37,6 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
   @override
   Widget build(BuildContext context) {
     final svc = _svc;
-    const darkGreen = Color(0xFF175B2A);
-    const softBorder = Color(0xFFD9E5DC);
-    const softText = Color(0xFF6B756E);
 
     return Scaffold(
       body: SafeArea(
@@ -54,17 +52,17 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                       IconButton(
                         onPressed: () => Navigator.maybePop(context),
                         tooltip: 'Back',
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           size: 26,
                         ),
                       ),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'My Addresses',
                           style: TextStyle(
-                            color: darkGreen,
+                            color: AppColors.primaryGreen,
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
                           ),
@@ -76,11 +74,11 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: () => svc.fetchAddresses(),
-                    color: darkGreen,
+                    color: AppColors.primaryGreen,
                     child: svc.addresses.isEmpty
                         ? ListView(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            children: const [
+                            children: [
                               SizedBox(height: 80),
                               Center(
                                 child: Column(
@@ -88,13 +86,13 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                     Icon(
                                       Icons.location_on_outlined,
                                       size: 60,
-                                      color: Color(0xFF9AA79C),
+                                      color: AppColors.secondaryText,
                                     ),
                                     SizedBox(height: 12),
                                     Text(
                                       'No address yet',
                                       style: TextStyle(
-                                        color: Color(0xFF26352B),
+                                        color: AppColors.primaryText,
                                         fontSize: 18,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -120,11 +118,11 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                   margin: const EdgeInsets.symmetric(vertical: 8),
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: AppColors.surface,
                                     border: Border.all(
                                       color: isSelected
-                                          ? const Color(0xFF2E7D4F)
-                                          : softBorder,
+                                          ? AppColors.brightAccent
+                                          : AppColors.border,
                                       width: isSelected ? 1.5 : 1.0,
                                     ),
                                     borderRadius: BorderRadius.circular(12),
@@ -145,8 +143,8 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                                       : Icons.radio_button_unchecked,
                                                   size: 26,
                                                   color: isSelected
-                                                      ? const Color(0xFF2E7D4F)
-                                                      : softText,
+                                                      ? AppColors.brightAccent
+                                                      : AppColors.secondaryText,
                                                 ),
                                                 const SizedBox(width: 8),
                                                 Flexible(
@@ -168,14 +166,14 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                                 vertical: 2,
                                               ),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFFE8F5E9),
+                                                color: AppColors.elevatedSurface,
                                                 borderRadius:
                                                     BorderRadius.circular(4),
                                               ),
-                                              child: const Text(
+                                              child: Text(
                                                 'Main',
                                                 style: TextStyle(
-                                                  color: Color(0xFF2E7D4F),
+                                                  color: AppColors.brightAccent,
                                                   fontSize: 13,
                                                   fontWeight: FontWeight.w600,
                                                 ),
@@ -186,15 +184,15 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                       const SizedBox(height: 8),
                                       Text(
                                         a.displayAddress,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 15,
-                                          color: Color(0xFF26352B),
+                                          color: AppColors.primaryText,
                                         ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
                                         a.phone,
-                                        style: const TextStyle(fontSize: 14, color: softText),
+                                        style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
                                       ),
                                     ],
                                   ),

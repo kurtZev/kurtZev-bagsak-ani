@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_colors.dart';
 
 class HelpCenterScreen extends StatefulWidget {
   const HelpCenterScreen({super.key});
@@ -47,10 +48,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const softText = Color(0xFF5C665F);
-    const softBorder = Color(0xFFD9E5DC);
-    const lightGreen = Color(0xFFF3F8F4);
 
     final query = searchText.trim().toLowerCase();
     final filteredFaqs = faqs.where((faq) {
@@ -60,7 +57,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F7),
+      backgroundColor: AppColors.primaryBackground,
 
       body: SafeArea(
         child: Center(
@@ -71,16 +68,16 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
               children: [
                 // HEADER
                 Container(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   padding: const EdgeInsets.fromLTRB(4, 8, 14, 8),
 
                   child: Row(
                     children: [
                       IconButton(
                         onPressed: () => Navigator.pop(context),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           size: 26,
                         ),
                         tooltip: 'Back',
@@ -88,10 +85,10 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
                       const SizedBox(width: 2),
 
-                      const Text(
+                      Text(
                         'Help',
                         style: TextStyle(
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
@@ -118,12 +115,12 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                             });
                           },
                           decoration: InputDecoration(
-                            prefixIcon: const Icon(Icons.search, color: darkGreen, size: 26),
+                            prefixIcon: Icon(Icons.search, color: AppColors.primaryGreen, size: 26),
                             hintText: 'Search help',
-                            fillColor: Colors.white,
+                            fillColor: AppColors.inputBackground,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(color: softBorder),
+                              borderSide: BorderSide(color: AppColors.border),
                             ),
                           ),
                         ),
@@ -131,10 +128,10 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                         const SizedBox(height: 20),
 
                         // QUESTIONS
-                        const Text(
+                        Text(
                           'Common questions',
                           style: TextStyle(
-                            color: Color(0xFF26352B),
+                            color: AppColors.primaryText,
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
@@ -162,19 +159,19 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                           padding: const EdgeInsets.all(16),
 
                           decoration: BoxDecoration(
-                            color: lightGreen,
+                            color: AppColors.inputBackground,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: softBorder),
+                            border: Border.all(color: AppColors.border),
                           ),
 
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
 
                             children: [
-                              const Text(
+                              Text(
                                 'Still need help?',
                                 style: TextStyle(
-                                  color: darkGreen,
+                                  color: AppColors.primaryGreen,
                                   fontSize: 17,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -182,10 +179,10 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
                               const SizedBox(height: 4),
 
-                              const Text(
+                              Text(
                                 'We reply every day, 8:00 AM to 6:00 PM.',
                                 style: TextStyle(
-                                  color: softText,
+                                  color: AppColors.secondaryText,
                                   fontSize: 15,
                                   height: 1.4,
                                 ),
@@ -223,21 +220,21 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       padding: const EdgeInsets.all(20),
 
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFD9E5DC)),
+        border: Border.all(color: AppColors.border),
       ),
 
-      child: const Column(
+      child: Column(
         children: [
-          Icon(Icons.search_off, size: 36, color: Color(0xFF5C665F)),
+          Icon(Icons.search_off, size: 36, color: AppColors.secondaryText),
 
           SizedBox(height: 8),
 
           Text(
             'Nothing found',
             style: TextStyle(
-              color: Color(0xFF26352B),
+              color: AppColors.primaryText,
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
@@ -256,7 +253,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
         return AlertDialog(
           title: const Text('Contact support'),
 
-          content: const Column(
+          content: Column(
             mainAxisSize: MainAxisSize.min,
 
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,7 +261,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             children: [
               Row(
                 children: [
-                  Icon(Icons.email_outlined, color: Color(0xFF175B2A)),
+                  Icon(Icons.email_outlined, color: AppColors.primaryGreen),
 
                   SizedBox(width: 10),
 
@@ -276,7 +273,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
               Row(
                 children: [
-                  Icon(Icons.access_time, color: Color(0xFF175B2A)),
+                  Icon(Icons.access_time, color: AppColors.primaryGreen),
 
                   SizedBox(width: 10),
 
@@ -326,10 +323,10 @@ class _FaqCardState extends State<_FaqCard> {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Color(0xFFD9E5DC)),
+        side: BorderSide(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -346,15 +343,15 @@ class _FaqCardState extends State<_FaqCard> {
             children: [
               Row(
                 children: [
-                  Icon(widget.faq.icon, color: const Color(0xFF175B2A), size: 24),
+                  Icon(widget.faq.icon, color: AppColors.primaryGreen, size: 24),
 
                   const SizedBox(width: 12),
 
                   Expanded(
                     child: Text(
                       widget.faq.question,
-                      style: const TextStyle(
-                        color: Color(0xFF26352B),
+                      style: TextStyle(
+                        color: AppColors.primaryText,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -365,7 +362,7 @@ class _FaqCardState extends State<_FaqCard> {
 
                   Icon(
                     expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                    color: const Color(0xFF175B2A),
+                    color: AppColors.primaryGreen,
                     size: 28,
                   ),
                 ],
@@ -379,8 +376,8 @@ class _FaqCardState extends State<_FaqCard> {
 
                   child: Text(
                     widget.faq.answer,
-                    style: const TextStyle(
-                      color: Color(0xFF26352B),
+                    style: TextStyle(
+                      color: AppColors.primaryText,
                       fontSize: 15,
                       height: 1.45,
                     ),

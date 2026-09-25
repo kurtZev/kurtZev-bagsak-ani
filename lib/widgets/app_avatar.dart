@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../utils/media_url.dart';
+import '../theme/app_colors.dart';
+import 'skeleton/skeleton.dart';
 
 /// The BagSakAni blank avatar.
 ///
@@ -10,22 +12,26 @@ import '../utils/media_url.dart';
 /// profile record, and never stands in for another user's photo.
 class BlankAvatar extends StatelessWidget {
   final double radius;
-  final Color background;
-  final Color foreground;
+  final Color? background;
+  final Color? foreground;
 
   const BlankAvatar({
     super.key,
     this.radius = 36,
-    this.background = const Color(0xFFE8F2EC),
-    this.foreground = const Color(0xFF175B2A),
+    this.background,
+    this.foreground,
   });
 
   @override
   Widget build(BuildContext context) {
     return CircleAvatar(
       radius: radius,
-      backgroundColor: background,
-      child: Icon(Icons.person, size: radius * 1.05, color: foreground),
+      backgroundColor: background ?? AppColors.elevatedSurface,
+      child: Icon(
+        Icons.person,
+        size: radius * 1.05,
+        color: foreground ?? AppColors.primaryGreen,
+      ),
     );
   }
 }
@@ -45,16 +51,16 @@ class UserAvatar extends StatelessWidget {
   final String? imageUrl;
 
   final double radius;
-  final Color background;
-  final Color foreground;
+  final Color? background;
+  final Color? foreground;
 
   const UserAvatar({
     super.key,
     this.pendingBytes,
     this.imageUrl,
     this.radius = 36,
-    this.background = const Color(0xFFE8F2EC),
-    this.foreground = const Color(0xFF175B2A),
+    this.background,
+    this.foreground,
   });
 
   @override
@@ -92,22 +98,7 @@ class UserAvatar extends StatelessWidget {
         fit: BoxFit.cover,
         // Broken or unreachable remote URLs degrade to the blank avatar.
         errorBuilder: (context, error, stackTrace) => blank,
-        loadingBuilder: (context, child, progress) {
-          if (progress == null) return child;
-          return SizedBox(
-            width: size,
-            height: size,
-            child: CircleAvatar(
-              radius: radius,
-              backgroundColor: background,
-              child: SizedBox(
-                width: radius * 0.5,
-                height: radius * 0.5,
-                child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
-              ),
-            ),
-          );
-        },
+        frameBuilder: skeletonImageFrameBuilder,
       ),
     );
   }
@@ -117,18 +108,22 @@ class UserAvatar extends StatelessWidget {
 /// it is never saved as a product's image.
 class NoProductImage extends StatelessWidget {
   final double size;
-  final Color color;
+  final Color? color;
 
   const NoProductImage({
     super.key,
     this.size = 40,
-    this.color = const Color(0xFFB8C2B8),
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Icon(Icons.image_outlined, size: size, color: color),
+      child: Icon(
+        Icons.image_outlined,
+        size: size,
+        color: color ?? AppColors.secondaryText,
+      ),
     );
   }
 }

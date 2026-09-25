@@ -5,6 +5,9 @@ import '../../services/order_service.dart';
 import '../../widgets/app_snackbar.dart';
 import '../location/location_map_view_screen.dart';
 import '../reviews/write_review_screen.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
+import '../../widgets/skeleton/skeleton.dart';
 
 class TrackOrderScreen extends StatefulWidget {
   const TrackOrderScreen({super.key, this.order});
@@ -19,13 +22,6 @@ class TrackOrderScreen extends StatefulWidget {
 }
 
 class _TrackOrderScreenState extends State<TrackOrderScreen> {
-  static const Color darkGreen = Color(0xFF175B2A);
-  static const Color lightGreen = Color(0xFFEAF4EB);
-  static const Color background = Color(0xFFF7FAF7);
-  static const Color textDark = Color(0xFF26332A);
-  static const Color textGrey = Color(0xFF68736C);
-  static const Color borderColor = Color(0xFFDDE7DE);
-  static const Color pendingColor = Color(0xFFD9E2DB);
 
   Order? _currentOrder;
   bool _loading = true;
@@ -131,7 +127,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: AppColors.primaryBackground,
       appBar: _buildAppBar(),
       body: SafeArea(
         top: false,
@@ -139,12 +135,36 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 430),
             child: _loading
-                ? const Center(
-                    child: CircularProgressIndicator(color: darkGreen),
+                ? SkeletonList(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: 5,
+                    semanticLabel: 'Loading order tracking',
+                    // The order card, then its status timeline.
+                    itemBuilder: (_, index) => index == 0
+                        ? const SkeletonOrderCard(showAction: false)
+                        : const Padding(
+                            padding: EdgeInsets.only(bottom: 18),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SkeletonCircle(size: 28),
+                                SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      SkeletonText(fontSize: 15, widthFactor: 0.55),
+                                      SkeletonText(fontSize: 13, widthFactor: 0.35),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                   )
                 : RefreshIndicator(
-                    color: darkGreen,
-                    backgroundColor: Colors.white,
+                    color: AppColors.primaryGreen,
+                    backgroundColor: AppColors.surface,
                     onRefresh: _refresh,
                     child: _currentOrder == null
                         ? _buildEmptyState()
@@ -158,8 +178,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: AppColors.surface,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
@@ -168,23 +188,23 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           Navigator.of(context).maybePop();
         },
         tooltip: 'Back',
-        icon: const Icon(
+        icon: Icon(
           Icons.arrow_back_rounded,
-          color: darkGreen,
+          color: AppColors.primaryGreen,
           size: 26,
         ),
       ),
-      title: const Text(
+      title: Text(
         'Track Order',
         style: TextStyle(
-          color: textDark,
+          color: AppColors.primaryText,
           fontSize: 20,
           fontWeight: FontWeight.w700,
         ),
       ),
-      bottom: const PreferredSize(
+      bottom: PreferredSize(
         preferredSize: Size.fromHeight(1),
-        child: Divider(height: 1, thickness: 1, color: borderColor),
+        child: Divider(height: 1, thickness: 1, color: AppColors.border),
       ),
     );
   }
@@ -202,13 +222,13 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           child: Container(
             width: 145,
             height: 145,
-            decoration: const BoxDecoration(
-              color: lightGreen,
+            decoration: BoxDecoration(
+              color: AppColors.elevatedSurface,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.local_shipping_outlined,
-              color: darkGreen,
+              color: AppColors.primaryGreen,
               size: 65,
             ),
           ),
@@ -216,11 +236,11 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
         const SizedBox(height: 30),
 
-        const Text(
+        Text(
           'No orders yet',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: textDark,
+            color: AppColors.primaryText,
             fontSize: 24,
             fontWeight: FontWeight.w800,
           ),
@@ -236,8 +256,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
               Navigator.of(context).maybePop();
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: darkGreen,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.primaryGreen,
+              foregroundColor: AppColors.onPrimary,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -254,10 +274,10 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
         TextButton.icon(
           onPressed: _loading ? null : _refresh,
-          icon: const Icon(Icons.refresh_rounded, color: darkGreen),
-          label: const Text(
+          icon: Icon(Icons.refresh_rounded, color: AppColors.primaryGreen),
+          label: Text(
             'Refresh orders',
-            style: TextStyle(color: darkGreen, fontWeight: FontWeight.w600),
+            style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w600),
           ),
         ),
       ],
@@ -273,8 +293,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       children: [
         Text(
           'Order #${order.orderNumber}',
-          style: const TextStyle(
-            color: textGrey,
+          style: TextStyle(
+            color: AppColors.secondaryText,
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
@@ -284,8 +304,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
         Text(
           _statusTitle(order),
-          style: const TextStyle(
-            color: textDark,
+          style: TextStyle(
+            color: AppColors.primaryText,
             fontSize: 22,
             fontWeight: FontWeight.w800,
           ),
@@ -341,9 +361,9 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 18, 15, 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
@@ -364,19 +384,19 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
               margin: const EdgeInsets.only(top: 4, bottom: 10),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF1F1),
+                color: AppColors.errorSoft,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF1CCCC)),
+                border: Border.all(color: AppColors.error),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.cancel_outlined, color: Colors.red, size: 20),
+                  Icon(Icons.cancel_outlined, color: AppColors.error, size: 20),
                   SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       'This order has been cancelled.',
                       style: TextStyle(
-                        color: Color(0xFF9C3333),
+                        color: AppColors.error,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -412,16 +432,16 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                   height: 23,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: completed ? darkGreen : Colors.white,
+                    color: completed ? AppColors.primaryGreen : AppColors.surface,
                     border: Border.all(
-                      color: completed || current ? darkGreen : pendingColor,
+                      color: completed || current ? AppColors.primaryGreen : AppColors.border,
                       width: 2,
                     ),
                   ),
                   child: completed
-                      ? const Icon(
+                      ? Icon(
                           Icons.check_rounded,
-                          color: Colors.white,
+                          color: AppColors.onPrimary,
                           size: 15,
                         )
                       : current
@@ -429,8 +449,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                           child: Container(
                             width: 8,
                             height: 8,
-                            decoration: const BoxDecoration(
-                              color: darkGreen,
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryGreen,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -442,7 +462,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                   Expanded(
                     child: Container(
                       width: 2,
-                      color: completed ? darkGreen : const Color(0xFFE2E9E3),
+                      color: completed ? AppColors.primaryGreen : AppColors.border,
                     ),
                   ),
               ],
@@ -460,7 +480,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                 Text(
                   title,
                   style: TextStyle(
-                    color: completed || current ? textDark : textGrey,
+                    color: completed || current ? AppColors.primaryText : AppColors.secondaryText,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -470,8 +490,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    color: textGrey,
+                  style: TextStyle(
+                    color: AppColors.secondaryText,
                     fontSize: 13,
                     height: 1.3,
                   ),
@@ -489,9 +509,9 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -512,18 +532,18 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
           const SizedBox(height: 12),
 
-          const Divider(height: 1, color: borderColor),
+          Divider(height: 1, color: AppColors.border),
 
           const SizedBox(height: 12),
 
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Flexible(
+              Flexible(
                 child: Text(
                   'Total',
                   style: TextStyle(
-                    color: textDark,
+                    color: AppColors.primaryText,
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
@@ -532,8 +552,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
               Flexible(
                 child: Text(
                   '₱${order.total.toStringAsFixed(2)}',
-                  style: const TextStyle(
-                    color: darkGreen,
+                  style: TextStyle(
+                    color: AppColors.primaryGreen,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
@@ -552,7 +572,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
-          child: Text(label, style: const TextStyle(color: textGrey, fontSize: 15)),
+          child: Text(label, style: TextStyle(color: AppColors.secondaryText, fontSize: 15)),
         ),
 
         const SizedBox(width: 20),
@@ -561,8 +581,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: const TextStyle(
-              color: textDark,
+            style: TextStyle(
+              color: AppColors.primaryText,
               fontSize: 15,
               fontWeight: FontWeight.w600,
             ),
@@ -578,9 +598,9 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -588,13 +608,13 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           Container(
             width: 42,
             height: 42,
-            decoration: const BoxDecoration(
-              color: lightGreen,
+            decoration: BoxDecoration(
+              color: AppColors.elevatedSurface,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.location_on_outlined,
-              color: darkGreen,
+              color: AppColors.primaryGreen,
               size: 23,
             ),
           ),
@@ -605,10 +625,10 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Delivery address',
                   style: TextStyle(
-                    color: textDark,
+                    color: AppColors.primaryText,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -618,8 +638,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                   const SizedBox(height: 4),
                   Text(
                     address.fullName,
-                    style: const TextStyle(
-                      color: textDark,
+                    style: TextStyle(
+                      color: AppColors.primaryText,
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
@@ -630,8 +650,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                   const SizedBox(height: 2),
                   Text(
                     address.displayAddress,
-                    style: const TextStyle(
-                      color: textDark,
+                    style: TextStyle(
+                      color: AppColors.primaryText,
                       fontSize: 14,
                       height: 1.4,
                     ),
@@ -663,23 +683,23 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.handshake_outlined, color: darkGreen, size: 23),
+          Icon(Icons.handshake_outlined, color: AppColors.primaryGreen, size: 23),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Meeting place',
                   style: TextStyle(
-                    color: textDark,
+                    color: AppColors.primaryText,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -687,7 +707,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                 const SizedBox(height: 4),
                 Text(
                   order.meetupDetails.trim(),
-                  style: const TextStyle(color: textDark, fontSize: 14, height: 1.4),
+                  style: TextStyle(color: AppColors.primaryText, fontSize: 14, height: 1.4),
                 ),
               ],
             ),

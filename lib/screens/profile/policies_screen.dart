@@ -1,0 +1,1059 @@
+import 'package:flutter/material.dart';
+
+import '../../theme/app_colors.dart';
+
+/// Date shown under the page title. Update it whenever the policy text changes.
+const String kPoliciesLastUpdated = 'September 23, 2026';
+
+/// Ids of the policy sections, used to open the page on a given section.
+class PolicySectionId {
+  const PolicySectionId._();
+
+  static const String privacy = 'privacy';
+  static const String terms = 'terms';
+  static const String seller = 'seller';
+  static const String buyer = 'buyer';
+  static const String marketplace = 'marketplace';
+  static const String aiScanner = 'ai-scanner';
+  static const String location = 'location';
+  static const String messaging = 'messaging';
+  static const String reviews = 'reviews';
+  static const String subscription = 'subscription';
+  static const String payment = 'payment';
+  static const String accountData = 'account-data';
+  static const String contact = 'contact';
+}
+
+/// Profile → Settings → Policies & Legal.
+///
+/// Every statement below describes what the app and the Django backend do
+/// today. Anything the owner still has to supply (contact details, retention
+/// periods, minimum age, payment instructions) is a bracketed placeholder —
+/// never a made-up value.
+class PoliciesScreen extends StatefulWidget {
+  /// Section to show expanded when the page opens, e.g. [PolicySectionId.terms].
+  final String? initialSectionId;
+
+  const PoliciesScreen({super.key, this.initialSectionId});
+
+  @override
+  State<PoliciesScreen> createState() => _PoliciesScreenState();
+}
+
+class _PoliciesScreenState extends State<PoliciesScreen> {
+  late final Set<String> _expanded = {
+    if (widget.initialSectionId != null) widget.initialSectionId!,
+  };
+
+  void _toggle(String id) {
+    setState(() {
+      if (!_expanded.remove(id)) _expanded.add(id);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.primaryBackground,
+
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 750),
+
+            child: Column(
+              children: [
+                // HEADER
+                Container(
+                  color: AppColors.surface,
+                  padding: const EdgeInsets.fromLTRB(4, 8, 16, 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.maybePop(context),
+                        icon: Icon(
+                          Icons.arrow_back_rounded,
+                          color: AppColors.primaryGreen,
+                          size: 26,
+                        ),
+                        tooltip: 'Back',
+                      ),
+
+                      const SizedBox(width: 2),
+
+                      Expanded(
+                        child: Text(
+                          'Policies & Legal',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.primaryGreen,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // CONTENT
+                Expanded(
+                  child: ListView(
+                    key: const ValueKey('policies-list'),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    children: [
+                      _intro(),
+
+                      const SizedBox(height: 16),
+
+                      for (final section in _sections) ...[
+                        _PolicyCard(
+                          key: ValueKey('policy-section-${section.id}'),
+                          section: section,
+                          expanded: _expanded.contains(section.id),
+                          onTap: () => _toggle(section.id),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+
+                      const SizedBox(height: 8),
+
+                      _disclaimer(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // INTRO
+
+  Widget _intro() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.elevatedSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'BagsakAni',
+            style: TextStyle(
+              color: AppColors.primaryGreen,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+
+          const SizedBox(height: 4),
+
+          Text(
+            'Policies & Legal',
+            style: TextStyle(
+              color: AppColors.primaryText,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+
+          const SizedBox(height: 6),
+
+          Text(
+            'Please review our policies and terms before using BagsakAni.',
+            style: TextStyle(
+              color: AppColors.secondaryText,
+              fontSize: 15,
+              height: 1.4,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          Row(
+            children: [
+              Icon(Icons.update_rounded, color: AppColors.secondaryText, size: 18),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Last updated: $kPoliciesLastUpdated',
+                  style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // DISCLAIMER
+
+  Widget _disclaimer() {
+    return Container(
+      key: const ValueKey('policies-disclaimer'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, color: AppColors.secondaryText, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'These policies are provided for informational purposes and '
+              'should be reviewed and finalized according to the applicable '
+              'laws and regulations before production use.',
+              style: TextStyle(
+                color: AppColors.secondaryText,
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// POLICY CARD — tap the header to show or hide the section.
+
+class _PolicyCard extends StatelessWidget {
+  final _PolicySection section;
+  final bool expanded;
+  final VoidCallback onTap;
+
+  const _PolicyCard({
+    super.key,
+    required this.section,
+    required this.expanded,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: AppColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Semantics(
+            button: true,
+            expanded: expanded,
+            child: InkWell(
+              onTap: onTap,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 64),
+                padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppColors.elevatedSurface,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(section.icon, color: AppColors.primaryGreen, size: 22),
+                    ),
+
+                    const SizedBox(width: 12),
+
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            section.title,
+                            style: TextStyle(
+                              color: AppColors.primaryText,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            section.summary,
+                            style: TextStyle(
+                              color: AppColors.secondaryText,
+                              fontSize: 13,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(width: 6),
+
+                    AnimatedRotation(
+                      turns: expanded ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: Icon(
+                        Icons.keyboard_arrow_down,
+                        color: AppColors.primaryGreen,
+                        size: 28,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            alignment: Alignment.topCenter,
+            child: expanded
+                ? Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    decoration: BoxDecoration(
+                      border: Border(top: BorderSide(color: AppColors.border)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final block in section.blocks) block.build(),
+                      ],
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// CONTENT BLOCKS
+
+abstract class _Block {
+  const _Block();
+
+  Widget build();
+}
+
+/// A small heading inside a section.
+class _H extends _Block {
+  final String text;
+
+  const _H(this.text);
+
+  @override
+  Widget build() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 6),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: AppColors.primaryGreen,
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// A short paragraph.
+class _P extends _Block {
+  final String text;
+
+  const _P(this.text);
+
+  @override
+  Widget build() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: TextStyle(color: AppColors.primaryText, fontSize: 15, height: 1.45),
+      ),
+    );
+  }
+}
+
+/// A bullet list.
+class _B extends _Block {
+  final List<String> items;
+
+  const _B(this.items);
+
+  @override
+  Widget build() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final item in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, right: 10, left: 2),
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryGreen,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      item,
+                      style: TextStyle(
+                        color: AppColors.primaryText,
+                        fontSize: 15,
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A highlighted notice. [important] uses the warning tint for safety notes;
+/// otherwise it is the neutral green tint used for placeholders and tips.
+class _Note extends _Block {
+  final String text;
+  final bool important;
+
+  const _Note(this.text, {this.important = false});
+
+  @override
+  Widget build() {
+    final accent = important ? AppColors.warning : AppColors.primaryGreen;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 4, bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: important ? AppColors.warningSoft : AppColors.elevatedSurface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: accent.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            important ? Icons.warning_amber_rounded : Icons.info_outline,
+            color: accent,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(color: AppColors.primaryText, fontSize: 14, height: 1.45),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// SECTION MODEL
+
+class _PolicySection {
+  final String id;
+  final IconData icon;
+  final String title;
+  final String summary;
+  final List<_Block> blocks;
+
+  const _PolicySection({
+    required this.id,
+    required this.icon,
+    required this.title,
+    required this.summary,
+    required this.blocks,
+  });
+}
+
+// POLICY CONTENT
+
+const String _supportEmail = '[INSERT OFFICIAL BAGSAKANI SUPPORT EMAIL]';
+const String _privacyContact = '[INSERT PRIVACY CONTACT]';
+
+const List<_PolicySection> _sections = [
+  // 1. PRIVACY POLICY
+  _PolicySection(
+    id: PolicySectionId.privacy,
+    icon: Icons.shield_outlined,
+    title: 'Privacy Policy',
+    summary: 'What we collect, why, and how it is protected.',
+    blocks: [
+      _P('BagsakAni collects only the information needed to run the '
+          'marketplace: your account, your orders, and the tools you choose '
+          'to use.'),
+      _H('Information we collect'),
+      _B([
+        'Account: your name, email address, password (stored in hashed form, '
+            'never as plain text), optional phone number, profile photo and '
+            'email verification status.',
+        'Addresses: saved delivery addresses, recipient name and phone, '
+            'delivery notes, and the drop-off point you pin on the map.',
+        'Location: your device location, only when you allow it, to show '
+            'nearby stores and to help you pick an address or shop location.',
+        'Seller information: shop name, owner name, seller type, produce '
+            'type, contact number, shop address, barangay, map pin, opening '
+            'hours, delivery settings, shop photos, and the verification '
+            'document and ID/permit number you submit when applying.',
+        'Products: listings, photos, prices, stock, units, categories and '
+            'selling options.',
+        'Cart and orders: items in your cart, orders, order status, the '
+            'chosen payment method, and meet-up, pickup or delivery details.',
+        'Subscriptions: plan requests, the payment method and any payment '
+            'reference number you enter, and the approval status.',
+        'Messages: chat messages and images you send to buyers or sellers.',
+        'Reviews: ratings, written reviews and review photos.',
+        'Device and notifications: a push-notification token for your device '
+            'and your notification preferences.',
+        'AI Freshness Scanner: product photos you submit for a scan, the '
+            'result (status and score) and how many scans you have used.',
+      ]),
+      _H('How we use it'),
+      _B([
+        'To create and secure your account and keep you signed in.',
+        'To show products, stores and sellers, including nearby ones.',
+        'To process orders and let buyers and sellers arrange delivery, '
+            'pickup or meet-up.',
+        'To review seller applications and subscription requests.',
+        'To send order, chat and account notifications.',
+        'To run the AI Freshness Scanner when a seller requests a scan.',
+        'To keep the marketplace safe and investigate reports of misuse.',
+      ]),
+      _H('Storage and protection'),
+      _P('Your information is stored on BagsakAni\'s servers and database. '
+          'Access to your data requires your signed-in account, seller '
+          'verification documents are kept in private storage, and passwords '
+          'are hashed. No online service can promise perfect security, so '
+          'please also protect your password and device.'),
+      _H('Who we share it with'),
+      _B([
+        'Other users, only as needed: sellers see the buyer name, contact '
+            'number and delivery or meet-up details of their orders; buyers '
+            'see a seller\'s shop profile, location and listings.',
+        'Google (Gemini AI) receives the product photos you submit to the '
+            'AI Freshness Scanner so they can be analysed.',
+        'Google Firebase Cloud Messaging is used to deliver push '
+            'notifications to your device.',
+        'Map services such as OpenStreetMap supply map tiles and routes.',
+        'Cloud hosting and database providers that run BagsakAni\'s servers.',
+        'Authorities, when required by law.',
+      ]),
+      _P('BagsakAni does not sell your personal information.'),
+      _H('Data retention'),
+      _P('We keep your information while your account is active and as long '
+          'as needed for orders, disputes and legal obligations. Order, '
+          'subscription and AI-scan records are kept as transaction history.'),
+      _Note('Retention period: [INSERT DATA RETENTION PERIOD]'),
+      _H('Your rights'),
+      _P('You may have rights under the Philippine Data Privacy Act of 2012 '
+          '(Republic Act No. 10173), including the right to be informed, to '
+          'access, to correct, to object and to request deletion of your '
+          'personal data. You can update your name, phone, photo and '
+          'addresses in the app at any time. See "Account & Data Rights" for '
+          'deletion requests.'),
+      _H('Privacy contact'),
+      _Note('Privacy concerns: $_privacyContact'),
+    ],
+  ),
+
+  // 2. TERMS & CONDITIONS
+  _PolicySection(
+    id: PolicySectionId.terms,
+    icon: Icons.description_outlined,
+    title: 'Terms & Conditions',
+    summary: 'The rules for using BagsakAni.',
+    blocks: [
+      _P('By creating an account or using BagsakAni, you agree to these '
+          'Terms and to the other policies on this page.'),
+      _H('Eligibility'),
+      _B([
+        'You must be at least [INSERT MINIMUM AGE] years old, or use '
+            'BagsakAni with the consent of a parent or guardian.',
+        'You must give accurate information and verify your email address.',
+        'Selling requires an approved seller application.',
+      ]),
+      _H('Your account'),
+      _B([
+        'Keep your password private. You are responsible for activity on '
+            'your account.',
+        'One person or business should not create accounts to avoid limits, '
+            'suspensions or the one-time free trial.',
+        'Tell us right away if you believe your account was accessed without '
+            'permission.',
+      ]),
+      _H('Buyers and sellers'),
+      _P('BagsakAni is a marketplace that connects buyers with local farmers '
+          'and sellers. Sellers — not BagsakAni — sell the products and are '
+          'responsible for them. The Buyer Policy and Seller Policy below form '
+          'part of these Terms.'),
+      _H('Listings, prices and availability'),
+      _B([
+        'Product descriptions, photos, prices, units and stock must be '
+            'accurate and kept up to date.',
+        'Prices are set by sellers. An order is subject to stock and to the '
+            'seller preparing and fulfilling it.',
+      ]),
+      _H('Orders and cancellation'),
+      _B([
+        'Orders move through: Pre-order (awaiting harvest), To Pay, To Ship, '
+            'To Receive, and Completed.',
+        'A buyer can cancel in the app while the order is Pre-order, To Pay '
+            'or To Ship. Once it is To Receive or Completed it can no longer '
+            'be cancelled in the app.',
+      ]),
+      _H('Delivery, pickup and meet-up'),
+      _P('Each order uses one of three methods: Delivery (only when the '
+          'seller offers it), Store Pickup, or Meet Up with Seller. Buyers and '
+          'sellers must follow the address, time and place agreed for the '
+          'order.'),
+      _H('Payment, subscriptions and refunds'),
+      _P('Orders are paid by Cash on Delivery, directly to the seller. Seller '
+          'plans are covered in the Subscription and Payment policies. '
+          'BagsakAni does not hold order payments, so refunds for orders are '
+          'settled between the buyer and the seller.'),
+      _H('Prohibited activities'),
+      _B([
+        'Selling illegal, unsafe, counterfeit or misrepresented products.',
+        'Fraud, scams, fake orders, or fake or manipulated reviews.',
+        'Harassment, threats, hate speech or spam.',
+        'Misusing another person\'s information or account.',
+        'Interfering with the app, its servers or other users.',
+      ]),
+      _H('Suspension and termination'),
+      _P('BagsakAni may remove content, restrict features, or suspend or '
+          'close an account that breaks these Terms or puts other users at '
+          'risk.'),
+      _H('Intellectual property'),
+      _P('The BagsakAni name, logo and app belong to BagsakAni. You keep '
+          'ownership of the photos and text you upload and allow BagsakAni to '
+          'display them in the app to run the marketplace. Only upload content '
+          'you own or have permission to use.'),
+      _H('Limitation of liability'),
+      _P('BagsakAni provides the app "as is". To the extent allowed by law, '
+          'BagsakAni is not responsible for the quality, safety or legality of '
+          'products sold by sellers, for arrangements made between users, or '
+          'for losses caused by relying on AI assessments. Nothing in these '
+          'Terms limits rights you have under Philippine consumer law.'),
+      _H('Changes to these Terms'),
+      _P('We may update these Terms. The "Last updated" date at the top of '
+          'this page shows the latest version. Continuing to use BagsakAni '
+          'after a change means you accept the updated Terms.'),
+    ],
+  ),
+
+  // 3. SELLER POLICY
+  _PolicySection(
+    id: PolicySectionId.seller,
+    icon: Icons.storefront_outlined,
+    title: 'Seller Policy',
+    summary: 'What we expect from every seller.',
+    blocks: [
+      _P('Sellers apply through "Become a Seller". An application is Pending '
+          'until it is reviewed, then Approved or Rejected. Only approved '
+          'sellers can list products.'),
+      _H('Sellers must'),
+      _B([
+        'Provide accurate product names, descriptions, categories, units, '
+            'prices and quantities.',
+        'Use genuine photos of the actual product being sold.',
+        'Keep stock accurate and mark items unavailable when sold out.',
+        'Fulfil confirmed orders, or tell the buyer promptly through chat if '
+            'they cannot.',
+        'Give accurate shop, pickup, meet-up and delivery information, '
+            'including the shop\'s map location.',
+        'Make sure every product is legal to sell and safe to use or eat.',
+      ]),
+      _H('Sellers must not'),
+      _B([
+        'List prohibited or illegal products.',
+        'Create fake orders, or manipulate ratings or reviews.',
+        'Scam buyers, ask for payment outside the agreed order, or change '
+            'the price after an order is placed.',
+        'Misuse buyer contact or address details for anything other than the '
+            'order.',
+      ]),
+      _H('Enforcement'),
+      _P('Violations may lead to listing removal, feature restrictions, or '
+          'suspension of the seller account.'),
+    ],
+  ),
+
+  // 4. BUYER POLICY
+  _PolicySection(
+    id: PolicySectionId.buyer,
+    icon: Icons.shopping_bag_outlined,
+    title: 'Buyer Policy',
+    summary: 'Ordering fairly and safely.',
+    blocks: [
+      _H('Buyers must'),
+      _B([
+        'Give an accurate name, phone number and delivery address.',
+        'Place only genuine orders they intend to receive and pay for.',
+        'Follow the seller\'s delivery, pickup or meet-up instructions.',
+        'Communicate respectfully with sellers.',
+        'Inspect products on receipt, especially fresh produce, before '
+            'paying where possible.',
+        'Report suspicious listings, messages or sellers to BagsakAni '
+            'support.',
+      ]),
+      _H('Buyers must not'),
+      _B([
+        'Place fake or prank orders.',
+        'Repeatedly order and fail to show up or pay.',
+      ]),
+      _H('Cancellations and refunds'),
+      _B([
+        'Open the order in My Orders and tap Cancel while it is Pre-order, To '
+            'Pay or To Ship. The seller is notified automatically.',
+        'Once the seller has marked the order To Receive, contact the seller '
+            'through chat instead.',
+        'Payment is Cash on Delivery to the seller, so there is no in-app '
+            'refund. Any refund or replacement is arranged with the seller.',
+        'If a seller does not resolve a problem, contact BagsakAni support.',
+      ]),
+    ],
+  ),
+
+  // 5. PRODUCT & MARKETPLACE POLICY
+  _PolicySection(
+    id: PolicySectionId.marketplace,
+    icon: Icons.inventory_2_outlined,
+    title: 'Marketplace & Product Policy',
+    summary: 'What may and may not be sold.',
+    blocks: [
+      _H('Not allowed on BagsakAni'),
+      _B([
+        'Products that are illegal or restricted under Philippine laws and '
+            'regulations.',
+        'Unsafe products, including spoiled, contaminated or recalled food.',
+        'Fake or counterfeit products.',
+        'Listings with misleading descriptions, photos, weights or prices.',
+        'Items unrelated to the listing\'s category or unit.',
+      ]),
+      _Note('Detailed prohibited items list: [INSERT PROHIBITED ITEMS LIST]'),
+      _H('Seller responsibility'),
+      _P('Sellers are responsible for making sure their products are legal, '
+          'safe and accurately described, and for any permits their products '
+          'need.'),
+      _H('Removal of listings'),
+      _P('BagsakAni may remove or hide listings that break this policy and '
+          'may restrict the seller\'s account. BagsakAni is not a government '
+          'regulator; serious safety or legal concerns should also be '
+          'reported to the proper authorities.'),
+    ],
+  ),
+
+  // 6. AI FRESHNESS SCANNER POLICY
+  _PolicySection(
+    id: PolicySectionId.aiScanner,
+    icon: Icons.document_scanner_outlined,
+    title: 'AI Freshness Scanner Policy',
+    summary: 'What an AI freshness result does and does not mean.',
+    blocks: [
+      _Note(
+        'The AI Freshness Scanner is an assistance tool. Its result is NOT a '
+        'guarantee that a product is safe to eat.',
+        important: true,
+      ),
+      _H('How it works'),
+      _P('Sellers can scan a product photo. The photo is analysed by an AI '
+          'model (Google Gemini), which first checks that a product is '
+          'visible, then estimates its visible freshness from the image.'),
+      _H('Possible results'),
+      _B([
+        'Fresh — looks fresh in the photo.',
+        'Moderately Fresh — acceptable, with some visible signs of age.',
+        'Not Fresh — visible signs of poor freshness.',
+        'Needs review — the AI could not decide with confidence.',
+        'Invalid image — no product could be detected, or the photo is not '
+            'clear enough.',
+      ]),
+      _P('Only a Fresh result gives a listing the "Fresh & Verified" badge, '
+          'and the badge expires after a limited time, so it reflects a '
+          'recent scan only.'),
+      _H('Limits of the assessment'),
+      _B([
+        'It judges only what is visible in one photo. It cannot detect '
+            'bacteria, chemical residue, internal spoilage or allergens.',
+        'Results can be wrong because of image quality, lighting, angle, '
+            'background, or the product\'s condition.',
+        'Buyers and sellers should always inspect products themselves.',
+        'Do not rely only on an AI result for health or food-safety '
+            'decisions.',
+      ]),
+      _P('BagsakAni is not responsible for decisions made solely on the basis '
+          'of an AI assessment. Scan allowances depend on the seller\'s plan; '
+          'see the Subscription Policy.'),
+    ],
+  ),
+
+  // 7. LOCATION POLICY
+  _PolicySection(
+    id: PolicySectionId.location,
+    icon: Icons.location_on_outlined,
+    title: 'Location Policy',
+    summary: 'When and why BagsakAni uses location.',
+    blocks: [
+      _H('We use location to'),
+      _B([
+        'Show nearby sellers and shops on the Nearby Stores map.',
+        'Let sellers pin their shop and store locations on the map.',
+        'Let buyers pin an exact delivery drop-off point.',
+        'Show distance and directions to a shop for pickup or meet-up.',
+        'Make the marketplace more relevant to your area.',
+      ]),
+      _H('Your control'),
+      _B([
+        'Device location is requested only when you open a feature that '
+            'needs it, and only while the app is in use.',
+        'You can deny or turn off location permission in your phone '
+            'settings. You can still browse and type an address manually.',
+        'A seller\'s shop location is shown to buyers. Sellers can remove '
+            'their shop from the map.',
+      ]),
+    ],
+  ),
+
+  // 8. MESSAGING POLICY
+  _PolicySection(
+    id: PolicySectionId.messaging,
+    icon: Icons.chat_bubble_outline,
+    title: 'Messaging Policy',
+    summary: 'Acceptable use of buyer-seller chat.',
+    blocks: [
+      _H('Use chat for'),
+      _B([
+        'Questions about products, stock and prices.',
+        'Arranging orders, delivery, pickup and meet-ups.',
+        'Sharing product or order photos.',
+      ]),
+      _H('Not allowed'),
+      _B([
+        'Harassment, threats, insults or hate speech.',
+        'Scams, phishing links or requests for passwords or one-time codes.',
+        'Spam or unrelated advertising.',
+        'Illegal activity.',
+        'Sharing sensitive personal information that the order does not '
+            'need, such as ID numbers or bank details.',
+      ]),
+      _P('If you report a problem to BagsakAni support, the related messages '
+          'may be reviewed. Accounts that misuse chat may be restricted or '
+          'suspended.'),
+    ],
+  ),
+
+  // 9. REVIEWS & RATINGS POLICY
+  _PolicySection(
+    id: PolicySectionId.reviews,
+    icon: Icons.star_outline_rounded,
+    title: 'Reviews & Ratings Policy',
+    summary: 'Keeping reviews honest and helpful.',
+    blocks: [
+      _B([
+        'Reviews can only be written for a completed order, once per seller '
+            'per order.',
+        'Reviews must describe your genuine experience.',
+        'No fake reviews, paid reviews, or reviews of your own shop.',
+        'No review manipulation, such as pressuring buyers or trading '
+            'reviews.',
+        'No harassment, abusive language or personal information.',
+        'No false or misleading claims.',
+        'Review photos must be your own and relate to the order.',
+      ]),
+      _P('BagsakAni may remove reviews that break this policy.'),
+    ],
+  ),
+
+  // 10. SUBSCRIPTION POLICY
+  _PolicySection(
+    id: PolicySectionId.subscription,
+    icon: Icons.workspace_premium_outlined,
+    title: 'Subscription Policy',
+    summary: 'Seller plans, limits, approval and expiry.',
+    blocks: [
+      _P('Subscription plans apply to sellers. Buying, browsing and chatting '
+          'are free for everyone.'),
+      _H('Free Trial'),
+      _B([
+        '14 days, given once per account (and per email address) to new '
+            'sellers.',
+        'Up to 10 products and 3 photos per product.',
+        '1 AI freshness scan for the whole trial.',
+      ]),
+      _H('Free'),
+      _B([
+        'Applies after the trial, or when a paid plan ends.',
+        'Up to 10 products and 3 photos per product.',
+        'No AI freshness scans.',
+      ]),
+      _H('Pro — ₱99 for 30 days'),
+      _B([
+        'Up to 50 products and 10 photos per product.',
+        '3 AI freshness scans per 30 days.',
+        '1 product promotion and 1 featured product every 30 days (each runs '
+            'for 7 days).',
+        'Advanced analytics, priority listing, priority support, scheduled '
+            'sales and store customization.',
+      ]),
+      _H('Premium — ₱199 for 90 days'),
+      _B([
+        'Up to 100 products and 20 photos per product.',
+        'Up to 100 AI freshness scans per 90-day term.',
+        '3 product promotions and 3 featured products every 30 days.',
+        'Up to 10 additional store locations and a sales report.',
+        'Premium seller badge, plus everything in Pro.',
+      ]),
+      _H('Included on every plan'),
+      _P('Basic sales summary, reminders, new-harvest alerts, bulk pricing, '
+          'pre-orders, and showing your shop on the map.'),
+      _H('Requesting, approval and activation'),
+      _B([
+        'Choose Pro or Premium, pick a payment method and submit. This '
+            'creates a Pending request.',
+        'An administrator reviews the request and marks it Approved or '
+            'Rejected (with a reason).',
+        'Benefits start only when the request is approved, and the term is '
+            'counted from activation.',
+        'While a request is pending, your current plan stays unchanged.',
+      ]),
+      _H('Expiry, renewal and cancellation'),
+      _B([
+        'Plans do not renew automatically. When the term ends, the account '
+            'returns to Free.',
+        'To continue, submit a new request for the plan.',
+        'Cancelling withdraws any pending request and returns the store to '
+            'Free right away.',
+        'On Free, you cannot add products or photos beyond the Free limits.',
+        'AI scans that fail with an error are not counted against your '
+            'allowance.',
+      ]),
+      _Note('Subscription refunds: [INSERT SUBSCRIPTION REFUND POLICY]'),
+    ],
+  ),
+
+  // 11. PAYMENT POLICY
+  _PolicySection(
+    id: PolicySectionId.payment,
+    icon: Icons.payments_outlined,
+    title: 'Payment Policy',
+    summary: 'How orders and plans are paid.',
+    blocks: [
+      _H('Orders'),
+      _B([
+        'Cash on Delivery is currently the only payment method for orders.',
+        'You pay the seller in cash when you receive the order by delivery, '
+            'store pickup or meet-up.',
+        'BagsakAni does not collect or hold payment for orders.',
+        'Inspect the items and count your change before completing the '
+            'payment.',
+      ]),
+      _H('Seller subscriptions'),
+      _B([
+        'When requesting Pro or Premium, you choose Cash or GCash and may '
+            'enter a payment reference number.',
+        'The app does not charge cards or e-wallets directly. The choice is '
+            'recorded with your request so an administrator can confirm '
+            'payment.',
+        'Payment is confirmed when your request is Approved. If payment '
+            'cannot be confirmed, the request may be Rejected.',
+      ]),
+      _Note('Subscription payment instructions: [INSERT OFFICIAL PAYMENT '
+          'INSTRUCTIONS AND ACCOUNT DETAILS]'),
+      _H('Refunds'),
+      _P('Order refunds are arranged between buyer and seller because '
+          'payment is made directly to the seller. Subscription refunds follow '
+          'the Subscription Policy.'),
+      _H('Payment security'),
+      _B([
+        'BagsakAni never asks for your card number, PIN, OTP or e-wallet '
+            'password in chat.',
+        'Only pay through the agreed method for your order or plan.',
+        'Report anyone asking for payment outside an order to BagsakAni '
+            'support.',
+      ]),
+    ],
+  ),
+
+  // 12. ACCOUNT & DATA RIGHTS
+  _PolicySection(
+    id: PolicySectionId.accountData,
+    icon: Icons.manage_accounts_outlined,
+    title: 'Account & Data Rights',
+    summary: 'Correcting your data and requesting deletion.',
+    blocks: [
+      _Note('Account deletion is not yet available inside the app. For now, '
+          'deletion is handled by request.'),
+      _H('How to request account deletion'),
+      _B([
+        'Send a request from your registered email address to '
+            '$_privacyContact.',
+        'We may ask you to confirm your identity before acting on it.',
+      ]),
+      _H('What happens next'),
+      _B([
+        'Your account will be closed and you will no longer be able to sign '
+            'in.',
+        'Active orders should be completed or cancelled first.',
+        'Seller listings and your shop will be removed from the marketplace.',
+        'Order, subscription and payment records may be kept where needed for '
+            'transaction history, disputes or legal obligations.',
+      ]),
+      _H('Correcting your information'),
+      _B([
+        'Edit your name, phone number and photo with Edit profile.',
+        'Manage your addresses during checkout.',
+        'Sellers can edit shop details in their seller profile.',
+        'For anything you cannot change yourself, contact $_privacyContact.',
+      ]),
+    ],
+  ),
+
+  // 13. CONTACT & SUPPORT
+  _PolicySection(
+    id: PolicySectionId.contact,
+    icon: Icons.support_agent_outlined,
+    title: 'Contact & Support',
+    summary: 'How to reach BagsakAni.',
+    blocks: [
+      _H('Support email'),
+      _Note(_supportEmail),
+      _H('Privacy concerns'),
+      _Note(_privacyContact),
+      _H('Business information'),
+      _Note('[INSERT OFFICIAL INFORMATION]'),
+      _P('You can also find answers in Help from your Profile.'),
+    ],
+  ),
+];

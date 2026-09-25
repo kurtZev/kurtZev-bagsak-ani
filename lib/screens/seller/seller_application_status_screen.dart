@@ -4,6 +4,8 @@ import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import 'seller_dashboard_screen.dart';
 import 'seller_registration_screen.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/motion.dart';
 
 /// The signed-in user's seller application, exactly as the backend reports it
 /// (GET /api/seller/application-status/). Nothing here is guessed: if the
@@ -18,11 +20,6 @@ class SellerApplicationStatusScreen extends StatefulWidget {
 
 class _SellerApplicationStatusScreenState
     extends State<SellerApplicationStatusScreen> {
-  static const Color darkGreen = Color(0xFF1D5128);
-  static const Color lightGreen = Color(0xFFF0F8F1);
-  static const Color borderGreen = Color(0xFFDCE8DD);
-  static const Color textDark = Color(0xFF26352B);
-  static const Color softText = Color(0xFF5C665F);
 
   bool _isLoading = true;
   String? _loadError;
@@ -72,7 +69,7 @@ class _SellerApplicationStatusScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9F8),
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -83,25 +80,25 @@ class _SellerApplicationStatusScreenState
                 Container(
                   constraints: const BoxConstraints(minHeight: 60),
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    border: Border(bottom: BorderSide(color: Color(0xFFE7E7E7))),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border(bottom: BorderSide(color: AppColors.border)),
                   ),
                   child: Row(
                     children: [
                       IconButton(
                         tooltip: 'Back',
                         onPressed: () => Navigator.maybePop(context),
-                        icon: const Icon(Icons.arrow_back_rounded, size: 26, color: darkGreen),
+                        icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
                       ),
                       const SizedBox(width: 4),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Seller application',
                           style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w700,
-                            color: darkGreen,
+                            color: AppColors.primaryGreen,
                           ),
                         ),
                       ),
@@ -111,9 +108,9 @@ class _SellerApplicationStatusScreenState
 
                 Expanded(
                   child: _isLoading
-                      ? const Center(child: CircularProgressIndicator(color: darkGreen))
+                      ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
                       : RefreshIndicator(
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           onRefresh: _fetchApplicationStatus,
                           child: ListView(
                             physics: const AlwaysScrollableScrollPhysics(),
@@ -145,9 +142,9 @@ class _SellerApplicationStatusScreenState
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderGreen),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(children: children),
     );
@@ -164,12 +161,12 @@ class _SellerApplicationStatusScreenState
 
   Widget _buildErrorCard() {
     return _card(children: [
-      _statusIcon(Icons.wifi_off_rounded, Colors.orange, const Color(0xFFFFF3E0)),
+      _statusIcon(Icons.wifi_off_rounded, AppColors.warning, AppColors.warningSoft),
       const SizedBox(height: 12),
       Text(
         _loadError!,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: textDark),
+        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText),
       ),
       const SizedBox(height: 16),
       SizedBox(
@@ -185,12 +182,12 @@ class _SellerApplicationStatusScreenState
 
   Widget _buildNotAppliedCard() {
     return _card(children: [
-      _statusIcon(Icons.storefront_outlined, darkGreen, lightGreen),
+      _statusIcon(Icons.storefront_outlined, AppColors.primaryGreen, AppColors.elevatedSurface),
       const SizedBox(height: 12),
-      const Text(
+      Text(
         'No application yet',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textDark),
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primaryText),
       ),
       const SizedBox(height: 16),
       SizedBox(
@@ -217,13 +214,13 @@ class _SellerApplicationStatusScreenState
     final Widget icon;
     if (isApproved) {
       title = 'Approved';
-      icon = _statusIcon(Icons.check_circle_rounded, const Color(0xFF2E7D32), const Color(0xFFDDF2E1));
+      icon = _statusIcon(Icons.check_circle_rounded, AppColors.primaryGreen, AppColors.elevatedSurface);
     } else if (isRejected) {
       title = 'Not approved';
-      icon = _statusIcon(Icons.cancel_rounded, const Color(0xFFC62828), const Color(0xFFFFECEC));
+      icon = _statusIcon(Icons.cancel_rounded, AppColors.error, AppColors.errorSoft);
     } else {
       title = 'Waiting for review';
-      icon = _statusIcon(Icons.hourglass_top_rounded, const Color(0xFFB84A00), const Color(0xFFFFF3E0));
+      icon = _statusIcon(Icons.hourglass_top_rounded, AppColors.warning, AppColors.warningSoft);
     }
 
     final date = _dateSubmitted;
@@ -237,7 +234,7 @@ class _SellerApplicationStatusScreenState
         style: TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.w700,
-          color: isRejected ? const Color(0xFFB3261E) : darkGreen,
+          color: isRejected ? AppColors.error : AppColors.primaryGreen,
         ),
       ),
       if (isRejected && _rejectionReason.trim().isNotEmpty) ...[
@@ -245,7 +242,7 @@ class _SellerApplicationStatusScreenState
         Text(
           'Reason: ${_rejectionReason.trim()}',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, height: 1.4, color: textDark),
+          style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.primaryText),
         ),
       ],
       const SizedBox(height: 14),
@@ -265,12 +262,12 @@ class _SellerApplicationStatusScreenState
         children: [
           SizedBox(
             width: 80,
-            child: Text(label, style: const TextStyle(fontSize: 15, color: softText)),
+            child: Text(label, style: TextStyle(fontSize: 15, color: AppColors.secondaryText)),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: textDark),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primaryText),
             ),
           ),
         ],
@@ -288,7 +285,7 @@ class _SellerApplicationStatusScreenState
             if (!mounted) return;
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
+              FadeScalePageRoute(builder: (_) => const SellerDashboardScreen()),
             );
           },
           icon: const Icon(Icons.storefront_rounded),

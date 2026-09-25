@@ -3,20 +3,7 @@ import 'package:flutter/material.dart';
 import '../screens/seller/subscription_screen.dart';
 import '../services/api_service.dart';
 import '../utils/subscription_errors.dart';
-
-/// BagSakAni palette used by the subscription UI.
-class PlanColors {
-  const PlanColors._();
-  static const Color darkGreen = Color(0xFF175B2A);
-  static const Color lightGreen = Color(0xFFEAF4EB);
-  static const Color textDark = Color(0xFF26352B);
-  static const Color softText = Color(0xFF6B756E);
-  static const Color border = Color(0xFFD9E5DC);
-  static const Color gold = Color(0xFF8A6A12);
-  static const Color goldBg = Color(0xFFFDF3D6);
-  static const Color amber = Color(0xFFB45309);
-  static const Color amberBg = Color(0xFFFFF7ED);
-}
+import '../theme/app_colors.dart';
 
 /// "Verified seller" — shown only when the backend reports the seller passed
 /// admin verification. It never depends on the subscription plan.
@@ -26,16 +13,16 @@ class VerifiedSellerBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = Icon(Icons.verified_rounded, size: compact ? 14 : 16, color: const Color(0xFF1E88E5));
+    final icon = Icon(Icons.verified_rounded, size: compact ? 14 : 16, color: AppColors.brightAccent);
     if (compact) return Tooltip(message: 'Verified seller', child: icon);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         icon,
         const SizedBox(width: 3),
-        const Text(
+        Text(
           'Verified',
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1E88E5)),
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.brightAccent),
         ),
       ],
     );
@@ -46,49 +33,46 @@ class VerifiedSellerBadge extends StatelessWidget {
 class ListingChip extends StatelessWidget {
   final String label;
   final IconData icon;
-  final Color color;
-  final Color background;
+  final _ChipTone _tone;
 
   const ListingChip({
     super.key,
     required this.label,
     required this.icon,
-    this.color = PlanColors.gold,
-    this.background = PlanColors.goldBg,
-  });
+  }) : _tone = _ChipTone.warning;
 
   const ListingChip.featured({super.key})
       : label = 'Featured',
         icon = Icons.star_rounded,
-        color = PlanColors.gold,
-        background = PlanColors.goldBg;
+        _tone = _ChipTone.warning;
 
   const ListingChip.promoted({super.key})
       : label = 'Promoted',
         icon = Icons.trending_up_rounded,
-        color = PlanColors.darkGreen,
-        background = PlanColors.lightGreen;
+        _tone = _ChipTone.green;
 
   const ListingChip.preorder({super.key})
       : label = 'Pre-order',
         icon = Icons.event_available_rounded,
-        color = PlanColors.amber,
-        background = PlanColors.amberBg;
+        _tone = _ChipTone.warning;
 
   const ListingChip.newHarvest({super.key})
       : label = 'New Harvest',
         icon = Icons.eco_rounded,
-        color = PlanColors.darkGreen,
-        background = PlanColors.lightGreen;
+        _tone = _ChipTone.green;
 
   const ListingChip.overLimit({super.key})
       : label = 'Hidden: over plan limit',
         icon = Icons.visibility_off_outlined,
-        color = const Color(0xFFB91C1C),
-        background = const Color(0xFFFEF2F2);
+        _tone = _ChipTone.error;
 
   @override
   Widget build(BuildContext context) {
+    final (color, background) = switch (_tone) {
+      _ChipTone.warning => (AppColors.warning, AppColors.warningSoft),
+      _ChipTone.green => (AppColors.primaryGreen, AppColors.elevatedSurface),
+      _ChipTone.error => (AppColors.error, AppColors.errorSoft),
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(20)),
@@ -131,14 +115,14 @@ class UsageMeter extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(label, style: const TextStyle(fontSize: 12.5, color: PlanColors.textDark)),
+                child: Text(label, style: TextStyle(fontSize: 12.5, color: AppColors.primaryText)),
               ),
               Text(
                 limit <= 0 ? 'Not included' : '$used / $limit${suffix == null ? '' : ' $suffix'}',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: full ? const Color(0xFFB91C1C) : PlanColors.textDark,
+                  color: full ? AppColors.error : AppColors.primaryText,
                 ),
               ),
             ],
@@ -150,8 +134,8 @@ class UsageMeter extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: ratio,
                 minHeight: 6,
-                backgroundColor: PlanColors.border,
-                color: full ? const Color(0xFFB91C1C) : PlanColors.darkGreen,
+                backgroundColor: AppColors.border,
+                color: full ? AppColors.error : AppColors.primaryGreen,
               ),
             ),
           ],
@@ -170,17 +154,17 @@ Future<void> showSubscriptionErrorDialog(BuildContext context, Object error, {St
   return showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(
         pending ? 'Awaiting approval' : title,
-        style: const TextStyle(color: PlanColors.darkGreen, fontWeight: FontWeight.bold, fontSize: 18),
+        style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold, fontSize: 18),
       ),
-      content: Text(message, style: const TextStyle(color: PlanColors.textDark, fontSize: 14)),
+      content: Text(message, style: TextStyle(color: AppColors.primaryText, fontSize: 14)),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('Close', style: TextStyle(color: PlanColors.softText)),
+          child: Text('Close', style: TextStyle(color: AppColors.secondaryText)),
         ),
         if (upgrade)
           ElevatedButton(
@@ -188,7 +172,7 @@ Future<void> showSubscriptionErrorDialog(BuildContext context, Object error, {St
               Navigator.pop(dialogContext);
               Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
             },
-            style: ElevatedButton.styleFrom(backgroundColor: PlanColors.darkGreen, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen, foregroundColor: AppColors.onPrimary),
             child: const Text('View plans'),
           ),
       ],
@@ -210,39 +194,39 @@ class LockedFeatureCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: PlanColors.border),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.lock_outline, size: 18, color: PlanColors.softText),
+              Icon(Icons.lock_outline, size: 18, color: AppColors.secondaryText),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(title,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: PlanColors.textDark)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: PlanColors.goldBg, borderRadius: BorderRadius.circular(20)),
+                decoration: BoxDecoration(color: AppColors.warningSoft, borderRadius: BorderRadius.circular(20)),
                 child: Text(requiredPlan.toUpperCase(),
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: PlanColors.gold)),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.warning)),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          Text(message, style: const TextStyle(fontSize: 13, color: PlanColors.softText, height: 1.4)),
+          Text(message, style: TextStyle(fontSize: 13, color: AppColors.secondaryText, height: 1.4)),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
               style: ElevatedButton.styleFrom(
-                backgroundColor: PlanColors.darkGreen,
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.primaryGreen,
+                foregroundColor: AppColors.onPrimary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               child: Text('Upgrade to $requiredPlan'),
@@ -253,3 +237,5 @@ class LockedFeatureCard extends StatelessWidget {
     );
   }
 }
+
+enum _ChipTone { warning, green, error }

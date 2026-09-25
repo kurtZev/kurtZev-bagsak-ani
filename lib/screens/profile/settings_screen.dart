@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../home/notification_screen.dart';
+import '../../widgets/dark_mode_toggle.dart';
+import '../../theme/app_colors.dart';
+import 'policies_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
-
-  // COLORS
-  static const Color darkGreen = Color(0xFF175B2A);
-  static const Color softText = Color(0xFF5C665F);
-  static const Color softBorder = Color(0xFFD9E5DC);
-  static const Color textColor = Color(0xFF26352B);
 
   // BUILD
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F7),
+      backgroundColor: AppColors.primaryBackground,
 
       body: SafeArea(
         child: Center(
@@ -26,15 +23,15 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 // HEADER
                 Container(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   padding: const EdgeInsets.fromLTRB(4, 8, 16, 8),
                   child: Row(
                     children: [
                       IconButton(
                         onPressed: () => Navigator.maybePop(context),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           size: 26,
                         ),
                         tooltip: 'Back',
@@ -42,10 +39,10 @@ class SettingsScreen extends StatelessWidget {
 
                       const SizedBox(width: 2),
 
-                      const Text(
+                      Text(
                         'Settings',
                         style: TextStyle(
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
@@ -61,6 +58,12 @@ class SettingsScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        _sectionTitle('Display'),
+
+                        const DarkModeToggle(),
+
+                        const SizedBox(height: 20),
+
                         _sectionTitle('Alerts'),
 
                         // Opens the same switches as the Notifications
@@ -78,11 +81,9 @@ class SettingsScreen extends StatelessWidget {
                         _settingsItem(
                           icon: Icons.shield_outlined,
                           title: 'Privacy',
-                          onTap: () => _showInfo(
+                          onTap: () => _openPolicies(
                             context,
-                            title: 'Privacy',
-                            message: 'BagsakAni uses your details only for your '
-                                'account, orders and delivery.',
+                            PolicySectionId.privacy,
                           ),
                         ),
 
@@ -113,29 +114,27 @@ class SettingsScreen extends StatelessWidget {
                         ),
 
                         _settingsItem(
+                          icon: Icons.gavel_outlined,
+                          title: 'Policies & Legal',
+                          onTap: () => _openPolicies(context),
+                        ),
+
+                        _settingsItem(
                           icon: Icons.description_outlined,
                           title: 'Terms and Conditions',
-                          onTap: () => _showInfo(
+                          onTap: () => _openPolicies(
                             context,
-                            title: 'Terms and Conditions',
-                            message: 'By using BagsakAni, you agree to use the '
-                                'application responsibly and provide accurate '
-                                'account information.\n\n'
-                                'Orders placed through the application are '
-                                'subject to product availability and seller '
-                                'confirmation.\n\n'
-                                'Users are responsible for keeping their account '
-                                'credentials secure.',
+                            PolicySectionId.terms,
                           ),
                         ),
 
                         // Log out lives on the Profile screen.
                         const SizedBox(height: 28),
 
-                        const Center(
+                        Center(
                           child: Text(
                             'BagsakAni version 1.0.0',
-                            style: TextStyle(color: softText, fontSize: 13),
+                            style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
                           ),
                         ),
                       ],
@@ -157,8 +156,8 @@ class SettingsScreen extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 6),
       child: Text(
         title,
-        style: const TextStyle(
-          color: softText,
+        style: TextStyle(
+          color: AppColors.secondaryText,
           fontSize: 14,
           fontWeight: FontWeight.w700,
         ),
@@ -174,36 +173,47 @@ class SettingsScreen extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       child: InkWell(
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: softBorder)),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.border)),
           ),
           child: Row(
             children: [
-              Icon(icon, color: darkGreen, size: 24),
+              Icon(icon, color: AppColors.primaryGreen, size: 24),
 
               const SizedBox(width: 14),
 
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    color: textColor,
+                  style: TextStyle(
+                    color: AppColors.primaryText,
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
 
-              const Icon(Icons.chevron_right, color: darkGreen, size: 24),
+              Icon(Icons.chevron_right, color: AppColors.primaryGreen, size: 24),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  // POLICIES PAGE
+
+  void _openPolicies(BuildContext context, [String? sectionId]) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PoliciesScreen(initialSectionId: sectionId),
       ),
     );
   }

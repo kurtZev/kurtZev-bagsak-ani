@@ -7,6 +7,9 @@ import '../services/api_service.dart';
 import '../services/cart_service.dart';
 import 'responsive_layout.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../theme/app_colors.dart';
+import 'skeleton/skeleton.dart';
+import 'motion.dart';
 
 /// What the buyer chose to do from the options sheet.
 enum ProductSheetAction { addToCart, buyNow }
@@ -105,13 +108,6 @@ class ProductOptionsSheet extends StatefulWidget {
 }
 
 class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
-  // Palette reused from the existing checkout / cart screens.
-  static const Color darkGreen = Color(0xFF175B2A);
-  static const Color lightGreen = Color(0xFFEAF4EB);
-  static const Color textDark = Color(0xFF26352B);
-  static const Color softText = Color(0xFF6B756E);
-  static const Color softBorder = Color(0xFFD9E5DC);
-
   String? _selectedColor;
   String? _selectedSize;
   int _quantity = 1;
@@ -318,8 +314,8 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
           maxHeight: maxHeight,
         ),
         child: Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           ),
           child: SafeArea(
@@ -336,7 +332,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                         _buildSummaryHeader(),
                         const SizedBox(height: 14),
                         if (product.availableColors.isNotEmpty) ...[
-                          const Divider(color: softBorder, height: 1),
+                          Divider(color: AppColors.border, height: 1),
                           const SizedBox(height: 12),
                           _buildOptionGroup(
                             title: 'Color',
@@ -355,7 +351,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                           ),
                         ],
                         const SizedBox(height: 14),
-                        const Divider(color: softBorder, height: 1),
+                        Divider(color: AppColors.border, height: 1),
                         const SizedBox(height: 8),
                         _buildQuantityRow(),
                         const SizedBox(height: 10),
@@ -393,9 +389,9 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
           width: 92,
           height: 92,
           decoration: BoxDecoration(
-            color: lightGreen,
+            color: AppColors.elevatedSurface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: softBorder),
+            border: Border.all(color: AppColors.border),
           ),
           clipBehavior: Clip.antiAlias,
           child: _buildProductImage(),
@@ -411,10 +407,10 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                 product.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: textDark,
+                  color: AppColors.primaryText,
                 ),
               ),
 
@@ -428,10 +424,10 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                 children: [
                   Text(
                     '₱${_unitPrice.toStringAsFixed(2)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w800,
-                      color: darkGreen,
+                      color: AppColors.primaryGreen,
                     ),
                   ),
                   if (product.hasActiveBagsakPresyo)
@@ -439,9 +435,9 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                       padding: const EdgeInsets.only(bottom: 3),
                       child: Text(
                         '₱${(product.originalPrice ?? product.price).toStringAsFixed(2)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: softText,
+                          color: AppColors.secondaryText,
                           decoration: TextDecoration.lineThrough,
                         ),
                       ),
@@ -458,7 +454,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: _isOutOfStock ? const Color(0xFFC62828) : softText,
+                  color: _isOutOfStock ? AppColors.error : AppColors.secondaryText,
                 ),
               ),
             ],
@@ -469,7 +465,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
         IconButton(
           onPressed: _isSubmitting ? null : () => Navigator.pop(context),
           tooltip: 'Close',
-          icon: const Icon(Icons.close_rounded, size: 26, color: textDark),
+          icon: Icon(Icons.close_rounded, size: 26, color: AppColors.primaryText),
         ),
       ],
     );
@@ -478,7 +474,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
   Widget _buildProductImage() {
     final source = product.imageUrl.trim();
     if (source.isEmpty) {
-      return const Icon(Icons.eco_outlined, color: darkGreen, size: 30);
+      return Icon(Icons.eco_outlined, color: AppColors.primaryGreen, size: 30);
     }
 
     String url = source;
@@ -494,18 +490,9 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
-        loadingBuilder: (context, child, progress) {
-          if (progress == null) return child;
-          return const Center(
-            child: SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: darkGreen),
-            ),
-          );
-        },
+        frameBuilder: skeletonImageFrameBuilder,
         errorBuilder: (c, e, s) =>
-            const Icon(Icons.eco_outlined, color: darkGreen, size: 30),
+            Icon(Icons.eco_outlined, color: AppColors.primaryGreen, size: 30),
       );
     }
 
@@ -515,7 +502,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
       width: double.infinity,
       height: double.infinity,
       errorBuilder: (c, e, s) =>
-          const Icon(Icons.eco_outlined, color: darkGreen, size: 30),
+          Icon(Icons.eco_outlined, color: AppColors.primaryGreen, size: 30),
     );
   }
 
@@ -530,10 +517,10 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
-            color: textDark,
+            color: AppColors.primaryText,
           ),
         ),
         const SizedBox(height: 8),
@@ -550,10 +537,10 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                 constraints: const BoxConstraints(minHeight: 44),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: BoxDecoration(
-                  color: isSelected ? lightGreen : Colors.white,
+                  color: isSelected ? AppColors.elevatedSurface : AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected ? darkGreen : softBorder,
+                    color: isSelected ? AppColors.primaryGreen : AppColors.border,
                     width: isSelected ? 1.5 : 1,
                   ),
                 ),
@@ -563,8 +550,8 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                     fontSize: 14,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     color: isSoldOut
-                        ? const Color(0xFFB0B8B2)
-                        : (isSelected ? darkGreen : textDark),
+                        ? AppColors.secondaryText
+                        : (isSelected ? AppColors.primaryGreen : AppColors.primaryText),
                   ),
                 ),
               ),
@@ -588,20 +575,20 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Text(
+        Text(
           'Quantity',
           style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
-            color: textDark,
+            color: AppColors.primaryText,
           ),
         ),
         Container(
           height: 48,
           decoration: BoxDecoration(
-            color: const Color(0xFFF5F8F5),
+            color: AppColors.elevatedSurface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: softBorder),
+            border: Border.all(color: AppColors.border),
           ),
           child: Row(
             children: [
@@ -614,10 +601,10 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                 alignment: Alignment.center,
                 child: Text(
                   '$_quantity',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: textDark,
+                    color: AppColors.primaryText,
                   ),
                 ),
               ),
@@ -643,7 +630,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
         child: Icon(
           icon,
           size: 24,
-          color: isEnabled ? darkGreen : const Color(0xFFB0B8B2),
+          color: isEnabled ? AppColors.primaryGreen : AppColors.secondaryText,
         ),
       ),
     );
@@ -653,9 +640,9 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Text(
+        Text(
           'Subtotal',
-          style: TextStyle(fontSize: 15, color: textDark),
+          style: TextStyle(fontSize: 15, color: AppColors.primaryText),
         ),
         const SizedBox(width: 12),
         // A large amount shrinks to fit rather than running off the sheet.
@@ -666,10 +653,10 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
             child: Text(
               '₱${_subtotal.toStringAsFixed(2)}',
               maxLines: 1,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: darkGreen,
+                color: AppColors.primaryGreen,
               ),
             ),
           ),
@@ -683,20 +670,20 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: softBorder)),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: [
           Expanded(
             child: SizedBox(
               height: 52,
-              child: OutlinedButton(
+              child: PressScale(child: OutlinedButton(
                 onPressed: canSubmit ? _addToCart : null,
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(
-                    color: canSubmit ? darkGreen : const Color(0xFFC9D4CB),
+                    color: canSubmit ? AppColors.primaryGreen : AppColors.border,
                     width: 1.5,
                   ),
                   shape: RoundedRectangleBorder(
@@ -704,23 +691,23 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                   ),
                 ),
                 child: _isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                         ),
                       )
                     : Text(
                         'Add to Cart',
                         style: TextStyle(
-                          color: canSubmit ? darkGreen : const Color(0xFFB0B8B2),
+                          color: canSubmit ? AppColors.primaryGreen : AppColors.secondaryText,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-              ),
+              )),
             ),
           ),
 
@@ -729,12 +716,12 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
           Expanded(
             child: SizedBox(
               height: 52,
-              child: ElevatedButton(
+              child: PressScale(child: ElevatedButton(
                 onPressed: canSubmit ? _buyNow : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: darkGreen,
-                  disabledBackgroundColor: const Color(0xFFC9D4CB),
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.primaryGreen,
+                  disabledBackgroundColor: AppColors.border,
+                  foregroundColor: AppColors.onPrimary,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -747,7 +734,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
+              )),
             ),
           ),
         ],

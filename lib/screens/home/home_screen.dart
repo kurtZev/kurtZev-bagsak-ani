@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/paginated.dart';
 import '../../models/product.dart';
 import '../../models/category.dart';
 import '../../services/api_service.dart';
@@ -13,18 +14,20 @@ import '../../widgets/category_chip.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/search_bar.dart';
 import '../../widgets/responsive_layout.dart';
+import '../../widgets/top_nav_actions.dart';
 
 import '../product/product_detail_screen.dart';
-import 'notification_screen.dart';
 import 'categories_screen.dart';
-import '../cart/cart_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/profile_screen.dart';
 import '../seller/seller_dashboard_screen.dart';
 import '../seller/seller_application_status_screen.dart';
-import '../chat/conversations_screen.dart';
 import '../stores/nearby_stores_screen.dart';
 import '../../services/auth_provider.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
+import '../../widgets/motion.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -35,16 +38,16 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   Timer? _debounce;
 
   String selectedCategory = 'All';
   int? selectedCategoryId;
 
-  // Destinations this screen renders itself. Messages and Orders open as
-  // their own pages.
+  // Destinations this screen renders itself. Cart, Messages and Orders open
+  // as their own pages — Cart and Messages from the top bar.
   static const int _homeTab = 0;
   static const int _categoriesTab = 1;
-  static const int _cartTab = 2;
   static const int _mapTab = 3;
   static const int _profileTab = 4;
 
@@ -57,9 +60,20 @@ class _HomeScreenState extends State<HomeScreen> {
   LocationCoordinates? _buyerLocation;
 
   // PRODUCTS & CATEGORIES
+  //
+  // `allProducts` holds the pages fetched so far, not the whole catalogue:
+  // /api/products/ is paginated, and more arrive as the buyer scrolls.
   List<Product> allProducts = [];
   List<Product> featuredProducts = [];
   List<Category> apiCategories = [];
+
+  // Paging state for the product feed.
+  int _productPage = 1;
+  bool _hasMoreProducts = false;
+  bool _isLoadingMore = false;
+  /// Set when a page beyond the first fails, so the footer can offer a retry
+  /// without replacing the products already on screen with an error state.
+  bool _loadMoreFailed = false;
 
   // 4th Congressional District of Iloilo Service Area Filter
   String selectedMunicipality = 'All 4th District';
@@ -79,14 +93,27 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _loadInitialData();
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// Pulls the next page in once the buyer is within a screenful of the end,
+  /// so the grid keeps filling ahead of them instead of stopping at a spinner.
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 600) {
+      _loadMoreProducts();
+    }
   }
 
   Future<void> _loadInitialData() async {
@@ -117,9 +144,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
       final results = await Future.wait([categoriesFuture, productsFuture, notifFuture, featuredFuture]);
       if (mounted) {
+        final firstPage = results[1] as PaginatedResult<Product>;
         setState(() {
           apiCategories = results[0] as List<Category>;
-          allProducts = results[1] as List<Product>;
+          allProducts = firstPage.items;
+          _productPage = firstPage.page;
+          _hasMoreProducts = firstPage.hasMore;
+          _loadMoreFailed = false;
           featuredProducts = results[3] as List<Product>;
           _isLoading = false;
         });
@@ -161,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final targetMun = municipality ??
           ((selectedMunicipality == 'All 4th District' || isNear) ? null : selectedMunicipality);
 
-      final products = await productService.getProducts(
+      final firstPage = await productService.getProducts(
         search: search,
         categoryId: categoryId,
         feed: true,
@@ -172,7 +203,12 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       if (mounted) {
         setState(() {
-          allProducts = products;
+          // A new filter or search is a new result set, so paging restarts
+          // from page 1 rather than appending to the previous query's pages.
+          allProducts = firstPage.items;
+          _productPage = firstPage.page;
+          _hasMoreProducts = firstPage.hasMore;
+          _loadMoreFailed = false;
           _errorMessage = null;
         });
       }
@@ -183,6 +219,64 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       }
     }
+  }
+
+  /// Appends the next page of the current query to the grid.
+  ///
+  /// The scroll listener fires on every frame near the bottom, so this is
+  /// guarded to keep one request in flight and to stop at the last page. A
+  /// failure leaves the products already on screen alone and surfaces a retry
+  /// in the footer.
+  Future<void> _loadMoreProducts() async {
+    if (_isLoadingMore || !_hasMoreProducts || _isLoading || _loadMoreFailed) {
+      return;
+    }
+
+    setState(() => _isLoadingMore = true);
+
+    final isNear = selectedMunicipality == 'Near Me';
+    final targetMun = (selectedMunicipality == 'All 4th District' || isNear)
+        ? null
+        : selectedMunicipality;
+
+    try {
+      final next = await productService.getProducts(
+        search: _searchController.text.trim(),
+        categoryId: selectedCategoryId,
+        feed: true,
+        lat: _buyerLocation?.latitude,
+        lon: _buyerLocation?.longitude,
+        municipality: targetMun,
+        nearMe: isNear,
+        page: _productPage + 1,
+      );
+      if (!mounted) return;
+      setState(() {
+        // Guard against a product arriving on two pages: the feed is ranked
+        // in Python over a live queryset, so a listing published mid-scroll
+        // can shift across the page boundary.
+        final seen = allProducts.map((p) => p.id).toSet();
+        allProducts = [
+          ...allProducts,
+          ...next.items.where((p) => seen.add(p.id)),
+        ];
+        _productPage = next.page;
+        _hasMoreProducts = next.hasMore;
+        _isLoadingMore = false;
+      });
+    } catch (e) {
+      debugPrint('[HomeScreen] Could not load page ${_productPage + 1}: $e');
+      if (!mounted) return;
+      setState(() {
+        _isLoadingMore = false;
+        _loadMoreFailed = true;
+      });
+    }
+  }
+
+  void _retryLoadMore() {
+    setState(() => _loadMoreFailed = false);
+    _loadMoreProducts();
   }
 
   void _onSearchChanged(String value) {
@@ -263,19 +357,10 @@ class _HomeScreenState extends State<HomeScreen> {
   // BUILD
   @override
   Widget build(BuildContext context) {
-    const primary = Color(0xFF175B2A);
 
     // PROFILE — keeps the same bottom bar as every other buyer tab.
     if (_selectedIndex == _profileTab) {
-      return ProfileScreen(bottomBar: _buildBottomNav(primary));
-    }
-
-    // CART
-    if (_selectedIndex == _cartTab) {
-      return ChangeNotifierProvider.value(
-        value: cartService,
-        child: const CartScreen(),
-      );
+      return ProfileScreen(bottomBar: _buildBottomNav(AppColors.primaryGreen));
     }
 
     // MAP — full-bleed, so it skips the scrolling page wrapper below. The
@@ -284,12 +369,17 @@ class _HomeScreenState extends State<HomeScreen> {
       return ChangeNotifierProvider.value(
         value: cartService,
         child: Scaffold(
-          backgroundColor: const Color(0xFFF8FAF8),
+          backgroundColor: AppColors.primaryBackground,
           body: SafeArea(
             child: Column(
               children: [
-                const Expanded(child: NearbyStoresScreen(embedded: true)),
-                _buildBottomNav(primary),
+                const Expanded(
+                  child: Entrance(
+                    offsetY: 0,
+                    child: NearbyStoresScreen(embedded: true),
+                  ),
+                ),
+                _buildBottomNav(AppColors.primaryGreen),
               ],
             ),
           ),
@@ -308,13 +398,13 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       );
     } else {
-      body = _buildHomeContent(primary);
+      body = _buildHomeContent(AppColors.primaryGreen);
     }
 
     return ChangeNotifierProvider.value(
       value: cartService,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAF8),
+        backgroundColor: AppColors.primaryBackground,
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -325,9 +415,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Expanded(
                     child: RefreshIndicator(
-                      color: primary,
+                      color: AppColors.primaryGreen,
                       onRefresh: _loadInitialData,
                       child: SingleChildScrollView(
+                        controller: _scrollController,
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: EdgeInsets.symmetric(
                           horizontal: Responsive.value(
@@ -338,11 +429,14 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           vertical: 16.0,
                         ),
-                        child: body,
+                        child: Entrance(
+                          key: ValueKey('buyer-tab-$_selectedIndex'),
+                          child: body,
+                        ),
                       ),
                     ),
                   ),
-                  _buildBottomNav(primary),
+                  _buildBottomNav(AppColors.primaryGreen),
                 ],
               ),
             ),
@@ -360,7 +454,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // HEADER — greeting and notifications. Chat lives in the bottom bar.
+        // HEADER — greeting, then Cart, Messages and Notifications.
         Row(
           children: [
             Expanded(
@@ -368,15 +462,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 'Hello, $greetingName! 👋',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF26352B),
+                  color: AppColors.primaryText,
                 ),
               ),
             ),
             const SizedBox(width: 8),
-            _buildNotificationButton(),
+            const TopNavActions(),
           ],
         ),
 
@@ -387,17 +481,17 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildModeBanner(
             icon: Icons.storefront_rounded,
             title: auth.shopName.isNotEmpty ? auth.shopName : 'Your shop',
-            titleColor: Colors.white,
+            titleColor: AppColors.onPrimary,
             background: primary,
             buttonLabel: 'Seller Mode',
-            buttonBackground: Colors.white,
+            buttonBackground: AppColors.surface,
             buttonForeground: primary,
             onPressed: () async {
               await auth.switchMode('seller');
               if (mounted) {
                 Navigator.pushReplacement(
                   context,
-                  MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
+                  FadeScalePageRoute(builder: (_) => const SellerDashboardScreen()),
                 );
               }
             },
@@ -406,12 +500,12 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildModeBanner(
             icon: Icons.hourglass_top_rounded,
             title: 'Seller approval pending',
-            titleColor: const Color(0xFF8A3A00),
-            background: const Color(0xFFFFF8E1),
-            borderColor: const Color(0xFFFFD54F),
+            titleColor: AppColors.warning,
+            background: AppColors.warningSoft,
+            borderColor: AppColors.warning,
             buttonLabel: 'View',
-            buttonBackground: const Color(0xFFB84A00),
-            buttonForeground: Colors.white,
+            buttonBackground: AppColors.warning,
+            buttonForeground: AppColors.onStatus,
             onPressed: () {
               Navigator.push(
                 context,
@@ -445,7 +539,7 @@ class _HomeScreenState extends State<HomeScreen> {
               final isSelected = selectedMunicipality == item;
               final isNearMe = item == 'Near Me';
               final isAll = item == 'All 4th District';
-              final color = isSelected ? Colors.white : const Color(0xFF26352B);
+              final color = isSelected ? AppColors.onPrimary : AppColors.primaryText;
 
               return ChoiceChip(
                 showCheckmark: false,
@@ -456,7 +550,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Icon(
                         isNearMe ? Icons.my_location : Icons.location_on_outlined,
                         size: 17,
-                        color: isSelected ? Colors.white : primary,
+                        color: isSelected ? AppColors.onPrimary : primary,
                       ),
                       const SizedBox(width: 4),
                     ],
@@ -472,11 +566,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 selected: isSelected,
                 selectedColor: primary,
-                backgroundColor: Colors.white,
+                backgroundColor: AppColors.surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(22),
                   side: BorderSide(
-                    color: isSelected ? primary : const Color(0xFFD9E5DC),
+                    color: isSelected ? primary : AppColors.border,
                   ),
                 ),
                 onSelected: (selected) {
@@ -530,12 +624,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
         // PRODUCTS SECTION
         if (_isLoading)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(
-              child: CircularProgressIndicator(color: Color(0xFF175B2A)),
-            ),
-          )
+          SkeletonProductGrid(gridDelegate: productGridDelegate(context))
         else if (_errorMessage != null)
           _buildErrorState()
         else if (allProducts.isEmpty)
@@ -543,13 +632,13 @@ class _HomeScreenState extends State<HomeScreen> {
         else ...[
           // FEATURED (Pro/Premium placements, ranked by the server)
           if (featuredProducts.isNotEmpty) ...[
-            const Row(
+            Row(
               children: [
-                Icon(Icons.star_rounded, color: Color(0xFF8A6A12), size: 22),
+                Icon(Icons.star_rounded, color: AppColors.warning, size: 22),
                 SizedBox(width: 4),
                 Text(
                   'Featured',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF26352B)),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText),
                 ),
               ],
             ),
@@ -579,23 +668,7 @@ class _HomeScreenState extends State<HomeScreen> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: allProducts.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: Responsive.gridColumns(
-                context: context,
-                mobile: 2,
-                tablet: 3,
-                desktop: 4,
-                wide: 5,
-              ),
-              childAspectRatio: Responsive.value(
-                context: context,
-                mobile: 0.62,
-                tablet: 0.68,
-                desktop: 0.72,
-              ),
-              crossAxisSpacing: 14,
-              mainAxisSpacing: 14,
-            ),
+            gridDelegate: productGridDelegate(context),
             itemBuilder: (context, index) {
               final product = allProducts[index];
 
@@ -607,6 +680,7 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
+          _buildFeedFooter(),
         ],
 
         const SizedBox(height: 24),
@@ -614,74 +688,45 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Bell with the unread count, sized as a full tap target.
-  Widget _buildNotificationButton() {
-    return ListenableBuilder(
-      listenable: notificationService,
-      builder: (context, _) {
-        final count = notificationService.unreadCount;
-        return Material(
-          color: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: Color(0xFFD9E5DC)),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const NotificationScreen()),
-              ).then((_) {
-                if (mounted) setState(() {});
-              });
-            },
-            child: Semantics(
-              button: true,
-              label: count > 0 ? 'Notifications, $count unread' : 'Notifications',
-              excludeSemantics: true,
-              child: SizedBox(
-                width: 52,
-                height: 52,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.center,
-                  children: [
-                    const Icon(
-                      Icons.notifications_none,
-                      size: 28,
-                      color: Color(0xFF175B2A),
-                    ),
-                    if (count > 0)
-                      Positioned(
-                        top: 6,
-                        right: 6,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFC62828),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-                          alignment: Alignment.center,
-                          child: Text(
-                            count > 99 ? '99+' : '$count',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+  /// What sits under the product grid: a spinner while the next page loads, a
+  /// retry when one failed, and nothing at all once the catalogue is
+  /// exhausted — an "end of list" label would just be noise on a marketplace
+  /// that is meant to keep growing.
+  Widget _buildFeedFooter() {
+    if (_loadMoreFailed) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 20),
+        child: Column(
+          children: [
+            Text(
+              'Could not load more products.',
+              style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
             ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _retryLoadMore,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Try again'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_isLoadingMore) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 20),
+        child: Center(
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
           ),
-        );
-      },
-    );
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 
   /// One-line banner for switching to Seller Mode (or checking a pending
@@ -723,7 +768,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          ElevatedButton(
+          PressScale(child: ElevatedButton(
             onPressed: onPressed,
             style: ElevatedButton.styleFrom(
               backgroundColor: buttonBackground,
@@ -737,7 +782,7 @@ class _HomeScreenState extends State<HomeScreen> {
               buttonLabel,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -750,9 +795,9 @@ class _HomeScreenState extends State<HomeScreen> {
       margin: const EdgeInsets.only(right: 12),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE0E8E1)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
@@ -760,7 +805,7 @@ class _HomeScreenState extends State<HomeScreen> {
             width: 75,
             height: 75,
             decoration: BoxDecoration(
-              color: const Color(0xFFF3F8F4),
+              color: AppColors.inputBackground,
               borderRadius: BorderRadius.circular(10),
             ),
             clipBehavior: Clip.antiAlias,
@@ -788,8 +833,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   product.seller,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF5C665F),
+                  style: TextStyle(
+                    color: AppColors.secondaryText,
                     fontSize: 12,
                   ),
                 ),
@@ -799,10 +844,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(
                   '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
                   maxLines: 1,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 15,
-                    color: Color(0xFF175B2A),
+                    color: AppColors.primaryGreen,
                   ),
                 ),
               ],
@@ -821,12 +866,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           '🔥 Bagsak Presyo deals',
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: Color(0xFFB84A00),
+            color: AppColors.warning,
           ),
         ),
         const SizedBox(height: 10),
@@ -858,9 +903,9 @@ class _HomeScreenState extends State<HomeScreen> {
       margin: const EdgeInsets.only(right: 12),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBF5),
+        color: AppColors.warningSoft,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFFCC80), width: 1.2),
+        border: Border.all(color: AppColors.warning, width: 1.2),
       ),
       child: Row(
         children: [
@@ -870,7 +915,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFE0B2),
+                  color: AppColors.warningSoft,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -883,13 +928,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE65100),
+                      color: AppColors.warning,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       discount,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppColors.onStatus,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                       ),
@@ -908,10 +953,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   product.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
-                    color: Color(0xFF26352B),
+                    color: AppColors.primaryText,
                   ),
                 ),
                 // Seller name only when the backend gave one — never a
@@ -921,25 +966,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   product.seller,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Color(0xFF5C665F), fontSize: 12),
+                  style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '₱${bagsakPrice.toStringAsFixed(0)}/${product.unit ?? 'kg'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFFB84A00),
+                    color: AppColors.warning,
                   ),
                 ),
                 Text(
                   '₱${origPrice.toStringAsFixed(0)}',
                   maxLines: 1,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF6B756E),
+                    color: AppColors.secondaryText,
                     decoration: TextDecoration.lineThrough,
                   ),
                 ),
@@ -953,28 +998,30 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildImageWidget(String? imageSource) {
     if (imageSource == null || imageSource.trim().isEmpty) {
-      return const Icon(Icons.image_outlined, color: Color(0xFFB8C2B8));
+      return Icon(Icons.image_outlined, color: AppColors.secondaryText);
     }
     final trimmed = imageSource.trim();
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       return Image.network(
         trimmed,
+        frameBuilder: skeletonImageFrameBuilder,
         fit: BoxFit.cover,
-        errorBuilder: (c, e, s) => const Icon(Icons.image_outlined, color: Color(0xFFB8C2B8)),
+        errorBuilder: (c, e, s) => Icon(Icons.image_outlined, color: AppColors.secondaryText),
       );
     }
     if (trimmed.startsWith('/media/') || trimmed.startsWith('media/')) {
       final url = trimmed.startsWith('/') ? '${ApiService.baseUrl}$trimmed' : '${ApiService.baseUrl}/$trimmed';
       return Image.network(
         url,
+        frameBuilder: skeletonImageFrameBuilder,
         fit: BoxFit.cover,
-        errorBuilder: (c, e, s) => const Icon(Icons.image_outlined, color: Color(0xFFB8C2B8)),
+        errorBuilder: (c, e, s) => Icon(Icons.image_outlined, color: AppColors.secondaryText),
       );
     }
     return Image.asset(
       trimmed,
       fit: BoxFit.cover,
-      errorBuilder: (c, e, s) => const Icon(Icons.image_outlined, color: Color(0xFFB8C2B8)),
+      errorBuilder: (c, e, s) => Icon(Icons.image_outlined, color: AppColors.secondaryText),
     );
   }
 
@@ -984,19 +1031,19 @@ class _HomeScreenState extends State<HomeScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE1E8E1)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
-          const Icon(Icons.wifi_off_rounded, size: 48, color: Colors.orange),
+          Icon(Icons.wifi_off_rounded, size: 48, color: AppColors.warning),
           const SizedBox(height: 12),
           // The raw error is for developers; buyers get what to do next.
-          const Text(
+          Text(
             'Could not load products.\nCheck your internet and try again.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, height: 1.4, color: Color(0xFF26352B)),
+            style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.primaryText),
           ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
@@ -1015,16 +1062,16 @@ class _HomeScreenState extends State<HomeScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 45, horizontal: 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE1E8E1)),
+        border: Border.all(color: AppColors.border),
       ),
-      child: const Column(
+      child: Column(
         children: [
           Icon(
             Icons.shopping_basket_outlined,
             size: 48,
-            color: Color(0xFF9AA79C),
+            color: AppColors.secondaryText,
           ),
           SizedBox(height: 12),
           Text(
@@ -1033,7 +1080,7 @@ class _HomeScreenState extends State<HomeScreen> {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF26352B),
+              color: AppColors.primaryText,
             ),
           ),
         ],
@@ -1042,75 +1089,53 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // BOTTOM NAVIGATION
-  // Home | Map | Cart | Chat | Orders | Profile. Categories stays one tap
-  // away from the Home tab's category row.
+  // Home | Map | Orders | Profile. Cart and Messages live in the top bar,
+  // and Categories stays one tap away from the Home tab's category row.
   Widget _buildBottomNav(Color primary) {
-    return Consumer<CartService>(
-      builder: (context, cart, _) {
-        // One navigation bar for every buyer tab (Home and Map included), so
-        // the Map reads as part of BagsakAni rather than a separate app.
-        return Container(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 6)],
+    // One navigation bar for every buyer tab (Home and Map included), so
+    // the Map reads as part of BagsakAni rather than a separate app.
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.12), blurRadius: 6)],
+      ),
+      child: Row(
+        children: [
+          _navItem(
+            icon: Icons.home_outlined,
+            activeIcon: Icons.home,
+            label: 'Home',
+            selected: _selectedIndex == _homeTab ||
+                _selectedIndex == _categoriesTab,
+            onTap: () => setState(() => _selectedIndex = _homeTab),
           ),
-          child: Row(
-            children: [
-              _navItem(
-                icon: Icons.home_outlined,
-                activeIcon: Icons.home,
-                label: 'Home',
-                selected: _selectedIndex == _homeTab ||
-                    _selectedIndex == _categoriesTab,
-                onTap: () => setState(() => _selectedIndex = _homeTab),
-              ),
-              _navItem(
-                icon: Icons.map_outlined,
-                activeIcon: Icons.map,
-                label: 'Map',
-                selected: _selectedIndex == _mapTab,
-                onTap: () => setState(() => _selectedIndex = _mapTab),
-              ),
-              _navItem(
-                icon: Icons.shopping_cart_outlined,
-                activeIcon: Icons.shopping_cart,
-                label: 'Cart',
-                selected: _selectedIndex == _cartTab,
-                badgeCount: cart.count,
-                onTap: () => setState(() => _selectedIndex = _cartTab),
-              ),
-              _navItem(
-                icon: Icons.chat_bubble_outline,
-                activeIcon: Icons.chat_bubble,
-                label: 'Chat',
-                selected: false,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ConversationsScreen()),
-                ),
-              ),
-              _navItem(
-                icon: Icons.receipt_long_outlined,
-                activeIcon: Icons.receipt_long,
-                label: 'Orders',
-                selected: false,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const OrdersScreen()),
-                ),
-              ),
-              _navItem(
-                icon: Icons.person_outline,
-                activeIcon: Icons.person,
-                label: 'Profile',
-                selected: _selectedIndex == _profileTab,
-                onTap: () => setState(() => _selectedIndex = _profileTab),
-              ),
-            ],
+          _navItem(
+            icon: Icons.map_outlined,
+            activeIcon: Icons.map,
+            label: 'Map',
+            selected: _selectedIndex == _mapTab,
+            onTap: () => setState(() => _selectedIndex = _mapTab),
           ),
-        );
-      },
+          _navItem(
+            icon: Icons.receipt_long_outlined,
+            activeIcon: Icons.receipt_long,
+            label: 'Orders',
+            selected: false,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const OrdersScreen()),
+            ),
+          ),
+          _navItem(
+            icon: Icons.person_outline,
+            activeIcon: Icons.person,
+            label: 'Profile',
+            selected: _selectedIndex == _profileTab,
+            onTap: () => setState(() => _selectedIndex = _profileTab),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1122,8 +1147,6 @@ class _HomeScreenState extends State<HomeScreen> {
     required VoidCallback onTap,
     int badgeCount = 0,
   }) {
-    const primary = Color(0xFF175B2A);
-    const inactive = Color(0xFF5C665F);
 
     // Expanded so every destination shares the bar evenly, whatever the
     // screen width or the label length.
@@ -1134,7 +1157,9 @@ class _HomeScreenState extends State<HomeScreen> {
         selected: selected,
         label: label,
         excludeSemantics: true,
-        child: InkWell(
+        child: PressScale(
+          pressedScale: 0.94,
+          child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
           child: Padding(
@@ -1155,14 +1180,23 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: selected
-                            ? const Color(0xFFE8F2EC)
+                            ? AppColors.elevatedSurface
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Icon(
-                        selected ? activeIcon : icon,
-                        size: 26,
-                        color: selected ? primary : inactive,
+                      child: AnimatedScale(
+                        scale: selected ? 1.08 : 1,
+                        duration: AppMotion.medium,
+                        curve: AppMotion.ease,
+                        child: AnimatedSwitcher(
+                          duration: AppMotion.fast,
+                          child: Icon(
+                            selected ? activeIcon : icon,
+                            key: ValueKey(selected),
+                            size: 26,
+                            color: selected ? AppColors.primaryGreen : AppColors.secondaryText,
+                          ),
+                        ),
                       ),
                     ),
                     if (badgeCount > 0)
@@ -1177,14 +1211,14 @@ class _HomeScreenState extends State<HomeScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF2E7D4F),
+                            color: AppColors.brightAccent,
                             borderRadius: BorderRadius.circular(9),
-                            border: Border.all(color: Colors.white, width: 1.5),
+                            border: Border.all(color: AppColors.surface, width: 1.5),
                           ),
                           child: Text(
                             badgeCount > 99 ? '99+' : '$badgeCount',
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: AppColors.onPrimary,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
@@ -1201,7 +1235,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     maxLines: 1,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: selected ? primary : inactive,
+                      color: selected ? AppColors.primaryGreen : AppColors.secondaryText,
                       fontSize: 12.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     ),
@@ -1210,6 +1244,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

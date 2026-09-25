@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../models/product.dart';
-import 'subscription_widgets.dart';
+import '../theme/app_colors.dart';
 
 /// Seller-entered selling options shared by Add and Edit Product:
 /// New Harvest alert, pre-order for an upcoming harvest, and bulk / wholesale
@@ -134,15 +134,15 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
     hintText: hint,
     isDense: true,
     filled: true,
-    fillColor: Colors.white,
+    fillColor: AppColors.inputBackground,
     contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
-      borderSide: const BorderSide(color: PlanColors.border),
+      borderSide: BorderSide(color: AppColors.border),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
-      borderSide: const BorderSide(color: PlanColors.border),
+      borderSide: BorderSide(color: AppColors.border),
     ),
   );
 
@@ -151,28 +151,28 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
     final date = c.expectedHarvestDate;
     // Material (not a coloured Container) so the switch tiles' ink draws correctly.
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: PlanColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Harvest & pricing options',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: PlanColors.textDark,
+                color: AppColors.primaryText,
               ),
             ),
             SwitchListTile(
               key: const Key('newHarvestSwitch'),
               contentPadding: EdgeInsets.zero,
-              activeThumbColor: PlanColors.darkGreen,
+              activeThumbColor: AppColors.primaryGreen,
               title: const Text('New harvest', style: TextStyle(fontSize: 13)),
               subtitle: const Text(
                 'Alert nearby buyers when this is published.',
@@ -184,7 +184,7 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
             SwitchListTile(
               key: const Key('preorderSwitch'),
               contentPadding: EdgeInsets.zero,
-              activeThumbColor: PlanColors.darkGreen,
+              activeThumbColor: AppColors.primaryGreen,
               title: const Text(
                 'Pre-order / upcoming harvest',
                 style: TextStyle(fontSize: 13),
@@ -227,15 +227,15 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
             const SizedBox(height: 4),
             Text(
               'Bulk / wholesale pricing (per ${widget.unit})',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: PlanColors.textDark,
+                color: AppColors.primaryText,
               ),
             ),
-            const Text(
+            Text(
               'e.g. 10+ at ₱90, 50+ at ₱80. The standard price applies below the first tier.',
-              style: TextStyle(fontSize: 11, color: PlanColors.softText),
+              style: TextStyle(fontSize: 11, color: AppColors.secondaryText),
             ),
             const SizedBox(height: 6),
             for (var i = 0; i < c.tiers.length; i++)
@@ -282,14 +282,14 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
                     TextEditingController(),
                   )),
                 ),
-                icon: const Icon(
+                icon: Icon(
                   Icons.add,
                   size: 16,
-                  color: PlanColors.darkGreen,
+                  color: AppColors.primaryGreen,
                 ),
-                label: const Text(
+                label: Text(
                   'Add bulk tier',
-                  style: TextStyle(color: PlanColors.darkGreen),
+                  style: TextStyle(color: AppColors.primaryGreen),
                 ),
               ),
           ],

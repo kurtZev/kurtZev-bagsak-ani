@@ -1,7 +1,9 @@
 import 'package:bagsak_ani/models/freshness_check_result.dart';
 import 'package:bagsak_ani/models/product.dart';
 import 'package:bagsak_ani/widgets/freshness_badge.dart';
+import 'package:bagsak_ani/services/api_service.dart';
 import 'package:bagsak_ani/services/subscription_service.dart';
+import 'package:bagsak_ani/utils/freshness_errors.dart';
 import 'package:bagsak_ani/widgets/freshness_check_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -153,6 +155,67 @@ void main() {
       await pump(tester, const FreshnessResultView(status: 'FRESH', verifiedNow: false));
       expect(find.text('✓ Fresh & Verified'), findsNothing);
       expect(find.text('Verification Expired'), findsOneWidget);
+    });
+
+    testWidgets('moderately fresh result names the product and is not verified', (tester) async {
+      await pump(
+        tester,
+        const FreshnessResultView(
+          status: 'REVIEW',
+          verifiedNow: false,
+          score: 78,
+          confidence: 0.9,
+          result: 'moderately_fresh',
+          detectedProduct: 'Mango',
+        ),
+      );
+      expect(find.text('Moderately Fresh'), findsOneWidget);
+      expect(find.text('Detected product: Mango'), findsOneWidget);
+      expect(find.text('Confidence: 90%'), findsOneWidget);
+      expect(find.textContaining('Fresh & Verified'), findsOneWidget); // only in the "not enough for" note
+      expect(find.text('✓ Fresh & Verified'), findsNothing);
+    });
+  });
+
+  group('FreshnessScanIssue', () {
+    ApiException apiError(int code, Map<String, dynamic> body) =>
+        ApiException(body['message']?.toString() ?? body['detail']?.toString() ?? '', statusCode: code, data: body);
+
+    test('each failure reads differently', () {
+      final undetected = FreshnessScanIssue.fromError(apiError(422, {
+        'error_code': 'PRODUCT_UNDETECTED',
+        'message': 'Product undetected. Please upload a clear photo of the product.',
+      }));
+      expect(undetected.title, 'Product undetected');
+      expect(undetected.message, 'Please upload a clear photo of the product.');
+      expect(undetected.suggestNewPhoto, isTrue);
+
+      final invalid = FreshnessScanIssue.fromError(apiError(400, {
+        'error_code': 'INVALID_IMAGE_FILE',
+        'message': 'The photo is corrupted or unreadable. Please choose a valid photo.',
+      }));
+      expect(invalid.title, 'Invalid image');
+      expect(invalid.suggestNewPhoto, isTrue);
+
+      final offline = FreshnessScanIssue.fromError(NetworkException('Cannot connect to BagsakAni.'));
+      expect(offline.message, 'Unable to connect to the freshness scanner. Check your internet connection.');
+
+      final crash = FreshnessScanIssue.fromError(apiError(500, {'detail': 'Traceback ...'}));
+      expect(crash.message, 'The freshness scanner could not process the image. Please try again.');
+
+      final auth = FreshnessScanIssue.fromError(apiError(503, {
+        'error_code': 'AI_AUTH_ERROR',
+        'message': 'The freshness scanner could not process the image. Please try again.',
+        'details': 'The AI service rejected the server credentials.',
+      }));
+      expect(auth.details, 'The AI service rejected the server credentials.');
+      expect(auth.suggestNewPhoto, isFalse);
+
+      final limit = FreshnessScanIssue.fromError(apiError(403, {
+        'error_code': 'AI_SCAN_LIMIT_REACHED',
+        'message': 'raw',
+      }));
+      expect(limit.message, contains('0 remaining'));
     });
   });
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/address.dart';
 import '../../services/address_service.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
 
 class AddAddressScreen extends StatefulWidget {
   const AddAddressScreen({super.key});
@@ -91,8 +92,6 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const softBorder = Color(0xFFD9E5DC);
 
     return Scaffold(
       body: SafeArea(
@@ -108,17 +107,17 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                       IconButton(
                         onPressed: () => Navigator.maybePop(context),
                         tooltip: 'Back',
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           size: 26,
                         ),
                       ),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Add address',
                           style: TextStyle(
-                            color: darkGreen,
+                            color: AppColors.primaryGreen,
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
                           ),
@@ -155,9 +154,9 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF3F8F4),
+                              color: AppColors.inputBackground,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: softBorder),
+                              border: Border.all(color: AppColors.border),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -182,19 +181,19 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                             child: ElevatedButton(
                               onPressed: _isSaving ? null : _saveAddress,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: darkGreen,
+                                backgroundColor: AppColors.primaryGreen,
                               ),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                                 child: _isSaving
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         height: 20,
                                         width: 20,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
                                           valueColor:
                                               AlwaysStoppedAnimation<Color>(
-                                                  Colors.white),
+                                                  AppColors.onPrimary),
                                         ),
                                       )
                                     : const Text('Save address'),

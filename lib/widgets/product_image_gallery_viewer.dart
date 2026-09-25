@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 
 /// Full-screen, swipeable, zoomable viewer for a product's photo gallery.
 ///
@@ -77,10 +78,10 @@ class _ProductImageGalleryViewerState extends State<ProductImageGalleryViewer> {
                     child: Image.network(
                       widget.imageUrls[index],
                       fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
+                      errorBuilder: (context, error, stackTrace) => Icon(
                         Icons.image_outlined,
                         size: 70,
-                        color: Colors.white38,
+                        color: AppColors.onPrimary.withValues(alpha: 0.38),
                       ),
                     ),
                   ),
@@ -92,7 +93,7 @@ class _ProductImageGalleryViewerState extends State<ProductImageGalleryViewer> {
               left: 8,
               child: IconButton(
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                icon: Icon(Icons.close, color: AppColors.onPrimary, size: 28),
               ),
             ),
             if (widget.imageUrls.length > 1)
@@ -104,12 +105,12 @@ class _ProductImageGalleryViewerState extends State<ProductImageGalleryViewer> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                     decoration: BoxDecoration(
-                      color: Colors.black54,
+                      color: AppColors.shadow.withValues(alpha: 0.54),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
                       '${_currentIndex + 1} / ${widget.imageUrls.length}',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                      style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w600, fontSize: 13),
                     ),
                   ),
                 ),

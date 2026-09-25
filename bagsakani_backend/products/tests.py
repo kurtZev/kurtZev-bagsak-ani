@@ -158,7 +158,9 @@ class ProductAPITests(APITestCase):
     def test_product_listing_public(self):
         response = self.client.get('/api/products/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 3)
+        # Paginated: count is the full match set, results is the first page.
+        self.assertEqual(response.data['count'], 3)
+        self.assertEqual(len(response.data['results']), 3)
 
     def test_product_detail_public(self):
         response = self.client.get(f'/api/products/{self.prod_tomato.id}/')
@@ -232,27 +234,27 @@ class ProductAPITests(APITestCase):
     def test_product_search(self):
         response = self.client.get('/api/products/?search=tomato')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['name'], "Highland Fresh Tomato")
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]['name'], "Highland Fresh Tomato")
 
     def test_category_filtering(self):
         response = self.client.get(f'/api/products/?category={self.cat_fruits.id}')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['name'], "La Trinidad Sweet Strawberry")
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]['name'], "La Trinidad Sweet Strawberry")
 
     def test_seller_filtering(self):
         response = self.client.get(f'/api/products/?seller={self.seller2_profile.id}')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['name'], "Crisp Green Ice Lettuce")
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]['name'], "Crisp Green Ice Lettuce")
 
     def test_price_filtering(self):
         # min_price=50 and max_price=100 should match lettuce (80.00)
         response = self.client.get('/api/products/?min_price=50&max_price=100')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['name'], "Crisp Green Ice Lettuce")
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]['name'], "Crisp Green Ice Lettuce")
 
     def test_seller_products_endpoint_returns_seller_products(self):
         response = self.client.get(f'/api/sellers/{self.seller1_profile.id}/products/')

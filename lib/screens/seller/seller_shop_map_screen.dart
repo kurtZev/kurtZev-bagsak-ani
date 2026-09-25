@@ -11,6 +11,8 @@ import '../../widgets/app_snackbar.dart';
 import '../../widgets/map/location_picker_map.dart';
 import '../location/location_picker_screen.dart';
 import 'seller_store_screen.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
 
 /// Loads the signed-in seller's own shop; null when they have no seller
 /// profile.
@@ -59,14 +61,6 @@ class SellerShopMapScreen extends StatefulWidget {
 
 class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
   // Existing BagSakAni palette, as on My Store and the location picker.
-  static const Color darkGreen = Color(0xFF175B2A);
-  static const Color secondaryGreen = Color(0xFF2E7D4F);
-  static const Color lightGreen = Color(0xFFEAF4EB);
-  static const Color background = Color(0xFFF8FAF8);
-  static const Color textDark = Color(0xFF26352B);
-  static const Color softText = Color(0xFF6B756E);
-  static const Color softBorder = Color(0xFFD9E5DC);
-  static const Color errorRed = Color(0xFFB3261E);
 
   Seller? _shop;
   bool _isLoading = true;
@@ -197,7 +191,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
     return showModalBottomSheet<_PendingShopLocation>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
@@ -266,7 +260,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -282,29 +276,29 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
     return Container(
       width: double.infinity,
       height: 62,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: softBorder)),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: [
           IconButton(
             tooltip: 'Back',
             onPressed: _isSaving ? null : () => Navigator.maybePop(context),
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: darkGreen,
+              color: AppColors.primaryGreen,
               size: 20,
             ),
           ),
           const SizedBox(width: 2),
-          const Expanded(
+          Expanded(
             child: Text(
               'Shop Location',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: darkGreen,
+                color: AppColors.primaryGreen,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
@@ -314,7 +308,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
             IconButton(
               tooltip: 'Refresh',
               onPressed: _isSaving || _isLoading ? null : _loadShop,
-              icon: const Icon(Icons.refresh_rounded, color: darkGreen),
+              icon: Icon(Icons.refresh_rounded, color: AppColors.primaryGreen),
             ),
         ],
       ),
@@ -323,7 +317,44 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: darkGreen));
+      // Blank map area + details panel: no pins until the shop's saved
+      // location has actually loaded.
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= 840) {
+            return Row(
+              children: [
+                const Expanded(child: SkeletonMap(label: 'Loading shop location')),
+                SizedBox(
+                  width: 380,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      border: Border(left: BorderSide(color: AppColors.border)),
+                    ),
+                    child: const Align(
+                      alignment: Alignment.topCenter,
+                      child: SkeletonMapPanel(),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
+          return Column(
+            children: [
+              const Expanded(child: SkeletonMap(label: 'Loading shop location')),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.border)),
+                ),
+                child: const SkeletonMapPanel(),
+              ),
+            ],
+          );
+        },
+      );
     }
     if (_loadError != null) {
       return _CenteredMessage(
@@ -357,9 +388,9 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
               SizedBox(
                 width: 380,
                 child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    border: Border(left: BorderSide(color: softBorder)),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border(left: BorderSide(color: AppColors.border)),
                   ),
                   child: SingleChildScrollView(child: panel),
                 ),
@@ -374,9 +405,9 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
             ConstrainedBox(
               constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.6),
               child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: softBorder)),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.border)),
                 ),
                 child: SingleChildScrollView(child: panel),
               ),
@@ -422,21 +453,21 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
             right: 12,
             top: 12,
             child: Material(
-              color: Colors.white,
+              color: AppColors.surface,
               elevation: 2,
-              shadowColor: Colors.black26,
+              shadowColor: AppColors.shadow.withValues(alpha: 0.26),
               borderRadius: BorderRadius.circular(12),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    Icon(Icons.add_location_alt_outlined, color: darkGreen),
+                    Icon(Icons.add_location_alt_outlined, color: AppColors.primaryGreen),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Your shop is not on the map yet. Set your shop '
                         'location so buyers can find you.',
-                        style: TextStyle(fontSize: 13.5, color: textDark, height: 1.35),
+                        style: TextStyle(fontSize: 13.5, color: AppColors.primaryText, height: 1.35),
                       ),
                     ),
                   ],
@@ -469,10 +500,10 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                   shop.shopName,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: textDark,
+                    color: AppColors.primaryText,
                   ),
                 ),
               ),
@@ -484,13 +515,13 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: lightGreen,
+              color: AppColors.elevatedSurface,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.location_on_rounded, size: 18, color: darkGreen),
+                Icon(Icons.location_on_rounded, size: 18, color: AppColors.primaryGreen),
                 const SizedBox(width: 8),
                 Expanded(
                   child: hasPin
@@ -499,9 +530,9 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                           children: [
                             Text(
                               place.isNotEmpty ? place : 'No address saved',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
-                                color: textDark,
+                                color: AppColors.primaryText,
                                 height: 1.35,
                               ),
                             ),
@@ -509,13 +540,13 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                             Text(
                               point.formattedCoordinates,
                               key: const ValueKey('saved-shop-coordinates'),
-                              style: const TextStyle(fontSize: 12.5, color: softText),
+                              style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
                             ),
                           ],
                         )
-                      : const Text(
+                      : Text(
                           'No shop location saved yet.',
-                          style: TextStyle(fontSize: 13.5, color: softText),
+                          style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText),
                         ),
                 ),
               ],
@@ -531,12 +562,12 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
             child: ElevatedButton.icon(
               onPressed: _isSaving ? null : _pickLocation,
               icon: _isSaving
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.2,
-                        color: Colors.white,
+                        color: AppColors.onPrimary,
                       ),
                     )
                   : Icon(
@@ -550,10 +581,10 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: darkGreen,
-                disabledBackgroundColor: darkGreen.withValues(alpha: 0.55),
-                foregroundColor: Colors.white,
-                disabledForegroundColor: Colors.white,
+                backgroundColor: AppColors.primaryGreen,
+                disabledBackgroundColor: AppColors.primaryGreen.withValues(alpha: 0.55),
+                foregroundColor: AppColors.onPrimary,
+                disabledForegroundColor: AppColors.onPrimary,
                 elevation: 0,
                 // The app theme's Size.fromHeight means "infinitely wide".
                 minimumSize: const Size(0, 48),
@@ -574,8 +605,8 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: darkGreen,
-                side: const BorderSide(color: darkGreen),
+                foregroundColor: AppColors.primaryGreen,
+                side: BorderSide(color: AppColors.primaryGreen),
                 minimumSize: const Size(0, 44),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(13),
@@ -592,7 +623,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                 : 'Your shop location is saved to your seller profile and shown '
                     'to buyers on the BagSakAni Map. It is separate from your '
                     'buyer location and delivery addresses.',
-            style: const TextStyle(fontSize: 12.5, color: softText, height: 1.4),
+            style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText, height: 1.4),
           ),
         ],
       ),
@@ -603,24 +634,24 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
       decoration: BoxDecoration(
-        color: errorRed.withValues(alpha: 0.07),
+        color: AppColors.error.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: errorRed.withValues(alpha: 0.35)),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.35)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded, size: 18, color: errorRed),
+          Icon(Icons.error_outline_rounded, size: 18, color: AppColors.error),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Not saved: $_saveError',
-              style: const TextStyle(fontSize: 13, color: errorRed, height: 1.35),
+              style: TextStyle(fontSize: 13, color: AppColors.error, height: 1.35),
             ),
           ),
           if (_failedSave != null)
             TextButton(
               onPressed: _isSaving ? null : () => _save(_failedSave!),
-              style: TextButton.styleFrom(foregroundColor: errorRed),
+              style: TextButton.styleFrom(foregroundColor: AppColors.error),
               child: const Text('Try Again'),
             ),
         ],
@@ -658,10 +689,6 @@ class _ConfirmShopLocationSheet extends StatefulWidget {
 }
 
 class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
-  static const Color darkGreen = _SellerShopMapScreenState.darkGreen;
-  static const Color softText = _SellerShopMapScreenState.softText;
-  static const Color softBorder = _SellerShopMapScreenState.softBorder;
-  static const Color textDark = _SellerShopMapScreenState.textDark;
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _address =
@@ -693,20 +720,20 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
         hintText: hint,
         isDense: true,
         filled: true,
-        fillColor: Colors.white,
-        labelStyle: const TextStyle(fontSize: 14, color: softText),
-        hintStyle: const TextStyle(fontSize: 13.5, color: softText),
+        fillColor: AppColors.inputBackground,
+        labelStyle: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+        hintStyle: TextStyle(fontSize: 13.5, color: AppColors.secondaryText),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: softBorder),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: softBorder),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: darkGreen),
+          borderSide: BorderSide(color: AppColors.primaryGreen),
         ),
       );
 
@@ -727,18 +754,18 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
+                Text(
                   'Confirm Shop Location',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: darkGreen,
+                    color: AppColors.primaryGreen,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'Coordinates: ${widget.point.formattedCoordinates}',
-                  style: const TextStyle(fontSize: 13, color: textDark),
+                  style: TextStyle(fontSize: 13, color: AppColors.primaryText),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -770,8 +797,8 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
                         child: OutlinedButton(
                           onPressed: () => Navigator.pop(context),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: darkGreen,
-                            side: const BorderSide(color: darkGreen),
+                            foregroundColor: AppColors.primaryGreen,
+                            side: BorderSide(color: AppColors.primaryGreen),
                             minimumSize: const Size(0, 46),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(13),
@@ -788,8 +815,8 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
                         child: ElevatedButton(
                           onPressed: _submit,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: darkGreen,
-                            foregroundColor: Colors.white,
+                            backgroundColor: AppColors.primaryGreen,
+                            foregroundColor: AppColors.onPrimary,
                             elevation: 0,
                             minimumSize: const Size(0, 46),
                             shape: RoundedRectangleBorder(
@@ -825,12 +852,12 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = onMap
-        ? _SellerShopMapScreenState.secondaryGreen
-        : _SellerShopMapScreenState.softText;
+        ? AppColors.brightAccent
+        : AppColors.secondaryText;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: onMap ? _SellerShopMapScreenState.lightGreen : const Color(0xFFF1F3F1),
+        color: onMap ? AppColors.elevatedSurface : AppColors.elevatedSurface,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -871,24 +898,24 @@ class _CenteredMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 44, color: _SellerShopMapScreenState.softText),
+            Icon(icon, size: 44, color: AppColors.secondaryText),
             const SizedBox(height: 12),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: _SellerShopMapScreenState.textDark,
+                color: AppColors.primaryText,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
-                color: _SellerShopMapScreenState.softText,
+                color: AppColors.secondaryText,
                 height: 1.4,
               ),
             ),
@@ -899,8 +926,8 @@ class _CenteredMessage extends StatelessWidget {
                 icon: const Icon(Icons.refresh, size: 18),
                 label: Text(actionLabel!),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: _SellerShopMapScreenState.darkGreen,
-                  side: const BorderSide(color: _SellerShopMapScreenState.darkGreen),
+                  foregroundColor: AppColors.primaryGreen,
+                  side: BorderSide(color: AppColors.primaryGreen),
                 ),
               ),
             ],

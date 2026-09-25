@@ -5,7 +5,8 @@ import '../../services/api_service.dart';
 import '../../services/review_service.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/review_card.dart';
-import '../../widgets/star_rating.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
 
 /// Every review the signed-in buyer has written.
 class MyReviewsScreen extends StatefulWidget {
@@ -63,7 +64,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F7),
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -71,24 +72,24 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
             child: Column(
               children: [
                 Container(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   padding: const EdgeInsets.fromLTRB(4, 8, 14, 8),
                   child: Row(
                     children: [
                       IconButton(
                         onPressed: () => Navigator.pop(context),
                         tooltip: 'Back',
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
-                          color: kReviewDarkGreen,
+                          color: AppColors.primaryGreen,
                           size: 26,
                         ),
                       ),
                       const SizedBox(width: 2),
-                      const Text(
+                      Text(
                         'My Reviews',
                         style: TextStyle(
-                          color: kReviewDarkGreen,
+                          color: AppColors.primaryGreen,
                           fontSize: 19,
                           fontWeight: FontWeight.w700,
                         ),
@@ -107,7 +108,12 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: kReviewDarkGreen));
+      return SkeletonList(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+        itemCount: 4,
+        semanticLabel: 'Loading reviews',
+        itemBuilder: (_, _) => const SkeletonReviewTile(),
+      );
     }
 
     if (_errorMessage != null) {
@@ -117,12 +123,12 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.wifi_off_rounded, size: 34, color: Color(0xFFE08A2E)),
+              Icon(Icons.wifi_off_rounded, size: 34, color: AppColors.warning),
               const SizedBox(height: 10),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15, color: kReviewTextDark, height: 1.4),
+                style: TextStyle(fontSize: 15, color: AppColors.primaryText, height: 1.4),
               ),
               const SizedBox(height: 14),
               ElevatedButton.icon(
@@ -148,7 +154,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
     }
 
     return RefreshIndicator(
-      color: kReviewDarkGreen,
+      color: AppColors.primaryGreen,
       onRefresh: _load,
       child: ListView(
         padding: EdgeInsets.fromLTRB(

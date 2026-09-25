@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 
 class SectionHeader extends StatelessWidget {
   final String title;
@@ -8,8 +9,6 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const secondaryText = Color(0xFF6B756E);
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -18,10 +17,10 @@ class SectionHeader extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: darkGreen,
+              color: AppColors.primaryGreen,
             ),
           ),
         ),
@@ -35,7 +34,7 @@ class SectionHeader extends StatelessWidget {
               child: Text(
                 'See All',
                 style: TextStyle(
-                  color: secondaryText,
+                  color: AppColors.secondaryText,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),

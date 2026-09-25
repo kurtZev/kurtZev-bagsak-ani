@@ -5,6 +5,9 @@ import '../models/product.dart';
 import '../services/api_service.dart';
 import 'freshness_badge.dart';
 import 'product_options_sheet.dart';
+import '../theme/app_colors.dart';
+import 'motion.dart';
+import 'skeleton/skeleton.dart';
 
 class ProductCard extends StatelessWidget {
   final Product product;
@@ -13,8 +16,8 @@ class ProductCard extends StatelessWidget {
 
   Widget _buildImage(String? imageSource) {
     if (imageSource == null || imageSource.trim().isEmpty) {
-      return const Center(
-        child: Icon(Icons.image_outlined, size: 40, color: Color(0xFFB8C2B8)),
+      return Center(
+        child: Icon(Icons.image_outlined, size: 40, color: AppColors.secondaryText),
       );
     }
 
@@ -26,9 +29,10 @@ class ProductCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: Image.network(
           trimmed,
+          frameBuilder: skeletonImageFrameBuilder,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => const Center(
-            child: Icon(Icons.image_outlined, size: 40, color: Color(0xFFB8C2B8)),
+          errorBuilder: (context, error, stackTrace) => Center(
+            child: Icon(Icons.image_outlined, size: 40, color: AppColors.secondaryText),
           ),
         ),
       );
@@ -43,9 +47,10 @@ class ProductCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: Image.network(
           fullUrl,
+          frameBuilder: skeletonImageFrameBuilder,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => const Center(
-            child: Icon(Icons.image_outlined, size: 40, color: Color(0xFFB8C2B8)),
+          errorBuilder: (context, error, stackTrace) => Center(
+            child: Icon(Icons.image_outlined, size: 40, color: AppColors.secondaryText),
           ),
         ),
       );
@@ -57,8 +62,8 @@ class ProductCard extends StatelessWidget {
       child: Image.asset(
         trimmed,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => const Center(
-          child: Icon(Icons.image_outlined, size: 40, color: Color(0xFFB8C2B8)),
+        errorBuilder: (context, error, stackTrace) => Center(
+          child: Icon(Icons.image_outlined, size: 40, color: AppColors.secondaryText),
         ),
       ),
     );
@@ -66,8 +71,11 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primary = Color(0xFF175B2A);
-    return Card(
+    // Cards fade up into place when they first appear; cards that arrive
+    // together (a page of results) follow each other by a few ms.
+    return Entrance(
+      stagger: true,
+      child: Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 2,
       child: Padding(
@@ -79,7 +87,7 @@ class ProductCard extends StatelessWidget {
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3F8F4),
+                  color: AppColors.inputBackground,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Stack(
@@ -93,17 +101,17 @@ class ProductCard extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                           decoration: BoxDecoration(
-                            color: Colors.black.withAlpha(165),
+                            color: AppColors.shadow.withAlpha(165),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.location_on, size: 13, color: Colors.white),
+                              Icon(Icons.location_on, size: 13, color: AppColors.onPrimary),
                               const SizedBox(width: 2),
                               Text(
                                 product.formattedDistance!,
-                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                                style: TextStyle(color: AppColors.onPrimary, fontSize: 11, fontWeight: FontWeight.w600),
                               ),
                             ],
                           ),
@@ -117,7 +125,7 @@ class ProductCard extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFD84315),
+                            color: AppColors.warning,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Row(
@@ -127,8 +135,8 @@ class ProductCard extends StatelessWidget {
                               const SizedBox(width: 2),
                               Text(
                                 product.discountPercentString,
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: AppColors.onStatus,
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -146,7 +154,7 @@ class ProductCard extends StatelessWidget {
                       ),
                     // Featured by a Pro/Premium seller (the server also ranks it first).
                     if (product.isFeatured)
-                      const Positioned(
+                      Positioned(
                         top: 6,
                         right: 6,
                         child: ListingChip.featured(),
@@ -160,10 +168,10 @@ class ProductCard extends StatelessWidget {
               product.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
-                color: Color(0xFF26352B),
+                color: AppColors.primaryText,
               ),
             ),
             if (product.seller.isNotEmpty)
@@ -174,7 +182,7 @@ class ProductCard extends StatelessWidget {
                     product.seller,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Color(0xFF5C665F), fontSize: 12),
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
                   ),
                 ),
                 if (product.sellerIsVerified) ...[
@@ -192,7 +200,7 @@ class ProductCard extends StatelessWidget {
                         : 'Bulk discount',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Color(0xFFA84300), fontSize: 12, fontWeight: FontWeight.w700),
+                style: TextStyle(color: AppColors.warning, fontSize: 12, fontWeight: FontWeight.w700),
               ),
             const SizedBox(height: 6),
             Row(
@@ -216,8 +224,8 @@ class ProductCard extends StatelessWidget {
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: product.currentEffectivePrice < product.price
-                                ? const Color(0xFFC13B0D)
-                                : const Color(0xFF26352B),
+                                ? AppColors.error
+                                : AppColors.primaryText,
                           ),
                         ),
                       ),
@@ -228,9 +236,9 @@ class ProductCard extends StatelessWidget {
                           child: Text(
                             '₱${(product.originalPrice ?? product.price).toStringAsFixed(0)}',
                             maxLines: 1,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF6B756E),
+                              color: AppColors.secondaryText,
                               decoration: TextDecoration.lineThrough,
                             ),
                           ),
@@ -247,22 +255,25 @@ class ProductCard extends StatelessWidget {
                   excludeSemantics: true,
                   child: Tooltip(
                     message: 'Add to cart',
-                    child: Material(
-                      color: primary,
+                    child: PressScale(
+                      pressedScale: 0.9,
+                      child: Material(
+                      color: AppColors.primaryGreen,
                       borderRadius: BorderRadius.circular(12),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(12),
                         onTap: () => quickAddToCart(context, product),
-                        child: const SizedBox(
+                        child: SizedBox(
                           width: 44,
                           height: 44,
                           child: Icon(
                             Icons.add_shopping_cart_rounded,
-                            color: Colors.white,
+                            color: AppColors.onPrimary,
                             size: 22,
                           ),
                         ),
                       ),
+                    ),
                     ),
                   ),
                 ),
@@ -270,6 +281,7 @@ class ProductCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

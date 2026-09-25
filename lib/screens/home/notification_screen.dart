@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import '../../models/notification_item.dart';
 import '../../services/notification_service.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
+import '../../widgets/motion.dart';
 
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
 
-  static const Color darkGreen = Color(0xFF175B2A);
-  static const Color textColor = Color(0xFF26352B);
-  static const Color lightText = Color(0xFF667067);
-  static const Color borderColor = Color(0xFFE2E9E3);
 
   @override
   State<NotificationScreen> createState() => _NotificationScreenState();
@@ -21,7 +20,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
   @override
   void initState() {
     super.initState();
-    _loadNotifications();
+    // After the first frame: the fetch notifies the shared service, and the
+    // unread badge in the top bar is already listening to it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadNotifications();
+    });
   }
 
   Future<void> _loadNotifications() async {
@@ -49,31 +52,31 @@ class _NotificationScreenState extends State<NotificationScreen> {
     final notifications = notificationService.notifications;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7F5),
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Column(
           children: [
             // HEADER
             Container(
-              color: Colors.white,
+              color: AppColors.surface,
               padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
               child: Row(
                 children: [
                   IconButton(
                     onPressed: () => Navigator.maybePop(context),
                     tooltip: 'Back',
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_back_rounded,
-                      color: NotificationScreen.darkGreen,
+                      color: AppColors.primaryGreen,
                       size: 26,
                     ),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Notifications',
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: NotificationScreen.darkGreen,
+                        color: AppColors.primaryGreen,
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                       ),
@@ -82,9 +85,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   IconButton(
                     tooltip: 'Notification settings',
                     onPressed: _showNotificationSettings,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.settings_outlined,
-                      color: NotificationScreen.darkGreen,
+                      color: AppColors.primaryGreen,
                       size: 26,
                     ),
                   ),
@@ -95,7 +98,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
             if (notifications.any((n) => !n.isRead))
               Container(
                 width: double.infinity,
-                color: Colors.white,
+                color: AppColors.surface,
                 alignment: Alignment.centerRight,
                 padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
                 child: TextButton.icon(
@@ -110,23 +113,31 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
             // NOTIFICATION LIST
             Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator(color: NotificationScreen.darkGreen))
+              // Skeleton only on a cold load: notifications already held by the
+              // shared service stay on screen while a refresh runs.
+              child: _isLoading && notifications.isEmpty
+                  ? SkeletonList(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      itemCount: 7,
+                      semanticLabel: 'Loading notifications',
+                      separator: Divider(height: 1, color: AppColors.border),
+                      itemBuilder: (_, _) => const SkeletonNotificationTile(),
+                    )
                   : notifications.isEmpty
                       ? _buildEmptyState()
                       : RefreshIndicator(
-                          color: NotificationScreen.darkGreen,
+                          color: AppColors.primaryGreen,
                           onRefresh: _loadNotifications,
                           child: ListView.separated(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             itemCount: notifications.length,
-                            separatorBuilder: (_, _) => const Divider(
+                            separatorBuilder: (_, _) => Divider(
                               height: 1,
-                              color: NotificationScreen.borderColor,
+                              color: AppColors.border,
                             ),
                             itemBuilder: (context, index) {
                               final notif = notifications[index];
-                              return _buildNotificationTile(notif);
+                              return Entrance(stagger: true, child: _buildNotificationTile(notif));
                             },
                           ),
                         ),
@@ -145,22 +156,22 @@ class _NotificationScreenState extends State<NotificationScreen> {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: const Color(0xFFEAF5EB),
+              color: AppColors.elevatedSurface,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.notifications_none_outlined,
               size: 48,
-              color: NotificationScreen.darkGreen,
+              color: AppColors.primaryGreen,
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'No notifications yet',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: NotificationScreen.textColor,
+              color: AppColors.primaryText,
             ),
           ),
         ],
@@ -181,51 +192,51 @@ class _NotificationScreenState extends State<NotificationScreen> {
       case 'ORDER_DELIVERED':
       case 'ORDER_UPDATE':
         iconData = Icons.local_shipping_outlined;
-        iconColor = const Color(0xFF1E88E5);
-        iconBg = const Color(0xFFE3F2FD);
+        iconColor = AppColors.brightAccent;
+        iconBg = AppColors.elevatedSurface;
         break;
       case 'ORDER_CANCELLED':
         iconData = Icons.cancel_outlined;
-        iconColor = const Color(0xFFE53935);
-        iconBg = const Color(0xFFFFEBEE);
+        iconColor = AppColors.error;
+        iconBg = AppColors.errorSoft;
         break;
       case 'NEW_ORDER':
         iconData = Icons.receipt_long_outlined;
-        iconColor = const Color(0xFF2E7D32);
-        iconBg = const Color(0xFFE8F5E9);
+        iconColor = AppColors.primaryGreen;
+        iconBg = AppColors.elevatedSurface;
         break;
       case 'NEW_CHAT_MESSAGE':
         iconData = Icons.chat_bubble_outline_rounded;
-        iconColor = const Color(0xFF00897B);
-        iconBg = const Color(0xFFE0F2F1);
+        iconColor = AppColors.brightAccent;
+        iconBg = AppColors.elevatedSurface;
         break;
       case 'BAGSAK_PRESYO':
         iconData = Icons.local_fire_department_rounded;
-        iconColor = const Color(0xFFE65100);
-        iconBg = const Color(0xFFFFF3E0);
+        iconColor = AppColors.warning;
+        iconBg = AppColors.warningSoft;
         break;
       case 'PRODUCT_RECOMMENDATION':
         iconData = Icons.eco_outlined;
-        iconColor = const Color(0xFF175B2A);
-        iconBg = const Color(0xFFEAF5EB);
+        iconColor = AppColors.primaryGreen;
+        iconBg = AppColors.elevatedSurface;
         break;
       case 'SUBSCRIPTION_RENEWAL_REMINDER':
       case 'SUBSCRIPTION_RENEWED':
       case 'SUBSCRIPTION_EXPIRED':
         iconData = Icons.stars_rounded;
-        iconColor = const Color(0xFF8E24AA);
-        iconBg = const Color(0xFFF3E5F5);
+        iconColor = AppColors.lightAccent;
+        iconBg = AppColors.elevatedSurface;
         break;
       default:
         iconData = Icons.notifications_active_outlined;
-        iconColor = const Color(0xFFF59E0B);
-        iconBg = const Color(0xFFFEF3C7);
+        iconColor = AppColors.warning;
+        iconBg = AppColors.warningSoft;
     }
 
     return InkWell(
       onTap: () => _handleNotificationTap(notif),
       child: Container(
-        color: notif.isRead ? Colors.white : const Color(0xFFF0F7F2),
+        color: notif.isRead ? AppColors.surface : AppColors.elevatedSurface,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,7 +264,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                         child: Text(
                           notif.title,
                           style: TextStyle(
-                            color: NotificationScreen.textColor,
+                            color: AppColors.primaryText,
                             fontSize: 15,
                             fontWeight: notif.isRead ? FontWeight.w600 : FontWeight.w700,
                           ),
@@ -262,8 +273,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       const SizedBox(width: 8),
                       Text(
                         notif.timeAgo,
-                        style: const TextStyle(
-                          color: NotificationScreen.lightText,
+                        style: TextStyle(
+                          color: AppColors.secondaryText,
                           fontSize: 12,
                         ),
                       ),
@@ -272,8 +283,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   const SizedBox(height: 4),
                   Text(
                     notif.message,
-                    style: const TextStyle(
-                      color: NotificationScreen.textColor,
+                    style: TextStyle(
+                      color: AppColors.primaryText,
                       fontSize: 14,
                       height: 1.35,
                     ),
@@ -283,12 +294,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.location_on_outlined, size: 18, color: NotificationScreen.darkGreen),
+                        Icon(Icons.location_on_outlined, size: 18, color: AppColors.primaryGreen),
                         const SizedBox(width: 3),
                         Text(
                           notif.formattedDistance!,
-                          style: const TextStyle(
-                            color: NotificationScreen.darkGreen,
+                          style: TextStyle(
+                            color: AppColors.primaryGreen,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
@@ -307,8 +318,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 width: 10,
                 height: 10,
                 margin: const EdgeInsets.only(top: 6),
-                decoration: const BoxDecoration(
-                  color: NotificationScreen.darkGreen,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryGreen,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -329,7 +340,7 @@ class NotificationSettingsSheet extends StatefulWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -410,13 +421,13 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Notification settings',
                   style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.bold,
-                    color: NotificationScreen.textColor,
+                    color: AppColors.primaryText,
                   ),
                 ),
               ),
@@ -429,16 +440,16 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
           ),
           const SizedBox(height: 4),
           if (_isLoading)
-            const Center(
+            Center(
               child: Padding(
                 padding: EdgeInsets.all(24.0),
-                child: CircularProgressIndicator(color: NotificationScreen.darkGreen),
+                child: CircularProgressIndicator(color: AppColors.primaryGreen),
               ),
             )
           else ...[
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              activeThumbColor: NotificationScreen.darkGreen,
+              activeThumbColor: AppColors.primaryGreen,
               title: const Text('Allow notifications'),
               subtitle: const Text('Turns all alerts on or off'),
               value: _pushNotifications,
@@ -452,7 +463,7 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
             const Divider(),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              activeThumbColor: NotificationScreen.darkGreen,
+              activeThumbColor: AppColors.primaryGreen,
               title: const Text('Orders'),
               subtitle: const Text('When your order changes'),
               value: _orderUpdates,
@@ -465,7 +476,7 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              activeThumbColor: NotificationScreen.darkGreen,
+              activeThumbColor: AppColors.primaryGreen,
               title: const Text('Chat'),
               subtitle: const Text('New messages'),
               value: _chatMessages,
@@ -478,7 +489,7 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              activeThumbColor: NotificationScreen.darkGreen,
+              activeThumbColor: AppColors.primaryGreen,
               title: const Text('Bagsak Presyo deals'),
               subtitle: const Text('Big discounts nearby'),
               value: _bagsakPresyo,
@@ -491,7 +502,7 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              activeThumbColor: NotificationScreen.darkGreen,
+              activeThumbColor: AppColors.primaryGreen,
               title: const Text('Suggested products'),
               subtitle: const Text('Fresh harvest near you'),
               value: _productRecommendations,
@@ -504,7 +515,7 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              activeThumbColor: NotificationScreen.darkGreen,
+              activeThumbColor: AppColors.primaryGreen,
               title: const Text('Seller plan'),
               subtitle: const Text('Renewal reminders'),
               value: _subscriptionAlerts,

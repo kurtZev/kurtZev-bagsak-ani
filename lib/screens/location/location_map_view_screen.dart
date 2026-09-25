@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/geo_point.dart';
 import '../../services/map_service.dart';
 import '../../widgets/map/location_picker_map.dart';
+import '../../theme/app_colors.dart';
 
 /// Read-only map viewer, shared by every "View on Map" button in the app:
 ///
@@ -47,12 +48,6 @@ class LocationMapViewScreen extends StatelessWidget {
   });
 
   // Existing BagSakAni palette.
-  static const Color darkGreen = Color(0xFF175B2A);
-  static const Color lightGreen = Color(0xFFEAF4EB);
-  static const Color background = Color(0xFFF8FAF8);
-  static const Color textDark = Color(0xFF26352B);
-  static const Color softText = Color(0xFF6B756E);
-  static const Color softBorder = Color(0xFFD9E5DC);
 
   bool get _hasBothPins => sellerLocation != null && deliveryLocation != null;
 
@@ -79,7 +74,7 @@ class LocationMapViewScreen extends StatelessWidget {
     final centre = _centre;
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -119,18 +114,18 @@ class LocationMapViewScreen extends StatelessWidget {
     return Container(
       width: double.infinity,
       height: 62,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: softBorder, width: 1)),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
       ),
       child: Row(
         children: [
           IconButton(
             onPressed: () => Navigator.maybePop(context),
             tooltip: 'Back',
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_rounded,
-              color: darkGreen,
+              color: AppColors.primaryGreen,
               size: 26,
             ),
           ),
@@ -140,8 +135,8 @@ class LocationMapViewScreen extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: darkGreen,
+              style: TextStyle(
+                color: AppColors.primaryGreen,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
@@ -161,14 +156,14 @@ class LocationMapViewScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.location_off_outlined, size: 44, color: softText),
+            Icon(Icons.location_off_outlined, size: 44, color: AppColors.secondaryText),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Not on the map yet',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: textDark,
+                color: AppColors.primaryText,
               ),
             ),
             if (sellerAddress.isNotEmpty || deliveryAddress.isNotEmpty) ...[
@@ -176,7 +171,7 @@ class LocationMapViewScreen extends StatelessWidget {
               Text(
                 sellerAddress.isNotEmpty ? sellerAddress : deliveryAddress,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15, color: textDark, height: 1.4),
+                style: TextStyle(fontSize: 15, color: AppColors.primaryText, height: 1.4),
               ),
             ],
           ],
@@ -190,9 +185,9 @@ class LocationMapViewScreen extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: softBorder, width: 1)),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border, width: 1)),
       ),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
       child: SingleChildScrollView(
@@ -220,9 +215,9 @@ class LocationMapViewScreen extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 'Note: ${deliveryInstructions.trim()}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
-                  color: textDark,
+                  color: AppColors.primaryText,
                   height: 1.35,
                 ),
               ),
@@ -232,15 +227,15 @@ class LocationMapViewScreen extends StatelessWidget {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const Icon(Icons.straighten, size: 22, color: darkGreen),
+                  Icon(Icons.straighten, size: 22, color: AppColors.primaryGreen),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'About ${formatDistanceKm(distance)} apart (straight line)',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: textDark,
+                        color: AppColors.primaryText,
                       ),
                     ),
                   ),
@@ -262,7 +257,7 @@ class LocationMapViewScreen extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: lightGreen,
+        color: AppColors.elevatedSurface,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -270,10 +265,10 @@ class LocationMapViewScreen extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: darkGreen,
+              color: AppColors.primaryGreen,
             ),
           ),
           if (address.trim().isNotEmpty) ...[
@@ -281,14 +276,14 @@ class LocationMapViewScreen extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.location_on, size: 20, color: darkGreen),
+                Icon(Icons.location_on, size: 20, color: AppColors.primaryGreen),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     address.trim(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
-                      color: textDark,
+                      color: AppColors.primaryText,
                       height: 1.35,
                     ),
                   ),

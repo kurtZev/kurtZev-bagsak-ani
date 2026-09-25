@@ -16,7 +16,11 @@ import '../auth/logout_confirmation_screen.dart';
 import '../../services/auth_provider.dart';
 import '../../utils/image_picking.dart';
 import '../../widgets/app_avatar.dart';
+import '../../widgets/top_nav_actions.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
+import '../../widgets/motion.dart';
 
 // ============================================================
 // PROFILE DATA
@@ -129,19 +133,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const softText = Color(0xFF5C665F);
-    const lightGreen = Color(0xFFE8F2EC);
 
     // ==========================================================
     // LOADING
     // ==========================================================
 
     if (isLoading) {
-      return const Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(
-          child: CircularProgressIndicator(color: Color(0xFF175B2A)),
+      return Scaffold(
+        backgroundColor: AppColors.primaryBackground,
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 750),
+              child: const SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 24),
+                child: SkeletonProfile(),
+              ),
+            ),
+          ),
         ),
       );
     }
@@ -181,12 +191,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // ==========================================================
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.primaryBackground,
 
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
+              // Fades in over the loading skeleton / previous tab.
+              child: Entrance(
               child: Align(
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
@@ -202,16 +214,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         // =================================================
                         // HEADER
                         // =================================================
-                        const Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            'My Account',
-                            style: TextStyle(
-                              color: darkGreen,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'My Account',
+                                style: TextStyle(
+                                  color: AppColors.primaryGreen,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
-                          ),
+                            SizedBox(width: 8),
+                            TopNavActions(),
+                          ],
                         ),
 
                         const SizedBox(height: 16),
@@ -224,12 +241,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         // an asset photo, or anyone else's image.
                         CircleAvatar(
                           radius: 46,
-                          backgroundColor: lightGreen,
+                          backgroundColor: AppColors.elevatedSurface,
                           child: UserAvatar(
                             imageUrl: auth.profileImageUrl,
                             radius: 40,
-                            background: const Color(0xFFEAF3EA),
-                            foreground: darkGreen,
+                            background: AppColors.elevatedSurface,
+                            foreground: AppColors.primaryGreen,
                           ),
                         ),
 
@@ -239,8 +256,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Text(
                             displayName,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Color(0xFF26352B),
+                            style: TextStyle(
+                              color: AppColors.primaryText,
                               fontSize: 21,
                               fontWeight: FontWeight.w700,
                             ),
@@ -251,7 +268,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Text(
                             displayEmail,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: softText, fontSize: 15),
+                            style: TextStyle(color: AppColors.secondaryText, fontSize: 15),
                           ),
                         ],
 
@@ -282,17 +299,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _SellerStatusBanner(
                             icon: Icons.storefront_rounded,
                             title: auth.shopName.isNotEmpty ? auth.shopName : 'Your shop',
-                            titleColor: Colors.white,
-                            background: darkGreen,
+                            titleColor: AppColors.onPrimary,
+                            background: AppColors.primaryGreen,
                             buttonLabel: 'Seller Mode',
-                            buttonBackground: Colors.white,
-                            buttonForeground: darkGreen,
+                            buttonBackground: AppColors.surface,
+                            buttonForeground: AppColors.primaryGreen,
                             onPressed: () async {
                               await auth.switchMode('seller');
                               if (context.mounted) {
                                 Navigator.pushReplacement(
                                   context,
-                                  MaterialPageRoute(builder: (_) => const SellerDashboardScreen()),
+                                  FadeScalePageRoute(builder: (_) => const SellerDashboardScreen()),
                                 );
                               }
                             },
@@ -301,12 +318,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _SellerStatusBanner(
                             icon: Icons.hourglass_top_rounded,
                             title: 'Seller approval pending',
-                            titleColor: const Color(0xFF8A3A00),
-                            background: const Color(0xFFFFF8E1),
-                            borderColor: const Color(0xFFFFD54F),
+                            titleColor: AppColors.warning,
+                            background: AppColors.warningSoft,
+                            borderColor: AppColors.warning,
                             buttonLabel: 'View',
-                            buttonBackground: const Color(0xFFB84A00),
-                            buttonForeground: Colors.white,
+                            buttonBackground: AppColors.warning,
+                            buttonForeground: AppColors.onStatus,
                             onPressed: () {
                               Navigator.push(
                                 context,
@@ -320,12 +337,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _SellerStatusBanner(
                             icon: Icons.error_outline_rounded,
                             title: 'Seller application not approved',
-                            titleColor: const Color(0xFFB3261E),
-                            background: const Color(0xFFFFEBEE),
-                            borderColor: const Color(0xFFEF9A9A),
+                            titleColor: AppColors.error,
+                            background: AppColors.errorSoft,
+                            borderColor: AppColors.error,
                             buttonLabel: 'Apply again',
-                            buttonBackground: const Color(0xFFC62828),
-                            buttonForeground: Colors.white,
+                            buttonBackground: AppColors.error,
+                            buttonForeground: AppColors.onStatus,
                             onPressed: () {
                               Navigator.push(
                                 context,
@@ -400,8 +417,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _ProfileMenuItem(
                           icon: Icons.logout,
                           label: 'Log out',
-                          labelColor: const Color(0xFFC62828),
-                          iconColor: const Color(0xFFC62828),
+                          labelColor: AppColors.error,
+                          iconColor: AppColors.error,
                           onTap: () {
                             Navigator.push(
                               context,
@@ -415,6 +432,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
+              ),
               ),
             ),
 
@@ -483,7 +501,7 @@ class _SellerStatusBanner extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          ElevatedButton(
+          PressScale(child: ElevatedButton(
             onPressed: onPressed,
             style: ElevatedButton.styleFrom(
               backgroundColor: buttonBackground,
@@ -497,7 +515,7 @@ class _SellerStatusBanner extends StatelessWidget {
               buttonLabel,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -525,8 +543,6 @@ class _ProfileMenuItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const softBorder = Color(0xFFD9E5DC);
 
     return Material(
       color: Colors.transparent,
@@ -538,14 +554,14 @@ class _ProfileMenuItem extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 60),
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
 
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: softBorder)),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.border)),
           ),
 
           child: Row(
             children: [
               // ICON
-              Icon(icon, color: iconColor ?? darkGreen, size: 26),
+              Icon(icon, color: iconColor ?? AppColors.primaryGreen, size: 26),
 
               const SizedBox(width: 14),
 
@@ -555,7 +571,7 @@ class _ProfileMenuItem extends StatelessWidget {
                   label,
 
                   style: TextStyle(
-                    color: labelColor ?? const Color(0xFF26352B),
+                    color: labelColor ?? AppColors.primaryText,
 
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -566,7 +582,7 @@ class _ProfileMenuItem extends StatelessWidget {
               // CHEVRON
               Icon(
                 Icons.chevron_right,
-                color: labelColor ?? darkGreen,
+                color: labelColor ?? AppColors.primaryGreen,
                 size: 26,
               ),
             ],
@@ -646,7 +662,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
     ScaffoldMessenger.of(context).showAppSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? Colors.red : null,
+        backgroundColor: isError ? AppColors.error : null,
       ),
     );
   }
@@ -654,13 +670,12 @@ class _EditProfileViewState extends State<_EditProfileView> {
   Future<void> _showPhotoOptions() async {
     if (_isPhotoBusy) return;
 
-    const darkGreen = Color(0xFF175B2A);
     final auth = context.read<AuthProvider>();
     final bool hasPhoto = auth.hasProfileImage || _pendingPhotoBytes != null;
 
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -676,7 +691,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined, color: darkGreen),
+              leading: Icon(Icons.photo_camera_outlined, color: AppColors.primaryGreen),
               title: const Text('Take a photo'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -684,7 +699,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined, color: darkGreen),
+              leading: Icon(Icons.photo_library_outlined, color: AppColors.primaryGreen),
               title: const Text('Choose from gallery'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -693,10 +708,10 @@ class _EditProfileViewState extends State<_EditProfileView> {
             ),
             if (hasPhoto)
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
-                title: const Text(
+                leading: Icon(Icons.delete_outline, color: AppColors.error),
+                title: Text(
                   'Remove photo',
-                  style: TextStyle(color: Colors.red),
+                  style: TextStyle(color: AppColors.error),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -814,11 +829,9 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const lightGreen = Color(0xFFE8F2EC);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.primaryBackground,
 
       body: SafeArea(
         child: Center(
@@ -840,21 +853,21 @@ class _EditProfileViewState extends State<_EditProfileView> {
                       IconButton(
                         onPressed: isSaving ? null : widget.onBack,
                         tooltip: 'Back',
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           size: 26,
                         ),
                       ),
 
                       const SizedBox(width: 4),
 
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Edit profile',
 
                           style: TextStyle(
-                            color: darkGreen,
+                            color: AppColors.primaryGreen,
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
                           ),
@@ -881,23 +894,23 @@ class _EditProfileViewState extends State<_EditProfileView> {
                         CircleAvatar(
                           radius: 40,
 
-                          backgroundColor: lightGreen,
+                          backgroundColor: AppColors.elevatedSurface,
 
                           child: _isPhotoBusy && _pendingPhotoBytes == null
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 26,
                                   height: 26,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2.4,
-                                    color: darkGreen,
+                                    color: AppColors.primaryGreen,
                                   ),
                                 )
                               : UserAvatar(
                                   pendingBytes: _pendingPhotoBytes,
                                   imageUrl: context.watch<AuthProvider>().profileImageUrl,
                                   radius: 34,
-                                  background: const Color(0xFFEAF3EA),
-                                  foreground: darkGreen,
+                                  background: AppColors.elevatedSurface,
+                                  foreground: AppColors.primaryGreen,
                                 ),
                         ),
 
@@ -905,22 +918,22 @@ class _EditProfileViewState extends State<_EditProfileView> {
                           width: 36,
                           height: 36,
 
-                          decoration: const BoxDecoration(
-                            color: darkGreen,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryGreen,
                             shape: BoxShape.circle,
                           ),
 
                           child: _isPhotoBusy
-                              ? const Padding(
+                              ? Padding(
                                   padding: EdgeInsets.all(7),
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: AppColors.onPrimary,
                                   ),
                                 )
-                              : const Icon(
+                              : Icon(
                                   Icons.camera_alt,
-                                  color: Colors.white,
+                                  color: AppColors.onPrimary,
                                   size: 20,
                                 ),
                         ),
@@ -1012,9 +1025,9 @@ class _EditProfileViewState extends State<_EditProfileView> {
                       onPressed: isSaving ? null : _handleSave,
 
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: darkGreen,
+                        backgroundColor: AppColors.primaryGreen,
 
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppColors.onPrimary,
 
                         elevation: 0,
 
@@ -1024,13 +1037,13 @@ class _EditProfileViewState extends State<_EditProfileView> {
                       ),
 
                       child: isSaving
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
 
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: AppColors.onPrimary,
                               ),
                             )
                           : const Text(
@@ -1061,9 +1074,6 @@ class _EditProfileViewState extends State<_EditProfileView> {
     required TextEditingController controller,
     TextInputType keyboardType = TextInputType.text,
   }) {
-    const softBorder = Color(0xFFD9E5DC);
-    const softText = Color(0xFF6B756E);
-    const darkGreen = Color(0xFF175B2A);
 
     return Container(
       width: double.infinity,
@@ -1077,8 +1087,8 @@ class _EditProfileViewState extends State<_EditProfileView> {
           Text(
             label,
 
-            style: const TextStyle(
-              color: Color(0xFF26352B),
+            style: TextStyle(
+              color: AppColors.primaryText,
               fontSize: 15,
               fontWeight: FontWeight.w600,
             ),
@@ -1091,12 +1101,12 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
             keyboardType: keyboardType,
 
-            style: const TextStyle(color: Color(0xFF26352B), fontSize: 16),
+            style: TextStyle(color: AppColors.primaryText, fontSize: 16),
 
             decoration: InputDecoration(
               filled: true,
 
-              fillColor: const Color(0xFFF3F8F4),
+              fillColor: AppColors.inputBackground,
 
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
@@ -1106,24 +1116,24 @@ class _EditProfileViewState extends State<_EditProfileView> {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
 
-                borderSide: const BorderSide(color: softBorder),
+                borderSide: BorderSide(color: AppColors.border),
               ),
 
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
 
-                borderSide: const BorderSide(color: softBorder),
+                borderSide: BorderSide(color: AppColors.border),
               ),
 
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
 
-                borderSide: const BorderSide(color: darkGreen),
+                borderSide: BorderSide(color: AppColors.primaryGreen),
               ),
 
               hintText: label,
 
-              hintStyle: const TextStyle(color: softText),
+              hintStyle: TextStyle(color: AppColors.secondaryText),
             ),
           ),
         ],

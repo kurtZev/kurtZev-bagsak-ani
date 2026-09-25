@@ -14,6 +14,10 @@ verified:
   INVALID_IMAGE  AI says INVALID_IMAGE or reports POOR image quality.
   REVIEW     everything else.
 
+A photo with no recognizable product never reaches these rules: the AI
+service raises FreshnessProductUndetectedError, so nothing is saved and no
+score or confidence exists.
+
 A photo can also be scanned before its product exists (Add Product). That
 scan stores nothing; a FRESH result instead returns a signed scan token bound
 to the seller and to the exact photo bytes. Publishing the product with that
@@ -35,6 +39,7 @@ from ai_services.freshness_service import (
     FreshnessImageError,
     FreshnessMissingImageError,
     ImageQuality,
+    PRODUCT_UNDETECTED_MESSAGE,
     assess_freshness,
 )
 from products.models import Product
@@ -55,6 +60,21 @@ MESSAGES = {
     Status.REVIEW: 'The AI could not confidently assess freshness. Please provide a clearer photo.',
     Status.NOT_FRESH: 'Visible signs of reduced freshness were detected.',
     Status.INVALID_IMAGE: 'The image is not clear enough for a reliable visual assessment.',
+}
+
+# The result vocabulary the app shows. The stored status above stays the
+# source of truth for verification; this only labels what was seen.
+RESULT_FRESH = 'fresh'
+RESULT_MODERATELY_FRESH = 'moderately_fresh'
+RESULT_NOT_FRESH = 'not_fresh'
+RESULT_UNCERTAIN = 'uncertain'
+
+RESULT_MESSAGES = {
+    RESULT_FRESH: MESSAGES[Status.FRESH],
+    RESULT_MODERATELY_FRESH: ('The product looks moderately fresh. It did not meet the '
+                              '"Fresh & Verified" threshold.'),
+    RESULT_NOT_FRESH: MESSAGES[Status.NOT_FRESH],
+    RESULT_UNCERTAIN: "We couldn't confidently assess this product. Try taking a clearer photo.",
 }
 
 
@@ -86,6 +106,53 @@ def decide(assessment: FreshnessAssessment) -> FreshnessDecision:
         return FreshnessDecision(Status.NOT_FRESH, False)
 
     return FreshnessDecision(Status.REVIEW, False)
+
+
+def public_result(assessment: FreshnessAssessment, decision: FreshnessDecision) -> str:
+    """fresh / moderately_fresh / not_fresh / uncertain, derived from Django's decision."""
+    if decision.status == Status.FRESH:
+        return RESULT_FRESH
+    if decision.status == Status.NOT_FRESH:
+        return RESULT_NOT_FRESH
+    if (decision.status == Status.REVIEW
+            and assessment.status in (AssessmentStatus.FRESH, AssessmentStatus.MODERATELY_FRESH)
+            and assessment.confidence >= settings.FRESHNESS_MIN_CONFIDENCE):
+        # Confidently seen as fresh-looking, just not enough to verify.
+        return RESULT_MODERATELY_FRESH
+    return RESULT_UNCERTAIN
+
+
+def result_payload(assessment: FreshnessAssessment, decision: FreshnessDecision) -> dict:
+    """The structured AI result both freshness endpoints return."""
+    result = public_result(assessment, decision)
+    uncertain = result == RESULT_UNCERTAIN
+    poor_photo = decision.status == Status.INVALID_IMAGE
+    message = MESSAGES[Status.INVALID_IMAGE] if poor_photo else RESULT_MESSAGES[result]
+    return {
+        'product_detected': True,
+        'product_name': assessment.detected_product,
+        'freshness_result': result,
+        # Percent, for display. No number is shown for an image that could not be judged.
+        'confidence': None if poor_photo else round(assessment.confidence * 100),
+        'estimated_harvest_age': (assessment.estimated_harvest or None) if not uncertain else None,
+        'assessment': assessment.summary or message,
+        'message': message,
+    }
+
+
+def undetected_payload() -> dict:
+    """Product undetected: no freshness result, score or confidence exists."""
+    return {
+        'product_detected': False,
+        'product_name': None,
+        'freshness_result': RESULT_UNCERTAIN,
+        'freshness_score': None,
+        'ai_confidence': None,
+        'confidence': None,
+        'estimated_harvest_age': None,
+        'assessment': PRODUCT_UNDETECTED_MESSAGE,
+        'visible_indicators': [],
+    }
 
 
 def read_current_photo(product):

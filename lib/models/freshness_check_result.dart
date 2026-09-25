@@ -18,6 +18,23 @@ class FreshnessCheckResult {
   final String message;
   final String disclaimer;
 
+  /// What the AI saw: `fresh`, `moderately_fresh`, `not_fresh` or
+  /// `uncertain`. Empty from an older backend; [freshnessStatus] still applies.
+  final String freshnessResult;
+
+  /// Whether a recognizable product was found. A scan that found none never
+  /// reaches this class — it arrives as a `PRODUCT_UNDETECTED` error.
+  final bool productDetected;
+
+  /// Confidence as a whole percent, as the backend rounded it.
+  final int? confidencePercent;
+
+  /// The AI's own short explanation of the photo.
+  final String assessment;
+
+  /// Rough AI estimate such as "1-2 days"; never a verified harvest date.
+  final String? estimatedHarvestAge;
+
   /// The refreshed product, when the server returned it.
   final Product? product;
 
@@ -39,9 +56,19 @@ class FreshnessCheckResult {
     this.detectedProduct = '',
     this.visibleIndicators = const [],
     this.disclaimer = '',
+    this.freshnessResult = '',
+    this.productDetected = true,
+    this.confidencePercent,
+    this.assessment = '',
+    this.estimatedHarvestAge,
     this.product,
     this.scanToken,
   });
+
+  /// Confidence to show, as a percent: the backend's rounded value, or the
+  /// 0-1 [aiConfidence] from an older backend.
+  int? get displayConfidence =>
+      confidencePercent ?? (aiConfidence != null ? (aiConfidence! * 100).round() : null);
 
   /// Same rule as [Product.hasActiveFreshVerification].
   bool get isVerifiedNow {
@@ -77,10 +104,19 @@ class FreshnessCheckResult {
           : null,
       aiVerifiedAt: parseDate(json['ai_verified_at']),
       aiVerificationExpiresAt: parseDate(json['ai_verification_expires_at']),
-      detectedProduct: json['detected_product']?.toString() ?? '',
+      detectedProduct: (json['product_name'] ?? json['detected_product'])?.toString() ?? '',
       visibleIndicators: indicators,
       message: json['message']?.toString() ?? '',
       disclaimer: json['disclaimer']?.toString() ?? '',
+      freshnessResult: json['freshness_result']?.toString() ?? '',
+      productDetected: json['product_detected'] as bool? ?? true,
+      confidencePercent: json['confidence'] != null
+          ? num.tryParse(json['confidence'].toString())?.round()
+          : null,
+      assessment: json['assessment']?.toString().trim() ?? '',
+      estimatedHarvestAge: (json['estimated_harvest_age']?.toString().trim().isNotEmpty ?? false)
+          ? json['estimated_harvest_age'].toString().trim()
+          : null,
       product: json['product'] is Map<String, dynamic>
           ? Product.fromJson(json['product'] as Map<String, dynamic>)
           : null,

@@ -17,6 +17,7 @@ import '../screens/product/product_detail_screen.dart';
 import '../screens/reviews/seller_reviews_screen.dart';
 import '../screens/seller/subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../theme/app_colors.dart';
 
 /// Top-level background message handler required by Firebase Messaging
 @pragma('vm:entry-point')
@@ -132,12 +133,12 @@ class NotificationService extends ChangeNotifier {
                 ),
                 action: SnackBarAction(
                   label: 'View',
-                  textColor: Colors.white,
+                  textColor: AppColors.onPrimary,
                   onPressed: () {
                     handlePayloadNavigation(message.data);
                   },
                 ),
-                backgroundColor: const Color(0xFF175B2A),
+                backgroundColor: AppColors.primaryGreen,
                 behavior: SnackBarBehavior.floating,
                 width: isWide ? 520 : null,
                 margin: isWide

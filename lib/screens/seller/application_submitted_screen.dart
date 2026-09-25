@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../home/home_screen.dart';
 import '../../services/auth_provider.dart';
 import 'seller_application_status_screen.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/motion.dart';
 
 /// Shown right after a seller application is sent. It only confirms what just
 /// happened; the application's real status lives on
@@ -13,11 +15,9 @@ class ApplicationSubmittedScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const lightGreen = Color(0xFFEAF4EB);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -29,28 +29,28 @@ class ApplicationSubmittedScreen extends StatelessWidget {
                   child: Container(
                     width: 96,
                     height: 96,
-                    decoration: const BoxDecoration(
-                      color: lightGreen,
+                    decoration: BoxDecoration(
+                      color: AppColors.elevatedSurface,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.check_rounded, size: 56, color: darkGreen),
+                    child: Icon(Icons.check_rounded, size: 56, color: AppColors.primaryGreen),
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
+                Text(
                   'Application sent!',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
-                    color: darkGreen,
+                    color: AppColors.primaryGreen,
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'We will notify you when it is reviewed.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, height: 1.4, color: Color(0xFF26352B)),
+                  style: TextStyle(fontSize: 16, height: 1.4, color: AppColors.primaryText),
                 ),
                 const SizedBox(height: 32),
                 SizedBox(
@@ -77,7 +77,7 @@ class ApplicationSubmittedScreen extends StatelessWidget {
                       if (context.mounted) {
                         Navigator.pushAndRemoveUntil(
                           context,
-                          MaterialPageRoute(builder: (_) => const HomeScreen()),
+                          FadeScalePageRoute(builder: (_) => const HomeScreen()),
                           (route) => false,
                         );
                       }

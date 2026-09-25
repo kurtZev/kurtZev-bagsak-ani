@@ -90,6 +90,28 @@ class EnforcementTestCase(APITestCase):
             client.force_authenticate(user=self.fresh(user))
         return client
 
+    def all_results(self, user, path, params=None):
+        """
+        Every row a paginated listing would serve, followed across pages.
+
+        Plan enforcement is about the whole public set -- 70 listings on
+        premium, 10 once it lapses -- so these assertions have to see past the
+        first page. Reading `.data` directly would silently check one page and
+        pass for the wrong reason.
+        """
+        client = self.api(user)
+        rows = []
+        response = client.get(path, params or {})
+        while True:
+            self.assertEqual(response.status_code, 200, response.data)
+            body = response.data
+            if not isinstance(body, dict) or 'results' not in body:
+                return list(body)  # endpoint opted out of pagination
+            rows.extend(body['results'])
+            if not body['next']:
+                return rows
+            response = client.get(body['next'])
+
     def end_trial(self, user):
         from subscriptions.entitlements import get_subscription
         get_subscription(self.fresh(user))
@@ -337,7 +359,7 @@ class DowngradeSafetyTests(EnforcementTestCase):
 
     def public_ids(self, seller):
         profile = SellerProfile.objects.get(user=seller)
-        return [p['id'] for p in self.api(self.buyer).get('/api/products/', {'seller': profile.id}).data]
+        return [p['id'] for p in self.all_results(self.buyer, '/api/products/', {'seller': profile.id})]
 
     def test_downgrade_hides_over_limit_listings_without_deleting_and_upgrade_restores(self):
         seller = self.make_seller('down@enf.test', plan='premium')
@@ -357,7 +379,7 @@ class DowngradeSafetyTests(EnforcementTestCase):
         owner_view = self.api(seller).get(f'/api/products/{hidden.id}/')
         self.assertEqual(owner_view.status_code, 200)
         self.assertTrue(owner_view.data['is_over_plan_limit'])
-        mine = {p['id']: p['is_over_plan_limit'] for p in self.api(seller).get('/api/products/mine/').data}
+        mine = {p['id']: p['is_over_plan_limit'] for p in self.all_results(seller, '/api/products/mine/')}
         self.assertEqual(sum(mine.values()), 60)
 
         # Hidden listings cannot be bought, and no new listing is allowed.
@@ -370,7 +392,7 @@ class DowngradeSafetyTests(EnforcementTestCase):
         self.assert_denied(self.create_product(seller), 'PRODUCT_LIMIT_REACHED')
 
         # Search and store map never surface hidden listings either.
-        search = self.api(self.buyer).get('/api/products/', {'search': 'Stock 40'}).data
+        search = self.all_results(self.buyer, '/api/products/', {'search': 'Stock 40'})
         self.assertNotIn(hidden.id, [p['id'] for p in search])
 
         self.grant(seller, 'premium')
@@ -588,7 +610,7 @@ class ProFeatureTests(EnforcementTestCase):
         self.assert_denied(self.api(seller).post(f'/api/products/{self.bulk_products(seller, 1, start=9)[0].id}/feature/'),
                            'FEATURED_LIMIT_REACHED')
 
-        listing = self.api(self.buyer).get('/api/products/').data
+        listing = self.api(self.buyer).get('/api/products/').data['results']
         self.assertEqual(listing[0]['id'], featured.id)
         self.assertEqual([p['id'] for p in self.api(self.buyer).get('/api/products/featured/').data], [featured.id])
 

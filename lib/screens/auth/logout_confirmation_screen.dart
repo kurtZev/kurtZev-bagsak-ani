@@ -3,18 +3,17 @@ import 'package:provider/provider.dart';
 
 import 'login_screen.dart';
 import '../../services/auth_provider.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/motion.dart';
 
 class LogoutConfirmationScreen extends StatelessWidget {
   const LogoutConfirmationScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const lightGreen = Color(0xFFE8F2EC);
-    const softText = Color(0xFF6B756E);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F7),
+      backgroundColor: AppColors.primaryBackground,
 
       body: SafeArea(
         child: Center(
@@ -25,7 +24,7 @@ class LogoutConfirmationScreen extends StatelessWidget {
               children: [
                 // HEADER
                 Container(
-                  color: Colors.white,
+                  color: AppColors.surface,
 
                   padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
 
@@ -36,17 +35,17 @@ class LogoutConfirmationScreen extends StatelessWidget {
                           Navigator.pop(context);
                         },
 
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_ios_new_rounded,
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           size: 19,
                         ),
                       ),
 
-                      const Text(
+                      Text(
                         'Log Out',
                         style: TextStyle(
-                          color: darkGreen,
+                          color: AppColors.primaryGreen,
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
@@ -67,13 +66,13 @@ class LogoutConfirmationScreen extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
 
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppColors.surface,
 
                           borderRadius: BorderRadius.circular(16),
 
-                          boxShadow: const [
+                          boxShadow: [
                             BoxShadow(
-                              color: Color(0x18000000),
+                              color: AppColors.shadow.withValues(alpha: 0.09),
                               blurRadius: 15,
                               offset: Offset(0, 5),
                             ),
@@ -89,14 +88,14 @@ class LogoutConfirmationScreen extends StatelessWidget {
                               width: 54,
                               height: 54,
 
-                              decoration: const BoxDecoration(
-                                color: lightGreen,
+                              decoration: BoxDecoration(
+                                color: AppColors.elevatedSurface,
                                 shape: BoxShape.circle,
                               ),
 
-                              child: const Icon(
+                              child: Icon(
                                 Icons.logout,
-                                color: darkGreen,
+                                color: AppColors.primaryGreen,
                                 size: 28,
                               ),
                             ),
@@ -104,10 +103,10 @@ class LogoutConfirmationScreen extends StatelessWidget {
                             const SizedBox(height: 14),
 
                             // TITLE
-                            const Text(
+                            Text(
                               'Log Out?',
                               style: TextStyle(
-                                color: Color(0xFF26352B),
+                                color: AppColors.primaryText,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -116,12 +115,12 @@ class LogoutConfirmationScreen extends StatelessWidget {
                             const SizedBox(height: 8),
 
                             // MESSAGE
-                            const Text(
+                            Text(
                               'Are you sure you want to log out of your BagsakAni account?',
                               textAlign: TextAlign.center,
 
                               style: TextStyle(
-                                color: softText,
+                                color: AppColors.secondaryText,
                                 fontSize: 11,
                                 height: 1.4,
                               ),
@@ -134,15 +133,15 @@ class LogoutConfirmationScreen extends StatelessWidget {
                               children: [
                                 // CANCEL
                                 Expanded(
-                                  child: OutlinedButton(
+                                  child: PressScale(child: OutlinedButton(
                                     onPressed: () {
                                       Navigator.pop(context);
                                     },
 
                                     style: OutlinedButton.styleFrom(
-                                      foregroundColor: darkGreen,
+                                      foregroundColor: AppColors.primaryGreen,
 
-                                      side: const BorderSide(color: darkGreen),
+                                      side: BorderSide(color: AppColors.primaryGreen),
 
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(20),
@@ -156,20 +155,20 @@ class LogoutConfirmationScreen extends StatelessWidget {
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                  ),
+                                  )),
                                 ),
 
                                 const SizedBox(width: 8),
 
                                 // LOG OUT
                                 Expanded(
-                                  child: ElevatedButton(
+                                  child: PressScale(child: ElevatedButton(
                                     onPressed: () async {
                                       await context.read<AuthProvider>().logout();
                                       if (context.mounted) {
                                         Navigator.pushAndRemoveUntil(
                                           context,
-                                          MaterialPageRoute(
+                                          FadeScalePageRoute(
                                             builder: (_) => const LoginScreen(),
                                           ),
                                           (route) => false,
@@ -177,9 +176,9 @@ class LogoutConfirmationScreen extends StatelessWidget {
                                       }
                                     },
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: darkGreen,
+                                      backgroundColor: AppColors.primaryGreen,
 
-                                      foregroundColor: Colors.white,
+                                      foregroundColor: AppColors.onPrimary,
 
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(20),
@@ -193,7 +192,7 @@ class LogoutConfirmationScreen extends StatelessWidget {
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                  ),
+                                  )),
                                 ),
                               ],
                             ),

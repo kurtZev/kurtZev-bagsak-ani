@@ -7,6 +7,7 @@ import '../../services/map_service.dart';
 import '../../widgets/map/location_picker_map.dart';
 import '../../widgets/responsive_layout.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
 
 /// What the picker hands back once the user confirms.
 class LocationPickerResult {
@@ -78,12 +79,6 @@ class LocationPickerScreen extends StatefulWidget {
 
 class _LocationPickerScreenState extends State<LocationPickerScreen> {
   // Existing BagSakAni palette — unchanged from the checkout / order screens.
-  static const Color darkGreen = Color(0xFF175B2A);
-  static const Color lightGreen = Color(0xFFEAF4EB);
-  static const Color background = Color(0xFFF8FAF8);
-  static const Color textDark = Color(0xFF26352B);
-  static const Color softText = Color(0xFF6B756E);
-  static const Color softBorder = Color(0xFFD9E5DC);
 
   final GlobalKey<LocationPickerMapState> _mapKey =
       GlobalKey<LocationPickerMapState>();
@@ -245,7 +240,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -267,7 +262,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                                 point: _selected!,
                                 label: widget.markerLabel,
                                 icon: Icons.location_on,
-                                color: const Color(0xFFB3261E),
+                                color: AppColors.error,
                               ),
                             ]
                           : const [],
@@ -296,18 +291,18 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     return Container(
       width: double.infinity,
       height: 62,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: softBorder, width: 1)),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
       ),
       child: Row(
         children: [
           IconButton(
             onPressed: () => Navigator.maybePop(context),
             tooltip: 'Back',
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_rounded,
-              color: darkGreen,
+              color: AppColors.primaryGreen,
               size: 26,
             ),
           ),
@@ -317,8 +312,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               widget.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: darkGreen,
+              style: TextStyle(
+                color: AppColors.primaryGreen,
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
               ),
@@ -332,7 +327,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
 
   Widget _buildSearchBar() {
     return Container(
-      color: Colors.white,
+      color: AppColors.surface,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: Row(
         children: [
@@ -345,22 +340,22 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               decoration: InputDecoration(
                 isDense: true,
                 hintText: 'Barangay, street or landmark',
-                hintStyle: const TextStyle(fontSize: 15, color: softText),
-                prefixIcon: const Icon(Icons.search, size: 24, color: darkGreen),
+                hintStyle: TextStyle(fontSize: 15, color: AppColors.secondaryText),
+                prefixIcon: Icon(Icons.search, size: 24, color: AppColors.primaryGreen),
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
                 filled: true,
-                fillColor: background,
+                fillColor: AppColors.inputBackground,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: softBorder),
+                  borderSide: BorderSide(color: AppColors.border),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: softBorder),
+                  borderSide: BorderSide(color: AppColors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: darkGreen),
+                  borderSide: BorderSide(color: AppColors.primaryGreen),
                 ),
               ),
             ),
@@ -371,9 +366,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
             child: ElevatedButton(
               onPressed: _isSearching ? null : _searchAddress,
               style: ElevatedButton.styleFrom(
-                backgroundColor: darkGreen,
-                disabledBackgroundColor: darkGreen.withValues(alpha: 0.55),
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.primaryGreen,
+                disabledBackgroundColor: AppColors.primaryGreen.withValues(alpha: 0.55),
+                foregroundColor: AppColors.onPrimary,
                 elevation: 0,
                 // The app theme's Size.fromHeight(52) means "infinitely wide",
                 // which cannot be laid out inside this Row.
@@ -384,12 +379,12 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                 ),
               ),
               child: _isSearching
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.2,
-                        color: Colors.white,
+                        color: AppColors.onPrimary,
                       ),
                     )
                   : const Text(
@@ -411,9 +406,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
 
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: softBorder, width: 1)),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border, width: 1)),
       ),
       padding: EdgeInsets.fromLTRB(
         Responsive.value(context: context, mobile: 12.0, tablet: 16.0, desktop: 20.0),
@@ -428,7 +423,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
             if (widget.helperText.isNotEmpty) ...[
               Text(
                 widget.helperText,
-                style: const TextStyle(fontSize: 14, color: textDark),
+                style: TextStyle(fontSize: 14, color: AppColors.primaryText),
               ),
               const SizedBox(height: 10),
             ],
@@ -447,13 +442,13 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: lightGreen,
+                color: AppColors.elevatedSurface,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.location_on, size: 22, color: darkGreen),
+                  Icon(Icons.location_on, size: 22, color: AppColors.primaryGreen),
                   const SizedBox(width: 6),
                   Expanded(child: _buildAddressText(point)),
                 ],
@@ -483,9 +478,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               child: ElevatedButton(
                 onPressed: point == null ? null : _confirm,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: darkGreen,
-                  disabledBackgroundColor: darkGreen.withValues(alpha: 0.55),
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.primaryGreen,
+                  disabledBackgroundColor: AppColors.primaryGreen.withValues(alpha: 0.55),
+                  foregroundColor: AppColors.onPrimary,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
@@ -508,26 +503,26 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
 
   Widget _buildAddressText(GeoPoint? point) {
     if (point == null) {
-      return const Text(
+      return Text(
         'Move the map or tap "Use My Location".',
-        style: TextStyle(fontSize: 14, color: textDark, height: 1.35),
+        style: TextStyle(fontSize: 14, color: AppColors.primaryText, height: 1.35),
       );
     }
 
     // Coordinates are not shown: they mean nothing to most people, and the
     // pin on the map already shows the spot.
     if (_isResolvingAddress) {
-      return const Text(
+      return Text(
         'Finding the address…',
-        style: TextStyle(fontSize: 14, color: softText),
+        style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
       );
     }
     if (_address.isNotEmpty) {
       return Text(
         _address,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 15,
-          color: textDark,
+          color: AppColors.primaryText,
           fontWeight: FontWeight.w600,
           height: 1.35,
         ),
@@ -535,7 +530,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     }
     return Text(
       _addressError ?? 'Address not found. Your pin will still be saved.',
-      style: const TextStyle(fontSize: 14, color: textDark, height: 1.35),
+      style: TextStyle(fontSize: 14, color: AppColors.primaryText, height: 1.35),
     );
   }
 }

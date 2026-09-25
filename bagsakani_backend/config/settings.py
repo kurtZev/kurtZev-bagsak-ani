@@ -446,8 +446,19 @@ EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', 10))
 # database, or returned in any API response. Leave it blank locally and the
 # freshness-check endpoint answers with a clean "not available" error.
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
-GEMINI_FRESHNESS_MODEL = os.getenv('GEMINI_FRESHNESS_MODEL', 'gemini-3.8-flash')
+GEMINI_FRESHNESS_MODEL = os.getenv('GEMINI_FRESHNESS_MODEL', 'gemini-3.5-flash')
+# Tried in order when Google reports the model above overloaded (503), rate
+# limited (429) or missing (404). Comma-separated; blank disables fallback.
+GEMINI_FRESHNESS_FALLBACK_MODELS = [
+    name.strip()
+    for name in os.getenv('GEMINI_FRESHNESS_FALLBACK_MODELS', 'gemini-3.8-flash,gemini-3.5-flash-lite').split(',')
+    if name.strip()
+]
+# Per request, and for the whole scan including fallbacks. Under load a fallback
+# model alone has taken ~40s, so the budget leaves room for two slow attempts.
+# The app waits 150s, which also covers a Render cold start.
 GEMINI_REQUEST_TIMEOUT_SECONDS = int(os.getenv('GEMINI_REQUEST_TIMEOUT_SECONDS', '45'))
+GEMINI_TOTAL_TIMEOUT_SECONDS = int(os.getenv('GEMINI_TOTAL_TIMEOUT_SECONDS', '90'))
 
 # Django, not Gemini, decides verification. Both must pass for FRESH.
 FRESHNESS_MIN_SCORE = int(os.getenv('FRESHNESS_MIN_SCORE', '90'))
@@ -460,6 +471,32 @@ AI_VERIFICATION_DURATION_HOURS = int(os.getenv('AI_VERIFICATION_DURATION_HOURS',
 FRESHNESS_MAX_IMAGE_MB = int(os.getenv('FRESHNESS_MAX_IMAGE_MB', '5'))
 # How long a FRESH scan made on Add Product stays usable when publishing.
 FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES = int(os.getenv('FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES', '60'))
+
+# Without this, Python only prints WARNING and above, so the scanner's step-by-
+# step diagnostics never reach the Render log. Scoped to the scanner's loggers;
+# they never log keys, tokens or image bytes.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'plain': {'format': '%(levelname)s %(name)s: %(message)s'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'plain'},
+    },
+    'loggers': {
+        'ai_services': {
+            'handlers': ['console'],
+            'level': os.getenv('FRESHNESS_LOG_LEVEL', 'INFO'),
+            'propagate': False,
+        },
+        'products.freshness': {
+            'handlers': ['console'],
+            'level': os.getenv('FRESHNESS_LOG_LEVEL', 'INFO'),
+            'propagate': False,
+        },
+    },
+}
 
 
 # Token Expiry Settings (in seconds)

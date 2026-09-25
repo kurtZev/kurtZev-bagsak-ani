@@ -46,6 +46,9 @@ class FakeBackend {
   /// When set, the scan never answers until completed (to observe loading).
   Completer<void>? holdScan;
 
+  /// When set, the scan request fails at the transport level (no connection).
+  Object? scanThrows;
+
   late final MockClient client = MockClient((request) async {
     final path = request.url.path;
     if (path == '/api/categories/') {
@@ -57,6 +60,7 @@ class FakeBackend {
     if (path == '/api/products/freshness-scan/') {
       scanRequests.add(request);
       if (holdScan != null) await holdScan!.future;
+      if (scanThrows != null) throw scanThrows!;
       return _json(scanResponse.$1, scanResponse.$2);
     }
     if (path == '/api/products/' && request.method == 'POST') {
@@ -151,7 +155,9 @@ void main() {
     await tester.ensureVisible(scanButton);
     await tester.pumpAndSettle();
     expect(tester.getRect(scanButton).width, greaterThan(100));
-    expect(find.text('🔍 Scan Product Freshness'), findsOneWidget);
+    final hasPhoto = find.byKey(const Key('emptyPhotoUploadBox')).evaluate().isEmpty;
+    expect(find.descendant(of: scanButton, matching: find.text(hasPhoto ? 'Start Freshness Scan' : 'Scan Freshness')),
+        findsOneWidget);
   }
 
   /// Opens the existing photo source sheet: the empty upload box before any
@@ -230,13 +236,54 @@ void main() {
   });
 
   group('Scanning', () {
-    testWidgets('no photo: clear message, no request, no crash', (tester) => withBackend(tester, () async {
-          await openAddProduct(tester);
-          await tapScan(tester);
+    testWidgets('idle: Scan Freshness opens the camera/gallery; cancelling changes nothing',
+        (tester) => withBackend(tester, () async {
+              await openAddProduct(tester);
+              expect(find.descendant(of: scanButton, matching: find.text('Scan Freshness')), findsOneWidget);
 
-          expect(find.text('Please add a product photo first before scanning freshness.'), findsWidgets);
-          expect(backend.scanRequests, isEmpty);
-          await expectScanButtonVisible(tester);
+              // Cancel the camera: no error, no scan, no invented photo.
+              picker.nextCameraResult = null;
+              await tapScan(tester);
+              expect(find.text('Take Photo with Camera'), findsOneWidget);
+              await tester.tap(find.text('Take Photo with Camera'));
+              await tester.pumpAndSettle();
+              expect(backend.scanRequests, isEmpty);
+              expect(find.byKey(const Key('emptyPhotoUploadBox')), findsOneWidget);
+              expect(find.byKey(const Key('freshnessIssue')), findsNothing);
+              await expectScanButtonVisible(tester);
+
+              // Take a photo: it is shown, and nothing is scanned until the seller starts it.
+              picker.nextCameraResult = XFile.fromData(Uint8List.fromList(kCameraBytes), name: 'camera.jpg');
+              await tapScan(tester);
+              await tester.tap(find.text('Take Photo with Camera'));
+              await tester.pumpAndSettle();
+              expect(find.byKey(const Key('freshnessSelectedPhoto')), findsOneWidget);
+              expect(find.descendant(of: scanButton, matching: find.text('Start Freshness Scan')), findsOneWidget);
+              expect(backend.scanRequests, isEmpty);
+
+              await tapScan(tester);
+              expect(backend.scanRequests, hasLength(1));
+              expect(find.text('Status: Fresh'), findsOneWidget);
+            }));
+
+    testWidgets('rapid repeated taps send one scan request', (tester) => withBackend(tester, () async {
+          await openAddProduct(tester);
+          await takePhoto(tester, kCameraBytes);
+          backend.holdScan = Completer<void>();
+          await tester.ensureVisible(scanButton);
+          await tester.pumpAndSettle();
+          for (var i = 0; i < 5; i++) {
+            await tester.tap(scanButton, warnIfMissed: false);
+          }
+          await tester.pump();
+          for (var i = 0; i < 5; i++) {
+            await tester.tap(scanButton, warnIfMissed: false);
+            await tester.pump(const Duration(milliseconds: 20));
+          }
+          backend.holdScan!.complete();
+          await tester.pumpAndSettle();
+          expect(backend.scanRequests, hasLength(1));
+          expect(find.text('Status: Fresh'), findsOneWidget);
         }));
 
     testWidgets('Premium: shows loading, sends the real photo, shows the result, can scan again',
@@ -249,11 +296,26 @@ void main() {
               await tester.tap(scanButton);
               await tester.pump();
               await tester.pump(const Duration(milliseconds: 50));
-              expect(find.text('Analyzing freshness...'), findsOneWidget);
+              // Scanning animation over the photo, with stepped status text.
+              expect(find.byKey(const Key('freshnessScanAnimation')), findsOneWidget);
+              expect(find.text('Scanning product...'), findsOneWidget);
               expect(tester.widget<ElevatedButton>(scanButton).onPressed, isNull);
+              await tester.pump(const Duration(seconds: 3));
+              await tester.pump(const Duration(milliseconds: 300));
+              expect(find.text('Analyzing freshness...'), findsOneWidget);
+              await tester.pump(const Duration(seconds: 3));
+              await tester.pump(const Duration(milliseconds: 300));
+              expect(find.text('Checking product condition...'), findsOneWidget);
+              expect(find.text('Freshness Result'), findsNothing);
 
               backend.holdScan!.complete();
+              await tester.pump();
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 300));
+              // Only once the real result is in.
+              expect(find.text('Assessment complete'), findsOneWidget);
               await tester.pumpAndSettle();
+              expect(find.byKey(const Key('freshnessScanAnimation')), findsNothing);
 
               expect(backend.scanRequests, hasLength(1));
               final body = latin1.decode(backend.scanRequests.single.bodyBytes);
@@ -315,10 +377,156 @@ void main() {
           await takePhoto(tester, kCameraBytes);
           await tapScan(tester);
 
+          expect(find.text('Unable to analyze the product'), findsOneWidget);
           expect(find.text('The freshness assessment is temporarily unavailable. Please try again later.'),
               findsOneWidget);
           expect(find.text('Freshness Result'), findsNothing);
           await expectScanButtonVisible(tester);
+
+          // Try Again re-runs the same scan; this time the AI answers.
+          backend.scanResponse = (200, scanJson());
+          final retry = find.byKey(const Key('freshnessRetryButton'));
+          expect(find.descendant(of: retry, matching: find.text('Try Again')), findsOneWidget);
+          await tester.ensureVisible(retry);
+          await tester.tap(retry);
+          await tester.pumpAndSettle();
+          expect(backend.scanRequests, hasLength(2));
+          expect(find.text('Status: Fresh'), findsOneWidget);
+          expect(find.text('Unable to analyze the product'), findsNothing);
+        }));
+
+    testWidgets('product undetected: no result, and a new photo replaces the rejected cover',
+        (tester) => withBackend(tester, () async {
+              backend.scanResponse = (422, {
+                'success': false,
+                'error_code': 'PRODUCT_UNDETECTED',
+                'message': 'Product undetected. Please upload a clear photo of the product.',
+                'product_detected': false,
+                'product_name': null,
+                'freshness_result': 'uncertain',
+                'freshness_score': null,
+                'confidence': null,
+                'visible_indicators': [],
+              });
+              await openAddProduct(tester);
+              await takePhoto(tester, kCameraBytes);
+              await tapScan(tester);
+
+              expect(find.text('Product undetected'), findsOneWidget);
+              expect(find.text('Please upload a clear photo of the product.'), findsOneWidget);
+              expect(
+                  find.descendant(
+                      of: find.byKey(const Key('freshnessNewPhotoButton')), matching: find.text('Try Again')),
+                  findsOneWidget);
+              expect(find.text('Freshness Result'), findsNothing);
+              expect(find.textContaining('Confidence'), findsNothing);
+              expect(find.textContaining('Freshness Score'), findsNothing);
+
+              // Cancelling the camera changes nothing and invents no photo.
+              final newPhoto = find.byKey(const Key('freshnessNewPhotoButton'));
+              picker.nextCameraResult = null;
+              await tester.ensureVisible(newPhoto);
+              await tester.tap(newPhoto);
+              await tester.pumpAndSettle();
+              await tester.tap(find.text('Take Photo with Camera').last);
+              await tester.pumpAndSettle();
+              expect(find.text('Product undetected'), findsOneWidget);
+
+              // A new photo replaces the rejected cover, and that is what is scanned next.
+              picker.nextCameraResult = XFile.fromData(Uint8List.fromList(kGalleryBytes), name: 'retake.jpg');
+              await tester.ensureVisible(newPhoto);
+              await tester.tap(newPhoto);
+              await tester.pumpAndSettle();
+              await tester.tap(find.text('Take Photo with Camera').last);
+              await tester.pumpAndSettle();
+              expect(find.text('Product undetected'), findsNothing);
+
+              backend.scanResponse = (200, scanJson());
+              await tapScan(tester);
+              expect(backend.scanRequests, hasLength(2));
+              final body = latin1.decode(backend.scanRequests.last.bodyBytes);
+              expect(body, contains(latin1.decode(kGalleryBytes)));
+              expect(body, isNot(contains(latin1.decode(kCameraBytes))));
+              expect(find.text('Status: Fresh'), findsOneWidget);
+            }));
+
+    testWidgets('shows the detected product, AI assessment and estimate from the backend',
+        (tester) => withBackend(tester, () async {
+              backend.scanResponse = (200, {
+                ...scanJson(status: 'REVIEW', score: 78, confidence: 0.9),
+                'product_detected': true,
+                'product_name': 'Mango',
+                'freshness_result': 'moderately_fresh',
+                'confidence': 90,
+                'estimated_harvest_age': '3-5 days',
+                'assessment': 'Ripe mangoes with a few dark speckles.',
+                'visible_indicators': ['Yellow skin', 'Minor speckles'],
+              });
+              await openAddProduct(tester);
+              await takePhoto(tester, kCameraBytes);
+              await tapScan(tester);
+
+              expect(find.text('Status: Moderately Fresh'), findsOneWidget);
+              expect(find.text('Detected product: Mango'), findsOneWidget);
+              expect(find.text('Freshness Score: 78%'), findsOneWidget);
+              expect(find.text('Confidence: 90%'), findsOneWidget);
+              expect(find.text('Estimated harvest age (AI estimate): 3-5 days'), findsOneWidget);
+              expect(find.text('Analysis: Ripe mangoes with a few dark speckles.'), findsOneWidget);
+              expect(find.text('• Minor speckles'), findsOneWidget);
+              expect(find.textContaining('not a laboratory test'), findsOneWidget);
+            }));
+
+    testWidgets('AI uncertainty asks for a clearer photo', (tester) => withBackend(tester, () async {
+          backend.scanResponse = (200, {
+            ...scanJson(status: 'REVIEW', score: 55, confidence: 0.4),
+            'freshness_result': 'uncertain',
+            'confidence': 40,
+            'assessment': 'The produce is partly hidden.',
+          });
+          await openAddProduct(tester);
+          await takePhoto(tester, kCameraBytes);
+          await tapScan(tester);
+
+          expect(find.text('Status: Uncertain'), findsOneWidget);
+          expect(
+            find.text("Analysis: We couldn't confidently assess this product. Try taking a clearer photo."),
+            findsOneWidget,
+          );
+          expect(find.text('The produce is partly hidden.'), findsOneWidget);
+        }));
+
+    testWidgets('no connection and server errors read differently', (tester) => withBackend(tester, () async {
+          backend.scanThrows = http.ClientException('Connection refused');
+          await openAddProduct(tester);
+          await takePhoto(tester, kCameraBytes);
+          await tapScan(tester);
+          expect(find.text('Unable to connect to the freshness scanner. Check your internet connection.'),
+              findsOneWidget);
+
+          backend.scanThrows = null;
+          backend.scanResponse = (500, {'detail': 'Traceback (most recent call last): ...'});
+          await tapScan(tester);
+          expect(find.text('The freshness scanner could not process the image. Please try again.'), findsOneWidget);
+          expect(find.textContaining('Traceback'), findsNothing);
+
+          backend.scanResponse = (503, {
+            'success': false,
+            'error_code': 'AI_NOT_CONFIGURED',
+            'message': 'The freshness scanner is not available right now.',
+            'details': 'The AI service is not configured on the server.',
+          });
+          await tapScan(tester);
+          expect(find.text('The freshness scanner is not available right now.'), findsOneWidget);
+          expect(find.text('The AI service is not configured on the server.'), findsOneWidget);
+
+          backend.scanResponse = (422, {
+            'success': false,
+            'error_code': 'POOR_IMAGE_QUALITY',
+            'message': 'The photo is too dark. Please take a clearer photo of the product in better light.',
+          });
+          await tapScan(tester);
+          expect(find.text('Photo not clear enough'), findsOneWidget);
+          expect(find.byKey(const Key('freshnessNewPhotoButton')), findsOneWidget);
         }));
   });
 

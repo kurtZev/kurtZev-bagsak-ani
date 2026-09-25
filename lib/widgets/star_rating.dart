@@ -1,16 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../models/review.dart';
+import '../theme/app_colors.dart';
 
 /// Shared palette for every rating surface, taken from the BagSakAni theme.
-const Color kStarColor = Color(0xFFE6B84A);
-const Color kStarEmptyColor = Color(0xFFD9E5DC);
-const Color kReviewDarkGreen = Color(0xFF175B2A);
-const Color kReviewTextDark = Color(0xFF26352B);
-const Color kReviewSoftText = Color(0xFF6B756E);
-const Color kReviewBorder = Color(0xFFD9E5DC);
-const Color kReviewLightGreen = Color(0xFFE8F2EC);
-const Color kReviewVeryLight = Color(0xFFF3F8F4);
 
 /// Read-only row of stars, used wherever a rating is displayed.
 class StarRatingDisplay extends StatelessWidget {
@@ -42,7 +35,7 @@ class StarRatingDisplay extends StatelessWidget {
         return Icon(
           icon,
           size: size,
-          color: rating >= position - 0.5 ? kStarColor : kStarEmptyColor,
+          color: rating >= position - 0.5 ? AppColors.warning : AppColors.border,
         );
       }),
     );
@@ -92,7 +85,7 @@ class StarRatingSelector extends StatelessWidget {
                     child: Icon(
                       selected ? Icons.star_rounded : Icons.star_border_rounded,
                       size: size,
-                      color: selected ? kStarColor : kStarEmptyColor,
+                      color: selected ? AppColors.warning : AppColors.border,
                     ),
                   ),
                 ),
@@ -108,7 +101,7 @@ class StarRatingSelector extends StatelessWidget {
             style: TextStyle(
               fontSize: 16,
               fontWeight: rating == 0 ? FontWeight.w500 : FontWeight.w700,
-              color: rating == 0 ? kReviewSoftText : kReviewDarkGreen,
+              color: rating == 0 ? AppColors.secondaryText : AppColors.primaryGreen,
             ),
           ),
         ],
@@ -118,7 +111,7 @@ class StarRatingSelector extends StatelessWidget {
           Text(
             errorText!,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, color: Color(0xFFB3261E)),
+            style: TextStyle(fontSize: 14, color: AppColors.error),
           ),
         ],
       ],
@@ -146,20 +139,20 @@ class RatingChip extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: const Color(0xFFF2F6E8),
+        color: AppColors.elevatedSurface,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.star_rounded, size: fontSize + 3, color: kStarColor),
+          Icon(Icons.star_rounded, size: fontSize + 3, color: AppColors.warning),
           const SizedBox(width: 3),
           Text(
             summary.averageLabel,
             style: TextStyle(
               fontSize: fontSize,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF4A5E46),
+              color: AppColors.primaryGreen,
             ),
           ),
           if (showCount) ...[
@@ -168,7 +161,7 @@ class RatingChip extends StatelessWidget {
               summary.reviewCount == 0 ? '(0)' : '(${summary.reviewCount})',
               style: TextStyle(
                 fontSize: fontSize - 1,
-                color: const Color(0xFF6A756A),
+                color: AppColors.secondaryText,
               ),
             ),
           ],
@@ -198,10 +191,10 @@ class RatingBreakdown extends StatelessWidget {
             children: [
               Text(
                 summary.averageLabel,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.w700,
-                  color: kReviewTextDark,
+                  color: AppColors.primaryText,
                   height: 1.1,
                 ),
               ),
@@ -214,7 +207,7 @@ class RatingBreakdown extends StatelessWidget {
               Text(
                 summary.countLabel,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: kReviewSoftText),
+                style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
               ),
             ],
           ),
@@ -237,14 +230,14 @@ class RatingBreakdown extends StatelessWidget {
                         width: 14,
                         child: Text(
                           '$star',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: kReviewTextDark,
+                            color: AppColors.primaryText,
                           ),
                         ),
                       ),
-                      const Icon(Icons.star_rounded, size: 15, color: kStarColor),
+                      Icon(Icons.star_rounded, size: 15, color: AppColors.warning),
                       const SizedBox(width: 6),
                       Expanded(
                         child: ClipRRect(
@@ -252,8 +245,8 @@ class RatingBreakdown extends StatelessWidget {
                           child: LinearProgressIndicator(
                             value: summary.fractionFor(star),
                             minHeight: 9,
-                            backgroundColor: kReviewVeryLight,
-                            valueColor: const AlwaysStoppedAnimation(kStarColor),
+                            backgroundColor: AppColors.inputBackground,
+                            valueColor: AlwaysStoppedAnimation(AppColors.warning),
                           ),
                         ),
                       ),
@@ -264,7 +257,7 @@ class RatingBreakdown extends StatelessWidget {
                           '${summary.countFor(star)}',
                           textAlign: TextAlign.right,
                           maxLines: 1,
-                          style: const TextStyle(fontSize: 13, color: kReviewSoftText),
+                          style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
                         ),
                       ),
                     ],

@@ -8,6 +8,7 @@ import 'services/auth_provider.dart';
 import 'services/cart_service.dart';
 import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_controller.dart';
 import 'widgets/app_snackbar.dart';
 
 void main() async {
@@ -17,6 +18,7 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
+  await themeController.load();
   await notificationService.initialize();
 
   runApp(
@@ -25,20 +27,45 @@ void main() async {
         ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
         ChangeNotifierProvider<CartService>.value(value: cartService),
         ChangeNotifierProvider<NotificationService>.value(value: notificationService),
+        ChangeNotifierProvider<ThemeController>.value(value: themeController),
       ],
       child: const MyApp(),
     ),
   );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
-  static const Color primaryColor = AppTheme.primary;
-  static const Color secondaryColor = AppTheme.secondary;
-  static const Color lightGreen = AppTheme.lightGreen;
-  static const Color veryLight = AppTheme.veryLight;
-  static const Color textColor = AppTheme.text;
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  @override
+  void initState() {
+    super.initState();
+    themeController.addListener(_onThemeChanged);
+  }
+
+  @override
+  void dispose() {
+    themeController.removeListener(_onThemeChanged);
+    super.dispose();
+  }
+
+  /// Screens read [AppColors] directly, so a mode switch must rebuild every
+  /// element (including routes further down the stack), not just the ones
+  /// that depend on [Theme].
+  void _onThemeChanged() {
+    setState(() {});
+    void markDirty(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(markDirty);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildren(markDirty);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +75,9 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
 
       theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: themeController.themeMode,
+      themeAnimationDuration: Duration.zero,
 
       builder: (context, child) => AppTheme.comfortText(
         context,

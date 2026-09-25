@@ -1,22 +1,20 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
-/// BagsakAni's shared look: the same greens and Poppins as always, tuned so
-/// older buyers and sellers can read every screen and hit every button
-/// comfortably.
+import '../widgets/motion.dart';
+import 'app_colors.dart';
+
+/// BagsakAni's shared look: the BagsakAni palette and Poppins, tuned so older
+/// buyers and sellers can read every screen and hit every button comfortably.
+///
+/// [light] and [dark] are built by the same [_build] from an [AppPalette], so
+/// the two modes differ only in color values, never in component styling.
 ///
 /// Both the app ([MaterialApp] in main.dart) and the layout tests use
 /// [AppTheme.light] and [AppTheme.comfortText], so the overflow tests check the
 /// sizes people actually see.
 class AppTheme {
   const AppTheme._();
-
-  static const Color primary = Color(0xFF175B2A);
-  static const Color secondary = Color(0xFF2E7D4F);
-  static const Color lightGreen = Color(0xFFE8F2EC);
-  static const Color veryLight = Color(0xFFF3F8F4);
-  static const Color text = Color(0xFF26352B);
-  static const Color softText = Color(0xFF5C665F);
-  static const Color border = Color(0xFFD9E5DC);
 
   /// Every screen's text is drawn this much larger than its written size.
   /// Most screens set small sizes (11–13) by hand; this lifts all of them
@@ -30,10 +28,48 @@ class AppTheme {
   /// Smallest comfortable tap target.
   static const double minTap = 48;
 
-  static ThemeData light() {
-    final colorScheme = ColorScheme.fromSeed(seedColor: primary).copyWith(
+  static ThemeData light() => _build(AppPalette.light);
+
+  static ThemeData dark() => _build(AppPalette.dark);
+
+  static ThemeData _build(AppPalette p) {
+    final primary = p.primaryGreen;
+    final text = p.primaryText;
+    final softText = p.secondaryText;
+    final border = p.border;
+
+    final colorScheme = ColorScheme(
+      brightness: p.brightness,
       primary: primary,
-      secondary: secondary,
+      onPrimary: p.onPrimary,
+      primaryContainer: p.elevatedSurface,
+      onPrimaryContainer: text,
+      secondary: p.brightAccent,
+      onSecondary: p.onPrimary,
+      secondaryContainer: p.elevatedSurface,
+      onSecondaryContainer: text,
+      tertiary: p.lightAccent,
+      onTertiary: p.primaryBackground,
+      error: p.error,
+      onError: p.onPrimary,
+      errorContainer: p.error.withValues(alpha: 0.14),
+      onErrorContainer: p.error,
+      surface: p.surface,
+      onSurface: text,
+      onSurfaceVariant: softText,
+      surfaceContainerLowest: p.primaryBackground,
+      surfaceContainerLow: p.surface,
+      surfaceContainer: p.surface,
+      surfaceContainerHigh: p.elevatedSurface,
+      surfaceContainerHighest: p.elevatedSurface,
+      outline: border,
+      outlineVariant: border,
+      shadow: AppColors.shadow,
+      scrim: AppColors.shadow,
+      inverseSurface: text,
+      onInverseSurface: p.primaryBackground,
+      inversePrimary: p.lightAccent,
+      surfaceTint: Colors.transparent,
     );
 
     const buttonText = TextStyle(
@@ -44,25 +80,48 @@ class AppTheme {
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
     );
+    final baseText = p.brightness == Brightness.dark
+        ? ThemeData.dark().textTheme
+        : ThemeData.light().textTheme;
 
     return ThemeData(
       useMaterial3: true,
+      brightness: p.brightness,
       fontFamily: 'Poppins',
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: Colors.white,
+      scaffoldBackgroundColor: p.primaryBackground,
+      canvasColor: p.surface,
+      cardColor: p.surface,
+      dividerColor: border,
+      hintColor: softText,
       materialTapTargetSize: MaterialTapTargetSize.padded,
+
+      // A short fade + slide between screens. iOS/macOS keep the native
+      // transition so the swipe-back gesture still works there.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: AppPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: AppPageTransitionsBuilder(),
+          TargetPlatform.linux: AppPageTransitionsBuilder(),
+          TargetPlatform.windows: AppPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       visualDensity: VisualDensity.standard,
 
-      textTheme: ThemeData.light().textTheme.apply(
-            bodyColor: text,
-            displayColor: text,
-            fontFamily: 'Poppins',
-          ),
+      textTheme: baseText.apply(
+        bodyColor: text,
+        displayColor: text,
+        fontFamily: 'Poppins',
+      ),
 
-      appBarTheme: const AppBarTheme(
+      iconTheme: IconThemeData(color: softText),
+
+      appBarTheme: AppBarTheme(
         centerTitle: true,
         elevation: 0,
-        backgroundColor: Colors.white,
+        backgroundColor: p.surface,
         surfaceTintColor: Colors.transparent,
         foregroundColor: primary,
         iconTheme: IconThemeData(color: primary, size: 26),
@@ -77,7 +136,9 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primary,
-          foregroundColor: Colors.white,
+          foregroundColor: p.onPrimary,
+          disabledBackgroundColor: border,
+          disabledForegroundColor: softText,
           minimumSize: const Size(minTap, 52),
           textStyle: buttonText.copyWith(fontSize: 16),
           shape: buttonShape,
@@ -88,7 +149,9 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: primary,
-          foregroundColor: Colors.white,
+          foregroundColor: p.onPrimary,
+          disabledBackgroundColor: border,
+          disabledForegroundColor: softText,
           minimumSize: const Size(minTap, 52),
           textStyle: buttonText.copyWith(fontSize: 16),
           shape: buttonShape,
@@ -100,7 +163,7 @@ class AppTheme {
           foregroundColor: primary,
           minimumSize: const Size(minTap, minTap),
           textStyle: buttonText,
-          side: const BorderSide(color: primary, width: 1.5),
+          side: BorderSide(color: primary, width: 1.5),
           shape: buttonShape,
         ),
       ),
@@ -120,23 +183,38 @@ class AppTheme {
         ),
       ),
 
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: primary,
+        foregroundColor: p.onPrimary,
+      ),
+
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: veryLight,
+        fillColor: p.inputBackground,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        labelStyle: const TextStyle(fontSize: 15, color: softText),
-        hintStyle: const TextStyle(fontSize: 15, color: softText),
+        labelStyle: TextStyle(fontSize: 15, color: softText),
+        hintStyle: TextStyle(fontSize: 15, color: softText),
+        prefixIconColor: softText,
+        suffixIconColor: softText,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: border),
+          borderSide: BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: border),
+          borderSide: BorderSide(color: border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: primary, width: 2),
+          borderSide: BorderSide(color: primary, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: p.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: p.error, width: 2),
         ),
       ),
 
@@ -144,7 +222,8 @@ class AppTheme {
         fillColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected) ? primary : null,
         ),
-        side: const BorderSide(color: softText, width: 1.6),
+        checkColor: WidgetStatePropertyAll(p.onPrimary),
+        side: BorderSide(color: softText, width: 1.6),
       ),
 
       radioTheme: RadioThemeData(
@@ -155,14 +234,18 @@ class AppTheme {
 
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? Colors.white : null,
+          (states) =>
+              states.contains(WidgetState.selected) ? p.onPrimary : softText,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? primary : null,
+          (states) => states.contains(WidgetState.selected)
+              ? primary
+              : p.elevatedSurface,
         ),
+        trackOutlineColor: WidgetStatePropertyAll(border),
       ),
 
-      listTileTheme: const ListTileThemeData(
+      listTileTheme: ListTileThemeData(
         iconColor: primary,
         minVerticalPadding: 12,
         titleTextStyle: TextStyle(
@@ -178,8 +261,8 @@ class AppTheme {
         ),
       ),
 
-      dialogTheme: const DialogThemeData(
-        backgroundColor: Colors.white,
+      dialogTheme: DialogThemeData(
+        backgroundColor: p.surface,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: TextStyle(
           fontFamily: 'Poppins',
@@ -195,24 +278,88 @@ class AppTheme {
         ),
       ),
 
-      tabBarTheme: const TabBarThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: p.surface,
+        modalBackgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        dragHandleColor: border,
+      ),
+
+      popupMenuTheme: PopupMenuThemeData(
+        color: p.surface,
+        surfaceTintColor: Colors.transparent,
+        textStyle: TextStyle(fontFamily: 'Poppins', fontSize: 15, color: text),
+      ),
+
+      cardTheme: CardThemeData(
+        color: p.surface,
+        surfaceTintColor: Colors.transparent,
+      ),
+
+      chipTheme: ChipThemeData(
+        backgroundColor: p.surface,
+        selectedColor: p.elevatedSurface,
+        disabledColor: p.inputBackground,
+        side: BorderSide(color: border),
+        labelStyle: TextStyle(fontFamily: 'Poppins', color: text),
+        secondaryLabelStyle: TextStyle(fontFamily: 'Poppins', color: text),
+        checkmarkColor: primary,
+      ),
+
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: p.elevatedSurface,
+        contentTextStyle: TextStyle(fontFamily: 'Poppins', color: text),
+        actionTextColor: p.brightAccent,
+      ),
+
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: p.elevatedSurface,
+      ),
+
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: p.surface,
+        selectedItemColor: primary,
+        unselectedItemColor: softText,
+      ),
+
+      tabBarTheme: TabBarThemeData(
         labelColor: primary,
         unselectedLabelColor: softText,
         indicatorColor: primary,
-        labelStyle: TextStyle(
+        dividerColor: border,
+        labelStyle: const TextStyle(
           fontFamily: 'Poppins',
           fontSize: 15,
           fontWeight: FontWeight.w700,
         ),
-        unselectedLabelStyle: TextStyle(
+        unselectedLabelStyle: const TextStyle(
           fontFamily: 'Poppins',
           fontSize: 15,
           fontWeight: FontWeight.w500,
         ),
       ),
 
-      dividerTheme: const DividerThemeData(color: border, thickness: 1),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: primary),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: primary,
+        selectionColor: p.lightAccent.withValues(alpha: 0.4),
+        selectionHandleColor: primary,
+      ),
+
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+      ),
+
+      timePickerTheme: TimePickerThemeData(backgroundColor: p.surface),
+
+      dividerTheme: DividerThemeData(color: border, thickness: 1),
+
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: primary,
+        linearTrackColor: p.elevatedSurface,
+      ),
     );
   }
 

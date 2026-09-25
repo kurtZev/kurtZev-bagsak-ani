@@ -1,23 +1,39 @@
 import 'dart:convert';
 
+// `Category` here is this app's model, not foundation's diagnostics annotation.
+import 'package:flutter/foundation.dart' hide Category;
+
 import '../models/freshness_check_result.dart';
 import '../models/geo_point.dart';
+import '../models/paginated.dart';
 import '../models/product.dart';
 import '../models/category.dart';
 import '../models/seller.dart';
 import '../utils/image_picking.dart';
+import '../utils/scan_debug_log.dart';
 import 'api_service.dart';
 
 class ProductService {
   static final ProductService _instance = ProductService._internal();
   factory ProductService() => _instance;
-  ProductService._internal();
+  ProductService._internal() : _api = ApiService();
 
-  final ApiService _api = ApiService();
+  /// A service talking to a stand-in API, for tests. Follows the same shape
+  /// as [SubscriptionService.withApi].
+  ProductService.withApi(ApiService api) : _api = api;
+
+  final ApiService _api;
 
   /// GET /api/products/
-  /// Retrieves products with optional search, category, seller, price, and availability filters.
-  Future<List<Product>> getProducts({
+  /// Retrieves one page of products with optional search, category, seller,
+  /// price, and availability filters.
+  ///
+  /// The catalogue is paged server-side: [page] is 1-based and the result
+  /// reports whether another page exists. Callers that render a scrolling
+  /// list should append [PaginatedResult.items] and request
+  /// [PaginatedResult.nextPage] when the user reaches the end, rather than
+  /// assuming the first page is the whole marketplace.
+  Future<PaginatedResult<Product>> getProducts({
     String? search,
     int? categoryId,
     int? sellerId,
@@ -30,8 +46,16 @@ class ProductService {
     double? lon,
     String? municipality,
     bool nearMe = false,
+    int page = 1,
+    int? pageSize,
   }) async {
     final queryParams = <String, dynamic>{};
+    if (page > 1) {
+      queryParams['page'] = page;
+    }
+    if (pageSize != null && pageSize > 0) {
+      queryParams['page_size'] = pageSize;
+    }
     if (feed || nearMe) {
       queryParams['feed'] = 'true';
       if (nearMe) queryParams['near_me'] = 'true';
@@ -67,15 +91,7 @@ class ProductService {
     }
 
     final response = await _api.get('/api/products/', queryParams: queryParams);
-
-    if (response is List) {
-      return response.map((item) => Product.fromJson(item as Map<String, dynamic>)).toList();
-    } else if (response is Map && response['results'] is List) {
-      return (response['results'] as List)
-          .map((item) => Product.fromJson(item as Map<String, dynamic>))
-          .toList();
-    }
-    return [];
+    return PaginatedResult.fromResponse(response, Product.fromJson, page: page);
   }
 
   /// GET /api/products/{id}/
@@ -281,18 +297,53 @@ class ProductService {
     }
   }
 
-  /// GET /api/products/mine/
-  /// Retrieves products belonging to the logged-in seller.
-  Future<List<Product>> getMyProducts() async {
-    final response = await _api.get('/api/products/mine/');
-    if (response is List) {
-      return response.map((item) => Product.fromJson(item as Map<String, dynamic>)).toList();
-    } else if (response is Map && response['results'] is List) {
-      return (response['results'] as List)
-          .map((item) => Product.fromJson(item as Map<String, dynamic>))
-          .toList();
+  /// Follows a paginated endpoint to the end and returns every row.
+  ///
+  /// Only for lists that are bounded by something other than the size of the
+  /// marketplace — a seller's own listings are capped by their plan (100 on
+  /// Premium), a buyer's favourites by what they tapped. The public catalogue
+  /// is not bounded that way and must never be walked like this; it is paged
+  /// on screen instead.
+  ///
+  /// Asks for the server's largest allowed page, so the common case costs one
+  /// request rather than five sequential round-trips against a Render
+  /// instance that may still be waking up. Must match `max_page_size` in
+  /// config/pagination.py; asking for more is clamped there, not an error.
+  static const int _maxServerPageSize = 100;
+
+  /// [safeguardPages] stops a malformed `next` chain from looping forever.
+  Future<List<Product>> _collectAllPages(
+    String endpoint, {
+    Map<String, dynamic>? queryParams,
+    int safeguardPages = 10,
+  }) async {
+    final all = <Product>[];
+    for (var page = 1; page <= safeguardPages; page++) {
+      final response = await _api.get(
+        endpoint,
+        queryParams: {
+          ...?queryParams,
+          'page_size': _maxServerPageSize,
+          if (page > 1) 'page': page,
+        },
+      );
+      final result =
+          PaginatedResult.fromResponse(response, Product.fromJson, page: page);
+      all.addAll(result.items);
+      if (!result.hasMore) break;
     }
-    return [];
+    return all;
+  }
+
+  /// GET /api/products/mine/
+  /// Retrieves every product belonging to the logged-in seller.
+  ///
+  /// The seller dashboard lists the seller's whole inventory, including the
+  /// listings held back by their plan limit, so this follows the pages to the
+  /// end. The set is capped by the plan (100 on Premium), not by the size of
+  /// the marketplace.
+  Future<List<Product>> getMyProducts() async {
+    return _collectAllPages('/api/products/mine/');
   }
 
   /// DELETE /api/products/{id}/
@@ -332,18 +383,21 @@ class ProductService {
     return null;
   }
 
-  /// Retrieves list of favorited products
+  /// Retrieves the buyer's favorited products, across every page.
   Future<List<Product>> getFavorites() async {
     try {
-      final response = await _api.get('/api/products/favorites/');
-      if (response is List) {
-        return response.map((item) => Product.fromJson(item as Map<String, dynamic>)).toList();
-      }
-    } catch (_) {}
-    return [];
+      return await _collectAllPages('/api/products/favorites/');
+    } catch (e) {
+      debugPrint('[ProductService] Could not load favorites: $e');
+      return [];
+    }
   }
 
   // ── AI Visual Freshness Assessment ───────────────────────────────────────
+
+  /// A sleeping Render instance can take ~45s to wake, and the backend allows
+  /// the AI up to 90s (including fallback models), so a scan may need both.
+  static const Duration kFreshnessScanTimeout = Duration(seconds: 150);
 
   /// POST /api/products/{id}/freshness-check/
   ///
@@ -355,7 +409,7 @@ class ProductService {
     final response = await _api.post(
       '/api/products/$productId/freshness-check/',
       // Photo download + AI call can take a while on a slow connection.
-      timeout: const Duration(seconds: 75),
+      timeout: kFreshnessScanTimeout,
     );
     if (response is Map<String, dynamic>) {
       return FreshnessCheckResult.fromJson(response);
@@ -371,15 +425,31 @@ class ProductService {
   /// backend, which also enforces approved Premium. Nothing is saved: a FRESH
   /// result carries a [FreshnessCheckResult.scanToken] to send when publishing.
   Future<FreshnessCheckResult> scanFreshness(PickedImage image) async {
-    final response = await _api.multipartRequestMulti(
-      method: 'POST',
-      endpoint: '/api/products/freshness-scan/',
-      files: [MultipartFileData(field: 'image', bytes: image.bytes, fileName: image.filename)],
-      timeout: const Duration(seconds: 75),
-    );
-    if (response is Map<String, dynamic>) {
-      return FreshnessCheckResult.fromJson(response);
+    const endpoint = '/api/products/freshness-scan/';
+    final watch = Stopwatch()..start();
+    scanLog('Request started: POST ${ApiService.baseUrl}$endpoint '
+        '(field "image", ${imageTypeOf(image.bytes)}, ${image.bytes.length} bytes)');
+    final dynamic response;
+    try {
+      response = await _api.multipartRequestMulti(
+        method: 'POST',
+        endpoint: endpoint,
+        files: [MultipartFileData(field: 'image', bytes: image.bytes, fileName: image.filename)],
+        timeout: kFreshnessScanTimeout,
+      );
+    } on ApiException catch (e) {
+      scanLog('Request failed after ${watch.elapsed.inSeconds}s: ${e.runtimeType} '
+          'HTTP ${e.statusCode ?? '-'} code=${e.errorCode ?? '-'} message="${e.message}"');
+      rethrow;
     }
+    if (response is Map<String, dynamic>) {
+      final result = FreshnessCheckResult.fromJson(response);
+      scanLog('Response after ${watch.elapsed.inSeconds}s: HTTP 200 status=${result.freshnessStatus} '
+          'result=${result.freshnessResult} product="${result.detectedProduct}" '
+          'score=${result.freshnessScore} confidence=${result.displayConfidence}');
+      return result;
+    }
+    scanLog('Unexpected response body type: ${response.runtimeType}');
     throw ApiException('The freshness scan returned an unexpected response. Please try again.');
   }
 

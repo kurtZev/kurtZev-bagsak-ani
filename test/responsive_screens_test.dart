@@ -25,6 +25,7 @@ import 'package:bagsak_ani/screens/orders/track_order_screen.dart';
 import 'package:bagsak_ani/screens/product/product_detail_screen.dart';
 import 'package:bagsak_ani/screens/product/seller_shop_screen.dart';
 import 'package:bagsak_ani/screens/profile/profile_screen.dart';
+import 'package:bagsak_ani/screens/profile/policies_screen.dart';
 import 'package:bagsak_ani/screens/profile/settings_screen.dart';
 import 'package:bagsak_ani/screens/reviews/my_reviews_screen.dart';
 import 'package:bagsak_ani/screens/reviews/write_review_screen.dart';
@@ -161,7 +162,9 @@ Map<String, Widget Function()> screens() => {
       'LoginScreen': () => const LoginScreen(),
       'RegisterScreen': () => const RegisterScreen(),
       'HomeScreen': () => const HomeScreen(),
-      'CategoriesScreen': () => const CategoriesScreen(),
+      // A tab, not a route: Home always hosts it inside its scroll view.
+      'CategoriesScreen': () =>
+          const SingleChildScrollView(child: CategoriesScreen()),
       'NotificationScreen': () => const NotificationScreen(),
       'CartScreen': () => const CartScreen(),
       'ConversationsScreen': () => const ConversationsScreen(),
@@ -204,6 +207,9 @@ Map<String, Widget Function()> screens() => {
           ),
       'ProfileScreen': () => const ProfileScreen(),
       'SettingsScreen': () => const SettingsScreen(),
+      'PoliciesScreen': () => const PoliciesScreen(),
+      'PoliciesScreenTermsOpen': () =>
+          const PoliciesScreen(initialSectionId: PolicySectionId.terms),
       'MyReviewsScreen': () => const MyReviewsScreen(),
       'WriteReviewScreen': () => WriteReviewScreen(order: _order()),
       'HelpCenterScreen': () => const HelpCenterScreen(),

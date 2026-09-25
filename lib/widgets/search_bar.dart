@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 
 class AppSearchBar extends StatelessWidget {
   final TextEditingController controller;
@@ -23,13 +24,13 @@ class AppSearchBar extends StatelessWidget {
       textInputAction: TextInputAction.search,
       style: const TextStyle(fontSize: 16),
       decoration: InputDecoration(
-        prefixIcon: const Icon(Icons.search, size: 26, color: Color(0xFF175B2A)),
+        prefixIcon: Icon(Icons.search, size: 26, color: AppColors.primaryGreen),
         hintText: 'Search products',
         filled: true,
-        fillColor: const Color(0xFFF3F8F4),
+        fillColor: AppColors.inputBackground,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFD9E5DC)),
+          borderSide: BorderSide(color: AppColors.border),
         ),
       ),
     );

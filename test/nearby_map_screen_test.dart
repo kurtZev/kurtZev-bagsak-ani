@@ -303,9 +303,17 @@ void main() {
 
       final mapNav = find.byKey(const ValueKey('buyer-nav-Map'));
       expect(mapNav, findsOneWidget);
-      for (final label in ['Home', 'Cart', 'Chat', 'Orders', 'Profile']) {
+      for (final label in ['Home', 'Orders', 'Profile']) {
         expect(find.byKey(ValueKey('buyer-nav-$label')), findsOneWidget);
       }
+      // Cart and Messages moved to the top bar, so they are gone from the
+      // bottom bar and appear exactly once at the top.
+      for (final label in ['Cart', 'Chat', 'Messages']) {
+        expect(find.byKey(ValueKey('buyer-nav-$label')), findsNothing);
+      }
+      expect(find.byKey(const ValueKey('top-nav-cart')), findsOneWidget);
+      expect(find.byKey(const ValueKey('top-nav-messages')), findsOneWidget);
+      expect(find.byKey(const ValueKey('top-nav-notifications')), findsOneWidget);
 
       await tester.tap(mapNav);
       await settle(tester);
