@@ -45,6 +45,10 @@ class NotificationService extends ChangeNotifier {
   int get unreadCount => _unreadCount;
   bool get isLoading => _isLoading;
   String? get fcmToken => _fcmToken;
+
+  /// Lets tests stand in for the token Firebase Messaging would provide.
+  @visibleForTesting
+  set debugFcmToken(String? token) => _fcmToken = token;
   bool get isFirebaseInitialized => _isFirebaseInitialized;
 
   /// Initializes Firebase and FCM listeners with safe fallback

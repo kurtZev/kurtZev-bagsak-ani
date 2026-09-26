@@ -24,7 +24,13 @@ class EmailVerificationRequired extends ApiException {
 /// persistent session, and active viewing mode ('buyer' or 'seller').
 class AuthProvider extends ChangeNotifier {
   AuthProvider({FirebaseAuthService? firebaseAuth})
-      : _firebaseAuth = firebaseAuth ?? firebaseAuthService;
+      : _firebaseAuth = firebaseAuth ?? firebaseAuthService {
+    apiService.sessionRecovery = _recoverDjangoSession;
+  }
+
+  /// True while login, sign-up or logout is changing the session; the
+  /// background session recovery stays out of the way meanwhile.
+  bool _sessionChanging = false;
 
   static const String _keyCurrentMode = 'bagsakani_current_mode';
 
@@ -317,7 +323,27 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
 
     try {
-      final token = await apiService.getAccessToken();
+      var token = await apiService.getAccessToken();
+      // Firebase restores its own session asynchronously; wait for it once.
+      final firebaseEmail = await _restoredFirebaseEmail();
+
+      if ((token == null || token.isEmpty) && firebaseEmail != null) {
+        // Firebase is signed in but there is no Django session (e.g. the
+        // app closed mid-login). Rebuild the Django session from Firebase,
+        // or end the Firebase session so the two never disagree.
+        try {
+          if (await _recoverDjangoSession()) {
+            token = await apiService.getAccessToken();
+          } else {
+            await _signOutFirebase();
+          }
+        } on NetworkException {
+          // Offline: leave Firebase as is; the login screen can finish later.
+        } catch (_) {
+          await _signOutFirebase();
+        }
+      }
+
       if (token == null || token.isEmpty) {
         _isLoggedIn = false;
         _currentUser = null;
@@ -339,6 +365,13 @@ class AuthProvider extends ChangeNotifier {
         if (profileResponse is Map<String, dynamic>) {
           _updateUserData(profileResponse);
           await apiService.saveUser(profileResponse);
+
+          // A Firebase session for a different account than the Django one
+          // is stale; the Django session is the one the app uses.
+          final djangoEmail = (profileResponse['email'] ?? '').toString().toLowerCase();
+          if (firebaseEmail != null && djangoEmail.isNotEmpty && firebaseEmail != djangoEmail) {
+            await _signOutFirebase();
+          }
 
           // If user is a seller and their saved mode was seller, restore seller mode
           if (_isSeller && savedMode == 'seller') {
@@ -425,7 +458,13 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await authenticate();
+      final Map<String, dynamic> response;
+      _sessionChanging = true;
+      try {
+        response = await authenticate();
+      } finally {
+        _sessionChanging = false;
+      }
       final userData = response['user'] as Map<String, dynamic>?;
 
       if (userData != null) {
@@ -582,6 +621,62 @@ class AuthProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('[AuthProvider] Firebase sign-out failed: ${e.runtimeType}');
     }
+  }
+
+  Future<String?> _restoredFirebaseEmail() async {
+    try {
+      return (await _firebaseAuth.restoredUserEmail())?.toLowerCase();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Re-creates the Django session from the Firebase session, for when the
+  /// Django refresh token is refused (e.g. expired after 7 days) while the
+  /// Firebase session is still valid. Called by [ApiService] at most once at
+  /// a time and never from its own requests, so it cannot loop.
+  ///
+  /// Returns true when fresh Django tokens were stored. Only continues the
+  /// account already in use: if Firebase belongs to someone else, it is
+  /// signed out instead. Throws [NetworkException] when offline, so the
+  /// caller keeps the session rather than logging out.
+  Future<bool> _recoverDjangoSession() async {
+    if (_sessionChanging) return false;
+    final bool signedIn;
+    try {
+      signedIn = _firebaseAuth.isSignedIn;
+    } catch (_) {
+      return false; // Firebase not available (e.g. not initialized).
+    }
+    if (!signedIn) return false;
+
+    final String? idToken;
+    try {
+      // Forced refresh: an expired Firebase ID token is renewed here.
+      idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
+    } on FirebaseAuthServiceException catch (e) {
+      if (e.code == 'network-request-failed') throw NetworkException(e.message);
+      await _signOutFirebase(); // Firebase session revoked, disabled or expired.
+      return false;
+    }
+    if (idToken == null) return false;
+
+    // Opts out of renewal: this call is part of it.
+    final response = await apiService.loginWithFirebase(
+      idToken,
+      persistSession: false,
+      renewOnUnauthorized: false,
+    );
+    final user = response['user'];
+    final access = response['access']?.toString();
+    final knownId = _currentUser?['id'];
+    if (user is! Map<String, dynamic> || access == null || (knownId != null && user['id'] != knownId)) {
+      await _signOutFirebase();
+      return false;
+    }
+    await apiService.saveTokens(accessToken: access, refreshToken: response['refresh']?.toString());
+    await apiService.saveUser(user);
+    return true;
   }
 
   // ============================================================
@@ -863,8 +958,14 @@ class AuthProvider extends ChangeNotifier {
   // ============================================================
 
   /// Clears stored tokens, local session data, and resets state.
+  ///
+  /// Order: 1. FCM device token unregistered while the Django token still
+  /// works; 2. Firebase sign-out; 3-4. Django access and refresh tokens (and
+  /// the cached user) cleared; 5. local state reset. The caller then returns
+  /// to the login screen.
   Future<void> logout() async {
     _isLoading = true;
+    _sessionChanging = true;
     notifyListeners();
 
     try {
@@ -880,6 +981,7 @@ class AuthProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error during logout: $e');
     } finally {
+      _sessionChanging = false;
       _currentUser = null;
       _isLoggedIn = false;
       _isSeller = false;

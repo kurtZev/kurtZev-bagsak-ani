@@ -175,11 +175,13 @@ class ApiService {
   Future<Map<String, dynamic>> loginWithFirebase(
     String idToken, {
     bool persistSession = true,
+    bool renewOnUnauthorized = true,
   }) async {
-    final response = await post(
+    final response = await _post(
       '/api/auth/firebase/',
       body: {'id_token': idToken},
       timeout: _authTimeout,
+      renewOnUnauthorized: renewOnUnauthorized,
     );
 
     if (response is Map<String, dynamic>) {
@@ -304,6 +306,12 @@ class ApiService {
   // TOKEN REFRESH
   // ==========================================
 
+  /// Gets a new access token with the stored refresh token.
+  ///
+  /// Returns false -- and clears the session -- only when the server rejects
+  /// the refresh token. A network failure, timeout or server error throws a
+  /// [NetworkException] and keeps the tokens: being offline for a moment
+  /// must not log anyone out.
   Future<bool> _refreshToken() async {
     final refreshToken = await getRefreshToken();
     if (refreshToken == null || refreshToken.isEmpty) {
@@ -311,28 +319,81 @@ class ApiService {
       return false;
     }
 
+    final http.Response response;
     try {
       final uri = _buildUri('/api/auth/token/refresh/');
-      final response = await http
+      response = await http
           .post(
             uri,
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({'refresh': refreshToken}),
           )
           .timeout(const Duration(seconds: 10));
+    } catch (_) {
+      throw NetworkException(
+          'Cannot connect to BagsakAni. Check your internet connection and try again.');
+    }
 
-      if (response.statusCode == 200) {
+    if (response.statusCode >= 500) {
+      throw NetworkException(
+          'The server is taking too long to respond. It may be starting up — please try again in a moment.');
+    }
+
+    if (response.statusCode == 200) {
+      try {
         final data = jsonDecode(response.body);
         final newAccess = data['access']?.toString();
         if (newAccess != null) {
           await saveTokens(accessToken: newAccess);
           return true;
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
 
-    await clearTokens();
+    // Only if nothing replaced the session meanwhile (e.g. a login).
+    if (await getRefreshToken() == refreshToken) {
+      await clearTokens();
+    }
     return false;
+  }
+
+  Future<bool>? _renewInFlight;
+
+  /// Django refresh, then the Firebase session when that is refused -- run
+  /// once at a time: parallel requests that all hit an expired token wait for
+  /// the same renewal instead of racing (one clearing what another saved).
+  Future<bool> _renewSession() {
+    return _renewInFlight ??= () async {
+      try {
+        return await _refreshToken() || await _recoverSession();
+      } finally {
+        _renewInFlight = null;
+      }
+    }();
+  }
+
+  // ==========================================
+  // SESSION RECOVERY
+  // ==========================================
+
+  /// Set by AuthProvider: re-creates the Django session from the Firebase
+  /// session when the Django refresh token is no longer accepted. Returns
+  /// true when new Django tokens were stored.
+  Future<bool> Function()? sessionRecovery;
+
+  /// Runs [sessionRecovery] (only ever inside [_renewSession], so once at a
+  /// time). Its Firebase exchange is sent with `renewOnUnauthorized: false`,
+  /// so a failing recovery cannot start another one.
+  Future<bool> _recoverSession() async {
+    final recovery = sessionRecovery;
+    if (recovery == null) return false;
+    try {
+      return await recovery();
+    } on NetworkException {
+      rethrow;
+    } catch (_) {
+      return false;
+    }
   }
 
   // ==========================================
@@ -352,8 +413,18 @@ class ApiService {
     String endpoint, {
     dynamic body,
     Duration timeout = const Duration(seconds: 15),
+  }) =>
+      _post(endpoint, body: body, timeout: timeout);
+
+  /// [post], optionally without renewing the session on a 401 (for the
+  /// session recovery's own request).
+  Future<dynamic> _post(
+    String endpoint, {
+    dynamic body,
+    Duration timeout = const Duration(seconds: 15),
+    bool renewOnUnauthorized = true,
   }) async {
-    return _executeWithRetry(() async {
+    return _executeWithRetry(renew: renewOnUnauthorized, () async {
       final uri = _buildUri(endpoint);
       final headers = await _getHeaders();
       final response = await http
@@ -521,11 +592,15 @@ class ApiService {
   // RETRY & RESPONSE PROCESSING
   // ==========================================
 
-  Future<T> _executeWithRetry<T>(Future<T> Function() action) async {
+  Future<T> _executeWithRetry<T>(Future<T> Function() action, {bool renew = true}) async {
     try {
       return await action();
     } on UnauthorizedException {
-      final refreshed = await _refreshToken();
+      // The recovery's own Firebase exchange opts out: it would wait on itself.
+      if (!renew) rethrow;
+      // Django refresh first; the Firebase session only when that is refused.
+      // One retry at most, so a request can never loop.
+      final refreshed = await _renewSession();
       if (refreshed) {
         return await action();
       }

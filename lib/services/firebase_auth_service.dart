@@ -41,6 +41,19 @@ class FirebaseAuthService {
 
   String? get currentEmail => _auth.currentUser?.email;
 
+  /// The signed-in user's email once Firebase has restored its persisted
+  /// session (at app start `currentUser` can still be null for a moment,
+  /// notably on web). Null when nobody is signed in or restoring takes
+  /// longer than [timeout].
+  Future<String?> restoredUserEmail({Duration timeout = const Duration(seconds: 5)}) async {
+    try {
+      final user = await _auth.authStateChanges().first.timeout(timeout);
+      return user?.email;
+    } catch (_) {
+      return _auth.currentUser?.email;
+    }
+  }
+
   /// Creates a Firebase account. Does not send the verification email; call
   /// [sendEmailVerification] when the flow wants it.
   Future<User> registerWithEmailAndPassword({
