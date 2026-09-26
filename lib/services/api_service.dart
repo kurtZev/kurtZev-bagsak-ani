@@ -165,6 +165,42 @@ class ApiService {
     throw ApiException('Invalid response received from server during login.');
   }
 
+  /// Exchanges a Firebase ID token for the usual Django JWT session.
+  ///
+  /// The backend (`POST /api/auth/firebase/`) expects the token in the body.
+  /// Any stored Django access token goes along in the Authorization header as
+  /// usual, which is how the backend confirms ownership when it links an
+  /// existing account. With [persistSession] the returned Django tokens and
+  /// user are stored exactly like [login] does; without it this only links.
+  Future<Map<String, dynamic>> loginWithFirebase(
+    String idToken, {
+    bool persistSession = true,
+  }) async {
+    final response = await post(
+      '/api/auth/firebase/',
+      body: {'id_token': idToken},
+      timeout: _authTimeout,
+    );
+
+    if (response is Map<String, dynamic>) {
+      final access = response['access']?.toString();
+      final refresh = response['refresh']?.toString();
+      final user = response['user'] as Map<String, dynamic>?;
+
+      if (persistSession) {
+        if (access != null) {
+          await saveTokens(accessToken: access, refreshToken: refresh);
+        }
+        if (user != null) {
+          await saveUser(user);
+        }
+      }
+      return response;
+    }
+
+    throw ApiException('Invalid response received from server during login.');
+  }
+
   /// Register new buyer or seller account
   Future<Map<String, dynamic>> register({
     required String name,

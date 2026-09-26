@@ -4,6 +4,7 @@ import '../utils/media_url.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/notification_item.dart';
 import 'api_service.dart';
+import 'firebase_auth_service.dart';
 import 'notification_service.dart';
 import 'subscription_service.dart';
 
@@ -11,7 +12,12 @@ import 'subscription_service.dart';
 /// Tracks unified user account, dual buyer/seller capabilities,
 /// persistent session, and active viewing mode ('buyer' or 'seller').
 class AuthProvider extends ChangeNotifier {
+  AuthProvider({FirebaseAuthService? firebaseAuth})
+      : _firebaseAuth = firebaseAuth ?? firebaseAuthService;
+
   static const String _keyCurrentMode = 'bagsakani_current_mode';
+
+  final FirebaseAuthService _firebaseAuth;
 
   Map<String, dynamic>? _currentUser;
   bool _isLoggedIn = false;
@@ -403,7 +409,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await apiService.login(email: email, password: password);
+      final response = await _authenticate(email, password);
       final userData = response['user'] as Map<String, dynamic>?;
 
       if (userData != null) {
@@ -446,6 +452,99 @@ class AuthProvider extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  /// Firebase codes that end the attempt: Firebase knows the account and has
+  /// refused it, so the password is not retried against Django.
+  static const Map<String, int> _firebaseBlockingCodes = {
+    'user-disabled': 403,
+    'too-many-requests': 429,
+  };
+
+  /// Returns the Django login payload (`access`, `refresh`, `user`), already
+  /// stored by [ApiService] exactly like a password login.
+  ///
+  /// Normal path: Firebase sign-in -> Firebase ID token ->
+  /// `/api/auth/firebase/`, which returns the Django session for the linked
+  /// account.
+  ///
+  /// Accounts that have not moved to Firebase yet fail the Firebase sign-in
+  /// (or are not linked yet); their password is then checked by the existing
+  /// `/api/auth/login/`. When Django accepts it, the account is brought over:
+  /// the same email/password becomes a Firebase account, and the backend
+  /// links it using the Django session as proof of ownership. Next time the
+  /// normal path succeeds. Flutter never assigns the Firebase UID itself.
+  Future<Map<String, dynamic>> _authenticate(String email, String password) async {
+    try {
+      await _firebaseAuth.loginWithEmailAndPassword(email: email, password: password);
+    } on FirebaseAuthServiceException catch (e) {
+      final blockingStatus = _firebaseBlockingCodes[e.code];
+      if (blockingStatus != null) {
+        throw ApiException(e.message, statusCode: blockingStatus);
+      }
+      if (e.code == 'network-request-failed') {
+        throw NetworkException(e.message);
+      }
+      // Not in Firebase yet (or Firebase unusable): Django checks the password.
+      return _loginWithDjangoAndLink(email, password);
+    }
+
+    try {
+      final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
+      if (idToken == null) {
+        throw ApiException('Could not complete sign-in. Please try again.');
+      }
+      return await apiService.loginWithFirebase(idToken);
+    } on ApiException catch (e) {
+      if (e.statusCode == 409) {
+        // Linked to a different Firebase account: support has to sort it out.
+        await _signOutFirebase();
+        rethrow;
+      }
+      // Not linked yet (email not verified), backend without the Firebase
+      // endpoint yet, or Firebase verification unavailable on the server.
+      return _loginWithDjangoAndLink(email, password);
+    } on FirebaseAuthServiceException {
+      return _loginWithDjangoAndLink(email, password);
+    }
+  }
+
+  /// The existing Django password login, then a best-effort link to Firebase.
+  Future<Map<String, dynamic>> _loginWithDjangoAndLink(String email, String password) async {
+    final Map<String, dynamic> response;
+    try {
+      response = await apiService.login(email: email, password: password);
+    } catch (_) {
+      // Nothing was issued; do not leave a half-finished Firebase session.
+      await _signOutFirebase();
+      rethrow;
+    }
+
+    // The user is logged in at this point; linking must never undo that.
+    try {
+      if (!_firebaseAuth.isSignedIn) {
+        await _firebaseAuth.registerWithEmailAndPassword(email: email, password: password);
+      }
+      final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
+      if (idToken != null) {
+        // Carries the Django access token just stored, which proves ownership.
+        // The session from the password login stays the one in use.
+        await apiService.loginWithFirebase(idToken, persistSession: false);
+      }
+    } catch (e) {
+      // e.g. a Firebase account with this email already exists under another
+      // password. Retried on the next login.
+      debugPrint('[AuthProvider] Firebase link skipped: ${e.runtimeType}');
+    }
+    return response;
+  }
+
+  Future<void> _signOutFirebase() async {
+    try {
+      await _firebaseAuth.logout();
+    } catch (e) {
+      debugPrint('[AuthProvider] Firebase sign-out failed: ${e.runtimeType}');
     }
   }
 
@@ -610,6 +709,8 @@ class AuthProvider extends ChangeNotifier {
       await notificationService.unregisterDeviceToken().catchError((e) {
         debugPrint('Error unregistering device token on logout: $e');
       });
+      // After the FCM unregister above, which still needs the Django token.
+      await _signOutFirebase();
       await apiService.logout();
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_keyCurrentMode);

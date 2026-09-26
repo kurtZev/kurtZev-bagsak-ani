@@ -132,9 +132,9 @@ class FirebaseAuthService {
       case 'user-disabled':
         return 'This account has been disabled. Please contact support.';
       case 'too-many-requests':
-        return 'Too many attempts. Please wait a few minutes and try again.';
+        return 'Too many login attempts. Please try again later.';
       case 'network-request-failed':
-        return 'No internet connection. Check your connection and try again.';
+        return 'Network error. Please check your connection and try again.';
       case 'requires-recent-login':
       case 'user-token-expired':
         return 'Your session has expired. Please log in again.';
