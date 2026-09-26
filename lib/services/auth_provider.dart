@@ -8,6 +8,8 @@ import 'firebase_auth_service.dart';
 import 'notification_service.dart';
 import 'subscription_service.dart';
 
+enum RegistrationOutcome { signedIn, logInToContinue }
+
 /// Login cannot finish until the Firebase account's email is verified.
 /// The login screen answers it with the verification screen.
 class EmailVerificationRequired extends ApiException {
@@ -586,15 +588,19 @@ class AuthProvider extends ChangeNotifier {
   // FIREBASE REGISTRATION & EMAIL VERIFICATION
   // ============================================================
 
-  /// Creates the Firebase account and sends Firebase's verification email.
-  /// The Django account is created by the backend on the first login after
-  /// the email is verified (it refuses unverified new accounts), using the
-  /// name stored here as the Firebase display name.
+  /// Buyer sign-up with Firebase Authentication.
   ///
-  /// Returns true when the email now needs verifying. Returns false when
-  /// Firebase could not be used and the account was created the previous
-  /// way, through `/api/auth/register/` -- then the user simply logs in.
-  Future<bool> registerAccount({
+  /// 1. Django validates the form exactly like the previous sign-up (email,
+  ///    duplicate email, password rules, role) and creates the Firebase
+  ///    account plus the Django user linked to it. Django keeps no password.
+  /// 2. The app signs in to Firebase and sends Firebase's verification email.
+  /// 3. The Firebase ID token is exchanged for the Django session, as in login.
+  ///
+  /// Returns [RegistrationOutcome.signedIn] when the user is now logged in.
+  /// [RegistrationOutcome.logInToContinue] means the account exists but the
+  /// user should log in (the automatic sign-in failed, or the server could
+  /// not use Firebase and the account was created the previous way).
+  Future<RegistrationOutcome> registerAccount({
     required String name,
     required String email,
     required String password,
@@ -605,16 +611,22 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      await apiService.registerWithFirebase(
+        name: name,
+        email: email,
+        password: password,
+        passwordConfirm: passwordConfirm,
+      );
+    } on ApiException catch (e) {
+      final firebaseUnusable = e.statusCode == 404 || e.statusCode == 503;
+      if (!firebaseUnusable) {
+        _errorMessage = e.toString();
+        _isLoading = false;
+        notifyListeners();
+        rethrow;
+      }
+      // Backend without Firebase sign-up, or Firebase down on the server.
       try {
-        await _firebaseAuth.registerWithEmailAndPassword(email: email, password: password);
-      } on FirebaseAuthServiceException catch (e) {
-        final userFacing = _firebaseRegistrationErrors[e.code];
-        if (userFacing != null) {
-          throw e.code == 'network-request-failed'
-              ? NetworkException(e.message)
-              : ApiException(e.message, statusCode: userFacing);
-        }
-        // Firebase unusable (e.g. sign-up disabled in the console).
         await apiService.register(
           name: name,
           email: email,
@@ -622,38 +634,39 @@ class AuthProvider extends ChangeNotifier {
           passwordConfirm: passwordConfirm,
           role: 'BUYER',
         );
-        return false;
+        return RegistrationOutcome.logInToContinue;
+      } catch (legacyError) {
+        _errorMessage = legacyError.toString();
+        rethrow;
+      } finally {
+        _isLoading = false;
+        notifyListeners();
       }
+    }
 
-      // Both best-effort: the verification screen can resend, and a missing
-      // name is asked for again on the first login.
-      try {
-        await _firebaseAuth.updateDisplayName(name);
-      } catch (e) {
-        debugPrint('[AuthProvider] Could not store display name: ${e.runtimeType}');
-      }
-      try {
-        await _firebaseAuth.sendEmailVerification();
-      } catch (e) {
-        debugPrint('[AuthProvider] Could not send verification email: ${e.runtimeType}');
-      }
-      return true;
+    try {
+      await _startSession(() async {
+        await _firebaseAuth.loginWithEmailAndPassword(email: email, password: password);
+        try {
+          await _firebaseAuth.sendEmailVerification();
+        } catch (e) {
+          // Can be resent later; never blocks the new account.
+          debugPrint('[AuthProvider] Could not send verification email: ${e.runtimeType}');
+        }
+        final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
+        if (idToken == null) {
+          throw ApiException('Could not complete sign-in. Please log in.');
+        }
+        return apiService.loginWithFirebase(idToken);
+      });
+      return RegistrationOutcome.signedIn;
     } catch (e) {
-      _errorMessage = e.toString();
-      rethrow;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
+      // The account was created; logging in normally will work.
+      debugPrint('[AuthProvider] Sign-in after registration failed: ${e.runtimeType}');
+      await _signOutFirebase();
+      return RegistrationOutcome.logInToContinue;
     }
   }
-
-  static const Map<String, int> _firebaseRegistrationErrors = {
-    'email-already-in-use': 409,
-    'invalid-email': 400,
-    'weak-password': 400,
-    'too-many-requests': 429,
-    'network-request-failed': 0,
-  };
 
   /// The email waiting for verification in the current Firebase session.
   String? get pendingVerificationEmail {

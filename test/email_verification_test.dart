@@ -10,7 +10,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FirebaseAccount {
-  _FirebaseAccount(this.password);
+  _FirebaseAccount(this.password, {this.name});
   String password;
   bool verified = false;
   String? name;
@@ -26,7 +26,6 @@ class _FakeFirebase extends FirebaseAuthService {
   bool _cachedVerified = false;
   int verificationEmailsSent = 0;
   int reloads = 0;
-  String? registerErrorCode;
   String? sendErrorCode;
 
   FirebaseAuthServiceException _error(String code) =>
@@ -55,7 +54,6 @@ class _FakeFirebase extends FirebaseAuthService {
 
   @override
   Future<User> registerWithEmailAndPassword({required String email, required String password}) async {
-    if (registerErrorCode != null) throw _error(registerErrorCode!);
     final key = email.trim().toLowerCase();
     if (accounts.containsKey(key)) throw _error('email-already-in-use');
     accounts[key] = _FirebaseAccount(password);
@@ -63,9 +61,6 @@ class _FakeFirebase extends FirebaseAuthService {
     _cachedVerified = false;
     return _NoUser();
   }
-
-  @override
-  Future<void> updateDisplayName(String name) async => accounts[_current]!.name = name;
 
   @override
   Future<void> sendEmailVerification() async {
@@ -106,19 +101,34 @@ class _DjangoUser {
   final String name;
   final String? password;
   bool linked = false;
-  Map<String, dynamic> get json => {'id': id, 'email': email, 'name': name, 'is_seller': false};
+  bool hasSellerApplication = false;
+  Map<String, dynamic> get json => {
+        'id': id,
+        'email': email,
+        'name': name,
+        'is_seller': false,
+        'seller_status': hasSellerApplication ? 'PENDING' : 'NONE',
+      };
 }
 
-/// Django stand-in applying the real /api/auth/firebase/ rules: a linked
-/// account signs in by UID; an unlinked existing account needs a verified
-/// email or its own Django access token; a new account needs a verified email.
+/// Django stand-in applying the real rules:
+/// * /api/auth/firebase/register/ validates like /api/auth/register/, then
+///   creates the Firebase account and a linked Django user without a password.
+/// * /api/auth/firebase/ signs in a linked account; an unlinked existing one
+///   needs a verified email or its own Django access token; a new one needs
+///   a verified email.
 class _FakeDjango {
+  _FakeDjango(this.firebase);
+
+  final _FakeFirebase firebase;
   final Map<String, _DjangoUser> users = {};
   final List<String> calls = [];
+  int? registerStatusOverride;
+  int? exchangeStatusOverride;
   int _nextId = 100;
 
-  _DjangoUser addUser(String email, {String? password, bool linked = false}) =>
-      users[email] = _DjangoUser(_nextId++, email, 'Existing User', password: password)..linked = linked;
+  _DjangoUser addUser(String email, {String? password, bool linked = false, String name = 'Existing User'}) =>
+      users[email] = _DjangoUser(_nextId++, email, name, password: password)..linked = linked;
 
   http.Response _json(int status, Object body) =>
       http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
@@ -129,9 +139,23 @@ class _FakeDjango {
         'user': u.json,
       });
 
-  _DjangoUser? _bearer(http.Request r) {
+  _DjangoUser? _bearer(http.BaseRequest r) {
     final header = r.headers['Authorization'] ?? '';
     return users.values.where((u) => header == 'Bearer django-access-${u.id}').firstOrNull;
+  }
+
+  Map<String, List<String>>? _validateRegistration(Map<String, dynamic> body) {
+    final email = (body['email'] as String).trim().toLowerCase();
+    final password = body['password'] as String;
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      return {'email': ['Enter a valid email address.']};
+    }
+    if (users.containsKey(email)) return {'email': ['A user with this email already exists.']};
+    if (password.length < 8 || !RegExp(r'\d').hasMatch(password)) {
+      return {'password': ['This password is too short. It must contain at least 8 characters.']};
+    }
+    if (password != body['password_confirm']) return {'password_confirm': ['Passwords do not match.']};
+    return null;
   }
 
   late final MockClient client = MockClient((request) async {
@@ -147,9 +171,21 @@ class _FakeDjango {
         return _session(user);
       case '/api/auth/register/':
         final body = jsonDecode(request.body) as Map<String, dynamic>;
-        addUser(body['email'], password: body['password']);
+        final errors = _validateRegistration(body);
+        if (errors != null) return _json(400, errors);
+        addUser(body['email'], password: body['password'], name: body['name']);
         return _json(201, {'message': 'User registered successfully.'});
+      case '/api/auth/firebase/register/':
+        if (registerStatusOverride != null) return _json(registerStatusOverride!, {'detail': 'Unavailable.'});
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final errors = _validateRegistration(body);
+        if (errors != null) return _json(400, errors);
+        final email = body['email'] as String;
+        firebase.accounts[email] = _FirebaseAccount(body['password'], name: body['name']);
+        final created = addUser(email, name: body['name'], linked: true);
+        return _json(201, {'message': 'Account created.', 'user': created.json});
       case '/api/auth/firebase/':
+        if (exchangeStatusOverride != null) return _json(exchangeStatusOverride!, {'detail': 'Error.'});
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         // Only the verified token counts; anything else the app sends is ignored.
         final parts = (body['id_token'] as String).split('|');
@@ -172,6 +208,14 @@ class _FakeDjango {
       case '/api/users/me/':
         final user = _bearer(request);
         return user == null ? _json(401, {'detail': 'Not authenticated.'}) : _json(200, user.json);
+      case '/api/seller/apply/':
+        final user = _bearer(request);
+        if (user == null) return _json(401, {'detail': 'Not authenticated.'});
+        user.hasSellerApplication = true;
+        return _json(201, {
+          'seller': {'status': 'PENDING', 'shop_name': 'Reyes Family Farm'},
+          'user': user.json,
+        });
       default:
         return _json(200, <String, dynamic>{});
     }
@@ -186,68 +230,148 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     firebase = _FakeFirebase();
-    django = _FakeDjango();
+    django = _FakeDjango(firebase);
     auth = AuthProvider(firebaseAuth: firebase);
   });
 
   Future<T> backend<T>(Future<T> Function() body) => http.runWithClient(body, () => django.client);
 
-  Future<bool> register(String email, {String name = 'Ana Reyes', String password = 'Secret123!'}) =>
+  Future<RegistrationOutcome> register(
+    String email, {
+    String name = 'Ana Reyes',
+    String password = 'Harvest2026x',
+    String? confirm,
+  }) =>
       backend(() => auth.registerAccount(
             name: name,
             email: email,
             password: password,
-            passwordConfirm: password,
+            passwordConfirm: confirm ?? password,
           ));
 
   Future<String?> storedAccess() => ApiService().getAccessToken();
 
-  group('registration', () {
-    test('creates the Firebase account and sends the verification email', () async {
-      expect(await register('ana@example.com'), isTrue);
+  /// A Firebase account with no Django user, as the previous app version's
+  /// sign-up left behind, signed in on the verification screen.
+  Future<void> signedInUnlinkedFirebaseAccount(String email) async {
+    firebase.accounts[email] = _FirebaseAccount('Harvest2026x', name: 'Ana Reyes');
+    await firebase.loginWithEmailAndPassword(email: email, password: 'Harvest2026x');
+  }
 
+  group('buyer registration', () {
+    test('creates the linked accounts, sends verification and signs in', () async {
+      expect(await register('Ana@Example.com'), RegistrationOutcome.signedIn);
+
+      final ana = django.users['ana@example.com']!;
+      expect(ana.linked, isTrue);
+      expect(ana.password, isNull, reason: 'Django keeps no password');
       expect(firebase.accounts['ana@example.com']!.name, 'Ana Reyes');
       expect(firebase.verificationEmailsSent, 1);
-      expect(auth.pendingVerificationEmail, 'ana@example.com');
-      // No Django account and no session until the email is verified.
-      expect(django.users, isEmpty);
-      expect(auth.isLoggedIn, isFalse);
-      expect(await storedAccess(), isNull);
+
+      expect(auth.isLoggedIn, isTrue);
+      expect(auth.currentUser!['id'], ana.id);
+      expect(auth.isBuyerMode, isTrue);
+      expect(await storedAccess(), 'django-access-${ana.id}');
+      expect(django.calls, containsAllInOrder(['/api/auth/firebase/register/', '/api/auth/firebase/']));
+      expect(django.calls, isNot(contains('/api/auth/login/')));
+      expect(django.calls, isNot(contains('/api/auth/register/')));
     });
 
-    test('an email already in Firebase is refused with a friendly message', () async {
-      firebase.accounts['ana@example.com'] = _FirebaseAccount('x');
+    test('duplicate email keeps the existing message and creates nothing', () async {
+      django.addUser('ana@example.com', password: 'Harvest2026x');
       await expectLater(
         register('ana@example.com'),
         throwsA(isA<ApiException>()
-            .having((e) => e.statusCode, 'status', 409)
+            .having((e) => e.statusCode, 'status', 400)
             .having((e) => e.message, 'message', contains('already exists'))),
       );
+      expect(firebase.accounts, isEmpty);
       expect(firebase.verificationEmailsSent, 0);
+      expect(auth.isLoggedIn, isFalse);
     });
 
-    test('a weak password is refused with a friendly message', () async {
-      firebase.registerErrorCode = 'weak-password';
+    test('invalid password is refused with the existing message', () async {
       await expectLater(
-        register('ana@example.com'),
-        throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('too weak'))),
+        register('ana@example.com', password: 'short'),
+        throwsA(isA<ApiException>()
+            .having((e) => e.statusCode, 'status', 400)
+            .having((e) => e.message, 'message', contains('too short'))),
       );
+      await expectLater(
+        register('ana@example.com', confirm: 'Different2026x'),
+        throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('do not match'))),
+      );
+      expect(django.users, isEmpty);
+      expect(firebase.accounts, isEmpty);
     });
 
-    test('when Firebase sign-up is unusable, the previous Django sign-up is used', () async {
-      firebase.registerErrorCode = 'operation-not-allowed';
-      expect(await register('ana@example.com'), isFalse);
-      expect(django.calls, contains('/api/auth/register/'));
-      expect(django.users.keys, ['ana@example.com']);
+    test('invalid email is refused', () async {
+      await expectLater(
+        register('not-an-email'),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 400)),
+      );
+      expect(django.users, isEmpty);
+    });
+
+    test('a failed verification email never blocks the new account', () async {
+      firebase.sendErrorCode = 'too-many-requests';
+      expect(await register('ana@example.com'), RegistrationOutcome.signedIn);
+      expect(auth.isLoggedIn, isTrue);
+    });
+
+    for (final status in [404, 503]) {
+      test('server without Firebase sign-up ($status): previous sign-up, then log in', () async {
+        django.registerStatusOverride = status;
+        expect(await register('ana@example.com'), RegistrationOutcome.logInToContinue);
+        expect(django.users['ana@example.com']!.password, 'Harvest2026x');
+        expect(firebase.accounts, isEmpty);
+        expect(auth.isLoggedIn, isFalse);
+      });
+    }
+
+    test('if signing in right after fails, the account exists and login is asked', () async {
+      django.exchangeStatusOverride = 500;
+      expect(await register('ana@example.com'), RegistrationOutcome.logInToContinue);
+      expect(django.users['ana@example.com'], isNotNull);
+      expect(auth.isLoggedIn, isFalse);
+      expect(firebase.isSignedIn, isFalse);
+      expect(await storedAccess(), isNull);
+
+      django.exchangeStatusOverride = null;
+      await backend(() => auth.login(email: 'ana@example.com', password: 'Harvest2026x'));
+      expect(auth.currentUser!['id'], django.users['ana@example.com']!.id);
+    });
+
+    test('logging in later uses the same account', () async {
+      await register('ana@example.com');
+      final id = auth.currentUser!['id'];
+      await backend(auth.logout);
+
+      await backend(() => auth.login(email: 'ana@example.com', password: 'Harvest2026x'));
+      expect(auth.currentUser!['id'], id);
+      expect(django.users, hasLength(1));
+      expect(django.calls, isNot(contains('/api/auth/login/')));
+    });
+
+    test('the new buyer can apply to become a seller on the same account', () async {
+      await register('ana@example.com');
+      final ana = django.users['ana@example.com']!;
+
+      await backend(() => auth.registerSeller(fields: {'shop_name': 'Reyes Family Farm'}));
+      expect(ana.hasSellerApplication, isTrue);
+      expect(auth.sellerStatus, 'PENDING');
+      expect(auth.isSeller, isFalse);
+      expect(auth.currentMode, 'buyer');
+      expect(django.users, hasLength(1), reason: 'no separate seller account');
     });
   });
 
   group('verification screen actions', () {
-    setUp(() async => register('ana@example.com'));
+    setUp(() => signedInUnlinkedFirebaseAccount('ana@example.com'));
 
-    test('resend sends another email', () async {
+    test('resend sends the email', () async {
       await backend(auth.resendVerificationEmail);
-      expect(firebase.verificationEmailsSent, 2);
+      expect(firebase.verificationEmailsSent, 1);
     });
 
     test('resending too often gives a friendly message', () async {
@@ -299,12 +423,11 @@ void main() {
     Future<void> login(String email, String password) =>
         backend(() => auth.login(email: email, password: password));
 
-    test('an unverified new account is sent to the verification screen', () async {
-      await register('ana@example.com');
-      await backend(auth.cancelEmailVerification); // e.g. the app was closed
+    test('an unverified, unlinked Firebase account is sent to the verification screen', () async {
+      firebase.accounts['ana@example.com'] = _FirebaseAccount('Harvest2026x', name: 'Ana Reyes');
 
       await expectLater(
-        login('ana@example.com', 'Secret123!'),
+        login('ana@example.com', 'Harvest2026x'),
         throwsA(isA<EmailVerificationRequired>().having((e) => e.email, 'email', 'ana@example.com')),
       );
       expect(auth.isLoggedIn, isFalse);
@@ -314,11 +437,10 @@ void main() {
     });
 
     test('once verified, logging in works normally', () async {
-      await register('ana@example.com');
+      firebase.accounts['ana@example.com'] = _FirebaseAccount('Harvest2026x', name: 'Ana Reyes');
       firebase.clickVerificationLink('ana@example.com');
-      await backend(auth.cancelEmailVerification);
 
-      await login('ana@example.com', 'Secret123!');
+      await login('ana@example.com', 'Harvest2026x');
       expect(auth.isLoggedIn, isTrue);
       expect(django.users['ana@example.com']!.linked, isTrue);
     });
@@ -356,8 +478,7 @@ void main() {
     });
 
     test('a wrong password is still a wrong password, not a verification prompt', () async {
-      await register('ana@example.com');
-      await backend(auth.cancelEmailVerification);
+      firebase.accounts['ana@example.com'] = _FirebaseAccount('Harvest2026x');
       await expectLater(
         login('ana@example.com', 'wrong-password'),
         throwsA(isA<ApiException>()

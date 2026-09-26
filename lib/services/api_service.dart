@@ -230,6 +230,35 @@ class ApiService {
     throw ApiException('Invalid response received from server during registration.');
   }
 
+  /// Sign-up through Firebase Authentication: same body and validation as
+  /// [register], but Django creates the Firebase account and the Django user
+  /// linked to it (`POST /api/auth/firebase/register/`). Returns no tokens.
+  Future<Map<String, dynamic>> registerWithFirebase({
+    required String name,
+    required String email,
+    required String password,
+    required String passwordConfirm,
+    String role = 'BUYER',
+  }) async {
+    final response = await post(
+      '/api/auth/firebase/register/',
+      body: {
+        'name': name.trim(),
+        'email': email.trim().toLowerCase(),
+        'password': password,
+        'password_confirm': passwordConfirm,
+        'role': role,
+      },
+      timeout: _authTimeout,
+    );
+
+    if (response is Map<String, dynamic>) {
+      return response;
+    }
+
+    throw ApiException('Invalid response received from server during registration.');
+  }
+
   /// Logout and clear stored session
   Future<void> logout() async {
     await clearTokens();

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'login_screen.dart';
-import 'verify_email_screen.dart';
+import '../home/home_screen.dart';
+import '../../services/address_service.dart';
 import '../../services/auth_provider.dart';
+import '../../services/cart_service.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
@@ -105,7 +107,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final password = _passwordController.text;
       final passwordConfirm = _confirmPasswordController.text;
 
-      final needsVerification = await context.read<AuthProvider>().registerAccount(
+      final outcome = await context.read<AuthProvider>().registerAccount(
         name: name,
         email: email,
         password: password,
@@ -114,12 +116,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
 
-      if (needsVerification) {
-        Navigator.pushReplacement(
-          context,
-          FadeScalePageRoute(
-            builder: (context) => VerifyEmailScreen(email: email.toLowerCase()),
+      if (outcome == RegistrationOutcome.signedIn) {
+        try {
+          context.read<CartService>().fetchCart();
+          addressService.fetchAddresses();
+        } catch (_) {}
+
+        ScaffoldMessenger.of(context).showAppSnackBar(
+          SnackBar(
+            content: Text(
+              'Account created! We sent a verification link to ${email.toLowerCase()}.',
+            ),
+            backgroundColor: AppColors.primaryGreen,
+            duration: const Duration(seconds: 4),
           ),
+        );
+        Navigator.pushAndRemoveUntil(
+          context,
+          FadeScalePageRoute(builder: (context) => const HomeScreen()),
+          (route) => false,
         );
         return;
       }

@@ -24,6 +24,7 @@ from .serializers import (
     UserRegistrationSerializer,
     CustomTokenObtainPairSerializer,
     FirebaseLoginSerializer,
+    FirebaseRegistrationSerializer,
     ChangePasswordSerializer,
     VerifyEmailSerializer,
     ResendVerificationSerializer,
@@ -214,6 +215,32 @@ class FirebaseLoginView(generics.GenericAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response(serializer.validated_data, status=status.HTTP_200_OK)
+
+
+class FirebaseRegisterView(generics.CreateAPIView):
+    """
+    POST /api/auth/firebase/register/
+    Same body and validation as /api/auth/register/. Creates the Firebase
+    account and the Django user linked to it. No tokens are returned: the app
+    then signs in to Firebase, sends Firebase's verification email and logs
+    in through /api/auth/firebase/ like any other login.
+    """
+    queryset = User.objects.all()
+    serializer_class = FirebaseRegistrationSerializer
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [RegisterIPThrottle]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response(
+            {
+                "message": "Account created.",
+                "user": UserSerializer(user, context=self.get_serializer_context()).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class RateLimitedTokenRefreshView(TokenRefreshView):

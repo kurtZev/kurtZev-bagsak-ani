@@ -43,6 +43,45 @@ def _ensure_firebase_app():
     raise FirebaseAuthUnavailable('Firebase Admin is not configured.')
 
 
+class FirebaseEmailExists(Exception):
+    """Firebase already has an account with this email."""
+
+
+def create_firebase_user(email, password, display_name):
+    """
+    Creates the Firebase email/password account and returns its UID.
+
+    The password goes straight to Firebase; it is never stored or logged here.
+    """
+    _ensure_firebase_app()
+
+    from firebase_admin import auth, exceptions as firebase_exceptions
+
+    try:
+        return auth.create_user(
+            email=email,
+            password=password,
+            display_name=display_name,
+            email_verified=False,
+        ).uid
+    except auth.EmailAlreadyExistsError as e:
+        raise FirebaseEmailExists() from e
+    except (ValueError, firebase_exceptions.FirebaseError) as e:
+        # ValueError: the SDK rejected an argument (Django validated them first).
+        logger.error('Firebase account creation failed: %s', type(e).__name__)
+        raise FirebaseAuthUnavailable(type(e).__name__) from e
+
+
+def delete_firebase_user(uid):
+    """Best-effort removal of an account created moments ago; never raises."""
+    try:
+        _ensure_firebase_app()
+        from firebase_admin import auth
+        auth.delete_user(uid)
+    except Exception as e:  # noqa: BLE001 -- cleanup must not mask the original error
+        logger.error('Could not remove Firebase account after a failed sign-up: %s', type(e).__name__)
+
+
 def verify_firebase_id_token(id_token):
     """
     Returns the decoded claims of a valid Firebase ID token for this project.

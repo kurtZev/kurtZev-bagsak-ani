@@ -3,6 +3,7 @@ from .views import (
     RegisterView,
     LoginView,
     FirebaseLoginView,
+    FirebaseRegisterView,
     RateLimitedTokenRefreshView,
     ChangePasswordView,
     VerifyEmailView,
@@ -21,6 +22,7 @@ urlpatterns = [
     path('login/', LoginView.as_view(), name='auth_login'),
     path('token/refresh/', RateLimitedTokenRefreshView.as_view(), name='token_refresh'),
     path('firebase/', FirebaseLoginView.as_view(), name='auth_firebase'),
+    path('firebase/register/', FirebaseRegisterView.as_view(), name='auth_firebase_register'),
 
     # Password Management
     path('password/change/', ChangePasswordView.as_view(), name='password_change'),

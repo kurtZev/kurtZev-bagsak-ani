@@ -609,6 +609,60 @@ class FirebaseLoginSerializer(serializers.Serializer):
         }
 
 
+class FirebaseRegistrationSerializer(UserRegistrationSerializer):
+    """
+    Sign-up with Firebase Authentication, validated exactly like
+    /api/auth/register/ (same fields, email and duplicate checks, password
+    rules, role choices and messages -- all inherited).
+
+    Creates the Firebase email/password account through Firebase Admin, then
+    the Django user already linked to it by firebase_uid and with no Django
+    password. If the Django user cannot be saved, the Firebase account is
+    removed again, so no half-created account is left behind. The password is
+    passed to Firebase only; it is never stored or logged.
+    """
+
+    def create(self, validated_data):
+        from django.db import IntegrityError, transaction
+
+        from .firebase_auth import (
+            FirebaseAuthUnavailable,
+            FirebaseEmailExists,
+            create_firebase_user,
+            delete_firebase_user,
+        )
+
+        duplicate = serializers.ValidationError({'email': 'A user with this email already exists.'})
+
+        validated_data.pop('password_confirm', None)
+        password = validated_data.pop('password')
+        try:
+            firebase_uid = create_firebase_user(
+                email=validated_data['email'],
+                password=password,
+                display_name=validated_data['name'],
+            )
+        except FirebaseEmailExists:
+            raise duplicate
+        except FirebaseAuthUnavailable:
+            raise FirebaseLoginUnavailable()
+
+        try:
+            with transaction.atomic():
+                return User.objects.create_user(
+                    password=None,  # Firebase holds the password.
+                    firebase_uid=firebase_uid,
+                    **validated_data,
+                )
+        except IntegrityError:
+            # The same email registered a moment ago by a parallel request.
+            delete_firebase_user(firebase_uid)
+            raise duplicate
+        except Exception:
+            delete_firebase_user(firebase_uid)
+            raise
+
+
 class EmailNotVerified(APIException):
     """403 with a code the app can act on (prompt to verify, then retry)."""
     status_code = 403
