@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'login_screen.dart';
-import '../../services/api_service.dart';
+import 'verify_email_screen.dart';
+import '../../services/auth_provider.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
@@ -103,15 +105,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final password = _passwordController.text;
       final passwordConfirm = _confirmPasswordController.text;
 
-      await apiService.register(
+      final needsVerification = await context.read<AuthProvider>().registerAccount(
         name: name,
         email: email,
         password: password,
         passwordConfirm: passwordConfirm,
-        role: 'BUYER',
       );
 
       if (!mounted) return;
+
+      if (needsVerification) {
+        Navigator.pushReplacement(
+          context,
+          FadeScalePageRoute(
+            builder: (context) => VerifyEmailScreen(email: email.toLowerCase()),
+          ),
+        );
+        return;
+      }
 
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(

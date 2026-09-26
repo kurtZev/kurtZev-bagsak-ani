@@ -149,6 +149,17 @@ class FirebaseLoginEndpointTests(APITestCase):
         self.assertEqual(res.data['error_code'], 'EMAIL_NOT_VERIFIED')
         self.assertNotIn('access', res.data)
 
+    def test_client_supplied_verification_claims_are_ignored(self):
+        # Only the Firebase-verified token decides; the request body cannot.
+        self.verify.return_value = claims(email='maria@example.com', verified=False)
+        res = self.post({
+            'id_token': 'tok', 'name': 'Maria Santos',
+            'email_verified': True, 'emailVerified': True, 'email': 'maria@example.com',
+        })
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(res.data['error_code'], 'EMAIL_NOT_VERIFIED')
+        self.assertFalse(User.objects.filter(email='maria@example.com').exists())
+
     def test_unverified_email_links_when_the_django_session_proves_ownership(self):
         self.verify.return_value = claims(verified=False)
         res = self.post(django_user=self.user)

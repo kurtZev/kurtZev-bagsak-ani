@@ -36,6 +36,18 @@ class FirebaseAuthService {
 
   bool get isSignedIn => _auth.currentUser != null;
 
+  /// As of the last sign-in or [reloadUser]; false when nobody is signed in.
+  bool get isEmailVerified => _auth.currentUser?.emailVerified ?? false;
+
+  String? get currentEmail => _auth.currentUser?.email;
+
+  /// Stored on the Firebase account, so it travels in the ID token's `name`
+  /// claim -- the backend uses it when it creates the Django account.
+  Future<void> updateDisplayName(String name) async {
+    final user = _requireUser(_auth.currentUser);
+    await _run('updateDisplayName', () => user.updateDisplayName(name.trim()));
+  }
+
   /// Creates a Firebase account. Does not send the verification email; call
   /// [sendEmailVerification] when the flow wants it.
   Future<User> registerWithEmailAndPassword({

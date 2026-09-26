@@ -8,6 +8,15 @@ import 'firebase_auth_service.dart';
 import 'notification_service.dart';
 import 'subscription_service.dart';
 
+/// Login cannot finish until the Firebase account's email is verified.
+/// The login screen answers it with the verification screen.
+class EmailVerificationRequired extends ApiException {
+  final String email;
+
+  EmailVerificationRequired(this.email)
+      : super('Please verify your email address to continue.', statusCode: 403);
+}
+
 /// Centralized authentication and mode-switching provider.
 /// Tracks unified user account, dual buyer/seller capabilities,
 /// persistent session, and active viewing mode ('buyer' or 'seller').
@@ -403,13 +412,18 @@ class AuthProvider extends ChangeNotifier {
   // LOGIN
   // ============================================================
 
-  Future<void> login({required String email, required String password}) async {
+  Future<void> login({required String email, required String password}) =>
+      _startSession(() => _authenticate(email, password));
+
+  /// Runs [authenticate] (which stores the Django session and returns the
+  /// login payload), then loads the profile and restores the app state.
+  Future<void> _startSession(Future<Map<String, dynamic>> Function() authenticate) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final response = await _authenticate(email, password);
+      final response = await authenticate();
       final userData = response['user'] as Map<String, dynamic>?;
 
       if (userData != null) {
@@ -502,8 +516,24 @@ class AuthProvider extends ChangeNotifier {
         await _signOutFirebase();
         rethrow;
       }
-      // Not linked yet (email not verified), backend without the Firebase
-      // endpoint yet, or Firebase verification unavailable on the server.
+      if (e.errorCode == 'EMAIL_NOT_VERIFIED') {
+        // Existing accounts still get in with their Django password, as before.
+        try {
+          return await _loginWithDjangoAndLink(email, password, signOutOnFailure: false);
+        } on NetworkException {
+          await _signOutFirebase();
+          rethrow;
+        } on ApiException {
+          // Firebase accepted this password but Django has no match: a new
+          // account whose email is not verified yet (Django creates it only
+          // for a verified email), or a password changed only in Firebase.
+          // Verifying the email completes it; the Firebase session stays for
+          // the verification screen.
+          throw EmailVerificationRequired(email.trim().toLowerCase());
+        }
+      }
+      // Backend without the Firebase endpoint yet, or Firebase verification
+      // unavailable on the server.
       return _loginWithDjangoAndLink(email, password);
     } on FirebaseAuthServiceException {
       return _loginWithDjangoAndLink(email, password);
@@ -511,13 +541,17 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// The existing Django password login, then a best-effort link to Firebase.
-  Future<Map<String, dynamic>> _loginWithDjangoAndLink(String email, String password) async {
+  Future<Map<String, dynamic>> _loginWithDjangoAndLink(
+    String email,
+    String password, {
+    bool signOutOnFailure = true,
+  }) async {
     final Map<String, dynamic> response;
     try {
       response = await apiService.login(email: email, password: password);
     } catch (_) {
       // Nothing was issued; do not leave a half-finished Firebase session.
-      await _signOutFirebase();
+      if (signOutOnFailure) await _signOutFirebase();
       rethrow;
     }
 
@@ -545,6 +579,122 @@ class AuthProvider extends ChangeNotifier {
       await _firebaseAuth.logout();
     } catch (e) {
       debugPrint('[AuthProvider] Firebase sign-out failed: ${e.runtimeType}');
+    }
+  }
+
+  // ============================================================
+  // FIREBASE REGISTRATION & EMAIL VERIFICATION
+  // ============================================================
+
+  /// Creates the Firebase account and sends Firebase's verification email.
+  /// The Django account is created by the backend on the first login after
+  /// the email is verified (it refuses unverified new accounts), using the
+  /// name stored here as the Firebase display name.
+  ///
+  /// Returns true when the email now needs verifying. Returns false when
+  /// Firebase could not be used and the account was created the previous
+  /// way, through `/api/auth/register/` -- then the user simply logs in.
+  Future<bool> registerAccount({
+    required String name,
+    required String email,
+    required String password,
+    required String passwordConfirm,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      try {
+        await _firebaseAuth.registerWithEmailAndPassword(email: email, password: password);
+      } on FirebaseAuthServiceException catch (e) {
+        final userFacing = _firebaseRegistrationErrors[e.code];
+        if (userFacing != null) {
+          throw e.code == 'network-request-failed'
+              ? NetworkException(e.message)
+              : ApiException(e.message, statusCode: userFacing);
+        }
+        // Firebase unusable (e.g. sign-up disabled in the console).
+        await apiService.register(
+          name: name,
+          email: email,
+          password: password,
+          passwordConfirm: passwordConfirm,
+          role: 'BUYER',
+        );
+        return false;
+      }
+
+      // Both best-effort: the verification screen can resend, and a missing
+      // name is asked for again on the first login.
+      try {
+        await _firebaseAuth.updateDisplayName(name);
+      } catch (e) {
+        debugPrint('[AuthProvider] Could not store display name: ${e.runtimeType}');
+      }
+      try {
+        await _firebaseAuth.sendEmailVerification();
+      } catch (e) {
+        debugPrint('[AuthProvider] Could not send verification email: ${e.runtimeType}');
+      }
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
+      rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  static const Map<String, int> _firebaseRegistrationErrors = {
+    'email-already-in-use': 409,
+    'invalid-email': 400,
+    'weak-password': 400,
+    'too-many-requests': 429,
+    'network-request-failed': 0,
+  };
+
+  /// The email waiting for verification in the current Firebase session.
+  String? get pendingVerificationEmail {
+    try {
+      return _firebaseAuth.currentEmail;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> resendVerificationEmail() => _asApiErrors(_firebaseAuth.sendEmailVerification);
+
+  /// Re-reads the Firebase user and reports whether the email is verified.
+  Future<bool> refreshEmailVerification() async {
+    await _asApiErrors(_firebaseAuth.reloadUser);
+    return _firebaseAuth.isEmailVerified;
+  }
+
+  /// Finishes the login once the email is verified: a fresh ID token (which
+  /// now carries email_verified -- Django reads it from the verified token,
+  /// never from the app) is exchanged for the Django session.
+  Future<void> completeEmailVerification() => _startSession(() async {
+        if (!await refreshEmailVerification()) {
+          throw EmailVerificationRequired(pendingVerificationEmail ?? '');
+        }
+        final idToken = await _asApiErrors(() => _firebaseAuth.getIdToken(forceRefresh: true));
+        if (idToken == null) {
+          throw ApiException('Your sign-in has expired. Please log in again.', statusCode: 401);
+        }
+        return apiService.loginWithFirebase(idToken);
+      });
+
+  /// Leaves the verification screen without logging in.
+  Future<void> cancelEmailVerification() => _signOutFirebase();
+
+  Future<T> _asApiErrors<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on FirebaseAuthServiceException catch (e) {
+      if (e.code == 'network-request-failed') throw NetworkException(e.message);
+      throw ApiException(e.message, statusCode: e.code == 'too-many-requests' ? 429 : null);
     }
   }
 

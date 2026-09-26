@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'register_screen.dart';
+import 'verify_email_screen.dart';
 import '../home/home_screen.dart';
 import '../seller/seller_dashboard_screen.dart';
 import '../../services/auth_provider.dart';
@@ -111,6 +112,14 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } catch (e) {
       if (!mounted) return;
+
+      if (e is EmailVerificationRequired) {
+        Navigator.push(
+          context,
+          FadeScalePageRoute(builder: (context) => VerifyEmailScreen(email: e.email)),
+        );
+        return;
+      }
 
       // Authentication failures (wrong email/password) return HTTP 400 or 401
       // from the backend. Show a clear dialog without revealing whether the
