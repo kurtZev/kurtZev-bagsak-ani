@@ -457,15 +457,21 @@ class FirebaseLoginSerializer(serializers.Serializer):
     """
     Exchanges a Firebase ID token for the app's usual SimpleJWT session.
 
-    The token only proves who the caller is; the account is always the
-    existing Django User with that email, so every order, shop, chat and
-    subscription stays attached to the same User.id.
+    The token only proves who the caller is; the account is always an
+    existing Django User, so every order, shop, chat and subscription stays
+    attached to the same User.id.
 
-    An unverified Firebase email is only trusted when the request also carries
-    a Django access token for that same account -- the user has just proven
-    the password the old way, which is how existing accounts move to Firebase.
-    Otherwise anyone could create a Firebase account with someone else's
-    address and take over their BagSakAni account.
+    1. A user already linked to the token's Firebase UID is that user.
+    2. Otherwise the Django user with the token's email is linked -- once,
+       permanently -- after ownership is proven: a verified Firebase email, or
+       a Django access token for that same account sent with the request (the
+       user has just logged in with the password, which is how existing
+       accounts move to Firebase). Without that check anyone could create a
+       Firebase account with someone else's address and take over theirs.
+    3. With no such user, a verified email gets a new account.
+
+    A UID is never moved between users: an account already linked to another
+    Firebase UID is refused.
     """
     id_token = serializers.CharField(write_only=True, trim_whitespace=True)
     # Only used when this login creates the Django account.
@@ -473,7 +479,7 @@ class FirebaseLoginSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         from django.contrib.auth.models import update_last_login
-        from django.db import IntegrityError
+        from django.db import IntegrityError, transaction
         from rest_framework import exceptions
 
         from .firebase_auth import (
@@ -493,8 +499,9 @@ class FirebaseLoginSerializer(serializers.Serializer):
         except FirebaseAuthUnavailable:
             raise FirebaseLoginUnavailable()
 
+        firebase_uid = claims.get('uid') or claims.get('sub')
         email = (claims.get('email') or '').strip().lower()
-        if not email:
+        if not firebase_uid or not email:
             raise invalid
         email_verified = claims.get('email_verified') is True
 
@@ -506,35 +513,62 @@ class FirebaseLoginSerializer(serializers.Serializer):
             and request_user.email.lower() == email
         )
 
-        user = User.objects.filter(email__iexact=email).first()
+        user = User.objects.filter(firebase_uid=firebase_uid).first()
 
         if user is None:
-            # A brand-new account; nothing to take over, but only a confirmed
-            # address may claim it so it cannot be squatted.
-            if not email_verified:
-                raise EmailNotVerified()
-            name = (attrs.get('name') or claims.get('name') or '').strip()
-            if len(name) < 2:
-                raise serializers.ValidationError({'name': 'Name is required.'})
-            try:
-                user = User.objects.create_user(
-                    email=email,
-                    name=name,
-                    password=None,  # Firebase holds the password.
-                    is_verified=True,
-                )
-            except IntegrityError:
-                # The same person finishing sign-up on two devices at once.
-                user = User.objects.get(email__iexact=email)
-        elif not (email_verified or proven_by_django):
-            raise EmailNotVerified()
+            user = User.objects.filter(email__iexact=email).first()
+
+            if user is None:
+                # A brand-new account; nothing to take over, but only a
+                # confirmed address may claim it so it cannot be squatted.
+                if not email_verified:
+                    raise EmailNotVerified()
+                name = (attrs.get('name') or claims.get('name') or '').strip()
+                if len(name) < 2:
+                    raise serializers.ValidationError({'name': 'Name is required.'})
+                try:
+                    with transaction.atomic():
+                        user = User.objects.create_user(
+                            email=email,
+                            name=name,
+                            password=None,  # Firebase holds the password.
+                            is_verified=True,
+                            firebase_uid=firebase_uid,
+                        )
+                except IntegrityError:
+                    # The same person finishing sign-up on two devices at once.
+                    user = User.objects.filter(firebase_uid=firebase_uid).first()
+                    if user is None:
+                        raise FirebaseAccountConflict()
+            else:
+                # Ownership first, so an unproven caller cannot learn whether
+                # the account is linked elsewhere.
+                if not (email_verified or proven_by_django):
+                    raise EmailNotVerified()
+                if user.firebase_uid:
+                    raise FirebaseAccountConflict()
+                try:
+                    with transaction.atomic():
+                        # Conditional, so a concurrent link is never overwritten.
+                        linked = User.objects.filter(
+                            pk=user.pk, firebase_uid__isnull=True,
+                        ).update(firebase_uid=firebase_uid)
+                except IntegrityError:
+                    raise FirebaseAccountConflict()
+                if not linked:
+                    user.refresh_from_db(fields=['firebase_uid'])
+                    if user.firebase_uid != firebase_uid:
+                        raise FirebaseAccountConflict()
+                user.firebase_uid = firebase_uid
 
         # Same message as a bad token: a distinct one would confirm the
         # account exists but is disabled.
         if not user.is_active:
             raise invalid
 
-        if email_verified and not user.is_verified:
+        # Only when the verified address is this account's address; a linked
+        # user may since have changed their Firebase email.
+        if email_verified and not user.is_verified and user.email.lower() == email:
             user.is_verified = True
             user.save(update_fields=['is_verified', 'updated_at'])
 
@@ -583,6 +617,17 @@ class EmailNotVerified(APIException):
         super().__init__({
             'detail': 'Please verify your email address, then log in again.',
             'error_code': 'EMAIL_NOT_VERIFIED',
+        })
+
+
+class FirebaseAccountConflict(APIException):
+    """409: the account is linked to a different Firebase account."""
+    status_code = 409
+
+    def __init__(self):
+        super().__init__({
+            'detail': 'This account is linked to a different sign-in. Please contact support.',
+            'error_code': 'FIREBASE_ACCOUNT_CONFLICT',
         })
 
 
