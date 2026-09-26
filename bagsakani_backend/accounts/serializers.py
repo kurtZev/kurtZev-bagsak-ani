@@ -3,6 +3,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
+from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -450,3 +451,147 @@ class ResetPasswordSerializer(serializers.Serializer):
         user.set_password(self.validated_data['new_password'])
         user.save()
         return user
+
+
+class FirebaseLoginSerializer(serializers.Serializer):
+    """
+    Exchanges a Firebase ID token for the app's usual SimpleJWT session.
+
+    The token only proves who the caller is; the account is always the
+    existing Django User with that email, so every order, shop, chat and
+    subscription stays attached to the same User.id.
+
+    An unverified Firebase email is only trusted when the request also carries
+    a Django access token for that same account -- the user has just proven
+    the password the old way, which is how existing accounts move to Firebase.
+    Otherwise anyone could create a Firebase account with someone else's
+    address and take over their BagSakAni account.
+    """
+    id_token = serializers.CharField(write_only=True, trim_whitespace=True)
+    # Only used when this login creates the Django account.
+    name = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=255)
+
+    def validate(self, attrs):
+        from django.contrib.auth.models import update_last_login
+        from django.db import IntegrityError
+        from rest_framework import exceptions
+
+        from .firebase_auth import (
+            FirebaseAuthUnavailable,
+            InvalidFirebaseToken,
+            verify_firebase_id_token,
+        )
+
+        invalid = exceptions.AuthenticationFailed(
+            'Your sign-in could not be verified. Please log in again.'
+        )
+
+        try:
+            claims = verify_firebase_id_token(attrs['id_token'])
+        except InvalidFirebaseToken:
+            raise invalid
+        except FirebaseAuthUnavailable:
+            raise FirebaseLoginUnavailable()
+
+        email = (claims.get('email') or '').strip().lower()
+        if not email:
+            raise invalid
+        email_verified = claims.get('email_verified') is True
+
+        request = self.context.get('request')
+        request_user = getattr(request, 'user', None)
+        proven_by_django = bool(
+            request_user is not None
+            and request_user.is_authenticated
+            and request_user.email.lower() == email
+        )
+
+        user = User.objects.filter(email__iexact=email).first()
+
+        if user is None:
+            # A brand-new account; nothing to take over, but only a confirmed
+            # address may claim it so it cannot be squatted.
+            if not email_verified:
+                raise EmailNotVerified()
+            name = (attrs.get('name') or claims.get('name') or '').strip()
+            if len(name) < 2:
+                raise serializers.ValidationError({'name': 'Name is required.'})
+            try:
+                user = User.objects.create_user(
+                    email=email,
+                    name=name,
+                    password=None,  # Firebase holds the password.
+                    is_verified=True,
+                )
+            except IntegrityError:
+                # The same person finishing sign-up on two devices at once.
+                user = User.objects.get(email__iexact=email)
+        elif not (email_verified or proven_by_django):
+            raise EmailNotVerified()
+
+        # Same message as a bad token: a distinct one would confirm the
+        # account exists but is disabled.
+        if not user.is_active:
+            raise invalid
+
+        if email_verified and not user.is_verified:
+            user.is_verified = True
+            user.save(update_fields=['is_verified', 'updated_at'])
+
+        update_last_login(None, user)
+        refresh = RefreshToken.for_user(user)
+
+        # Same shape as CustomTokenObtainPairSerializer, so the app stores and
+        # uses this session exactly like a password login.
+        return {
+            'access': str(refresh.access_token),
+            'refresh': str(refresh),
+            'user': {
+                'id': user.id,
+                'name': user.name,
+                'email': user.email,
+                'phone': user.phone or '',
+                'role': user.role,
+                'is_buyer': user.is_buyer,
+                'is_seller': user.is_seller,
+                'has_seller_profile': user.has_seller_profile,
+                'seller_status': user.seller_status,
+                'seller_profile': {
+                    'id': user.seller_profile.id,
+                    'shop_name': user.seller_profile.shop_name,
+                    'owner_name': user.seller_profile.owner_name,
+                    'seller_type': user.seller_profile.seller_type,
+                    'seller_type_display': user.seller_profile.get_seller_type_display(),
+                    'status': user.seller_profile.status,
+                    'produce_type': user.seller_profile.produce_type,
+                    'phone': user.seller_profile.phone,
+                    'address': user.seller_profile.address,
+                    'description': user.seller_profile.description,
+                    'shop_image': user.seller_profile.shop_image.url if user.seller_profile.shop_image else None,
+                    'delivery_enabled': user.seller_profile.delivery_enabled,
+                    'rejection_reason': user.seller_profile.rejection_reason,
+                } if hasattr(user, 'seller_profile') else None,
+            }
+        }
+
+
+class EmailNotVerified(APIException):
+    """403 with a code the app can act on (prompt to verify, then retry)."""
+    status_code = 403
+
+    def __init__(self):
+        super().__init__({
+            'detail': 'Please verify your email address, then log in again.',
+            'error_code': 'EMAIL_NOT_VERIFIED',
+        })
+
+
+class FirebaseLoginUnavailable(APIException):
+    """503: the server cannot verify Firebase tokens right now."""
+    status_code = 503
+
+    def __init__(self):
+        super().__init__({
+            'detail': 'Sign-in is temporarily unavailable. Please try again shortly.',
+            'error_code': 'FIREBASE_AUTH_UNAVAILABLE',
+        })

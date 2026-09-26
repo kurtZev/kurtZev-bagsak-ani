@@ -23,6 +23,7 @@ from .serializers import (
     UserSerializer,
     UserRegistrationSerializer,
     CustomTokenObtainPairSerializer,
+    FirebaseLoginSerializer,
     ChangePasswordSerializer,
     VerifyEmailSerializer,
     ResendVerificationSerializer,
@@ -191,6 +192,27 @@ class LoginView(TokenObtainPairView):
             if email:
                 throttling.reset('login_account', throttling.hash_identifier(email))
         return response
+
+
+class FirebaseLoginView(generics.GenericAPIView):
+    """
+    POST /api/auth/firebase/
+    Body: { "id_token": "<Firebase ID token>", "name": "<only for new accounts>" }
+
+    Verifies a Firebase ID token and returns the same JWT access/refresh
+    tokens and user payload as /api/auth/login/, for the existing Django user
+    with that email. Sending the current Django access token as well links an
+    existing account whose Firebase email is not verified yet.
+    """
+    serializer_class = FirebaseLoginSerializer
+    permission_classes = [permissions.AllowAny]
+    # Shares the password login's per-address budget: it is the same action.
+    throttle_classes = [LoginIPThrottle]
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.validated_data, status=status.HTTP_200_OK)
 
 
 class RateLimitedTokenRefreshView(TokenRefreshView):

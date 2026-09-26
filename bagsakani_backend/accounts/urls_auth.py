@@ -2,6 +2,7 @@ from django.urls import path
 from .views import (
     RegisterView,
     LoginView,
+    FirebaseLoginView,
     RateLimitedTokenRefreshView,
     ChangePasswordView,
     VerifyEmailView,
@@ -19,6 +20,7 @@ urlpatterns = [
     # JWT Authentication
     path('login/', LoginView.as_view(), name='auth_login'),
     path('token/refresh/', RateLimitedTokenRefreshView.as_view(), name='token_refresh'),
+    path('firebase/', FirebaseLoginView.as_view(), name='auth_firebase'),
 
     # Password Management
     path('password/change/', ChangePasswordView.as_view(), name='password_change'),
