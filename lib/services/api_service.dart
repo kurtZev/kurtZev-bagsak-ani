@@ -357,6 +357,51 @@ class ApiService {
     return false;
   }
 
+  /// The stored access token, renewed first when it expires within
+  /// [leeway] -- for connections that cannot renew themselves, like the chat
+  /// WebSocket. Returns null when there is no session (or it could not be
+  /// renewed). When offline, returns the current token unchanged.
+  Future<String?> getValidAccessToken({
+    Duration leeway = const Duration(seconds: 60),
+  }) async {
+    final token = await getAccessToken();
+    if (token == null || token.isEmpty) return null;
+    final expiry = jwtExpiry(token);
+    if (expiry != null && expiry.isAfter(DateTime.now().add(leeway))) return token;
+    return _renewedAccessToken(fallback: token);
+  }
+
+  /// Renews the session even though the token looks valid -- after the
+  /// server rejected it. Same result contract as [getValidAccessToken].
+  Future<String?> forceRenewAccessToken() async {
+    final token = await getAccessToken();
+    if (token == null || token.isEmpty) return null;
+    return _renewedAccessToken(fallback: token);
+  }
+
+  Future<String?> _renewedAccessToken({required String fallback}) async {
+    try {
+      return await _renewSession() ? await getAccessToken() : null;
+    } on NetworkException {
+      return fallback;
+    }
+  }
+
+  /// The `exp` claim of a JWT, or null if it cannot be read. Only used to
+  /// decide when to renew; the server still verifies every token.
+  @visibleForTesting
+  static DateTime? jwtExpiry(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return null;
+      final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      final exp = payload is Map ? payload['exp'] : null;
+      return exp is num ? DateTime.fromMillisecondsSinceEpoch(exp.toInt() * 1000) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<bool>? _renewInFlight;
 
   /// Django refresh, then the Firebase session when that is refused -- run

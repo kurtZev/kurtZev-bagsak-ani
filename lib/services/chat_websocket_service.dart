@@ -6,9 +6,18 @@ import 'package:web_socket_channel/status.dart' as status;
 import '../models/chat_message.dart';
 import 'api_service.dart';
 
+/// Connects to the chat WebSocket with the Django access token (`?token=`),
+/// exactly as `chat/middleware.py` expects -- the same token whether the user
+/// logged in through Firebase or with a Django password.
 class ChatWebSocketService {
+  /// Close codes `chat/consumers.py` uses when it refuses a connection.
+  static const int closeUnauthenticated = 4401;
+  static const int closeNotParticipant = 4403;
+
   final int conversationId;
   final int? currentUserId;
+  final WebSocketChannel Function(Uri uri) _connector;
+  final Duration Function(int attempt) _reconnectDelay;
 
   WebSocketChannel? _channel;
   StreamSubscription? _subscription;
@@ -18,6 +27,11 @@ class ChatWebSocketService {
   bool _isConnected = false;
   int _reconnectAttempts = 0;
   static const int _maxReconnectDelaySeconds = 10;
+
+  /// One session renewal per authentication failure; a second refusal right
+  /// after it stops reconnecting instead of looping.
+  bool _authRenewalUsed = false;
+  bool _stopped = false;
 
   // Stream Controllers
   final _messageController = StreamController<ChatMessage>.broadcast();
@@ -32,18 +46,31 @@ class ChatWebSocketService {
 
   bool get isConnected => _isConnected;
 
+  /// True once the server refused the connection for good (not a
+  /// participant, or still unauthenticated after renewing the session).
+  /// Messages keep going through the REST fallback.
+  bool get isStopped => _stopped;
+
   ChatWebSocketService({
     required this.conversationId,
     this.currentUserId,
-  });
+    @visibleForTesting WebSocketChannel Function(Uri uri)? connector,
+    @visibleForTesting Duration Function(int attempt)? reconnectDelay,
+  })  : _connector = connector ?? WebSocketChannel.connect,
+        _reconnectDelay = reconnectDelay ??
+            ((attempt) => Duration(seconds: (attempt * 2).clamp(1, _maxReconnectDelaySeconds)));
 
   /// Connect to the Django Channels WebSocket endpoint
   Future<void> connect() async {
-    if (_isDisposed) return;
+    if (_isDisposed || _stopped) return;
 
-    final token = await ApiService().getAccessToken();
+    // The socket cannot renew its own token, so make sure the stored Django
+    // access token is still valid (renewed through the usual refresh, or the
+    // Firebase session) before handing it over.
+    final token = await ApiService().getValidAccessToken();
+    if (_isDisposed) return;
     if (token == null || token.isEmpty) {
-      debugPrint('[ChatWS] Cannot connect: No access token found.');
+      debugPrint('[ChatWS] Cannot connect: not logged in.');
       _updateConnectionState(false);
       return;
     }
@@ -53,8 +80,10 @@ class ChatWebSocketService {
     final wsUri = Uri.parse('$wsBaseUrl/ws/chat/$conversationId/?token=$token');
 
     try {
-      debugPrint('[ChatWS] Connecting to $wsUri...');
-      _channel = WebSocketChannel.connect(wsUri);
+      // Never log the token.
+      debugPrint('[ChatWS] Connecting to conversation $conversationId...');
+      await _subscription?.cancel();
+      _channel = _connector(wsUri);
 
       _subscription = _channel!.stream.listen(
         _onDataReceived,
@@ -62,9 +91,9 @@ class ChatWebSocketService {
         onError: _onError,
         cancelOnError: false,
       );
-
-      _updateConnectionState(true);
-      _reconnectAttempts = 0;
+      // Connected only once the server confirms (the 'connection' event):
+      // until then messages go through REST instead of a socket that may be
+      // about to be refused.
     } catch (e) {
       debugPrint('[ChatWS] Connection failed: $e');
       _updateConnectionState(false);
@@ -99,7 +128,9 @@ class ChatWebSocketService {
           _readController.add(ids);
         }
       } else if (type == 'connection') {
-        debugPrint('[ChatWS] Handshake established: $data');
+        debugPrint('[ChatWS] Connected to conversation $conversationId.');
+        _reconnectAttempts = 0;
+        _authRenewalUsed = false;
         _updateConnectionState(true);
       }
     } catch (e) {
@@ -108,11 +139,41 @@ class ChatWebSocketService {
   }
 
   void _onDone() {
-    debugPrint('[ChatWS] Connection closed.');
+    final closeCode = _channel?.closeCode;
+    debugPrint('[ChatWS] Connection closed (code $closeCode).');
     _updateConnectionState(false);
-    if (!_isDisposed) {
+    if (_isDisposed) return;
+
+    if (closeCode == closeNotParticipant) {
+      // Not this user's conversation: retrying cannot help.
+      _stop();
+    } else if (closeCode == closeUnauthenticated) {
+      _renewAndReconnect();
+    } else {
       _scheduleReconnect();
     }
+  }
+
+  /// The server refused the token: renew the session once, then retry.
+  Future<void> _renewAndReconnect() async {
+    if (_authRenewalUsed) {
+      _stop();
+      return;
+    }
+    _authRenewalUsed = true;
+    final token = await ApiService().forceRenewAccessToken();
+    if (_isDisposed) return;
+    if (token == null) {
+      _stop(); // Logged out: the session could not be renewed.
+      return;
+    }
+    _scheduleReconnect();
+  }
+
+  void _stop() {
+    _stopped = true;
+    _reconnectTimer?.cancel();
+    debugPrint('[ChatWS] Not reconnecting to conversation $conversationId.');
   }
 
   void _onError(dynamic error) {
@@ -124,14 +185,14 @@ class ChatWebSocketService {
   }
 
   void _scheduleReconnect() {
-    if (_isDisposed) return;
+    if (_isDisposed || _stopped) return;
     _reconnectTimer?.cancel();
 
     _reconnectAttempts++;
-    final delaySeconds = (_reconnectAttempts * 2).clamp(1, _maxReconnectDelaySeconds);
-    debugPrint('[ChatWS] Reconnecting in $delaySeconds seconds (attempt $_reconnectAttempts)...');
+    final delay = _reconnectDelay(_reconnectAttempts);
+    debugPrint('[ChatWS] Reconnecting in ${delay.inSeconds} seconds (attempt $_reconnectAttempts)...');
 
-    _reconnectTimer = Timer(Duration(seconds: delaySeconds), () {
+    _reconnectTimer = Timer(delay, () {
       if (!_isDisposed) {
         connect();
       }
