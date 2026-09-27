@@ -27,6 +27,10 @@ def _init_firebase_app():
         cred_json = getattr(settings, 'FIREBASE_SERVICE_ACCOUNT_JSON', None) or os.getenv('FIREBASE_SERVICE_ACCOUNT_JSON')
 
         cred = None
+        if cred_path and not os.path.exists(cred_path):
+            # Otherwise this falls through to mock mode and Firebase logins
+            # fail with 503 without any hint why.
+            logger.warning(f'FIREBASE_CREDENTIALS_PATH is set but no file exists at {cred_path}.')
         if cred_path and os.path.exists(cred_path):
             cred = credentials.Certificate(cred_path)
             logger.info(f'Firebase initialized using certificate file: {cred_path}')
@@ -36,7 +40,8 @@ def _init_firebase_app():
                 cred = credentials.Certificate(cert_dict)
                 logger.info('Firebase initialized using FIREBASE_SERVICE_ACCOUNT_JSON env variable.')
             except Exception as e:
-                logger.error(f'Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON: {e}')
+                # Type only: the message could quote parts of the credentials.
+                logger.error(f'Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON: {type(e).__name__}')
         else:
             default_path = Path(settings.BASE_DIR) / 'firebase-credentials.json'
             if default_path.exists():
@@ -52,7 +57,7 @@ def _init_firebase_app():
             return False
 
     except Exception as e:
-        logger.error(f'Error initializing Firebase Admin SDK: {e}')
+        logger.error(f'Error initializing Firebase Admin SDK: {type(e).__name__}')
         return False
 
 
