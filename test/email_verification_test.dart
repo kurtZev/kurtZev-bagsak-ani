@@ -193,7 +193,8 @@ class _FakeDjango {
         final verified = parts[2] == 'true';
         final existing = users[email];
         if (existing != null) {
-          final proven = _bearer(request)?.email == email;
+          final password = body['password'];
+          final proven = password != null && existing.password != null && password == existing.password;
           if (!existing.linked && !(verified || proven)) {
             return _json(403, {'detail': 'Please verify your email.', 'error_code': 'EMAIL_NOT_VERIFIED'});
           }

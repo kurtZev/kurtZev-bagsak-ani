@@ -160,9 +160,20 @@ class FirebaseLoginEndpointTests(APITestCase):
         self.assertEqual(res.data['error_code'], 'EMAIL_NOT_VERIFIED')
         self.assertFalse(User.objects.filter(email='maria@example.com').exists())
 
-    def test_unverified_email_links_when_the_django_session_proves_ownership(self):
+    def test_a_django_access_token_alone_no_longer_links(self):
+        # The vulnerability: a stolen bearer token must not become a
+        # permanent Firebase login.
         self.verify.return_value = claims(verified=False)
         res = self.post(django_user=self.user)
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(res.data['error_code'], 'EMAIL_NOT_VERIFIED')
+        self.assertNotIn('access', res.data)
+        self.user.refresh_from_db()
+        self.assertIsNone(self.user.firebase_uid)
+
+    def test_unverified_email_links_with_the_django_password(self):
+        self.verify.return_value = claims(verified=False)
+        res = self.post({'id_token': 'tok', 'password': PASSWORD})
         self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
         self.assertEqual(res.data['user']['id'], self.user.id)
         self.user.refresh_from_db()
@@ -252,3 +263,172 @@ class FirebaseLoginRateLimitTests(RateLimitTestMixin, APITestCase):
             self.client.post('/api/auth/login/', {'email': 'juan@example.com', 'password': 'wrong'}, format='json')
             self.assertEqual(self.client.post(URL, {'id_token': 'tok'}, format='json').status_code, 200)
             self.assertEqual(self.client.post(URL, {'id_token': 'tok'}, format='json').status_code, 429)
+
+
+class FirebasePasswordLinkTests(APITestCase):
+    """
+    Linking an existing, unlinked account whose Firebase email is not
+    verified needs the account's Django password -- never just a Django
+    access token (the audit's MEDIUM finding).
+    """
+    ID_TOKEN = 'eyJhbGciOiJSUzI1NiJ9.distinctive-firebase-id-token-for-log-checks.sig'
+
+    def setUp(self):
+        patcher = mock.patch('accounts.firebase_auth.verify_firebase_id_token')
+        self.verify = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.verify.return_value = claims(verified=False)
+
+        from decimal import Decimal
+        from chat.models import Conversation, Message
+        from orders.models import Order
+        from sellers.models import SellerProfile
+        from subscriptions.models import SellerSubscription
+
+        self.user = User.objects.create_user(
+            email='juan@example.com', name='Juan Dela Cruz', password=PASSWORD,
+        )
+        self.original_id = self.user.id
+        buyer = User.objects.create_user(email='maria@example.com', name='Maria', password=PASSWORD)
+        self.records = [
+            (SellerProfile.objects.create(user=self.user, shop_name='Juan Farm'), 'user_id'),
+            (Order.objects.create(user=self.user, subtotal=Decimal('8'), shipping_fee=Decimal('0'),
+                                  total_amount=Decimal('8')), 'user_id'),
+            (Message.objects.create(conversation=Conversation.objects.create(buyer=buyer, farmer=self.user),
+                                    sender=self.user, content='Fresh eggs today'), 'sender_id'),
+            (SellerSubscription.objects.get_or_create(user=self.user)[0], 'user_id'),
+        ]
+
+    def post(self, password=None, django_user=None):
+        self.client.credentials()
+        if django_user is not None:
+            access = RefreshToken.for_user(django_user).access_token
+            self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
+        body = {'id_token': self.ID_TOKEN}
+        if password is not None:
+            body['password'] = password
+        return self.client.post(URL, body, format='json')
+
+    def assert_unlinked(self):
+        self.user.refresh_from_db()
+        self.assertIsNone(self.user.firebase_uid)
+
+    def assert_same_user_and_data(self):
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.id, self.original_id)
+        self.assertEqual(User.objects.filter(email='juan@example.com').count(), 1)
+        for record, field in self.records:
+            record.refresh_from_db()
+            self.assertEqual(getattr(record, field), self.original_id, type(record).__name__)
+
+    # 1, 7-11
+    def test_correct_password_links_once_and_keeps_everything(self):
+        res = self.post(password=PASSWORD)
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        self.assertEqual(res.data['user']['id'], self.original_id)
+        self.assertNotIn('password', res.data)
+        self.assertNotIn(PASSWORD, str(res.data))
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.firebase_uid, 'firebase-uid-1')
+        self.assertTrue(self.user.check_password(PASSWORD), 'the Django password itself is unchanged')
+        self.assert_same_user_and_data()
+
+    # 2
+    def test_wrong_password_is_rejected_and_nothing_is_linked(self):
+        res = self.post(password='Wrong-Password-99')
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertNotIn('access', res.data)
+        self.assert_unlinked()
+        self.assert_same_user_and_data()
+
+    # 3
+    def test_django_bearer_token_alone_cannot_link(self):
+        for password in (None, '', 'Wrong-Password-99'):
+            res = self.post(password=password, django_user=self.user)
+            self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, password)
+            self.assertEqual(res.data['error_code'], 'EMAIL_NOT_VERIFIED')
+        self.assert_unlinked()
+
+    # 4
+    def test_linked_account_logs_in_without_a_password(self):
+        self.assertEqual(self.post(password=PASSWORD).status_code, status.HTTP_200_OK)
+        for _ in range(2):
+            res = self.post()
+            self.assertEqual(res.status_code, status.HTTP_200_OK)
+            self.assertEqual(res.data['user']['id'], self.original_id)
+
+    # 5
+    def test_verified_email_still_links_without_a_password(self):
+        self.verify.return_value = claims(verified=True)
+        res = self.post()
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.firebase_uid, 'firebase-uid-1')
+
+    # 6
+    def test_uid_owned_by_another_user_is_never_moved(self):
+        other = User.objects.create_user(email='other@example.com', name='Other', firebase_uid='firebase-uid-1')
+        res = self.post(password=PASSWORD)
+        # The UID signs in as its owner; Juan is not linked to it.
+        self.assertEqual(res.data['user']['id'], other.id)
+        self.assert_unlinked()
+        self.assertEqual(User.objects.filter(firebase_uid='firebase-uid-1').count(), 1)
+
+    def test_second_uid_for_a_linked_account_is_rejected_even_with_the_password(self):
+        User.objects.filter(pk=self.user.pk).update(firebase_uid='firebase-uid-1')
+        self.verify.return_value = claims(uid='firebase-uid-2', verified=False)
+        res = self.post(password=PASSWORD)
+        self.assertEqual(res.status_code, status.HTTP_409_CONFLICT)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.firebase_uid, 'firebase-uid-1')
+
+    # 12, 13
+    def test_password_and_firebase_token_never_reach_the_logs(self):
+        import logging
+
+        class Capture(logging.Handler):
+            def __init__(self):
+                super().__init__(level=logging.DEBUG)
+                self.lines = []
+
+            def emit(self, record):
+                self.lines.append(record.getMessage())
+                if record.exc_info:
+                    self.lines.append(logging.Formatter().formatException(record.exc_info))
+
+        handler = Capture()
+        root = logging.getLogger()
+        old_level = root.level
+        root.addHandler(handler)
+        root.setLevel(logging.DEBUG)
+        try:
+            self.post(password='Wrong-Password-99')
+            self.post(password=PASSWORD)
+            self.verify.side_effect = InvalidFirebaseToken()
+            self.post(password=PASSWORD)
+        finally:
+            root.removeHandler(handler)
+            root.setLevel(old_level)
+        joined = '\n'.join(handler.lines)
+        for secret in (PASSWORD, 'Wrong-Password-99', self.ID_TOKEN, 'distinctive-firebase-id-token'):
+            self.assertNotIn(secret, joined)
+
+
+
+@THROTTLE_ON
+class FirebasePasswordLinkRateLimitTests(RateLimitTestMixin, APITestCase):
+
+    @with_rates(login_account='3/15m')
+    def test_password_guesses_share_the_per_account_login_budget(self):
+        User.objects.create_user(email='juan@example.com', name='Juan', password=PASSWORD)
+        wrong = {'email': 'juan@example.com', 'password': 'nope'}
+        with mock.patch('accounts.firebase_auth.verify_firebase_id_token',
+                        return_value=claims(verified=False)):
+            # One wrong guess on the normal login, two here: budget used up.
+            self.client.post('/api/auth/login/', wrong, format='json')
+            for _ in range(2):
+                res = self.client.post(URL, {'id_token': 'tok', 'password': 'nope'}, format='json')
+                self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+            res = self.client.post(URL, {'id_token': 'tok', 'password': PASSWORD}, format='json')
+            self.assertEqual(res.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+            self.assertIsNone(User.objects.get(email='juan@example.com').firebase_uid)

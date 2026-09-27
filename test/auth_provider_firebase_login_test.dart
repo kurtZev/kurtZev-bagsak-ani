@@ -4,6 +4,7 @@ import 'package:bagsak_ani/services/api_service.dart';
 import 'package:bagsak_ani/services/auth_provider.dart';
 import 'package:bagsak_ani/services/firebase_auth_service.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User;
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -171,12 +172,34 @@ void main() {
       expect(firebase.registerCalls, 1);
       expect(firebase.accounts['juan@example.com'], 'Secret123!');
 
-      // Linked with the fresh Django session as proof of ownership...
+      // Linked with the password Django just accepted as proof of ownership...
       final link = django.firebaseRequests.single;
-      expect(link.headers['Authorization'], 'Bearer django-access-pw');
-      expect(jsonDecode(link.body), {'id_token': 'firebase-id-token'});
+      expect(jsonDecode(link.body), {'id_token': 'firebase-id-token', 'password': 'Secret123!'});
       // ...while the password login's session stays the one in use.
       expect(await storedAccess(), 'django-access-pw');
+    });
+
+    test('the password goes only into the one-time link, and is never kept or logged', () async {
+      final logs = <String>[];
+      final original = debugPrint;
+      debugPrint = (String? message, {int? wrapWidth}) => logs.add(message ?? '');
+      try {
+        await login('juan@example.com', 'Secret123!');
+        await withBackend(auth.logout);
+        await login('juan@example.com', 'Secret123!'); // normal path now
+      } finally {
+        debugPrint = original;
+      }
+
+      final exchanges = django.firebaseRequests.map((r) => jsonDecode(r.body) as Map).toList();
+      expect(exchanges.where((b) => b.containsKey('password')), hasLength(1));
+      expect(exchanges.last.containsKey('password'), isFalse, reason: 'linked logins send no password');
+
+      final prefs = await SharedPreferences.getInstance();
+      for (final key in prefs.getKeys()) {
+        expect(prefs.get(key).toString(), isNot(contains('Secret123!')), reason: key);
+      }
+      expect(logs.where((l) => l.contains('Secret123!') || l.contains('firebase-id-token')), isEmpty);
     });
 
     test('next login takes the normal path', () async {

@@ -198,13 +198,16 @@ class LoginView(TokenObtainPairView):
 class FirebaseLoginView(generics.GenericAPIView):
     """
     POST /api/auth/firebase/
-    Body: { "id_token": "<Firebase ID token>", "name": "<only for new accounts>" }
+    Body: { "id_token": "<Firebase ID token>",
+            "name": "<only for new accounts>",
+            "password": "<only to link an existing account, see below>" }
 
     Verifies a Firebase ID token and returns the same JWT access/refresh
     tokens and user payload as /api/auth/login/, for the Django user linked to
     that Firebase UID -- or, the first time, the existing user with that email,
-    which is then linked permanently. Sending the current Django access token
-    as well links an account whose Firebase email is not verified yet.
+    which is then linked permanently. An account whose Firebase email is not
+    verified yet is linked only with its Django password in the body; a
+    Django access token is not accepted as proof.
     """
     serializer_class = FirebaseLoginSerializer
     permission_classes = [permissions.AllowAny]

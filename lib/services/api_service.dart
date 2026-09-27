@@ -168,18 +168,24 @@ class ApiService {
   /// Exchanges a Firebase ID token for the usual Django JWT session.
   ///
   /// The backend (`POST /api/auth/firebase/`) expects the token in the body.
-  /// Any stored Django access token goes along in the Authorization header as
-  /// usual, which is how the backend confirms ownership when it links an
-  /// existing account. With [persistSession] the returned Django tokens and
-  /// user are stored exactly like [login] does; without it this only links.
+  /// [linkPassword] is the account's Django password, sent only for the
+  /// one-time link of an existing account whose Firebase email is not
+  /// verified yet -- the backend's proof of ownership. It is only placed in
+  /// this request body: never stored, logged or kept afterwards. With
+  /// [persistSession] the returned Django tokens and user are stored exactly
+  /// like [login] does; without it this only links.
   Future<Map<String, dynamic>> loginWithFirebase(
     String idToken, {
     bool persistSession = true,
     bool renewOnUnauthorized = true,
+    String? linkPassword,
   }) async {
     final response = await _post(
       '/api/auth/firebase/',
-      body: {'id_token': idToken},
+      body: {
+        'id_token': idToken,
+        if (linkPassword != null && linkPassword.isNotEmpty) 'password': linkPassword,
+      },
       timeout: _authTimeout,
       renewOnUnauthorized: renewOnUnauthorized,
     );

@@ -151,12 +151,15 @@ class ExistingAccountMigrationTests(APITestCase):
             for model, field in user_relations()
         }
 
-    def post(self, django_user=None):
+    def post(self, django_user=None, password=None):
         self.client.credentials()
         if django_user is not None:
             access = RefreshToken.for_user(django_user).access_token
             self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
-        return self.client.post(URL, {'id_token': 'tok'}, format='json')
+        body = {'id_token': 'tok'}
+        if password is not None:
+            body['password'] = password
+        return self.client.post(URL, body, format='json')
 
     def assert_same_account_and_data(self):
         self.user.refresh_from_db()
@@ -191,13 +194,30 @@ class ExistingAccountMigrationTests(APITestCase):
         self.assertEqual(self.user.firebase_uid, 'firebase-uid-1')
         self.assertEqual(User.objects.count(), 2)
 
-    def test_migration_through_the_django_session_keeps_everything(self):
-        # Unverified Firebase email, but the app sends Juan's fresh Django token.
+    def test_migration_with_the_django_password_keeps_everything(self):
+        # Unverified Firebase email; the app sends Juan's Django password.
         self.verify.return_value = claims(verified=False)
-        res = self.post(django_user=self.user)
+        with CaptureQueriesContext(connection) as queries:
+            res = self.post(password=PASSWORD)
         self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        written = {m.group(2) for q in queries.captured_queries if (m := WRITE_SQL.match(q['sql']))}
+        self.assertEqual(written, {User._meta.db_table})
         self.assert_same_account_and_data()
         self.assertEqual(self.user.firebase_uid, 'firebase-uid-1')
+
+    def test_stolen_django_token_alone_cannot_migrate(self):
+        self.verify.return_value = claims(uid='attacker-uid', verified=False)
+        res = self.post(django_user=self.user)
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assert_same_account_and_data()
+        self.assertIsNone(self.user.firebase_uid)
+
+    def test_wrong_django_password_cannot_migrate(self):
+        self.verify.return_value = claims(uid='attacker-uid', verified=False)
+        res = self.post(django_user=self.user, password='not-his-password')
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assert_same_account_and_data()
+        self.assertIsNone(self.user.firebase_uid)
 
     def test_repeated_logins_return_the_same_user(self):
         for _ in range(3):

@@ -528,7 +528,7 @@ class AuthProvider extends ChangeNotifier {
   /// (or are not linked yet); their password is then checked by the existing
   /// `/api/auth/login/`. When Django accepts it, the account is brought over:
   /// the same email/password becomes a Firebase account, and the backend
-  /// links it using the Django session as proof of ownership. Next time the
+  /// links it with that password as proof of ownership. Next time the
   /// normal path succeeds. Flutter never assigns the Firebase UID itself.
   Future<Map<String, dynamic>> _authenticate(String email, String password) async {
     try {
@@ -603,9 +603,14 @@ class AuthProvider extends ChangeNotifier {
       }
       final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
       if (idToken != null) {
-        // Carries the Django access token just stored, which proves ownership.
-        // The session from the password login stays the one in use.
-        await apiService.loginWithFirebase(idToken, persistSession: false);
+        // The password Django just accepted proves ownership for this one-time
+        // link (a Django access token is not accepted as proof). It is only
+        // passed along, never kept. The password login's session stays in use.
+        await apiService.loginWithFirebase(
+          idToken,
+          persistSession: false,
+          linkPassword: password,
+        );
       }
     } catch (e) {
       // e.g. a Firebase account with this email already exists under another

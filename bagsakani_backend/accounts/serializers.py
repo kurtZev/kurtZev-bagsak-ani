@@ -461,13 +461,15 @@ class FirebaseLoginSerializer(serializers.Serializer):
     existing Django User, so every order, shop, chat and subscription stays
     attached to the same User.id.
 
-    1. A user already linked to the token's Firebase UID is that user.
+    1. A user already linked to the token's Firebase UID is that user; no
+       password is needed.
     2. Otherwise the Django user with the token's email is linked -- once,
        permanently -- after ownership is proven: a verified Firebase email, or
-       a Django access token for that same account sent with the request (the
-       user has just logged in with the password, which is how existing
-       accounts move to Firebase). Without that check anyone could create a
-       Firebase account with someone else's address and take over theirs.
+       that account's Django password sent with this request (how existing
+       accounts move to Firebase). A Django access token is deliberately not
+       enough: a stolen one would turn into permanent access. Without these
+       checks anyone could create a Firebase account with someone else's
+       address and take over their account.
     3. With no such user, a verified email gets a new account.
 
     A UID is never moved between users: an account already linked to another
@@ -476,6 +478,12 @@ class FirebaseLoginSerializer(serializers.Serializer):
     id_token = serializers.CharField(write_only=True, trim_whitespace=True)
     # Only used when this login creates the Django account.
     name = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=255)
+    # Only used to link an existing account whose Firebase email is not
+    # verified. Checked, never stored, logged or echoed back.
+    password = serializers.CharField(
+        write_only=True, required=False, allow_blank=True, trim_whitespace=False,
+        style={'input_type': 'password'},
+    )
 
     def validate(self, attrs):
         from django.contrib.auth.models import update_last_login
@@ -504,14 +512,6 @@ class FirebaseLoginSerializer(serializers.Serializer):
         if not firebase_uid or not email:
             raise invalid
         email_verified = claims.get('email_verified') is True
-
-        request = self.context.get('request')
-        request_user = getattr(request, 'user', None)
-        proven_by_django = bool(
-            request_user is not None
-            and request_user.is_authenticated
-            and request_user.email.lower() == email
-        )
 
         user = User.objects.filter(firebase_uid=firebase_uid).first()
 
@@ -543,7 +543,7 @@ class FirebaseLoginSerializer(serializers.Serializer):
             else:
                 # Ownership first, so an unproven caller cannot learn whether
                 # the account is linked elsewhere.
-                if not (email_verified or proven_by_django):
+                if not (email_verified or self._password_proves_ownership(user, attrs.get('password'))):
                     raise EmailNotVerified()
                 if user.firebase_uid:
                     raise FirebaseAccountConflict()
@@ -607,6 +607,29 @@ class FirebaseLoginSerializer(serializers.Serializer):
                 } if hasattr(user, 'seller_profile') else None,
             }
         }
+
+
+    @staticmethod
+    def _password_proves_ownership(user, password):
+        """
+        Checks the account's Django password for a one-time link. Counts
+        against the same per-account budget as /api/auth/login/, so this
+        endpoint cannot be used to guess passwords faster.
+        """
+        from rest_framework.exceptions import Throttled
+
+        from config import throttling
+
+        if not password:
+            return False
+        account = throttling.hash_identifier(user.email.lower())
+        allowed, retry_after = throttling.hit('login_account', account)
+        if not allowed:
+            raise Throttled(wait=retry_after)
+        if not user.check_password(password):
+            return False
+        throttling.reset('login_account', account)
+        return True
 
 
 class FirebaseRegistrationSerializer(UserRegistrationSerializer):

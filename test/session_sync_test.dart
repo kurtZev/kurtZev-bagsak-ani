@@ -387,6 +387,20 @@ void main() {
         reason: 'logout never rebuilds the session');
   });
 
+  test('FCM token: registered at login, unregistered at logout, registered again at re-login', () async {
+    await login();
+    await backend(auth.logout);
+    await login();
+
+    expect(events.where((e) => e.startsWith('django:')), [
+      'django:registerFcm:juan@example.com',
+      'django:unregisterFcm:juan@example.com',
+      'django:registerFcm:juan@example.com',
+    ]);
+    // Firebase sign-out never touches the device's FCM token.
+    expect(notificationService.fcmToken, 'device-fcm-token');
+  });
+
   test('re-login after logout works and starts in buyer mode', () async {
     await login();
     await backend(() => auth.switchMode('seller'));

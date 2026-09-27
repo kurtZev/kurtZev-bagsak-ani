@@ -19,6 +19,9 @@ db.sqlite3-journal
 media/
 staticfiles/
 *.json
+# Database exports with user records (emails, password hashes): never commit.
+sqlite_data_backup.json
+sqlite_data_backup_utf8.json
 
 # Environment variables
 .env

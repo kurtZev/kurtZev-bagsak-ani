@@ -34,12 +34,15 @@ class FirebaseUidLinkTests(APITestCase):
         )
         self.original_id = self.user.id
 
-    def post(self, django_user=None):
+    def post(self, django_user=None, password=None):
         self.client.credentials()
         if django_user is not None:
             access = RefreshToken.for_user(django_user).access_token
             self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
-        return self.client.post(URL, {'id_token': 'tok'}, format='json')
+        body = {'id_token': 'tok'}
+        if password is not None:
+            body['password'] = password
+        return self.client.post(URL, body, format='json')
 
     def test_new_users_start_unlinked(self):
         self.assertIsNone(self.user.firebase_uid)
@@ -55,9 +58,9 @@ class FirebaseUidLinkTests(APITestCase):
         self.assertEqual(User.objects.count(), 1)
         self.assertNotIn('firebase_uid', res.data['user'])
 
-    def test_unverified_link_through_django_session_persists_uid(self):
+    def test_unverified_link_with_the_django_password_persists_uid(self):
         self.verify.return_value = claims(verified=False)
-        self.assertEqual(self.post(django_user=self.user).status_code, status.HTTP_200_OK)
+        self.assertEqual(self.post(password=PASSWORD).status_code, status.HTTP_200_OK)
         self.user.refresh_from_db()
         self.assertEqual(self.user.firebase_uid, 'firebase-uid-1')
 
