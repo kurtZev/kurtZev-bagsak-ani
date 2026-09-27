@@ -150,13 +150,14 @@ class FirebaseUidLinkTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
         self.assertEqual(User.objects.get(pk=res.data['user']['id']).firebase_uid, 'maria-uid')
 
-    def test_password_and_jwt_login_still_work_after_linking(self):
-        self.post()
-        login = self.client.post(
-            '/api/auth/login/', {'email': 'juan@example.com', 'password': PASSWORD}, format='json',
-        )
+    def test_jwt_session_works_after_linking_but_django_password_does_not(self):
+        login = self.post()
         self.assertEqual(login.status_code, status.HTTP_200_OK)
         self.assertEqual(login.data['user']['id'], self.original_id)
+        password_login = self.client.post(
+            '/api/auth/login/', {'email': 'juan@example.com', 'password': PASSWORD}, format='json',
+        )
+        self.assertEqual(password_login.status_code, status.HTTP_400_BAD_REQUEST)
 
         refreshed = self.client.post(
             '/api/auth/token/refresh/', {'refresh': login.data['refresh']}, format='json',

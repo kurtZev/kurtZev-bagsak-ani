@@ -276,6 +276,12 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         if not user.is_active:
             raise invalid
 
+        # Once linked, Firebase holds the password. The Django one is frozen
+        # at link time, so it would keep working after a Firebase password
+        # reset; linked accounts sign in through /api/auth/firebase/ only.
+        if user.firebase_uid:
+            raise invalid
+
         refresh = RefreshToken.for_user(user)
 
         return {

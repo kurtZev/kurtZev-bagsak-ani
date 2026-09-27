@@ -125,18 +125,21 @@ class FirebaseLoginEndpointTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data['user']['id'], self.user.id)
 
-    def test_password_login_keeps_working_afterwards(self):
+    def test_password_login_is_refused_once_linked(self):
+        # Firebase holds the password from now on; the Django one is stale.
         self.post()
         res = self.client.post(
             '/api/auth/login/', {'email': 'juan@example.com', 'password': PASSWORD}, format='json',
         )
-        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertNotIn('access', res.data)
 
     def test_response_matches_password_login_shape(self):
-        firebase = self.post().data
+        # Password login first: once linked, the account only signs in via Firebase.
         password = self.client.post(
             '/api/auth/login/', {'email': 'juan@example.com', 'password': PASSWORD}, format='json',
         ).data
+        firebase = self.post().data
         self.assertEqual(set(firebase), set(password))
         self.assertEqual(firebase['user'], password['user'])
 

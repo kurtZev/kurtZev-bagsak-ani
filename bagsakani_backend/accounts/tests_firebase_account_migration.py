@@ -266,15 +266,31 @@ class ExistingAccountMigrationTests(APITestCase):
         self.assertIsNone(self.user.firebase_uid)
         self.assertEqual(User.objects.filter(firebase_uid='firebase-uid-1').count(), 1)
 
-    def test_password_login_still_works_after_migrating(self):
-        self.post()
+    def test_password_login_works_until_migrating(self):
         res = self.client.post(
             '/api/auth/login/', {'email': 'juan@example.com', 'password': PASSWORD}, format='json',
         )
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data['user']['id'], self.original_id)
         self.assertTrue(res.data['user']['is_seller'])
+
+    def test_django_password_stops_working_after_migrating(self):
+        # A Firebase password reset never reaches Django, so the frozen Django
+        # password must not remain a second way in.
+        self.post()
+        res = self.client.post(
+            '/api/auth/login/', {'email': 'juan@example.com', 'password': PASSWORD}, format='json',
+        )
+        wrong = self.client.post(
+            '/api/auth/login/', {'email': 'juan@example.com', 'password': 'Wrong12345'}, format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        # Indistinguishable from a wrong password.
+        self.assertEqual(res.data, wrong.data)
+        self.assertNotIn('access', res.data)
+        # The account and its data are untouched; Firebase login still works.
         self.assert_same_account_and_data()
+        self.assertEqual(self.post().data['user']['id'], self.original_id)
 
     def test_migrated_session_sees_the_same_marketplace_data(self):
         access = self.post().data['access']
