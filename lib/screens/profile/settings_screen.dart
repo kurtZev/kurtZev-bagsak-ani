@@ -58,9 +58,9 @@ class SettingsScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _sectionTitle('Display'),
+                        _sectionTitle('Appearance'),
 
-                        const DarkModeToggle(),
+                        const ThemeModeSelector(),
 
                         const SizedBox(height: 20),
 

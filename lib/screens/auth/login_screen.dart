@@ -247,7 +247,8 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: Stack(children: [
+        Positioned.fill(child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
           child: Center(
             child: ConstrainedBox(
@@ -496,14 +497,21 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  const DarkModeToggle(framed: true),
                   const SizedBox(height: 20),
                 ],
               ),
             ),
           ),
+        )),
+
+        // Compact theme switch in the upper-right corner; SafeArea keeps it
+        // below the status bar.
+        const Positioned(
+          top: 4,
+          right: 12,
+          child: DarkModeToggle(),
         ),
+        ]),
       ),
     );
   }

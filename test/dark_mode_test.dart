@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:bagsak_ani/screens/auth/login_screen.dart';
 import 'package:bagsak_ani/services/auth_provider.dart';
 import 'package:bagsak_ani/services/cart_service.dart';
 import 'package:bagsak_ani/services/notification_service.dart';
@@ -75,27 +76,112 @@ void main() {
     expect(AppColors.primaryBackground, const Color(0xFF0D1712));
     expect(AppColors.primaryGreen, const Color(0xFF3FA65A));
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool('dark_mode_enabled'), isTrue);
+    expect(prefs.getString('theme_mode'), 'dark');
 
     final restored = ThemeController();
     await restored.load();
     expect(restored.isDark, isTrue);
+    expect(restored.preference, ThemeMode.dark);
   });
 
-  testWidgets('the Dark Mode switch flips the whole app palette',
+  test('a choice saved by the old on/off switch is still honoured', () async {
+    SharedPreferences.setMockInitialValues({'dark_mode_enabled': true});
+    final restored = ThemeController();
+    await restored.load();
+    expect(restored.preference, ThemeMode.dark);
+    AppColors.usePalette(AppPalette.light); // restore the shared palette
+  });
+
+  test('no saved choice keeps the default light theme', () async {
+    final fresh = ThemeController();
+    await fresh.load();
+    expect(fresh.preference, ThemeMode.light);
+    expect(fresh.isDark, isFalse);
+  });
+
+  test('System default is saved and resolves to light or dark', () async {
+    await themeController.setPreference(ThemeMode.system);
+    expect(themeController.preference, ThemeMode.system);
+    expect(themeController.themeMode, isNot(ThemeMode.system));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('theme_mode'), 'system');
+  });
+
+  testWidgets('the Login sun/moon button flips the whole app palette',
       (tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: const DarkModeToggle(framed: true))),
+      MaterialApp(home: Scaffold(body: const DarkModeToggle())),
     );
     expect(themeController.isDark, isFalse);
+    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(DarkModeToggle));
     await tester.pump();
 
     expect(themeController.isDark, isTrue);
-    final label = tester.widget<Text>(find.text('Dark Mode'));
-    expect(label.style?.color, AppPalette.dark.primaryText);
+    expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
+    expect(AppColors.primaryBackground, AppPalette.dark.primaryBackground);
   });
+
+  testWidgets('Settings Appearance options stay in sync with the Login button',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: const [DarkModeToggle(), ThemeModeSelector()],
+          ),
+        ),
+      ),
+    );
+
+    Icon indicator(String label) => tester.widget<Icon>(find.descendant(
+          of: find.ancestor(of: find.text(label), matching: find.byType(Row)),
+          matching: find.byType(Icon),
+        ).last);
+
+    expect(indicator('Light Mode').icon, Icons.check_circle_rounded);
+
+    await tester.tap(find.text('Dark Mode'));
+    await tester.pump();
+    expect(themeController.preference, ThemeMode.dark);
+    expect(indicator('Dark Mode').icon, Icons.check_circle_rounded);
+    expect(find.byIcon(Icons.light_mode_outlined), findsWidgets);
+
+    // Login button back to light → Settings follows.
+    await tester.tap(find.byType(DarkModeToggle));
+    await tester.pump();
+    expect(themeController.preference, ThemeMode.light);
+    expect(indicator('Light Mode').icon, Icons.check_circle_rounded);
+    expect(indicator('Dark Mode').icon, Icons.radio_button_unchecked);
+
+    await tester.tap(find.text('System default'));
+    await tester.pump();
+    expect(themeController.preference, ThemeMode.system);
+    expect(indicator('System default').icon, Icons.check_circle_rounded);
+  });
+
+  for (final width in [320.0, 390.0, 768.0]) {
+    testWidgets('Login theme button sits top-right without overlaps @$width',
+        (tester) async {
+      await pumpAtWidth(tester, _darkHost(const LoginScreen()), width: width);
+      expect(tester.takeException(), isNull);
+
+      final button = tester.getRect(find.byType(DarkModeToggle));
+      final screen = tester.getRect(find.byType(Scaffold).first);
+      expect(button.right, closeTo(screen.right - 12, 1));
+      expect(button.top, lessThan(screen.top + 60));
+      expect(button.width, lessThanOrEqualTo(48));
+
+      for (final other in [
+        find.byType(TextFormField).first,
+        find.byType(Image).first,
+        find.text('BagsakAni'),
+      ]) {
+        expect(button.overlaps(tester.getRect(other)), isFalse, reason: '$other');
+      }
+    });
+  }
 
   group('Every screen renders in Dark Mode', () {
     for (final entry in screens().entries) {

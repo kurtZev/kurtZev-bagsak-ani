@@ -3,16 +3,12 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/theme_controller.dart';
 
-/// The Dark Mode on/off switch.
+/// The compact sun/moon button in the Login screen's upper-right corner.
 ///
-/// Only the Login screen and Profile → Settings show this; do not add it
-/// anywhere else.
+/// Flips between Light and Dark through [themeController], so it always
+/// matches Settings → Appearance.
 class DarkModeToggle extends StatelessWidget {
-  /// Draws the switch as a rounded, bordered card (Login). When false it is a
-  /// flat row with a bottom divider, matching the Settings list.
-  final bool framed;
-
-  const DarkModeToggle({super.key, this.framed = false});
+  const DarkModeToggle({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -20,57 +16,120 @@ class DarkModeToggle extends StatelessWidget {
       listenable: themeController,
       builder: (context, _) {
         final isDark = themeController.isDark;
-        final radius = BorderRadius.circular(framed ? 14 : 0);
 
         return Semantics(
           toggled: isDark,
           label: 'Dark Mode',
           child: Material(
             color: AppColors.surface,
-            borderRadius: radius,
+            shape: CircleBorder(side: BorderSide(color: AppColors.border)),
+            clipBehavior: Clip.antiAlias,
             child: InkWell(
-              borderRadius: radius,
               onTap: () => themeController.setDark(!isDark),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 56),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  borderRadius: radius,
-                  border: framed
-                      ? Border.all(color: AppColors.border)
-                      : Border(bottom: BorderSide(color: AppColors.border)),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      isDark ? Icons.dark_mode_rounded : Icons.dark_mode_outlined,
+              child: SizedBox(
+                width: 40,
+                height: 40,
+                child: ExcludeSemantics(
+                  child: Tooltip(
+                    message: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+                    child: Icon(
+                      isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
                       color: AppColors.primaryGreen,
-                      size: 24,
+                      size: 20,
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        'Dark Mode',
-                        style: TextStyle(
-                          color: AppColors.primaryText,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    ExcludeSemantics(
-                      child: Switch(
-                        value: isDark,
-                        onChanged: themeController.setDark,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// Settings → Appearance: Light, Dark and System default choices.
+class ThemeModeSelector extends StatelessWidget {
+  const ThemeModeSelector({super.key});
+
+  static const _options = [
+    (ThemeMode.light, Icons.light_mode_outlined, 'Light Mode'),
+    (ThemeMode.dark, Icons.dark_mode_outlined, 'Dark Mode'),
+    (ThemeMode.system, Icons.brightness_auto_outlined, 'System default'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: themeController,
+      builder: (context, _) {
+        final selected = themeController.preference;
+        return Column(
+          children: [
+            for (final (mode, icon, label) in _options)
+              _option(
+                mode: mode,
+                icon: icon,
+                label: label,
+                selected: mode == selected,
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _option({
+    required ThemeMode mode,
+    required IconData icon,
+    required String label,
+    required bool selected,
+  }) {
+    return Semantics(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      button: true,
+      label: label,
+      child: Material(
+        color: AppColors.surface,
+        child: InkWell(
+          onTap: () => themeController.setPreference(mode),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
+            child: ExcludeSemantics(
+              child: Row(
+                children: [
+                  Icon(icon, color: AppColors.primaryGreen, size: 24),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: AppColors.primaryText,
+                        fontSize: 16,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    selected
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked,
+                    color: selected
+                        ? AppColors.primaryGreen
+                        : AppColors.secondaryText,
+                    size: 22,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

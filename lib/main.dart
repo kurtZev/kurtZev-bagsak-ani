@@ -19,6 +19,8 @@ void main() async {
   );
 
   await themeController.load();
+  // Lets "System default" follow the phone's light/dark setting live.
+  WidgetsBinding.instance.addObserver(themeController);
   await notificationService.initialize();
 
   runApp(
