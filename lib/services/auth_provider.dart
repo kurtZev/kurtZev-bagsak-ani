@@ -802,6 +802,11 @@ class AuthProvider extends ChangeNotifier {
   /// Leaves the verification screen without logging in.
   Future<void> cancelEmailVerification() => _signOutFirebase();
 
+  /// Sends Firebase's password reset email. Completes normally whether or not
+  /// [email] has an account, so it does not reveal who is registered.
+  Future<void> sendPasswordResetEmail(String email) =>
+      _asApiErrors(() => _firebaseAuth.sendPasswordResetEmail(email: email));
+
   Future<T> _asApiErrors<T>(Future<T> Function() action) async {
     try {
       return await action();

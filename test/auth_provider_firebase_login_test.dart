@@ -64,6 +64,15 @@ class _FakeFirebase extends FirebaseAuthService {
     logoutCalls++;
     _signedIn = false;
   }
+
+  final List<String> resetEmails = [];
+  String? resetErrorCode;
+
+  @override
+  Future<void> sendPasswordResetEmail({required String email}) async {
+    if (resetErrorCode != null) throw _error(resetErrorCode!);
+    resetEmails.add(email);
+  }
 }
 
 class _NoUser implements User {
@@ -330,6 +339,30 @@ void main() {
       expect(django.meRequests.single.headers['Authorization'], 'Bearer saved-django-access');
       expect(firebase.lastForceRefresh, isNull);
       expect(firebase.logoutCalls, 0);
+    });
+  });
+
+  group('forgot password', () {
+    test('sends the reset email through Firebase, not Django', () async {
+      await withBackend(() => auth.sendPasswordResetEmail('juan@example.com'));
+      expect(firebase.resetEmails, ['juan@example.com']);
+      expect(django.loginRequests, isEmpty);
+    });
+
+    test('network failure surfaces as NetworkException', () async {
+      firebase.resetErrorCode = 'network-request-failed';
+      await expectLater(
+        withBackend(() => auth.sendPasswordResetEmail('juan@example.com')),
+        throwsA(isA<NetworkException>()),
+      );
+    });
+
+    test('rate limiting surfaces as a 429 ApiException', () async {
+      firebase.resetErrorCode = 'too-many-requests';
+      await expectLater(
+        withBackend(() => auth.sendPasswordResetEmail('juan@example.com')),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'statusCode', 429)),
+      );
     });
   });
 }

@@ -65,6 +65,54 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
+  /// Sends a Firebase reset link to the address in the email field.
+  Future<void> _sendPasswordReset() async {
+    final emailError = _validateEmail(_emailController.text);
+    if (emailError != null) {
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        SnackBar(
+          content: Text('Enter your email above, then tap "Forgot password?".'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+    setState(() => _isLoading = true);
+    try {
+      await context
+          .read<AuthProvider>()
+          .sendPasswordResetEmail(_emailController.text.trim());
+      if (!mounted) return;
+      // Same message whether or not the address has an account.
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        SnackBar(
+          content: Text(
+            'If an account exists for this email, a password reset link has '
+            'been sent. No email? Please contact support.',
+          ),
+          backgroundColor: AppColors.primaryGreen,
+          duration: Duration(seconds: 5),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        SnackBar(
+          content: Text(
+            e is ApiException
+                ? e.message
+                : 'Could not send the reset email. Check your internet and try again.',
+          ),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   Future<void> _submitForm() async {
     final isValid = _formKey.currentState?.validate() ?? false;
     if (!isValid) {
@@ -365,15 +413,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showAppSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Please contact support to reset your password.',
-                                  ),
-                                ),
-                              );
-                            },
+                            onPressed: _isLoading ? null : _sendPasswordReset,
                             style: TextButton.styleFrom(
                               padding: EdgeInsets.zero,
                             ),
