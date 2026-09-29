@@ -13,6 +13,7 @@ class SellerRegistrationAPITests(APITestCase):
     def setUp(self):
         self.register_url = '/api/sellers/register/'
         self.buyer = UserModel.objects.create_user(
+            is_verified=True,
             email="buyer_applicant@example.com",
             name="Buyer Applicant",
             password="StrongPassword123!",
@@ -108,6 +109,7 @@ class AdminSellerApprovalAPITests(APITestCase):
         self.admin_token = admin_login.data['access']
 
         self.buyer = UserModel.objects.create_user(
+            is_verified=True,
             email="applicant@example.com",
             name="Applicant User",
             password="StrongPassword123!",
@@ -179,6 +181,7 @@ class AdminSellerApprovalAPITests(APITestCase):
 class SellerShopBrowsingAPITests(APITestCase):
     def setUp(self):
         self.seller_user = UserModel.objects.create_user(
+            is_verified=True,
             email="approved_seller@example.com",
             name="Approved Seller",
             password="StrongPassword123!",
@@ -194,6 +197,7 @@ class SellerShopBrowsingAPITests(APITestCase):
         )
 
         self.pending_user = UserModel.objects.create_user(
+            is_verified=True,
             email="pending_seller@example.com",
             name="Pending Seller",
             password="StrongPassword123!",
@@ -230,6 +234,7 @@ class SellerShopBrowsingAPITests(APITestCase):
 class SellerPermissionsAndSelfProfileAPITests(APITestCase):
     def setUp(self):
         self.seller_user = UserModel.objects.create_user(
+            is_verified=True,
             email="seller_me@example.com",
             name="Seller Me",
             password="StrongPassword123!",

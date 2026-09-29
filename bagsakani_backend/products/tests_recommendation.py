@@ -103,6 +103,7 @@ class TwoStageRankingGuaranteeTests(TestCase):
     def setUp(self):
         self.category = Category.objects.create(name='Vegetables')
         self.seller_user = User.objects.create_user(
+            is_verified=True,
             email='farmer@test.com', name='Farmer', password='pass123'
         )
         self.seller = SellerProfile.objects.create(
@@ -127,7 +128,7 @@ class TwoStageRankingGuaranteeTests(TestCase):
 
         # Create buyers at varying distances with varying interest
         def make_buyer(email, lat, lon, name):
-            user = User.objects.create_user(email=email, name=name, password='pass123')
+            user = User.objects.create_user(is_verified=True, email=email, name=name, password='pass123')
             BuyerLocation.objects.create(user=user, latitude=lat, longitude=lon)
             return user
 
@@ -236,6 +237,7 @@ class InterestScoringTests(TestCase):
     def setUp(self):
         self.category = Category.objects.create(name='Vegetables')
         self.seller_user = User.objects.create_user(
+            is_verified=True,
             email='seller@test.com', name='Seller', password='pass'
         )
         self.seller = SellerProfile.objects.create(
@@ -247,6 +249,7 @@ class InterestScoringTests(TestCase):
             latitude=Decimal('10.893'), longitude=Decimal('122.705'),
         )
         self.buyer = User.objects.create_user(
+            is_verified=True,
             email='buyer@test.com', name='Buyer', password='pass'
         )
 
@@ -326,10 +329,11 @@ class AntiSpamTests(TestCase):
 
     def setUp(self):
         self.buyer = User.objects.create_user(
+            is_verified=True,
             email='buyer@spam.com', name='Buyer', password='pass'
         )
         self.category = Category.objects.create(name='Fruits')
-        self.seller_user = User.objects.create_user(email='s@s.com', name='S', password='p')
+        self.seller_user = User.objects.create_user(is_verified=True, email='s@s.com', name='S', password='p')
         self.seller = SellerProfile.objects.create(
             user=self.seller_user, shop_name='S', status=SellerProfile.Status.APPROVED
         )
@@ -383,12 +387,14 @@ class PrivacyTests(APITestCase):
 
     def setUp(self):
         self.buyer = User.objects.create_user(
+            is_verified=True,
             email='buyer@priv.com', name='Buyer', password='StrongPass123!'
         )
         BuyerLocation.objects.create(
             user=self.buyer, latitude=Decimal('10.893300'), longitude=Decimal('122.705800')
         )
         self.seller_user = User.objects.create_user(
+            is_verified=True,
             email='seller@priv.com', name='Seller', password='StrongPass123!'
         )
         self.seller = SellerProfile.objects.create(
@@ -426,10 +432,11 @@ class NotificationAPITests(APITestCase):
 
     def setUp(self):
         self.buyer = User.objects.create_user(
+            is_verified=True,
             email='nb@test.com', name='Buyer', password='StrongPass123!'
         )
         self.category = Category.objects.create(name='Grains')
-        self.seller_user = User.objects.create_user(email='ns@test.com', name='Seller', password='StrongPass123!')
+        self.seller_user = User.objects.create_user(is_verified=True, email='ns@test.com', name='Seller', password='StrongPass123!')
         self.seller = SellerProfile.objects.create(
             user=self.seller_user, shop_name='Grain Farm', status=SellerProfile.Status.APPROVED
         )
@@ -502,6 +509,7 @@ class BuyerLocationAPITests(APITestCase):
 
     def setUp(self):
         self.buyer = User.objects.create_user(
+            is_verified=True,
             email='loc@test.com', name='Buyer', password='StrongPass123!'
         )
         login = self.client.post('/api/auth/login/', {'email': 'loc@test.com', 'password': 'StrongPass123!'}, format='json')
@@ -549,11 +557,11 @@ class HierarchicalNewsfeedTests(TestCase):
 
     def setUp(self):
         self.category = Category.objects.create(name='Produce')
-        self.seller_user = User.objects.create_user(email='hf@s.com', name='S', password='p')
+        self.seller_user = User.objects.create_user(is_verified=True, email='hf@s.com', name='S', password='p')
         self.seller = SellerProfile.objects.create(
             user=self.seller_user, shop_name='Farm', status=SellerProfile.Status.APPROVED
         )
-        self.buyer = User.objects.create_user(email='hf@b.com', name='Buyer', password='p')
+        self.buyer = User.objects.create_user(is_verified=True, email='hf@b.com', name='Buyer', password='p')
         # Product A: 1.2 km away, no purchase history
         self.product_near = Product.objects.create(
             seller=self.seller, category=self.category,

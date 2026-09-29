@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework import generics, status, permissions
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
@@ -16,10 +17,13 @@ from config.throttling import (
     VerificationResendEmailThrottle,
     VerificationResendIPThrottle,
 )
+from . import email_codes
 from .models import User
-from .tokens import email_verification_token_generator, password_reset_token_generator
-from .emails import send_verification_email, send_password_reset_email
+from .tokens import password_reset_token_generator
+from .emails import send_password_reset_email
 from .serializers import (
+    RegistrationCodeRequestSerializer,
+    RegistrationCodeVerifySerializer,
     UserSerializer,
     UserRegistrationSerializer,
     CustomTokenObtainPairSerializer,
@@ -33,11 +37,69 @@ from .serializers import (
 )
 
 
+def _code_sent_response(message):
+    return Response(
+        {
+            "message": message,
+            "expires_in": email_codes.code_lifetime(),
+            "resend_cooldown": email_codes.resend_cooldown(),
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+class RegistrationSendCodeView(generics.GenericAPIView):
+    """
+    POST /api/auth/register/send-code/
+    Body: { "email": "..." }
+
+    Sign-up step 1. A registered email is refused with 409
+    EMAIL_ALREADY_REGISTERED; otherwise a 6-digit code is emailed (and
+    replaces any earlier one). Nothing is created yet.
+    """
+    serializer_class = RegistrationCodeRequestSerializer
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [VerificationResendIPThrottle, VerificationResendEmailThrottle]
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email_codes.send_code(serializer.validated_data['email'], email_codes.Purpose.REGISTER)
+        return _code_sent_response("We sent a 6-digit verification code to your email.")
+
+
+class RegistrationVerifyCodeView(generics.GenericAPIView):
+    """
+    POST /api/auth/register/verify-code/
+    Body: { "email": "...", "code": "123456" }
+
+    Sign-up step 2. Returns ``email_verification_token``, which
+    /api/auth/register/ and /api/auth/firebase/register/ require; it is
+    single-use and expires after EMAIL_REGISTRATION_PROOF_LIFETIME.
+    """
+    serializer_class = RegistrationCodeVerifySerializer
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [AuthTokenSubmitThrottle]
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(
+            {
+                "message": "Email verified. You can now create your account.",
+                "email_verification_token": serializer.validated_data['email_verification_token'],
+                "expires_in": settings.EMAIL_REGISTRATION_PROOF_LIFETIME,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class RegisterView(generics.CreateAPIView):
     """
     POST /api/auth/register/
-    Registers a new user account, creates an unverified user (defaults to BUYER),
-    generates a secure verification token, and sends a verification email.
+    Registers a new user account with the chosen ``role`` (BUYER or SELLER,
+    required). Requires ``email_verification_token`` from
+    /api/auth/register/verify-code/, so the account is created verified.
     """
     queryset = User.objects.all()
     serializer_class = UserRegistrationSerializer
@@ -49,13 +111,9 @@ class RegisterView(generics.CreateAPIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
-        # Generate email verification token and send verification email
-        token = email_verification_token_generator.make_token(user)
-        send_verification_email(user, token)
-
         return Response(
             {
-                "message": "User registered successfully. Please check your email to verify your account.",
+                "message": "User registered successfully.",
                 "user": UserSerializer(user, context=self.get_serializer_context()).data
             },
             status=status.HTTP_201_CREATED
@@ -65,24 +123,36 @@ class RegisterView(generics.CreateAPIView):
 class VerifyEmailView(generics.GenericAPIView):
     """
     POST /api/auth/verify-email/
-    Verifies user's email address using a valid, non-expired verification token.
+    Body: { "email": "...", "code": "123456" }  (or the older { "token": "..." })
+
+    Verifies an existing account's email; logging in works afterwards. A
+    Firebase-linked account is marked verified in Firebase too.
     """
     serializer_class = VerifyEmailSerializer
     permission_classes = [permissions.AllowAny]
     throttle_classes = [AuthTokenSubmitThrottle]
 
     def post(self, request, *args, **kwargs):
+        from .firebase_auth import mark_firebase_email_verified
+
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         user = serializer.validated_data['user']
-        if not user.is_verified:
+        already_verified = user.is_verified
+        if not already_verified:
             user.is_verified = True
             user.save(update_fields=['is_verified', 'updated_at'])
+        if user.firebase_uid:
+            mark_firebase_email_verified(user.firebase_uid, user.email)
 
         return Response(
             {
-                "message": "Email verified successfully.",
+                "message": (
+                    "Your email is already verified. You can log in."
+                    if already_verified else "Email verified successfully."
+                ),
+                "already_verified": already_verified,
                 "user": {
                     "id": user.id,
                     "email": user.email,
@@ -96,7 +166,12 @@ class VerifyEmailView(generics.GenericAPIView):
 class ResendVerificationView(generics.GenericAPIView):
     """
     POST /api/auth/resend-verification/
-    Generates and sends a new verification token to the user's email if not already verified.
+    Body: { "email": "..." }
+
+    Emails a new 6-digit code to an existing, unverified account (for
+    /api/auth/verify-email/). Unknown, already-verified and inactive accounts
+    get the same answer and the same resend cooldown, so this endpoint cannot
+    be used to test which emails are registered.
     """
     serializer_class = ResendVerificationSerializer
     permission_classes = [permissions.AllowAny]
@@ -107,18 +182,18 @@ class ResendVerificationView(generics.GenericAPIView):
         serializer.is_valid(raise_exception=True)
 
         email = serializer.validated_data['email']
+        purpose = email_codes.Purpose.LOGIN
 
-        # Unknown, already-verified and inactive accounts all get the same
-        # response, so this endpoint cannot be used to test which emails are
-        # registered.
         user = User.objects.filter(email__iexact=email).first()
         if user is not None and user.is_active and not user.is_verified:
-            token = email_verification_token_generator.make_token(user)
-            send_verification_email(user, token)
+            email_codes.send_code(email, purpose, name=user.name)
+        else:
+            wait = email_codes.claim_send_slot(email, purpose)
+            if wait:
+                raise email_codes.ResendCooldown(wait)
 
-        return Response(
-            {"message": "If an unverified account with this email exists, a verification email has been sent."},
-            status=status.HTTP_200_OK
+        return _code_sent_response(
+            "If this account needs verification, a 6-digit code has been sent to its email."
         )
 
 

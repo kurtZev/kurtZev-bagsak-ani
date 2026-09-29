@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from .models import User
 from .permissions import IsBuyer, IsSeller, IsAdminRole, IsBuyerOrSeller, IsSelfOrAdmin
 from .tokens import email_verification_token_generator, password_reset_token_generator
+from .verification_fixtures import last_emailed_code, registration_proof
 
 UserModel = get_user_model()
 
@@ -42,20 +43,31 @@ class RegistrationTests(APITestCase):
             "email": "juan@example.com",
             "password": "StrongPassword123!",
             "password_confirm": "StrongPassword123!",
-            "phone": "09123456789"
+            "phone": "09123456789",
+            "role": "BUYER",
+            "email_verification_token": registration_proof(self.client, "juan@example.com"),
         }
 
-    def test_successful_registration_defaults_to_buyer_and_sends_verification_email(self):
+    def payload_for(self, email, **changes):
+        """The valid payload for another address, with its own email proof."""
+        return {
+            **self.valid_payload,
+            "email": email,
+            "email_verification_token": registration_proof(self.client, email),
+            **changes,
+        }
+
+    def test_successful_buyer_registration_is_verified(self):
         response = self.client.post(self.register_url, self.valid_payload, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data['user']['email'], "juan@example.com")
         self.assertEqual(response.data['user']['name'], "Juan Dela Cruz")
         self.assertEqual(response.data['user']['role'], User.Role.BUYER)
-        self.assertFalse(response.data['user']['is_verified'])
+        # The email was proven by code before the account existed.
+        self.assertTrue(response.data['user']['is_verified'])
 
-        # Verify email was sent
+        # Only the code email; nothing more to verify afterwards.
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("Verify Your Email", mail.outbox[0].subject)
         self.assertEqual(mail.outbox[0].to, ["juan@example.com"])
 
         user = UserModel.objects.get(email="juan@example.com")
@@ -63,9 +75,7 @@ class RegistrationTests(APITestCase):
         self.assertFalse(user.password == "StrongPassword123!")
 
     def test_registration_with_seller_role(self):
-        payload = self.valid_payload.copy()
-        payload["email"] = "seller@example.com"
-        payload["role"] = "SELLER"
+        payload = self.payload_for("seller@example.com", role="SELLER")
         response = self.client.post(self.register_url, payload, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data['user']['role'], User.Role.SELLER)
@@ -76,12 +86,56 @@ class RegistrationTests(APITestCase):
         payload["role"] = "ADMIN"
         response = self.client.post(self.register_url, payload, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("role", response.data)
+        self.assertFalse(UserModel.objects.filter(email="admin_hacker@example.com").exists())
+
+    def test_registration_without_role_is_rejected(self):
+        payload = self.valid_payload.copy()
+        del payload["role"]
+        response = self.client.post(self.register_url, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            response.data["role"][0],
+            "Please choose an account type: Buyer or Seller.",
+        )
+        self.assertFalse(UserModel.objects.filter(email="juan@example.com").exists())
+
+    def test_registration_with_blank_or_unknown_role_is_rejected(self):
+        for bad in ["", "   ", "SUPERUSER", "staff", "farmer"]:
+            payload = self.valid_payload.copy()
+            payload["role"] = bad
+            response = self.client.post(self.register_url, payload, format='json')
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, bad)
+            self.assertIn("role", response.data)
+        self.assertFalse(UserModel.objects.filter(email="juan@example.com").exists())
+
+    def test_registration_role_is_case_insensitive(self):
+        for n, (sent, stored) in enumerate([("buyer", User.Role.BUYER), ("Seller", User.Role.SELLER)]):
+            payload = self.payload_for(f"case{n}@example.com", role=sent)
+            response = self.client.post(self.register_url, payload, format='json')
+            self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+            self.assertEqual(UserModel.objects.get(email=f"case{n}@example.com").role, stored)
+
+    def test_seller_registration_creates_no_seller_profile_or_capabilities(self):
+        """Choosing Seller sets the account type only; selling still needs an
+        approved seller application, so no empty shop is created."""
+        payload = self.valid_payload.copy()
+        payload["role"] = "SELLER"
+        response = self.client.post(self.register_url, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        user = response.data["user"]
+        self.assertEqual(user["role"], "SELLER")
+        self.assertFalse(user["is_seller"])
+        self.assertFalse(user["has_seller_profile"])
+        self.assertEqual(user["seller_status"], "NONE")
+        self.assertIsNone(user["seller_profile"])
 
     def test_duplicate_email_registration_fails(self):
         self.client.post(self.register_url, self.valid_payload, format='json')
         response = self.client.post(self.register_url, self.valid_payload, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("email", response.data)
+        self.assertEqual(UserModel.objects.filter(email__iexact="juan@example.com").count(), 1)
 
     def test_invalid_email_format_fails(self):
         payload = self.valid_payload.copy()
@@ -96,6 +150,7 @@ class RegistrationTests(APITestCase):
         self.assertIn("name", response.data)
         self.assertIn("email", response.data)
         self.assertIn("password", response.data)
+        self.assertIn("role", response.data)
 
     def test_mismatched_password_confirmation_fails(self):
         payload = self.valid_payload.copy()
@@ -156,7 +211,16 @@ class EmailVerificationTests(APITestCase):
         response = self.client.post(self.resend_url, {"email": "verify_test@example.com"}, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("Verify Your Email", mail.outbox[0].subject)
+        self.assertIn("verification code", mail.outbox[0].subject)
+
+        response = self.client.post(
+            self.verify_url,
+            {"email": "verify_test@example.com", "code": last_emailed_code("verify_test@example.com")},
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.is_verified)
 
     def test_resend_verification_email_for_already_verified_user(self):
         self.user.is_verified = True
@@ -184,7 +248,8 @@ class PasswordResetTests(APITestCase):
         self.user = UserModel.objects.create_user(
             email="reset_test@example.com",
             name="Reset User",
-            password=self.old_password
+            password=self.old_password,
+            is_verified=True
         )
 
     def test_forgot_password_sends_email_without_account_enumeration(self):
@@ -288,7 +353,8 @@ class LoginAndJWTTests(APITestCase):
             email="testuser@example.com",
             name="Test User",
             password=self.password,
-            role=User.Role.BUYER
+            role=User.Role.BUYER,
+            is_verified=True
         )
 
     def test_successful_login(self):
@@ -361,7 +427,8 @@ class ProfileTests(APITestCase):
             name="Maria Santos",
             phone="09181234567",
             password=self.password,
-            role=User.Role.BUYER
+            role=User.Role.BUYER,
+            is_verified=True
         )
         login_res = self.client.post('/api/auth/login/', {
             "email": "profiletest@example.com",
@@ -418,7 +485,8 @@ class ChangePasswordTests(APITestCase):
             email="pwduser@example.com",
             name="Password User",
             password=self.old_password,
-            role=User.Role.BUYER
+            role=User.Role.BUYER,
+            is_verified=True
         )
         login_res = self.client.post(self.login_url, {
             "email": "pwduser@example.com",
@@ -518,8 +586,22 @@ class RolePermissionTests(TestCase):
         self.assertFalse(permission.has_permission(request, None))
 
     def test_seller_permission(self):
+        from sellers.models import SellerProfile
+
         permission = IsSeller()
         request = self.factory.get('/api/dummy/')
+
+        # The SELLER role alone (chosen at sign-up) grants nothing yet.
+        request.user = self.seller
+        self.assertFalse(permission.has_permission(request, None))
+
+        profile = SellerProfile.objects.create(user=self.seller, shop_name="Seller Farm")
+        self.seller = UserModel.objects.get(pk=self.seller.pk)
+        request.user = self.seller
+        self.assertFalse(permission.has_permission(request, None))  # pending
+
+        profile.approve()
+        self.seller = UserModel.objects.get(pk=self.seller.pk)
         request.user = self.seller
         self.assertTrue(permission.has_permission(request, None))
 

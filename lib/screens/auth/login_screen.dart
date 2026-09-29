@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'register_screen.dart';
+import 'post_auth_navigation.dart';
 import 'verify_email_screen.dart';
-import '../home/home_screen.dart';
-import '../seller/seller_dashboard_screen.dart';
 import '../../services/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/cart_service.dart';
@@ -15,7 +14,10 @@ import '../../widgets/dark_mode_toggle.dart';
 import '../../widgets/motion.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.initialEmail});
+
+  /// Prefills the email, e.g. when sign-up found the address registered.
+  final String? initialEmail;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -30,6 +32,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Bumped when validation fails, to give the form a short shake.
   int _shakeCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController.text = widget.initialEmail ?? '';
+  }
 
   @override
   void dispose() {
@@ -146,25 +154,23 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       );
 
-      // Navigate to active mode screen (Seller Dashboard if seller mode, else Home)
-      if (auth.isSellerMode && auth.isSeller) {
-        Navigator.pushReplacement(
-          context,
-          FadeScalePageRoute(builder: (context) => const SellerDashboardScreen()),
-        );
-      } else {
-        Navigator.pushReplacement(
-          context,
-          FadeScalePageRoute(builder: (context) => const HomeScreen()),
-        );
-      }
+      // Open the experience for the account type the backend returned.
+      openAccountHome(Navigator.of(context), auth);
     } catch (e) {
       if (!mounted) return;
 
       if (e is EmailVerificationRequired) {
+        // Right password, unverified email: the backend emailed a code.
+        // The password stays in memory only, to finish the login after.
         Navigator.push(
           context,
-          FadeScalePageRoute(builder: (context) => VerifyEmailScreen(email: e.email)),
+          FadeScalePageRoute(
+            builder: (context) => VerifyEmailScreen.login(
+              email: e.email,
+              password: _passwordController.text,
+              codeSent: e.verificationSent,
+            ),
+          ),
         );
         return;
       }

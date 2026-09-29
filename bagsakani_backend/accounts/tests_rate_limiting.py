@@ -19,6 +19,7 @@ from rest_framework.test import APIClient, APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import User
+from accounts.verification_fixtures import direct_registration_proof
 from chat.consumers import ChatConsumer
 from chat.models import Conversation
 from config import throttling
@@ -80,7 +81,9 @@ class LoginRateLimitTests(RateLimitTestMixin, APITestCase):
 
     def setUp(self):
         super().setUp()
-        self.user = User.objects.create_user(email='farmer@example.com', name='Farmer', password=PASSWORD)
+        self.user = User.objects.create_user(
+            email='farmer@example.com', name='Farmer', password=PASSWORD, is_verified=True,
+        )
 
     def login(self, email='farmer@example.com', password=PASSWORD, ip='203.0.113.10'):
         return self.client.post(self.url, {'email': email, 'password': password},
@@ -169,7 +172,7 @@ class LoginRateLimitTests(RateLimitTestMixin, APITestCase):
         self.assertEqual(self.login().status_code, status.HTTP_200_OK)
 
     def test_other_accounts_are_not_locked_by_one_account(self):
-        User.objects.create_user(email='buyer@example.com', name='Buyer', password=PASSWORD)
+        User.objects.create_user(email='buyer@example.com', name='Buyer', password=PASSWORD, is_verified=True)
         for _ in range(11):
             self.login(password='WrongPassword999!')
         self.assertEqual(self.login(email='buyer@example.com').status_code, status.HTTP_200_OK)
@@ -259,6 +262,7 @@ class AccountEndpointRateLimitTests(RateLimitTestMixin, APITestCase):
         return self.client.post('/api/auth/register/', {
             'name': f'Farmer {n}', 'email': f'new{n}@example.com',
             'password': 'Harvest2026season', 'password_confirm': 'Harvest2026season',
+            'role': 'BUYER', 'email_verification_token': direct_registration_proof(f'new{n}@example.com'),
         }, format='json', REMOTE_ADDR=ip)
 
     def test_registration_abuse(self):
@@ -303,12 +307,38 @@ class AccountEndpointRateLimitTests(RateLimitTestMixin, APITestCase):
 
     def test_resend_verification_is_limited_per_email(self):
         User.objects.create_user(email='new@example.com', name='New', password=PASSWORD)
-        for _ in range(3):
-            self.client.post('/api/auth/resend-verification/', {'email': 'new@example.com'}, format='json')
+        for _ in range(5):
+            response = self.client.post('/api/auth/resend-verification/', {'email': 'new@example.com'},
+                                        format='json')
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            self.advance(61)  # past the per-code resend cooldown
         self.assertRateLimited(
             self.client.post('/api/auth/resend-verification/', {'email': 'new@example.com'}, format='json')
         )
-        self.assertEqual(len(mail.outbox), 3)
+        self.assertEqual(len(mail.outbox), 5)
+
+    def test_resend_cooldown_does_not_reveal_account_existence(self):
+        User.objects.create_user(email='new@example.com', name='New', password=PASSWORD)
+        answers = []
+        for email in ('new@example.com', 'ghost@example.com'):
+            first = self.client.post('/api/auth/resend-verification/', {'email': email}, format='json')
+            again = self.client.post('/api/auth/resend-verification/', {'email': email}, format='json')
+            answers.append((first.status_code, first.data, again.status_code, again.data))
+        self.assertEqual(answers[0], answers[1])
+        self.assertEqual(answers[0][2], status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertEqual(answers[0][3]['error_code'], 'RESEND_COOLDOWN')
+
+    def test_sign_up_codes_are_limited_per_email(self):
+        for i in range(5):
+            response = self.client.post('/api/auth/register/send-code/', {'email': 'fresh@example.com'},
+                                        format='json', REMOTE_ADDR=f'198.51.100.{i + 1}')
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            self.advance(61)
+        self.assertRateLimited(
+            self.client.post('/api/auth/register/send-code/', {'email': 'fresh@example.com'},
+                             format='json', REMOTE_ADDR='198.51.100.50')
+        )
+        self.assertEqual(len(mail.outbox), 5)
 
     def test_change_password_brute_force_is_limited(self):
         user = User.objects.create_user(email='stolen@example.com', name='Stolen', password=PASSWORD)

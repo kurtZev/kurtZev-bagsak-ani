@@ -340,7 +340,9 @@ REST_FRAMEWORK = {
         'password_reset_ip': '10/h',
         'password_reset_email': '3/h',
         'verification_resend_ip': '10/h',
-        'verification_resend_email': '3/h',
+        # Also covers sign-up codes; the 60 s per-address cooldown in
+        # accounts.email_codes spaces these out.
+        'verification_resend_email': '5/h',
         'auth_token_submit': '20/h',
         'token_refresh': '200/h',
         'password_change': '10/h',
@@ -502,6 +504,13 @@ LOGGING = {
 # Token Expiry Settings (in seconds)
 EMAIL_VERIFICATION_TOKEN_LIFETIME = int(os.getenv('EMAIL_VERIFICATION_TOKEN_LIFETIME', 86400))  # 24 hours
 PASSWORD_RESET_TOKEN_LIFETIME = int(os.getenv('PASSWORD_RESET_TOKEN_LIFETIME', 3600))  # 1 hour
+
+# One-time email codes (accounts.email_codes): sign-up and unverified logins.
+EMAIL_CODE_LIFETIME = int(os.getenv('EMAIL_CODE_LIFETIME', 600))  # 10 minutes
+EMAIL_CODE_MAX_ATTEMPTS = int(os.getenv('EMAIL_CODE_MAX_ATTEMPTS', 5))
+EMAIL_CODE_RESEND_COOLDOWN = int(os.getenv('EMAIL_CODE_RESEND_COOLDOWN', 60))  # seconds
+# How long a verified sign-up code stays usable to create the account.
+EMAIL_REGISTRATION_PROOF_LIFETIME = int(os.getenv('EMAIL_REGISTRATION_PROOF_LIFETIME', 1800))  # 30 minutes
 
 
 # Django Channels / Redis Configuration

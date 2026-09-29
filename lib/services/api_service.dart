@@ -209,14 +209,63 @@ class ApiService {
     throw ApiException('Invalid response received from server during login.');
   }
 
-  /// Register new buyer or seller account
+  // ---- Email ownership codes (6 digits, emailed by the backend) ----------
+  //
+  // The code itself only ever travels from the email to these requests; no
+  // response contains it and nothing here logs it.
+
+  Future<Map<String, dynamic>> _postForMap(String endpoint, Map<String, dynamic> body) async {
+    final response = await post(endpoint, body: body, timeout: _authTimeout);
+    if (response is Map<String, dynamic>) return response;
+    throw ApiException('Invalid response received from server.');
+  }
+
+  /// Sign-up step 1: emails a code to a new address. Refused with
+  /// `EMAIL_ALREADY_REGISTERED` (409) when the address has an account.
+  Future<Map<String, dynamic>> sendRegistrationCode(String email) => _postForMap(
+        '/api/auth/register/send-code/',
+        {'email': email.trim().toLowerCase()},
+      );
+
+  /// Sign-up step 2: returns `email_verification_token`, which [register]
+  /// and [registerWithFirebase] require.
+  Future<Map<String, dynamic>> verifyRegistrationCode({
+    required String email,
+    required String code,
+  }) =>
+      _postForMap('/api/auth/register/verify-code/', {
+        'email': email.trim().toLowerCase(),
+        'code': code.trim(),
+      });
+
+  /// Emails a new code to an existing account whose email is not verified.
+  /// Answers the same for every address.
+  Future<Map<String, dynamic>> sendAccountVerificationCode(String email) => _postForMap(
+        '/api/auth/resend-verification/',
+        {'email': email.trim().toLowerCase()},
+      );
+
+  /// Marks an existing account's email verified; log in again afterwards.
+  Future<Map<String, dynamic>> verifyAccountEmail({
+    required String email,
+    required String code,
+  }) =>
+      _postForMap('/api/auth/verify-email/', {
+        'email': email.trim().toLowerCase(),
+        'code': code.trim(),
+      });
+
+  /// Register new buyer or seller account. [role] is the account type the
+  /// user picked (`BUYER` or `SELLER`); the backend rejects anything else.
+  /// [emailVerificationToken] comes from [verifyRegistrationCode].
   Future<Map<String, dynamic>> register({
     required String name,
     required String email,
     required String password,
     required String passwordConfirm,
     String? phone,
-    String role = 'BUYER',
+    required String role,
+    required String emailVerificationToken,
   }) async {
     final response = await post(
       '/api/auth/register/',
@@ -227,6 +276,7 @@ class ApiService {
         'password_confirm': passwordConfirm,
         if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
         'role': role,
+        'email_verification_token': emailVerificationToken,
       },
       timeout: _authTimeout,
     );
@@ -246,7 +296,8 @@ class ApiService {
     required String email,
     required String password,
     required String passwordConfirm,
-    String role = 'BUYER',
+    required String role,
+    required String emailVerificationToken,
   }) async {
     final response = await post(
       '/api/auth/firebase/register/',
@@ -256,6 +307,7 @@ class ApiService {
         'password': password,
         'password_confirm': passwordConfirm,
         'role': role,
+        'email_verification_token': emailVerificationToken,
       },
       timeout: _authTimeout,
     );
@@ -701,7 +753,16 @@ class ApiService {
       );
     }
 
-    String errorMessage = 'An error occurred (Status code: ${response.statusCode})';
+    // Debug builds only: the real URL and body, so a routing mismatch (e.g. an
+    // HTML 404 from a backend that lacks the endpoint) is visible in logs.
+    if (kDebugMode) {
+      final body = response.body;
+      debugPrint('API ${response.request?.method} ${response.request?.url} '
+          '-> ${response.statusCode}: '
+          '${body.length > 500 ? '${body.substring(0, 500)}…' : body}');
+    }
+
+    String errorMessage = _fallbackErrorMessage(response.statusCode);
     if (responseData is Map) {
       if (responseData['detail'] != null) {
         errorMessage = _stringifyErrorField(responseData['detail']);
@@ -718,6 +779,28 @@ class ApiService {
     }
 
     throw ApiException(errorMessage, statusCode: response.statusCode, data: responseData);
+  }
+
+  /// Shown only when the backend gives no message of its own (for example an
+  /// HTML error page), so the user never sees a bare status code.
+  static String _fallbackErrorMessage(int statusCode) {
+    switch (statusCode) {
+      case 400:
+        return 'Some of the information entered is invalid. Please check and try again.';
+      case 403:
+        return 'You do not have permission to do that.';
+      case 404:
+        return 'This service is currently unavailable. Please try again later.';
+      case 409:
+        return 'This account or email is already registered.';
+      case 429:
+        return 'Too many attempts. Please wait a moment and try again.';
+      default:
+        if (statusCode >= 500) {
+          return 'The server ran into a problem. Please try again later.';
+        }
+        return 'Something went wrong (error $statusCode). Please try again.';
+    }
   }
 
   /// DRF validation errors are frequently a list of strings (or a nested

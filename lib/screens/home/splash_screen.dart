@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/login_screen.dart';
-import 'home_screen.dart';
-import '../seller/seller_dashboard_screen.dart';
+import '../auth/post_auth_navigation.dart';
 import '../../services/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
@@ -35,15 +34,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     if (isValid && auth.isLoggedIn) {
-      if (auth.isSellerMode && auth.isSeller) {
-        Navigator.of(context).pushReplacement(
-          FadeScalePageRoute(builder: (_) => const SellerDashboardScreen()),
-        );
-      } else {
-        Navigator.of(context).pushReplacement(
-          FadeScalePageRoute(builder: (_) => const HomeScreen()),
-        );
-      }
+      openAccountHome(Navigator.of(context), auth);
     } else {
       setState(() {
         _isChecking = false;
@@ -54,15 +45,7 @@ class _SplashScreenState extends State<SplashScreen> {
   void _onGetStarted() {
     final auth = context.read<AuthProvider>();
     if (auth.isLoggedIn) {
-      if (auth.isSellerMode && auth.isSeller) {
-        Navigator.of(context).pushReplacement(
-          FadeScalePageRoute(builder: (_) => const SellerDashboardScreen()),
-        );
-      } else {
-        Navigator.of(context).pushReplacement(
-          FadeScalePageRoute(builder: (_) => const HomeScreen()),
-        );
-      }
+      openAccountHome(Navigator.of(context), auth);
     } else {
       Navigator.of(context).pushReplacement(
         FadeScalePageRoute(builder: (_) => const LoginScreen()),

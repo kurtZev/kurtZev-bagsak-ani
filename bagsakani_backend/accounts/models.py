@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.functions import Lower
 from django.contrib.auth.models import (
     AbstractBaseUser,
     PermissionsMixin,
@@ -98,6 +99,30 @@ class User(AbstractBaseUser, PermissionsMixin):
         verbose_name = 'User'
         verbose_name_plural = 'Users'
         ordering = ['-created_at']
+        constraints = [
+            # `unique=True` alone is case-sensitive in PostgreSQL, so
+            # Ana@x.com and ana@x.com could otherwise be two accounts.
+            models.UniqueConstraint(Lower('email'), name='accounts_user_email_ci_unique'),
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The address whose ownership is_verified refers to.
+        # __dict__, not self.email: a deferred field would cost a query here.
+        self._loaded_email = self.__dict__.get('email') if self.pk else None
+
+    def save(self, *args, **kwargs):
+        if self.email:
+            self.email = self.email.strip().lower()
+        # A verified address cannot be swapped for an unproven one: changing
+        # the email (only possible from the admin) requires verifying again.
+        if self._loaded_email is not None and self.email != self._loaded_email and self.is_verified:
+            self.is_verified = False
+            update_fields = kwargs.get('update_fields')
+            if update_fields is not None and 'email' in update_fields:
+                kwargs['update_fields'] = set(update_fields) | {'is_verified'}
+        super().save(*args, **kwargs)
+        self._loaded_email = self.email
 
     def __str__(self):
         return f"{self.email} ({self.role})"
@@ -125,6 +150,41 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def is_admin_user(self):
         return self.role == self.Role.ADMIN or self.is_staff or self.is_superuser
+
+
+class EmailVerificationCode(models.Model):
+    """
+    The current one-time code proving someone can read an inbox -- one row
+    per address and purpose, replaced whenever a new code is sent.
+
+    Only a keyed hash of the code is stored (see accounts.email_codes); the
+    code itself exists only in the email.
+    """
+
+    class Purpose(models.TextChoices):
+        # Before an account exists: sign-up.
+        REGISTER = 'REGISTER', 'Registration'
+        # An existing account whose email is not verified yet.
+        LOGIN = 'LOGIN', 'Existing account'
+
+    email = models.EmailField(db_index=True)
+    purpose = models.CharField(max_length=16, choices=Purpose.choices)
+    code_hash = models.CharField(max_length=128, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    issued_at = models.DateTimeField()
+    expires_at = models.DateTimeField()
+    # Set once the code was entered correctly; the code is then spent.
+    verified_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Email verification code'
+        verbose_name_plural = 'Email verification codes'
+        constraints = [
+            models.UniqueConstraint(fields=['email', 'purpose'], name='accounts_email_code_unique_purpose'),
+        ]
+
+    def __str__(self):
+        return f"{self.email} ({self.purpose})"
 
 
 class BuyerLocation(models.Model):

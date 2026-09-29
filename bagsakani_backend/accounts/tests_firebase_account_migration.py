@@ -62,13 +62,14 @@ class ExistingAccountMigrationTests(APITestCase):
         self.addCleanup(patcher.stop)
         self.verify.return_value = claims()
 
-        # Juan: an existing seller who also buys. He is not in Firebase yet.
+        # Juan: an existing seller who also buys, with a verified email. He is
+        # not in Firebase yet. (Unverified accounts: tests_email_ownership.)
         self.user = User.objects.create_user(
-            email='juan@example.com', name='Juan Dela Cruz', password=PASSWORD,
+            email='juan@example.com', name='Juan Dela Cruz', password=PASSWORD, is_verified=True,
         )
         self.original_id = self.user.id
         self.other = User.objects.create_user(
-            email='maria@example.com', name='Maria Santos', password=PASSWORD,
+            email='maria@example.com', name='Maria Santos', password=PASSWORD, is_verified=True,
         )
         self._give_juan_a_row_everywhere()
         self.before = self.ownership()

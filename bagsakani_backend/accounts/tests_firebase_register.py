@@ -15,6 +15,7 @@ from rest_framework.test import APITestCase
 from accounts.firebase_auth import FirebaseAuthUnavailable, FirebaseEmailExists
 from accounts.models import User
 from accounts.tests_firebase_auth import claims
+from accounts.verification_fixtures import direct_registration_proof
 from sellers.models import SellerProfile
 
 URL = '/api/auth/firebase/register/'
@@ -51,8 +52,11 @@ class FirebaseRegistrationTests(APITestCase):
         self.delete_firebase = delete.start()
         self.addCleanup(delete.stop)
 
-    def register(self, **overrides):
-        return self.client.post(URL, payload(**overrides), format='json')
+    def register(self, url=URL, **overrides):
+        body = payload(**overrides)
+        # The email was proven by code first, as the app does.
+        body.setdefault('email_verification_token', direct_registration_proof(body['email'].strip().lower()))
+        return self.client.post(url, body, format='json')
 
     def assert_nothing_created(self):
         self.assertFalse(User.objects.filter(email__iexact='ana@example.com').exists())
@@ -63,8 +67,9 @@ class FirebaseRegistrationTests(APITestCase):
         res = self.register(phone='0917 123 4567')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
 
+        # Verified in Firebase too: ownership was proven by code.
         self.create_firebase.assert_called_once_with(
-            email='ana@example.com', password=PASSWORD, display_name='Ana Reyes',
+            email='ana@example.com', password=PASSWORD, display_name='Ana Reyes', email_verified=True,
         )
         user = User.objects.get(email='ana@example.com')
         self.assertEqual(res.data['user']['id'], user.id)
@@ -72,14 +77,36 @@ class FirebaseRegistrationTests(APITestCase):
         self.assertEqual(user.name, 'Ana Reyes')
         self.assertEqual(user.phone, '09171234567')
         self.assertEqual(user.role, User.Role.BUYER)
-        self.assertFalse(user.is_verified)
+        self.assertTrue(user.is_verified)
         # Firebase holds the password; Django stores none.
         self.assertFalse(user.has_usable_password())
         self.assertNotIn(PASSWORD, str(User.objects.filter(pk=user.pk).values().first()))
         # No tokens: the app logs in through Firebase afterwards.
         self.assertNotIn('access', res.data)
-        # Verification comes from Firebase, not the old Django token email.
+        # Nothing more to verify after sign-up.
         self.assertEqual(mail.outbox, [])
+
+    def test_no_account_without_email_proof(self):
+        for proof in (None, '', 'forged-token'):
+            body = payload()
+            if proof is not None:
+                body['email_verification_token'] = proof
+            res = self.client.post(URL, body, format='json')
+            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST, proof)
+        # A proof for a different address does not work either.
+        res = self.register(email_verification_token=direct_registration_proof('mallory@example.com'))
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data['error_code'], 'EMAIL_VERIFICATION_REQUIRED')
+        self.create_firebase.assert_not_called()
+        self.assert_nothing_created()
+
+    def test_email_proof_is_single_use(self):
+        proof = direct_registration_proof('ana@example.com')
+        self.assertEqual(self.register(email_verification_token=proof).status_code, status.HTTP_201_CREATED)
+        User.objects.filter(email='ana@example.com').delete()
+        res = self.register(email_verification_token=proof)
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assert_nothing_created()
 
     def test_password_never_reaches_the_logs(self):
         handler = _CapturedLogs()
@@ -101,21 +128,49 @@ class FirebaseRegistrationTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertEqual(User.objects.get(email='ana@example.com').role, User.Role.SELLER)
 
+    def test_missing_or_invalid_role_creates_no_firebase_account(self):
+        for bad in (None, '', 'ADMIN', 'moderator'):
+            body = payload()
+            if bad is None:
+                del body['role']
+            else:
+                body['role'] = bad
+            res = self.client.post(URL, body, format='json')
+            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST, bad)
+            self.assertIn('role', res.data)
+        self.create_firebase.assert_not_called()
+        self.assert_nothing_created()
+
     # --- same validation as /api/auth/register/ ----------------------------------
 
     def test_duplicate_email_is_refused_before_touching_firebase(self):
         User.objects.create_user(email='ana@example.com', name='Existing Ana', password=PASSWORD)
         res = self.register()
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(res.data['email'], ['A user with this email already exists.'])
+        self.assertEqual(
+            res.data['email'], ['This email is already registered. Please log in or use a different email.'],
+        )
         self.create_firebase.assert_not_called()
         self.assertEqual(User.objects.filter(email='ana@example.com').count(), 1)
 
-    def test_email_already_in_firebase_is_refused(self):
+    def test_unused_firebase_account_with_this_email_is_taken_over(self):
+        # Left by an earlier, unfinished sign-up; the code proved the inbox.
         self.create_firebase.side_effect = FirebaseEmailExists()
-        res = self.register()
+        with mock.patch('accounts.firebase_auth.adopt_firebase_user', return_value='orphan-uid') as adopt:
+            res = self.register()
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
+        adopt.assert_called_once_with(email='ana@example.com', password=PASSWORD, display_name='Ana Reyes')
+        user = User.objects.get(email='ana@example.com')
+        self.assertEqual(user.firebase_uid, 'orphan-uid')
+        self.assertTrue(user.is_verified)
+
+    def test_firebase_account_used_by_another_user_is_refused(self):
+        User.objects.create_user(email='renamed@example.com', name='Other', firebase_uid='taken-uid')
+        self.create_firebase.side_effect = FirebaseEmailExists()
+        with mock.patch('accounts.firebase_auth.adopt_firebase_user', return_value='taken-uid'):
+            res = self.register()
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('already exists', str(res.data['email']))
+        self.assertIn('already registered', str(res.data['email']))
         self.assert_nothing_created()
 
     def test_invalid_passwords_are_refused_before_touching_firebase(self):
@@ -160,8 +215,8 @@ class FirebaseRegistrationTests(APITestCase):
     def test_firebase_login_returns_the_registered_user_then_seller_application_works(self):
         user_id = self.register().data['user']['id']
 
-        # The app signs in to Firebase and exchanges the ID token. The email
-        # is not verified yet; the account is linked by UID, so that is fine.
+        # The app signs in to Firebase and exchanges the ID token. The
+        # account is linked by UID and its email was verified at sign-up.
         with mock.patch(
             'accounts.firebase_auth.verify_firebase_id_token',
             return_value=claims(uid='ana-uid', email='ana@example.com', verified=False),
@@ -185,10 +240,11 @@ class FirebaseRegistrationTests(APITestCase):
         self.assertEqual(User.objects.get(pk=user_id).role, User.Role.BUYER)
 
     def test_legacy_register_endpoint_still_works(self):
-        res = self.client.post('/api/auth/register/', payload(email='legacy@example.com'), format='json')
+        res = self.register(url='/api/auth/register/', email='legacy@example.com')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         legacy = User.objects.get(email='legacy@example.com')
         self.assertTrue(legacy.has_usable_password())
+        self.assertTrue(legacy.is_verified)
         self.assertIsNone(legacy.firebase_uid)
         self.create_firebase.assert_not_called()
 

@@ -24,6 +24,7 @@ class CategoryAPITests(APITestCase):
         self.admin_token = admin_login.data['access']
 
         self.buyer = UserModel.objects.create_user(
+            is_verified=True,
             email="buyer_cat@example.com",
             name="Buyer User",
             password="StrongPassword123!",
@@ -72,6 +73,7 @@ class ProductAPITests(APITestCase):
     def setUp(self):
         # 1. Setup Seller 1 (Benguet Farm)
         self.seller1_user = UserModel.objects.create_user(
+            is_verified=True,
             email="seller1@example.com",
             name="Seller One",
             password="StrongPassword123!",
@@ -90,6 +92,7 @@ class ProductAPITests(APITestCase):
 
         # 2. Setup Seller 2 (Sagada Organics)
         self.seller2_user = UserModel.objects.create_user(
+            is_verified=True,
             email="seller2@example.com",
             name="Seller Two",
             password="StrongPassword123!",
@@ -108,6 +111,7 @@ class ProductAPITests(APITestCase):
 
         # 3. Setup Buyer
         self.buyer_user = UserModel.objects.create_user(
+            is_verified=True,
             email="buyer@example.com",
             name="Buyer User",
             password="StrongPassword123!",

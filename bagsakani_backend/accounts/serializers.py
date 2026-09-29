@@ -8,6 +8,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from config.upload_validation import validate_image_upload
+from . import email_codes
 from .models import User
 from .tokens import password_reset_token_generator, email_verification_token_generator
 
@@ -164,10 +165,30 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         required=True,
         style={'input_type': 'password'}
     )
-    role = serializers.ChoiceField(
-        choices=[(User.Role.BUYER, 'Buyer'), (User.Role.SELLER, 'Seller')],
-        default=User.Role.BUYER,
-        required=False
+    # The account type chosen on the sign-up screen. Required, so an account
+    # is never created with a type the user did not pick. It sets the
+    # starting experience only: selling still needs an approved seller
+    # application (SellerProfile), and ADMIN can never be chosen here.
+    role = serializers.CharField(
+        required=True,
+        error_messages={
+            'required': 'Please choose an account type: Buyer or Seller.',
+            'blank': 'Please choose an account type: Buyer or Seller.',
+            'null': 'Please choose an account type: Buyer or Seller.',
+        },
+    )
+
+    # Proof from /api/auth/register/verify-code/ that the caller owns the
+    # email. Without it no account is created, whichever client is calling.
+    email_verification_token = serializers.CharField(
+        write_only=True,
+        required=True,
+        trim_whitespace=True,
+        error_messages={
+            'required': email_codes.RegistrationProofInvalid.message,
+            'blank': email_codes.RegistrationProofInvalid.message,
+            'null': email_codes.RegistrationProofInvalid.message,
+        },
     )
 
     class Meta:
@@ -180,6 +201,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             'password_confirm',
             'phone',
             'role',
+            'email_verification_token',
         ]
 
     def validate_name(self, value):
@@ -194,7 +216,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Email is required.")
         email = value.strip().lower()
         if User.objects.filter(email__iexact=email).exists():
-            raise serializers.ValidationError("A user with this email already exists.")
+            raise serializers.ValidationError(EMAIL_ALREADY_REGISTERED_MESSAGE)
         return email
 
     def validate_phone(self, value):
@@ -208,11 +230,12 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         return value
 
     def validate_role(self, value):
-        if value == User.Role.ADMIN:
+        role = value.strip().upper()
+        if role == User.Role.ADMIN:
             raise serializers.ValidationError("Cannot register with ADMIN role.")
-        if value not in [User.Role.BUYER, User.Role.SELLER]:
+        if role not in (User.Role.BUYER, User.Role.SELLER):
             raise serializers.ValidationError("Invalid role selected. Must be BUYER or SELLER.")
-        return value
+        return role
 
     def validate(self, attrs):
         password = attrs.get('password')
@@ -233,13 +256,25 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
                 {"password": "Password must contain both letters and numbers."}
             )
 
+        # Last, so form mistakes are reported first; the proof stays valid
+        # for a corrected retry.
+        email_codes.check_registration_proof(attrs.get('email_verification_token'), attrs.get('email'))
+
         return attrs
 
     def create(self, validated_data):
+        from django.db import IntegrityError, transaction
+
         validated_data.pop('password_confirm', None)
+        proof = validated_data.pop('email_verification_token')
         password = validated_data.pop('password')
-        user = User.objects.create_user(password=password, **validated_data)
-        return user
+        try:
+            with transaction.atomic():
+                email_codes.consume_registration_proof(proof, validated_data['email'])
+                return User.objects.create_user(password=password, is_verified=True, **validated_data)
+        except IntegrityError:
+            # The same email registered a moment ago by a parallel request.
+            raise serializers.ValidationError({'email': EMAIL_ALREADY_REGISTERED_MESSAGE})
 
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -281,6 +316,11 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         # reset; linked accounts sign in through /api/auth/firebase/ only.
         if user.firebase_uid:
             raise invalid
+
+        # Only after the password: the answer never reveals anything to
+        # someone who does not know it.
+        if not user.is_verified:
+            raise EmailNotVerified(verification_sent=email_codes.send_login_code_quietly(user))
 
         refresh = RefreshToken.for_user(user)
 
@@ -377,17 +417,59 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 class VerifyEmailSerializer(serializers.Serializer):
     """
-    Serializer for email verification using token.
+    Verifies an existing account's email with the code from
+    /api/auth/resend-verification/ (or login): ``email`` + ``code``.
+
+    ``token`` alone is the older signed-link format, still accepted so that
+    verification emails already sent keep working.
     """
-    token = serializers.CharField(required=True, write_only=True)
+    email = serializers.EmailField(required=False)
+    code = serializers.CharField(required=False, write_only=True, trim_whitespace=True)
+    token = serializers.CharField(required=False, write_only=True)
 
     def validate(self, attrs):
+        email = attrs.get('email')
+        code = attrs.get('code')
         token = attrs.get('token')
-        user, error = email_verification_token_generator.check_token(token)
-        if error or not user:
-            raise serializers.ValidationError({"token": error or "Invalid verification token."})
 
-        attrs['user'] = user
+        if email and code:
+            email = email_codes.normalize(email)
+            email_codes.check_code(email, email_codes.Purpose.LOGIN, code)
+            user = User.objects.filter(email__iexact=email).first()
+            if user is None or not user.is_active:
+                # The account went away after the code was sent.
+                raise email_codes.InvalidCode()
+            attrs['user'] = user
+            return attrs
+
+        if token:
+            user, error = email_verification_token_generator.check_token(token)
+            if error or not user:
+                raise serializers.ValidationError({"token": error or "Invalid verification token."})
+            attrs['user'] = user
+            return attrs
+
+        raise serializers.ValidationError({"code": "Please enter the verification code."})
+
+
+class RegistrationCodeRequestSerializer(serializers.Serializer):
+    """Sign-up step 1: the email to verify."""
+    email = serializers.EmailField(required=True)
+
+    def validate_email(self, value):
+        email = value.strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise EmailAlreadyRegistered()
+        return email
+
+
+class RegistrationCodeVerifySerializer(RegistrationCodeRequestSerializer):
+    """Sign-up step 2: the code from the email."""
+    code = serializers.CharField(required=True, write_only=True, trim_whitespace=True)
+
+    def validate(self, attrs):
+        row = email_codes.check_code(attrs['email'], email_codes.Purpose.REGISTER, attrs['code'])
+        attrs['email_verification_token'] = email_codes.make_registration_proof(row)
         return attrs
 
 
@@ -578,6 +660,11 @@ class FirebaseLoginSerializer(serializers.Serializer):
             user.is_verified = True
             user.save(update_fields=['is_verified', 'updated_at'])
 
+        # No session until the email is proven, as with /api/auth/login/.
+        # The account (and any link made above) stays as it is.
+        if not user.is_verified:
+            raise EmailNotVerified(verification_sent=email_codes.send_login_code_quietly(user))
+
         update_last_login(None, user)
         refresh = RefreshToken.for_user(user)
 
@@ -646,9 +733,13 @@ class FirebaseRegistrationSerializer(UserRegistrationSerializer):
 
     Creates the Firebase email/password account through Firebase Admin, then
     the Django user already linked to it by firebase_uid and with no Django
-    password. If the Django user cannot be saved, the Firebase account is
-    removed again, so no half-created account is left behind. The password is
-    passed to Firebase only; it is never stored or logged.
+    password. Both are created verified: the email was proven by code first.
+    A Firebase account with this email that no Django user uses (an earlier,
+    unfinished sign-up) is taken over instead of blocking the address.
+
+    If the Django user cannot be saved, the Firebase account is removed
+    again, so no half-created account is left behind. The password is passed
+    to Firebase only; it is never stored or logged.
     """
 
     def create(self, validated_data):
@@ -657,20 +748,34 @@ class FirebaseRegistrationSerializer(UserRegistrationSerializer):
         from .firebase_auth import (
             FirebaseAuthUnavailable,
             FirebaseEmailExists,
+            adopt_firebase_user,
             create_firebase_user,
             delete_firebase_user,
         )
 
-        duplicate = serializers.ValidationError({'email': 'A user with this email already exists.'})
+        duplicate = serializers.ValidationError({'email': EMAIL_ALREADY_REGISTERED_MESSAGE})
 
         validated_data.pop('password_confirm', None)
+        proof = validated_data.pop('email_verification_token')
         password = validated_data.pop('password')
         try:
-            firebase_uid = create_firebase_user(
-                email=validated_data['email'],
-                password=password,
-                display_name=validated_data['name'],
-            )
+            try:
+                firebase_uid = create_firebase_user(
+                    email=validated_data['email'],
+                    password=password,
+                    display_name=validated_data['name'],
+                    email_verified=True,
+                )
+            except FirebaseEmailExists:
+                if User.objects.filter(email__iexact=validated_data['email']).exists():
+                    raise
+                firebase_uid = adopt_firebase_user(
+                    email=validated_data['email'],
+                    password=password,
+                    display_name=validated_data['name'],
+                )
+                if User.objects.filter(firebase_uid=firebase_uid).exists():
+                    raise
         except FirebaseEmailExists:
             raise duplicate
         except FirebaseAuthUnavailable:
@@ -678,9 +783,11 @@ class FirebaseRegistrationSerializer(UserRegistrationSerializer):
 
         try:
             with transaction.atomic():
+                email_codes.consume_registration_proof(proof, validated_data['email'])
                 return User.objects.create_user(
                     password=None,  # Firebase holds the password.
                     firebase_uid=firebase_uid,
+                    is_verified=True,
                     **validated_data,
                 )
         except IntegrityError:
@@ -692,14 +799,35 @@ class FirebaseRegistrationSerializer(UserRegistrationSerializer):
             raise
 
 
+EMAIL_ALREADY_REGISTERED_MESSAGE = 'This email is already registered. Please log in or use a different email.'
+
+
 class EmailNotVerified(APIException):
-    """403 with a code the app can act on (prompt to verify, then retry)."""
+    """
+    403 with a code the app can act on (prompt to verify, then retry).
+    ``verification_sent`` tells the app whether a code was just emailed.
+    """
     status_code = 403
+
+    def __init__(self, verification_sent=None):
+        detail = {
+            'detail': 'Please verify your email address, then log in again.',
+            'error_code': 'EMAIL_NOT_VERIFIED',
+        }
+        super().__init__(detail)
+        if verification_sent is not None:
+            # After super(), which would turn the boolean into a string.
+            self.detail['verification_sent'] = verification_sent
+
+
+class EmailAlreadyRegistered(APIException):
+    """409 at sign-up: the app offers Login / Forgot password instead."""
+    status_code = 409
 
     def __init__(self):
         super().__init__({
-            'detail': 'Please verify your email address, then log in again.',
-            'error_code': 'EMAIL_NOT_VERIFIED',
+            'detail': EMAIL_ALREADY_REGISTERED_MESSAGE,
+            'error_code': 'EMAIL_ALREADY_REGISTERED',
         })
 
 

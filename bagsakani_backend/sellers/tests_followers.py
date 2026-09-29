@@ -18,6 +18,7 @@ UserModel = get_user_model()
 class SellerFollowerAPITests(APITestCase):
     def setUp(self):
         self.seller_user = UserModel.objects.create_user(
+            is_verified=True,
             email="shop_owner@example.com",
             name="Shop Owner",
             password="StrongPassword123!",
@@ -32,6 +33,7 @@ class SellerFollowerAPITests(APITestCase):
         )
 
         self.other_seller_user = UserModel.objects.create_user(
+            is_verified=True,
             email="other_owner@example.com",
             name="Other Owner",
             password="StrongPassword123!",
@@ -46,6 +48,7 @@ class SellerFollowerAPITests(APITestCase):
         )
 
         self.buyer = UserModel.objects.create_user(
+            is_verified=True,
             email="follower_buyer@example.com",
             name="Follower Buyer",
             password="StrongPassword123!",
@@ -74,6 +77,7 @@ class SellerFollowerAPITests(APITestCase):
     def test_follower_count_matches_the_database(self):
         for index in range(3):
             follower = UserModel.objects.create_user(
+            is_verified=True,
                 email=f"follower{index}@example.com",
                 name=f"Follower {index}",
                 password="StrongPassword123!",
@@ -188,6 +192,7 @@ class SellerFollowerAPITests(APITestCase):
 
     def test_pending_shop_cannot_be_followed(self):
         pending_user = UserModel.objects.create_user(
+            is_verified=True,
             email="pending_shop@example.com",
             name="Pending Shop",
             password="StrongPassword123!",
@@ -207,6 +212,7 @@ class SellerFollowerAPITests(APITestCase):
 class ShopBioAPITests(APITestCase):
     def setUp(self):
         self.seller_user = UserModel.objects.create_user(
+            is_verified=True,
             email="bio_owner@example.com",
             name="Bio Owner",
             password="StrongPassword123!",

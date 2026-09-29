@@ -31,22 +31,34 @@ def _send_in_background(**mail_kwargs) -> bool:
     return True
 
 
-def send_verification_email(user: User, token: str) -> bool:
+def send_verification_code_email(email: str, code: str, purpose: str, name: str = None) -> bool:
     """
-    Sends an email verification message containing the secure verification token.
+    Emails a one-time verification code (accounts.email_codes). Sent inline,
+    unlike the other emails, so the app can be told when delivery failed
+    instead of waiting for a code that never comes. Returns False on failure;
+    the code is never logged.
     """
-    subject = "Verify Your Email - BagSakAni"
-    message = f"""Hello {user.name},
+    from .email_codes import code_lifetime
 
-Thank you for creating an account with BagSakAni Marketplace!
+    minutes = max(1, code_lifetime() // 60)
+    greeting = f"Hello {name}," if name else "Hello,"
+    if purpose == 'REGISTER':
+        intro = "Use this code to confirm your email and finish creating your BagSakAni account:"
+        ignore = "If you did not try to create a BagSakAni account, you can ignore this email."
+    else:
+        intro = "Use this code to verify your email and log in to your BagSakAni account:"
+        ignore = "If you did not try to log in to BagSakAni, you can ignore this email."
 
-To verify your email address, please use the following verification token:
+    subject = "Your BagSakAni verification code"
+    message = f"""{greeting}
 
-{token}
+{intro}
 
-This verification link/token will expire in 24 hours.
+{code}
 
-If you did not register for a BagSakAni account, please disregard this email.
+This code expires in {minutes} minutes and can be used only once. Never share it with anyone.
+
+{ignore}
 
 Best regards,
 BagSakAni Team
@@ -59,18 +71,18 @@ BagSakAni Team
         body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
         .container {{ max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px; }}
         .header {{ color: #2e7d32; font-size: 24px; font-weight: bold; margin-bottom: 20px; }}
-        .token-box {{ background-color: #f1f8e9; padding: 15px; border-radius: 6px; font-family: monospace; font-size: 14px; word-break: break-all; margin: 20px 0; border: 1px dashed #81c784; }}
+        .code-box {{ background-color: #f1f8e9; padding: 15px; border-radius: 6px; font-family: monospace; font-size: 32px; letter-spacing: 8px; text-align: center; font-weight: bold; margin: 20px 0; border: 1px dashed #81c784; }}
         .footer {{ margin-top: 30px; font-size: 12px; color: #777; }}
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="header">🌱 Welcome to BagSakAni!</div>
-        <p>Hello <strong>{user.name}</strong>,</p>
-        <p>Thank you for registering. Please verify your email address using the token below:</p>
-        <div class="token-box">{token}</div>
-        <p>This token is valid for <strong>24 hours</strong>.</p>
-        <p>If you did not create this account, you can safely ignore this email.</p>
+        <div class="header">🌱 Verify your email</div>
+        <p>{greeting}</p>
+        <p>{intro}</p>
+        <div class="code-box">{code}</div>
+        <p>This code expires in <strong>{minutes} minutes</strong> and can be used only once. Never share it with anyone.</p>
+        <p>{ignore}</p>
         <div class="footer">
             &copy; BagSakAni Marketplace. All rights reserved.
         </div>
@@ -78,13 +90,19 @@ BagSakAni Team
 </body>
 </html>
 """
-    return _send_in_background(
-        subject=subject,
-        message=message,
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[user.email],
-        html_message=html_message,
-    )
+    try:
+        send_mail(
+            subject=subject,
+            message=message,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[email],
+            html_message=html_message,
+            fail_silently=False,
+        )
+        return True
+    except Exception as e:
+        logger.error('Failed to send verification code email: %s', type(e).__name__)
+        return False
 
 
 def send_password_reset_email(user: User, token: str) -> bool:

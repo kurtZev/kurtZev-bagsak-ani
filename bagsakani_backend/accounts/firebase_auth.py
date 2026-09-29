@@ -47,9 +47,10 @@ class FirebaseEmailExists(Exception):
     """Firebase already has an account with this email."""
 
 
-def create_firebase_user(email, password, display_name):
+def create_firebase_user(email, password, display_name, email_verified=False):
     """
     Creates the Firebase email/password account and returns its UID.
+    ``email_verified`` only when Django has already proven ownership.
 
     The password goes straight to Firebase; it is never stored or logged here.
     """
@@ -62,7 +63,7 @@ def create_firebase_user(email, password, display_name):
             email=email,
             password=password,
             display_name=display_name,
-            email_verified=False,
+            email_verified=email_verified,
         ).uid
     except auth.EmailAlreadyExistsError as e:
         raise FirebaseEmailExists() from e
@@ -70,6 +71,48 @@ def create_firebase_user(email, password, display_name):
         # ValueError: the SDK rejected an argument (Django validated them first).
         logger.error('Firebase account creation failed: %s', type(e).__name__)
         raise FirebaseAuthUnavailable(type(e).__name__) from e
+
+
+def adopt_firebase_user(email, password, display_name):
+    """
+    For sign-up after the email was verified by code: takes over a Firebase
+    account with this email that no Django user uses (left by an earlier,
+    unfinished sign-up), setting the new password. Returns its UID. The
+    caller must have checked that no Django user is linked to it.
+    """
+    _ensure_firebase_app()
+
+    from firebase_admin import auth, exceptions as firebase_exceptions
+
+    try:
+        uid = auth.get_user_by_email(email).uid
+        auth.update_user(uid, password=password, display_name=display_name, email_verified=True)
+        return uid
+    except auth.UserNotFoundError as e:
+        raise FirebaseEmailExists() from e
+    except (ValueError, firebase_exceptions.FirebaseError) as e:
+        logger.error('Firebase account update failed: %s', type(e).__name__)
+        raise FirebaseAuthUnavailable(type(e).__name__) from e
+
+
+def mark_firebase_email_verified(uid, email):
+    """
+    Keeps Firebase in step after Django verified ``email`` by code. Only
+    when the Firebase account still has that address. Best effort: Django's
+    is_verified is what login checks. Returns True on success.
+    """
+    try:
+        _ensure_firebase_app()
+        from firebase_admin import auth
+        record = auth.get_user(uid)
+        if (record.email or '').strip().lower() != email.strip().lower():
+            return False
+        if not record.email_verified:
+            auth.update_user(uid, email_verified=True)
+        return True
+    except Exception as e:  # noqa: BLE001 -- never fails the verification
+        logger.warning('Could not mark the Firebase email verified: %s', type(e).__name__)
+        return False
 
 
 def delete_firebase_user(uid):

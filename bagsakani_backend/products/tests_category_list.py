@@ -19,6 +19,7 @@ class CategoryListCompletenessTests(APITestCase):
 
     def _seller(self, email, shop_name, produce_type=''):
         user = UserModel.objects.create_user(
+            is_verified=True,
             email=email, name=shop_name, password='StrongPassword123!', role=User.Role.SELLER
         )
         return SellerProfile.objects.create(

@@ -19,6 +19,7 @@ from accounts.firebase_auth import (
     verify_firebase_id_token,
 )
 from accounts.models import User
+from accounts.verification_fixtures import last_emailed_code
 from accounts.tests_rate_limiting import THROTTLE_ON, RateLimitTestMixin, with_rates
 
 URL = '/api/auth/firebase/'
@@ -135,6 +136,7 @@ class FirebaseLoginEndpointTests(APITestCase):
         self.assertNotIn('access', res.data)
 
     def test_response_matches_password_login_shape(self):
+        User.objects.filter(pk=self.user.pk).update(is_verified=True)
         # Password login first: once linked, the account only signs in via Firebase.
         password = self.client.post(
             '/api/auth/login/', {'email': 'juan@example.com', 'password': PASSWORD}, format='json',
@@ -175,12 +177,28 @@ class FirebaseLoginEndpointTests(APITestCase):
         self.assertIsNone(self.user.firebase_uid)
 
     def test_unverified_email_links_with_the_django_password(self):
+        # The password proves the account, not the inbox: the link is made,
+        # but no session until the email is verified by code.
         self.verify.return_value = claims(verified=False)
         res = self.post({'id_token': 'tok', 'password': PASSWORD})
-        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
-        self.assertEqual(res.data['user']['id'], self.user.id)
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, res.data)
+        self.assertEqual(res.data['error_code'], 'EMAIL_NOT_VERIFIED')
+        self.assertIs(res.data['verification_sent'], True)
+        self.assertNotIn('access', res.data)
         self.user.refresh_from_db()
         self.assertFalse(self.user.is_verified)
+        self.assertEqual(self.user.firebase_uid, 'firebase-uid-1')
+
+        with mock.patch('accounts.firebase_auth.mark_firebase_email_verified') as sync:
+            verified = self.client.post('/api/auth/verify-email/', {
+                'email': 'juan@example.com', 'code': last_emailed_code('juan@example.com'),
+            }, format='json')
+        self.assertEqual(verified.status_code, status.HTTP_200_OK, verified.data)
+        sync.assert_called_once_with('firebase-uid-1', 'juan@example.com')
+
+        res = self.post()
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        self.assertEqual(res.data['user']['id'], self.user.id)
 
     def test_django_session_of_another_account_does_not_help(self):
         other = User.objects.create_user(email='other@example.com', name='Other', password=PASSWORD)
@@ -288,8 +306,9 @@ class FirebasePasswordLinkTests(APITestCase):
         from sellers.models import SellerProfile
         from subscriptions.models import SellerSubscription
 
+        # An existing account that verified its email before Firebase.
         self.user = User.objects.create_user(
-            email='juan@example.com', name='Juan Dela Cruz', password=PASSWORD,
+            email='juan@example.com', name='Juan Dela Cruz', password=PASSWORD, is_verified=True,
         )
         self.original_id = self.user.id
         buyer = User.objects.create_user(email='maria@example.com', name='Maria', password=PASSWORD)
@@ -370,7 +389,9 @@ class FirebasePasswordLinkTests(APITestCase):
 
     # 6
     def test_uid_owned_by_another_user_is_never_moved(self):
-        other = User.objects.create_user(email='other@example.com', name='Other', firebase_uid='firebase-uid-1')
+        other = User.objects.create_user(
+            email='other@example.com', name='Other', firebase_uid='firebase-uid-1', is_verified=True,
+        )
         res = self.post(password=PASSWORD)
         # The UID signs in as its owner; Juan is not linked to it.
         self.assertEqual(res.data['user']['id'], other.id)

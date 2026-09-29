@@ -82,6 +82,7 @@ class SubscriptionService extends ChangeNotifier {
   int _featuredProductsUsed = 0;
   DateTime? _usagePeriodStart;
   bool _isInitialized = false;
+  bool _hasBackendState = false;
 
   // Trial
   String _trialStatus = 'NOT_STARTED';
@@ -137,6 +138,10 @@ class SubscriptionService extends ChangeNotifier {
   int get featuredProductsUsed => _featuredProductsUsed;
   DateTime? get usagePeriodStart => _usagePeriodStart;
   bool get isInitialized => _isInitialized;
+
+  /// True once the backend has reported this user's subscription. Until then
+  /// the plan above is only the Free placeholder, not a confirmed Free plan.
+  bool get hasBackendState => _hasBackendState;
 
   // ── Limits & usage (server counts) ────────────────────────────────────
 
@@ -258,6 +263,7 @@ class SubscriptionService extends ChangeNotifier {
     _featuredProductsUsed = _parseInt(_usage['featured_used'] ?? sub['featured_products_used']);
 
     _checkAndHandleExpiration(notify: false);
+    _hasBackendState = true;
     notifyListeners();
   }
 
@@ -281,6 +287,7 @@ class SubscriptionService extends ChangeNotifier {
     _limits = const {};
     _usage = const {};
     _features = const {};
+    _hasBackendState = false;
     notifyListeners();
   }
 

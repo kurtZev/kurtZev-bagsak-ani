@@ -13,6 +13,11 @@
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="bagsakani_general" />
 
+        <meta-data
+          android:name="com.google.android.gms.ads.APPLICATION_ID"
+          android:value="ca-app-pub-4036004187351614~7515226535"/>
+
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

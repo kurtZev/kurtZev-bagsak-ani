@@ -10,6 +10,7 @@ import '../../services/product_service.dart';
 import '../../services/cart_service.dart';
 import '../../services/location_service.dart';
 import '../../services/notification_service.dart';
+import '../../widgets/bagsakani_banner_ad.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/search_bar.dart';
@@ -681,6 +682,9 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           _buildFeedFooter(),
+          // Below the product feed, inside the page's own scroll view, so it
+          // never covers products or the bottom navigation.
+          const BagsakAniBannerAd(),
         ],
 
         const SizedBox(height: 24),

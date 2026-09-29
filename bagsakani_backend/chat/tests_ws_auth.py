@@ -26,13 +26,16 @@ class ChatWebSocketAuthTests(APITestCase):
 
     def setUp(self):
         self.buyer = User.objects.create_user(
+            is_verified=True,
             email='buyer@example.com', name='Juan Buyer', password=PASSWORD,
         )
         # Registered through Firebase: linked, and no Django password.
         self.seller = User.objects.create_user(
+            is_verified=True,
             email='seller@example.com', name='Maria Seller', firebase_uid='maria-uid',
         )
         self.stranger = User.objects.create_user(
+            is_verified=True,
             email='stranger@example.com', name='Stranger', password=PASSWORD,
         )
         self.conversation = Conversation.objects.create(buyer=self.buyer, farmer=self.seller)

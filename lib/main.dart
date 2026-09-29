@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
 import 'screens/home/splash_screen.dart';
+import 'services/ads_service.dart';
 import 'services/auth_provider.dart';
 import 'services/cart_service.dart';
 import 'services/notification_service.dart';
@@ -22,6 +23,7 @@ void main() async {
   // Lets "System default" follow the phone's light/dark setting live.
   WidgetsBinding.instance.addObserver(themeController);
   await notificationService.initialize();
+  await adsService.initialize();
 
   runApp(
     MultiProvider(
