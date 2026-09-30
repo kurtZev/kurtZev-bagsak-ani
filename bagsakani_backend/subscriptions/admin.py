@@ -6,7 +6,22 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
-from .models import AIScanUsage, SellerSubscription, SubscriptionRequest, TrialRedemption
+from .buyer_services import (
+    BuyerSubscriptionError,
+    approve_buyer_request,
+    cancel_buyer_subscription,
+    reject_buyer_request,
+)
+from .models import (
+    AIScanUsage,
+    BuyerPlan,
+    BuyerSubscription,
+    BuyerSubscriptionRequest,
+    SellerSubscription,
+    SubscriptionPaymentAccount,
+    SubscriptionRequest,
+    TrialRedemption,
+)
 from .services import (
     SubscriptionRequestError,
     approve_subscription_request,
@@ -136,85 +151,33 @@ class AIScanUsageAdmin(admin.ModelAdmin):
         return False
 
 
-@admin.register(SubscriptionRequest)
-class SubscriptionRequestAdmin(admin.ModelAdmin):
+class _RequestReviewMixin:
     """
-    Subscription management: review, approve or reject paid-plan requests.
+    Approve / reject pages and bulk actions for a subscription request admin.
+
+    Subclasses set ``approve_request(obj, admin)``, ``reject_request(obj,
+    admin, reason)`` and ``review_errors``; the service functions stay the
+    only code that changes a request's status.
     """
-    list_display = (
-        'get_user_email',
-        'current_subscription',
-        'plan_id',
-        'price',
-        'status',
-        'submitted_at',
-        'payment_method',
-        'payment_reference',
-        'activated_at',
-        'expires_at',
-        'rejection_reason',
-        'reviewed_by',
-        'review_actions',
-    )
-    list_filter = ('status', 'plan_id', 'submitted_at')
-    search_fields = ('user__email', 'user__name', 'payment_reference')
-    ordering = ('-submitted_at',)
-    list_select_related = ('user', 'user__subscription', 'reviewed_by')
+    review_template = 'admin/subscriptions/subscriptionrequest/review.html'
+    review_errors = ()
     actions = ['approve_selected_requests', 'reject_selected_requests']
 
-    fieldsets = (
-        (_('Request'), {
-            'fields': ('user', 'plan_id', 'price', 'duration_days', 'status', 'submitted_at')
-        }),
-        (_('Payment'), {
-            'fields': ('payment_method', 'payment_reference')
-        }),
-        (_('Review'), {
-            'fields': ('reviewed_by', 'reviewed_at', 'rejection_reason', 'activated_at', 'expires_at')
-        }),
-        (_('Notes'), {
-            'fields': ('admin_note',)
-        }),
-        (_('Timestamps'), {
-            'fields': ('created_at', 'updated_at')
-        }),
-    )
-    # Status only changes through the approve / reject actions below.
-    readonly_fields = (
-        'user', 'plan_id', 'price', 'duration_days', 'status', 'submitted_at',
-        'payment_method', 'payment_reference',
-        'reviewed_by', 'reviewed_at', 'rejection_reason', 'activated_at', 'expires_at',
-        'created_at', 'updated_at',
-    )
+    def approve_request(self, obj, admin_user):
+        raise NotImplementedError
 
-    review_template = 'admin/subscriptions/subscriptionrequest/review.html'
-
-    def has_add_permission(self, request):
-        return False
-
-    @admin.display(description='User Email', ordering='user__email')
-    def get_user_email(self, obj):
-        return obj.user.email
-
-    @admin.display(description='Current subscription')
-    def current_subscription(self, obj):
-        try:
-            sub = obj.user.subscription
-        except SellerSubscription.DoesNotExist:
-            return 'Free'
-        if not sub.is_paid_plan_active:
-            return 'Free'
-        return f"{sub.config['name']} (until {sub.end_date:%Y-%m-%d})"
+    def reject_request(self, obj, admin_user, reason):
+        raise NotImplementedError
 
     @admin.display(description='Actions')
     def review_actions(self, obj):
-        if obj.status != SubscriptionRequest.Status.PENDING:
+        if obj.status != 'PENDING':
             return '-'
         return format_html(
             '<a class="button" href="{}">Approve</a>&nbsp;'
             '<a class="button" style="background:#ba2121;color:#fff" href="{}">Reject</a>',
-            reverse('admin:subscriptions_subscriptionrequest_approve', args=[obj.pk]),
-            reverse('admin:subscriptions_subscriptionrequest_reject', args=[obj.pk]),
+            reverse(self._review_url_name('approve'), args=[obj.pk]),
+            reverse(self._review_url_name('reject'), args=[obj.pk]),
         )
 
     # ── Per-row review pages ────────────────────────────────────────────
@@ -224,15 +187,20 @@ class SubscriptionRequestAdmin(admin.ModelAdmin):
             path(
                 '<int:pk>/approve/',
                 self.admin_site.admin_view(self.approve_view),
-                name='subscriptions_subscriptionrequest_approve',
+                name=self._review_url_name('approve', namespaced=False),
             ),
             path(
                 '<int:pk>/reject/',
                 self.admin_site.admin_view(self.reject_view),
-                name='subscriptions_subscriptionrequest_reject',
+                name=self._review_url_name('reject', namespaced=False),
             ),
         ]
         return custom + super().get_urls()
+
+    def _review_url_name(self, action, namespaced=True):
+        opts = self.model._meta
+        name = f'{opts.app_label}_{opts.model_name}_{action}'
+        return f'admin:{name}' if namespaced else name
 
     def approve_view(self, request, pk):
         return self._review_view(request, pk, mode='approve')
@@ -243,11 +211,11 @@ class SubscriptionRequestAdmin(admin.ModelAdmin):
     def _review_view(self, request, pk, mode):
         if not self.has_change_permission(request):
             raise PermissionDenied
-        obj = get_object_or_404(SubscriptionRequest.objects.select_related('user'), pk=pk)
+        obj = get_object_or_404(self.model.objects.select_related('user'), pk=pk)
 
         if request.method == 'POST':
             self._apply(request, [obj], mode, request.POST.get('rejection_reason', ''))
-            return redirect('admin:subscriptions_subscriptionrequest_changelist')
+            return redirect(self._review_url_name('changelist'))
 
         return self._render_review(request, [obj], mode, form_action='')
 
@@ -274,7 +242,7 @@ class SubscriptionRequestAdmin(admin.ModelAdmin):
             'opts': self.model._meta,
             'mode': mode,
             'objects': objects,
-            'pending': [o for o in objects if o.status == SubscriptionRequest.Status.PENDING],
+            'pending': [o for o in objects if o.status == 'PENDING'],
             'action_name': action_name,
             'action_checkbox_name': admin.helpers.ACTION_CHECKBOX_NAME,
             'form_action': form_action,
@@ -286,11 +254,11 @@ class SubscriptionRequestAdmin(admin.ModelAdmin):
         for obj in objects:
             try:
                 if mode == 'approve':
-                    approve_subscription_request(obj, request.user)
+                    self.approve_request(obj, request.user)
                 else:
-                    reject_subscription_request(obj, request.user, reason)
+                    self.reject_request(obj, request.user, reason)
                 done += 1
-            except SubscriptionRequestError:
+            except self.review_errors:
                 skipped += 1
 
         verb = 'approved' if mode == 'approve' else 'rejected'
@@ -302,3 +270,246 @@ class SubscriptionRequestAdmin(admin.ModelAdmin):
                 f'{skipped} request(s) skipped because they were no longer pending.',
                 messages.WARNING,
             )
+
+
+@admin.register(SubscriptionRequest)
+class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
+    """
+    Subscription management: review, approve or reject paid-plan requests.
+    """
+    list_display = (
+        'get_user_email',
+        'current_subscription',
+        'plan_id',
+        'price',
+        'status',
+        'submitted_at',
+        'payment_method',
+        'payment_reference',
+        'activated_at',
+        'expires_at',
+        'rejection_reason',
+        'reviewed_by',
+        'review_actions',
+    )
+    list_filter = ('status', 'plan_id', 'submitted_at')
+    search_fields = ('user__email', 'user__name', 'payment_reference')
+    ordering = ('-submitted_at',)
+    list_select_related = ('user', 'user__subscription', 'reviewed_by')
+
+    fieldsets = (
+        (_('Request'), {
+            'fields': ('user', 'plan_id', 'price', 'duration_days', 'status', 'submitted_at')
+        }),
+        (_('Payment'), {
+            'fields': ('payment_method', 'payment_reference')
+        }),
+        (_('Review'), {
+            'fields': ('reviewed_by', 'reviewed_at', 'rejection_reason', 'activated_at', 'expires_at')
+        }),
+        (_('Notes'), {
+            'fields': ('admin_note',)
+        }),
+        (_('Timestamps'), {
+            'fields': ('created_at', 'updated_at')
+        }),
+    )
+    # Status only changes through the approve / reject actions below.
+    readonly_fields = (
+        'user', 'plan_id', 'price', 'duration_days', 'status', 'submitted_at',
+        'payment_method', 'payment_reference',
+        'reviewed_by', 'reviewed_at', 'rejection_reason', 'activated_at', 'expires_at',
+        'created_at', 'updated_at',
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description='User Email', ordering='user__email')
+    def get_user_email(self, obj):
+        return obj.user.email
+
+    @admin.display(description='Current subscription')
+    def current_subscription(self, obj):
+        try:
+            sub = obj.user.subscription
+        except SellerSubscription.DoesNotExist:
+            return 'Free'
+        if not sub.is_paid_plan_active:
+            return 'Free'
+        return f"{sub.config['name']} (until {sub.end_date:%Y-%m-%d})"
+
+    review_errors = (SubscriptionRequestError,)
+
+    def approve_request(self, obj, admin_user):
+        return approve_subscription_request(obj, admin_user)
+
+    def reject_request(self, obj, admin_user, reason):
+        return reject_subscription_request(obj, admin_user, reason)
+
+
+# ---------------------------------------------------------------------------
+# Payment account & buyer subscriptions
+# ---------------------------------------------------------------------------
+
+@admin.register(SubscriptionPaymentAccount)
+class SubscriptionPaymentAccountAdmin(admin.ModelAdmin):
+    """The GCash account shown to subscribers. One row; edit it to change the number."""
+    list_display = ('provider', 'account_name', 'account_number', 'is_active', 'updated_at', 'updated_by')
+    fields = ('provider', 'account_name', 'account_number', 'instructions', 'is_active', 'updated_by', 'updated_at')
+    readonly_fields = ('updated_by', 'updated_at')
+
+    def has_add_permission(self, request):
+        return not SubscriptionPaymentAccount.objects.exists() and super().has_add_permission(request)
+
+    def has_delete_permission(self, request, obj=None):
+        # Untick "is active" instead.
+        return False
+
+    def save_model(self, request, obj, form, change):
+        obj.updated_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(BuyerPlan)
+class BuyerPlanAdmin(admin.ModelAdmin):
+    """
+    Plans offered to buyers. The price, term, benefits and badge entered here
+    are exactly what the app shows. A plan priced at 0 is the Free plan.
+    """
+    list_display = ('name', 'code', 'price', 'duration_days', 'badge', 'is_active', 'sort_order', 'active_subscribers')
+    list_editable = ('is_active', 'sort_order')
+    list_filter = ('is_active',)
+    search_fields = ('name', 'code')
+    prepopulated_fields = {'code': ('name',)}
+    fields = ('name', 'code', 'description', 'price', 'duration_days', 'benefits', 'badge', 'is_active', 'sort_order')
+
+    @admin.display(description='Active subscribers')
+    def active_subscribers(self, obj):
+        from django.utils import timezone
+
+        return obj.subscriptions.filter(
+            status=BuyerSubscription.Status.ACTIVE, end_date__gt=timezone.now(),
+        ).count()
+
+    def has_delete_permission(self, request, obj=None):
+        # Plans with requests or subscriptions are protected; deactivate them instead.
+        if obj is not None and (obj.requests.exists() or obj.subscriptions.exists()):
+            return False
+        return super().has_delete_permission(request, obj)
+
+
+@admin.register(BuyerSubscription)
+class BuyerSubscriptionAdmin(admin.ModelAdmin):
+    """Buyer plans currently held. Granted only by approving a Buyer Subscription Request."""
+    list_display = ('user', 'plan', 'price', 'status', 'start_date', 'end_date', 'is_currently_active')
+    list_filter = ('status', 'plan')
+    search_fields = ('user__email', 'user__name')
+    list_select_related = ('user', 'plan')
+    readonly_fields = ('user', 'plan', 'price', 'status', 'start_date', 'end_date', 'created_at', 'updated_at')
+    actions = ['cancel_selected']
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(boolean=True, description='Active now')
+    def is_currently_active(self, obj):
+        return obj.is_active
+
+    @admin.action(description=_('Cancel selected subscriptions now'), permissions=['change'])
+    def cancel_selected(self, request, queryset):
+        count = 0
+        for sub in queryset.filter(status=BuyerSubscription.Status.ACTIVE):
+            cancel_buyer_subscription(sub)
+            count += 1
+        self.message_user(request, f'{count} buyer subscription(s) cancelled.', messages.SUCCESS)
+
+
+@admin.register(BuyerSubscriptionRequest)
+class BuyerSubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
+    """Review buyer plan requests: check the GCash receipt, then approve or reject."""
+    list_display = (
+        'user',
+        'plan_name',
+        'price',
+        'status',
+        'submitted_at',
+        'payment_reference',
+        'receipt_thumbnail',
+        'expires_at',
+        'reviewed_by',
+        'review_actions',
+    )
+    list_filter = ('status', 'plan', 'submitted_at')
+    search_fields = ('user__email', 'user__name', 'payment_reference')
+    ordering = ('-submitted_at',)
+    list_select_related = ('user', 'plan', 'reviewed_by')
+
+    fieldsets = (
+        (_('Request'), {
+            'fields': ('user', 'plan', 'plan_name', 'price', 'duration_days', 'status', 'submitted_at')
+        }),
+        (_('Payment'), {
+            'fields': (
+                'payment_method', 'payment_reference', 'receipt_preview',
+                'paid_to_account_name', 'paid_to_account_number',
+            )
+        }),
+        (_('Review'), {
+            'fields': ('reviewed_by', 'reviewed_at', 'rejection_reason', 'activated_at', 'expires_at')
+        }),
+        (_('Notes'), {
+            'fields': ('admin_note',)
+        }),
+        (_('Timestamps'), {
+            'fields': ('created_at', 'updated_at')
+        }),
+    )
+    # Status only changes through the approve / reject actions.
+    readonly_fields = (
+        'user', 'plan', 'plan_name', 'price', 'duration_days', 'status', 'submitted_at',
+        'payment_method', 'payment_reference', 'receipt_preview',
+        'paid_to_account_name', 'paid_to_account_number',
+        'reviewed_by', 'reviewed_at', 'rejection_reason', 'activated_at', 'expires_at',
+        'created_at', 'updated_at',
+    )
+    review_errors = (BuyerSubscriptionError,)
+
+    def approve_request(self, obj, admin_user):
+        return approve_buyer_request(obj, admin_user)
+
+    def reject_request(self, obj, admin_user, reason):
+        return reject_buyer_request(obj, admin_user, reason)
+
+    def has_add_permission(self, request):
+        return False
+
+    def _receipt_url(self, obj):
+        if not obj.receipt:
+            return None
+        try:
+            return obj.receipt.url  # signed and short-lived on Supabase
+        except Exception:
+            return None
+
+    @admin.display(description='Receipt')
+    def receipt_thumbnail(self, obj):
+        url = self._receipt_url(obj)
+        if not url:
+            return '-'
+        return format_html(
+            '<a href="{0}" target="_blank"><img src="{0}" style="height:36px;width:36px;'
+            'object-fit:cover;border-radius:4px;" /></a>',
+            url,
+        )
+
+    @admin.display(description='Payment receipt')
+    def receipt_preview(self, obj):
+        url = self._receipt_url(obj)
+        if not url:
+            return 'No receipt'
+        return format_html(
+            '<a href="{0}" target="_blank"><img src="{0}" style="max-height:400px;max-width:400px;'
+            'border-radius:8px;border:1px solid #ccc;" /></a>',
+            url,
+        )

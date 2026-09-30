@@ -10,6 +10,7 @@ import '../seller/become_a_seller_screen.dart';
 import '../seller/seller_dashboard_screen.dart';
 import '../seller/seller_application_status_screen.dart';
 import '../seller/seller_registration_screen.dart';
+import 'buyer_subscription_screen.dart';
 import 'settings_screen.dart';
 import '../support/help_center_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
@@ -383,6 +384,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               context,
                               MaterialPageRoute(
                                 builder: (_) => const MyReviewsScreen(),
+                              ),
+                            );
+                          },
+                        ),
+
+                        _ProfileMenuItem(
+                          icon: Icons.workspace_premium_outlined,
+                          label: 'Subscription',
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const BuyerSubscriptionScreen(),
                               ),
                             );
                           },

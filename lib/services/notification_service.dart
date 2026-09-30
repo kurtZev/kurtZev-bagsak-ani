@@ -15,6 +15,7 @@ import '../screens/chat/chat_with_seller_screen.dart';
 import '../screens/chat/conversations_screen.dart';
 import '../screens/product/product_detail_screen.dart';
 import '../screens/reviews/seller_reviews_screen.dart';
+import '../screens/profile/buyer_subscription_screen.dart';
 import '../screens/seller/subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../theme/app_colors.dart';
@@ -458,6 +459,13 @@ class NotificationService extends ChangeNotifier {
     }
 
     // 6. Subscription Reminders & Lifecycle
+    if (screen == 'buyer_subscription') {
+      Navigator.push(
+        navContext,
+        MaterialPageRoute(builder: (_) => const BuyerSubscriptionScreen()),
+      );
+      return;
+    }
     if (screen == 'subscription' ||
         notifType == 'SUBSCRIPTION_RENEWAL_REMINDER' ||
         notifType == 'SUBSCRIPTION_RENEWED' ||

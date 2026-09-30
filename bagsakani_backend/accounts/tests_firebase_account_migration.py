@@ -35,7 +35,16 @@ from payments.models import PaymentMethod
 from products.models import Product, ProductInteraction
 from reviews.models import Review
 from sellers.models import SellerFollow, SellerProfile
-from subscriptions.models import AIScanUsage, SellerSubscription, SubscriptionRequest, TrialRedemption
+from subscriptions.models import (
+    AIScanUsage,
+    BuyerPlan,
+    BuyerSubscription,
+    BuyerSubscriptionRequest,
+    SellerSubscription,
+    SubscriptionPaymentAccount,
+    SubscriptionRequest,
+    TrialRedemption,
+)
 
 WRITE_SQL = re.compile(r'^\s*(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"?(\w+)"?', re.IGNORECASE)
 
@@ -131,6 +140,15 @@ class ExistingAccountMigrationTests(APITestCase):
             user=juan, email=juan.email, started_at=now, ends_at=now + timedelta(days=7),
         )
         AIScanUsage.objects.create(user=juan, plan_id=plan, kind=first_choice(AIScanUsage, 'kind'))
+        buyer_plan = BuyerPlan.objects.create(code='test-buyer-plan', name='Buyer Plan', price=Decimal('49.00'))
+        BuyerSubscription.objects.create(user=juan, plan=buyer_plan, end_date=now + timedelta(days=30))
+        BuyerSubscriptionRequest.objects.create(
+            user=juan, plan=buyer_plan, plan_name='Buyer Plan', price=Decimal('49.00'), duration_days=30,
+            receipt='subscription_receipts/buyer/receipt.jpg', reviewed_by=juan,
+        )
+        SubscriptionPaymentAccount.objects.create(
+            account_name='BagSakAni', account_number='09171234567', updated_by=juan,
+        )
 
         DeviceToken.objects.create(user=juan, token='fcm-device-token-juan')
         Notification.objects.create(recipient=juan, title='Order shipped', message='Your rice is on the way.')

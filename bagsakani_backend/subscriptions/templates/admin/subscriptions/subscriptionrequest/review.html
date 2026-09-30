@@ -23,16 +23,17 @@
 
   <table>
     <thead>
-      <tr><th>User</th><th>Plan</th><th>Price</th><th>Payment</th><th>Reference</th><th>Submitted</th></tr>
+      <tr><th>User</th><th>Plan</th><th>Price</th><th>Payment</th><th>Reference</th><th>Receipt</th><th>Submitted</th></tr>
     </thead>
     <tbody>
     {% for obj in pending %}
       <tr>
         <td>{{ obj.user.email }}</td>
-        <td>{{ obj.get_plan_id_display }}</td>
+        <td>{{ obj.plan_name }}</td>
         <td>&#8369;{{ obj.price }}</td>
         <td>{{ obj.payment_method|default:"-" }}</td>
         <td>{{ obj.payment_reference|default:"-" }}</td>
+        <td>{% if obj.receipt %}<a href="{{ obj.receipt.url }}" target="_blank">View receipt</a>{% else %}-{% endif %}</td>
         <td>{{ obj.submitted_at }}</td>
       </tr>
     {% endfor %}

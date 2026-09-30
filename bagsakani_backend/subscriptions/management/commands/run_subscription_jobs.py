@@ -29,6 +29,9 @@ class Command(BaseCommand):
         steps = {}
 
         call_command('check_subscription_renewals', stdout=self.stdout)
+        from subscriptions.buyer_services import expire_lapsed_buyer_subscriptions
+
+        steps['buyer_subscriptions_expired'] = expire_lapsed_buyer_subscriptions()
         steps['freshness_expired'] = Product.expire_due_ai_verifications()
 
         try:

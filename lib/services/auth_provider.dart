@@ -6,6 +6,7 @@ import '../models/notification_item.dart';
 import 'api_service.dart';
 import 'firebase_auth_service.dart';
 import 'notification_service.dart';
+import 'buyer_subscription_service.dart';
 import 'subscription_service.dart';
 
 /// * [signedIn] -- the user is logged in.
@@ -1275,6 +1276,7 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       _errorMessage = null;
       subscriptionService.reset();
+      buyerSubscriptionService.reset();
       notifyListeners();
     }
   }

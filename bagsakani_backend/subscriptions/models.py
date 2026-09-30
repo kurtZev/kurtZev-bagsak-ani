@@ -4,6 +4,8 @@ from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from config.storage_backends import get_verification_storage
+
 from . import plans
 
 
@@ -400,3 +402,252 @@ class AIScanUsage(models.Model):
 
     def __str__(self):
         return f"{self.user.email} {self.kind} [{self.status}] {self.created_at:%Y-%m-%d %H:%M}"
+
+
+# ---------------------------------------------------------------------------
+# Payment account (shared by every subscription flow)
+# ---------------------------------------------------------------------------
+
+class SubscriptionPaymentAccount(models.Model):
+    """
+    The GCash account subscribers send their payment to.
+
+    A single row (pk=1) edited by administrators in the Django admin, so the
+    number shown in the app always comes from the backend and can be changed
+    without a new app build.
+    """
+    SINGLETON_PK = 1
+
+    provider = models.CharField(max_length=30, default='GCash')
+    account_name = models.CharField(max_length=100)
+    account_number = models.CharField(
+        max_length=20,
+        help_text='GCash mobile number, e.g. 09171234567.',
+    )
+    instructions = models.TextField(
+        blank=True,
+        default='',
+        help_text='Optional extra payment instructions shown to the subscriber.',
+    )
+    is_active = models.BooleanField(
+        default=True,
+        help_text='Untick to stop accepting subscription payments (new requests are refused).',
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _('Subscription Payment Account')
+        verbose_name_plural = _('Subscription Payment Account')
+
+    def __str__(self):
+        return f"{self.provider}: {self.account_name} ({self.account_number})"
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        number = ''.join(ch for ch in (self.account_number or '') if ch.isdigit())
+        if not (len(number) == 11 and number.startswith('09')):
+            raise ValidationError({'account_number': 'Enter an 11-digit mobile number starting with 09.'})
+        self.account_number = number
+        self.account_name = (self.account_name or '').strip()
+        if not self.account_name:
+            raise ValidationError({'account_name': 'Enter the name registered to the account.'})
+
+    def save(self, *args, **kwargs):
+        self.pk = self.SINGLETON_PK
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def current(cls):
+        """The account to pay into, or ``None`` when none is configured or it is switched off."""
+        return (
+            cls.objects.filter(pk=cls.SINGLETON_PK, is_active=True)
+            .exclude(account_number='')
+            .exclude(account_name='')
+            .first()
+        )
+
+
+# ---------------------------------------------------------------------------
+# Buyer subscriptions
+#
+# Kept apart from SellerSubscription on purpose: a user switching between
+# buyer and seller mode is one Django User with one row of each, so neither
+# plan, term nor usage counter can ever overwrite the other.
+# ---------------------------------------------------------------------------
+
+class BuyerPlan(models.Model):
+    """
+    A plan buyers can hold, configured by administrators.
+
+    Benefits are the admin's own wording, one per line - the app shows exactly
+    these and nothing else. A plan priced at 0 is the default Free plan and
+    is never "subscribed" to.
+    """
+    code = models.SlugField(max_length=30, unique=True)
+    name = models.CharField(max_length=50)
+    description = models.CharField(max_length=200, blank=True, default='')
+    price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    duration_days = models.PositiveIntegerField(
+        default=30,
+        help_text='Length of one paid term in days. Ignored for a free plan.',
+    )
+    benefits = models.TextField(blank=True, default='', help_text='One benefit per line.')
+    badge = models.CharField(
+        max_length=40,
+        blank=True,
+        default='',
+        help_text='Badge shown to the buyer while this plan is active, e.g. "Premium Buyer".',
+    )
+    is_active = models.BooleanField(
+        default=True,
+        help_text='Only active plans are offered in the app.',
+    )
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['sort_order', 'price', 'id']
+        verbose_name = _('Buyer Plan')
+        verbose_name_plural = _('Buyer Plans')
+
+    def __str__(self):
+        return f"{self.name} (PHP {self.price})"
+
+    @property
+    def is_free(self):
+        return self.price is None or self.price <= 0
+
+    @property
+    def benefit_list(self):
+        return [line.strip() for line in (self.benefits or '').splitlines() if line.strip()]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.price is not None and self.price < 0:
+            raise ValidationError({'price': 'Price cannot be negative.'})
+        if not self.is_free and not self.duration_days:
+            raise ValidationError({'duration_days': 'A paid plan needs a term of at least 1 day.'})
+
+
+class BuyerSubscription(models.Model):
+    """
+    The paid buyer plan an account holds. Created and changed only by an
+    administrator approving a :class:`BuyerSubscriptionRequest`.
+    """
+    class Status(models.TextChoices):
+        ACTIVE = 'ACTIVE', _('Active')
+        EXPIRED = 'EXPIRED', _('Expired')
+        CANCELLED = 'CANCELLED', _('Cancelled')
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='buyer_subscription',
+    )
+    plan = models.ForeignKey(BuyerPlan, on_delete=models.PROTECT, related_name='subscriptions')
+    price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE, db_index=True)
+    start_date = models.DateTimeField(default=timezone.now)
+    end_date = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _('Buyer Subscription')
+        verbose_name_plural = _('Buyer Subscriptions')
+
+    def __str__(self):
+        return f"{self.user.email} - {self.plan.name} [{self.status}]"
+
+    @property
+    def is_active(self):
+        return self.status == self.Status.ACTIVE and self.end_date is not None and self.end_date > timezone.now()
+
+    def check_and_update_lifecycle(self):
+        """Persists EXPIRED once the term has passed. Access never waits for this."""
+        if self.status == self.Status.ACTIVE and self.end_date is not None and self.end_date <= timezone.now():
+            self.status = self.Status.EXPIRED
+            self.save(update_fields=['status', 'updated_at'])
+
+
+class BuyerSubscriptionRequest(models.Model):
+    """
+    A buyer's paid-plan request with the GCash receipt they uploaded.
+
+    Submitting grants nothing: only an administrator approving it activates
+    the plan, and the backend computes the term from the snapshot below.
+    """
+    class Status(models.TextChoices):
+        PENDING = 'PENDING', _('Pending')
+        APPROVED = 'APPROVED', _('Approved')
+        REJECTED = 'REJECTED', _('Rejected')
+        CANCELLED = 'CANCELLED', _('Cancelled')
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='buyer_subscription_requests',
+    )
+    plan = models.ForeignKey(BuyerPlan, on_delete=models.PROTECT, related_name='requests')
+
+    # What the buyer agreed to pay for, frozen at submission so a later price
+    # or term change by the admin never alters a request already paid.
+    plan_name = models.CharField(max_length=50)
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    duration_days = models.PositiveIntegerField()
+
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
+
+    payment_method = models.CharField(max_length=30, default='GCASH')
+    payment_reference = models.CharField(max_length=100, blank=True, default='')
+    # Private bucket: only reachable through short-lived signed URLs.
+    receipt = models.FileField(
+        upload_to='subscription_receipts/buyer/',
+        storage=get_verification_storage,
+    )
+    paid_to_account_name = models.CharField(max_length=100, blank=True, default='')
+    paid_to_account_number = models.CharField(max_length=20, blank=True, default='')
+
+    submitted_at = models.DateTimeField(default=timezone.now, db_index=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_buyer_subscription_requests',
+    )
+    rejection_reason = models.TextField(blank=True, default='')
+    activated_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    admin_note = models.TextField(blank=True, default='')
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-submitted_at', '-id']
+        verbose_name = _('Buyer Subscription Request')
+        verbose_name_plural = _('Buyer Subscription Requests')
+        constraints = [
+            # At most one request awaiting review per buyer, even under a
+            # double-submitted form.
+            models.UniqueConstraint(
+                fields=['user'],
+                condition=models.Q(status='PENDING'),
+                name='uniq_pending_buyer_subscription_request_per_user',
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user.email} - {self.plan_name} [{self.status}]"
