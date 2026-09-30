@@ -15,6 +15,28 @@ import 'subscription_service.dart';
 /// * [logInToContinue] -- the account exists; the user should log in.
 enum RegistrationOutcome { signedIn, verifyEmail, logInToContinue }
 
+/// What the Security settings can show and offer for the signed-in account.
+/// Contains no tokens or internal identifiers.
+class SecurityStatus {
+  const SecurityStatus({
+    required this.email,
+    required this.emailVerified,
+    required this.firebaseSession,
+    required this.passwordSignIn,
+  });
+
+  final String? email;
+  final bool emailVerified;
+
+  /// This device is signed in to Firebase, so Firebase controls (password,
+  /// verification email) can be used. False for an older session made
+  /// before the account moved to Firebase; logging in again fixes that.
+  final bool firebaseSession;
+
+  /// The Firebase account signs in with email and password.
+  final bool passwordSignIn;
+}
+
 /// The account types a new user can pick on the sign-up screen, as the
 /// backend's `role` values. ADMIN is never offered or accepted.
 class AccountRole {
@@ -996,6 +1018,109 @@ class AuthProvider extends ChangeNotifier {
     } on FirebaseAuthServiceException catch (e) {
       if (e.code == 'network-request-failed') throw NetworkException(e.message);
       throw ApiException(e.message, statusCode: e.code == 'too-many-requests' ? 429 : null);
+    }
+  }
+
+  // ============================================================
+  // SECURITY SETTINGS
+  // ============================================================
+  //
+  // Firebase owns the password, password reset and email verification; none
+  // of it goes through Django, and no password is stored or logged here.
+
+  SecurityStatus get securityStatus {
+    bool firebaseSession = false;
+    bool passwordSignIn = false;
+    bool? firebaseVerified;
+    String? firebaseEmail;
+    try {
+      firebaseSession = _firebaseAuth.isSignedIn;
+      if (firebaseSession) {
+        passwordSignIn = _firebaseAuth.signInProviders.contains('password');
+        firebaseVerified = _firebaseAuth.isEmailVerified;
+        firebaseEmail = _firebaseAuth.currentEmail;
+      }
+    } catch (_) {
+      // Firebase unavailable (e.g. not initialized): Django's view only.
+      firebaseSession = false;
+    }
+    return SecurityStatus(
+      email: firebaseEmail ?? _currentUser?['email']?.toString(),
+      emailVerified: firebaseVerified ?? _currentUser?['is_verified'] == true,
+      firebaseSession: firebaseSession,
+      passwordSignIn: passwordSignIn,
+    );
+  }
+
+  /// Reloads the Firebase user so the real `emailVerified` is shown. When
+  /// Firebase reports the email verified but the BagsakAni account does not
+  /// know yet, the verified ID token is exchanged once so Django records it.
+  Future<SecurityStatus> refreshSecurityStatus() async {
+    if (securityStatus.firebaseSession) {
+      await _asApiErrors(_firebaseAuth.reloadUser);
+      if (_firebaseAuth.isEmailVerified && _currentUser?['is_verified'] != true) {
+        final idToken = await _asApiErrors(() => _firebaseAuth.getIdToken(forceRefresh: true));
+        if (idToken != null) {
+          await apiService.loginWithFirebase(idToken, persistSession: false);
+          await refreshProfile();
+        }
+      }
+    }
+    notifyListeners();
+    return securityStatus;
+  }
+
+  /// Changes the Firebase password: re-authenticates with [currentPassword],
+  /// then sets [newPassword]. Neither is sent to Django, stored or logged.
+  Future<void> changePassword({required String currentPassword, required String newPassword}) async {
+    if (!securityStatus.passwordSignIn) {
+      throw ApiException('Password change is not available for this sign-in. Please log out and log in again.');
+    }
+    try {
+      await _firebaseAuth.reauthenticateWithPassword(currentPassword);
+    } on FirebaseAuthServiceException catch (e) {
+      throw _securityError(e, wrongPassword: 'The current password is incorrect.');
+    }
+    try {
+      await _firebaseAuth.updatePassword(newPassword);
+    } on FirebaseAuthServiceException catch (e) {
+      throw _securityError(e);
+    }
+  }
+
+  /// Sends Firebase's password reset email to the signed-in account's own
+  /// address. Returns that address for the confirmation.
+  Future<String> sendPasswordResetToAccountEmail() async {
+    final status = securityStatus;
+    final email = status.email;
+    if (!status.passwordSignIn || email == null) {
+      throw ApiException('Password reset is not available for this sign-in. Please log out and log in again.');
+    }
+    await _asApiErrors(() => _firebaseAuth.sendPasswordResetEmail(email: email));
+    return email;
+  }
+
+  static ApiException _securityError(FirebaseAuthServiceException e, {String? wrongPassword}) {
+    switch (e.code) {
+      case 'wrong-password':
+      case 'invalid-credential':
+      case 'INVALID_LOGIN_CREDENTIALS':
+      case 'user-mismatch':
+        return ApiException(wrongPassword ?? e.message, statusCode: 400);
+      case 'weak-password':
+        return ApiException('This password is too weak. Please choose a stronger one.', statusCode: 400);
+      case 'requires-recent-login':
+      case 'user-token-expired':
+      case 'no-current-user':
+        return ApiException('Your session has expired. Please log out and log in again.', statusCode: 401);
+      case 'user-disabled':
+        return ApiException('This account has been disabled. Please contact support.', statusCode: 403);
+      case 'too-many-requests':
+        return ApiException('Too many attempts. Please wait a few minutes and try again.', statusCode: 429);
+      case 'network-request-failed':
+        return NetworkException('Unable to connect. Please check your internet and try again.');
+      default:
+        return ApiException(e.message);
     }
   }
 

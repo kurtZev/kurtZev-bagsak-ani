@@ -88,6 +88,35 @@ class FirebaseAuthService {
   /// are handled by [AuthProvider.logout] as before.
   Future<void> logout() => _run('logout', () => _auth.signOut());
 
+  /// Sign-in methods of the signed-in user (`password` for email and
+  /// password); empty when nobody is signed in.
+  List<String> get signInProviders =>
+      _auth.currentUser?.providerData.map((p) => p.providerId).toList() ?? const [];
+
+  /// Proves the signed-in user still knows [currentPassword]; Firebase
+  /// requires a recent sign-in before a password change. The password goes
+  /// only to Firebase and is never kept or logged.
+  Future<void> reauthenticateWithPassword(String currentPassword) async {
+    final user = _requireUser(_auth.currentUser);
+    final email = user.email;
+    if (email == null) {
+      throw FirebaseAuthServiceException(messageForCode('no-current-user'), code: 'no-current-user');
+    }
+    await _run(
+      'reauthenticate',
+      () => user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: email, password: currentPassword),
+      ),
+    );
+  }
+
+  /// Sets a new password for the signed-in user (after
+  /// [reauthenticateWithPassword]).
+  Future<void> updatePassword(String newPassword) async {
+    final user = _requireUser(_auth.currentUser);
+    await _run('updatePassword', () => user.updatePassword(newPassword));
+  }
+
   /// Sends the verification email to the signed-in user. Does nothing if the
   /// address is already verified.
   Future<void> sendEmailVerification() async {

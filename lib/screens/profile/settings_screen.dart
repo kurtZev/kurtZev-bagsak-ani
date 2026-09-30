@@ -4,6 +4,7 @@ import '../home/notification_screen.dart';
 import '../../widgets/dark_mode_toggle.dart';
 import '../../theme/app_colors.dart';
 import 'policies_screen.dart';
+import 'security_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -90,11 +91,9 @@ class SettingsScreen extends StatelessWidget {
                         _settingsItem(
                           icon: Icons.lock_outline,
                           title: 'Security',
-                          onTap: () => _showInfo(
+                          onTap: () => Navigator.push(
                             context,
-                            title: 'Security',
-                            message: 'Use a strong password and never share it '
-                                'with anyone.',
+                            MaterialPageRoute(builder: (_) => const SecurityScreen()),
                           ),
                         ),
 
