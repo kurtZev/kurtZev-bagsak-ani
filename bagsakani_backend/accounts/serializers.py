@@ -327,14 +327,8 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         if user.firebase_uid:
             raise invalid
 
-        # Only after the password: the answer never reveals anything to
-        # someone who does not know it.
-        # The app proves the email with a Firebase verification link: it
-        # creates the Firebase account with this same password and sends the
-        # link; the next login then links and verifies the account through
-        # /api/auth/firebase/. No code is emailed from here.
-        if not user.is_verified:
-            raise EmailNotVerified(verification_method=EmailNotVerified.FIREBASE_LINK)
+        # The right password is enough to log in: whether the email was
+        # verified is not checked here (that is part of sign-up only).
 
         refresh = RefreshToken.for_user(user)
 
@@ -820,12 +814,8 @@ class FirebaseLoginSerializer(serializers.Serializer):
             user.is_verified = True
             user.save(update_fields=['is_verified', 'updated_at'])
 
-        # No session until the email is proven, as with /api/auth/login/.
-        # The account (and any link made above) stays as it is. It is linked
-        # to Firebase by now, so the app (still signed in to Firebase) sends
-        # Firebase's verification link; no code is emailed from here.
-        if not user.is_verified:
-            raise EmailNotVerified(verification_method=EmailNotVerified.FIREBASE_LINK)
+        # Firebase checked the password, so this is a normal login: it is not
+        # held back while the email is unverified (as with /api/auth/login/).
 
         update_last_login(None, user)
         refresh = RefreshToken.for_user(user)
@@ -900,9 +890,10 @@ class FirebaseRegistrationSerializer(UserRegistrationSerializer):
 
     Email ownership:
     * Usually no ``email_verification_token``: both accounts are created
-      unverified. The app then sends Firebase's verification link, and no
-      session is issued until it was opened (the verified Firebase ID token
-      marks the Django user verified at /api/auth/firebase/).
+      unverified. The app then sends Firebase's verification link as part of
+      sign-up; opening it marks the Django user verified (the verified
+      Firebase ID token at /api/auth/firebase/). Logging in does not wait
+      for it.
     * With a code proof from /api/auth/register/verify-code/, both are
       created already verified.
 
@@ -987,29 +978,23 @@ class FirebaseRegistrationSerializer(UserRegistrationSerializer):
 
 
 EMAIL_ALREADY_REGISTERED_MESSAGE = 'This email is already registered. Please log in or use a different email.'
-EMAIL_PENDING_VERIFICATION_MESSAGE = 'An account using this email is waiting for verification.'
 
 
 def refuse_registered_email(email):
     """
-    Sign-up refusal for an email that has an account. A pending account
-    (email not verified) is told apart so the app can offer to resend or
-    check the verification -- both need that account's password -- or a
-    password reset through the inbox. Nothing is deleted or handed over:
-    only control of the email address proves ownership. Disabled accounts
-    answer like active ones.
+    Sign-up refusal for an email that has an account, verified or not: its
+    owner logs in (or resets the password through the inbox). Nothing is
+    deleted or handed over. Disabled accounts answer like active ones.
     """
-    user = User.objects.filter(email__iexact=email).only('is_active', 'is_verified').first()
-    if user is None:
-        return
-    if user.account_status == User.PENDING_VERIFICATION:
-        raise EmailPendingVerification()
-    raise EmailAlreadyRegistered()
+    if User.objects.filter(email__iexact=email).exists():
+        raise EmailAlreadyRegistered()
 
 
 class EmailNotVerified(APIException):
     """
-    403 with a code the app can act on (prompt to verify, then retry).
+    403 with a code the app can act on. Raised by /api/auth/firebase/ only
+    when a Firebase account must prove it owns an email before it is linked
+    to (or creates) a BagsakAni account -- never for a normal login.
     ``verification_method`` tells the app how to prove the email
     (``firebase_link``: the app sends Firebase's verification email).
     ``verification_sent`` tells the app whether a code was just emailed.
@@ -1038,17 +1023,6 @@ class EmailAlreadyRegistered(APIException):
         super().__init__({
             'detail': EMAIL_ALREADY_REGISTERED_MESSAGE,
             'error_code': 'EMAIL_ALREADY_REGISTERED',
-        })
-
-
-class EmailPendingVerification(APIException):
-    """409 at sign-up: the account exists but its email is not verified yet."""
-    status_code = 409
-
-    def __init__(self):
-        super().__init__({
-            'detail': EMAIL_PENDING_VERIFICATION_MESSAGE,
-            'error_code': 'EMAIL_PENDING_VERIFICATION',
         })
 
 

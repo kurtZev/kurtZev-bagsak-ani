@@ -46,10 +46,10 @@ class AccountRole {
   static const List<String> registrable = [buyer, seller];
 }
 
-/// Login cannot finish until the account's email is verified. The login
-/// screen answers it with the verification screen: Firebase has emailed a
-/// verification link ([verificationSent]); once it was opened, the screen
-/// finishes the login ([AuthProvider.completeEmailVerification]).
+/// Sign-up's email verification is not finished yet: Firebase has emailed a
+/// verification link ([verificationSent]); once it was opened, the
+/// verification screen signs in ([AuthProvider.completeEmailVerification]).
+/// Only the sign-up flow uses this -- logging in never asks for it.
 class EmailVerificationRequired extends ApiException {
   final String email;
 
@@ -59,19 +59,6 @@ class EmailVerificationRequired extends ApiException {
 
   EmailVerificationRequired(this.email, {this.verificationSent = false})
       : super('Please verify your email address to continue.', statusCode: 403);
-
-  /// The backend's `EMAIL_NOT_VERIFIED` refusal, if [e] is one.
-  static EmailVerificationRequired? from(Object e, String email) {
-    if (e is EmailVerificationRequired) return e;
-    if (e is ApiException && e.errorCode == 'EMAIL_NOT_VERIFIED') {
-      final data = e.data;
-      return EmailVerificationRequired(
-        email.trim().toLowerCase(),
-        verificationSent: data is Map && data['verification_sent'] == true,
-      );
-    }
-    return null;
-  }
 }
 
 /// Centralized authentication and mode-switching provider.
@@ -520,24 +507,10 @@ class AuthProvider extends ChangeNotifier {
   // LOGIN
   // ============================================================
 
+  /// Email + password -> session -> profile. The right password is all a
+  /// login needs: it never waits for, or sends, an email verification.
   Future<void> login({required String email, required String password}) =>
       _startSession(() => _authenticate(email, password));
-
-  /// Sign-up found this email's account waiting for verification
-  /// (`EMAIL_PENDING_VERIFICATION`). Continues it with [password], which must
-  /// be that account's -- typing the same email is never enough.
-  ///
-  /// Signs in when the email was verified meanwhile. Otherwise throws
-  /// [EmailVerificationRequired]: with [resend] Firebase emails a new link
-  /// and the Firebase session stays for the verification screen; without it
-  /// ("check") nothing is sent and Firebase is signed out. A wrong password
-  /// is refused like a wrong login; the inbox owner can use Forgot password.
-  Future<void> continuePendingVerification({
-    required String email,
-    required String password,
-    required bool resend,
-  }) =>
-      _startSession(() => _authenticate(email, password, sendLink: resend));
 
   /// Runs [authenticate] (which stores the Django session and returns the
   /// login payload), then loads the profile and restores the app state.
@@ -614,7 +587,7 @@ class AuthProvider extends ChangeNotifier {
   /// the same email/password becomes a Firebase account, and the backend
   /// links it with that password as proof of ownership. Next time the
   /// normal path succeeds. Flutter never assigns the Firebase UID itself.
-  Future<Map<String, dynamic>> _authenticate(String email, String password, {bool sendLink = true}) async {
+  Future<Map<String, dynamic>> _authenticate(String email, String password) async {
     try {
       await _firebaseAuth.loginWithEmailAndPassword(email: email, password: password);
     } on FirebaseAuthServiceException catch (e) {
@@ -626,7 +599,7 @@ class AuthProvider extends ChangeNotifier {
         throw NetworkException(e.message);
       }
       // Not in Firebase yet (or Firebase unusable): Django checks the password.
-      return _loginWithDjangoAndLink(email, password, sendLink: sendLink);
+      return _loginWithDjangoAndLink(email, password);
     }
 
     try {
@@ -642,19 +615,12 @@ class AuthProvider extends ChangeNotifier {
         rethrow;
       }
       if (e.errorCode == 'EMAIL_NOT_VERIFIED') {
-        // `verification_method` is only there when the backend matched this
-        // Firebase account to its Django account (it is linked). Then this
-        // Firebase session sends the verification link and stays open for
-        // the verification screen.
-        final data = e.data;
-        final ownAccount = data is Map && data['verification_method'] == 'firebase_link';
-        if (ownAccount) throw await _requestVerificationLink(email, password, send: sendLink);
-        // An account not linked yet may still get in with its Django
-        // password (and is linked on the way, using this Firebase session).
+        // The backend only says this for a Firebase account it has not linked
+        // yet and could not prove (e.g. an unverified Firebase email). The
+        // account still gets in with its Django password, and is linked on
+        // the way using this Firebase session.
         try {
-          return await _loginWithDjangoAndLink(email, password, signOutOnFailure: false, sendLink: sendLink);
-        } on EmailVerificationRequired {
-          rethrow; // The link is on its way; Firebase stays signed in.
+          return await _loginWithDjangoAndLink(email, password, signOutOnFailure: false);
         } on ApiException {
           await _signOutFirebase();
           // With no Django account at all (a Firebase account left by an
@@ -665,9 +631,9 @@ class AuthProvider extends ChangeNotifier {
       }
       // Backend without the Firebase endpoint yet, or Firebase verification
       // unavailable on the server.
-      return _loginWithDjangoAndLink(email, password, sendLink: sendLink);
+      return _loginWithDjangoAndLink(email, password);
     } on FirebaseAuthServiceException {
-      return _loginWithDjangoAndLink(email, password, sendLink: sendLink);
+      return _loginWithDjangoAndLink(email, password);
     }
   }
 
@@ -676,17 +642,11 @@ class AuthProvider extends ChangeNotifier {
     String email,
     String password, {
     bool signOutOnFailure = true,
-    bool sendLink = true,
   }) async {
     final Map<String, dynamic> response;
     try {
       response = await apiService.login(email: email, password: password);
     } catch (e) {
-      // Right password, unverified email: Firebase's verification link
-      // proves the inbox. The next login links and verifies the account.
-      if (EmailVerificationRequired.from(e, email) != null) {
-        throw await _requestVerificationLink(email, password, send: sendLink);
-      }
       // Nothing was issued; do not leave a half-finished Firebase session.
       if (signOutOnFailure) await _signOutFirebase();
       rethrow;
@@ -716,24 +676,15 @@ class AuthProvider extends ChangeNotifier {
     return response;
   }
 
-  /// For an account whose password is proven but whose email is not: signs
-  /// in to Firebase with the same email and password (creating the Firebase
-  /// account for one that has none yet) and sends Firebase's verification
-  /// email. The Firebase session stays open for the verification screen.
-  /// Never throws; the result says whether the email went out.
-  ///
-  /// With [send] false (only checking) nothing is sent or created and the
-  /// Firebase session is closed.
+  /// Sign-up only: for the account just created, signs in to Firebase with
+  /// the same email and password and sends Firebase's verification email.
+  /// The Firebase session stays open for the verification screen. Never
+  /// throws; the result says whether the email went out.
   Future<EmailVerificationRequired> _requestVerificationLink(
     String email,
-    String password, {
-    bool send = true,
-  }) async {
+    String password,
+  ) async {
     final normalized = email.trim().toLowerCase();
-    if (!send) {
-      await _signOutFirebase();
-      return EmailVerificationRequired(normalized, verificationSent: false);
-    }
     try {
       if (!_firebaseAuth.isSignedIn) {
         try {
@@ -820,15 +771,13 @@ class AuthProvider extends ChangeNotifier {
   // ============================================================
 
   /// Sign-up pre-check, before anything is created. Throws [ApiException]
-  /// (409) `EMAIL_ALREADY_REGISTERED` for an active account, or
-  /// `EMAIL_PENDING_VERIFICATION` for one waiting for verification
-  /// ([continuePendingVerification]). Any other failure is swallowed:
-  /// [registerAccount] enforces the same rules.
+  /// (409) `EMAIL_ALREADY_REGISTERED` when the email has an account. Any
+  /// other failure is swallowed: [registerAccount] enforces the same rules.
   Future<void> checkEmailAvailable(String email) async {
     try {
       await apiService.checkEmailAvailable(email);
     } on ApiException catch (e) {
-      if (e.errorCode == 'EMAIL_ALREADY_REGISTERED' || e.errorCode == 'EMAIL_PENDING_VERIFICATION') rethrow;
+      if (e.errorCode == 'EMAIL_ALREADY_REGISTERED') rethrow;
       debugPrint('[AuthProvider] Email check skipped: ${e.statusCode ?? e.runtimeType}');
     }
   }
@@ -875,7 +824,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// Leaving the verification screen without finishing: closes the pending
-  /// Firebase session. The account stays and can verify on the next login.
+  /// Firebase session. The account stays and logs in normally.
   Future<void> cancelEmailVerification() => _signOutFirebase();
 
   /// Sign-up with Firebase Authentication.
@@ -886,8 +835,8 @@ class AuthProvider extends ChangeNotifier {
   ///    to it. Django keeps no password.
   /// 2. Without [emailVerificationToken] both start unverified: the app signs
   ///    in to Firebase and sends Firebase's verification email, and returns
-  ///    [RegistrationOutcome.verifyEmail]. No Django session exists until the
-  ///    link was opened ([completeEmailVerification]).
+  ///    [RegistrationOutcome.verifyEmail] for sign-up's verification screen
+  ///    ([completeEmailVerification]). Later logins do not wait for it.
   /// 3. With a code proof both are created verified and the Firebase ID
   ///    token is exchanged for the Django session right away.
   ///
@@ -968,7 +917,7 @@ class AuthProvider extends ChangeNotifier {
         debugPrint('[AuthProvider] Sign-in after registration failed: ${e.runtimeType}');
         _isLoading = false;
         notifyListeners();
-        return RegistrationOutcome.logInToContinue; // login offers verification
+        return RegistrationOutcome.logInToContinue; // logging in works as usual
       }
       _verificationEmailSent = (await _requestVerificationLink(email, password)).verificationSent;
       _isLoading = false;

@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 import 'post_auth_navigation.dart';
-import 'verify_email_screen.dart';
 import '../../services/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/cart_service.dart';
@@ -133,21 +132,6 @@ class _LoginScreenState extends State<LoginScreen> {
       openAccountHome(Navigator.of(context), auth);
     } catch (e) {
       if (!mounted) return;
-
-      if (e is EmailVerificationRequired) {
-        // Right password, unverified email: Firebase emailed a verification
-        // link; the screen finishes the login once it was opened.
-        Navigator.push(
-          context,
-          FadeScalePageRoute(
-            builder: (context) => VerifyEmailScreen(
-              email: e.email,
-              linkSent: e.verificationSent,
-            ),
-          ),
-        );
-        return;
-      }
 
       // Authentication failures (wrong email/password) return HTTP 400 or 401
       // from the backend. Show a clear dialog without revealing whether the

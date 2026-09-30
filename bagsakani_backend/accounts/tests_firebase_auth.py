@@ -177,19 +177,17 @@ class FirebaseLoginEndpointTests(APITestCase):
         self.assertIsNone(self.user.firebase_uid)
 
     def test_unverified_email_links_with_the_django_password(self):
-        # The password proves the account, not the inbox: the link is made,
-        # but no session until the email is verified (Firebase link).
+        # The password proves the account (not the inbox): the link is made
+        # and this is a normal login.
         self.verify.return_value = claims(verified=False)
         res = self.post({'id_token': 'tok', 'password': PASSWORD})
-        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, res.data)
-        self.assertEqual(res.data['error_code'], 'EMAIL_NOT_VERIFIED')
-        self.assertEqual(res.data['verification_method'], 'firebase_link')
-        self.assertNotIn('access', res.data)
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        self.assertEqual(res.data['user']['id'], self.user.id)
         self.user.refresh_from_db()
         self.assertFalse(self.user.is_verified)
         self.assertEqual(self.user.firebase_uid, 'firebase-uid-1')
 
-        # The user opened Firebase's verification link.
+        # Later the user opened Firebase's verification link.
         self.verify.return_value = claims(verified=True)
         res = self.post()
         self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)

@@ -61,9 +61,9 @@ class FirebaseUidLinkTests(APITestCase):
     def test_unverified_link_with_the_django_password_persists_uid(self):
         self.verify.return_value = claims(verified=False)
         res = self.post(password=PASSWORD)
-        # Linked, but no session while the email is unverified anywhere.
-        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(res.data['error_code'], 'EMAIL_NOT_VERIFIED')
+        # The Django password proved the account: linked and logged in.
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        self.assertEqual(res.data['user']['id'], self.original_id)
         self.user.refresh_from_db()
         self.assertEqual(self.user.firebase_uid, 'firebase-uid-1')
 

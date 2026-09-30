@@ -138,9 +138,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def account_status(self):
         """
-        ACTIVE: email verified, account usable. PENDING_VERIFICATION: created
-        but the email is not proven yet -- no session is issued (login and
-        /api/auth/firebase/ refuse it). DISABLED: switched off by an admin.
+        ACTIVE: email verified. PENDING_VERIFICATION: created but the
+        sign-up verification link was not opened yet; the account still logs
+        in normally with its password. DISABLED: switched off by an admin.
         Pending accounts are never deleted or handed over automatically; no
         expiration policy exists yet.
         """

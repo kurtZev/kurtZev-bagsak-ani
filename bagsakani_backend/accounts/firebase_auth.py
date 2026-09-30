@@ -101,7 +101,7 @@ def mark_firebase_email_verified(uid, email):
     """
     Keeps Firebase in step after Django verified ``email`` by code. Only
     when the Firebase account still has that address. Best effort: Django's
-    is_verified is what login checks. Returns True on success.
+    Django's is_verified is the record. Returns True on success.
     """
     try:
         _ensure_firebase_app()
