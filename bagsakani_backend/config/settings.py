@@ -337,6 +337,8 @@ REST_FRAMEWORK = {
         'login_ip': '30/15m',
         'login_account': '10/15m',
         'register_ip': '10/h',
+        # Sign-up form's "is this email free?" check before creating anything.
+        'email_check_ip': '30/h',
         'password_reset_ip': '10/h',
         'password_reset_email': '3/h',
         'verification_resend_ip': '10/h',
@@ -439,6 +441,10 @@ EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'BagSakAni <noreply@bagsakani.com>')
 # Without a timeout an unreachable SMTP host hangs the sending thread forever.
 EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', 10))
+# Transactional email over Brevo's HTTPS API (Render's free tier blocks SMTP):
+# EMAIL_BACKEND=accounts.email_backends.BrevoEmailBackend plus this key.
+# Firebase still sends the verification and password-reset emails.
+BREVO_API_KEY = os.getenv('BREVO_API_KEY', '')
 
 
 # ==============================================================================

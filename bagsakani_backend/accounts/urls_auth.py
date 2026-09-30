@@ -1,6 +1,7 @@
 from django.urls import path
 from .views import (
     RegisterView,
+    EmailAvailabilityView,
     RegistrationSendCodeView,
     RegistrationVerifyCodeView,
     LoginView,
@@ -16,6 +17,7 @@ from .views import (
 
 urlpatterns = [
     # Registration & Verification
+    path('check-email/', EmailAvailabilityView.as_view(), name='auth_check_email'),
     path('register/send-code/', RegistrationSendCodeView.as_view(), name='auth_register_send_code'),
     path('register/verify-code/', RegistrationVerifyCodeView.as_view(), name='auth_register_verify_code'),
     path('register/', RegisterView.as_view(), name='auth_register'),

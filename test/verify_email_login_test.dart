@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:bagsak_ani/screens/auth/login_screen.dart';
 import 'package:bagsak_ani/screens/auth/verify_email_screen.dart';
 import 'package:bagsak_ani/screens/home/home_screen.dart';
 import 'package:bagsak_ani/services/api_service.dart';
@@ -12,41 +13,29 @@ import 'package:bagsak_ani/theme/app_theme.dart';
 
 import 'responsive_overflow_test.dart' show installFakeImageHttp, kTestWidths, pumpAtWidth;
 
-const _code = '482913';
-
-/// An existing account whose email is not verified: the right code verifies
-/// it, and only then does the login succeed.
+/// An existing account whose email is not verified: Firebase emailed a link;
+/// only after it was opened does "I've verified my email" log in.
 class _UnverifiedAccountAuth extends AuthProvider {
-  bool verified = false;
-  bool failNextLogin = false;
-  final List<String> confirmedCodes = [];
-  final List<String> loginPasswords = [];
-  int codesSent = 0;
+  bool linkOpened = false;
+  bool failNextCompletion = false;
+  int completions = 0;
+  int linksSent = 0;
+  int cancels = 0;
 
   @override
-  Future<int> sendLoginVerificationCode(String email) async {
-    codesSent++;
-    return 60;
-  }
+  Future<void> resendVerificationEmail() async => linksSent++;
 
   @override
-  Future<void> confirmLoginVerificationCode({required String email, required String code}) async {
-    confirmedCodes.add(code);
-    if (code != _code) {
-      throw ApiException('That code is not correct.', statusCode: 400,
-          data: {'error_code': 'INVALID_CODE', 'attempts_remaining': 4});
-    }
-    verified = true;
-  }
+  Future<void> cancelEmailVerification() async => cancels++;
 
   @override
-  Future<void> login({required String email, required String password}) async {
-    loginPasswords.add(password);
-    if (failNextLogin) {
-      failNextLogin = false;
+  Future<void> completeEmailVerification(String email) async {
+    completions++;
+    if (failNextCompletion) {
+      failNextCompletion = false;
       throw NetworkException();
     }
-    if (!verified) throw EmailVerificationRequired(email, verificationSent: true);
+    if (!linkOpened) throw EmailVerificationRequired(email, verificationSent: true);
     debugSeedUserData({
       'id': 7,
       'name': 'Juan',
@@ -59,7 +48,7 @@ class _UnverifiedAccountAuth extends AuthProvider {
   }
 }
 
-Widget _app(AuthProvider auth, {bool codeSent = true}) => MultiProvider(
+Widget _app(AuthProvider auth, {bool linkSent = true}) => MultiProvider(
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: auth),
         ChangeNotifierProvider<CartService>.value(value: cartService),
@@ -67,7 +56,7 @@ Widget _app(AuthProvider auth, {bool codeSent = true}) => MultiProvider(
       ],
       child: MaterialApp(
         theme: AppTheme.light(),
-        home: VerifyEmailScreen.login(email: 'juan@example.com', password: 'Secret123!', codeSent: codeSent),
+        home: VerifyEmailScreen(email: 'juan@example.com', linkSent: linkSent),
       ),
     );
 
@@ -77,61 +66,92 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Future<void> _enterCode(WidgetTester tester, String code) async {
-  await tester.enterText(find.byKey(const Key('verification_code_field')), code);
-  await _settle(tester);
-}
+final _verifiedButton = find.text("I've verified my email");
+
+Future<void> _finishCooldown(WidgetTester tester) => tester.pump(const Duration(seconds: 61));
 
 void main() {
   installFakeImageHttp();
 
-  testWidgets('verifies with the code, then logs in and opens the app', (tester) async {
+  testWidgets('logs in only after the link was opened', (tester) async {
     final auth = _UnverifiedAccountAuth();
     await pumpAtWidth(tester, _app(auth), width: 390);
     expect(find.text('juan@example.com'), findsOneWidget);
     expect(find.text('Back to login'), findsOneWidget);
+    expect(find.textContaining('code'), findsNothing, reason: 'no code to type');
 
-    await _enterCode(tester, '000000');
-    expect(find.text('That code is not correct. 4 attempts left.'), findsOneWidget);
-    expect(auth.loginPasswords, isEmpty, reason: 'no login before the email is verified');
+    await tester.tap(_verifiedButton);
+    await _settle(tester);
+    expect(find.textContaining('not verified yet'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
 
-    await _enterCode(tester, _code);
-    expect(auth.confirmedCodes, ['000000', _code]);
-    expect(auth.loginPasswords, ['Secret123!']);
+    auth.linkOpened = true;
+    await tester.tap(_verifiedButton);
+    await _settle(tester);
+    expect(auth.completions, 2);
     expect(find.byType(HomeScreen), findsOneWidget);
+    await _finishCooldown(tester);
   });
 
-  testWidgets('a failed login after verifying retries the login only', (tester) async {
-    final auth = _UnverifiedAccountAuth()..failNextLogin = true;
+  testWidgets('returning to the app checks quietly and continues once verified', (tester) async {
+    final auth = _UnverifiedAccountAuth();
     await pumpAtWidth(tester, _app(auth), width: 390);
 
-    await _enterCode(tester, _code);
-    expect(find.textContaining('Your email is verified, but we could not log you in.'), findsOneWidget);
-    expect(find.text('Log in'), findsOneWidget);
-
-    await tester.tap(find.text('Log in'));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await _settle(tester);
-    expect(auth.confirmedCodes, [_code], reason: 'the spent code is not sent again');
-    expect(auth.loginPasswords, hasLength(2));
+    expect(find.textContaining('not verified yet'), findsNothing, reason: 'quiet while unverified');
+    expect(find.byType(VerifyEmailScreen), findsOneWidget);
+
+    auth.linkOpened = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await _settle(tester);
     expect(find.byType(HomeScreen), findsOneWidget);
+    await _finishCooldown(tester);
   });
 
-  testWidgets('when no code could be sent, resend is offered at once', (tester) async {
-    final auth = _UnverifiedAccountAuth();
-    await pumpAtWidth(tester, _app(auth, codeSent: false), width: 390);
-    expect(find.textContaining('could not send a code'), findsOneWidget);
+  testWidgets('a network error is explained and can be retried', (tester) async {
+    final auth = _UnverifiedAccountAuth()
+      ..linkOpened = true
+      ..failNextCompletion = true;
+    await pumpAtWidth(tester, _app(auth), width: 390);
 
-    await tester.tap(find.text('Resend code'));
+    await tester.tap(_verifiedButton);
     await _settle(tester);
-    expect(auth.codesSent, 1);
-    expect(find.textContaining(RegExp(r'^Resend code \(\d+s\)$')), findsOneWidget);
+    expect(find.textContaining('Network error'), findsOneWidget);
 
-    await _enterCode(tester, _code); // leave no timer running
+    await tester.tap(_verifiedButton);
+    await _settle(tester);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    await _finishCooldown(tester);
+  });
+
+  testWidgets('when no email could be sent, resend is offered at once', (tester) async {
+    final auth = _UnverifiedAccountAuth();
+    await pumpAtWidth(tester, _app(auth, linkSent: false), width: 390);
+    expect(find.textContaining('could not send the email'), findsOneWidget);
+
+    await tester.tap(find.text('Resend email'));
+    await _settle(tester);
+    expect(auth.linksSent, 1);
+    expect(find.textContaining(RegExp(r'^Resend email \(\d+s\)$')), findsOneWidget);
+    await _finishCooldown(tester);
+  });
+
+  testWidgets('"Back to login" closes the pending Firebase sign-in', (tester) async {
+    final auth = _UnverifiedAccountAuth();
+    await pumpAtWidth(tester, _app(auth), width: 390);
+    await tester.tap(find.text('Back to login'));
+    await _settle(tester);
+    expect(auth.cancels, 1);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    await _finishCooldown(tester);
   });
 
   testWidgets('fits every phone and tablet width', (tester) async {
     for (final width in kTestWidths) {
-      await pumpAtWidth(tester, _app(_UnverifiedAccountAuth(), codeSent: false), width: width);
+      await pumpAtWidth(tester, _app(_UnverifiedAccountAuth(), linkSent: false), width: width);
       expect(tester.takeException(), isNull, reason: 'overflow at $width');
     }
   });

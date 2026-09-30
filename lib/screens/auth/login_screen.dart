@@ -160,15 +160,14 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       if (e is EmailVerificationRequired) {
-        // Right password, unverified email: the backend emailed a code.
-        // The password stays in memory only, to finish the login after.
+        // Right password, unverified email: Firebase emailed a verification
+        // link; the screen finishes the login once it was opened.
         Navigator.push(
           context,
           FadeScalePageRoute(
-            builder: (context) => VerifyEmailScreen.login(
+            builder: (context) => VerifyEmailScreen(
               email: e.email,
-              password: _passwordController.text,
-              codeSent: e.verificationSent,
+              linkSent: e.verificationSent,
             ),
           ),
         );

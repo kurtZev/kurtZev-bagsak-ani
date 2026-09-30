@@ -110,6 +110,7 @@ class _DjangoUser {
         'email': email,
         'name': name,
         'role': role,
+        'is_verified': verified,
         'is_seller': approved,
         'has_seller_profile': hasSellerApplication,
         'seller_status': approved ? 'APPROVED' : (hasSellerApplication ? 'PENDING' : 'NONE'),
@@ -117,15 +118,17 @@ class _DjangoUser {
 }
 
 /// Django stand-in applying the real rules:
-/// * sign-up: send-code (409 for a registered email) -> verify-code (returns
-///   a proof) -> /api/auth/register/ or /api/auth/firebase/register/, which
-///   require the proof and create verified accounts.
-/// * /api/auth/firebase/ signs in a linked account; an unlinked existing one
-///   needs a verified email or its Django password; a new one needs a
-///   verified email. No session for an unverified account.
+/// * /api/auth/firebase/register/: 409 EMAIL_ALREADY_REGISTERED for a
+///   registered email; without a code proof it creates the Firebase account
+///   and the linked Django user both unverified (an invalid proof is
+///   refused). /api/auth/register/ (previous sign-up) needs a code proof.
+/// * /api/auth/firebase/ signs in a linked, verified account; a verified
+///   Firebase token verifies it. An unlinked existing one needs a verified
+///   email or its Django password; a new one needs a verified email. No
+///   session for an unverified account (linked: `verification_method`
+///   firebase_link).
 /// * /api/auth/login/ refuses linked accounts, and unverified ones with
-///   EMAIL_NOT_VERIFIED after emailing a code.
-/// * resend-verification / verify-email: codes for existing accounts.
+///   EMAIL_NOT_VERIFIED. Django never emails anything here.
 class _FakeDjango {
   _FakeDjango(this.firebase);
 
@@ -134,15 +137,11 @@ class _FakeDjango {
   final List<String> calls = [];
   int? registerStatusOverride;
   int? exchangeStatusOverride;
+  int? emailCheckStatusOverride;
   /// Stores this role instead of the requested one (a misbehaving server).
   String? storedRoleOverride;
   final List<Map<String, dynamic>> registerBodies = [];
   int _nextId = 100;
-
-  /// The code last emailed to each address ("the user's inbox").
-  final Map<String, String> inbox = {};
-  int codesSent = 0;
-  int _nextCode = 482913;
 
   _DjangoUser addUser(
     String email, {
@@ -155,22 +154,12 @@ class _FakeDjango {
       users[email] = _DjangoUser(_nextId++, email, name, password: password, role: role, verified: verified)
         ..linked = linked;
 
-  void _emailCode(String email) {
-    inbox[email] = '${_nextCode++}';
-    codesSent++;
-  }
-
-  http.Response _notVerified(_DjangoUser u) {
-    _emailCode(u.email);
-    return _json(403, {
-      'detail': 'Please verify your email address, then log in again.',
-      'error_code': 'EMAIL_NOT_VERIFIED',
-      'verification_sent': true,
-    });
-  }
-
-  static const _codeSent = {'message': 'Code sent.', 'expires_in': 600, 'resend_cooldown': 60};
-  static final _invalidCode = {'detail': 'That code is not correct.', 'error_code': 'INVALID_CODE', 'attempts_remaining': 4};
+  static final _linkRequired = {
+    'detail': 'Please verify your email address, then log in again.',
+    'error_code': 'EMAIL_NOT_VERIFIED',
+    'verification_method': 'firebase_link',
+  };
+  static final _unproven = {'detail': 'Please verify your email.', 'error_code': 'EMAIL_NOT_VERIFIED'};
 
   http.Response _json(int status, Object body) =>
       http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
@@ -186,41 +175,38 @@ class _FakeDjango {
     return users.values.where((u) => header == 'Bearer django-access-${u.id}').firstOrNull;
   }
 
-  Map<String, List<String>>? _validateRegistration(Map<String, dynamic> body) {
+  /// As UserRegistrationSerializer / FirebaseRegistrationSerializer.
+  http.Response? _registrationError(Map<String, dynamic> body, {required bool proofRequired}) {
     final email = (body['email'] as String).trim().toLowerCase();
     final password = body['password'] as String;
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      return {'email': ['Enter a valid email address.']};
+      return _json(400, {'email': ['Enter a valid email address.']});
     }
     if (users.containsKey(email)) {
-      return {'email': ['This email is already registered. Please log in or use a different email.']};
+      return proofRequired
+          ? _json(400, {'email': ['This email is already registered. Please log in or use a different email.']})
+          : _json(409, {
+              'detail': 'This email is already registered. Please log in or use a different email.',
+              'error_code': 'EMAIL_ALREADY_REGISTERED',
+            });
     }
     if (password.length < 8 || !RegExp(r'\d').hasMatch(password)) {
-      return {'password': ['This password is too short. It must contain at least 8 characters.']};
+      return _json(400, {'password': ['This password is too short. It must contain at least 8 characters.']});
     }
-    if (password != body['password_confirm']) return {'password_confirm': ['Passwords do not match.']};
-    // As UserRegistrationSerializer: required, BUYER or SELLER only.
+    if (password != body['password_confirm']) return _json(400, {'password_confirm': ['Passwords do not match.']});
     final role = (body['role'] ?? '').toString().trim().toUpperCase();
-    if (role.isEmpty) return {'role': ['Please choose an account type: Buyer or Seller.']};
+    if (role.isEmpty) return _json(400, {'role': ['Please choose an account type: Buyer or Seller.']});
     if (role != 'BUYER' && role != 'SELLER') {
-      return {'role': ['Invalid role selected. Must be BUYER or SELLER.']};
+      return _json(400, {'role': ['Invalid role selected. Must be BUYER or SELLER.']});
     }
-    if (body['email_verification_token'] != 'proof|$email') {
-      return {
-        'detail': ['Please verify your email address before creating your account.'],
-        'error_code': ['EMAIL_VERIFICATION_REQUIRED'],
-      };
+    final proof = body['email_verification_token'];
+    if ((proofRequired || proof != null) && proof != 'proof|$email') {
+      return _json(400, {
+        'detail': 'Please verify your email address before creating your account.',
+        'error_code': 'EMAIL_VERIFICATION_REQUIRED',
+      });
     }
     return null;
-  }
-
-  http.Response? _registrationError(Map<String, dynamic> body) {
-    final errors = _validateRegistration(body);
-    if (errors == null) return null;
-    if (errors.containsKey('error_code')) {
-      return _json(400, {'detail': errors['detail']!.first, 'error_code': errors['error_code']!.first});
-    }
-    return _json(400, errors);
   }
 
   String _storedRole(Map<String, dynamic> body) =>
@@ -230,52 +216,28 @@ class _FakeDjango {
     final path = request.url.path;
     calls.add(path);
     switch (path) {
-      case '/api/auth/login/':
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
-        final user = users[body['email']];
-        if (user == null || user.linked || user.password == null || user.password != body['password']) {
-          return _json(401, {'detail': 'No active account found with the given credentials.'});
-        }
-        if (!user.verified) return _notVerified(user);
-        return _session(user);
-      case '/api/auth/register/send-code/':
+      case '/api/auth/check-email/':
+        if (emailCheckStatusOverride != null) return http.Response('<h1>Not Found</h1>', emailCheckStatusOverride!);
         final email = ((jsonDecode(request.body) as Map)['email'] as String).trim().toLowerCase();
-        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-          return _json(400, {'email': ['Enter a valid email address.']});
-        }
         if (users.containsKey(email)) {
           return _json(409, {
             'detail': 'This email is already registered. Please log in or use a different email.',
             'error_code': 'EMAIL_ALREADY_REGISTERED',
           });
         }
-        _emailCode(email);
-        return _json(200, _codeSent);
-      case '/api/auth/register/verify-code/':
+        return _json(200, {'available': true});
+      case '/api/auth/login/':
         final body = jsonDecode(request.body) as Map<String, dynamic>;
-        final email = body['email'] as String;
-        if (inbox[email] == null || inbox[email] != body['code']) return _json(400, _invalidCode);
-        inbox.remove(email);
-        return _json(200, {'email_verification_token': 'proof|$email', 'expires_in': 1800});
-      case '/api/auth/resend-verification/':
-        final email = (jsonDecode(request.body) as Map)['email'] as String;
-        final user = users[email];
-        if (user != null && !user.verified) _emailCode(email);
-        return _json(200, _codeSent);
-      case '/api/auth/verify-email/':
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
-        final email = body['email'] as String;
-        if (inbox[email] == null || inbox[email] != body['code'] || users[email] == null) {
-          return _json(400, _invalidCode);
+        final user = users[body['email']];
+        if (user == null || user.linked || user.password == null || user.password != body['password']) {
+          return _json(401, {'detail': 'No active account found with the given credentials.'});
         }
-        inbox.remove(email);
-        users[email]!.verified = true;
-        if (users[email]!.linked) firebase.accounts[email]?.verified = true;
-        return _json(200, {'message': 'Email verified successfully.', 'user': {'email': email, 'is_verified': true}});
+        if (!user.verified) return _json(403, _linkRequired);
+        return _session(user);
       case '/api/auth/register/':
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         registerBodies.add(body);
-        final error = _registrationError(body);
+        final error = _registrationError(body, proofRequired: true);
         if (error != null) return error;
         final created = addUser(body['email'], password: body['password'], name: body['name'],
             role: _storedRole(body), verified: true);
@@ -284,11 +246,12 @@ class _FakeDjango {
         if (registerStatusOverride != null) return _json(registerStatusOverride!, {'detail': 'Unavailable.'});
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         registerBodies.add(body);
-        final error = _registrationError(body);
+        final error = _registrationError(body, proofRequired: false);
         if (error != null) return error;
-        final email = body['email'] as String;
-        firebase.accounts[email] = _FirebaseAccount(body['password'], name: body['name'])..verified = true;
-        final created = addUser(email, name: body['name'], linked: true, role: _storedRole(body), verified: true);
+        final email = (body['email'] as String).trim().toLowerCase();
+        final verified = body['email_verification_token'] != null;
+        firebase.accounts[email] = _FirebaseAccount(body['password'], name: body['name'])..verified = verified;
+        final created = addUser(email, name: body['name'], linked: true, role: _storedRole(body), verified: verified);
         return _json(201, {'message': 'Account created.', 'user': created.json});
       case '/api/auth/firebase/':
         if (exchangeStatusOverride != null) return _json(exchangeStatusOverride!, {'detail': 'Error.'});
@@ -301,17 +264,13 @@ class _FakeDjango {
         if (existing != null) {
           final password = body['password'];
           final proven = password != null && existing.password != null && password == existing.password;
-          if (!existing.linked && !(verified || proven)) {
-            return _json(403, {'detail': 'Please verify your email.', 'error_code': 'EMAIL_NOT_VERIFIED'});
-          }
+          if (!existing.linked && !(verified || proven)) return _json(403, _unproven);
           existing.linked = true;
           if (verified) existing.verified = true;
-          if (!existing.verified) return _notVerified(existing);
+          if (!existing.verified) return _json(403, _linkRequired);
           return _session(existing);
         }
-        if (!verified) {
-          return _json(403, {'detail': 'Please verify your email.', 'error_code': 'EMAIL_NOT_VERIFIED'});
-        }
+        if (!verified) return _json(403, _unproven);
         final created = users[email] = _DjangoUser(_nextId++, email, parts[3], verified: true)..linked = true;
         return _session(created);
       case '/api/users/me/':
@@ -345,59 +304,79 @@ void main() {
 
   Future<T> backend<T>(Future<T> Function() body) => http.runWithClient(body, () => django.client);
 
-  /// The sign-up screen's sequence: code to the email, the user types it,
-  /// then the account is created with the proof.
+  Future<RegistrationOutcome> createAccount(
+    String email, {
+    String name = 'Ana Reyes',
+    String password = 'Harvest2026x',
+    String? confirm,
+    String role = AccountRole.buyer,
+    String? proof,
+  }) =>
+      backend(() => auth.registerAccount(
+            name: name,
+            email: email,
+            password: password,
+            passwordConfirm: confirm ?? password,
+            role: role,
+            emailVerificationToken: proof,
+          ));
+
+  /// The sign-up screen's whole sequence: create the account, open the
+  /// Firebase link from the email, tap "I've verified my email".
   Future<RegistrationOutcome> register(
     String email, {
     String name = 'Ana Reyes',
     String password = 'Harvest2026x',
     String? confirm,
     String role = AccountRole.buyer,
-  }) =>
-      backend(() async {
-        final key = email.trim().toLowerCase();
-        await auth.sendRegistrationCode(key);
-        final proof = await auth.verifyRegistrationCode(email: key, code: django.inbox[key]!);
-        return auth.registerAccount(
-          name: name,
-          email: email,
-          password: password,
-          passwordConfirm: confirm ?? password,
-          role: role,
-          emailVerificationToken: proof,
-        );
-      });
+  }) async {
+    final outcome = await createAccount(email, name: name, password: password, confirm: confirm, role: role);
+    if (outcome == RegistrationOutcome.verifyEmail) {
+      final key = email.trim().toLowerCase();
+      firebase.clickVerificationLink(key);
+      await backend(() => auth.completeEmailVerification(key));
+    }
+    return outcome;
+  }
 
   Future<String?> storedAccess() => ApiService().getAccessToken();
 
   group('buyer registration', () {
-    test('verifies the email first, then creates verified linked accounts and signs in', () async {
-      expect(await register('Ana@Example.com'), RegistrationOutcome.signedIn);
+    test('creates unverified linked accounts, emails the Firebase link, signs in once opened', () async {
+      expect(await createAccount('Ana@Example.com'), RegistrationOutcome.verifyEmail);
 
       final ana = django.users['ana@example.com']!;
       expect(ana.linked, isTrue);
-      expect(ana.verified, isTrue);
+      expect(ana.verified, isFalse);
       expect(ana.password, isNull, reason: 'Django keeps no password');
       expect(firebase.accounts['ana@example.com']!.name, 'Ana Reyes');
-      expect(django.codesSent, 1);
-      // No Firebase link email: the code already proved the address.
-      expect(firebase.verificationEmailsSent, 0);
+      expect(firebase.accounts['ana@example.com']!.verified, isFalse);
+      expect(firebase.verificationEmailsSent, 1);
+      expect(auth.verificationEmailSent, isTrue);
+      expect(firebase.isSignedIn, isTrue, reason: 'kept for the verification screen');
+      expect(django.registerBodies.single.containsKey('email_verification_token'), isFalse);
 
+      // No Django session before the link was opened.
+      expect(auth.isLoggedIn, isFalse);
+      expect(await storedAccess(), isNull);
+      await expectLater(
+        backend(() => auth.completeEmailVerification('ana@example.com')),
+        throwsA(isA<EmailVerificationRequired>()),
+      );
+      expect(auth.isLoggedIn, isFalse);
+
+      firebase.clickVerificationLink('ana@example.com');
+      await backend(() => auth.completeEmailVerification('ana@example.com'));
+      expect(ana.verified, isTrue);
       expect(auth.isLoggedIn, isTrue);
       expect(auth.currentUser!['id'], ana.id);
       expect(auth.isBuyerMode, isTrue);
       expect(await storedAccess(), 'django-access-${ana.id}');
-      expect(django.calls, containsAllInOrder([
-        '/api/auth/register/send-code/',
-        '/api/auth/register/verify-code/',
-        '/api/auth/firebase/register/',
-        '/api/auth/firebase/',
-      ]));
       expect(django.calls, isNot(contains('/api/auth/login/')));
       expect(django.calls, isNot(contains('/api/auth/register/')));
     });
 
-    test('a registered email is stopped before any code is sent', () async {
+    test('a registered email is refused and nothing is created', () async {
       django.addUser('ana@example.com', password: 'Harvest2026x');
       await expectLater(
         register('ANA@example.com'),
@@ -406,23 +385,34 @@ void main() {
             .having((e) => e.errorCode, 'errorCode', 'EMAIL_ALREADY_REGISTERED')
             .having((e) => e.message, 'message', contains('already registered'))),
       );
-      expect(django.codesSent, 0);
       expect(firebase.accounts, isEmpty);
+      expect(firebase.verificationEmailsSent, 0);
       expect(django.users, hasLength(1));
       expect(auth.isLoggedIn, isFalse);
     });
 
-    test('the backend refuses an account without an email proof', () async {
-      for (final proof in ['', 'proof|someone-else@example.com', 'forged']) {
+    test('the email check refuses a registered address and passes a free one', () async {
+      django.addUser('ana@example.com', password: 'Harvest2026x');
+      await expectLater(
+        backend(() => auth.checkEmailAvailable(' ANA@example.com')),
+        throwsA(isA<ApiException>()
+            .having((e) => e.statusCode, 'status', 409)
+            .having((e) => e.errorCode, 'errorCode', 'EMAIL_ALREADY_REGISTERED')),
+      );
+      await backend(() => auth.checkEmailAvailable('new@example.com'));
+      expect(django.users, hasLength(1), reason: 'checking creates nothing');
+    });
+
+    test('a server without the email check does not block sign-up', () async {
+      django.emailCheckStatusOverride = 404;
+      await backend(() => auth.checkEmailAvailable('ana@example.com'));
+      expect(await createAccount('ana@example.com'), RegistrationOutcome.verifyEmail);
+    });
+
+    test('an invalid email proof is refused', () async {
+      for (final proof in ['proof|someone-else@example.com', 'forged']) {
         await expectLater(
-          backend(() => auth.registerAccount(
-                name: 'Ana Reyes',
-                email: 'ana@example.com',
-                password: 'Harvest2026x',
-                passwordConfirm: 'Harvest2026x',
-                role: AccountRole.buyer,
-                emailVerificationToken: proof,
-              )),
+          createAccount('ana@example.com', proof: proof),
           throwsA(isA<ApiException>().having((e) => e.errorCode, 'errorCode', 'EMAIL_VERIFICATION_REQUIRED')),
         );
       }
@@ -430,13 +420,26 @@ void main() {
       expect(firebase.accounts, isEmpty);
     });
 
-    test('a wrong code gives no proof', () async {
-      await backend(() => auth.sendRegistrationCode('ana@example.com'));
+    test('with a valid code proof the account is verified and signed in at once', () async {
+      expect(await createAccount('ana@example.com', proof: 'proof|ana@example.com'), RegistrationOutcome.signedIn);
+      expect(django.users['ana@example.com']!.verified, isTrue);
+      expect(firebase.verificationEmailsSent, 0);
+      expect(auth.isLoggedIn, isTrue);
+    });
+
+    test('when the verification email cannot be sent, the screen is told', () async {
+      firebase.sendErrorCode = 'too-many-requests';
+      expect(await createAccount('ana@example.com'), RegistrationOutcome.verifyEmail);
+      expect(auth.verificationEmailSent, isFalse);
+
+      firebase.sendErrorCode = 'too-many-requests';
       await expectLater(
-        backend(() => auth.verifyRegistrationCode(email: 'ana@example.com', code: '000000')),
-        throwsA(isA<ApiException>().having((e) => e.errorCode, 'errorCode', 'INVALID_CODE')),
+        auth.resendVerificationEmail(),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 429)),
       );
-      expect(django.users, isEmpty);
+      firebase.sendErrorCode = null;
+      await auth.resendVerificationEmail();
+      expect(firebase.verificationEmailsSent, 1);
     });
 
     test('invalid password is refused with the existing message', () async {
@@ -460,26 +463,31 @@ void main() {
         throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 400)),
       );
       expect(django.users, isEmpty);
-      expect(django.codesSent, 0);
+      expect(firebase.accounts, isEmpty);
     });
 
     for (final status in [404, 503]) {
-      test('server without Firebase sign-up ($status): previous sign-up, then log in', () async {
+      test('server without Firebase sign-up ($status): refused, nothing created', () async {
         django.registerStatusOverride = status;
-        expect(await register('ana@example.com'), RegistrationOutcome.logInToContinue);
-        expect(django.users['ana@example.com']!.password, 'Harvest2026x');
-        expect(django.users['ana@example.com']!.verified, isTrue);
-        expect(firebase.accounts, isEmpty);
+        await expectLater(
+          register('ana@example.com'),
+          throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', status)),
+        );
+        expect(django.users, isEmpty);
+        expect(django.calls, isNot(contains('/api/auth/register/')));
         expect(auth.isLoggedIn, isFalse);
       });
     }
 
-    test('if signing in right after fails, the account exists and login is asked', () async {
+    test('if signing in after verifying fails, logging in later works', () async {
+      expect(await createAccount('ana@example.com'), RegistrationOutcome.verifyEmail);
+      firebase.clickVerificationLink('ana@example.com');
       django.exchangeStatusOverride = 500;
-      expect(await register('ana@example.com'), RegistrationOutcome.logInToContinue);
-      expect(django.users['ana@example.com'], isNotNull);
+      await expectLater(
+        backend(() => auth.completeEmailVerification('ana@example.com')),
+        throwsA(isA<ApiException>()),
+      );
       expect(auth.isLoggedIn, isFalse);
-      expect(firebase.isSignedIn, isFalse);
       expect(await storedAccess(), isNull);
 
       django.exchangeStatusOverride = null;
@@ -523,7 +531,7 @@ void main() {
     }
 
     test('buyer: role is sent, stored and read back from the server', () async {
-      expect(await register('ana@example.com'), RegistrationOutcome.signedIn);
+      expect(await register('ana@example.com'), RegistrationOutcome.verifyEmail);
       expect(django.registerBodies.single['role'], 'BUYER');
       expect(django.users['ana@example.com']!.role, 'BUYER');
       expect(auth.accountRole, 'BUYER');
@@ -533,7 +541,7 @@ void main() {
     });
 
     test('seller: stored as SELLER, seller setup is next, no selling yet', () async {
-      expect(await register('ana@example.com', role: AccountRole.seller), RegistrationOutcome.signedIn);
+      expect(await register('ana@example.com', role: AccountRole.seller), RegistrationOutcome.verifyEmail);
       expect(django.registerBodies.single['role'], 'SELLER');
       expect(django.users['ana@example.com']!.role, 'SELLER');
 
@@ -644,11 +652,15 @@ void main() {
       );
       expect(auth.isLoggedIn, isFalse);
       expect(await storedAccess(), isNull);
+      expect(firebase.verificationEmailsSent, 0);
     });
 
-    test('the previous sign-up endpoint also receives the chosen role', () async {
+    test('the previous sign-up endpoint (with a code proof) also receives the chosen role', () async {
       django.registerStatusOverride = 503;
-      expect(await register('ana@example.com', role: AccountRole.seller), RegistrationOutcome.logInToContinue);
+      expect(
+        await createAccount('ana@example.com', role: AccountRole.seller, proof: 'proof|ana@example.com'),
+        RegistrationOutcome.logInToContinue,
+      );
       expect(django.users['ana@example.com']!.role, 'SELLER');
       await login('ana@example.com');
       expect(auth.needsSellerOnboarding, isTrue);
@@ -669,15 +681,15 @@ void main() {
     Future<void> login(String email, String password) =>
         backend(() => auth.login(email: email, password: password));
 
-    test('verified existing account: normal login, no code', () async {
+    test('verified existing account: normal login, no verification email', () async {
       final juan = django.addUser('juan@example.com', password: 'Secret123!', verified: true);
       await login('juan@example.com', 'Secret123!');
       expect(auth.isLoggedIn, isTrue);
       expect(auth.currentUser!['id'], juan.id);
-      expect(django.codesSent, 0);
+      expect(firebase.verificationEmailsSent, 0);
     });
 
-    test('unverified existing account: code, verify, then login succeeds', () async {
+    test('unverified existing account: Firebase link, then login succeeds on the same account', () async {
       final juan = django.addUser('juan@example.com', password: 'Secret123!');
 
       await expectLater(
@@ -689,35 +701,52 @@ void main() {
       expect(auth.isLoggedIn, isFalse);
       expect(await storedAccess(), isNull);
       expect(juan.linked, isFalse, reason: 'nothing changes before the email is proven');
+      // A Firebase account with the same password now exists and got the link.
+      expect(firebase.accounts['juan@example.com']!.password, 'Secret123!');
+      expect(firebase.verificationEmailsSent, 1);
+      expect(firebase.isSignedIn, isTrue);
 
-      await backend(() => auth.confirmLoginVerificationCode(
-            email: 'juan@example.com',
-            code: django.inbox['juan@example.com']!,
-          ));
-      await login('juan@example.com', 'Secret123!');
+      firebase.clickVerificationLink('juan@example.com');
+      await backend(() => auth.completeEmailVerification('juan@example.com'));
       expect(auth.isLoggedIn, isTrue);
-      expect(auth.currentUser!['id'], juan.id);
-      expect(juan.linked, isTrue, reason: 'moved to Firebase on the way, as before');
+      expect(auth.currentUser!['id'], juan.id, reason: 'same Django user id, same data');
+      expect(juan.linked, isTrue);
+      expect(juan.verified, isTrue);
     });
 
-    test('a wrong code keeps the account locked', () async {
+    test('without opening the link the account stays locked', () async {
       django.addUser('juan@example.com', password: 'Secret123!');
       await expectLater(login('juan@example.com', 'Secret123!'), throwsA(isA<EmailVerificationRequired>()));
       await expectLater(
-        backend(() => auth.confirmLoginVerificationCode(email: 'juan@example.com', code: '000000')),
-        throwsA(isA<ApiException>().having((e) => e.errorCode, 'errorCode', 'INVALID_CODE')),
+        backend(() => auth.completeEmailVerification('juan@example.com')),
+        throwsA(isA<EmailVerificationRequired>()),
       );
       await expectLater(login('juan@example.com', 'Secret123!'), throwsA(isA<EmailVerificationRequired>()));
       expect(auth.isLoggedIn, isFalse);
     });
 
-    test('resend sends a new code', () async {
+    test('resend sends another Firebase verification email', () async {
       django.addUser('juan@example.com', password: 'Secret123!');
-      expect(await backend(() => auth.sendLoginVerificationCode('juan@example.com')), 60);
-      expect(django.codesSent, 1);
+      await expectLater(login('juan@example.com', 'Secret123!'), throwsA(isA<EmailVerificationRequired>()));
+      await auth.resendVerificationEmail();
+      expect(firebase.verificationEmailsSent, 2);
     });
 
-    test('migrated (linked) account with an unverified email needs the code', () async {
+    test('resend without a pending sign-in asks to log in again', () async {
+      await expectLater(
+        auth.resendVerificationEmail(),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 401)),
+      );
+    });
+
+    test('cancelling verification closes the Firebase session', () async {
+      django.addUser('juan@example.com', password: 'Secret123!');
+      await expectLater(login('juan@example.com', 'Secret123!'), throwsA(isA<EmailVerificationRequired>()));
+      await auth.cancelEmailVerification();
+      expect(firebase.isSignedIn, isFalse);
+    });
+
+    test('linked account with an unverified email gets the Firebase link', () async {
       final juan = django.addUser('juan@example.com', password: 'Secret123!', linked: true);
       firebase.accounts['juan@example.com'] = _FirebaseAccount('Secret123!');
 
@@ -726,15 +755,23 @@ void main() {
         throwsA(isA<EmailVerificationRequired>().having((e) => e.verificationSent, 'sent', isTrue)),
       );
       expect(auth.isLoggedIn, isFalse);
-      expect(firebase.isSignedIn, isFalse, reason: 'the code screen does not use Firebase');
+      expect(firebase.isSignedIn, isTrue);
+      expect(firebase.verificationEmailsSent, 1);
+      expect(django.calls, isNot(contains('/api/auth/login/')), reason: 'no password fallback for linked accounts');
 
-      await backend(() => auth.confirmLoginVerificationCode(
-            email: 'juan@example.com',
-            code: django.inbox['juan@example.com']!,
-          ));
-      expect(firebase.accounts['juan@example.com']!.verified, isTrue, reason: 'kept in sync');
-      await login('juan@example.com', 'Secret123!');
+      firebase.clickVerificationLink('juan@example.com');
+      await backend(() => auth.completeEmailVerification('juan@example.com'));
       expect(auth.currentUser!['id'], juan.id);
+    });
+
+    test('a failed verification email is reported, not hidden', () async {
+      django.addUser('juan@example.com', password: 'Secret123!', linked: true);
+      firebase.accounts['juan@example.com'] = _FirebaseAccount('Secret123!');
+      firebase.sendErrorCode = 'too-many-requests';
+      await expectLater(
+        login('juan@example.com', 'Secret123!'),
+        throwsA(isA<EmailVerificationRequired>().having((e) => e.verificationSent, 'sent', isFalse)),
+      );
     });
 
     test('verified Django account is migrated without a verification step', () async {
@@ -744,7 +781,7 @@ void main() {
       expect(auth.isLoggedIn, isTrue);
       expect(auth.currentUser!['id'], juan.id);
       expect(juan.linked, isTrue);
-      expect(django.codesSent, 0);
+      expect(firebase.verificationEmailsSent, 0);
     });
 
     test('an unlinked Firebase account with the Django password still gets in', () async {
@@ -788,7 +825,7 @@ void main() {
             .having((e) => e, 'type', isNot(isA<EmailVerificationRequired>()))
             .having((e) => e.statusCode, 'status', anyOf(400, 401))),
       );
-      expect(django.codesSent, 0);
+      expect(firebase.verificationEmailsSent, 0);
     });
   });
 }

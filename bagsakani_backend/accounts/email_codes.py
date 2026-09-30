@@ -291,19 +291,3 @@ def send_code(email, purpose, name=None):
         discard_code(email, purpose)
         release_send_slot(email, purpose)
         raise EmailDeliveryFailed()
-
-
-def send_login_code_quietly(user):
-    """
-    For the login endpoints: emails an unverified account a code. Returns
-    True when a code is on its way (including one sent within the cooldown),
-    False when it could not be sent. Never raises.
-    """
-    try:
-        send_code(user.email, Purpose.LOGIN, name=user.name)
-        return True
-    except ResendCooldown:
-        return True
-    except Exception:  # noqa: BLE001 -- the login answer must still go out
-        logger.warning('Could not send a login verification code to user %s.', user.pk)
-        return False

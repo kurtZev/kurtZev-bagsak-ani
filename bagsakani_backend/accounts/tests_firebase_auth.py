@@ -178,27 +178,24 @@ class FirebaseLoginEndpointTests(APITestCase):
 
     def test_unverified_email_links_with_the_django_password(self):
         # The password proves the account, not the inbox: the link is made,
-        # but no session until the email is verified by code.
+        # but no session until the email is verified (Firebase link).
         self.verify.return_value = claims(verified=False)
         res = self.post({'id_token': 'tok', 'password': PASSWORD})
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, res.data)
         self.assertEqual(res.data['error_code'], 'EMAIL_NOT_VERIFIED')
-        self.assertIs(res.data['verification_sent'], True)
+        self.assertEqual(res.data['verification_method'], 'firebase_link')
         self.assertNotIn('access', res.data)
         self.user.refresh_from_db()
         self.assertFalse(self.user.is_verified)
         self.assertEqual(self.user.firebase_uid, 'firebase-uid-1')
 
-        with mock.patch('accounts.firebase_auth.mark_firebase_email_verified') as sync:
-            verified = self.client.post('/api/auth/verify-email/', {
-                'email': 'juan@example.com', 'code': last_emailed_code('juan@example.com'),
-            }, format='json')
-        self.assertEqual(verified.status_code, status.HTTP_200_OK, verified.data)
-        sync.assert_called_once_with('firebase-uid-1', 'juan@example.com')
-
+        # The user opened Firebase's verification link.
+        self.verify.return_value = claims(verified=True)
         res = self.post()
         self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
         self.assertEqual(res.data['user']['id'], self.user.id)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.is_verified)
 
     def test_django_session_of_another_account_does_not_help(self):
         other = User.objects.create_user(email='other@example.com', name='Other', password=PASSWORD)

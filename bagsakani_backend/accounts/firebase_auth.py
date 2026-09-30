@@ -73,12 +73,14 @@ def create_firebase_user(email, password, display_name, email_verified=False):
         raise FirebaseAuthUnavailable(type(e).__name__) from e
 
 
-def adopt_firebase_user(email, password, display_name):
+def adopt_firebase_user(email, password, display_name, email_verified=True):
     """
-    For sign-up after the email was verified by code: takes over a Firebase
-    account with this email that no Django user uses (left by an earlier,
-    unfinished sign-up), setting the new password. Returns its UID. The
-    caller must have checked that no Django user is linked to it.
+    For sign-up: takes over a Firebase account with this email that no
+    Django user uses (left by an earlier, unfinished sign-up), setting the
+    new password. Returns its UID. The caller must have checked that no
+    Django user is linked to it. ``email_verified`` is always set: without a
+    code proof the new owner must open a fresh verification link, even if
+    the old account had been verified.
     """
     _ensure_firebase_app()
 
@@ -86,7 +88,7 @@ def adopt_firebase_user(email, password, display_name):
 
     try:
         uid = auth.get_user_by_email(email).uid
-        auth.update_user(uid, password=password, display_name=display_name, email_verified=True)
+        auth.update_user(uid, password=password, display_name=display_name, email_verified=email_verified)
         return uid
     except auth.UserNotFoundError as e:
         raise FirebaseEmailExists() from e

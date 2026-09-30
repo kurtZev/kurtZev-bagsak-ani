@@ -41,11 +41,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   final FocusNode _emailFocus = FocusNode();
 
-  /// The email proven by code in this visit and its proof, so fixing another
-  /// field after a server-side error does not ask for a new code.
-  String? _verifiedEmail;
-  String? _emailProof;
-
   // Brand colors
 
   @override
@@ -105,8 +100,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
-  /// Sign-up: the email is checked and proven by code first (nothing is
-  /// created until then), then the account is created with that proof.
+  /// Sign-up: the backend refuses a registered email and creates the account
+  /// unverified; Firebase then emails a verification link, and the account
+  /// gets no session until it was opened (the verification screen).
   Future<void> _submitForm() async {
     if (_isLoading) return;
     final isValid = _formKey.currentState?.validate() ?? false;
@@ -124,26 +120,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final password = _passwordController.text;
       final passwordConfirm = _confirmPasswordController.text;
 
-      final proof = email == _verifiedEmail ? _emailProof : await _verifyEmailOwnership(email);
-      if (proof == null || !mounted) return;
-      setState(() => _isLoading = true);
-
+      final auth = context.read<AuthProvider>();
       final RegistrationOutcome outcome;
       try {
-        outcome = await context.read<AuthProvider>().registerAccount(
+        await auth.checkEmailAvailable(email);
+        outcome = await auth.registerAccount(
           name: name,
           email: email,
           password: password,
           passwordConfirm: passwordConfirm,
           role: _role,
-          emailVerificationToken: proof,
         );
       } on ApiException catch (e) {
-        if (e.errorCode == 'EMAIL_VERIFICATION_REQUIRED') {
-          // The proof expired or was used; verify again on the next try.
-          _verifiedEmail = null;
-          _emailProof = null;
-        } else if (_isEmailTaken(e)) {
+        if (_isEmailTaken(e)) {
           if (mounted) _showEmailTakenDialog(email);
           return;
         }
@@ -152,6 +141,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
       final bool asSeller = _role == AccountRole.seller;
+
+      if (outcome == RegistrationOutcome.verifyEmail) {
+        // Nothing to go back to: the account exists and waits for the link.
+        Navigator.pushAndRemoveUntil(
+          context,
+          FadeScalePageRoute(
+            builder: (_) => VerifyEmailScreen(email: email, linkSent: auth.verificationEmailSent),
+          ),
+          (route) => false,
+        );
+        return;
+      }
 
       if (outcome == RegistrationOutcome.signedIn) {
         try {
@@ -211,43 +212,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         setState(() => _isLoading = false);
       }
     }
-  }
-
-  /// Sends the code (the backend first checks the email is not registered)
-  /// and opens the code screen. Returns the proof, or null when the user
-  /// stopped (registered email, "Change email", back).
-  Future<String?> _verifyEmailOwnership(String email) async {
-    int cooldown;
-    try {
-      cooldown = await context.read<AuthProvider>().sendRegistrationCode(email);
-    } on ApiException catch (e) {
-      if (_isEmailTaken(e)) {
-        if (mounted) _showEmailTakenDialog(email);
-        return null;
-      }
-      final data = e.data;
-      if (e.errorCode != 'RESEND_COOLDOWN' || data is! Map) rethrow;
-      // A code was sent moments ago; use that one.
-      final wait = data['retry_after'];
-      cooldown = wait is int ? wait : 60;
-    }
-    if (!mounted) return null;
-
-    setState(() => _isLoading = false);
-    final proof = await Navigator.push<String>(
-      context,
-      FadeScalePageRoute(
-        builder: (_) => VerifyEmailScreen.registration(email: email, initialCooldown: cooldown),
-      ),
-    );
-    if (proof == null) {
-      // "Change email": back to the form with the email field focused.
-      if (mounted) _emailFocus.requestFocus();
-      return null;
-    }
-    _verifiedEmail = email;
-    _emailProof = proof;
-    return proof;
   }
 
   static bool _isEmailTaken(ApiException e) {

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'login_screen.dart';
@@ -14,86 +13,67 @@ import '../../theme/app_colors.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/motion.dart';
 
-enum EmailCodePurpose { registration, login }
-
-/// Enter the 6-digit code the backend emailed, to prove the email belongs to
-/// the user.
+/// Waits for the user to open the verification link Firebase emailed, to
+/// prove the email belongs to them. Shown after sign-up and when an
+/// unverified account logs in; the app stays signed in to Firebase meanwhile.
 ///
-/// * [VerifyEmailScreen.registration] -- during sign-up, before the account
-///   exists. Pops with the proof token for [AuthProvider.registerAccount],
-///   or with null when the user wants to change the email.
-/// * [VerifyEmailScreen.login] -- an existing account whose email is not
-///   verified yet. Verifies it, then finishes the login with [password]
-///   (kept only in memory, as on the login screen).
+/// "I've verified my email" checks Firebase and, once verified, finishes the
+/// login ([AuthProvider.completeEmailVerification]); the account gets no
+/// session before that.
 class VerifyEmailScreen extends StatefulWidget {
-  const VerifyEmailScreen.registration({
+  const VerifyEmailScreen({
     super.key,
     required this.email,
+    this.linkSent = true,
     this.initialCooldown = 60,
-  })  : purpose = EmailCodePurpose.registration,
-        password = null,
-        codeSent = true;
-
-  const VerifyEmailScreen.login({
-    super.key,
-    required this.email,
-    required String this.password,
-    this.codeSent = true,
-    this.initialCooldown = 60,
-  }) : purpose = EmailCodePurpose.login;
+  });
 
   final String email;
-  final EmailCodePurpose purpose;
-  final String? password;
 
-  /// False when the backend could not email a code; the user is offered to
-  /// send one.
-  final bool codeSent;
+  /// False when the verification email could not be sent; the user is
+  /// offered to send one.
+  final bool linkSent;
 
-  /// Seconds before another code may be requested.
+  /// Seconds before another email may be requested.
   final int initialCooldown;
-
-  static const int codeLength = 6;
 
   @override
   State<VerifyEmailScreen> createState() => _VerifyEmailScreenState();
 }
 
-class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
-  final TextEditingController _codeController = TextEditingController();
-  final FocusNode _codeFocus = FocusNode();
-
-  bool _verifying = false;
+class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindingObserver {
+  bool _checking = false;
   bool _resending = false;
-
-  /// Login purpose: the code was accepted; only the login is left to retry.
-  bool _emailVerified = false;
 
   int _cooldown = 0;
   Timer? _cooldownTimer;
   String? _error;
   late String _status;
 
-  bool get _isRegistration => widget.purpose == EmailCodePurpose.registration;
-
   @override
   void initState() {
     super.initState();
-    if (widget.codeSent) {
-      _status = 'We sent a 6-digit code to';
+    WidgetsBinding.instance.addObserver(this);
+    if (widget.linkSent) {
+      _status = 'We sent a verification link to';
       _cooldown = widget.initialCooldown;
       _runCooldownTimer();
     } else {
-      _status = 'We could not send a code just now. Tap "Resend code" to get one at';
+      _status = 'We could not send the email just now. Tap "Resend email" to get a verification link at';
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _cooldownTimer?.cancel();
-    _codeController.dispose();
-    _codeFocus.dispose();
     super.dispose();
+  }
+
+  /// Coming back from the mail app: check quietly whether the link was opened.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _continue(quiet: true);
   }
 
   void _showMessage(String message, {bool error = false}) {
@@ -111,57 +91,28 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     if (e is NetworkException) {
       return 'Network error. Please check your connection and try again.';
     }
+    if (e is EmailVerificationRequired) {
+      return 'Your email is not verified yet. Open the link in the email we sent, then tap "I\'ve verified my email".';
+    }
     if (e is ApiException) {
-      final data = e.data;
-      switch (e.errorCode) {
-        case 'INVALID_CODE':
-          final left = data is Map ? data['attempts_remaining'] : null;
-          return left is int
-              ? 'That code is not correct. $left ${left == 1 ? 'attempt' : 'attempts'} left.'
-              : 'That code is not correct. Please check it and try again.';
-        case 'CODE_EXPIRED':
-          return 'This code has expired. Tap "Resend code" to get a new one.';
-        case 'TOO_MANY_ATTEMPTS':
-          return 'Too many incorrect attempts. Tap "Resend code" to get a new one.';
-        case 'EMAIL_DELIVERY_FAILED':
-          return 'We could not send the email right now. Please try again in a few minutes.';
-        case 'EMAIL_ALREADY_REGISTERED':
-          return 'This email is already registered. Please log in or use a different email.';
-      }
-      if (e.statusCode == 429) return 'Too many requests. Please try again later.';
+      if (e.statusCode == 429) return 'Too many requests. Please wait a few minutes and try again.';
       return e.message;
     }
     return 'Something went wrong. Please try again.';
   }
 
-  Future<void> _verify() async {
-    final code = _codeController.text.trim();
-    if (_verifying || _resending) return;
-    if (!_emailVerified && code.length != VerifyEmailScreen.codeLength) {
-      setState(() => _error = 'Enter the 6-digit code from the email.');
-      return;
-    }
-
-    FocusScope.of(context).unfocus();
+  /// [quiet]: an automatic check (app resumed) that shows nothing while the
+  /// email is still unverified.
+  Future<void> _continue({bool quiet = false}) async {
+    if (_checking || _resending || !mounted) return;
     setState(() {
-      _verifying = true;
-      _error = null;
+      _checking = true;
+      if (!quiet) _error = null;
     });
     final auth = context.read<AuthProvider>();
 
     try {
-      if (_isRegistration) {
-        final token = await auth.verifyRegistrationCode(email: widget.email, code: code);
-        if (!mounted) return;
-        Navigator.pop(context, token);
-        return;
-      }
-
-      if (!_emailVerified) {
-        await auth.confirmLoginVerificationCode(email: widget.email, code: code);
-        _emailVerified = true;
-      }
-      await auth.login(email: widget.email, password: widget.password!);
+      await auth.completeEmailVerification(widget.email);
       if (!mounted) return;
 
       try {
@@ -173,48 +124,28 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       openAccountHome(Navigator.of(context), auth);
     } catch (e) {
       if (!mounted) return;
-      final code = e is ApiException ? e.errorCode : null;
-      setState(() {
-        if (_emailVerified) {
-          // Verified, but the login itself failed (e.g. offline).
-          _error = 'Your email is verified, but we could not log you in. ${_messageFor(e)}';
-        } else {
-          _error = _messageFor(e);
-          if (code == 'CODE_EXPIRED' || code == 'TOO_MANY_ATTEMPTS') _codeController.clear();
-        }
-      });
+      if (quiet && e is EmailVerificationRequired) return;
+      setState(() => _error = _messageFor(e));
     } finally {
-      if (mounted) setState(() => _verifying = false);
+      if (mounted) setState(() => _checking = false);
     }
   }
 
   Future<void> _resend() async {
-    if (_verifying || _resending || _cooldown > 0) return;
+    if (_checking || _resending || _cooldown > 0) return;
     setState(() {
       _resending = true;
       _error = null;
     });
-    final auth = context.read<AuthProvider>();
     try {
-      final cooldown = _isRegistration
-          ? await auth.sendRegistrationCode(widget.email)
-          : await auth.sendLoginVerificationCode(widget.email);
+      await context.read<AuthProvider>().resendVerificationEmail();
       if (!mounted) return;
-      _codeController.clear();
-      setState(() => _status = 'We sent a new 6-digit code to');
-      _startCooldown(cooldown);
-      _showMessage('A new code is on its way. Check your inbox and spam folder.');
-      _codeFocus.requestFocus();
+      setState(() => _status = 'We sent a new verification link to');
+      _startCooldown(widget.initialCooldown);
+      _showMessage('A new link is on its way. Check your inbox and spam folder.');
     } catch (e) {
       if (!mounted) return;
-      final data = e is ApiException ? e.data : null;
-      if (e is ApiException && e.errorCode == 'RESEND_COOLDOWN' && data is Map) {
-        final wait = data['retry_after'];
-        _startCooldown(wait is int ? wait : 60);
-      }
-      setState(() => _error = e is ApiException && e.errorCode == 'RESEND_COOLDOWN'
-          ? 'Please wait before requesting another code.'
-          : _messageFor(e));
+      setState(() => _error = _messageFor(e));
     } finally {
       if (mounted) setState(() => _resending = false);
     }
@@ -238,14 +169,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     });
   }
 
-  void _leave() {
-    if (_isRegistration) {
-      // Back to the form to change the email; nothing was created.
-      Navigator.pop(context);
-      return;
-    }
-    Navigator.pushAndRemoveUntil(
-      context,
+  Future<void> _leave() async {
+    final navigator = Navigator.of(context);
+    await context.read<AuthProvider>().cancelEmailVerification();
+    navigator.pushAndRemoveUntil(
       FadeScalePageRoute(builder: (_) => LoginScreen(initialEmail: widget.email)),
       (route) => false,
     );
@@ -253,7 +180,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final busy = _verifying || _resending;
+    final busy = _checking || _resending;
 
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
@@ -303,60 +230,34 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  _isRegistration
-                      ? 'Enter it below to continue creating your account. It expires in 10 minutes.'
-                      : 'Enter it below to verify your email and log in. It expires in 10 minutes.',
+                  'Open the link in that email, then come back and tap "I\'ve verified my email". '
+                  'Check your spam folder if you don\'t see it.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.primaryText),
                 ),
-                const SizedBox(height: 24),
-                TextField(
-                  key: const Key('verification_code_field'),
-                  controller: _codeController,
-                  focusNode: _codeFocus,
-                  enabled: !busy && !_emailVerified,
-                  autofocus: widget.codeSent,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.oneTimeCode],
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(VerifyEmailScreen.codeLength),
-                  ],
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 28,
-                    letterSpacing: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryText,
+                if (_error != null) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    _error!,
+                    key: const Key('verify_email_error'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.error),
                   ),
-                  decoration: InputDecoration(
-                    labelText: 'Verification code',
-                    hintText: '••••••',
-                    counterText: '',
-                    errorText: _error,
-                    errorMaxLines: 3,
-                  ),
-                  onChanged: (value) {
-                    if (_error != null) setState(() => _error = null);
-                    if (value.length == VerifyEmailScreen.codeLength) _verify();
-                  },
-                  onSubmitted: (_) => _verify(),
-                ),
+                ],
                 const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
                   child: PressScale(
                     child: ElevatedButton.icon(
-                      onPressed: busy ? null : _verify,
-                      icon: _verifying
+                      onPressed: busy ? null : _continue,
+                      icon: _checking
                           ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
                             )
                           : const Icon(Icons.verified_outlined),
-                      label: Text(_emailVerified ? 'Log in' : 'Verify'),
+                      label: const Text("I've verified my email"),
                     ),
                   ),
                 ),
@@ -364,7 +265,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
-                    onPressed: busy || _cooldown > 0 || _emailVerified ? null : _resend,
+                    onPressed: busy || _cooldown > 0 ? null : _resend,
                     icon: _resending
                         ? const SizedBox(
                             width: 18,
@@ -372,14 +273,14 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.refresh_rounded, size: 22),
-                    label: Text(_cooldown > 0 ? 'Resend code (${_cooldown}s)' : 'Resend code'),
+                    label: Text(_cooldown > 0 ? 'Resend email (${_cooldown}s)' : 'Resend email'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   ),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: busy ? null : _leave,
-                  child: Text(_isRegistration ? 'Change email' : 'Back to login'),
+                  child: const Text('Back to login'),
                 ),
               ],
             ),

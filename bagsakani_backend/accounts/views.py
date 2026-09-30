@@ -7,6 +7,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from config import throttling
 from config.throttling import (
     AuthTokenSubmitThrottle,
+    EmailCheckIPThrottle,
     LoginAccountThrottle,
     LoginIPThrottle,
     PasswordChangeThrottle,
@@ -46,6 +47,26 @@ def _code_sent_response(message):
         },
         status=status.HTTP_200_OK,
     )
+
+
+class EmailAvailabilityView(generics.GenericAPIView):
+    """
+    POST /api/auth/check-email/
+    Body: { "email": "..." }
+
+    The sign-up form's check before anything is created: 200
+    {"available": true}, or 409 EMAIL_ALREADY_REGISTERED. Says nothing else
+    about the account. /api/auth/firebase/register/ enforces the same rule
+    itself, so skipping this check never allows a duplicate.
+    """
+    serializer_class = RegistrationCodeRequestSerializer
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [EmailCheckIPThrottle]
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response({"available": True}, status=status.HTTP_200_OK)
 
 
 class RegistrationSendCodeView(generics.GenericAPIView):

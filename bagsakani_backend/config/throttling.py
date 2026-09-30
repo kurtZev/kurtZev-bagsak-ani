@@ -316,6 +316,11 @@ class RegisterIPThrottle(IPThrottle):
     scope = 'register_ip'
 
 
+class EmailCheckIPThrottle(IPThrottle):
+    """The sign-up email check: limits probing which addresses are registered."""
+    scope = 'email_check_ip'
+
+
 class PasswordResetIPThrottle(IPThrottle):
     scope = 'password_reset_ip'
 

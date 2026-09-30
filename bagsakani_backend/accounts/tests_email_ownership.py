@@ -2,8 +2,11 @@
 Email uniqueness and email-ownership verification, end to end through the
 real endpoints:
 
-* sign-up: send-code -> verify-code -> register (legacy and Firebase)
-* existing accounts: unverified login -> code -> verify-email -> login
+* sign-up through Firebase: account created unverified -> Firebase
+  verification link -> verified Firebase token -> session
+* sign-up by code: send-code -> verify-code -> register (legacy and Firebase)
+* existing accounts: unverified login -> refused (no email from Django; the
+  app sends Firebase's link) -> verified -> login
 * the code rules: hashed, expiring, single use, attempt limit, cooldown
 * direct API calls cannot skip any step
 
@@ -143,13 +146,16 @@ class ExistingEmailSignUpTests(APITestCase):
     def test_register_endpoints_refuse_a_duplicate_even_with_a_proof(self):
         # A proof obtained just before someone else took the address.
         proof = direct_registration_proof('JUAN@example.com'.lower())
-        for url in (REGISTER, FIREBASE_REGISTER):
-            with mock.patch('accounts.firebase_auth.create_firebase_user') as create:
-                res = self.client.post(url, form('Juan@Example.com', email_verification_token=proof),
-                                       format='json')
-            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST, url)
-            self.assertIn('email', res.data)
-            create.assert_not_called()
+        for url, expected in ((REGISTER, status.HTTP_400_BAD_REQUEST),
+                              (FIREBASE_REGISTER, status.HTTP_409_CONFLICT)):
+            for extra in ({'email_verification_token': proof}, {}):
+                with mock.patch('accounts.firebase_auth.create_firebase_user') as create:
+                    res = self.client.post(url, form('Juan@Example.com', **extra), format='json')
+                if url == REGISTER and not extra:
+                    continue  # refused for the missing proof instead
+                self.assertEqual(res.status_code, expected, url)
+                self.assertIn('already registered', str(res.data))
+                create.assert_not_called()
         self.assertEqual(User.objects.filter(email__iexact='juan@example.com').count(), 1)
 
     def test_database_refuses_case_variants(self):
@@ -162,7 +168,12 @@ class ExistingEmailSignUpTests(APITestCase):
 
 
 class RegistrationBypassTests(APITestCase):
-    """Calling the register endpoints directly never skips the email proof."""
+    """
+    Calling the register endpoints directly never skips the email proof: the
+    legacy endpoint needs a code proof; the Firebase one without a proof only
+    creates an unverified account that gets no session until the Firebase
+    verification link was opened.
+    """
 
     def setUp(self):
         create = mock.patch('accounts.firebase_auth.create_firebase_user', return_value='uid')
@@ -176,8 +187,24 @@ class RegistrationBypassTests(APITestCase):
         self.create_firebase.assert_not_called()
         self.assertFalse(User.objects.filter(email='ana@example.com').exists())
 
+    def assert_pending_without_session(self, body):
+        legacy = self.client.post(REGISTER, body, format='json')
+        self.assertEqual(legacy.status_code, status.HTTP_400_BAD_REQUEST, legacy.data)
+        res = self.client.post(FIREBASE_REGISTER, body, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
+        self.assertNotIn('access', res.data)
+        user = User.objects.get(email='ana@example.com')
+        self.assertFalse(user.is_verified)
+        # Its Firebase token is not verified yet: no session.
+        with mock.patch('accounts.firebase_auth.verify_firebase_id_token',
+                        return_value=claims(uid='uid', email='ana@example.com', verified=False)):
+            login = self.client.post('/api/auth/firebase/', {'id_token': 'tok'}, format='json')
+        self.assertEqual(login.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(login.data['error_code'], 'EMAIL_NOT_VERIFIED')
+        self.assertNotIn('access', login.data)
+
     def test_no_proof(self):
-        self.assert_refused(form('ana@example.com'))
+        self.assert_pending_without_session(form('ana@example.com'))
 
     def test_forged_proof(self):
         self.assert_refused(form('ana@example.com', email_verification_token='eyJpZCI6MSwiZSI6ImFuYSJ9:fake'))
@@ -188,7 +215,7 @@ class RegistrationBypassTests(APITestCase):
 
     def test_code_sent_but_never_verified(self):
         issue_code('ana@example.com', Purpose.REGISTER)
-        self.assert_refused(form('ana@example.com'))
+        self.assert_pending_without_session(form('ana@example.com'))
 
     @override_settings(EMAIL_REGISTRATION_PROOF_LIFETIME=-1)
     def test_expired_proof(self):
@@ -365,13 +392,15 @@ class ResendCooldownTests(RateLimitTestMixin, APITestCase):
             self.client.post(SEND, {'email': 'ana@example.com'}, format='json')
         self.assertEqual(self.client.post(SEND, {'email': 'ana@example.com'}, format='json').status_code, 200)
 
-    def test_login_resends_respect_the_cooldown(self):
+    def test_login_sends_no_code_email(self):
+        # Unverified logins are answered by the Firebase link in the app, so
+        # repeated attempts never make Django send mail.
         User.objects.create_user(email='juan@example.com', name='Juan', password=PASSWORD)
         for _ in range(3):
             res = self.client.post(LOGIN, {'email': 'juan@example.com', 'password': PASSWORD}, format='json')
             self.assertEqual(res.data['error_code'], 'EMAIL_NOT_VERIFIED')
-            self.assertIs(res.data['verification_sent'], True)
-        self.assertEqual(len(mail.outbox), 1)
+            self.assertEqual(res.data['verification_method'], 'firebase_link')
+        self.assertEqual(mail.outbox, [])
 
 
 # ---------------------------------------------------------------------------
@@ -379,7 +408,7 @@ class ResendCooldownTests(RateLimitTestMixin, APITestCase):
 # ---------------------------------------------------------------------------
 
 class UnverifiedExistingAccountTests(APITestCase):
-    """Login -> credentials valid -> email not verified -> code -> login succeeds."""
+    """Login -> credentials valid -> email not verified -> proven -> login succeeds."""
 
     def setUp(self):
         # An account from before this change, with data that must survive.
@@ -392,16 +421,18 @@ class UnverifiedExistingAccountTests(APITestCase):
     def login(self, password=PASSWORD):
         return self.client.post(LOGIN, {'email': 'juan@example.com', 'password': password}, format='json')
 
-    def test_login_waits_for_the_code_then_succeeds(self):
+    def test_login_waits_for_verification_then_succeeds(self):
         refused = self.login()
         self.assertEqual(refused.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(refused.data['error_code'], 'EMAIL_NOT_VERIFIED')
-        self.assertIs(refused.data['verification_sent'], True)
+        self.assertEqual(refused.data['verification_method'], 'firebase_link')
         self.assertNotIn('access', refused.data)
         self.assertNotIn('refresh', refused.data)
+        self.assertEqual(mail.outbox, [])
 
+        # A code still works where email delivery is available.
+        self.client.post(RESEND, {'email': 'juan@example.com'}, format='json')
         code = last_emailed_code('juan@example.com')
-        self.assertNotIn(code, str(refused.data))
         verified = self.client.post(VERIFY_EMAIL, {'email': 'JUAN@example.com', 'code': code}, format='json')
         self.assertEqual(verified.status_code, status.HTTP_200_OK, verified.data)
         self.assertTrue(verified.data['user']['is_verified'])
@@ -447,7 +478,7 @@ class UnverifiedExistingAccountTests(APITestCase):
         self.assertEqual(res.data['error_code'], 'INVALID_CODE')
 
     def test_code_for_an_account_verified_meanwhile(self):
-        self.login()
+        self.client.post(RESEND, {'email': 'juan@example.com'}, format='json')
         code = last_emailed_code('juan@example.com')
         User.objects.filter(pk=self.user.pk).update(is_verified=True)
         res = self.client.post(VERIFY_EMAIL, {'email': 'juan@example.com', 'code': code}, format='json')
@@ -461,15 +492,31 @@ class UnverifiedExistingAccountTests(APITestCase):
         res = self.client.post('/api/auth/token/refresh/', {'refresh': refresh}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
 
-    def test_firebase_linked_account_needs_the_code_too(self):
+    def test_firebase_linked_account_waits_for_the_link(self):
         User.objects.filter(pk=self.user.pk).update(firebase_uid='juan-uid')
         with mock.patch('accounts.firebase_auth.verify_firebase_id_token',
                         return_value=claims(uid='juan-uid', email='juan@example.com', verified=False)):
             refused = self.client.post('/api/auth/firebase/', {'id_token': 'tok'}, format='json')
-            self.assertEqual(refused.status_code, status.HTTP_403_FORBIDDEN)
-            self.assertEqual(refused.data['error_code'], 'EMAIL_NOT_VERIFIED')
-            self.assertIs(refused.data['verification_sent'], True)
+        self.assertEqual(refused.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(refused.data['error_code'], 'EMAIL_NOT_VERIFIED')
+        self.assertEqual(refused.data['verification_method'], 'firebase_link')
+        self.assertNotIn('access', refused.data)
+        self.assertEqual(mail.outbox, [])
 
+        # The link was opened: Firebase now reports the email verified.
+        with mock.patch('accounts.firebase_auth.verify_firebase_id_token',
+                        return_value=claims(uid='juan-uid', email='juan@example.com', verified=True)):
+            login = self.client.post('/api/auth/firebase/', {'id_token': 'tok'}, format='json')
+        self.assertEqual(login.status_code, status.HTTP_200_OK, login.data)
+        self.assertEqual(login.data['user']['id'], self.user.id)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.is_verified)
+
+    def test_firebase_linked_account_can_still_use_a_code(self):
+        User.objects.filter(pk=self.user.pk).update(firebase_uid='juan-uid')
+        self.client.post(RESEND, {'email': 'juan@example.com'}, format='json')
+        with mock.patch('accounts.firebase_auth.verify_firebase_id_token',
+                        return_value=claims(uid='juan-uid', email='juan@example.com', verified=False)):
             with mock.patch('accounts.firebase_auth.mark_firebase_email_verified') as sync:
                 self.client.post(VERIFY_EMAIL, {'email': 'juan@example.com',
                                                 'code': last_emailed_code('juan@example.com')}, format='json')
@@ -489,11 +536,13 @@ class UnverifiedExistingAccountTests(APITestCase):
         self.assertTrue(self.user.is_verified)
         self.assertEqual(mail.outbox, [])
 
-    def test_login_still_answers_when_the_code_email_fails(self):
-        with mock.patch('accounts.emails.send_mail', side_effect=OSError('smtp down')):
+    def test_login_never_waits_on_smtp(self):
+        # Render blocks SMTP; the login answer must not depend on it.
+        with mock.patch('accounts.emails.send_mail', side_effect=OSError('smtp down')) as send:
             res = self.login()
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
-        self.assertIs(res.data['verification_sent'], False)
+        self.assertEqual(res.data['error_code'], 'EMAIL_NOT_VERIFIED')
+        send.assert_not_called()
 
 
 class VerifiedExistingAccountTests(APITestCase):

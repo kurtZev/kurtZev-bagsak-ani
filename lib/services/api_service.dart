@@ -209,55 +209,20 @@ class ApiService {
     throw ApiException('Invalid response received from server during login.');
   }
 
-  // ---- Email ownership codes (6 digits, emailed by the backend) ----------
-  //
-  // The code itself only ever travels from the email to these requests; no
-  // response contains it and nothing here logs it.
-
-  Future<Map<String, dynamic>> _postForMap(String endpoint, Map<String, dynamic> body) async {
-    final response = await post(endpoint, body: body, timeout: _authTimeout);
-    if (response is Map<String, dynamic>) return response;
-    throw ApiException('Invalid response received from server.');
+  /// Sign-up pre-check: completes when [email] can register; throws
+  /// [ApiException] with `EMAIL_ALREADY_REGISTERED` (409) when it cannot.
+  Future<void> checkEmailAvailable(String email) async {
+    await post(
+      '/api/auth/check-email/',
+      body: {'email': email.trim().toLowerCase()},
+      timeout: _authTimeout,
+    );
   }
-
-  /// Sign-up step 1: emails a code to a new address. Refused with
-  /// `EMAIL_ALREADY_REGISTERED` (409) when the address has an account.
-  Future<Map<String, dynamic>> sendRegistrationCode(String email) => _postForMap(
-        '/api/auth/register/send-code/',
-        {'email': email.trim().toLowerCase()},
-      );
-
-  /// Sign-up step 2: returns `email_verification_token`, which [register]
-  /// and [registerWithFirebase] require.
-  Future<Map<String, dynamic>> verifyRegistrationCode({
-    required String email,
-    required String code,
-  }) =>
-      _postForMap('/api/auth/register/verify-code/', {
-        'email': email.trim().toLowerCase(),
-        'code': code.trim(),
-      });
-
-  /// Emails a new code to an existing account whose email is not verified.
-  /// Answers the same for every address.
-  Future<Map<String, dynamic>> sendAccountVerificationCode(String email) => _postForMap(
-        '/api/auth/resend-verification/',
-        {'email': email.trim().toLowerCase()},
-      );
-
-  /// Marks an existing account's email verified; log in again afterwards.
-  Future<Map<String, dynamic>> verifyAccountEmail({
-    required String email,
-    required String code,
-  }) =>
-      _postForMap('/api/auth/verify-email/', {
-        'email': email.trim().toLowerCase(),
-        'code': code.trim(),
-      });
 
   /// Register new buyer or seller account. [role] is the account type the
   /// user picked (`BUYER` or `SELLER`); the backend rejects anything else.
-  /// [emailVerificationToken] comes from [verifyRegistrationCode].
+  /// [emailVerificationToken] is the backend's email-code proof
+  /// (`/api/auth/register/verify-code/`), which this endpoint requires.
   Future<Map<String, dynamic>> register({
     required String name,
     required String email,
@@ -291,13 +256,15 @@ class ApiService {
   /// Sign-up through Firebase Authentication: same body and validation as
   /// [register], but Django creates the Firebase account and the Django user
   /// linked to it (`POST /api/auth/firebase/register/`). Returns no tokens.
+  /// Without [emailVerificationToken] the account starts unverified and the
+  /// email is proven by Firebase's verification link.
   Future<Map<String, dynamic>> registerWithFirebase({
     required String name,
     required String email,
     required String password,
     required String passwordConfirm,
     required String role,
-    required String emailVerificationToken,
+    String? emailVerificationToken,
   }) async {
     final response = await post(
       '/api/auth/firebase/register/',
@@ -307,7 +274,7 @@ class ApiService {
         'password': password,
         'password_confirm': passwordConfirm,
         'role': role,
-        'email_verification_token': emailVerificationToken,
+        'email_verification_token': ?emailVerificationToken,
       },
       timeout: _authTimeout,
     );

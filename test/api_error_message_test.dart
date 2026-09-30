@@ -17,7 +17,10 @@ void main() {
         headers: {'content-type': contentType ?? 'application/json'}));
     try {
       await http.runWithClient(
-          () => apiService.sendRegistrationCode('new@example.com'), () => client);
+          () => apiService.registerWithFirebase(
+            name: 'Ana', email: 'new@example.com', password: 'Harvest2026x',
+            passwordConfirm: 'Harvest2026x', role: 'BUYER'),
+          () => client);
     } catch (e) {
       return e;
     }
