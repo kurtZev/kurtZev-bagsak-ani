@@ -778,57 +778,20 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
   }
 
   Future<void> _add() async {
-    final name = TextEditingController();
-    final address = TextEditingController();
-    final lat = TextEditingController();
-    final lon = TextEditingController();
-    final contact = TextEditingController();
-    var type = 'PICKUP_POINT';
-    final ok = await showDialog<bool>(
+    // The dialog owns its text controllers: they must stay alive until its
+    // exit animation ends, so they are disposed by the dialog's State rather
+    // than here as soon as showDialog returns.
+    final location = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: const Text('Add location'),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
-              DropdownButtonFormField<String>(
-                initialValue: type,
-                items: [for (final e in _types.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-                onChanged: (v) => setD(() => type = v ?? type),
-                decoration: const InputDecoration(labelText: 'Type'),
-              ),
-              TextField(controller: address, decoration: const InputDecoration(labelText: 'Address')),
-              TextField(controller: lat, decoration: const InputDecoration(labelText: 'Latitude'), keyboardType: TextInputType.number),
-              TextField(controller: lon, decoration: const InputDecoration(labelText: 'Longitude'), keyboardType: TextInputType.number),
-              TextField(controller: contact, decoration: const InputDecoration(labelText: 'Contact number')),
-            ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
-          ],
-        ),
-      ),
+      builder: (_) => const _AddLocationDialog(types: _types),
     );
-    if (ok == true) {
-      try {
-        await sellerToolsService.addLocation({
-          'name': name.text.trim(),
-          'location_type': type,
-          'address': address.text.trim(),
-          'latitude': lat.text.trim(),
-          'longitude': lon.text.trim(),
-          'contact_number': contact.text.trim(),
-        });
-        await _load();
-        subscriptionService.syncWithBackend();
-      } catch (e) {
-        if (mounted) await showSubscriptionErrorDialog(context, e, title: 'Cannot add location');
-      }
-    }
-    for (final c in [name, address, lat, lon, contact]) {
-      c.dispose();
+    if (location == null) return;
+    try {
+      await sellerToolsService.addLocation(location);
+      await _load();
+      subscriptionService.syncWithBackend();
+    } catch (e) {
+      if (mounted) await showSubscriptionErrorDialog(context, e, title: 'Cannot add location');
     }
   }
 
@@ -883,6 +846,72 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
                   ]),
                 ),
             ]),
+    );
+  }
+}
+
+/// "Add location" form. Pops the new location's fields, or nothing when
+/// cancelled. Its controllers live exactly as long as its TextFields.
+class _AddLocationDialog extends StatefulWidget {
+  const _AddLocationDialog({required this.types});
+
+  final Map<String, String> types;
+
+  @override
+  State<_AddLocationDialog> createState() => _AddLocationDialogState();
+}
+
+class _AddLocationDialogState extends State<_AddLocationDialog> {
+  final _name = TextEditingController();
+  final _address = TextEditingController();
+  final _lat = TextEditingController();
+  final _lon = TextEditingController();
+  final _contact = TextEditingController();
+  String _type = 'PICKUP_POINT';
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _address.dispose();
+    _lat.dispose();
+    _lon.dispose();
+    _contact.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Add location'),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Name')),
+          DropdownButtonFormField<String>(
+            initialValue: _type,
+            items: [for (final e in widget.types.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+            onChanged: (v) => setState(() => _type = v ?? _type),
+            decoration: const InputDecoration(labelText: 'Type'),
+          ),
+          TextField(controller: _address, decoration: const InputDecoration(labelText: 'Address')),
+          TextField(controller: _lat, decoration: const InputDecoration(labelText: 'Latitude'), keyboardType: TextInputType.number),
+          TextField(controller: _lon, decoration: const InputDecoration(labelText: 'Longitude'), keyboardType: TextInputType.number),
+          TextField(controller: _contact, decoration: const InputDecoration(labelText: 'Contact number')),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        ElevatedButton(
+          onPressed: () => Navigator.pop(context, <String, dynamic>{
+            'name': _name.text.trim(),
+            'location_type': _type,
+            'address': _address.text.trim(),
+            'latitude': _lat.text.trim(),
+            'longitude': _lon.text.trim(),
+            'contact_number': _contact.text.trim(),
+          }),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }
