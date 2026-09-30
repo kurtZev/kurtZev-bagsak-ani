@@ -23,9 +23,14 @@ import 'responsive_overflow_test.dart' show installFakeImageHttp, kTestWidths, p
 /// does the verification screen get a session, whose user payload carries
 /// the role that was stored.
 class _RecordingAuth extends AuthProvider {
-  _RecordingAuth({this.registeredEmails = const {}});
+  _RecordingAuth({this.registeredEmails = const {}, this.pendingAccounts = const {}});
 
   final Set<String> registeredEmails;
+
+  /// Accounts waiting for verification: email -> their password.
+  final Map<String, String> pendingAccounts;
+  final List<String> pendingActions = [];
+  bool pendingVerified = false;
   final List<String> roles = [];
   final List<String?> proofs = [];
   String? _pendingEmail;
@@ -41,8 +46,37 @@ class _RecordingAuth extends AuthProvider {
   bool get verificationEmailSent => true;
 
   @override
+  Future<void> continuePendingVerification({
+    required String email,
+    required String password,
+    required bool resend,
+  }) async {
+    pendingActions.add(resend ? 'resend' : 'check');
+    if (pendingAccounts[email] != password) {
+      throw ApiException('No active account found with the given credentials.', statusCode: 401);
+    }
+    if (!pendingVerified) throw EmailVerificationRequired(email, verificationSent: resend);
+    debugSeedUserData({
+      'id': 9,
+      'name': 'Juan Dela Cruz',
+      'email': email,
+      'role': 'BUYER',
+      'is_seller': false,
+      'has_seller_profile': false,
+      'seller_status': 'NONE',
+    });
+  }
+
+  @override
   Future<void> checkEmailAvailable(String email) async {
     emailChecks++;
+    if (pendingAccounts.containsKey(email.trim().toLowerCase())) {
+      throw ApiException(
+        'An account using this email is waiting for verification.',
+        statusCode: 409,
+        data: {'error_code': 'EMAIL_PENDING_VERIFICATION'},
+      );
+    }
     if (registeredEmails.contains(email.trim().toLowerCase())) {
       throw ApiException(
         'This email is already registered. Please log in or use a different email.',
@@ -300,6 +334,70 @@ void main() {
       await _settle(tester);
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(find.widgetWithText(TextFormField, 'juan@example.com'), findsOneWidget);
+    });
+  });
+
+  group('email waiting for verification', () {
+    _RecordingAuth pendingAuth() => _RecordingAuth(pendingAccounts: {'juan@example.com': 'Harvest2026x'});
+
+    Future<void> tapAction(WidgetTester tester, String label) async {
+      await tester.tap(find.text(label));
+      await _settle(tester);
+    }
+
+    testWidgets('explains the pending account and offers its three ways forward', (tester) async {
+      final auth = pendingAuth();
+      await pumpAtWidth(tester, _app(auth), width: 390);
+      await _fillAndSubmit(tester);
+
+      expect(find.text('Waiting for verification'), findsOneWidget);
+      expect(find.textContaining('An account using this email is waiting for verification.'), findsOneWidget);
+      expect(find.text('Resend verification'), findsOneWidget);
+      expect(find.text('Check verification'), findsOneWidget);
+      expect(find.text('Forgot password'), findsOneWidget);
+      expect(auth.roles, isEmpty, reason: 'nothing is created');
+    });
+
+    testWidgets('resend opens the verification screen', (tester) async {
+      final auth = pendingAuth();
+      await pumpAtWidth(tester, _app(auth), width: 390);
+      await _fillAndSubmit(tester);
+      await tapAction(tester, 'Resend verification');
+
+      expect(auth.pendingActions, ['resend']);
+      expect(find.byType(VerifyEmailScreen), findsOneWidget);
+      expect(find.text('We sent a verification link to'), findsOneWidget);
+      await _finishCooldown(tester);
+    });
+
+    testWidgets('check while unverified explains; once verified it signs in', (tester) async {
+      final auth = pendingAuth();
+      await pumpAtWidth(tester, _app(auth), width: 390);
+      await _fillAndSubmit(tester);
+      await tapAction(tester, 'Check verification');
+      expect(find.textContaining('not verified yet'), findsOneWidget);
+      expect(find.byType(RegisterScreen), findsOneWidget);
+
+      auth.pendingVerified = true;
+      await tapAction(tester, 'OK');
+      final submit = find.widgetWithText(ElevatedButton, 'Create account');
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await _settle(tester);
+      await tapAction(tester, 'Check verification');
+      expect(auth.pendingActions, ['check', 'check']);
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('a different password cannot continue the pending account', (tester) async {
+      final auth = _RecordingAuth(pendingAccounts: {'juan@example.com': 'Original2026x'});
+      await pumpAtWidth(tester, _app(auth), width: 390);
+      await _fillAndSubmit(tester);
+      await tapAction(tester, 'Resend verification');
+
+      expect(find.textContaining('password does not match'), findsOneWidget);
+      expect(find.byType(VerifyEmailScreen), findsNothing);
+      expect(find.byType(RegisterScreen), findsOneWidget);
     });
   });
 

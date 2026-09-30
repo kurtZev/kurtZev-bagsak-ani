@@ -169,7 +169,7 @@ class FirebaseRegistrationTests(APITestCase):
     # --- same validation as /api/auth/register/ ----------------------------------
 
     def test_duplicate_email_is_refused_before_touching_firebase(self):
-        User.objects.create_user(email='ana@example.com', name='Existing Ana', password=PASSWORD)
+        User.objects.create_user(email='ana@example.com', name='Existing Ana', password=PASSWORD, is_verified=True)
         for body in (payload(), payload(email_verification_token=direct_registration_proof('ana@example.com'))):
             res = self.client.post(URL, body, format='json')
             self.assertEqual(res.status_code, status.HTTP_409_CONFLICT)

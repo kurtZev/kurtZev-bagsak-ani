@@ -203,6 +203,11 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             'role',
             'email_verification_token',
         ]
+        # No model UniqueValidator: it runs before validate_email and would
+        # answer an exact duplicate with its own generic message (and skip
+        # the pending/registered distinction). validate_email checks, and
+        # the case-insensitive DB constraint catches races.
+        extra_kwargs = {'email': {'validators': []}}
 
     def validate_name(self, value):
         if not value or not value.strip():
@@ -465,8 +470,7 @@ class RegistrationCodeRequestSerializer(serializers.Serializer):
 
     def validate_email(self, value):
         email = value.strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise EmailAlreadyRegistered()
+        refuse_registered_email(email)
         return email
 
 
@@ -766,8 +770,7 @@ class FirebaseRegistrationSerializer(UserRegistrationSerializer):
         if not value:
             raise serializers.ValidationError("Email is required.")
         email = value.strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise EmailAlreadyRegistered()
+        refuse_registered_email(email)
         return email
 
     def _check_email_proof(self, attrs):
@@ -835,6 +838,24 @@ class FirebaseRegistrationSerializer(UserRegistrationSerializer):
 
 
 EMAIL_ALREADY_REGISTERED_MESSAGE = 'This email is already registered. Please log in or use a different email.'
+EMAIL_PENDING_VERIFICATION_MESSAGE = 'An account using this email is waiting for verification.'
+
+
+def refuse_registered_email(email):
+    """
+    Sign-up refusal for an email that has an account. A pending account
+    (email not verified) is told apart so the app can offer to resend or
+    check the verification -- both need that account's password -- or a
+    password reset through the inbox. Nothing is deleted or handed over:
+    only control of the email address proves ownership. Disabled accounts
+    answer like active ones.
+    """
+    user = User.objects.filter(email__iexact=email).only('is_active', 'is_verified').first()
+    if user is None:
+        return
+    if user.account_status == User.PENDING_VERIFICATION:
+        raise EmailPendingVerification()
+    raise EmailAlreadyRegistered()
 
 
 class EmailNotVerified(APIException):
@@ -868,6 +889,17 @@ class EmailAlreadyRegistered(APIException):
         super().__init__({
             'detail': EMAIL_ALREADY_REGISTERED_MESSAGE,
             'error_code': 'EMAIL_ALREADY_REGISTERED',
+        })
+
+
+class EmailPendingVerification(APIException):
+    """409 at sign-up: the account exists but its email is not verified yet."""
+    status_code = 409
+
+    def __init__(self):
+        super().__init__({
+            'detail': EMAIL_PENDING_VERIFICATION_MESSAGE,
+            'error_code': 'EMAIL_PENDING_VERIFICATION',
         })
 
 

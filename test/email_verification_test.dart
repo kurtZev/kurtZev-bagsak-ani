@@ -185,10 +185,7 @@ class _FakeDjango {
     if (users.containsKey(email)) {
       return proofRequired
           ? _json(400, {'email': ['This email is already registered. Please log in or use a different email.']})
-          : _json(409, {
-              'detail': 'This email is already registered. Please log in or use a different email.',
-              'error_code': 'EMAIL_ALREADY_REGISTERED',
-            });
+          : _taken(users[email]!);
     }
     if (password.length < 8 || !RegExp(r'\d').hasMatch(password)) {
       return _json(400, {'password': ['This password is too short. It must contain at least 8 characters.']});
@@ -209,6 +206,17 @@ class _FakeDjango {
     return null;
   }
 
+  /// As refuse_registered_email: pending accounts are told apart.
+  http.Response _taken(_DjangoUser u) => u.verified
+      ? _json(409, {
+          'detail': 'This email is already registered. Please log in or use a different email.',
+          'error_code': 'EMAIL_ALREADY_REGISTERED',
+        })
+      : _json(409, {
+          'detail': 'An account using this email is waiting for verification.',
+          'error_code': 'EMAIL_PENDING_VERIFICATION',
+        });
+
   String _storedRole(Map<String, dynamic> body) =>
       storedRoleOverride ?? body['role'].toString().trim().toUpperCase();
 
@@ -219,12 +227,7 @@ class _FakeDjango {
       case '/api/auth/check-email/':
         if (emailCheckStatusOverride != null) return http.Response('<h1>Not Found</h1>', emailCheckStatusOverride!);
         final email = ((jsonDecode(request.body) as Map)['email'] as String).trim().toLowerCase();
-        if (users.containsKey(email)) {
-          return _json(409, {
-            'detail': 'This email is already registered. Please log in or use a different email.',
-            'error_code': 'EMAIL_ALREADY_REGISTERED',
-          });
-        }
+        if (users.containsKey(email)) return _taken(users[email]!);
         return _json(200, {'available': true});
       case '/api/auth/login/':
         final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -377,7 +380,7 @@ void main() {
     });
 
     test('a registered email is refused and nothing is created', () async {
-      django.addUser('ana@example.com', password: 'Harvest2026x');
+      django.addUser('ana@example.com', password: 'Harvest2026x', verified: true);
       await expectLater(
         register('ANA@example.com'),
         throwsA(isA<ApiException>()
@@ -392,7 +395,7 @@ void main() {
     });
 
     test('the email check refuses a registered address and passes a free one', () async {
-      django.addUser('ana@example.com', password: 'Harvest2026x');
+      django.addUser('ana@example.com', password: 'Harvest2026x', verified: true);
       await expectLater(
         backend(() => auth.checkEmailAvailable(' ANA@example.com')),
         throwsA(isA<ApiException>()
@@ -516,6 +519,96 @@ void main() {
       expect(auth.isSeller, isFalse);
       expect(auth.currentMode, 'buyer');
       expect(django.users, hasLength(1), reason: 'no separate seller account');
+    });
+  });
+
+  group('pending (unverified) account at sign-up', () {
+    /// Someone created the account and never opened the link; this app
+    /// session starts fresh.
+    Future<_DjangoUser> pendingAccount({String password = 'Harvest2026x'}) async {
+      await createAccount('ana@example.com', password: password, role: AccountRole.seller);
+      await auth.cancelEmailVerification();
+      auth = AuthProvider(firebaseAuth: firebase);
+      firebase.verificationEmailsSent = 0;
+      return django.users['ana@example.com']!;
+    }
+
+    Matcher pending() => throwsA(isA<ApiException>()
+        .having((e) => e.statusCode, 'status', 409)
+        .having((e) => e.errorCode, 'errorCode', 'EMAIL_PENDING_VERIFICATION')
+        .having((e) => e.message, 'message', 'An account using this email is waiting for verification.'));
+
+    test('the email check and sign-up say the account is waiting for verification', () async {
+      final ana = await pendingAccount();
+      await expectLater(backend(() => auth.checkEmailAvailable('ANA@example.com')), pending());
+      await expectLater(createAccount('ana@example.com', password: 'Other2026x', name: 'Mallory Cruz'), pending());
+      // Nothing created, replaced or handed over.
+      expect(django.users, hasLength(1));
+      expect(django.users['ana@example.com'], same(ana));
+      expect(ana.role, 'SELLER');
+      expect(firebase.accounts['ana@example.com']!.password, 'Harvest2026x');
+      expect(firebase.verificationEmailsSent, 0);
+    });
+
+    test('resend with the account password emails a new link and keeps Firebase for the screen', () async {
+      await pendingAccount();
+      await expectLater(
+        backend(() => auth.continuePendingVerification(
+            email: 'ana@example.com', password: 'Harvest2026x', resend: true)),
+        throwsA(isA<EmailVerificationRequired>().having((e) => e.verificationSent, 'sent', isTrue)),
+      );
+      expect(firebase.verificationEmailsSent, 1);
+      expect(firebase.isSignedIn, isTrue);
+      expect(auth.isLoggedIn, isFalse);
+    });
+
+    test('check without opening the link sends nothing and signs Firebase out', () async {
+      await pendingAccount();
+      await expectLater(
+        backend(() => auth.continuePendingVerification(
+            email: 'ana@example.com', password: 'Harvest2026x', resend: false)),
+        throwsA(isA<EmailVerificationRequired>().having((e) => e.verificationSent, 'sent', isFalse)),
+      );
+      expect(firebase.verificationEmailsSent, 0);
+      expect(firebase.isSignedIn, isFalse);
+      expect(auth.isLoggedIn, isFalse);
+    });
+
+    test('check after opening the link signs in to the same account', () async {
+      final ana = await pendingAccount();
+      firebase.clickVerificationLink('ana@example.com');
+      await backend(() => auth.continuePendingVerification(
+          email: 'ana@example.com', password: 'Harvest2026x', resend: false));
+      expect(auth.isLoggedIn, isTrue);
+      expect(auth.currentUser!['id'], ana.id);
+      expect(auth.accountRole, 'SELLER');
+      expect(ana.verified, isTrue);
+    });
+
+    test('someone who only knows the email cannot continue or take it over', () async {
+      final ana = await pendingAccount();
+      for (final resend in [true, false]) {
+        await expectLater(
+          backend(() => auth.continuePendingVerification(
+              email: 'ana@example.com', password: 'Mallory2026x', resend: resend)),
+          throwsA(isA<ApiException>()
+              .having((e) => e, 'type', isNot(isA<EmailVerificationRequired>()))
+              .having((e) => e.statusCode, 'status', anyOf(400, 401))),
+        );
+      }
+      expect(firebase.verificationEmailsSent, 0);
+      expect(firebase.isSignedIn, isFalse);
+      expect(firebase.accounts['ana@example.com']!.password, 'Harvest2026x');
+      expect(ana.verified, isFalse);
+      expect(django.users, hasLength(1));
+    });
+
+    test('an active account still answers "already registered"', () async {
+      django.addUser('ana@example.com', password: 'Harvest2026x', verified: true);
+      await expectLater(
+        backend(() => auth.checkEmailAvailable('ana@example.com')),
+        throwsA(isA<ApiException>().having((e) => e.errorCode, 'errorCode', 'EMAIL_ALREADY_REGISTERED')),
+      );
     });
   });
 
@@ -667,7 +760,7 @@ void main() {
     });
 
     test('duplicate email with a seller role creates nothing', () async {
-      django.addUser('ana@example.com', password: 'Harvest2026x');
+      django.addUser('ana@example.com', password: 'Harvest2026x', verified: true);
       await expectLater(
         register('ana@example.com', role: AccountRole.seller),
         throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('already registered'))),

@@ -127,6 +127,24 @@ class User(AbstractBaseUser, PermissionsMixin):
     def __str__(self):
         return f"{self.email} ({self.role})"
 
+    # Account states, derived from is_active / is_verified (no extra column).
+    ACTIVE = 'ACTIVE'
+    PENDING_VERIFICATION = 'PENDING_VERIFICATION'
+    DISABLED = 'DISABLED'
+
+    @property
+    def account_status(self):
+        """
+        ACTIVE: email verified, account usable. PENDING_VERIFICATION: created
+        but the email is not proven yet -- no session is issued (login and
+        /api/auth/firebase/ refuse it). DISABLED: switched off by an admin.
+        Pending accounts are never deleted or handed over automatically; no
+        expiration policy exists yet.
+        """
+        if not self.is_active:
+            return self.DISABLED
+        return self.ACTIVE if self.is_verified else self.PENDING_VERIFICATION
+
     @property
     def is_buyer(self):
         """All authenticated users retain buyer capabilities."""

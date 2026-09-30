@@ -132,6 +132,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           role: _role,
         );
       } on ApiException catch (e) {
+        if (e.errorCode == 'EMAIL_PENDING_VERIFICATION') {
+          if (mounted) _showPendingVerificationDialog(email, password);
+          return;
+        }
         if (_isEmailTaken(e)) {
           if (mounted) _showEmailTakenDialog(email);
           return;
@@ -218,6 +222,126 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (e.errorCode == 'EMAIL_ALREADY_REGISTERED') return true;
     final data = e.data;
     return e.statusCode == 400 && data is Map && '${data['email']}'.contains('already registered');
+  }
+
+  /// The email's account exists but is waiting for verification. Resend and
+  /// Check continue it with the password typed on this form, which must be
+  /// that account's; Forgot password proves the inbox instead. Nothing is
+  /// created, deleted or handed over from here.
+  void _showPendingVerificationDialog(String email, String password) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Waiting for verification',
+          style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+        ),
+        content: Text(
+          'An account using this email is waiting for verification. '
+          'If it is yours, resend the verification email or check whether it is already verified. '
+          'Forgot your password? Reset it from the email inbox.',
+          style: TextStyle(color: AppColors.primaryText, fontSize: 16),
+        ),
+        actionsOverflowButtonSpacing: 4,
+        actions: [
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(dialogCtx);
+              await _sendPasswordReset(email);
+            },
+            child: const Text('Forgot password'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogCtx);
+              _continuePendingAccount(email, password, resend: false);
+            },
+            child: const Text('Check verification'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(dialogCtx);
+              _continuePendingAccount(email, password, resend: true);
+            },
+            child: const Text('Resend verification'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _continuePendingAccount(String email, String password, {required bool resend}) async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    final auth = context.read<AuthProvider>();
+    try {
+      await auth.continuePendingVerification(email: email, password: password, resend: resend);
+      if (!mounted) return;
+      // Verified meanwhile: signed in to the existing account.
+      try {
+        context.read<CartService>().fetchCart();
+        addressService.fetchAddresses();
+      } catch (_) {}
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        SnackBar(
+          content: const Text('Email verified. Welcome to BagsakAni!'),
+          backgroundColor: AppColors.primaryGreen,
+        ),
+      );
+      openAccountHome(Navigator.of(context), auth);
+    } on EmailVerificationRequired catch (e) {
+      if (!mounted) return;
+      if (resend) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          FadeScalePageRoute(builder: (_) => VerifyEmailScreen(email: e.email, linkSent: e.verificationSent)),
+          (route) => false,
+        );
+      } else {
+        _showPendingResult(
+          'Not verified yet',
+          'Your email is not verified yet. Open the link in the verification email, '
+              'or choose "Resend verification".',
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      final wrongPassword = e is UnauthorizedException ||
+          (e is ApiException && (e.statusCode == 400 || e.statusCode == 401));
+      _showPendingResult(
+        'Could not continue',
+        e is NetworkException
+            ? 'Unable to connect to the server. Please try again.'
+            : wrongPassword
+                ? 'The password does not match the account waiting for verification. '
+                    'If this is your email, use "Forgot password".'
+                : e is ApiException && e.statusCode == 429
+                    ? 'Too many attempts. Please wait a few minutes and try again.'
+                    : e is ApiException
+                        ? e.message
+                        : 'Something went wrong. Please try again.',
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  /// A dialog rather than a toast: these messages need reading.
+  void _showPendingResult(String title, String message) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen)),
+        content: Text(message, style: TextStyle(color: AppColors.primaryText, fontSize: 16)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogCtx), child: const Text('OK')),
+        ],
+      ),
+    );
   }
 
   void _showEmailTakenDialog(String email) {

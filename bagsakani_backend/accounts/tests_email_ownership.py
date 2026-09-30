@@ -125,7 +125,8 @@ class ExistingEmailSignUpTests(APITestCase):
     """Register -> email exists -> blocked -> Login / Forgot password."""
 
     def setUp(self):
-        self.user = User.objects.create_user(email='juan@example.com', name='Juan', password=PASSWORD)
+        self.user = User.objects.create_user(email='juan@example.com', name='Juan', password=PASSWORD,
+                                             is_verified=True)
 
     def test_registered_email_is_refused_in_any_letter_case(self):
         for email in ('juan@example.com', 'JUAN@Example.COM', '  juan@example.com '):
@@ -590,3 +591,91 @@ class EmailChangeTests(APITestCase):
         self.client.patch('/api/users/me/', {'email': 'eve@example.com', 'is_verified': True}, format='json')
         user.refresh_from_db()
         self.assertEqual(user.email, 'maria@example.com')
+
+
+# ---------------------------------------------------------------------------
+# Pending (unverified) accounts at sign-up
+# ---------------------------------------------------------------------------
+
+class PendingAccountSignUpTests(APITestCase):
+    """
+    An unverified account must not lock its email for good, and must not be
+    taken over by whoever types the same address: sign-up says the account
+    is waiting for verification, and only its password (resend/check) or
+    the inbox (Firebase password reset) can continue it.
+    """
+
+    def setUp(self):
+        self.pending = User.objects.create_user(
+            email='ana@example.com', name='Ana', password=None, firebase_uid='ana-uid', role=User.Role.SELLER,
+        )
+        create = mock.patch('accounts.firebase_auth.create_firebase_user', return_value='other-uid')
+        self.create_firebase = create.start()
+        self.addCleanup(create.stop)
+        adopt = mock.patch('accounts.firebase_auth.adopt_firebase_user', return_value='other-uid')
+        self.adopt_firebase = adopt.start()
+        self.addCleanup(adopt.stop)
+
+    def assert_untouched(self):
+        self.assertEqual(User.objects.filter(email__iexact='ana@example.com').count(), 1)
+        user = User.objects.get(pk=self.pending.pk)
+        self.assertEqual(user.firebase_uid, 'ana-uid')
+        self.assertEqual(user.name, 'Ana')
+        self.assertEqual(user.role, User.Role.SELLER)
+        self.assertEqual(user.account_status, User.PENDING_VERIFICATION)
+        self.create_firebase.assert_not_called()
+        self.adopt_firebase.assert_not_called()
+
+    def test_states(self):
+        self.assertEqual(self.pending.account_status, User.PENDING_VERIFICATION)
+        active = User.objects.create_user(email='a@example.com', name='A', password=PASSWORD, is_verified=True)
+        self.assertEqual(active.account_status, User.ACTIVE)
+        active.is_active = False
+        self.assertEqual(active.account_status, User.DISABLED)
+
+    def test_sign_up_is_told_the_account_is_waiting_for_verification(self):
+        for url, body in (('/api/auth/check-email/', {'email': 'ANA@example.com'}),
+                          (SEND, {'email': 'ana@example.com'}),
+                          (FIREBASE_REGISTER, form('Ana@Example.com'))):
+            res = self.client.post(url, body, format='json')
+            self.assertEqual(res.status_code, status.HTTP_409_CONFLICT, url)
+            self.assertEqual(res.data['error_code'], 'EMAIL_PENDING_VERIFICATION', url)
+            self.assertEqual(res.data['detail'], 'An account using this email is waiting for verification.')
+            self.assertEqual(set(res.data), {'detail', 'error_code'}, 'nothing else about the account')
+        self.assertEqual(mail.outbox, [])
+        self.assert_untouched()
+
+    def test_a_second_person_cannot_take_over_by_registering_again(self):
+        res = self.client.post(FIREBASE_REGISTER, form('ana@example.com', name='Mallory', role='BUYER'),
+                               format='json')
+        self.assertEqual(res.status_code, status.HTTP_409_CONFLICT, res.data)
+        self.assert_untouched()
+
+    def test_pending_account_gets_no_session(self):
+        with mock.patch('accounts.firebase_auth.verify_firebase_id_token',
+                        return_value=claims(uid='ana-uid', email='ana@example.com', verified=False)):
+            res = self.client.post('/api/auth/firebase/', {'id_token': 'tok'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertNotIn('access', res.data)
+        legacy = User.objects.create_user(email='old@example.com', name='Old', password=PASSWORD)
+        res = self.client.post(LOGIN, {'email': legacy.email, 'password': PASSWORD}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertNotIn('access', res.data)
+
+    def test_verifying_the_email_activates_the_same_account(self):
+        with mock.patch('accounts.firebase_auth.verify_firebase_id_token',
+                        return_value=claims(uid='ana-uid', email='ana@example.com', verified=True)):
+            res = self.client.post('/api/auth/firebase/', {'id_token': 'tok'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        self.assertEqual(res.data['user']['id'], self.pending.pk)
+        self.assertEqual(res.data['user']['role'], User.Role.SELLER)
+        self.assertEqual(User.objects.get(pk=self.pending.pk).account_status, User.ACTIVE)
+
+    def test_active_and_disabled_accounts_answer_already_registered(self):
+        User.objects.filter(pk=self.pending.pk).update(is_verified=True)
+        res = self.client.post('/api/auth/check-email/', {'email': 'ana@example.com'}, format='json')
+        self.assertEqual(res.data['error_code'], 'EMAIL_ALREADY_REGISTERED')
+        User.objects.filter(pk=self.pending.pk).update(is_active=False)
+        res = self.client.post('/api/auth/check-email/', {'email': 'ana@example.com'}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(res.data['error_code'], 'EMAIL_ALREADY_REGISTERED', 'disabled is not revealed')
