@@ -6,6 +6,8 @@ from django.contrib.auth.models import AnonymousUser
 from rest_framework_simplejwt.tokens import AccessToken
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 
+from config.authentication import token_predates_revocation
+
 User = get_user_model()
 
 
@@ -21,7 +23,10 @@ def get_user_from_token(token_string):
         user_id = validated_token.get('user_id')
         if not user_id:
             return AnonymousUser()
-        return User.objects.get(id=user_id, is_active=True)
+        user = User.objects.get(id=user_id, is_active=True)
+        if token_predates_revocation(user, validated_token):
+            return AnonymousUser()
+        return user
     except (InvalidToken, TokenError, User.DoesNotExist):
         return AnonymousUser()
     except Exception:

@@ -87,6 +87,9 @@ class User(AbstractBaseUser, PermissionsMixin):
         blank=True,
         db_index=True,
     )
+    # Sessions (JWTs) issued before this moment are refused, e.g. after a
+    # password reset. NULL: nothing revoked. See config.authentication.
+    sessions_revoked_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -184,6 +187,8 @@ class EmailVerificationCode(models.Model):
         REGISTER = 'REGISTER', 'Registration'
         # An existing account whose email is not verified yet.
         LOGIN = 'LOGIN', 'Existing account'
+        # Forgot password: proves the inbox of an existing account.
+        PASSWORD_RESET = 'PASSWORD_RESET', 'Password reset'
 
     email = models.EmailField(db_index=True)
     purpose = models.CharField(max_length=16, choices=Purpose.choices)

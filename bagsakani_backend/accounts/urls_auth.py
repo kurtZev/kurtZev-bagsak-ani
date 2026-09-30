@@ -13,6 +13,9 @@ from .views import (
     ResendVerificationView,
     ForgotPasswordView,
     ResetPasswordView,
+    PasswordResetRequestView,
+    PasswordResetVerifyView,
+    PasswordResetConfirmView,
 )
 
 urlpatterns = [
@@ -34,4 +37,9 @@ urlpatterns = [
     path('password/change/', ChangePasswordView.as_view(), name='password_change'),
     path('password/forgot/', ForgotPasswordView.as_view(), name='password_forgot'),
     path('password/reset/', ResetPasswordView.as_view(), name='password_reset'),
+
+    # Forgot password with an emailed 6-digit code
+    path('password-reset/request/', PasswordResetRequestView.as_view(), name='password_reset_code_request'),
+    path('password-reset/verify/', PasswordResetVerifyView.as_view(), name='password_reset_code_verify'),
+    path('password-reset/confirm/', PasswordResetConfirmView.as_view(), name='password_reset_code_confirm'),
 ]

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 import 'post_auth_navigation.dart';
 import 'verify_email_screen.dart';
@@ -73,52 +74,26 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
-  /// Sends a Firebase reset link to the address in the email field.
-  Future<void> _sendPasswordReset() async {
-    final emailError = _validateEmail(_emailController.text);
-    if (emailError != null) {
-      ScaffoldMessenger.of(context).showAppSnackBar(
-        SnackBar(
-          content: Text('Enter your email above, then tap "Forgot password?".'),
-          backgroundColor: AppColors.error,
-        ),
-      );
-      return;
-    }
-
+  /// Opens the code-based reset flow, prefilled with a valid typed email.
+  /// After a successful reset the flow returns the email, ready to log in.
+  Future<void> _openForgotPassword() async {
     FocusScope.of(context).unfocus();
-    setState(() => _isLoading = true);
-    try {
-      await context
-          .read<AuthProvider>()
-          .sendPasswordResetEmail(_emailController.text.trim());
-      if (!mounted) return;
-      // Same message whether or not the address has an account.
-      ScaffoldMessenger.of(context).showAppSnackBar(
-        SnackBar(
-          content: Text(
-            'If an account exists for this email, a password reset link has '
-            'been sent. No email? Please contact support.',
-          ),
-          backgroundColor: AppColors.primaryGreen,
-          duration: Duration(seconds: 5),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showAppSnackBar(
-        SnackBar(
-          content: Text(
-            e is ApiException
-                ? e.message
-                : 'Could not send the reset email. Check your internet and try again.',
-          ),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+    final typed = _emailController.text.trim();
+    final email = await Navigator.of(context).push<String>(
+      ForgotPasswordScreen.route(initialEmail: _validateEmail(typed) == null ? typed : null),
+    );
+    if (!mounted || email == null) return;
+    setState(() {
+      _emailController.text = email;
+      _passwordController.clear();
+    });
+    ScaffoldMessenger.of(context).showAppSnackBar(
+      SnackBar(
+        content: Text('Log in with your new password.'),
+        backgroundColor: AppColors.primaryGreen,
+        duration: Duration(seconds: 3),
+      ),
+    );
   }
 
   Future<void> _submitForm() async {
@@ -419,7 +394,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: _isLoading ? null : _sendPasswordReset,
+                            onPressed: _isLoading ? null : _openForgotPassword,
                             style: TextButton.styleFrom(
                               padding: EdgeInsets.zero,
                             ),

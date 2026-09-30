@@ -5,12 +5,14 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from config import throttling
+from config.authentication import RevocationAwareTokenRefreshSerializer
 from config.throttling import (
     AuthTokenSubmitThrottle,
     EmailCheckIPThrottle,
     LoginAccountThrottle,
     LoginIPThrottle,
     PasswordChangeThrottle,
+    PasswordResetCodeEmailThrottle,
     PasswordResetEmailThrottle,
     PasswordResetIPThrottle,
     RegisterIPThrottle,
@@ -35,6 +37,9 @@ from .serializers import (
     ResendVerificationSerializer,
     ForgotPasswordSerializer,
     ResetPasswordSerializer,
+    PasswordResetRequestSerializer,
+    PasswordResetVerifySerializer,
+    PasswordResetConfirmSerializer,
 )
 
 
@@ -269,6 +274,80 @@ class ResetPasswordView(generics.GenericAPIView):
         )
 
 
+class PasswordResetRequestView(generics.GenericAPIView):
+    """
+    POST /api/auth/password-reset/request/
+    Body: { "email": "..." }
+
+    Forgot password, step 1. Emails a 6-digit code (replacing any earlier
+    one) to an existing account; an unknown email is refused with 404
+    EMAIL_NOT_FOUND, as the app asks for. Limited per client address, per
+    email and by the per-address resend cooldown (429 RESEND_COOLDOWN with
+    ``retry_after``).
+    """
+    serializer_class = PasswordResetRequestSerializer
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [PasswordResetIPThrottle, PasswordResetCodeEmailThrottle]
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data['user']
+        email_codes.send_code(user.email, email_codes.Purpose.PASSWORD_RESET, name=user.name)
+        return _code_sent_response("We sent a 6-digit code to your email.")
+
+
+class PasswordResetVerifyView(generics.GenericAPIView):
+    """
+    POST /api/auth/password-reset/verify/
+    Body: { "email": "...", "code": "123456" }
+
+    Forgot password, step 2. Spends the code and returns ``reset_token`` for
+    step 3: single-use, valid for PASSWORD_RESET_PROOF_LIFETIME. Wrong,
+    expired and over-guessed codes answer INVALID_CODE, CODE_EXPIRED and
+    TOO_MANY_ATTEMPTS.
+    """
+    serializer_class = PasswordResetVerifySerializer
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [AuthTokenSubmitThrottle]
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(
+            {
+                "message": "Code verified. You can now choose a new password.",
+                "reset_token": serializer.validated_data['reset_token'],
+                "expires_in": settings.PASSWORD_RESET_PROOF_LIFETIME,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class PasswordResetConfirmView(generics.GenericAPIView):
+    """
+    POST /api/auth/password-reset/confirm/
+    Body: { "email": "...", "reset_token": "...",
+            "new_password": "...", "new_password_confirm": "..." }
+
+    Forgot password, step 3. Sets the new password on the existing account
+    and signs every device out; the user then logs in normally. No session
+    is returned.
+    """
+    serializer_class = PasswordResetConfirmSerializer
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [AuthTokenSubmitThrottle]
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(
+            {"message": "Your password has been reset successfully."},
+            status=status.HTTP_200_OK,
+        )
+
+
 class LoginView(TokenObtainPairView):
     """
     POST /api/auth/login/
@@ -346,8 +425,10 @@ class RateLimitedTokenRefreshView(TokenRefreshView):
     """
     POST /api/auth/token/refresh/
     SimpleJWT's refresh view with a per-address limit. Kept generous: the app
-    signs the user out when a refresh fails.
+    signs the user out when a refresh fails. Refresh tokens issued before the
+    user's sessions were revoked (password reset) are refused.
     """
+    serializer_class = RevocationAwareTokenRefreshSerializer
     throttle_classes = [TokenRefreshThrottle]
 
 

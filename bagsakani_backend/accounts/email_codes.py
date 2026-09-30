@@ -1,12 +1,14 @@
 """
 One-time email codes: proof that the person in the app can read an inbox.
 
-Used twice, with the same rules:
+Used three ways, with the same rules:
 * sign-up (REGISTER) -- before an account exists; a verified code becomes a
   short-lived proof token that /api/auth/register/ and
   /api/auth/firebase/register/ require.
 * existing accounts whose email is not verified (LOGIN) -- a verified code
   marks the account verified, after which login works.
+* forgot password (PASSWORD_RESET) -- a verified code becomes a short-lived,
+  single-use proof that /api/auth/password-reset/confirm/ requires.
 
 Rules
 * 6 random digits from `secrets`; only an HMAC of the code (keyed with
@@ -42,6 +44,7 @@ Purpose = EmailVerificationCode.Purpose
 CODE_LENGTH = 6
 _HASH_SALT = 'accounts.email_codes.code'
 _PROOF_SALT = 'accounts.email_codes.registration_proof'
+_RESET_PROOF_SALT = 'accounts.email_codes.password_reset_proof'
 
 
 def code_lifetime():
@@ -270,6 +273,54 @@ def consume_registration_proof(token, email):
     row = _proof_row(token, email)
     if row is None or not EmailVerificationCode.objects.filter(pk=row.pk).delete()[0]:
         raise RegistrationProofInvalid()
+
+
+# ---------------------------------------------------------------------------
+# Password-reset proof
+# ---------------------------------------------------------------------------
+
+class PasswordResetProofInvalid(EmailCodeError):
+    error_code = 'RESET_SESSION_EXPIRED'
+    message = 'This password reset has expired. Please request a new code.'
+
+
+def make_password_reset_proof(row, user):
+    """
+    Signed, short-lived proof that `row.email` was verified to reset `user`'s
+    password. Bound to this verification (its time), so a later code for the
+    same address does not revive it.
+    """
+    return signing.dumps(
+        {'id': row.pk, 'e': row.email, 'u': user.pk, 'v': row.verified_at.isoformat()},
+        salt=_RESET_PROOF_SALT, compress=True,
+    )
+
+
+def consume_password_reset_proof(token, email):
+    """
+    Spends the proof and returns the user id it was issued for. Call inside
+    the transaction that changes the password, so a failed change leaves it
+    usable and it can never be used twice. Raises PasswordResetProofInvalid.
+    """
+    email = normalize(email)
+    try:
+        data = signing.loads(
+            token or '', salt=_RESET_PROOF_SALT, max_age=settings.PASSWORD_RESET_PROOF_LIFETIME,
+        )
+    except signing.BadSignature:  # includes SignatureExpired
+        raise PasswordResetProofInvalid()
+    if not isinstance(data, dict) or data.get('e') != email:
+        raise PasswordResetProofInvalid()
+    row = (
+        EmailVerificationCode.objects.select_for_update()
+        .filter(pk=data.get('id'), email=email, purpose=Purpose.PASSWORD_RESET,
+                verified_at__isnull=False)
+        .first()
+    )
+    if row is None or row.verified_at.isoformat() != data.get('v'):
+        raise PasswordResetProofInvalid()
+    row.delete()
+    return data.get('u')
 
 
 # ---------------------------------------------------------------------------

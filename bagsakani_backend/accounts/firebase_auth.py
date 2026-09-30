@@ -117,6 +117,58 @@ def mark_firebase_email_verified(uid, email):
         return False
 
 
+def reset_firebase_password(uid, password):
+    """
+    Forgot password for a linked account: sets the new Firebase password and
+    revokes the account's Firebase sessions, so old ID tokens stop working
+    (the /api/auth/firebase/ exchange checks revocation). Raises
+    FirebaseAuthUnavailable when Firebase could not be updated.
+
+    The password goes straight to Firebase; it is never stored or logged here.
+    """
+    _ensure_firebase_app()
+
+    from firebase_admin import auth, exceptions as firebase_exceptions
+
+    try:
+        auth.update_user(uid, password=password)
+    except (ValueError, firebase_exceptions.FirebaseError) as e:
+        # Includes UserNotFoundError: a linked account missing from Firebase
+        # is a server-side problem, not something the user can fix.
+        logger.error('Firebase password reset failed: %s', type(e).__name__)
+        raise FirebaseAuthUnavailable(type(e).__name__) from e
+    try:
+        auth.revoke_refresh_tokens(uid)
+    except (ValueError, firebase_exceptions.FirebaseError) as e:
+        # The password is already changed; Django's own sessions are revoked
+        # by the caller either way.
+        logger.warning('Could not revoke Firebase sessions after a reset: %s', type(e).__name__)
+
+
+def sync_unlinked_firebase_password(email, password, linked_uids):
+    """
+    Forgot password for an account not linked to Firebase yet: a Firebase
+    account with the same email (left by an earlier, unfinished link) gets
+    the new password too, so the next login signs in there and links. Its
+    email is marked verified -- the reset code just proved the inbox. Skipped
+    when that Firebase account belongs to another Django user
+    (``linked_uids(uid)`` is true). Best effort; never raises.
+    """
+    try:
+        _ensure_firebase_app()
+        from firebase_admin import auth
+        record = auth.get_user_by_email(email)
+        if linked_uids(record.uid):
+            return False
+        auth.update_user(record.uid, password=password, email_verified=True)
+        auth.revoke_refresh_tokens(record.uid)
+        return True
+    except Exception as e:  # noqa: BLE001 -- the Django password is what counts here
+        if type(e).__name__ != 'UserNotFoundError':
+            logger.warning('Could not update the unlinked Firebase account: %s', type(e).__name__)
+        return False
+
+
 def delete_firebase_user(uid):
     """Best-effort removal of an account created moments ago; never raises."""
     try:

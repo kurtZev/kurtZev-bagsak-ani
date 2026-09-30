@@ -42,14 +42,21 @@ def send_verification_code_email(email: str, code: str, purpose: str, name: str 
 
     minutes = max(1, code_lifetime() // 60)
     greeting = f"Hello {name}," if name else "Hello,"
+    subject = "Your BagSakAni verification code"
+    heading = "Verify your email"
     if purpose == 'REGISTER':
         intro = "Use this code to confirm your email and finish creating your BagSakAni account:"
         ignore = "If you did not try to create a BagSakAni account, you can ignore this email."
+    elif purpose == 'PASSWORD_RESET':
+        subject = "Your BagSakAni password reset code"
+        heading = "Password reset request"
+        intro = ("We received a request to reset the password of your BagSakAni account. "
+                 "Enter this code in the app to choose a new password:")
+        ignore = ("If you did not ask to reset your password, ignore this email: "
+                  "your password stays the same and nobody can change it without this code.")
     else:
         intro = "Use this code to verify your email and log in to your BagSakAni account:"
         ignore = "If you did not try to log in to BagSakAni, you can ignore this email."
-
-    subject = "Your BagSakAni verification code"
     message = f"""{greeting}
 
 {intro}
@@ -77,7 +84,7 @@ BagSakAni Team
 </head>
 <body>
     <div class="container">
-        <div class="header">🌱 Verify your email</div>
+        <div class="header">🌱 {heading}</div>
         <p>{greeting}</p>
         <p>{intro}</p>
         <div class="code-box">{code}</div>

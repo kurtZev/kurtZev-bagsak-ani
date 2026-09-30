@@ -2,11 +2,13 @@ import re
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from rest_framework import serializers
 from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from config import throttling
 from config.upload_validation import validate_image_upload
 from . import email_codes
 from .models import User
@@ -549,6 +551,153 @@ class ResetPasswordSerializer(serializers.Serializer):
         user = self.validated_data['user']
         user.set_password(self.validated_data['new_password'])
         user.save()
+        return user
+
+
+class PasswordResetEmailNotFound(APIException):
+    status_code = 404
+    default_code = 'EMAIL_NOT_FOUND'
+
+    def __init__(self):
+        super().__init__()
+        self.detail = {
+            'detail': 'We could not find a BagsakAni account with this email.',
+            'error_code': 'EMAIL_NOT_FOUND',
+        }
+
+
+class PasswordResetInvalidPassword(APIException):
+    """The new password was refused; ``detail`` says why, in plain words."""
+    status_code = 400
+
+    def __init__(self, message, error_code='WEAK_PASSWORD'):
+        super().__init__()
+        self.detail = {'detail': message, 'error_code': error_code}
+
+
+class PasswordResetFailed(APIException):
+    status_code = 503
+    default_code = 'PASSWORD_RESET_FAILED'
+
+    def __init__(self):
+        super().__init__()
+        self.detail = {
+            'detail': 'We could not reset your password right now. Please try again in a few minutes.',
+            'error_code': 'PASSWORD_RESET_FAILED',
+        }
+
+
+def _active_user_for(email):
+    return User.objects.filter(email__iexact=email, is_active=True).first()
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    """Forgot password, step 1: the account's email. Unknown -> 404."""
+    email = serializers.EmailField(required=True)
+
+    def validate(self, attrs):
+        email = email_codes.normalize(attrs['email'])
+        user = _active_user_for(email)
+        if user is None:
+            # A disabled account answers the same: it cannot sign in anyway.
+            raise PasswordResetEmailNotFound()
+        attrs['email'] = email
+        attrs['user'] = user
+        return attrs
+
+
+class PasswordResetVerifySerializer(serializers.Serializer):
+    """Forgot password, step 2: the emailed code -> ``reset_token``."""
+    email = serializers.EmailField(required=True)
+    code = serializers.CharField(required=True, write_only=True, trim_whitespace=True)
+
+    def validate(self, attrs):
+        email = email_codes.normalize(attrs['email'])
+        row = email_codes.check_code(email, email_codes.Purpose.PASSWORD_RESET, attrs['code'])
+        user = _active_user_for(email)
+        if user is None:
+            # The account went away after the code was sent.
+            raise email_codes.InvalidCode()
+        attrs['email'] = email
+        attrs['reset_token'] = email_codes.make_password_reset_proof(row, user)
+        return attrs
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    """
+    Forgot password, step 3: ``reset_token`` from step 2 and the new
+    password. Changes the password where it lives -- Firebase for a linked
+    account, Django otherwise -- on the same, existing user, and ends every
+    session issued before.
+    """
+    email = serializers.EmailField(required=True)
+    reset_token = serializers.CharField(required=True, write_only=True)
+    new_password = serializers.CharField(required=True, write_only=True, trim_whitespace=False)
+    new_password_confirm = serializers.CharField(required=True, write_only=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        email = email_codes.normalize(attrs['email'])
+        new_password = attrs['new_password']
+        if new_password != attrs['new_password_confirm']:
+            raise PasswordResetInvalidPassword('Passwords do not match.', 'PASSWORDS_DO_NOT_MATCH')
+        # Same rules as sign-up and password change. The user (when there is
+        # one) lets the similarity check compare against name and email.
+        try:
+            validate_password(new_password, user=_active_user_for(email))
+        except DjangoValidationError as err:
+            raise PasswordResetInvalidPassword(err.messages[0])
+        if not re.search(r'[A-Za-z]', new_password) or not re.search(r'\d', new_password):
+            raise PasswordResetInvalidPassword('Password must contain both letters and numbers.')
+        attrs['email'] = email
+        return attrs
+
+    def save(self, **kwargs):
+        from django.utils import timezone
+        from .firebase_auth import (
+            FirebaseAuthUnavailable,
+            mark_firebase_email_verified,
+            reset_firebase_password,
+            sync_unlinked_firebase_password,
+        )
+
+        email = self.validated_data['email']
+        password = self.validated_data['new_password']
+
+        # The proof is spent in the same transaction as the change: if
+        # Firebase refuses, it stays usable for another try.
+        with transaction.atomic():
+            user_id = email_codes.consume_password_reset_proof(self.validated_data['reset_token'], email)
+            user = (
+                User.objects.select_for_update()
+                .filter(pk=user_id, email__iexact=email, is_active=True)
+                .first()
+            )
+            if user is None:
+                raise email_codes.PasswordResetProofInvalid()
+
+            if user.firebase_uid:
+                try:
+                    reset_firebase_password(user.firebase_uid, password)
+                except FirebaseAuthUnavailable:
+                    raise PasswordResetFailed()
+                # Firebase holds the password; Django's stays unusable.
+                user.set_unusable_password()
+            else:
+                user.set_password(password)
+            # The code just proved the inbox.
+            user.is_verified = True
+            user.sessions_revoked_at = timezone.now()
+            user.save(update_fields=['password', 'is_verified', 'sessions_revoked_at', 'updated_at'])
+
+        if user.firebase_uid:
+            mark_firebase_email_verified(user.firebase_uid, user.email)
+        else:
+            sync_unlinked_firebase_password(
+                user.email, password,
+                linked_uids=lambda uid: User.objects.filter(firebase_uid=uid).exists(),
+            )
+        # Earlier wrong passwords must not lock the user out of the new one.
+        throttling.reset('login_account', throttling.hash_identifier(user.email))
         return user
 
 

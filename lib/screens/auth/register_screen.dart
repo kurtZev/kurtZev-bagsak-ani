@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'forgot_password_screen.dart';
 import 'login_screen.dart';
 import 'post_auth_navigation.dart';
 import 'verify_email_screen.dart';
@@ -241,7 +242,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         content: Text(
           'An account using this email is waiting for verification. '
           'If it is yours, resend the verification email or check whether it is already verified. '
-          'Forgot your password? Reset it from the email inbox.',
+          'Forgot your password? Reset it with a code sent to this email.',
           style: TextStyle(color: AppColors.primaryText, fontSize: 16),
         ),
         actionsOverflowButtonSpacing: 4,
@@ -249,7 +250,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           TextButton(
             onPressed: () async {
               Navigator.pop(dialogCtx);
-              await _sendPasswordReset(email);
+              await _openForgotPassword(email);
             },
             child: const Text('Forgot password'),
           ),
@@ -369,7 +370,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           TextButton(
             onPressed: () async {
               Navigator.pop(dialogCtx);
-              await _sendPasswordReset(email);
+              await _openForgotPassword(email);
             },
             child: const Text('Forgot password'),
           ),
@@ -388,35 +389,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Future<void> _sendPasswordReset(String email) async {
-    setState(() => _isLoading = true);
-    try {
-      await context.read<AuthProvider>().sendPasswordResetEmail(email);
-      if (!mounted) return;
-      // Same message whether or not the address has an account.
-      ScaffoldMessenger.of(context).showAppSnackBar(
-        SnackBar(
-          content: const Text(
-            'If an account exists for this email, a password reset link has '
-            'been sent. No email? Please contact support.',
-          ),
-          backgroundColor: AppColors.primaryGreen,
-          duration: const Duration(seconds: 5),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showAppSnackBar(
-        SnackBar(
-          content: Text(
-            e is ApiException ? e.message : 'Could not send the reset email. Please try again.',
-          ),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+  /// The code-based reset flow for [email]; once the password was reset,
+  /// the user logs in with it.
+  Future<void> _openForgotPassword(String email) async {
+    final navigator = Navigator.of(context);
+    final resetEmail = await navigator.push<String>(ForgotPasswordScreen.route(initialEmail: email));
+    if (!mounted || resetEmail == null) return;
+    navigator.pushReplacement(
+      FadeScalePageRoute(builder: (_) => LoginScreen(initialEmail: resetEmail)),
+    );
   }
 
   @override

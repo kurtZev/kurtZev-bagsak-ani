@@ -330,6 +330,11 @@ class PasswordResetEmailThrottle(SubmittedEmailThrottle):
     scope = 'password_reset_email'
 
 
+class PasswordResetCodeEmailThrottle(SubmittedEmailThrottle):
+    """Forgot-password codes: resends for one inbox, from any address."""
+    scope = 'password_reset_code_email'
+
+
 class VerificationResendIPThrottle(IPThrottle):
     scope = 'verification_resend_ip'
 

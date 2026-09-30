@@ -219,6 +219,58 @@ class ApiService {
     );
   }
 
+  // ------------------------------------------------------------------
+  // Forgot password (emailed 6-digit code)
+  // ------------------------------------------------------------------
+
+  /// Step 1: emails a reset code to the account using [email]. Returns the
+  /// backend's `expires_in` and `resend_cooldown` (seconds). Throws
+  /// [ApiException] `EMAIL_NOT_FOUND` (404) for an unknown email and
+  /// `RESEND_COOLDOWN` (429, with `retry_after`) when asked again too soon.
+  Future<Map<String, dynamic>> requestPasswordResetCode(String email) async {
+    final response = await post(
+      '/api/auth/password-reset/request/',
+      body: {'email': email.trim().toLowerCase()},
+      timeout: _authTimeout,
+    );
+    return response is Map<String, dynamic> ? response : const {};
+  }
+
+  /// Step 2: checks [code] on the backend and returns the single-use
+  /// `reset_token` step 3 needs.
+  Future<String> verifyPasswordResetCode({required String email, required String code}) async {
+    final response = await post(
+      '/api/auth/password-reset/verify/',
+      body: {'email': email.trim().toLowerCase(), 'code': code.trim()},
+      timeout: _authTimeout,
+    );
+    final token = response is Map ? response['reset_token']?.toString() : null;
+    if (token == null || token.isEmpty) {
+      throw ApiException('Invalid response received from server.');
+    }
+    return token;
+  }
+
+  /// Step 3: sets the new password. Signs out every device; the user then
+  /// logs in normally (no session is returned).
+  Future<void> confirmPasswordReset({
+    required String email,
+    required String resetToken,
+    required String newPassword,
+    required String newPasswordConfirm,
+  }) async {
+    await post(
+      '/api/auth/password-reset/confirm/',
+      body: {
+        'email': email.trim().toLowerCase(),
+        'reset_token': resetToken,
+        'new_password': newPassword,
+        'new_password_confirm': newPasswordConfirm,
+      },
+      timeout: _authTimeout,
+    );
+  }
+
   /// Register new buyer or seller account. [role] is the account type the
   /// user picked (`BUYER` or `SELLER`); the backend rejects anything else.
   /// [emailVerificationToken] is the backend's email-code proof
