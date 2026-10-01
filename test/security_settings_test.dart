@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:bagsak_ani/screens/auth/forgot_password_screen.dart';
 import 'package:bagsak_ani/screens/auth/logout_confirmation_screen.dart';
 import 'package:bagsak_ani/screens/profile/security_screen.dart';
 import 'package:bagsak_ani/screens/profile/settings_screen.dart';
@@ -121,10 +122,8 @@ class _FakeSecurityAuth extends AuthProvider {
 
   SecurityStatus status;
   Object? changeError;
-  Object? resetError;
   Completer<void>? changeGate;
   final List<(String, String)> changes = [];
-  int resets = 0;
   int resends = 0;
   int refreshes = 0;
   bool verifyOnRefresh = false;
@@ -152,13 +151,6 @@ class _FakeSecurityAuth extends AuthProvider {
     changes.add((currentPassword, newPassword));
     if (changeGate != null) await changeGate!.future;
     if (changeError != null) throw changeError!;
-  }
-
-  @override
-  Future<String> sendPasswordResetToAccountEmail() async {
-    if (resetError != null) throw resetError!;
-    resets++;
-    return status.email!;
   }
 
   @override
@@ -235,6 +227,24 @@ void main() {
       });
     });
 
+    test('a session ended elsewhere (e.g. a password reset) signs this device out once', () async {
+      var ended = 0;
+      auth.onSessionEnded = () => ended++;
+      firebase.signedIn = false; // revoked with the reset: nothing to recover from
+      await apiService.saveTokens(accessToken: 'old-access', refreshToken: 'old-refresh');
+      django = MockClient((request) async => http.Response(
+          jsonEncode({'detail': 'Token is invalid or expired'}), 401,
+          headers: {'content-type': 'application/json'}));
+
+      await expectLater(backend(() => apiService.get('/api/users/me/')), throwsA(isA<UnauthorizedException>()));
+      expect(auth.isLoggedIn, isFalse);
+      expect(ended, 1);
+
+      // Signed out now: a later refusal does not end it again.
+      await expectLater(backend(() => apiService.get('/api/users/me/')), throwsA(isA<UnauthorizedException>()));
+      expect(ended, 1);
+    });
+
     test('status of a verified email & password account', () {
       final s = auth.securityStatus;
       expect(s.email, 'juan@example.com');
@@ -244,19 +254,19 @@ void main() {
     });
 
     test('changes the password after re-authenticating; nothing goes to Django', () async {
-      await backend(() => auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest2027'));
+      await backend(() => auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest#2027'));
       expect(firebase.reauthAttempts, ['Harvest2026x']);
-      expect(firebase.password, 'NewHarvest2027');
+      expect(firebase.password, 'NewHarvest#2027');
       expect(calls, isEmpty);
       final prefs = await SharedPreferences.getInstance();
       for (final key in prefs.getKeys()) {
-        expect('${prefs.get(key)}', isNot(contains('NewHarvest2027')), reason: 'no password stored locally');
+        expect('${prefs.get(key)}', isNot(contains('NewHarvest#2027')), reason: 'no password stored locally');
       }
     });
 
     test('an incorrect current password is reported and nothing changes', () async {
       await expectLater(
-        auth.changePassword(currentPassword: 'wrong', newPassword: 'NewHarvest2027'),
+        auth.changePassword(currentPassword: 'wrong', newPassword: 'NewHarvest#2027'),
         throwsA(isA<ApiException>()
             .having((e) => e.message, 'message', 'The current password is incorrect.')
             .having((e) => e.statusCode, 'status', 400)),
@@ -275,7 +285,7 @@ void main() {
       test('password update failure "$code" becomes a readable error', () async {
         firebase.updateError = code;
         await expectLater(
-          auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest2027'),
+          auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest#2027'),
           throwsA(matcher),
         );
         expect(firebase.password, 'Harvest2026x');
@@ -285,35 +295,21 @@ void main() {
     test('re-authentication failures are readable too', () async {
       firebase.reauthError = 'network-request-failed';
       await expectLater(
-        auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest2027'),
+        auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest#2027'),
         throwsA(isA<NetworkException>()),
       );
       firebase.reauthError = 'user-token-expired';
       await expectLater(
-        auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest2027'),
+        auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest#2027'),
         throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 401)),
-      );
-    });
-
-    test('reset password goes to the account\'s own email', () async {
-      expect(await auth.sendPasswordResetToAccountEmail(), 'juan@example.com');
-      expect(firebase.resetEmailsTo, ['juan@example.com']);
-    });
-
-    test('reset password failure is readable', () async {
-      firebase.resetError = 'too-many-requests';
-      await expectLater(
-        auth.sendPasswordResetToAccountEmail(),
-        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 429)),
       );
     });
 
     test('a sign-in method without a password offers no password controls', () async {
       firebase.providers = ['google.com'];
       expect(auth.securityStatus.passwordSignIn, isFalse);
-      await expectLater(auth.sendPasswordResetToAccountEmail(), throwsA(isA<ApiException>()));
       await expectLater(
-        auth.changePassword(currentPassword: 'x', newPassword: 'NewHarvest2027'),
+        auth.changePassword(currentPassword: 'x', newPassword: 'NewHarvest#2027'),
         throwsA(isA<ApiException>()),
       );
       expect(firebase.resetEmailsTo, isEmpty);
@@ -329,7 +325,7 @@ void main() {
       expect(s.email, 'juan@example.com');
       expect(s.emailVerified, isFalse);
       await expectLater(
-        auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest2027'),
+        auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest#2027'),
         throwsA(isA<ApiException>()),
       );
       await backend(auth.refreshSecurityStatus);
@@ -437,15 +433,18 @@ void main() {
       await pumpAtWidth(tester, _app(auth), width: 390);
       await _openChangePassword(tester);
 
-      await _fillPasswords(tester, 'Harvest2026x', 'NewHarvest2027', 'Different2027');
-      expect(find.text('Passwords do not match'), findsOneWidget);
+      await _fillPasswords(tester, 'Harvest2026x', 'NewHarvest#2027', 'Different#2027');
+      expect(find.text('Passwords do not match.'), findsOneWidget);
       await _fillPasswords(tester, 'Harvest2026x', 'short1', 'short1');
-      expect(find.text('Password must be at least 8 characters'), findsOneWidget);
+      expect(find.text('Password must be at least 8 characters.'), findsOneWidget);
       await _fillPasswords(tester, 'Harvest2026x', 'lettersonly', 'lettersonly');
-      expect(find.text('Use both letters and numbers'), findsOneWidget);
-      await _fillPasswords(tester, 'Harvest2026x', 'Harvest2026x', 'Harvest2026x');
+      expect(find.text('Password must contain an uppercase letter.'), findsOneWidget);
+      // The same rules as sign-up, checklist included.
+      expect(find.byKey(const Key('password_rule_lowercase_met')), findsOneWidget);
+      expect(find.byKey(const Key('password_rule_uppercase_unmet')), findsOneWidget);
+      await _fillPasswords(tester, 'Harvest#2026x', 'Harvest#2026x', 'Harvest#2026x');
       expect(find.textContaining('different from the current'), findsOneWidget);
-      await _fillPasswords(tester, '', 'NewHarvest2027', 'NewHarvest2027');
+      await _fillPasswords(tester, '', 'NewHarvest#2027', 'NewHarvest#2027');
       expect(find.text('Please enter your current password'), findsOneWidget);
       expect(auth.changes, isEmpty);
     });
@@ -455,7 +454,7 @@ void main() {
         ..changeError = ApiException('The current password is incorrect.', statusCode: 400);
       await pumpAtWidth(tester, _app(auth), width: 390);
       await _openChangePassword(tester);
-      await _fillPasswords(tester, 'wrong', 'NewHarvest2027', 'NewHarvest2027');
+      await _fillPasswords(tester, 'wrong', 'NewHarvest#2027', 'NewHarvest#2027');
       expect(find.text('The current password is incorrect.'), findsOneWidget);
       expect(find.byType(ChangePasswordDialog), findsOneWidget);
     });
@@ -464,7 +463,7 @@ void main() {
       final auth = _FakeSecurityAuth(_verifiedPassword)..changeError = NetworkException();
       await pumpAtWidth(tester, _app(auth), width: 390);
       await _openChangePassword(tester);
-      await _fillPasswords(tester, 'Harvest2026x', 'NewHarvest2027', 'NewHarvest2027');
+      await _fillPasswords(tester, 'Harvest2026x', 'NewHarvest#2027', 'NewHarvest#2027');
       expect(find.textContaining('Unable to connect'), findsOneWidget);
     });
 
@@ -472,7 +471,7 @@ void main() {
       final auth = _FakeSecurityAuth(_verifiedPassword)..changeGate = Completer<void>();
       await pumpAtWidth(tester, _app(auth), width: 390);
       await _openChangePassword(tester);
-      await _fillPasswords(tester, 'Harvest2026x', 'NewHarvest2027', 'NewHarvest2027');
+      await _fillPasswords(tester, 'Harvest2026x', 'NewHarvest#2027', 'NewHarvest#2027');
       // Still saving: the button is disabled, a second tap does nothing.
       expect(
         tester.widget<ElevatedButton>(find.byKey(const Key('change_password_submit'))).onPressed,
@@ -482,7 +481,7 @@ void main() {
       auth.changeGate!.complete();
       await _settle(tester);
 
-      expect(auth.changes, [('Harvest2026x', 'NewHarvest2027')]);
+      expect(auth.changes, [('Harvest2026x', 'NewHarvest#2027')]);
       expect(find.byType(ChangePasswordDialog), findsNothing);
       expect(find.text('Your password has been changed successfully.'), findsOneWidget);
       await _clearToasts(tester);
@@ -490,39 +489,22 @@ void main() {
       // Reopened: empty fields.
       await _openChangePassword(tester);
       expect(find.text('Harvest2026x'), findsNothing);
-      expect(find.text('NewHarvest2027'), findsNothing);
+      expect(find.text('NewHarvest#2027'), findsNothing);
     });
 
-    testWidgets('reset password: confirm, then sent to the account email', (tester) async {
+    testWidgets('reset password opens the in-app code flow for the account email', (tester) async {
       final auth = _FakeSecurityAuth(_verifiedPassword);
       await pumpAtWidth(tester, _app(auth), width: 390);
       await tester.tap(find.byKey(const Key('security_reset_password')));
       await _settle(tester);
-      expect(find.textContaining('send a password reset link to juan@example.com'), findsOneWidget);
+      expect(find.byType(ForgotPasswordScreen), findsOneWidget);
+      final field = tester.widget<TextFormField>(find.byKey(const Key('forgot_password_email')));
+      expect(field.controller!.text, 'juan@example.com');
 
-      await tester.tap(find.text('Cancel'));
+      // Leaving without a reset returns to Security, still signed in.
+      await tester.tap(find.text('Back to login'));
       await _settle(tester);
-      expect(auth.resets, 0);
-
-      await tester.tap(find.byKey(const Key('security_reset_password')));
-      await _settle(tester);
-      await tester.tap(find.text('Send link'));
-      await _settle(tester);
-      expect(auth.resets, 1);
-      expect(find.text('Password reset email sent to juan@example.com.'), findsOneWidget);
-      await _clearToasts(tester);
-    });
-
-    testWidgets('reset password failure is shown', (tester) async {
-      final auth = _FakeSecurityAuth(_verifiedPassword)
-        ..resetError = ApiException('Too many requests', statusCode: 429);
-      await pumpAtWidth(tester, _app(auth), width: 390);
-      await tester.tap(find.byKey(const Key('security_reset_password')));
-      await _settle(tester);
-      await tester.tap(find.text('Send link'));
-      await _settle(tester);
-      expect(find.textContaining('Too many attempts'), findsOneWidget);
-      await _clearToasts(tester);
+      expect(find.byKey(const Key('security_reset_password')), findsOneWidget);
     });
 
     testWidgets('sign out opens the existing logout confirmation', (tester) async {

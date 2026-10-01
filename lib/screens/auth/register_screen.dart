@@ -11,7 +11,9 @@ import '../../services/auth_provider.dart';
 import '../../services/cart_service.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/password_rules.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/password_requirements.dart';
 
 /// Registration screen with real backend user persistence and password validation.
 class RegisterScreen extends StatefulWidget {
@@ -78,28 +80,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
-  String? _validatePassword(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Password is required';
-    }
-    if (value.length < 8) {
-      return 'Password must be at least 8 characters';
-    }
-    if (!RegExp(r'[A-Za-z]').hasMatch(value) || !RegExp(r'\d').hasMatch(value)) {
-      return 'Password must contain both letters and numbers';
-    }
-    return null;
-  }
+  String? _validatePassword(String? value) =>
+      PasswordRules.validate(value, email: _emailController.text);
 
-  String? _validateConfirmPassword(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Please confirm your password';
-    }
-    if (value != _passwordController.text) {
-      return 'Passwords do not match';
-    }
-    return null;
-  }
+  String? _validateConfirmPassword(String? value) =>
+      PasswordRules.validateConfirmation(value, _passwordController.text);
 
   /// Sign-up: the backend refuses a registered email and creates the account
   /// unverified; Firebase then emails a verification link for the
@@ -445,9 +430,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       style: TextStyle(color: AppColors.primaryText),
                       decoration: InputDecoration(
                         labelText: 'Password',
-                        // Shown up front so the rule is not a surprise.
-                        helperText: 'At least 8 characters, letters and numbers',
-                        helperStyle: TextStyle(fontSize: 13, color: AppColors.secondaryText),
                         prefixIcon: Icon(
                           Icons.lock_outline,
                           color: AppColors.primaryGreen,
@@ -498,6 +480,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         hintStyle: TextStyle(color: AppColors.secondaryText),
                       ),
                       validator: _validatePassword,
+                    ),
+                    // Shown up front so the rules are not a surprise.
+                    PasswordRequirements(
+                      password: _passwordController,
+                      emailController: _emailController,
                     ),
                     const SizedBox(height: 16),
 

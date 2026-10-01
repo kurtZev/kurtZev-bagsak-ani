@@ -223,17 +223,24 @@ class ApiService {
   // Forgot password (emailed 6-digit code)
   // ------------------------------------------------------------------
 
-  /// Step 1: emails a reset code to the account using [email]. Returns the
-  /// backend's `expires_in` and `resend_cooldown` (seconds). Throws
-  /// [ApiException] `EMAIL_NOT_FOUND` (404) for an unknown email and
+  /// Step 1: emails a reset code to the account using [email], if there is
+  /// one; the answer is the same either way. Returns the backend's
+  /// `expires_in` and `resend_cooldown` (seconds). Throws [ApiException]
   /// `RESEND_COOLDOWN` (429, with `retry_after`) when asked again too soon.
   Future<Map<String, dynamic>> requestPasswordResetCode(String email) async {
-    final response = await post(
-      '/api/auth/password-reset/request/',
-      body: {'email': email.trim().toLowerCase()},
-      timeout: _authTimeout,
-    );
-    return response is Map<String, dynamic> ? response : const {};
+    try {
+      final response = await post(
+        '/api/auth/password-reset/request/',
+        body: {'email': email.trim().toLowerCase()},
+        timeout: _authTimeout,
+      );
+      return response is Map<String, dynamic> ? response : const {};
+    } on ApiException catch (e) {
+      // An older backend still answers 404 for an email with no account.
+      // Treat it as sent, so the app never tells who is registered.
+      if (e.errorCode == 'EMAIL_NOT_FOUND') return const {};
+      rethrow;
+    }
   }
 
   /// Step 2: checks [code] on the backend and returns the single-use
@@ -503,6 +510,11 @@ class ApiService {
   /// true when new Django tokens were stored.
   Future<bool> Function()? sessionRecovery;
 
+  /// Set by AuthProvider: called when a request was refused and neither the
+  /// refresh token nor the Firebase session could renew it -- the session
+  /// ended elsewhere (e.g. a password reset signed every device out).
+  Future<void> Function()? onSessionLost;
+
   /// Runs [sessionRecovery] (only ever inside [_renewSession], so once at a
   /// time). Its Firebase exchange is sent with `renewOnUnauthorized: false`,
   /// so a failing recovery cannot start another one.
@@ -726,6 +738,7 @@ class ApiService {
       if (refreshed) {
         return await action();
       }
+      await onSessionLost?.call();
       rethrow;
     } on TimeoutException {
       throw NetworkException(

@@ -20,11 +20,12 @@ import 'package:bagsak_ani/theme/app_theme.dart';
 import 'responsive_overflow_test.dart' show installFakeImageHttp, pumpAtWidth;
 
 const _email = 'juan@example.com';
-const _newPassword = 'Palay2027new';
+const _newPassword = 'Palay#2027new';
 
 /// Django stand-in for /api/auth/password-reset/*, with the real rules:
-/// unknown email -> 404 EMAIL_NOT_FOUND; a 60 s resend cooldown; wrong codes
-/// count down to TOO_MANY_ATTEMPTS; the reset token is single use.
+/// unknown email -> the same 200 as a known one (or, with [legacyNotFound],
+/// the old backend's 404 EMAIL_NOT_FOUND); a 60 s resend cooldown; wrong
+/// codes count down to TOO_MANY_ATTEMPTS; the reset token is single use.
 class _FakeResetBackend {
   final Set<String> accounts = {_email};
   final List<String> calls = [];
@@ -34,6 +35,7 @@ class _FakeResetBackend {
   bool cooldownActive = false;
   bool tokenUsed = false;
   bool offline = false;
+  bool legacyNotFound = false;
   String? password;
 
   late final MockClient client = MockClient((request) async {
@@ -47,7 +49,7 @@ class _FakeResetBackend {
 
     switch (path) {
       case '/api/auth/password-reset/request/':
-        if (!accounts.contains(body['email'])) {
+        if (legacyNotFound && !accounts.contains(body['email'])) {
           return json(404, {'detail': 'We could not find a BagsakAni account with this email.', 'error_code': 'EMAIL_NOT_FOUND'});
         }
         if (cooldownActive) {
@@ -73,7 +75,7 @@ class _FakeResetBackend {
         if (tokenUsed || body['reset_token'] != 'proof-1') {
           return json(400, {'detail': 'x', 'error_code': 'RESET_SESSION_EXPIRED'});
         }
-        if (body['new_password'] == 'password123') {
+        if (body['new_password'] == 'Password#123') {
           return json(400, {'detail': 'This password is too common.', 'error_code': 'WEAK_PASSWORD'});
         }
         tokenUsed = true;
@@ -95,6 +97,9 @@ Widget _app(Widget home, {bool dark = false}) {
     child: MaterialApp(theme: dark ? AppTheme.dark() : AppTheme.light(), home: home),
   );
 }
+
+ElevatedButton _resetButton(WidgetTester tester) => tester.widget<ElevatedButton>(find.descendant(
+    of: find.byKey(const Key('reset_password_button')), matching: find.byType(ElevatedButton)));
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
@@ -145,22 +150,25 @@ void main() {
       await tapKey(tester, 'verify_reset_code_button');
       expect(find.byType(ResetPasswordScreen), findsOneWidget);
 
-      // Mismatch and weak passwords never reach the backend.
+      // Mismatch and weak passwords never reach the backend: the button
+      // stays off until both are right.
       await tester.enterText(find.byKey(const Key('new_password_field')), _newPassword);
-      await tester.enterText(find.byKey(const Key('confirm_new_password_field')), 'Different2027');
-      await tapKey(tester, 'reset_password_button');
-      expect(find.text('Passwords do not match.'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('confirm_new_password_field')), 'Different#2027');
+      await _settle(tester);
+      expect(find.text('Passwords do not match'), findsOneWidget);
+      expect(_resetButton(tester).onPressed, isNull);
       await tester.enterText(find.byKey(const Key('new_password_field')), 'short');
       await tester.enterText(find.byKey(const Key('confirm_new_password_field')), 'short');
       await tapKey(tester, 'reset_password_button');
-      expect(find.text('Password must be at least 8 characters.'), findsOneWidget);
+      expect(_resetButton(tester).onPressed, isNull);
+      expect(find.byKey(const Key('password_rule_length_unmet')), findsOneWidget);
       expect(backend.calls.where((c) => c.endsWith('/confirm/')), isEmpty);
 
       await tester.enterText(find.byKey(const Key('new_password_field')), _newPassword);
       await tester.enterText(find.byKey(const Key('confirm_new_password_field')), _newPassword);
       await tapKey(tester, 'reset_password_button');
       expect(backend.password, _newPassword);
-      expect(find.text('Your password has been reset successfully.'), findsOneWidget);
+      expect(find.text('Password updated. You can now log in with your new password.'), findsOneWidget);
 
       await tapKey(tester, 'back_to_login_button');
       expect(find.byType(LoginScreen), findsOneWidget);
@@ -178,11 +186,64 @@ void main() {
       expect(find.text('Please enter a valid email address.'), findsOneWidget);
       expect(backend.calls, isEmpty);
 
+      // Unknown: exactly what a registered email sees.
       await tester.enterText(find.byKey(const Key('forgot_password_email')), 'nobody@example.com');
       await tapKey(tester, 'send_reset_code_button');
-      expect(find.text('We could not find a BagsakAni account with this email.'), findsOneWidget);
-      expect(find.byType(VerifyResetCodeScreen), findsNothing);
+      expect(find.byType(VerifyResetCodeScreen), findsOneWidget);
+      expect(find.text('If an account exists for this email, a 6-digit code has been sent.'), findsOneWidget);
+      expect(find.byKey(const Key('password_reset_error')), findsNothing);
+      await tester.pump(const Duration(seconds: 61));
     });
+  });
+
+  testWidgets("the old backend's EMAIL_NOT_FOUND is not shown either", (tester) async {
+    backend.legacyNotFound = true;
+    await run(tester, () async {
+      await pumpAtWidth(tester, _app(const ForgotPasswordScreen()), width: 390);
+      await tester.enterText(find.byKey(const Key('forgot_password_email')), 'nobody@example.com');
+      await tapKey(tester, 'send_reset_code_button');
+      expect(find.byType(VerifyResetCodeScreen), findsOneWidget);
+      expect(find.textContaining('could not find'), findsNothing);
+      expect(find.textContaining(RegExp(r'^Resend Code \(\d+s\)$')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 61));
+    });
+  });
+
+  testWidgets('the checklist and strength follow the typing', (tester) async {
+    await pumpAtWidth(tester, _app(const ResetPasswordScreen(email: 'zenaida54@gmail.com', resetToken: 't')), width: 390);
+    expect(find.text('ze*****54@gmail.com'), findsOneWidget);
+    Future<void> type(String value) async {
+      await tester.enterText(find.byKey(const Key('new_password_field')), value);
+      await tester.pump();
+    }
+
+    bool met(String rule) => find.byKey(Key('password_rule_${rule}_met')).evaluate().isNotEmpty;
+
+    await type('abc');
+    expect(met('lowercase'), isTrue);
+    expect(met('uppercase'), isFalse);
+    expect(met('length'), isFalse);
+    expect(find.text('Weak'), findsOneWidget);
+
+    await type('Zenaida54#x');
+    expect(met('notEmailName'), isFalse, reason: 'contains "zenaida54"');
+
+    await type('Kalabasa#2027');
+    for (final rule in ['length', 'uppercase', 'lowercase', 'number', 'special', 'noEdgeSpaces', 'notEmailName']) {
+      expect(met(rule), isTrue, reason: rule);
+    }
+    expect(find.text('Strong'), findsOneWidget);
+    await type('Kalab#27x');
+    expect(find.text('Fair'), findsOneWidget);
+    await type(' Kalab#27x');
+    expect(met('noEdgeSpaces'), isFalse);
+
+    // Valid and matching: the button turns on.
+    await type('Kalabasa#2027');
+    await tester.enterText(find.byKey(const Key('confirm_new_password_field')), 'Kalabasa#2027');
+    await tester.pump();
+    expect(find.text('Passwords do not match'), findsNothing);
+    expect(_resetButton(tester).onPressed, isNotNull);
   });
 
   testWidgets('network errors are explained', (tester) async {
@@ -246,11 +307,12 @@ void main() {
     });
   });
 
-  testWidgets('a spent or expired reset offers a new code; weak passwords are explained', (tester) async {
+  testWidgets('a spent or expired reset offers a new code; server refusals are explained', (tester) async {
     await run(tester, () async {
       await pumpAtWidth(tester, _app(const ResetPasswordScreen(email: _email, resetToken: 'proof-1')), width: 390);
-      await tester.enterText(find.byKey(const Key('new_password_field')), 'password123');
-      await tester.enterText(find.byKey(const Key('confirm_new_password_field')), 'password123');
+      // Passes the app's rules but the backend refuses it.
+      await tester.enterText(find.byKey(const Key('new_password_field')), 'Password#123');
+      await tester.enterText(find.byKey(const Key('confirm_new_password_field')), 'Password#123');
       await tapKey(tester, 'reset_password_button');
       expect(find.text('This password is too common.'), findsOneWidget);
 
@@ -258,7 +320,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('new_password_field')), _newPassword);
       await tester.enterText(find.byKey(const Key('confirm_new_password_field')), _newPassword);
       await tapKey(tester, 'reset_password_button');
-      expect(find.text('This password reset has expired. Please request a new code.'), findsOneWidget);
+      expect(find.text('This reset has expired or was already used. Please request a new code.'), findsOneWidget);
       expect(find.byKey(const Key('restart_reset_button')), findsOneWidget);
     });
   });

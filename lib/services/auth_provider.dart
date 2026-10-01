@@ -68,6 +68,27 @@ class AuthProvider extends ChangeNotifier {
   AuthProvider({FirebaseAuthService? firebaseAuth})
       : _firebaseAuth = firebaseAuth ?? firebaseAuthService {
     apiService.sessionRecovery = _recoverDjangoSession;
+    apiService.onSessionLost = _handleSessionLost;
+  }
+
+  /// Called after this device was signed out because its session ended
+  /// elsewhere (see [_handleSessionLost]); the app opens the login screen.
+  VoidCallback? onSessionEnded;
+
+  bool _endingLostSession = false;
+
+  /// The server refused this device's session and it could not be renewed,
+  /// e.g. after a password reset on another device. Signs out here too,
+  /// once, instead of leaving every screen failing with "session expired".
+  Future<void> _handleSessionLost() async {
+    if (!_isLoggedIn || _sessionChanging || _endingLostSession) return;
+    _endingLostSession = true;
+    try {
+      await logout();
+      onSessionEnded?.call();
+    } finally {
+      _endingLostSession = false;
+    }
   }
 
   /// True while login, sign-up or logout is changing the session; the
@@ -1036,18 +1057,6 @@ class AuthProvider extends ChangeNotifier {
     } on FirebaseAuthServiceException catch (e) {
       throw _securityError(e);
     }
-  }
-
-  /// Sends Firebase's password reset email to the signed-in account's own
-  /// address. Returns that address for the confirmation.
-  Future<String> sendPasswordResetToAccountEmail() async {
-    final status = securityStatus;
-    final email = status.email;
-    if (!status.passwordSignIn || email == null) {
-      throw ApiException('Password reset is not available for this sign-in. Please log out and log in again.');
-    }
-    await _asApiErrors(() => _firebaseAuth.sendPasswordResetEmail(email: email));
-    return email;
   }
 
   static ApiException _securityError(FirebaseAuthServiceException e, {String? wrongPassword}) {

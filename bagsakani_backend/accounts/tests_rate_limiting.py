@@ -261,7 +261,7 @@ class AccountEndpointRateLimitTests(RateLimitTestMixin, APITestCase):
     def register(self, n, ip='203.0.113.20'):
         return self.client.post('/api/auth/register/', {
             'name': f'Farmer {n}', 'email': f'new{n}@example.com',
-            'password': 'Harvest2026season', 'password_confirm': 'Harvest2026season',
+            'password': 'Harvest#2026season', 'password_confirm': 'Harvest#2026season',
             'role': 'BUYER', 'email_verification_token': direct_registration_proof(f'new{n}@example.com'),
         }, format='json', REMOTE_ADDR=ip)
 
@@ -300,7 +300,7 @@ class AccountEndpointRateLimitTests(RateLimitTestMixin, APITestCase):
         )
 
     def test_reset_token_submission_is_limited(self):
-        payload = {'token': 'guess', 'new_password': 'Harvest2026season', 'new_password_confirm': 'Harvest2026season'}
+        payload = {'token': 'guess', 'new_password': 'Harvest#2026season', 'new_password_confirm': 'Harvest#2026season'}
         for _ in range(20):
             self.assertEqual(self.client.post('/api/auth/password/reset/', payload, format='json').status_code, 400)
         self.assertRateLimited(self.client.post('/api/auth/password/reset/', payload, format='json'))
@@ -343,8 +343,8 @@ class AccountEndpointRateLimitTests(RateLimitTestMixin, APITestCase):
     def test_change_password_brute_force_is_limited(self):
         user = User.objects.create_user(email='stolen@example.com', name='Stolen', password=PASSWORD)
         client = self.authed(user)
-        payload = {'current_password': 'guess', 'new_password': 'Harvest2026season',
-                   'new_password_confirm': 'Harvest2026season'}
+        payload = {'current_password': 'guess', 'new_password': 'Harvest#2026season',
+                   'new_password_confirm': 'Harvest#2026season'}
         for _ in range(10):
             self.assertEqual(client.post('/api/auth/password/change/', payload, format='json').status_code, 400)
         self.assertRateLimited(client.post('/api/auth/password/change/', payload, format='json'))

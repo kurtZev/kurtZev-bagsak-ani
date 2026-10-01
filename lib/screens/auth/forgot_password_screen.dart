@@ -6,9 +6,9 @@ import '../../widgets/motion.dart';
 import 'password_reset_common.dart';
 import 'verify_reset_code_screen.dart';
 
-/// Forgot password, step 1: the account's email. The backend checks that
-/// the account exists and emails a 6-digit code; then
-/// [VerifyResetCodeScreen].
+/// Forgot password, step 1: the account's email. The backend emails a
+/// 6-digit code when the email has an account and answers the same either
+/// way; then [VerifyResetCodeScreen].
 ///
 /// Open it with [ForgotPasswordScreen.route]: the flow pops back with the
 /// email once the password was reset, so the login screen can prefill it.

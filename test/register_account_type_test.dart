@@ -122,8 +122,8 @@ Future<void> _fillAndSubmit(WidgetTester tester, {String email = 'juan@example.c
   final fields = find.byType(TextFormField);
   await tester.enterText(fields.at(0), 'Juan Dela Cruz');
   await tester.enterText(fields.at(1), email);
-  await tester.enterText(fields.at(2), 'Harvest2026x');
-  await tester.enterText(fields.at(3), 'Harvest2026x');
+  await tester.enterText(fields.at(2), 'Harvest#2026x');
+  await tester.enterText(fields.at(3), 'Harvest#2026x');
   final submit = find.widgetWithText(ElevatedButton, 'Create account');
   await tester.ensureVisible(submit);
   await tester.tap(submit);

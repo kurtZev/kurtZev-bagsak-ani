@@ -147,7 +147,7 @@ class _VerifyResetCodeScreenState extends State<VerifyResetCodeScreen> {
         PasswordResetHeader(
           icon: Icons.mark_email_read_outlined,
           title: 'Enter the code',
-          message: 'We sent a 6-digit code to',
+          message: neutralResetSentMessage,
           email: widget.email,
         ),
         const SizedBox(height: 8),

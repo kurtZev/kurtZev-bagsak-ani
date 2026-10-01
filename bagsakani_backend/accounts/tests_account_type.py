@@ -19,7 +19,7 @@ from accounts.tests_firebase_auth import claims
 from accounts.verification_fixtures import direct_registration_proof
 from sellers.models import SellerProfile
 
-PASSWORD = 'Harvest2026x'
+PASSWORD = 'Harvest#2026x'
 
 
 class AccountTypeRegistrationFlowTests(APITestCase):

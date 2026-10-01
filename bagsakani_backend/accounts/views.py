@@ -280,10 +280,10 @@ class PasswordResetRequestView(generics.GenericAPIView):
     Body: { "email": "..." }
 
     Forgot password, step 1. Emails a 6-digit code (replacing any earlier
-    one) to an existing account; an unknown email is refused with 404
-    EMAIL_NOT_FOUND, as the app asks for. Limited per client address, per
-    email and by the per-address resend cooldown (429 RESEND_COOLDOWN with
-    ``retry_after``).
+    one) when the email has an active account. The answer is the same when
+    it has none -- same message, same per-address resend cooldown -- so the
+    endpoint never tells who is registered. Limited per client address, per
+    email and by that cooldown (429 RESEND_COOLDOWN with ``retry_after``).
     """
     serializer_class = PasswordResetRequestSerializer
     permission_classes = [permissions.AllowAny]
@@ -292,9 +292,16 @@ class PasswordResetRequestView(generics.GenericAPIView):
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data['email']
         user = serializer.validated_data['user']
-        email_codes.send_code(user.email, email_codes.Purpose.PASSWORD_RESET, name=user.name)
-        return _code_sent_response("We sent a 6-digit code to your email.")
+        if user is not None:
+            email_codes.send_code(user.email, email_codes.Purpose.PASSWORD_RESET, name=user.name)
+        else:
+            # Nothing to send, but the same cooldown as a real send.
+            wait = email_codes.claim_send_slot(email, email_codes.Purpose.PASSWORD_RESET)
+            if wait:
+                raise email_codes.ResendCooldown(wait)
+        return _code_sent_response("If an account exists for this email, a 6-digit code has been sent.")
 
 
 class PasswordResetVerifyView(generics.GenericAPIView):

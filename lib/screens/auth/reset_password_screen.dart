@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../services/api_service.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/password_rules.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/password_requirements.dart';
 import 'password_reset_common.dart';
 
 /// Forgot password, step 3: the new password, sent with the one-time
@@ -31,22 +33,32 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    // The button and the mismatch line follow every keystroke.
+    _passwordController.addListener(_onChanged);
+    _confirmController.addListener(_onChanged);
+  }
+
+  void _onChanged() => setState(() {});
+
+  bool get _passwordValid => PasswordRules.isValid(_passwordController.text, email: widget.email);
+  bool get _confirmMatches =>
+      _confirmController.text.isNotEmpty && _confirmController.text == _passwordController.text;
+  bool get _canSubmit => _passwordValid && _confirmMatches && !_submitting;
+
+  @override
   void dispose() {
     _passwordController.dispose();
     _confirmController.dispose();
     super.dispose();
   }
 
-  String? _validateConfirm(String? value) {
-    if (value == null || value.isEmpty) return 'Please confirm your new password.';
-    if (value != _passwordController.text) return 'Passwords do not match.';
-    return null;
-  }
-
   Future<void> _submit() async {
     if (_submitting) return;
     setState(() => _error = null);
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    // Everything again, right before it goes out.
+    if (!(_formKey.currentState?.validate() ?? false) || !_passwordValid || !_confirmMatches) return;
 
     FocusScope.of(context).unfocus();
     setState(() => _submitting = true);
@@ -72,6 +84,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     }
   }
 
+  /// Leaves without a reset: no email comes back, so the login screen does
+  /// not announce a new password.
+  void _backToLogin() {
+    final navigator = Navigator.of(context);
+    if (popToForgotPassword(navigator)) navigator.pop();
+  }
+
   InputDecoration _passwordDecoration(String label, bool obscured, VoidCallback toggle) {
     return InputDecoration(
       labelText: label,
@@ -95,15 +114,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       children: [
         PasswordResetHeader(
           icon: Icons.password_rounded,
-          title: 'Create a new password',
+          title: 'Reset your password',
           message: 'Choose a new password for',
-          email: widget.email,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'At least 8 characters, with both letters and numbers.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.secondaryText),
+          email: maskEmail(widget.email),
         ),
         const SizedBox(height: 24),
         Form(
@@ -125,8 +138,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     _obscurePassword,
                     () => setState(() => _obscurePassword = !_obscurePassword),
                   ),
-                  validator: validateNewPassword,
+                  validator: (v) => PasswordRules.validate(v, email: widget.email),
                 ),
+                PasswordRequirements(password: _passwordController, email: widget.email),
                 const SizedBox(height: 16),
                 TextFormField(
                   key: const Key('confirm_new_password_field'),
@@ -140,8 +154,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     'Confirm New Password',
                     _obscureConfirm,
                     () => setState(() => _obscureConfirm = !_obscureConfirm),
+                  ).copyWith(
+                    // Live, before any submit: the button stays off meanwhile.
+                    errorText: _confirmController.text.isNotEmpty && !_confirmMatches
+                        ? 'Passwords do not match'
+                        : null,
                   ),
-                  validator: _validateConfirm,
+                  validator: (v) => PasswordRules.validateConfirmation(v, _passwordController.text),
                   onFieldSubmitted: (_) => _submit(),
                 ),
               ],
@@ -162,9 +181,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               key: const Key('reset_password_button'),
               label: 'Reset Password',
               busy: _submitting,
-              onPressed: _submit,
+              onPressed: _canSubmit ? _submit : null,
             ),
           ),
+        const SizedBox(height: 8),
+        TextButton(
+          key: const Key('reset_back_to_login'),
+          onPressed: _submitting ? null : _backToLogin,
+          child: const Text('Back to Log in'),
+        ),
       ],
     );
   }
@@ -182,8 +207,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           const SizedBox(height: 24),
           const PasswordResetHeader(
             icon: Icons.check_circle_outline_rounded,
-            title: 'Password reset',
-            message: 'Your password has been reset successfully.',
+            title: 'Password updated',
+            message: 'Password updated. You can now log in with your new password.',
           ),
           const SizedBox(height: 8),
           Text(

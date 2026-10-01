@@ -32,7 +32,7 @@ from accounts.verification_fixtures import (
 )
 from sellers.models import SellerProfile
 
-PASSWORD = 'Harvest2026x'
+PASSWORD = 'Harvest#2026x'
 SEND = '/api/auth/register/send-code/'
 VERIFY = '/api/auth/register/verify-code/'
 REGISTER = '/api/auth/register/'

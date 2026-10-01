@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
+import 'screens/auth/login_screen.dart';
 import 'screens/home/splash_screen.dart';
 import 'services/ads_service.dart';
 import 'services/auth_provider.dart';
@@ -50,11 +51,21 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
     themeController.addListener(_onThemeChanged);
+    authProvider.onSessionEnded = _openLogin;
+  }
+
+  /// The session ended elsewhere (e.g. a password reset): back to login.
+  void _openLogin() {
+    notificationService.navigatorKey.currentState?.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
   }
 
   @override
   void dispose() {
     themeController.removeListener(_onThemeChanged);
+    if (authProvider.onSessionEnded == _openLogin) authProvider.onSessionEnded = null;
     super.dispose();
   }
 

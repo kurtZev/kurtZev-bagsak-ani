@@ -169,13 +169,13 @@ if 'test' in sys.argv:
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        # First, so its sentence is the one shown: 8-64 characters, upper,
+        # lower, number, special, no edge spaces, not the email name. The
+        # app checks the same rules (lib/utils/password_rules.dart).
+        'NAME': 'accounts.password_rules.BagsakAniPasswordValidator',
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-        'OPTIONS': {
-            'min_length': 8,
-        },
+        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',

@@ -548,18 +548,6 @@ class ResetPasswordSerializer(serializers.Serializer):
         return user
 
 
-class PasswordResetEmailNotFound(APIException):
-    status_code = 404
-    default_code = 'EMAIL_NOT_FOUND'
-
-    def __init__(self):
-        super().__init__()
-        self.detail = {
-            'detail': 'We could not find a BagsakAni account with this email.',
-            'error_code': 'EMAIL_NOT_FOUND',
-        }
-
-
 class PasswordResetInvalidPassword(APIException):
     """The new password was refused; ``detail`` says why, in plain words."""
     status_code = 400
@@ -586,17 +574,17 @@ def _active_user_for(email):
 
 
 class PasswordResetRequestSerializer(serializers.Serializer):
-    """Forgot password, step 1: the account's email. Unknown -> 404."""
+    """
+    Forgot password, step 1: the email. ``user`` is None when no active
+    account uses it; the view answers the same either way.
+    """
     email = serializers.EmailField(required=True)
 
     def validate(self, attrs):
         email = email_codes.normalize(attrs['email'])
-        user = _active_user_for(email)
-        if user is None:
-            # A disabled account answers the same: it cannot sign in anyway.
-            raise PasswordResetEmailNotFound()
         attrs['email'] = email
-        attrs['user'] = user
+        # A disabled account is treated as unknown: it cannot sign in anyway.
+        attrs['user'] = _active_user_for(email)
         return attrs
 
 

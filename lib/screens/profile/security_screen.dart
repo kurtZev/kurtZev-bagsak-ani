@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../auth/forgot_password_screen.dart';
+import '../auth/login_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/password_rules.dart';
+import '../../widgets/password_requirements.dart';
 import '../../widgets/app_snackbar.dart';
 
 /// Settings -> Security. Firebase owns the password, password reset and
@@ -25,7 +29,6 @@ class SecurityScreen extends StatefulWidget {
 class _SecurityScreenState extends State<SecurityScreen> {
   bool _refreshing = false;
   bool _sendingVerification = false;
-  bool _sendingReset = false;
 
   @override
   void initState() {
@@ -34,7 +37,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh(quiet: true));
   }
 
-  bool get _busy => _refreshing || _sendingVerification || _sendingReset;
+  bool get _busy => _refreshing || _sendingVerification;
 
   void _toast(String message, {bool error = false}) {
     ScaffoldMessenger.of(context).showAppSnackBar(
@@ -81,30 +84,20 @@ class _SecurityScreenState extends State<SecurityScreen> {
     }
   }
 
+  /// The same in-app code flow as "Forgot password?" on the login screen.
+  /// A completed reset signs out every device, this one included, so it ends
+  /// on the login screen with the email filled in.
   Future<void> _resetPassword(String email) async {
     if (_busy) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Text('Reset password'),
-        content: Text('We will send a password reset link to $email.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogCtx, false), child: const Text('Cancel')),
-          ElevatedButton(onPressed: () => Navigator.pop(dialogCtx, true), child: const Text('Send link')),
-        ],
-      ),
+    final navigator = Navigator.of(context);
+    final auth = context.read<AuthProvider>();
+    final resetEmail = await navigator.push<String>(ForgotPasswordScreen.route(initialEmail: email));
+    if (resetEmail == null || !mounted) return;
+    await auth.logout();
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => LoginScreen(initialEmail: resetEmail)),
+      (_) => false,
     );
-    if (confirmed != true || !mounted) return;
-
-    setState(() => _sendingReset = true);
-    try {
-      final sentTo = await context.read<AuthProvider>().sendPasswordResetToAccountEmail();
-      if (mounted) _toast('Password reset email sent to $sentTo.');
-    } catch (e) {
-      if (mounted) _toast(messageFor(e), error: true);
-    } finally {
-      if (mounted) setState(() => _sendingReset = false);
-    }
   }
 
   Future<void> _changePassword() async {
@@ -239,7 +232,6 @@ class _SecurityScreenState extends State<SecurityScreen> {
                             key: const Key('security_reset_password'),
                             icon: Icons.lock_reset_rounded,
                             title: 'Reset password by email',
-                            busy: _sendingReset,
                             onTap: () => _resetPassword(status.email!),
                           ),
                         ],
@@ -360,13 +352,10 @@ class _SecurityScreenState extends State<SecurityScreen> {
 class ChangePasswordDialog extends StatefulWidget {
   const ChangePasswordDialog({super.key});
 
-  /// Same rule as sign-up: at least 8 characters with letters and numbers.
-  static String? newPasswordProblem(String value, {String current = ''}) {
-    if (value.isEmpty) return 'Please enter a new password';
-    if (value.length < 8) return 'Password must be at least 8 characters';
-    if (!RegExp(r'[A-Za-z]').hasMatch(value) || !RegExp(r'\d').hasMatch(value)) {
-      return 'Use both letters and numbers';
-    }
+  /// The shared sign-up rules ([PasswordRules]), plus: not the current one.
+  static String? newPasswordProblem(String value, {String current = '', String? email}) {
+    final problem = PasswordRules.validate(value, email: email);
+    if (problem != null) return problem;
     if (current.isNotEmpty && value == current) return 'Choose a password different from the current one';
     return null;
   }
@@ -383,6 +372,15 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
   bool _saving = false;
   bool _obscure = true;
   String? _error;
+
+  /// For the "does not contain your email name" rule.
+  String? _email;
+
+  @override
+  void initState() {
+    super.initState();
+    _email = context.read<AuthProvider>().securityStatus.email;
+  }
 
   @override
   void dispose() {
@@ -455,11 +453,11 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                 obscureText: _obscure,
                 enabled: !_saving,
                 autofillHints: const [AutofillHints.newPassword],
-                decoration: _decoration('New password').copyWith(
-                  helperText: 'At least 8 characters, letters and numbers',
-                ),
-                validator: (v) => ChangePasswordDialog.newPasswordProblem(v ?? '', current: _current.text),
+                decoration: _decoration('New password'),
+                validator: (v) =>
+                    ChangePasswordDialog.newPasswordProblem(v ?? '', current: _current.text, email: _email),
               ),
+              PasswordRequirements(password: _newPassword, email: _email),
               const SizedBox(height: 12),
               TextFormField(
                 key: const Key('confirm_password_field'),
@@ -467,7 +465,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                 obscureText: _obscure,
                 enabled: !_saving,
                 decoration: _decoration('Confirm new password'),
-                validator: (v) => v != _newPassword.text ? 'Passwords do not match' : null,
+                validator: (v) => PasswordRules.validateConfirmation(v, _newPassword.text),
                 onFieldSubmitted: (_) => _submit(),
               ),
               if (_error != null) ...[

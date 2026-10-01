@@ -18,16 +18,19 @@ String? validateResetEmail(String? value) {
   return null;
 }
 
-/// The same rules as sign-up; the backend checks them again (and more, e.g.
-/// very common passwords).
-String? validateNewPassword(String? value) {
-  if (value == null || value.isEmpty) return 'Please enter a new password.';
-  if (value.length < 8) return 'Password must be at least 8 characters.';
-  if (!RegExp(r'[A-Za-z]').hasMatch(value) || !RegExp(r'\d').hasMatch(value)) {
-    return 'Password must contain both letters and numbers.';
-  }
-  return null;
+/// [email] with the middle of its name hidden, e.g. `ze*******54@gmail.com`.
+String maskEmail(String email) {
+  final at = email.indexOf('@');
+  if (at <= 0) return email;
+  final name = email.substring(0, at);
+  final domain = email.substring(at);
+  if (name.length <= 4) return '${name[0]}${'*' * (name.length - 1).clamp(1, 4)}$domain';
+  return '${name.substring(0, 2)}${'*' * (name.length - 4)}${name.substring(name.length - 2)}$domain';
 }
+
+/// The step-1 confirmation. The same words whether or not the email has an
+/// account, so the screen never tells who is registered.
+const String neutralResetSentMessage = 'If an account exists for this email, a 6-digit code has been sent.';
 
 /// Seconds from a `RESEND_COOLDOWN` refusal, if that is what [e] is.
 int? resendRetryAfter(Object e) {
@@ -47,8 +50,6 @@ String passwordResetErrorMessage(Object e) {
   if (e is! ApiException) return 'Something went wrong. Please try again.';
 
   switch (e.errorCode) {
-    case 'EMAIL_NOT_FOUND':
-      return 'We could not find a BagsakAni account with this email.';
     case 'EMAIL_DELIVERY_FAILED':
       return 'We could not send the verification code right now. Please try again in a few minutes.';
     case 'INVALID_CODE':
@@ -67,7 +68,7 @@ String passwordResetErrorMessage(Object e) {
           ? 'Please wait $wait seconds before requesting another code.'
           : 'Please wait a moment before requesting another code.';
     case 'RESET_SESSION_EXPIRED':
-      return 'This password reset has expired. Please request a new code.';
+      return 'This reset has expired or was already used. Please request a new code.';
     case 'PASSWORDS_DO_NOT_MATCH':
       return 'Passwords do not match.';
     case 'WEAK_PASSWORD':

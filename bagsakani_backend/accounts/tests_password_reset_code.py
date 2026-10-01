@@ -19,8 +19,8 @@ from accounts.models import EmailVerificationCode, User
 from accounts.tests_rate_limiting import THROTTLE_ON, RateLimitTestMixin
 from accounts.verification_fixtures import last_emailed_code
 
-OLD = 'Harvest2026x'
-NEW = 'Palay2027new'
+OLD = 'Harvest#2026x'
+NEW = 'Palay#2027new'
 REQUEST = '/api/auth/password-reset/request/'
 VERIFY = '/api/auth/password-reset/verify/'
 CONFIRM = '/api/auth/password-reset/confirm/'
@@ -109,15 +109,18 @@ class PasswordResetFlowTests(_PasswordResetMixin, APITestCase):
                 mock.patch('accounts.firebase_auth.mark_firebase_email_verified'):
             self.assertEqual(self.confirm(token).status_code, 200)
 
-    def test_unknown_email_is_refused_and_nothing_is_sent(self):
-        response = self.request_code('nobody@example.com')
-        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
-        self.assertEqual(response.data['error_code'], 'EMAIL_NOT_FOUND')
-        self.assertEqual(len(mail.outbox), 0)
+    def test_unknown_email_answers_like_a_known_one_and_nothing_is_sent(self):
+        known = self.request_code()
+        unknown = self.request_code('nobody@example.com')
+        self.assertEqual(unknown.status_code, status.HTTP_200_OK)
+        self.assertEqual(unknown.data, known.data)
+        self.assertEqual(len(mail.outbox), 1)  # only the real account's
+        self.assertNotIn('error_code', unknown.data)
 
     def test_disabled_account_is_treated_as_unknown(self):
         User.objects.filter(pk=self.user.pk).update(is_active=False)
-        self.assertEqual(self.request_code().status_code, 404)
+        self.assertEqual(self.request_code().status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
 
     def test_invalid_email_format(self):
         self.assertEqual(self.request_code('not-an-email').status_code, 400)
@@ -206,7 +209,7 @@ class PasswordResetFlowTests(_PasswordResetMixin, APITestCase):
         token = self.reset_token()
         with mock.patch('accounts.firebase_auth.sync_unlinked_firebase_password'):
             self.assertEqual(self.confirm(token).status_code, 200)
-            again = self.confirm(token, password='Another2028pw')
+            again = self.confirm(token, password='Another#2028pw')
         self.assertEqual(again.status_code, 400)
         self.assertEqual(again.data['error_code'], 'RESET_SESSION_EXPIRED')
         self.assertEqual(self.login(NEW).status_code, 200)
@@ -232,9 +235,13 @@ class PasswordResetFlowTests(_PasswordResetMixin, APITestCase):
 
     def test_password_rules(self):
         token = self.reset_token()
-        mismatch = self.confirm(token, confirm='Different2027x')
+        mismatch = self.confirm(token, confirm='Different#2027x')
         self.assertEqual(mismatch.data['error_code'], 'PASSWORDS_DO_NOT_MATCH')
-        for weak in ('short1', 'onlyletters', '1234567890', 'password123'):
+        # What the app blocks is refused here too, should the app be bypassed.
+        for weak in ('Sh#rt1', 'onlyletters', '1234567890', 'password123',
+                     'Palay2027new', 'palay#2027new', 'PALAY#2027NEW', 'Palay#new',
+                     ' Palay#2027new', 'Palay#2027new ', 'Ana#2027Reyes',
+                     'Ab#1' + 'x' * 61):
             response = self.confirm(token, password=weak)
             self.assertEqual(response.status_code, 400, weak)
             self.assertEqual(response.data['error_code'], 'WEAK_PASSWORD', weak)
@@ -293,6 +300,13 @@ class PasswordResetRateLimitTests(_PasswordResetMixin, RateLimitTestMixin, APITe
         self.assertEqual(again.data['error_code'], 'RESEND_COOLDOWN')
         self.assertGreater(again.data['retry_after'], 0)
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_unknown_email_has_the_same_resend_cooldown(self):
+        self.assertEqual(self.request_code('nobody@example.com').status_code, 200)
+        again = self.request_code('nobody@example.com')
+        self.assertEqual(again.status_code, 429)
+        self.assertEqual(again.data['error_code'], 'RESEND_COOLDOWN')
+        self.assertEqual(len(mail.outbox), 0)
 
     def test_resends_per_email_are_limited(self):
         with mock.patch('accounts.email_codes.claim_send_slot', return_value=0):

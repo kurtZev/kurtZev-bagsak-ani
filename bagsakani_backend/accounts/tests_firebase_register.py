@@ -19,7 +19,7 @@ from accounts.verification_fixtures import direct_registration_proof
 from sellers.models import SellerProfile
 
 URL = '/api/auth/firebase/register/'
-PASSWORD = 'Harvest2026x'
+PASSWORD = 'Harvest#2026x'
 
 
 def payload(**overrides):

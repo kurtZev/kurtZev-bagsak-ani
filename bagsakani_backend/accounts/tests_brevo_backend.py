@@ -82,7 +82,7 @@ class EmailAvailabilityTests(APITestCase):
         self.assertFalse(User.objects.exists(), 'checking creates nothing')
 
     def test_registered_email_in_any_case_is_refused_without_details(self):
-        User.objects.create_user(email='juan@example.com', name='Juan', password='Harvest2026x', is_verified=True)
+        User.objects.create_user(email='juan@example.com', name='Juan', password='Harvest#2026x', is_verified=True)
         for email in ('juan@example.com', ' JUAN@Example.com '):
             res = self.client.post(self.URL, {'email': email}, format='json')
             self.assertEqual(res.status_code, status.HTTP_409_CONFLICT, email)
