@@ -8,6 +8,9 @@ import '../../services/auth_provider.dart';
 import '../../services/review_service.dart';
 import '../home/home_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
+import '../profile/settings_screen.dart';
+import '../reviews/seller_reviews_screen.dart';
+import '../support/help_center_screen.dart';
 import 'seller_edit_profile_screen.dart';
 import 'seller_navigation.dart';
 import 'seller_subscription_screen.dart';
@@ -88,6 +91,9 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     photoUrl: '',
   );
 
+  /// This shop's seller id, from GET /api/reviews/my-shop/; opens its reviews.
+  int? _shopSellerId;
+
   @override
   void initState() {
     super.initState();
@@ -104,6 +110,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
       setState(() {
         _profile.rating = result.summary.averageRating;
         _profile.reviewCount = result.summary.reviewCount;
+        if (result.sellerId > 0) _shopSellerId = result.sellerId;
       });
     } catch (_) {
       // Leaves "No reviews yet" rather than a guessed score.
@@ -197,6 +204,50 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     );
   }
 
+  /// Reviews buyers left for this shop — the same list the dashboard's
+  /// "See all" opens.
+  Future<void> _goToMyReviews() async {
+    var sellerId = _shopSellerId;
+    if (sellerId == null) {
+      try {
+        final result = await reviewService.getMyShopReviews(limit: 1);
+        if (result.sellerId > 0) sellerId = _shopSellerId = result.sellerId;
+      } catch (_) {
+        // Falls through to the message below.
+      }
+    }
+    if (!mounted) return;
+    if (sellerId == null) {
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        const SnackBar(content: Text('Could not load your reviews. Please try again.')),
+      );
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SellerReviewsScreen(
+          sellerId: sellerId!,
+          shopName: context.read<AuthProvider>().shopName,
+        ),
+      ),
+    );
+  }
+
+  void _goToHelp() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const HelpCenterScreen()),
+    );
+  }
+
+  void _goToSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+    );
+  }
+
   /// Seller Mode navigation — never the buyer's Home/Categories/Cart bar.
   void _onNavTap(SellerNavTab tab) =>
       openSellerTab(context, tab, from: SellerNavTab.profile);
@@ -261,6 +312,9 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                           onEditProfile: _goToEditProfile,
                           onSubscription: _goToSubscription,
                           onSellerTools: _goToSellerTools,
+                          onMyReviews: _goToMyReviews,
+                          onHelp: _goToHelp,
+                          onSettings: _goToSettings,
                           onLogout: _goToLogout,
                         ),
                         const SizedBox(height: 16),
@@ -617,6 +671,9 @@ class _ActionsCard extends StatelessWidget {
   final VoidCallback onEditProfile;
   final VoidCallback onSubscription;
   final VoidCallback onSellerTools;
+  final VoidCallback onMyReviews;
+  final VoidCallback onHelp;
+  final VoidCallback onSettings;
   final VoidCallback onLogout;
 
   const _ActionsCard({
@@ -624,6 +681,9 @@ class _ActionsCard extends StatelessWidget {
     required this.onEditProfile,
     required this.onSubscription,
     required this.onSellerTools,
+    required this.onMyReviews,
+    required this.onHelp,
+    required this.onSettings,
     required this.onLogout,
   });
 
@@ -661,6 +721,24 @@ class _ActionsCard extends StatelessWidget {
             icon: Icons.bar_chart_rounded,
             label: 'Seller tools',
             onTap: onSellerTools,
+          ),
+          const Divider(height: 1, indent: 16, endIndent: 16),
+          _ActionTile(
+            icon: Icons.star_outline_rounded,
+            label: 'My Reviews',
+            onTap: onMyReviews,
+          ),
+          const Divider(height: 1, indent: 16, endIndent: 16),
+          _ActionTile(
+            icon: Icons.help_outline,
+            label: 'Help',
+            onTap: onHelp,
+          ),
+          const Divider(height: 1, indent: 16, endIndent: 16),
+          _ActionTile(
+            icon: Icons.settings_outlined,
+            label: 'Settings',
+            onTap: onSettings,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(

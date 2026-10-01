@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import '../reviews/my_reviews_screen.dart';
 import '../chekout/select_address_screen.dart';
 import '../seller/become_a_seller_screen.dart';
 import '../seller/seller_dashboard_screen.dart';
@@ -377,21 +376,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
 
                         _ProfileMenuItem(
-                          icon: Icons.star_outline_rounded,
-                          label: 'My Reviews',
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const MyReviewsScreen(),
-                              ),
-                            );
-                          },
-                        ),
-
-                        _ProfileMenuItem(
                           icon: Icons.workspace_premium_outlined,
-                          label: 'Subscription',
+                          label: 'Plan',
                           onTap: () {
                             Navigator.push(
                               context,
