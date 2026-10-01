@@ -129,7 +129,7 @@ class PaymentAccountView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        return Response({'payment_account': payment_account_payload()})
+        return Response({'payment_account': payment_account_payload(request=request)})
 
 
 # ==========================================

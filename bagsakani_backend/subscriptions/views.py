@@ -1,5 +1,10 @@
+import mimetypes
+import os
+
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status, permissions
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAdminUser
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -17,12 +22,17 @@ from .services import (
     approve_subscription_request,
     cancel_pending_requests,
     get_or_create_subscription,
+    payment_settings_payload,
     reject_subscription_request,
     submit_subscription_request,
     subscription_state,
 )
 
 ADMIN_ONLY_MESSAGE = 'Subscription status can only be changed by an administrator.'
+
+
+def _error(exc: SubscriptionRequestError):
+    return Response(exc.payload(), status=exc.status_code)
 
 
 def _subscription_payload(user, sub=None):
@@ -61,11 +71,13 @@ class SubscribePlanView(APIView):
     """
     POST /api/subscriptions/subscribe/
 
-    - Pro / Premium: records a PENDING subscription request for admin review.
-      No paid benefit is granted here.
+    - Pro / Premium (multipart): plan_id, receipt, payment_reference,
+      amount_paid, payment_date. Records the GCash payment as a PENDING
+      request for admin review. No paid benefit is granted here.
     - Free: switches to the Free plan immediately (it removes benefits only).
     """
     permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
     throttle_scope = 'subscription_change'
 
     def post(self, request):
@@ -86,26 +98,50 @@ class SubscribePlanView(APIView):
                 status=status.HTTP_200_OK,
             )
 
-        sub_request, created = submit_subscription_request(
-            request.user,
-            plan_id,
-            payment_method=data.get('payment_method', ''),
-            payment_reference=data.get('payment_reference', ''),
-        )
+        try:
+            sub_request, created = submit_subscription_request(
+                request.user,
+                plan_id,
+                receipt=data.get('receipt'),
+                payment_reference=data.get('payment_reference', ''),
+                amount_paid=data.get('amount_paid'),
+                payment_date=data.get('payment_date'),
+                payment_method=data.get('payment_method') or 'GCASH',
+            )
+        except SubscriptionRequestError as exc:
+            return _error(exc)
+
         plan_name = sub_request.plan_name
-        message = (
-            f"Your {plan_name} subscription is pending admin approval."
-            if created else
-            f"Your {plan_name} subscription request is already pending admin approval."
-        )
+        if not created:
+            message = f"Your {plan_name} payment was already submitted and is waiting for admin verification."
+        elif not sub_request.amount_matches:
+            message = (
+                f"Payment submitted, but the amount you entered (₱{sub_request.amount_paid}) does not match "
+                f"the {plan_name} price (₱{sub_request.price}). An admin will review it; "
+                "a payment for the wrong amount cannot be approved."
+            )
+        else:
+            message = "Payment submitted. Waiting for admin verification."
         return Response(
             {
                 "message": message,
-                "request": SubscriptionRequestSerializer(sub_request).data,
+                "request": SubscriptionRequestSerializer(sub_request, context={'request': request}).data,
                 **_subscription_payload(request.user),
             },
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
+
+
+class PaymentSettingsView(APIView):
+    """
+    GET /api/subscriptions/payment-settings/
+    The GCash account, QR, instructions and plan prices, read from the
+    database on every call so a changed account needs no app update.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        return Response(payment_settings_payload(request))
 
 
 class CancelSubscriptionView(APIView):
@@ -136,7 +172,8 @@ class CancelSubscriptionView(APIView):
 class MySubscriptionRequestsView(generics.ListAPIView):
     """
     GET /api/subscriptions/requests/
-    The authenticated user's own subscription request history.
+    The authenticated user's own subscription payment history, rejected and
+    withdrawn payments included.
     """
     serializer_class = SubscriptionRequestSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -144,6 +181,50 @@ class MySubscriptionRequestsView(generics.ListAPIView):
 
     def get_queryset(self):
         return SubscriptionRequest.objects.filter(user=self.request.user)
+
+
+class MySubscriptionRequestDetailView(generics.RetrieveAPIView):
+    """
+    GET /api/subscriptions/requests/{id}/
+    One of the user's own payments. Another user's id answers 404, never 403,
+    so ids cannot be probed.
+    """
+    serializer_class = SubscriptionRequestSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    lookup_url_kwarg = 'id'
+
+    def get_queryset(self):
+        return SubscriptionRequest.objects.filter(user=self.request.user)
+
+
+class SubscriptionRequestReceiptView(APIView):
+    """
+    GET /api/subscriptions/requests/{id}/receipt/
+    Streams the receipt image to its owner or to an administrator. The file
+    lives in a private bucket; its storage path is never handed out.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, id):
+        queryset = SubscriptionRequest.objects.all()
+        if not request.user.is_staff:
+            queryset = queryset.filter(user=request.user)
+        sub_request = get_object_or_404(queryset, id=id)
+        if not sub_request.receipt:
+            raise Http404
+        try:
+            handle = sub_request.receipt.open('rb')
+        except Exception:
+            raise Http404
+        content_type = mimetypes.guess_type(sub_request.receipt.name)[0] or 'application/octet-stream'
+        response = FileResponse(
+            handle,
+            content_type=content_type,
+            filename=f'receipt-{sub_request.id}{os.path.splitext(sub_request.receipt.name)[1]}',
+        )
+        response['Cache-Control'] = 'private, no-store'
+        response['X-Content-Type-Options'] = 'nosniff'
+        return response
 
 
 class _LegacyPlacementView(APIView):
@@ -222,7 +303,7 @@ class AdminSubscriptionRequestListView(generics.ListAPIView):
 class AdminApproveSubscriptionRequestView(APIView):
     """
     POST /api/admin/subscriptions/{id}/approve/
-    Activates the requested plan. Administrators only.
+    Verifies the payment and activates the requested plan. Administrators only.
     """
     permission_classes = [IsAdminUser]
 
@@ -231,11 +312,11 @@ class AdminApproveSubscriptionRequestView(APIView):
         try:
             sub_request = approve_subscription_request(sub_request, request.user)
         except SubscriptionRequestError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
+            return _error(exc)
         return Response(
             {
                 "message": f"{sub_request.plan_name} subscription approved.",
-                "request": AdminSubscriptionRequestSerializer(sub_request).data,
+                "request": AdminSubscriptionRequestSerializer(sub_request, context={'request': request}).data,
             },
             status=status.HTTP_200_OK,
         )
@@ -244,7 +325,8 @@ class AdminApproveSubscriptionRequestView(APIView):
 class AdminRejectSubscriptionRequestView(APIView):
     """
     POST /api/admin/subscriptions/{id}/reject/   {"reason": "..."}
-    Rejects a pending request. Administrators only.
+    Rejects a pending request and its payment; the reason is required and is
+    shown to the user. Administrators only.
     """
     permission_classes = [IsAdminUser]
 
@@ -257,11 +339,11 @@ class AdminRejectSubscriptionRequestView(APIView):
                 sub_request, request.user, serializer.validated_data.get('reason', ''),
             )
         except SubscriptionRequestError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
+            return _error(exc)
         return Response(
             {
                 "message": "Subscription request rejected.",
-                "request": AdminSubscriptionRequestSerializer(sub_request).data,
+                "request": AdminSubscriptionRequestSerializer(sub_request, context={'request': request}).data,
             },
             status=status.HTTP_200_OK,
         )

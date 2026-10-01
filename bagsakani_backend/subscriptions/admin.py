@@ -161,6 +161,8 @@ class _RequestReviewMixin:
     """
     review_template = 'admin/subscriptions/subscriptionrequest/review.html'
     review_errors = ()
+    # Whether rejecting needs a reason (shown to the user).
+    rejection_reason_required = False
     actions = ['approve_selected_requests', 'reject_selected_requests']
 
     def approve_request(self, obj, admin_user):
@@ -246,11 +248,12 @@ class _RequestReviewMixin:
             'action_name': action_name,
             'action_checkbox_name': admin.helpers.ACTION_CHECKBOX_NAME,
             'form_action': form_action,
+            'reason_required': self.rejection_reason_required,
         }
         return TemplateResponse(request, self.review_template, context)
 
     def _apply(self, request, objects, mode, reason):
-        done, skipped = 0, 0
+        done = 0
         for obj in objects:
             try:
                 if mode == 'approve':
@@ -258,41 +261,71 @@ class _RequestReviewMixin:
                 else:
                     self.reject_request(obj, request.user, reason)
                 done += 1
-            except self.review_errors:
-                skipped += 1
+            except self.review_errors as exc:
+                # Say why, e.g. not pending any more or an amount mismatch.
+                self.message_user(request, f'{obj.user.email}: {exc}', messages.WARNING)
 
         verb = 'approved' if mode == 'approve' else 'rejected'
         if done:
             self.message_user(request, f'{done} subscription request(s) {verb}.', messages.SUCCESS)
-        if skipped:
-            self.message_user(
-                request,
-                f'{skipped} request(s) skipped because they were no longer pending.',
-                messages.WARNING,
-            )
+
+    # ── Receipt (private bucket, signed short-lived URLs) ───────────────
+
+    def _receipt_url(self, obj):
+        if not obj.receipt:
+            return None
+        try:
+            return obj.receipt.url
+        except Exception:
+            return None
+
+    @admin.display(description='Receipt')
+    def receipt_thumbnail(self, obj):
+        url = self._receipt_url(obj)
+        if not url:
+            return '-'
+        return format_html(
+            '<a href="{0}" target="_blank"><img src="{0}" style="height:36px;width:36px;'
+            'object-fit:cover;border-radius:4px;" /></a>',
+            url,
+        )
+
+    @admin.display(description='Payment receipt')
+    def receipt_preview(self, obj):
+        url = self._receipt_url(obj)
+        if not url:
+            return 'No receipt'
+        return format_html(
+            '<a href="{0}" target="_blank"><img src="{0}" style="max-height:400px;max-width:400px;'
+            'border-radius:8px;border:1px solid #ccc;" /></a>',
+            url,
+        )
 
 
 @admin.register(SubscriptionRequest)
 class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
     """
-    Subscription management: review, approve or reject paid-plan requests.
+    Subscription payments: open a GCash payment, check the receipt against
+    the amount and reference, then approve or reject it.
     """
     list_display = (
         'get_user_email',
-        'current_subscription',
         'plan_id',
         'price',
-        'status',
-        'submitted_at',
+        'amount_paid_flag',
         'payment_method',
         'payment_reference',
-        'activated_at',
+        'payment_date',
+        'receipt_thumbnail',
+        'payment_status',
+        'status',
+        'submitted_at',
+        'current_subscription',
         'expires_at',
-        'rejection_reason',
         'reviewed_by',
         'review_actions',
     )
-    list_filter = ('status', 'plan_id', 'submitted_at')
+    list_filter = ('status', 'payment_status', 'plan_id', 'submitted_at')
     search_fields = ('user__email', 'user__name', 'payment_reference')
     ordering = ('-submitted_at',)
     list_select_related = ('user', 'user__subscription', 'reviewed_by')
@@ -302,7 +335,10 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
             'fields': ('user', 'plan_id', 'price', 'duration_days', 'status', 'submitted_at')
         }),
         (_('Payment'), {
-            'fields': ('payment_method', 'payment_reference')
+            'fields': (
+                'payment_status', 'payment_method', 'payment_reference', 'amount_paid_flag', 'payment_date',
+                'receipt_preview', 'paid_to_account_name', 'paid_to_account_number',
+            )
         }),
         (_('Review'), {
             'fields': ('reviewed_by', 'reviewed_at', 'rejection_reason', 'activated_at', 'expires_at')
@@ -317,17 +353,33 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
     # Status only changes through the approve / reject actions below.
     readonly_fields = (
         'user', 'plan_id', 'price', 'duration_days', 'status', 'submitted_at',
-        'payment_method', 'payment_reference',
+        'payment_status', 'payment_method', 'payment_reference', 'amount_paid_flag', 'payment_date',
+        'receipt_preview', 'paid_to_account_name', 'paid_to_account_number',
         'reviewed_by', 'reviewed_at', 'rejection_reason', 'activated_at', 'expires_at',
         'created_at', 'updated_at',
     )
+    rejection_reason_required = True
 
     def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        # Payment records are kept for audit, rejected ones included.
         return False
 
     @admin.display(description='User Email', ordering='user__email')
     def get_user_email(self, obj):
         return obj.user.email
+
+    @admin.display(description='Amount paid', ordering='amount_paid')
+    def amount_paid_flag(self, obj):
+        if obj.amount_paid is None:
+            return '-'
+        if obj.amount_matches:
+            return f'₱{obj.amount_paid}'
+        return format_html(
+            '<strong style="color:#ba2121">₱{} ⚠ expected ₱{}</strong>', obj.amount_paid, obj.price,
+        )
 
     @admin.display(description='Current subscription')
     def current_subscription(self, obj):
@@ -354,10 +406,34 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
 
 @admin.register(SubscriptionPaymentAccount)
 class SubscriptionPaymentAccountAdmin(admin.ModelAdmin):
-    """The GCash account shown to subscribers. One row; edit it to change the number."""
-    list_display = ('provider', 'account_name', 'account_number', 'is_active', 'updated_at', 'updated_by')
-    fields = ('provider', 'account_name', 'account_number', 'instructions', 'is_active', 'updated_by', 'updated_at')
-    readonly_fields = ('updated_by', 'updated_at')
+    """
+    The GCash account subscribers pay into. One row; edit it to change the
+    number or QR - the app reads it on every payment screen, so no app update
+    is needed. Past payments keep the account they were sent to.
+    """
+    list_display = ('provider', 'account_name', 'account_number', 'has_qr', 'is_active', 'updated_at', 'updated_by')
+    fields = (
+        'provider', 'account_name', 'account_number', 'qr_code', 'qr_preview', 'instructions', 'is_active',
+        'updated_by', 'updated_at',
+    )
+    readonly_fields = ('qr_preview', 'updated_by', 'updated_at')
+
+    @admin.display(boolean=True, description='QR code')
+    def has_qr(self, obj):
+        return bool(obj.qr_code)
+
+    @admin.display(description='Current QR code')
+    def qr_preview(self, obj):
+        if not obj or not obj.qr_code:
+            return 'No QR code uploaded'
+        try:
+            url = obj.qr_code.url
+        except Exception:
+            return 'QR code unavailable'
+        return format_html(
+            '<img src="{}" style="max-height:240px;max-width:240px;border-radius:8px;border:1px solid #ccc;" />',
+            url,
+        )
 
     def has_add_permission(self, request):
         return not SubscriptionPaymentAccount.objects.exists() and super().has_add_permission(request)
@@ -483,33 +559,3 @@ class BuyerSubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
-
-    def _receipt_url(self, obj):
-        if not obj.receipt:
-            return None
-        try:
-            return obj.receipt.url  # signed and short-lived on Supabase
-        except Exception:
-            return None
-
-    @admin.display(description='Receipt')
-    def receipt_thumbnail(self, obj):
-        url = self._receipt_url(obj)
-        if not url:
-            return '-'
-        return format_html(
-            '<a href="{0}" target="_blank"><img src="{0}" style="height:36px;width:36px;'
-            'object-fit:cover;border-radius:4px;" /></a>',
-            url,
-        )
-
-    @admin.display(description='Payment receipt')
-    def receipt_preview(self, obj):
-        url = self._receipt_url(obj)
-        if not url:
-            return 'No receipt'
-        return format_html(
-            '<a href="{0}" target="_blank"><img src="{0}" style="max-height:400px;max-width:400px;'
-            'border-radius:8px;border:1px solid #ccc;" /></a>',
-            url,
-        )

@@ -329,7 +329,20 @@ def request_payload(req):
     }
 
 
-def payment_account_payload(account=None):
+def payment_qr_url(account, request=None):
+    """Public URL of the account's GCash QR image, or ``None`` when none is uploaded."""
+    if account is None or not account.qr_code:
+        return None
+    try:
+        url = account.qr_code.url
+    except Exception:
+        return None
+    if request is not None and url.startswith('/'):
+        return request.build_absolute_uri(url)
+    return url
+
+
+def payment_account_payload(account=None, request=None):
     account = account if account is not None else SubscriptionPaymentAccount.current()
     if account is None:
         return None
@@ -338,6 +351,7 @@ def payment_account_payload(account=None):
         'account_name': account.account_name,
         'account_number': account.account_number,
         'instructions': account.instructions or None,
+        'qr_url': payment_qr_url(account, request),
     }
 
 

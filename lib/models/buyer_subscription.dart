@@ -140,11 +140,15 @@ class SubscriptionPaymentAccount {
   final String accountNumber;
   final String? instructions;
 
+  /// The admin-uploaded GCash QR image, when there is one.
+  final String? qrUrl;
+
   const SubscriptionPaymentAccount({
     required this.provider,
     required this.accountName,
     required this.accountNumber,
     this.instructions,
+    this.qrUrl,
   });
 
   static SubscriptionPaymentAccount? tryParse(dynamic json) {
@@ -157,6 +161,7 @@ class SubscriptionPaymentAccount {
       accountName: name,
       accountNumber: number,
       instructions: _text(json['instructions']),
+      qrUrl: _text(json['qr_url']),
     );
   }
 }

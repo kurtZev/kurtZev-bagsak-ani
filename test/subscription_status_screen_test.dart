@@ -8,7 +8,7 @@ import 'responsive_overflow_test.dart' show installFakeImageHttp;
 import 'subscription_service_test.dart' show activeState, backendState;
 
 /// The subscription page shows exactly what the backend reports — a submitted
-/// request is "Pending Approval", never "Pro Active".
+/// payment is "Waiting for Admin Verification", never "Pro Active".
 void main() {
   installFakeImageHttp();
 
@@ -37,22 +37,22 @@ void main() {
 
     expect(find.text('Subscribe to Pro'), findsOneWidget);
     expect(find.text('Subscribe to Premium'), findsOneWidget);
-    expect(find.text('Pending Approval'), findsNothing);
+    expect(find.text('Waiting for Verification'), findsNothing);
+    expect(find.text('Payment history'), findsNothing);
     expect(find.text('Pro Active'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('pending Pro shows Pending Approval, not Pro Active', (tester) async {
+  testWidgets('submitted Pro payment waits for verification, not Pro Active', (tester) async {
     await pumpWithState(
       tester,
       backendState(status: 'PENDING', plan: 'pro', pendingPlan: 'pro'),
     );
 
-    expect(find.text('Pending Approval'), findsNWidgets(2)); // banner + card
-    expect(
-      find.text('Your subscription is awaiting admin approval.'),
-      findsOneWidget,
-    );
+    expect(find.text('Payment Submitted'), findsOneWidget); // banner
+    expect(find.text('Waiting for Admin Verification.'), findsOneWidget);
+    expect(find.text('Waiting for Verification'), findsOneWidget); // Pro card
+    expect(find.text('PENDING APPROVAL'), findsOneWidget);
     expect(find.text('Pro Active'), findsNothing);
     expect(find.text('Subscribe to Pro'), findsNothing);
     expect(find.text('Subscribe to Premium'), findsOneWidget);
@@ -65,7 +65,7 @@ void main() {
     await pumpWithState(tester, activeState('pro'));
 
     expect(find.text('Pro Active'), findsNWidgets(2)); // banner + card
-    expect(find.text('Pending Approval'), findsNothing);
+    expect(find.text('Waiting for Verification'), findsNothing);
     expect(find.text('Current Plan'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -83,14 +83,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('rejected request shows the reason', (tester) async {
+  testWidgets('rejected payment shows the reason and a way to pay again', (tester) async {
     await pumpWithState(
       tester,
       backendState(status: 'REJECTED', plan: 'pro', rejectionReason: 'Payment not received.'),
     );
 
-    expect(find.text('Subscription Rejected'), findsOneWidget);
+    expect(find.text('Payment Rejected'), findsOneWidget);
     expect(find.text('Reason: Payment not received.'), findsOneWidget);
+    expect(find.text('Submit New Payment'), findsOneWidget);
     expect(find.text('Subscribe to Pro'), findsOneWidget);
     expect(find.text('Pro Active'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -109,8 +110,8 @@ void main() {
     await pumpWithState(tester, activeState('pro', pendingPlan: 'premium'));
 
     expect(find.text('Pro Active'), findsNWidgets(2));
-    expect(find.text('Pending Approval'), findsOneWidget); // Premium card
-    expect(find.text('Your Premium request is waiting for admin approval.'), findsOneWidget);
+    expect(find.text('Waiting for Verification'), findsOneWidget); // Premium card
+    expect(find.text('Your Premium payment is waiting for admin verification.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -125,6 +126,32 @@ testWidgets('trial shows the trial banner and server usage, not a paid plan', (t
     expect(find.text('7 / 10'), findsOneWidget);
     expect(find.text('Pro Active'), findsNothing);
     expect(find.text('Upgrade to Pro'), findsWidgets); // locked Pro features listed
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('payment history lists every payment with its status', (tester) async {
+    subscriptionService.applyPaymentHistory([
+      {
+        'id': 2, 'plan_id': 'pro', 'plan_name': 'Pro', 'price': '99.00', 'amount_paid': '99.00',
+        'status': 'PENDING', 'payment_status': 'PENDING', 'payment_method': 'GCASH',
+        'payment_reference': '1234567890123', 'submitted_at': '2026-09-29T08:00:00Z', 'has_receipt': true,
+      },
+      {
+        'id': 1, 'plan_id': 'pro', 'plan_name': 'Pro', 'price': '99.00', 'amount_paid': '90.00',
+        'status': 'REJECTED', 'payment_status': 'REJECTED', 'payment_method': 'GCASH',
+        'payment_reference': '9876543210987', 'submitted_at': '2026-09-20T08:00:00Z',
+        'rejection_reason': 'Amount does not match the plan price.',
+      },
+    ]);
+    await pumpWithState(tester, backendState(status: 'PENDING', plan: 'pro', pendingPlan: 'pro'));
+
+    expect(find.text('Payment history'), findsOneWidget);
+    expect(find.text('Reference: 1234567890123'), findsOneWidget);
+    expect(find.text('Submitted: Sep 29, 2026'), findsOneWidget);
+    expect(find.text('Status: Pending Verification', findRichText: true), findsOneWidget);
+    expect(find.text('₱90'), findsOneWidget);
+    expect(find.text('Reason: Amount does not match the plan price.'), findsOneWidget);
+    expect(find.text('Pro Active'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

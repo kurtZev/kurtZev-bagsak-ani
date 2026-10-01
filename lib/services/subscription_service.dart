@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/subscription_payment.dart';
 import '../models/subscription_plan.dart';
 import 'api_service.dart';
 
+export '../models/subscription_payment.dart';
 export '../models/subscription_plan.dart';
 
 /// Feature keys reported by the backend plan matrix (`subscriptions/plans.py`).
@@ -93,6 +95,9 @@ class SubscriptionService extends ChangeNotifier {
   Map<String, dynamic> _usage = const {};
   Map<String, bool> _features = const {};
 
+  // The user's own GCash subscription payments, newest first.
+  List<SubscriptionPayment> _payments = const [];
+
   // Getters
 
   /// The *paid* plan whose benefits apply right now. Free unless an
@@ -130,6 +135,10 @@ class SubscriptionService extends ChangeNotifier {
   bool get trialEnded => _trialStatus == 'EXPIRED';
   DateTime? get trialEndsAt => _trialEndsAt;
   String? get rejectionReason => _rejectionReason;
+
+  /// Every GCash subscription payment this user made (rejected and withdrawn
+  /// ones included), newest first, as last loaded from the backend.
+  List<SubscriptionPayment> get payments => _payments;
   DateTime? get submittedAt => _submittedAt;
   DateTime? get startDate => _startDate;
   DateTime? get endDate => _endDate;
@@ -287,6 +296,7 @@ class SubscriptionService extends ChangeNotifier {
     _limits = const {};
     _usage = const {};
     _features = const {};
+    _payments = const [];
     _hasBackendState = false;
     notifyListeners();
   }
@@ -364,11 +374,11 @@ class SubscriptionService extends ChangeNotifier {
     return _currentPlan.id == SubscriptionPlan.free.id || _isActive;
   }
 
-  /// Submits a subscription request to the backend.
+  /// Submits a plan change to the backend.
   ///
-  /// - Pro / Premium: creates a request that stays PENDING until an admin
-  ///   approves it. No benefit is unlocked here.
   /// - Free: switches to the Free plan immediately.
+  /// - Pro / Premium need a GCash payment: use [submitPayment]. The backend
+  ///   refuses a paid plan sent through here without a receipt.
   ///
   /// Returns the server's message. Throws [ApiException] when the request
   /// could not be submitted.
@@ -406,6 +416,87 @@ class SubscriptionService extends ChangeNotifier {
     } finally {
       await syncWithBackend();
     }
+  }
+
+  // ============================================================
+  // GCASH SUBSCRIPTION PAYMENTS
+  // ============================================================
+
+  /// The GCash account, QR, instructions and plan prices, read fresh from the
+  /// backend every time (the admin can change them without an app update).
+  /// Throws [ApiException] when they cannot be loaded.
+  Future<SubscriptionPaymentSettings> fetchPaymentSettings() async {
+    final response = await _api.get('/api/subscriptions/payment-settings/');
+    if (response is Map<String, dynamic>) {
+      return SubscriptionPaymentSettings.fromJson(response);
+    }
+    throw ApiException('Could not load the GCash payment details. Please try again.');
+  }
+
+  /// Sends a GCash payment for [plan] with its receipt. The plan stays
+  /// PENDING — and no Pro or Premium benefit unlocks — until an admin verifies
+  /// the payment and approves it. The server sets the price and every status.
+  ///
+  /// Returns the server's message. Throws [ApiException] (with `errorCode`)
+  /// when refused.
+  Future<String> submitPayment({
+    required SubscriptionPlan plan,
+    required Uint8List receiptBytes,
+    required String receiptFileName,
+    required String reference,
+    required String amountPaid,
+    required DateTime paymentDate,
+    void Function(double progress)? onProgress,
+  }) async {
+    try {
+      final response = await _api.multipartRequestMulti(
+        method: 'POST',
+        endpoint: '/api/subscriptions/subscribe/',
+        fields: {
+          'plan_id': plan.id,
+          'payment_method': 'GCASH',
+          'payment_reference': reference.trim(),
+          'amount_paid': amountPaid.trim(),
+          'payment_date': formatPaymentDate(paymentDate),
+        },
+        files: [
+          MultipartFileData(field: 'receipt', bytes: receiptBytes, fileName: receiptFileName),
+        ],
+        onProgress: onProgress,
+      );
+      if (response is Map<String, dynamic>) {
+        applyBackendState(response);
+        return response['message']?.toString() ?? 'Payment submitted. Waiting for admin verification.';
+      }
+      return 'Payment submitted. Waiting for admin verification.';
+    } finally {
+      await syncWithBackend();
+      await loadPaymentHistory();
+    }
+  }
+
+  /// `yyyy-MM-dd`, the date format the backend expects.
+  static String formatPaymentDate(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+
+  /// Re-reads the user's payment history. Returns true when the backend answered.
+  Future<bool> loadPaymentHistory() async {
+    try {
+      final response = await _api.get('/api/subscriptions/requests/');
+      if (response is List) {
+        applyPaymentHistory(response);
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  @visibleForTesting
+  void applyPaymentHistory(List<dynamic> rows) {
+    _payments = List.unmodifiable(rows.map(SubscriptionPayment.tryParse).whereType<SubscriptionPayment>());
+    notifyListeners();
   }
 
   /// Cancels the subscription (and any pending request) on the backend.

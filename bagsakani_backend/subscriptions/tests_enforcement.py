@@ -39,6 +39,7 @@ from products.tests_freshness import FakeGeminiClient, gemini_json, image_bytes
 from sellers.models import SellerLocation, SellerProfile
 from subscriptions.models import AIScanUsage, SellerSubscription, SubscriptionRequest, TrialRedemption
 from subscriptions.services import approve_subscription_request, submit_subscription_request
+from subscriptions.tests_gcash_payments import gcash_payment
 
 User = get_user_model()
 
@@ -78,7 +79,7 @@ class EnforcementTestCase(APITestCase):
         return self.fresh(user)
 
     def grant(self, user, plan):
-        req, _ = submit_subscription_request(user, plan)
+        req, _ = submit_subscription_request(user, plan, **gcash_payment(plan))
         approve_subscription_request(req, self.admin)
 
     def fresh(self, user):
@@ -210,7 +211,7 @@ class SubscriptionStateTests(EnforcementTestCase):
     def test_all_paid_states(self):
         cases = []
         pending_pro = self.make_seller('pp@enf.test')
-        submit_subscription_request(pending_pro, 'pro')
+        submit_subscription_request(pending_pro, 'pro', **gcash_payment('pro'))
         cases.append((pending_pro, 'PENDING', 'pro', 'trial'))
 
         active_pro = self.make_seller('ap@enf.test', plan='pro')
@@ -222,7 +223,7 @@ class SubscriptionStateTests(EnforcementTestCase):
         cases.append((expired_pro, 'EXPIRED', 'pro', 'free'))
 
         pending_premium = self.make_seller('ppr@enf.test')
-        submit_subscription_request(pending_premium, 'premium')
+        submit_subscription_request(pending_premium, 'premium', **gcash_payment('premium'))
         cases.append((pending_premium, 'PENDING', 'premium', 'trial'))
 
         active_premium = self.make_seller('apr@enf.test', plan='premium')
@@ -343,7 +344,7 @@ class ProductLimitTests(EnforcementTestCase):
 
     def test_pending_pro_keeps_trial_limits(self):
         seller = self.make_seller('pendinglimit@enf.test')
-        submit_subscription_request(seller, 'pro')
+        submit_subscription_request(seller, 'pro', **gcash_payment('pro'))
         self.bulk_products(seller, 10)
         self.assert_denied(self.create_product(seller), 'PRODUCT_LIMIT_REACHED')
 
@@ -499,7 +500,7 @@ class AIScanLimitTests(EnforcementTestCase):
 
         pending = self.make_seller('aipending@enf.test')
         self.end_trial(pending)
-        submit_subscription_request(pending, 'pro')
+        submit_subscription_request(pending, 'pro', **gcash_payment('pro'))
         self.assert_denied(self.scan(pending)[0], 'SUBSCRIPTION_PENDING_APPROVAL')
 
         expired = self.make_seller('aiexpired@enf.test', plan='pro')
@@ -552,7 +553,7 @@ class LocationTests(EnforcementTestCase):
                            'FEATURE_NOT_AVAILABLE_ON_PLAN')
         self.assert_denied(self.add_location(self.make_seller('loctrial@enf.test')), 'SUBSCRIPTION_REQUIRED')
         pending = self.make_seller('locpending@enf.test')
-        submit_subscription_request(pending, 'premium')
+        submit_subscription_request(pending, 'premium', **gcash_payment('premium'))
         self.assert_denied(self.add_location(pending), 'SUBSCRIPTION_PENDING_APPROVAL')
 
     def test_seller_locations_never_touch_buyer_locations(self):
@@ -860,7 +861,7 @@ class DirectApiBypassTests(EnforcementTestCase):
 
     def test_pending_and_expired_pro_cannot_use_any_pro_api(self):
         pending = self.make_seller('by-pending@enf.test')
-        submit_subscription_request(pending, 'pro')
+        submit_subscription_request(pending, 'pro', **gcash_payment('pro'))
         expired = self.make_seller('by-expired@enf.test', plan='pro')
         self.expire_paid(expired)
 

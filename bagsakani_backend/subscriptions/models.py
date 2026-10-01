@@ -1,4 +1,8 @@
+import os
+import uuid
 from datetime import timedelta
+from decimal import Decimal
+
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
@@ -23,6 +27,25 @@ def _legacy_config(plan_id):
         'ai_scan_limit': cfg['ai_scan_limit'],
         'max_locations': cfg['max_locations'],
     }
+
+
+def _random_name(folder, filename):
+    # A random name, so a receipt's storage path can't be guessed from the
+    # user, the request id or the file the user picked.
+    ext = os.path.splitext(filename or '')[1].lower()[:8]
+    return f'{folder}/{uuid.uuid4().hex}{ext}'
+
+
+def seller_receipt_upload_to(instance, filename):
+    return _random_name('subscription_receipts/seller', filename)
+
+
+def buyer_receipt_upload_to(instance, filename):
+    return _random_name('subscription_receipts/buyer', filename)
+
+
+def payment_qr_upload_to(instance, filename):
+    return _random_name('subscription_payment_qr', filename)
 
 
 class SellerSubscription(models.Model):
@@ -235,19 +258,29 @@ class SellerSubscription(models.Model):
 
 class SubscriptionRequest(models.Model):
     """
-    A seller's request for a paid plan.
+    A seller's request for a paid plan, with the GCash payment made for it.
 
     Submitting (and paying) creates a PENDING request only. Benefits live on
     :class:`SellerSubscription`, which only changes when an administrator
     approves a request — so submission never equals Pro/Premium access, and an
     active subscriber asking to upgrade or renew keeps their current plan while
     the request is reviewed.
+
+    Two statuses, kept apart on purpose: ``payment_status`` is whether the
+    admin found the payment real (PENDING / VERIFIED / REJECTED), ``status`` is
+    the approval decision on the request (PENDING / APPROVED / REJECTED).
     """
     class Status(models.TextChoices):
         PENDING = 'PENDING', _('Pending')
         APPROVED = 'APPROVED', _('Approved')
         REJECTED = 'REJECTED', _('Rejected')
         CANCELLED = 'CANCELLED', _('Cancelled')
+
+    class PaymentStatus(models.TextChoices):
+        PENDING = 'PENDING', _('Pending verification')
+        VERIFIED = 'VERIFIED', _('Verified')
+        REJECTED = 'REJECTED', _('Rejected')
+        CANCELLED = 'CANCELLED', _('Withdrawn by user')
 
     PAID_PLAN_CHOICES = [
         (SellerSubscription.PlanId.PRO, _('Pro')),
@@ -272,6 +305,26 @@ class SubscriptionRequest(models.Model):
     # Payment details the seller supplied; verified by the reviewing admin.
     payment_method = models.CharField(max_length=30, blank=True, default='')
     payment_reference = models.CharField(max_length=100, blank=True, default='')
+    payment_status = models.CharField(
+        max_length=20,
+        choices=PaymentStatus.choices,
+        default=PaymentStatus.PENDING,
+        db_index=True,
+    )
+    # What the seller says they sent. ``price`` above is what the server
+    # expects; the two must match before the request can be approved.
+    amount_paid = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    payment_date = models.DateField(null=True, blank=True)
+    # Private bucket: only reachable by the owner and admins (signed URLs).
+    receipt = models.FileField(
+        upload_to=seller_receipt_upload_to,
+        storage=get_verification_storage,
+        blank=True,
+    )
+    # The account the payment was sent to, frozen at submission so a later
+    # change of the GCash account never rewrites a past payment.
+    paid_to_account_name = models.CharField(max_length=100, blank=True, default='')
+    paid_to_account_number = models.CharField(max_length=20, blank=True, default='')
 
     submitted_at = models.DateTimeField(default=timezone.now, db_index=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
@@ -313,6 +366,15 @@ class SubscriptionRequest(models.Model):
     @property
     def plan_name(self):
         return SellerSubscription.PLAN_CONFIGS[self.plan_id]['name']
+
+    @property
+    def amount_matches(self):
+        """True when the amount the seller reported equals the plan price."""
+        return self.amount_paid is not None and Decimal(self.amount_paid) == Decimal(self.price)
+
+    @property
+    def has_payment_proof(self):
+        return bool(self.receipt) and bool(self.payment_reference) and self.amount_paid is not None
 
 
 class TrialRedemption(models.Model):
@@ -414,22 +476,34 @@ class SubscriptionPaymentAccount(models.Model):
 
     A single row (pk=1) edited by administrators in the Django admin, so the
     number shown in the app always comes from the backend and can be changed
-    without a new app build.
+    without a new app build. Each payment keeps its own copy of the account it
+    was sent to, so changing this row never rewrites past payments.
     """
     SINGLETON_PK = 1
+    QR_MAX_MB = 2
 
     provider = models.CharField(max_length=30, default='GCash')
-    account_name = models.CharField(max_length=100)
+    account_name = models.CharField('GCash account name', max_length=100)
     account_number = models.CharField(
+        'GCash mobile number',
         max_length=20,
         help_text='GCash mobile number, e.g. 09171234567.',
     )
+    # Public on purpose: it is shown to every subscriber, like the number.
+    qr_code = models.ImageField(
+        'GCash QR code',
+        upload_to=payment_qr_upload_to,
+        blank=True,
+        help_text=f'Optional. The GCash "Receive money" QR image (JPG, PNG or WEBP, under {QR_MAX_MB}MB).',
+    )
     instructions = models.TextField(
+        'Payment instructions',
         blank=True,
         default='',
         help_text='Optional extra payment instructions shown to the subscriber.',
     )
     is_active = models.BooleanField(
+        'Manual GCash payments enabled',
         default=True,
         help_text='Untick to stop accepting subscription payments (new requests are refused).',
     )
@@ -443,14 +517,17 @@ class SubscriptionPaymentAccount(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = _('Subscription Payment Account')
-        verbose_name_plural = _('Subscription Payment Account')
+        verbose_name = _('Subscription Payment Settings')
+        verbose_name_plural = _('Subscription Payment Settings')
 
     def __str__(self):
         return f"{self.provider}: {self.account_name} ({self.account_number})"
 
     def clean(self):
         from django.core.exceptions import ValidationError
+        from rest_framework.exceptions import ValidationError as DRFValidationError
+
+        from config.upload_validation import validate_image_upload
 
         number = ''.join(ch for ch in (self.account_number or '') if ch.isdigit())
         if not (len(number) == 11 and number.startswith('09')):
@@ -459,6 +536,14 @@ class SubscriptionPaymentAccount(models.Model):
         self.account_name = (self.account_name or '').strip()
         if not self.account_name:
             raise ValidationError({'account_name': 'Enter the name registered to the account.'})
+
+        # Only a newly chosen file is checked; the stored one passed already.
+        qr = self.qr_code
+        if qr and not getattr(qr, '_committed', True):
+            try:
+                validate_image_upload(qr.file, max_mb=self.QR_MAX_MB, field_label='GCash QR code')
+            except DRFValidationError as exc:
+                raise ValidationError({'qr_code': [str(msg) for msg in exc.detail]})
 
     def save(self, *args, **kwargs):
         self.pk = self.SINGLETON_PK
@@ -612,7 +697,7 @@ class BuyerSubscriptionRequest(models.Model):
     payment_reference = models.CharField(max_length=100, blank=True, default='')
     # Private bucket: only reachable through short-lived signed URLs.
     receipt = models.FileField(
-        upload_to='subscription_receipts/buyer/',
+        upload_to=buyer_receipt_upload_to,
         storage=get_verification_storage,
     )
     paid_to_account_name = models.CharField(max_length=100, blank=True, default='')

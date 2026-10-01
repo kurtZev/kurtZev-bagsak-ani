@@ -16,14 +16,14 @@
   <p><a class="button" href="{% url opts|admin_urlname:'changelist' %}">Back to requests</a></p>
 {% else %}
   {% if mode == 'approve' %}
-    <p>Approving activates the plan <strong>immediately</strong> and starts its billing term. Confirm the payment before approving.</p>
+    <p>Approving marks the payment verified and activates the plan <strong>immediately</strong>, starting its billing term. Check the receipt, reference number and amount in GCash before approving.</p>
   {% else %}
     <p>Rejecting leaves the user on their current plan. The reason below is shown to the user.</p>
   {% endif %}
 
   <table>
     <thead>
-      <tr><th>User</th><th>Plan</th><th>Price</th><th>Payment</th><th>Reference</th><th>Receipt</th><th>Submitted</th></tr>
+      <tr><th>User</th><th>Plan</th><th>Price</th><th>Amount paid</th><th>Payment</th><th>Reference</th><th>Paid on</th><th>Receipt</th><th>Submitted</th></tr>
     </thead>
     <tbody>
     {% for obj in pending %}
@@ -31,9 +31,16 @@
         <td>{{ obj.user.email }}</td>
         <td>{{ obj.plan_name }}</td>
         <td>&#8369;{{ obj.price }}</td>
+        <td>
+          {% if obj.amount_paid %}
+            {% if obj.amount_matches %}&#8369;{{ obj.amount_paid }}
+            {% else %}<strong style="color:#ba2121">&#8369;{{ obj.amount_paid }} &ndash; does not match the price</strong>{% endif %}
+          {% else %}-{% endif %}
+        </td>
         <td>{{ obj.payment_method|default:"-" }}</td>
         <td>{{ obj.payment_reference|default:"-" }}</td>
-        <td>{% if obj.receipt %}<a href="{{ obj.receipt.url }}" target="_blank">View receipt</a>{% else %}-{% endif %}</td>
+        <td>{{ obj.payment_date|default:"-" }}</td>
+        <td>{% if obj.receipt %}<a href="{{ obj.receipt.url }}" target="_blank"><img src="{{ obj.receipt.url }}" alt="Receipt" style="max-height:220px;max-width:220px;border-radius:6px;border:1px solid #ccc;"></a><br><a href="{{ obj.receipt.url }}" target="_blank">View receipt</a>{% else %}-{% endif %}</td>
         <td>{{ obj.submitted_at }}</td>
       </tr>
     {% endfor %}
@@ -52,8 +59,9 @@
 
     {% if mode == 'reject' %}
       <p>
-        <label for="rejection_reason"><strong>Rejection reason</strong> (optional)</label><br>
-        <textarea id="rejection_reason" name="rejection_reason" rows="3" cols="60" maxlength="500"></textarea>
+        <label for="rejection_reason"><strong>Rejection reason</strong>{% if reason_required %} (required){% else %} (optional){% endif %}</label><br>
+        <textarea id="rejection_reason" name="rejection_reason" rows="3" cols="60" maxlength="500"
+          placeholder="e.g. Payment amount does not match the selected subscription plan."{% if reason_required %} required{% endif %}></textarea>
       </p>
     {% endif %}
 

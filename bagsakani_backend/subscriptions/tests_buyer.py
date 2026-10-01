@@ -37,6 +37,7 @@ from subscriptions.models import (
     SubscriptionRequest,
 )
 from subscriptions.services import approve_subscription_request, submit_subscription_request
+from subscriptions.tests_gcash_payments import gcash_payment
 
 User = get_user_model()
 
@@ -367,7 +368,7 @@ class BuyerSubscriptionTestCase(APITestCase):
             user=user, shop_name='Mode Switch Farm', address='Iloilo',
             status=SellerProfile.Status.APPROVED,
         )
-        seller_req, _ = submit_subscription_request(user, 'pro', payment_method='GCASH')
+        seller_req, _ = submit_subscription_request(user, 'pro', **gcash_payment('pro'))
         approve_subscription_request(seller_req, self.admin)
         return SellerSubscription.objects.get(user=user)
 
@@ -395,7 +396,7 @@ class BuyerSubscriptionTestCase(APITestCase):
         SellerProfile.objects.create(
             user=self.buyer, shop_name='Pending Farm', address='Iloilo', status=SellerProfile.Status.APPROVED,
         )
-        submit_subscription_request(self.buyer, 'premium', payment_method='GCASH')
+        submit_subscription_request(self.buyer, 'premium', **gcash_payment('premium'))
         self.assertEqual(self.subscribe(self.premium.id).status_code, status.HTTP_201_CREATED)
         self.assertEqual(SubscriptionRequest.objects.filter(user=self.buyer, status='PENDING').count(), 1)
         self.assertEqual(BuyerSubscriptionRequest.objects.filter(user=self.buyer, status='PENDING').count(), 1)

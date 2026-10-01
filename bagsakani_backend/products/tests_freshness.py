@@ -31,6 +31,7 @@ from subscriptions.services import (
     reject_subscription_request,
     submit_subscription_request,
 )
+from subscriptions.tests_gcash_payments import gcash_payment
 
 from .models import Category, Product, ProductImage
 
@@ -474,7 +475,7 @@ class FreshnessCheckEndpointTests(APITestCase):
         self.url = f'/api/products/{self.product.id}/freshness-check/'
 
     def _grant(self, user, plan):
-        req, _ = submit_subscription_request(user, plan)
+        req, _ = submit_subscription_request(user, plan, **gcash_payment(plan))
         return approve_subscription_request(req, self.admin)
 
     def _set_plan_state(self, state):
@@ -482,9 +483,9 @@ class FreshnessCheckEndpointTests(APITestCase):
         SellerSubscription.objects.filter(user=self.seller_user).delete()
         SubscriptionRequest.objects.filter(user=self.seller_user).delete()
         if state == 'pending':
-            submit_subscription_request(self.seller_user, 'premium')
+            submit_subscription_request(self.seller_user, 'premium', **gcash_payment('premium'))
         elif state == 'rejected':
-            req, _ = submit_subscription_request(self.seller_user, 'premium')
+            req, _ = submit_subscription_request(self.seller_user, 'premium', **gcash_payment('premium'))
             reject_subscription_request(req, self.admin, 'Unverified payment')
         elif state == 'expired':
             self._grant(self.seller_user, 'premium')
@@ -1089,7 +1090,7 @@ class FreshnessScanBeforePublishTests(APITestCase):
         user = User.objects.create_user(email=email, name='Seller', password=PASSWORD, role=User.Role.SELLER)
         SellerProfile.objects.create(user=user, shop_name=f'Farm {email}', status=SellerProfile.Status.APPROVED)
         if plan:
-            req, _ = submit_subscription_request(user, plan)
+            req, _ = submit_subscription_request(user, plan, **gcash_payment(plan))
             approve_subscription_request(req, self.admin)
         return User.objects.get(pk=user.pk)
 
@@ -1246,12 +1247,12 @@ class FreshnessScanBeforePublishTests(APITestCase):
 
         def pending():
             user = self._seller('scan_pending@example.com')
-            submit_subscription_request(user, 'premium')
+            submit_subscription_request(user, 'premium', **gcash_payment('premium'))
             return self._without_trial(user)
 
         def rejected():
             user = self._seller('scan_rejected@example.com')
-            req, _ = submit_subscription_request(user, 'premium')
+            req, _ = submit_subscription_request(user, 'premium', **gcash_payment('premium'))
             reject_subscription_request(req, self.admin, 'Unverified payment')
             return self._without_trial(user)
 

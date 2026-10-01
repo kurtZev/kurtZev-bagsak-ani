@@ -8,10 +8,12 @@ gates store customization (hours, banner, delivery capacity), and Premium the
 additional locations.
 """
 
+import tempfile
 from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.test import override_settings
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -19,6 +21,7 @@ from rest_framework.test import APITestCase
 from sellers.models import SellerProfile
 from subscriptions.models import SellerSubscription
 from subscriptions.services import user_has_active_pro_subscription
+from subscriptions.tests_gcash_payments import gcash_payment_form
 
 User = get_user_model()
 
@@ -394,13 +397,14 @@ class SubscriptionInProfilePayloadTests(ProMapAccessTestCase):
         self.assertEqual(response.data['subscription']['plan'], 'pro')
         self.assertEqual(response.data['subscription']['status'], 'ACTIVE')
 
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix='bagsakani-test-pro-map-'))
     def test_subscribing_does_not_flip_the_profile_flag_until_approved(self):
         """Submitting only queues a request; admin approval flips it, no logout needed."""
         self.as_user(self.free_buyer)
         self.assertFalse(self.client.get('/api/users/me/').data['is_pro'])
 
         subscribe = self.client.post(
-            '/api/subscriptions/subscribe/', {'plan_id': 'pro'}, format='json'
+            '/api/subscriptions/subscribe/', gcash_payment_form('pro'), format='multipart'
         )
         self.assertEqual(subscribe.status_code, status.HTTP_201_CREATED)
 

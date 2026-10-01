@@ -28,6 +28,7 @@ from products.models import Category, Product
 from products.tests_product_image import make_image_bytes
 from sellers.models import SellerProfile
 from subscriptions.models import SellerSubscription, SubscriptionRequest
+from subscriptions.tests_gcash_payments import gcash_payment_form
 from subscriptions.services import (
     active_pro_subscription_filter,
     has_active_subscription,
@@ -85,8 +86,9 @@ class SubscriptionApprovalTestCase(APITestCase):
         return client
 
     def submit(self, plan, user=None, **extra):
+        # A real GCash payment (receipt, reference, the plan's own price).
         return self.client_for(user or self.seller_user).post(
-            SUBSCRIBE_URL, {'plan_id': plan, **extra}, format='json'
+            SUBSCRIBE_URL, gcash_payment_form(plan, **extra), format='multipart'
         )
 
     def approve(self, request_id, actor=None):
@@ -94,7 +96,7 @@ class SubscriptionApprovalTestCase(APITestCase):
             f'/api/admin/subscriptions/{request_id}/approve/'
         )
 
-    def reject(self, request_id, reason='', actor=None):
+    def reject(self, request_id, reason='Payment not received.', actor=None):
         return self.client_for(actor or self.admin).post(
             f'/api/admin/subscriptions/{request_id}/reject/', {'reason': reason}, format='json'
         )
@@ -172,7 +174,7 @@ class SubmissionIsNotAccessTests(SubscriptionApprovalTestCase):
         self.assertIsNone(state['expires_at'])
 
     def test_submitting_pro_is_pending_with_no_benefits(self):
-        response = self.submit('pro', payment_method='GCASH', payment_reference='GC-123')
+        response = self.submit('pro', payment_method='GCASH', payment_reference='1234567890123')
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertEqual(response.data['status'], 'PENDING')
@@ -185,7 +187,7 @@ class SubmissionIsNotAccessTests(SubscriptionApprovalTestCase):
         self.assertIsNone(state['expires_at'])
         self.assertEqual(state['active_plan'], 'free')
         self.assertEqual(state['subscription']['plan_id'], 'free')
-        self.assertEqual(state['pending_request']['payment_reference'], 'GC-123')
+        self.assertEqual(state['pending_request']['payment_reference'], '1234567890123')
 
         self.assert_no_paid_benefits()
         self.assertFalse(self.can_exceed_free_product_limit())
@@ -205,18 +207,24 @@ class SubmissionIsNotAccessTests(SubscriptionApprovalTestCase):
         self.assert_no_paid_benefits()
 
     def test_resubmitting_the_same_plan_does_not_duplicate(self):
-        first = self.submit('pro')
-        second = self.submit('pro')
+        first = self.submit('pro', payment_reference='1111222233334')
+        second = self.submit('pro', payment_reference='1111222233334')
 
         self.assertEqual(second.status_code, status.HTTP_200_OK)
         self.assertEqual(first.data['request']['id'], second.data['request']['id'])
         self.assertEqual(SubscriptionRequest.objects.filter(user=self.seller_user).count(), 1)
 
-    def test_switching_plan_while_pending_replaces_the_request(self):
+    def test_switching_plan_while_pending_needs_the_first_payment_withdrawn(self):
+        # A paid request is never silently replaced: the user withdraws it first.
         first = self.submit('pro')
-        second = self.submit('premium')
+        refused = self.submit('premium')
 
-        self.assertEqual(second.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(refused.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(refused.data['error_code'], 'SUBSCRIPTION_PENDING_APPROVAL')
+        self.assertEqual(SubscriptionRequest.objects.get(pk=first.data['request']['id']).status, 'PENDING')
+
+        self.client_for(self.seller_user).post('/api/subscriptions/cancel/')
+        self.assertEqual(self.submit('premium').status_code, status.HTTP_201_CREATED)
         self.assertEqual(
             SubscriptionRequest.objects.get(pk=first.data['request']['id']).status, 'CANCELLED'
         )
@@ -456,10 +464,9 @@ class AuthorizationTests(SubscriptionApprovalTestCase):
         self.assertEqual(self.approve(request_id, actor=staff).status_code, status.HTTP_200_OK)
 
     def test_approval_flags_in_user_payloads_are_ignored(self):
-        response = self.client_for(self.seller_user).post(SUBSCRIBE_URL, {
-            'plan_id': 'premium', 'approved': True, 'status': 'APPROVED', 'plan': 'premium',
-            'tier': 'premium', 'is_active': True,
-        }, format='json')
+        response = self.submit(
+            'premium', approved=True, status='APPROVED', tier='premium', is_active=True,
+        )
         self.assertEqual(response.data['status'], 'PENDING')
 
         request_id = response.data['request']['id']
@@ -491,7 +498,7 @@ class AuthorizationTests(SubscriptionApprovalTestCase):
         self.assertIn(response.status_code, (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN))
 
     def test_admin_can_list_pending_requests(self):
-        self.submit('pro', payment_reference='GC-999')
+        self.submit('pro', payment_reference='9999999999999')
         self.submit('premium', user=self.other_user)
 
         response = self.client_for(self.admin).get('/api/admin/subscriptions/pending/')
@@ -502,7 +509,7 @@ class AuthorizationTests(SubscriptionApprovalTestCase):
         row = next(r for r in rows if r['user_email'] == 'seller@subs.test')
         for key in ('plan_id', 'status', 'submitted_at', 'payment_method', 'payment_reference', 'expires_at'):
             self.assertIn(key, row)
-        self.assertEqual(row['payment_reference'], 'GC-999')
+        self.assertEqual(row['payment_reference'], '9999999999999')
 
     def test_user_cannot_modify_their_own_subscription_status(self):
         self.submit('pro')
@@ -540,7 +547,7 @@ class DjangoAdminReviewTests(SubscriptionApprovalTestCase):
 
     def setUp(self):
         super().setUp()
-        self.request_id = self.submit('pro', payment_reference='GC-42').data['request']['id']
+        self.request_id = self.submit('pro', payment_reference='4242424242424').data['request']['id']
         self.client.force_login(self.admin)
 
     def test_changelist_shows_review_actions(self):
@@ -548,7 +555,7 @@ class DjangoAdminReviewTests(SubscriptionApprovalTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'seller@subs.test')
-        self.assertContains(response, 'GC-42')
+        self.assertContains(response, '4242424242424')
         self.assertContains(response, 'Current subscription')
         self.assertContains(response, 'Approve selected')
         self.assertContains(response, 'Reject selected')

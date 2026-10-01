@@ -11,11 +11,14 @@ that is unapproved, deactivated or unpinned appearing on the map, or one
 seller writing another seller's pin.
 """
 
+import shutil
+import tempfile
 from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.db import connection
+from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework import status
@@ -29,6 +32,7 @@ from subscriptions.services import (
     reject_subscription_request,
     submit_subscription_request,
 )
+from subscriptions.tests_gcash_payments import gcash_payment
 
 User = get_user_model()
 
@@ -39,7 +43,14 @@ BUYER_LON = '122.703400'
 PIN = {'latitude': '10.900000', 'longitude': '122.710000'}
 
 
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix='bagsakani-test-map-audit-'))
 class MapAuditTestCase(APITestCase):
+
+    @classmethod
+    def tearDownClass(cls):
+        from django.conf import settings
+        shutil.rmtree(settings.MEDIA_ROOT, ignore_errors=True)
+        super().tearDownClass()
 
     def setUp(self):
         self.admin = User.objects.create_superuser(
@@ -81,7 +92,7 @@ class MapAuditTestCase(APITestCase):
         if plan is None:
             return
         requested = 'premium' if plan == 'premium' else 'pro'
-        req, _ = submit_subscription_request(user, requested)
+        req, _ = submit_subscription_request(user, requested, **gcash_payment(requested))
         if plan in ('pro', 'premium', 'expired', 'cancelled'):
             approve_subscription_request(req, self.admin)
         elif plan == 'rejected':

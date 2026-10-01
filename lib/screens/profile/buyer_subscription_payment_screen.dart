@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../services/api_service.dart';
@@ -7,6 +6,7 @@ import '../../services/buyer_subscription_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/image_picking.dart';
 import '../../widgets/app_snackbar.dart';
+import '../../widgets/gcash_account_card.dart';
 
 /// ============================================================================
 /// BUYER SUBSCRIPTION PAYMENT
@@ -58,11 +58,6 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
         behavior: SnackBarBehavior.floating,
       ),
     );
-  }
-
-  Future<void> _copyNumber() async {
-    await Clipboard.setData(ClipboardData(text: widget.account.accountNumber));
-    _message('${widget.account.provider} number copied.');
   }
 
   Future<void> _chooseReceipt() async {
@@ -260,61 +255,18 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                           // Step 1 — send payment
                           _stepTitle('1', 'Send ${plan.priceLabel} via ${account.provider}'),
                           const SizedBox(height: 10),
-                          _section(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.elevatedSurface,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Icon(Icons.account_balance_wallet_outlined, color: AppColors.primaryGreen, size: 21),
-                                    ),
-                                    const SizedBox(width: 11),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(account.accountName,
-                                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
-                                          const SizedBox(height: 2),
-                                          SelectableText(
-                                            account.accountNumber,
-                                            style: TextStyle(
-                                              fontSize: 17,
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: 0.6,
-                                              color: AppColors.primaryGreen,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Copy number',
-                                      onPressed: _copyNumber,
-                                      icon: Icon(Icons.copy_rounded, color: AppColors.primaryGreen),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Send exactly ${plan.priceLabel} to this ${account.provider} account, '
-                                  'then take a screenshot of the confirmation.',
-                                  style: TextStyle(fontSize: 13.5, color: AppColors.primaryText, height: 1.35),
-                                ),
-                                if (account.instructions != null) ...[
-                                  const SizedBox(height: 8),
-                                  Text(account.instructions!,
-                                      style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText, height: 1.35)),
-                                ],
-                              ],
-                            ),
+                          Text(
+                            'Send exactly ${plan.priceLabel} to this ${account.provider} account, '
+                            'then take a screenshot of the confirmation.',
+                            style: TextStyle(fontSize: 13.5, color: AppColors.primaryText, height: 1.35),
+                          ),
+                          const SizedBox(height: 10),
+                          GCashAccountCard(
+                            provider: account.provider,
+                            accountName: account.accountName,
+                            accountNumber: account.accountNumber,
+                            qrUrl: account.qrUrl,
+                            instructions: account.instructions,
                           ),
                           const SizedBox(height: 22),
 

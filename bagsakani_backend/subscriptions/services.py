@@ -8,19 +8,30 @@ Paid access is granted by one rule only:
 
     ADMIN APPROVAL + ACTIVE + NOT EXPIRED = PAID BENEFITS
 
-A seller's request for a plan is a :class:`SubscriptionRequest`. Submitting it
-(and paying) never touches :class:`SellerSubscription`; only
-:func:`approve_subscription_request`, reachable solely by administrators,
-activates a paid plan.
+A seller's request for a plan is a :class:`SubscriptionRequest`, carrying the
+GCash payment made for it. Submitting it (and paying) never touches
+:class:`SellerSubscription`; only :func:`approve_subscription_request`,
+reachable solely by administrators, activates a paid plan:
+
+    SUBMIT (receipt + reference + amount) -> payment PENDING, request PENDING
+    ADMIN APPROVES -> payment VERIFIED, request APPROVED -> plan ACTIVE
+    ADMIN REJECTS  -> payment REJECTED, request REJECTED -> plan unchanged
 """
 
 import logging
+import re
+from decimal import Decimal
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import SellerSubscription, SubscriptionRequest
+from .models import (
+    BuyerSubscriptionRequest,
+    SellerSubscription,
+    SubscriptionPaymentAccount,
+    SubscriptionRequest,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -46,8 +57,48 @@ PREMIUM_REQUIRED_MESSAGE = (
 )
 
 
+PAYMENT_METHOD_GCASH = 'GCASH'
+
+# Machine-readable refusal codes (the app switches on these).
+INVALID_PLAN = 'INVALID_PLAN'
+PAYMENT_ACCOUNT_UNAVAILABLE = 'PAYMENT_ACCOUNT_UNAVAILABLE'
+RECEIPT_REQUIRED = 'RECEIPT_REQUIRED'
+REFERENCE_REQUIRED = 'REFERENCE_REQUIRED'
+INVALID_REFERENCE = 'INVALID_REFERENCE'
+REFERENCE_ALREADY_USED = 'REFERENCE_ALREADY_USED'
+AMOUNT_REQUIRED = 'AMOUNT_REQUIRED'
+AMOUNT_MISMATCH = 'AMOUNT_MISMATCH'
+SUBSCRIPTION_PENDING_APPROVAL = 'SUBSCRIPTION_PENDING_APPROVAL'
+NOT_PENDING = 'NOT_PENDING'
+PAYMENT_INCOMPLETE = 'PAYMENT_INCOMPLETE'
+REJECTION_REASON_REQUIRED = 'REJECTION_REASON_REQUIRED'
+
+# GCash reference numbers are 13 digits; allow some slack in length, but
+# never letters or free text.
+_REFERENCE_RE = re.compile(r'^[0-9]{8,20}$')
+
+
 class SubscriptionRequestError(Exception):
-    """A review action that does not apply to the request's current state."""
+    """A submission or review action the server refuses."""
+
+    def __init__(self, message, code=NOT_PENDING, status_code=409):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.status_code = status_code
+
+    def payload(self):
+        return {'error_code': self.code, 'detail': self.message, 'message': self.message}
+
+
+def normalize_reference(value) -> str:
+    """The reference number as GCash prints it, without spaces or dashes."""
+    return re.sub(r'[\s\-]', '', str(value or ''))
+
+
+def expected_price(plan_id) -> Decimal:
+    """What the plan costs, from the server's plan table — never from the client."""
+    return Decimal(str(SellerSubscription.PLAN_CONFIGS[plan_id]['price'])).quantize(Decimal('0.01'))
 
 
 # ---------------------------------------------------------------------------
@@ -125,43 +176,131 @@ def active_pro_subscription_filter(prefix: str = '') -> Q:
 # Request workflow
 # ---------------------------------------------------------------------------
 
-def submit_subscription_request(user, plan_id, payment_method='', payment_reference=''):
-    """
-    Records a PENDING request for a paid plan. Grants nothing.
+def _pending_error():
+    return SubscriptionRequestError(
+        'You already have a subscription payment waiting for admin verification.',
+        code=SUBSCRIPTION_PENDING_APPROVAL,
+    )
 
-    Returns ``(request, created)``. Re-submitting the plan that is already
-    pending returns the existing request; choosing a different plan while one
-    is pending replaces it.
+
+def _reference_in_use(reference) -> bool:
+    """
+    Whether a GCash reference already backs a payment that is awaiting review
+    or was accepted, for any user or plan type. A rejected or withdrawn
+    payment frees its reference so the owner can resubmit it.
+    """
+    seller = SubscriptionRequest.objects.filter(
+        payment_reference=reference,
+        status__in=(SubscriptionRequest.Status.PENDING, SubscriptionRequest.Status.APPROVED),
+    )
+    buyer = BuyerSubscriptionRequest.objects.filter(
+        payment_reference__iexact=reference,
+        status__in=(BuyerSubscriptionRequest.Status.PENDING, BuyerSubscriptionRequest.Status.APPROVED),
+    )
+    return seller.exists() or buyer.exists()
+
+
+def submit_subscription_request(
+    user,
+    plan_id,
+    *,
+    receipt=None,
+    payment_reference='',
+    amount_paid=None,
+    payment_date=None,
+    payment_method=PAYMENT_METHOD_GCASH,
+):
+    """
+    Records a GCash payment for a paid plan as a PENDING request. Grants nothing.
+
+    The price, term and receiving account come from the server; the amount
+    the seller reports is stored as given and compared on review, so a
+    mismatched amount is recorded (and flagged) but can never be approved.
+
+    Returns ``(request, created)``. Re-sending the same payment while it is
+    pending (a double tap) returns the existing request; any other payment
+    while one is pending is refused.
     """
     plan_id = str(plan_id).lower()
     if plan_id not in PAID_PLAN_IDS:
-        raise SubscriptionRequestError('Only Pro or Premium require a subscription request.')
+        raise SubscriptionRequestError(
+            'Only Pro or Premium need a subscription payment.', code=INVALID_PLAN, status_code=400,
+        )
+
+    account = SubscriptionPaymentAccount.current()
+    if account is None:
+        raise SubscriptionRequestError(
+            'GCash subscription payments are not available right now. Please try again later.',
+            code=PAYMENT_ACCOUNT_UNAVAILABLE,
+            status_code=503,
+        )
+    if not receipt:
+        raise SubscriptionRequestError(
+            'Please upload your GCash receipt.', code=RECEIPT_REQUIRED, status_code=400,
+        )
+    reference = normalize_reference(payment_reference)
+    if not reference:
+        raise SubscriptionRequestError(
+            'Please enter the GCash reference number.', code=REFERENCE_REQUIRED, status_code=400,
+        )
+    if not _REFERENCE_RE.match(reference):
+        raise SubscriptionRequestError(
+            'Enter the reference number exactly as shown on your GCash receipt.',
+            code=INVALID_REFERENCE,
+            status_code=400,
+        )
+    if amount_paid is None:
+        raise SubscriptionRequestError(
+            'Please enter the amount you paid.', code=AMOUNT_REQUIRED, status_code=400,
+        )
 
     cfg = SellerSubscription.PLAN_CONFIGS[plan_id]
-
-    with transaction.atomic():
-        pending = list(
-            SubscriptionRequest.objects.select_for_update().filter(
-                user=user, status=SubscriptionRequest.Status.PENDING,
+    try:
+        with transaction.atomic():
+            pending = list(
+                SubscriptionRequest.objects.select_for_update().filter(
+                    user=user, status=SubscriptionRequest.Status.PENDING,
+                )
             )
-        )
-        for existing in pending:
-            if existing.plan_id == plan_id:
-                return existing, False
-        for existing in pending:
-            existing.status = SubscriptionRequest.Status.CANCELLED
-            existing.admin_note = (existing.admin_note + '\nReplaced by a request for another plan.').strip()
-            existing.save(update_fields=['status', 'admin_note', 'updated_at'])
+            for existing in pending:
+                if existing.plan_id == plan_id and existing.payment_reference == reference:
+                    return existing, False
+            if pending:
+                raise _pending_error()
 
-        request = SubscriptionRequest.objects.create(
-            user=user,
-            plan_id=plan_id,
-            price=cfg['price'],
-            # Pro runs 1 month, Premium 3 months.
-            duration_days=cfg['duration_days'],
-            payment_method=(payment_method or '')[:30],
-            payment_reference=(payment_reference or '')[:100],
-        )
+            if _reference_in_use(reference):
+                raise SubscriptionRequestError(
+                    'This GCash reference number was already used for another payment.',
+                    code=REFERENCE_ALREADY_USED,
+                )
+
+            request = SubscriptionRequest.objects.create(
+                user=user,
+                plan_id=plan_id,
+                price=expected_price(plan_id),
+                # Pro runs 1 month, Premium 3 months.
+                duration_days=cfg['duration_days'],
+                payment_method=(payment_method or PAYMENT_METHOD_GCASH)[:30],
+                payment_reference=reference[:100],
+                payment_status=SubscriptionRequest.PaymentStatus.PENDING,
+                amount_paid=Decimal(str(amount_paid)).quantize(Decimal('0.01')),
+                payment_date=payment_date or timezone.localdate(),
+                receipt=receipt,
+                paid_to_account_name=account.account_name,
+                paid_to_account_number=account.account_number,
+            )
+    except IntegrityError:
+        # A concurrent double-submit lost the race on the unique constraint.
+        raise _pending_error()
+
+    _notify(
+        request,
+        title='Subscription Payment Submitted',
+        message=(
+            'Your subscription payment has been submitted and is waiting for admin verification.'
+        ),
+        event=f'sub_request_submitted_{request.id}',
+    )
     return request, True
 
 
@@ -169,25 +308,48 @@ def cancel_pending_requests(user) -> int:
     """Withdraws the user's pending request(s). Returns how many were cancelled."""
     return SubscriptionRequest.objects.filter(
         user=user, status=SubscriptionRequest.Status.PENDING,
-    ).update(status=SubscriptionRequest.Status.CANCELLED, updated_at=timezone.now())
+    ).update(
+        status=SubscriptionRequest.Status.CANCELLED,
+        payment_status=SubscriptionRequest.PaymentStatus.CANCELLED,
+        updated_at=timezone.now(),
+    )
 
 
 def approve_subscription_request(subscription_request, admin_user):
     """
-    Activates the requested plan. The only code path that grants paid access.
+    Verifies the payment and activates the requested plan. The only code path
+    that grants paid access.
 
-    Approving the plan the user already holds renews it on top of the
-    remaining term; approving any other plan starts a fresh term now.
-    Approving an already-approved request is a no-op.
+    Refuses a request that is not pending, lacks its receipt, reference or
+    amount, or whose amount differs from the plan price. Approving the plan
+    the user already holds renews it on top of the remaining term; approving
+    any other plan starts a fresh term now. Approving an already-approved
+    request is a no-op, so a double-clicked approval activates nothing twice.
     """
     with transaction.atomic():
         req = SubscriptionRequest.objects.select_for_update().get(pk=subscription_request.pk)
 
         if req.status == SubscriptionRequest.Status.APPROVED:
             return req
-        if req.status != SubscriptionRequest.Status.PENDING:
+        if (
+            req.status != SubscriptionRequest.Status.PENDING
+            or req.payment_status != SubscriptionRequest.PaymentStatus.PENDING
+        ):
             raise SubscriptionRequestError(
                 f'Only pending requests can be approved (this one is {req.status}).'
+            )
+        if not req.has_payment_proof:
+            raise SubscriptionRequestError(
+                'This request has no GCash receipt, reference number or amount, so the payment '
+                'cannot be verified. Reject it and ask the user to submit their payment.',
+                code=PAYMENT_INCOMPLETE,
+            )
+        # ``price`` was set by the server from the plan table at submission.
+        if not req.amount_matches:
+            raise SubscriptionRequestError(
+                f'The amount paid (PHP {req.amount_paid}) does not match the {req.plan_name} '
+                f'price (PHP {req.price}). Reject it with a reason instead.',
+                code=AMOUNT_MISMATCH,
             )
 
         sub, _ = SellerSubscription.objects.select_for_update().get_or_create(
@@ -203,6 +365,7 @@ def approve_subscription_request(subscription_request, admin_user):
 
         now = timezone.now()
         req.status = SubscriptionRequest.Status.APPROVED
+        req.payment_status = SubscriptionRequest.PaymentStatus.VERIFIED
         req.reviewed_at = now
         req.reviewed_by = admin_user
         req.rejection_reason = ''
@@ -214,14 +377,19 @@ def approve_subscription_request(subscription_request, admin_user):
     _notify(
         req,
         title=f'{req.plan_name} Subscription Approved',
-        message=f'Your BagSakAni {req.plan_name} plan is now active.',
+        message=f'Your {req.plan_name} subscription has been approved and is now active.',
         event=f'sub_request_approved_{req.id}',
     )
     return req
 
 
 def reject_subscription_request(subscription_request, admin_user, reason=''):
-    """Marks a pending request REJECTED. The user's current plan is untouched."""
+    """
+    Marks a pending request and its payment REJECTED, with the reason shown to
+    the user. The user's current plan is untouched, and the record is kept so
+    the user can submit a new payment without losing this one.
+    """
+    reason = (reason or '').strip()
     with transaction.atomic():
         req = SubscriptionRequest.objects.select_for_update().get(pk=subscription_request.pk)
 
@@ -231,20 +399,24 @@ def reject_subscription_request(subscription_request, admin_user, reason=''):
             raise SubscriptionRequestError(
                 f'Only pending requests can be rejected (this one is {req.status}).'
             )
+        if not reason:
+            raise SubscriptionRequestError(
+                'Enter the reason for rejecting this payment. The user will see it.',
+                code=REJECTION_REASON_REQUIRED,
+                status_code=400,
+            )
 
         req.status = SubscriptionRequest.Status.REJECTED
+        req.payment_status = SubscriptionRequest.PaymentStatus.REJECTED
         req.reviewed_at = timezone.now()
         req.reviewed_by = admin_user
-        req.rejection_reason = (reason or '').strip()
+        req.rejection_reason = reason
         req.save()
 
-    message = f'Your BagSakAni {req.plan_name} subscription request was not approved.'
-    if req.rejection_reason:
-        message += f' Reason: {req.rejection_reason}'
     _notify(
         req,
-        title='Subscription Request Rejected',
-        message=message,
+        title='Subscription Payment Rejected',
+        message=f'Your subscription payment was rejected.\nReason: {req.rejection_reason}',
         event=f'sub_request_rejected_{req.id}',
     )
     return req
@@ -287,9 +459,16 @@ def _request_payload(req):
         'plan': req.plan_id,
         'plan_name': req.plan_name,
         'status': req.status,
+        'payment_status': req.payment_status,
         'price': str(req.price),
+        'amount_paid': None if req.amount_paid is None else str(req.amount_paid),
+        'amount_matches': req.amount_matches,
+        'payment_date': req.payment_date,
         'payment_method': req.payment_method,
         'payment_reference': req.payment_reference,
+        'has_receipt': bool(req.receipt),
+        'paid_to_account_name': req.paid_to_account_name or None,
+        'paid_to_account_number': req.paid_to_account_number or None,
         'submitted_at': req.submitted_at,
         'reviewed_at': req.reviewed_at,
         'rejection_reason': req.rejection_reason or None,
@@ -398,6 +577,31 @@ def subscription_state(user) -> dict:
         })
 
     return state
+
+
+def payment_settings_payload(request=None) -> dict:
+    """
+    What the app needs to take a GCash subscription payment — only fields
+    meant for subscribers. When payments are switched off (or no account is
+    configured) the account details are withheld, not just flagged.
+    """
+    from .buyer_services import payment_qr_url
+
+    account = SubscriptionPaymentAccount.current()
+    enabled = account is not None
+    return {
+        'gcash_enabled': enabled,
+        'payment_method': PAYMENT_METHOD_GCASH,
+        'gcash_account_name': account.account_name if enabled else None,
+        'gcash_number': account.account_number if enabled else None,
+        'gcash_qr_url': payment_qr_url(account, request) if enabled else None,
+        'payment_instructions': (account.instructions or None) if enabled else None,
+        'pro_price': str(expected_price(PlanId.PRO)),
+        'premium_price': str(expected_price(PlanId.PREMIUM)),
+        'pro_duration_days': SellerSubscription.PLAN_CONFIGS[PlanId.PRO]['duration_days'],
+        'premium_duration_days': SellerSubscription.PLAN_CONFIGS[PlanId.PREMIUM]['duration_days'],
+        'updated_at': account.updated_at if enabled else None,
+    }
 
 
 def subscription_summary(user) -> dict:

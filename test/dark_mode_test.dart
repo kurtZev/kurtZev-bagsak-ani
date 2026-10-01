@@ -26,6 +26,7 @@ const Map<String, String> kRawColorAllowlist = {
   'lib/screens/chekout/payment_method_screen.dart': 'GCash brand mark blue',
   'lib/widgets/product_image_gallery_viewer.dart': 'full-screen photo viewer',
   'lib/screens/chat/chat_with_seller_screen.dart': 'full-screen photo viewer',
+  'lib/widgets/gcash_account_card.dart': 'white backing so the GCash QR stays scannable',
 };
 
 void main() {

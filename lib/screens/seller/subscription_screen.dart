@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/subscription_service.dart';
 import '../../widgets/subscription_widgets.dart';
-import '../chekout/payment_method_screen.dart';
+import 'subscription_payment_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
@@ -37,7 +37,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Future<void> _refreshStatus() async {
     if (_isRefreshing) return;
     if (mounted) setState(() => _isRefreshing = true);
-    await _service.refreshSubscription();
+    await Future.wait([_service.refreshSubscription(), _service.loadPaymentHistory()]);
     if (mounted) setState(() => _isRefreshing = false);
   }
 
@@ -129,18 +129,16 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       return;
     }
 
-    // Pro or Premium -> Navigate to existing PaymentMethodScreen
+    // Pro or Premium -> pay with GCash and upload the receipt.
     await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (context) => PaymentMethodScreen(
-          selectedPlan: plan.name,
-          price: plan.price,
-        ),
+        builder: (context) => SubscriptionPaymentScreen(plan: plan),
       ),
     );
 
-    // The request is pending now; show exactly what the server reports.
+    // The payment is waiting for verification now; show exactly what the
+    // server reports.
     await _refreshStatus();
   }
 
@@ -234,6 +232,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
                             // Current plan, expiry and server-counted usage.
                             _buildCurrentPlanPanel(),
+
+                            if (_service.payments.isNotEmpty) ...[
+                              const SizedBox(height: 20),
+                              _buildPaymentHistory(),
+                            ],
 
                             const SizedBox(height: 28),
 
@@ -343,12 +346,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         icon = Icons.hourglass_top_rounded;
         accent = AppColors.warning;
         background = AppColors.warningSoft;
-        title = 'Pending Approval';
+        title = 'Payment Submitted';
         final submitted = _service.submittedAt;
-        lines.add('Your subscription is awaiting admin approval.');
+        lines.add('Waiting for Admin Verification.');
         lines.add(
-          'Requested: $planName'
-          '${submitted != null ? ' on ${_formatDate(submitted)}' : ''}. '
+          'Plan: $planName'
+          '${submitted != null ? ', submitted ${_formatDate(submitted)}' : ''}. '
           'You stay on your current plan until it is approved.',
         );
         break;
@@ -363,18 +366,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           lines.add('✓ $benefit');
         }
         if (pendingPlan != null) {
-          lines.add('Your ${pendingPlan.name} request is waiting for admin approval.');
+          lines.add('Your ${pendingPlan.name} payment is waiting for admin verification.');
         }
         break;
       case SubscriptionService.statusRejected:
         icon = Icons.cancel_outlined;
         accent = AppColors.error;
         background = AppColors.errorSoft;
-        title = 'Subscription Rejected';
-        lines.add('Your $planName subscription request was not approved.');
+        title = 'Payment Rejected';
+        lines.add('Your $planName payment was not approved.');
         final reason = _service.rejectionReason;
         if (reason != null) lines.add('Reason: $reason');
-        lines.add('You can submit a new request below.');
         break;
       case SubscriptionService.statusExpired:
         icon = Icons.event_busy_rounded;
@@ -427,6 +429,23 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       style: TextStyle(fontSize: 13.5, color: AppColors.primaryText, height: 1.35),
                     ),
                   ),
+                if (_service.status == SubscriptionService.statusRejected && _service.statusPlan.isPaid) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 46,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _handlePlanSelection(_service.statusPlan),
+                      icon: const Icon(Icons.refresh_rounded, size: 20),
+                      label: const Text('Submit New Payment', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryGreen,
+                        foregroundColor: AppColors.onPrimary,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -578,6 +597,79 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     );
   }
 
+  // ============================================================
+  // PAYMENT HISTORY (server records, rejected ones included)
+  // ============================================================
+
+  Widget _buildPaymentHistory() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Payment history',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primaryGreen)),
+          for (final payment in _service.payments) ...[
+            const SizedBox(height: 10),
+            Divider(height: 1, color: AppColors.border),
+            const SizedBox(height: 10),
+            _buildPaymentRow(payment),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaymentRow(SubscriptionPayment payment) {
+    final Color statusColor = switch (payment.statusLabel) {
+      'Approved' => AppColors.primaryGreen,
+      'Rejected' => AppColors.error,
+      'Withdrawn' => AppColors.secondaryText,
+      _ => AppColors.warning,
+    };
+    final amount = payment.amountPaid ?? payment.price;
+    final amountText = amount == amount.roundToDouble()
+        ? '₱${amount.toInt()}'
+        : '₱${amount.toStringAsFixed(2)}';
+    final details = TextStyle(fontSize: 13.5, color: AppColors.primaryText, height: 1.35);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(payment.planName,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
+            ),
+            Text(amountText, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(payment.methodLabel, style: details),
+        if (payment.reference != null) Text('Reference: ${payment.reference}', style: details),
+        if (payment.submittedAt != null) Text('Submitted: ${_formatDate(payment.submittedAt!)}', style: details),
+        Text.rich(
+          TextSpan(children: [
+            TextSpan(text: 'Status: ', style: details),
+            TextSpan(
+              text: payment.statusLabel,
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: statusColor),
+            ),
+          ]),
+        ),
+        if (payment.statusLabel == 'Rejected' && payment.rejectionReason != null)
+          Text('Reason: ${payment.rejectionReason}', style: TextStyle(fontSize: 13.5, color: AppColors.error)),
+      ],
+    );
+  }
+
   /// Button for a paid plan card, reflecting the backend state of that plan.
   Widget _buildPaidPlanButton(SubscriptionPlan plan) {
     final isActive = _service.currentPlan.id == plan.id;
@@ -616,7 +708,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           SizedBox(width: 6),
           Flexible(
             child: Text(
-              'Pending Approval',
+              'Waiting for Verification',
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: AppColors.warning,

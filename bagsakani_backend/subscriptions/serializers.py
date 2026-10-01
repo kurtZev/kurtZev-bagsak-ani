@@ -1,4 +1,12 @@
+from datetime import timedelta
+from decimal import Decimal
+
+from django.urls import reverse
+from django.utils import timezone
 from rest_framework import serializers
+
+from config.upload_validation import validate_image_upload
+
 from .models import SellerSubscription, SubscriptionRequest
 
 
@@ -73,15 +81,56 @@ class SellerSubscriptionSerializer(serializers.ModelSerializer):
 
 
 class SubscribeRequestSerializer(serializers.Serializer):
+    """
+    Input of a plan change. For Pro / Premium this is the GCash payment
+    (receipt, reference, amount, date). Price, status and every review field
+    are never accepted from the client.
+    """
     plan_id = serializers.ChoiceField(choices=['free', 'pro', 'premium'])
-    payment_method = serializers.CharField(required=False, default='GCASH', max_length=30)
-    payment_reference = serializers.CharField(
-        required=False, allow_blank=True, default='', max_length=100,
+    payment_method = serializers.ChoiceField(
+        choices=['GCASH'], required=False, default='GCASH',
+        error_messages={'invalid_choice': 'Subscriptions can only be paid through GCash.'},
     )
+    payment_reference = serializers.CharField(
+        required=False, allow_blank=True, default='', max_length=100, trim_whitespace=True,
+    )
+    amount_paid = serializers.DecimalField(
+        max_digits=10, decimal_places=2, min_value=Decimal('0.01'), required=False, allow_null=True,
+    )
+    payment_date = serializers.DateField(required=False, allow_null=True)
+    receipt = serializers.FileField(required=False, allow_null=True)
+
+    def validate_receipt(self, value):
+        return validate_image_upload(value, max_mb=5, field_label='Payment receipt')
+
+    def validate_payment_date(self, value):
+        # The app sends the phone's local date; allow a day for clock skew.
+        if value and value > timezone.localdate() + timedelta(days=1):
+            raise serializers.ValidationError('The payment date cannot be in the future.')
+        return value
+
+    def validate(self, attrs):
+        if attrs['plan_id'] == 'free':
+            return attrs
+        errors = {}
+        if not attrs.get('receipt'):
+            errors['receipt'] = 'Please upload your GCash receipt.'
+        if not (attrs.get('payment_reference') or '').strip():
+            errors['payment_reference'] = 'Please enter the GCash reference number.'
+        if attrs.get('amount_paid') is None:
+            errors['amount_paid'] = 'Please enter the amount you paid.'
+        if not attrs.get('payment_date'):
+            errors['payment_date'] = 'Please enter the date you paid.'
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
 
 
 class SubscriptionRequestSerializer(serializers.ModelSerializer):
     plan_name = serializers.CharField(read_only=True)
+    has_receipt = serializers.SerializerMethodField()
+    amount_matches = serializers.BooleanField(read_only=True)
+    receipt_url = serializers.SerializerMethodField()
 
     class Meta:
         model = SubscriptionRequest
@@ -92,8 +141,16 @@ class SubscriptionRequestSerializer(serializers.ModelSerializer):
             'price',
             'duration_days',
             'status',
+            'payment_status',
             'payment_method',
             'payment_reference',
+            'amount_paid',
+            'amount_matches',
+            'payment_date',
+            'has_receipt',
+            'receipt_url',
+            'paid_to_account_name',
+            'paid_to_account_number',
             'submitted_at',
             'reviewed_at',
             'rejection_reason',
@@ -101,6 +158,17 @@ class SubscriptionRequestSerializer(serializers.ModelSerializer):
             'expires_at',
         ]
         read_only_fields = fields
+
+    def get_has_receipt(self, obj):
+        return bool(obj.receipt)
+
+    def get_receipt_url(self, obj):
+        # The owner's own, authenticated route; never the storage path.
+        if not obj.receipt:
+            return None
+        url = reverse('subscription_request_receipt', args=[obj.pk])
+        request = self.context.get('request')
+        return request.build_absolute_uri(url) if request is not None else url
 
 
 class AdminSubscriptionRequestSerializer(SubscriptionRequestSerializer):
