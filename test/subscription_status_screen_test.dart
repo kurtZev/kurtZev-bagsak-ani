@@ -50,7 +50,8 @@ void main() {
     );
 
     expect(find.text('Payment Submitted'), findsOneWidget); // banner
-    expect(find.text('Waiting for Admin Verification.'), findsOneWidget);
+    expect(find.text('Your payment is waiting for admin verification.'), findsOneWidget);
+    expect(find.text('Status: Pending Admin Approval'), findsOneWidget);
     expect(find.text('Waiting for Verification'), findsOneWidget); // Pro card
     expect(find.text('PENDING APPROVAL'), findsOneWidget);
     expect(find.text('Pro Active'), findsNothing);
@@ -64,7 +65,11 @@ void main() {
   testWidgets('approved Pro shows Pro Active', (tester) async {
     await pumpWithState(tester, activeState('pro'));
 
-    expect(find.text('Pro Active'), findsNWidgets(2)); // banner + card
+    expect(find.text('Subscription Active'), findsOneWidget); // banner
+    expect(find.text('Plan: Pro'), findsOneWidget);
+    expect(find.text('Status: Active'), findsOneWidget);
+    expect(find.textContaining('Valid until: '), findsOneWidget);
+    expect(find.text('Pro Active'), findsOneWidget); // card
     expect(find.text('Waiting for Verification'), findsNothing);
     expect(find.text('Current Plan'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -73,7 +78,8 @@ void main() {
   testWidgets('approved Premium shows Premium Active', (tester) async {
     await pumpWithState(tester, activeState('premium'));
 
-    expect(find.text('Premium Active'), findsNWidgets(2));
+    expect(find.text('Subscription Active'), findsOneWidget);
+    expect(find.text('Premium Active'), findsOneWidget);
     expect(find.text('Pro Active'), findsNothing);
     // The banner lists what the approved plan unlocks.
     expect(find.text('✓ AI freshness: 100 photos this term'), findsOneWidget);
@@ -90,7 +96,9 @@ void main() {
     );
 
     expect(find.text('Payment Rejected'), findsOneWidget);
+    expect(find.text('Plan: Pro'), findsOneWidget);
     expect(find.text('Reason: Payment not received.'), findsOneWidget);
+    expect(find.text('Status: Rejected'), findsOneWidget);
     expect(find.text('Submit New Payment'), findsOneWidget);
     expect(find.text('Subscribe to Pro'), findsOneWidget);
     expect(find.text('Pro Active'), findsNothing);
@@ -109,7 +117,8 @@ void main() {
   testWidgets('active Pro with a pending Premium upgrade shows both', (tester) async {
     await pumpWithState(tester, activeState('pro', pendingPlan: 'premium'));
 
-    expect(find.text('Pro Active'), findsNWidgets(2));
+    expect(find.text('Subscription Active'), findsOneWidget);
+    expect(find.text('Pro Active'), findsOneWidget);
     expect(find.text('Waiting for Verification'), findsOneWidget); // Premium card
     expect(find.text('Your Premium payment is waiting for admin verification.'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -126,6 +135,26 @@ testWidgets('trial shows the trial banner and server usage, not a paid plan', (t
     expect(find.text('7 / 10'), findsOneWidget);
     expect(find.text('Pro Active'), findsNothing);
     expect(find.text('Upgrade to Pro'), findsWidgets); // locked Pro features listed
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('submitted payment shows plan, amount, reference and no receipt error', (tester) async {
+    final state = backendState(status: 'PENDING', plan: 'pro', pendingPlan: 'pro');
+    state['pending_request'] = {
+      'id': 7, 'plan': 'pro', 'plan_name': 'Pro', 'status': 'PENDING', 'payment_status': 'PENDING',
+      'price': '99.00', 'amount_paid': '99.00', 'payment_method': 'GCASH', 'payment_reference': '123456789',
+      'has_receipt': false, 'submitted_at': '2026-10-01T08:00:00Z',
+    };
+    await pumpWithState(tester, state);
+
+    expect(find.text('Payment Submitted'), findsOneWidget);
+    expect(find.text('Plan: Pro'), findsOneWidget);
+    expect(find.text('Amount: ₱99'), findsOneWidget);
+    expect(find.text('GCash Reference: 123456789'), findsOneWidget);
+    expect(find.text('Receipt: Not uploaded'), findsOneWidget);
+    expect(find.text('Status: Pending Admin Approval'), findsOneWidget);
+    expect(find.textContaining('receipt is required'), findsNothing);
+    expect(find.text('Subscription Active'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -148,6 +177,8 @@ testWidgets('trial shows the trial banner and server usage, not a paid plan', (t
     expect(find.text('Payment history'), findsOneWidget);
     expect(find.text('Reference: 1234567890123'), findsOneWidget);
     expect(find.text('Submitted: Sep 29, 2026'), findsOneWidget);
+    expect(find.text('Receipt: Attached'), findsOneWidget);
+    expect(find.text('Receipt: Not uploaded'), findsOneWidget);
     expect(find.text('Status: Pending Verification', findRichText: true), findsOneWidget);
     expect(find.text('₱90'), findsOneWidget);
     expect(find.text('Reason: Amount does not match the plan price.'), findsOneWidget);

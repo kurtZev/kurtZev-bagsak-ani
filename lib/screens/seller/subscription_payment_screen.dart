@@ -14,7 +14,8 @@ import '../../widgets/gcash_account_card.dart';
 ///
 /// 1. Send the plan price to the GCash account the admin configured (read
 ///    from the backend on every visit, never built into the app).
-/// 2. Enter the reference number, amount and date, and upload the receipt.
+/// 2. Enter the GCash reference number (required), amount and date, and
+///    optionally attach a screenshot of the receipt GCash gave you.
 /// 3. Submit — the payment waits for admin verification. Nothing is
 ///    activated until an admin approves it.
 /// ============================================================================
@@ -192,15 +193,15 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
 
   double? get _amount => double.tryParse(_amountController.text.trim().replaceAll(',', ''));
 
-  /// The first thing still missing, or null when the form is complete.
+  /// The first thing still missing, or null when the form is complete. The
+  /// receipt is optional and never listed here.
   String? get _missing {
     if (_reference.isEmpty) return 'Please enter the GCash reference number.';
     if (!RegExp(r'^\d{8,20}$').hasMatch(_reference)) {
-      return 'Enter the reference number exactly as shown on your GCash receipt (numbers only).';
+      return 'Enter the reference number exactly as GCash shows it (numbers only).';
     }
     final amount = _amount;
     if (amount == null || amount <= 0) return 'Please enter the amount you paid.';
-    if (_receipt == null) return 'Please upload your GCash receipt.';
     return null;
   }
 
@@ -231,7 +232,8 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
             Text(
               'Plan: ${widget.plan.name}\n'
               'Amount paid: ${_peso(amount)}\n'
-              'Reference: $_reference\n'
+              'GCash reference: $_reference\n'
+              'Receipt: ${_receipt != null ? 'Attached' : 'Not uploaded'}\n'
               'Paid to: ${settings.accountName} · ${settings.accountNumber}',
               style: TextStyle(color: AppColors.primaryText, fontSize: 15, height: 1.45),
             ),
@@ -274,11 +276,11 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
       _progress = 0;
     });
     try {
-      final receipt = _receipt!;
+      final receipt = _receipt;
       final message = await _service.submitPayment(
         plan: widget.plan,
-        receiptBytes: receipt.bytes,
-        receiptFileName: receipt.filename,
+        receiptBytes: receipt?.bytes,
+        receiptFileName: receipt?.filename ?? 'receipt.jpg',
         reference: _reference,
         amountPaid: amount.toStringAsFixed(2),
         paymentDate: _paymentDate,
@@ -432,7 +434,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
           // Step 2 — payment details
           _stepTitle('2', 'Enter your payment details'),
           const SizedBox(height: 10),
-          _label('GCash reference number'),
+          _label('GCash reference number (required)'),
           TextField(
             key: const ValueKey('payment_reference'),
             controller: _referenceController,
@@ -442,6 +444,10 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]'))],
             style: const TextStyle(fontSize: 17),
             decoration: _inputDecoration(hint: 'e.g. 1234 567 890123'),
+          ),
+          Text(
+            'Find it on the confirmation GCash shows after you pay ("Ref No.").',
+            style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
           ),
           const SizedBox(height: 4),
           _label('Amount paid (₱)'),
@@ -482,8 +488,14 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
           ),
           const SizedBox(height: 22),
 
-          // Step 3 — receipt
-          _stepTitle('3', 'Upload your GCash receipt'),
+          // Step 3 — optional receipt
+          _stepTitle('3', 'Upload GCash Receipt (Optional)'),
+          const SizedBox(height: 6),
+          Text(
+            'The receipt comes from GCash. A screenshot is optional and only helps the admin '
+            'find your payment — your reference number is what matters.',
+            style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText, height: 1.35),
+          ),
           const SizedBox(height: 10),
           _buildReceiptPicker(),
           const SizedBox(height: 26),
@@ -538,11 +550,12 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
   Widget _buildHowToPay(double expected) {
     final steps = [
       'Open GCash.',
-      'Send exactly ${_peso(expected)} to the GCash account below.',
-      'Save your GCash receipt.',
-      'Enter the reference number.',
-      'Upload your receipt.',
-      'Submit the payment for verification.',
+      'Send exactly ${_peso(expected)} to the GCash account shown below.',
+      'Complete the payment.',
+      'Copy your GCash reference number.',
+      'Enter the reference number below.',
+      'You may optionally upload your GCash receipt.',
+      'Submit the payment for admin verification.',
       'Wait for admin approval.',
     ];
     return _section(
@@ -687,10 +700,10 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
             children: [
               Icon(Icons.upload_file_rounded, size: 38, color: AppColors.primaryGreen),
               const SizedBox(height: 8),
-              Text('Upload Receipt',
+              Text('Upload Receipt (Optional)',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primaryGreen)),
               const SizedBox(height: 4),
-              Text('Screenshot of your GCash receipt (JPG, PNG or WEBP, under 5MB)',
+              Text('Screenshot of the GCash receipt (JPG, PNG or WEBP, under 5MB)',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, color: AppColors.secondaryText)),
             ],

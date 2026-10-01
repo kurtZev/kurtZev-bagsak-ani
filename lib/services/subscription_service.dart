@@ -74,6 +74,8 @@ class SubscriptionService extends ChangeNotifier {
   SubscriptionPlan _effectivePlan = SubscriptionPlan.free;
   SubscriptionPlan _statusPlan = SubscriptionPlan.free;
   SubscriptionPlan? _pendingPlan;
+  SubscriptionPayment? _pendingPayment;
+  DateTime? _approvedAt;
   String _status = statusFree;
   bool _isActive = false;
   DateTime? _startDate;
@@ -127,6 +129,13 @@ class SubscriptionService extends ChangeNotifier {
   /// A paid plan requested and awaiting admin review (also set when an active
   /// subscriber asks to upgrade or renew).
   SubscriptionPlan? get pendingPlan => _pendingPlan;
+
+  /// The GCash payment awaiting admin verification, with its amount and
+  /// reference, as the server reports it.
+  SubscriptionPayment? get pendingPayment => _pendingPayment;
+
+  /// When an admin approved the active paid plan.
+  DateTime? get approvedAt => _isActive ? _approvedAt : null;
 
   bool get isPending => status == statusPending;
   bool get isRejected => status == statusRejected;
@@ -260,6 +269,8 @@ class SubscriptionService extends ChangeNotifier {
     _pendingPlan = pending is Map<String, dynamic>
         ? SubscriptionPlan.getById(pending['plan']?.toString())
         : null;
+    _pendingPayment = SubscriptionPayment.tryParse(pending);
+    _approvedAt = _parseDate(data['approved_at']);
     _submittedAt = _parseDate(data['submitted_at']) ??
         (pending is Map<String, dynamic> ? _parseDate(pending['submitted_at']) : null);
 
@@ -282,6 +293,8 @@ class SubscriptionService extends ChangeNotifier {
     _effectivePlan = SubscriptionPlan.free;
     _statusPlan = SubscriptionPlan.free;
     _pendingPlan = null;
+    _pendingPayment = null;
+    _approvedAt = null;
     _status = statusFree;
     _isActive = false;
     _startDate = null;
@@ -433,7 +446,8 @@ class SubscriptionService extends ChangeNotifier {
     throw ApiException('Could not load the GCash payment details. Please try again.');
   }
 
-  /// Sends a GCash payment for [plan] with its receipt. The plan stays
+  /// Sends a GCash payment for [plan]: the GCash reference number (required)
+  /// and, optionally, a screenshot of the GCash receipt. The plan stays
   /// PENDING — and no Pro or Premium benefit unlocks — until an admin verifies
   /// the payment and approves it. The server sets the price and every status.
   ///
@@ -441,8 +455,8 @@ class SubscriptionService extends ChangeNotifier {
   /// when refused.
   Future<String> submitPayment({
     required SubscriptionPlan plan,
-    required Uint8List receiptBytes,
-    required String receiptFileName,
+    Uint8List? receiptBytes,
+    String receiptFileName = 'receipt.jpg',
     required String reference,
     required String amountPaid,
     required DateTime paymentDate,
@@ -460,7 +474,8 @@ class SubscriptionService extends ChangeNotifier {
           'payment_date': formatPaymentDate(paymentDate),
         },
         files: [
-          MultipartFileData(field: 'receipt', bytes: receiptBytes, fileName: receiptFileName),
+          if (receiptBytes != null && receiptBytes.isNotEmpty)
+            MultipartFileData(field: 'receipt', bytes: receiptBytes, fileName: receiptFileName),
         ],
         onProgress: onProgress,
       );

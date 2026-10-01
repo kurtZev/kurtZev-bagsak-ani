@@ -13,7 +13,7 @@ GCash payment made for it. Submitting it (and paying) never touches
 :class:`SellerSubscription`; only :func:`approve_subscription_request`,
 reachable solely by administrators, activates a paid plan:
 
-    SUBMIT (receipt + reference + amount) -> payment PENDING, request PENDING
+    SUBMIT (reference + amount, optional receipt) -> payment PENDING, request PENDING
     ADMIN APPROVES -> payment VERIFIED, request APPROVED -> plan ACTIVE
     ADMIN REJECTS  -> payment REJECTED, request REJECTED -> plan unchanged
 """
@@ -62,7 +62,6 @@ PAYMENT_METHOD_GCASH = 'GCASH'
 # Machine-readable refusal codes (the app switches on these).
 INVALID_PLAN = 'INVALID_PLAN'
 PAYMENT_ACCOUNT_UNAVAILABLE = 'PAYMENT_ACCOUNT_UNAVAILABLE'
-RECEIPT_REQUIRED = 'RECEIPT_REQUIRED'
 REFERENCE_REQUIRED = 'REFERENCE_REQUIRED'
 INVALID_REFERENCE = 'INVALID_REFERENCE'
 REFERENCE_ALREADY_USED = 'REFERENCE_ALREADY_USED'
@@ -213,9 +212,12 @@ def submit_subscription_request(
     """
     Records a GCash payment for a paid plan as a PENDING request. Grants nothing.
 
-    The price, term and receiving account come from the server; the amount
-    the seller reports is stored as given and compared on review, so a
-    mismatched amount is recorded (and flagged) but can never be approved.
+    The GCash reference number identifies the payment and is required. The
+    receipt is the GCash confirmation screenshot - optional, supporting
+    evidence for the admin only. The price, term and receiving account come
+    from the server; the amount the seller reports is stored as given and
+    compared on review, so a mismatched amount is recorded (and flagged) but
+    can never be approved.
 
     Returns ``(request, created)``. Re-sending the same payment while it is
     pending (a double tap) returns the existing request; any other payment
@@ -233,10 +235,6 @@ def submit_subscription_request(
             'GCash subscription payments are not available right now. Please try again later.',
             code=PAYMENT_ACCOUNT_UNAVAILABLE,
             status_code=503,
-        )
-    if not receipt:
-        raise SubscriptionRequestError(
-            'Please upload your GCash receipt.', code=RECEIPT_REQUIRED, status_code=400,
         )
     reference = normalize_reference(payment_reference)
     if not reference:
@@ -285,7 +283,7 @@ def submit_subscription_request(
                 payment_status=SubscriptionRequest.PaymentStatus.PENDING,
                 amount_paid=Decimal(str(amount_paid)).quantize(Decimal('0.01')),
                 payment_date=payment_date or timezone.localdate(),
-                receipt=receipt,
+                receipt=receipt or None,
                 paid_to_account_name=account.account_name,
                 paid_to_account_number=account.account_number,
             )
@@ -320,8 +318,9 @@ def approve_subscription_request(subscription_request, admin_user):
     Verifies the payment and activates the requested plan. The only code path
     that grants paid access.
 
-    Refuses a request that is not pending, lacks its receipt, reference or
-    amount, or whose amount differs from the plan price. Approving the plan
+    Refuses a request that is not pending, lacks its GCash reference number or
+    amount, or whose amount differs from the plan price. A receipt is not
+    needed: the admin verifies the reference in GCash itself. Approving the plan
     the user already holds renews it on top of the remaining term; approving
     any other plan starts a fresh term now. Approving an already-approved
     request is a no-op, so a double-clicked approval activates nothing twice.
@@ -340,7 +339,7 @@ def approve_subscription_request(subscription_request, admin_user):
             )
         if not req.has_payment_proof:
             raise SubscriptionRequestError(
-                'This request has no GCash receipt, reference number or amount, so the payment '
+                'This request has no GCash reference number or amount, so the payment '
                 'cannot be verified. Reject it and ask the user to submit their payment.',
                 code=PAYMENT_INCOMPLETE,
             )

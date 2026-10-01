@@ -1,7 +1,8 @@
 """
 Direct GCash payments for Pro / Premium, verified by an administrator.
 
-    SUBMIT receipt + reference + amount -> payment PENDING, request PENDING
+    SUBMIT reference + amount (+ optional receipt)
+                                        -> payment PENDING, request PENDING
                                            (no benefit of any kind)
     ADMIN APPROVES -> payment VERIFIED, request APPROVED -> plan ACTIVE
     ADMIN REJECTS  -> payment REJECTED, request REJECTED -> plan unchanged
@@ -282,14 +283,36 @@ class SubmissionTests(GCashPaymentTestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertEqual(response.data['request']['payment_reference'], '1234567890123')
 
-    def test_receipt_is_required(self):
-        data = gcash_payment_form('pro')
+    def test_payment_without_a_receipt_is_accepted(self):
+        data = gcash_payment_form('pro', payment_reference='123456789')
         del data['receipt']
         response = self.client_for(self.seller).post(SUBSCRIBE_URL, data, format='multipart')
 
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('receipt', str(response.data))
-        self.assertFalse(SubscriptionRequest.objects.exists())
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertNotIn('receipt', str(response.data.get('message', '')).lower())
+        req = SubscriptionRequest.objects.get()
+        self.assertFalse(req.receipt)
+        self.assertEqual((req.status, req.payment_status, req.payment_reference), ('PENDING', 'PENDING', '123456789'))
+        self.assertFalse(response.data['request']['has_receipt'])
+        self.assertIsNone(response.data['request']['receipt_url'])
+        self.assertFalse(self.is_pro())
+
+    def test_payment_with_an_optional_receipt_is_accepted(self):
+        response = self.submit('pro', payment_reference='123456780')
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertTrue(response.data['request']['has_receipt'])
+        self.assertTrue(SubscriptionRequest.objects.get().receipt)
+        self.assertFalse(self.is_pro())
+
+    def test_payment_without_a_receipt_has_no_receipt_to_fetch(self):
+        data = gcash_payment_form('pro')
+        del data['receipt']
+        request_id = self.client_for(self.seller).post(SUBSCRIBE_URL, data, format='multipart').data['request']['id']
+        self.assertEqual(
+            self.client_for(self.seller).get(f'{HISTORY_URL}{request_id}/receipt/').status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
 
     def test_receipt_must_be_a_real_image(self):
         bogus = SimpleUploadedFile('receipt.jpg', b'%PDF-1.4 not an image', content_type='image/jpeg')
@@ -601,9 +624,32 @@ class ReviewTests(GCashPaymentTestCase):
         self.assertContains(response, 'Payment status')
         self.assertContains(response, 'expected ₱99.00')
         self.assertContains(response, reverse('admin:subscriptions_subscriptionrequest_approve', args=[request_id]))
+        self.assertContains(response, 'GCash receiving number')
+        self.assertContains(response, '09171234567')
         detail = self.client.get(reverse('admin:subscriptions_subscriptionrequest_change', args=[request_id]))
         self.assertContains(detail, 'Payment receipt')
         self.assertContains(detail, '<img', html=False)
+
+    def test_admin_shows_receipt_not_provided_and_can_still_approve(self):
+        data = gcash_payment_form('pro', payment_reference='123456789')
+        del data['receipt']
+        request_id = self.client_for(self.seller).post(SUBSCRIBE_URL, data, format='multipart').data['request']['id']
+        self.client.force_login(self.admin)
+
+        changelist = self.client.get(reverse('admin:subscriptions_subscriptionrequest_changelist'))
+        self.assertContains(changelist, 'Not provided')
+        detail = self.client.get(reverse('admin:subscriptions_subscriptionrequest_change', args=[request_id]))
+        self.assertContains(detail, 'Not provided')
+        approve_url = reverse('admin:subscriptions_subscriptionrequest_approve', args=[request_id])
+        page = self.client.get(approve_url)
+        self.assertContains(page, 'Not provided')
+        self.assertContains(page, '123456789')
+
+        self.client.post(approve_url)
+
+        req = SubscriptionRequest.objects.get(pk=request_id)
+        self.assertEqual((req.status, req.payment_status), ('APPROVED', 'VERIFIED'))
+        self.assertTrue(self.is_pro())
 
     def test_admin_page_explains_why_an_approval_failed(self):
         request_id = self.submit('pro', amount_paid='9.00').data['request']['id']
@@ -670,8 +716,11 @@ class EndToEndTests(GCashPaymentTestCase):
         self.assertTrue(settings_data['gcash_enabled'])
         self.assertEqual(settings_data['pro_price'], '99.00')
 
-        # User pays ₱99, uploads the receipt and reference, submits.
-        submitted = self.submit('pro', amount_paid=settings_data['pro_price'])
+        # User pays ₱99 and submits only the GCash reference (no receipt).
+        data = gcash_payment_form('pro', payment_reference='123456789', amount_paid=settings_data['pro_price'])
+        del data['receipt']
+        submitted = self.client_for(self.seller).post(SUBSCRIBE_URL, data, format='multipart')
+        self.assertEqual(submitted.status_code, status.HTTP_201_CREATED, submitted.data)
         request_id = submitted.data['request']['id']
         req = SubscriptionRequest.objects.get(pk=request_id)
         self.assertEqual((req.payment_status, req.status), ('PENDING', 'PENDING'))
@@ -704,10 +753,16 @@ class EndToEndTests(GCashPaymentTestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertFalse(SubscriptionRequest.objects.exists())
 
-    def test_service_refuses_a_payment_without_a_receipt(self):
+    def test_service_accepts_a_payment_without_a_receipt(self):
+        req, created = submit_subscription_request(self.seller, 'pro', **gcash_payment('pro', receipt=None))
+        self.assertTrue(created)
+        self.assertFalse(req.receipt)
+        self.assertEqual(req.status, 'PENDING')
+
+    def test_service_refuses_a_payment_without_a_reference(self):
         with self.assertRaises(SubscriptionRequestError) as ctx:
-            submit_subscription_request(self.seller, 'pro', **gcash_payment('pro', receipt=None))
-        self.assertEqual(ctx.exception.code, 'RECEIPT_REQUIRED')
+            submit_subscription_request(self.seller, 'pro', **gcash_payment('pro', payment_reference='  '))
+        self.assertEqual(ctx.exception.code, 'REFERENCE_REQUIRED')
 
     def test_service_rejection_needs_a_reason(self):
         req, _ = submit_subscription_request(self.seller, 'pro', **gcash_payment('pro'))

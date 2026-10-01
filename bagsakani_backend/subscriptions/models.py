@@ -315,7 +315,8 @@ class SubscriptionRequest(models.Model):
     # expects; the two must match before the request can be approved.
     amount_paid = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     payment_date = models.DateField(null=True, blank=True)
-    # Private bucket: only reachable by the owner and admins (signed URLs).
+    # Optional screenshot of the GCash confirmation (GCash issues the
+    # receipt, not BagSakAni). Private bucket: only the owner and admins.
     receipt = models.FileField(
         upload_to=seller_receipt_upload_to,
         storage=get_verification_storage,
@@ -374,7 +375,10 @@ class SubscriptionRequest(models.Model):
 
     @property
     def has_payment_proof(self):
-        return bool(self.receipt) and bool(self.payment_reference) and self.amount_paid is not None
+        """The reference and amount an admin needs to verify the payment in GCash.
+
+        The receipt screenshot is optional supporting evidence, not proof."""
+        return bool(self.payment_reference) and self.amount_paid is not None
 
 
 class TrialRedemption(models.Model):

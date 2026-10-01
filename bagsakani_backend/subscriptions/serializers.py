@@ -82,9 +82,10 @@ class SellerSubscriptionSerializer(serializers.ModelSerializer):
 
 class SubscribeRequestSerializer(serializers.Serializer):
     """
-    Input of a plan change. For Pro / Premium this is the GCash payment
-    (receipt, reference, amount, date). Price, status and every review field
-    are never accepted from the client.
+    Input of a plan change. For Pro / Premium this is the GCash payment:
+    reference number, amount and date are required, the receipt screenshot is
+    optional. Price, status and every review field are never accepted from
+    the client.
     """
     plan_id = serializers.ChoiceField(choices=['free', 'pro', 'premium'])
     payment_method = serializers.ChoiceField(
@@ -113,8 +114,6 @@ class SubscribeRequestSerializer(serializers.Serializer):
         if attrs['plan_id'] == 'free':
             return attrs
         errors = {}
-        if not attrs.get('receipt'):
-            errors['receipt'] = 'Please upload your GCash receipt.'
         if not (attrs.get('payment_reference') or '').strip():
             errors['payment_reference'] = 'Please enter the GCash reference number.'
         if attrs.get('amount_paid') is None:

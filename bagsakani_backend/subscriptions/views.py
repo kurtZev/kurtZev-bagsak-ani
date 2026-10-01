@@ -71,9 +71,9 @@ class SubscribePlanView(APIView):
     """
     POST /api/subscriptions/subscribe/
 
-    - Pro / Premium (multipart): plan_id, receipt, payment_reference,
-      amount_paid, payment_date. Records the GCash payment as a PENDING
-      request for admin review. No paid benefit is granted here.
+    - Pro / Premium (multipart): plan_id, payment_reference, amount_paid,
+      payment_date and an optional receipt. Records the GCash payment as a
+      PENDING request for admin review. No paid benefit is granted here.
     - Free: switches to the Free plan immediately (it removes benefits only).
     """
     permission_classes = [permissions.IsAuthenticated]

@@ -317,6 +317,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
 
+  static String _peso(double value) =>
+      value == value.roundToDouble() ? '₱${value.toInt()}' : '₱${value.toStringAsFixed(2)}';
+
   static String _formatDate(DateTime date) {
     final local = date.toLocal();
     return '${_months[local.month - 1]} ${local.day}, ${local.year}';
@@ -347,21 +350,29 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         accent = AppColors.warning;
         background = AppColors.warningSoft;
         title = 'Payment Submitted';
+        final payment = _service.pendingPayment;
         final submitted = _service.submittedAt;
-        lines.add('Waiting for Admin Verification.');
-        lines.add(
-          'Plan: $planName'
-          '${submitted != null ? ', submitted ${_formatDate(submitted)}' : ''}. '
-          'You stay on your current plan until it is approved.',
-        );
+        lines.add('Your payment is waiting for admin verification.');
+        lines.add('Plan: $planName');
+        final amount = payment?.amountPaid ?? payment?.price;
+        if (amount != null) lines.add('Amount: ${_peso(amount)}');
+        if (payment?.reference != null) lines.add('GCash Reference: ${payment!.reference}');
+        if (payment != null) lines.add('Receipt: ${payment.hasReceipt ? 'Attached' : 'Not uploaded'}');
+        if (submitted != null) lines.add('Submitted: ${_formatDate(submitted)}');
+        lines.add('Status: Pending Admin Approval');
+        lines.add('You stay on your current plan until it is approved.');
         break;
       case SubscriptionService.statusActive:
         icon = Icons.verified_rounded;
         accent = AppColors.primaryGreen;
         background = AppColors.elevatedSurface;
-        title = '$planName Active';
+        title = 'Subscription Active';
+        lines.add('Plan: $planName');
+        lines.add('Status: Active');
+        final approved = _service.approvedAt;
+        if (approved != null) lines.add('Approved: ${_formatDate(approved)}');
         final expires = _service.expiresAt;
-        if (expires != null) lines.add('Active until ${_formatDate(expires)}.');
+        if (expires != null) lines.add('Valid until: ${_formatDate(expires)}');
         for (final benefit in _activeBenefits(_service.currentPlan)) {
           lines.add('✓ $benefit');
         }
@@ -374,9 +385,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         accent = AppColors.error;
         background = AppColors.errorSoft;
         title = 'Payment Rejected';
-        lines.add('Your $planName payment was not approved.');
+        lines.add('Plan: $planName');
         final reason = _service.rejectionReason;
         if (reason != null) lines.add('Reason: $reason');
+        lines.add('Status: Rejected');
         break;
       case SubscriptionService.statusExpired:
         icon = Icons.event_busy_rounded;
@@ -633,10 +645,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       'Withdrawn' => AppColors.secondaryText,
       _ => AppColors.warning,
     };
-    final amount = payment.amountPaid ?? payment.price;
-    final amountText = amount == amount.roundToDouble()
-        ? '₱${amount.toInt()}'
-        : '₱${amount.toStringAsFixed(2)}';
+    final amountText = _peso(payment.amountPaid ?? payment.price);
     final details = TextStyle(fontSize: 13.5, color: AppColors.primaryText, height: 1.35);
 
     return Column(
@@ -655,6 +664,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         Text(payment.methodLabel, style: details),
         if (payment.reference != null) Text('Reference: ${payment.reference}', style: details),
         if (payment.submittedAt != null) Text('Submitted: ${_formatDate(payment.submittedAt!)}', style: details),
+        Text('Receipt: ${payment.hasReceipt ? 'Attached' : 'Not uploaded'}', style: details),
         Text.rich(
           TextSpan(children: [
             TextSpan(text: 'Status: ', style: details),

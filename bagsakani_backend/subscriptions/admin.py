@@ -283,7 +283,7 @@ class _RequestReviewMixin:
     def receipt_thumbnail(self, obj):
         url = self._receipt_url(obj)
         if not url:
-            return '-'
+            return 'Not provided'
         return format_html(
             '<a href="{0}" target="_blank"><img src="{0}" style="height:36px;width:36px;'
             'object-fit:cover;border-radius:4px;" /></a>',
@@ -294,7 +294,7 @@ class _RequestReviewMixin:
     def receipt_preview(self, obj):
         url = self._receipt_url(obj)
         if not url:
-            return 'No receipt'
+            return 'Not provided'
         return format_html(
             '<a href="{0}" target="_blank"><img src="{0}" style="max-height:400px;max-width:400px;'
             'border-radius:8px;border:1px solid #ccc;" /></a>',
@@ -305,8 +305,9 @@ class _RequestReviewMixin:
 @admin.register(SubscriptionRequest)
 class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
     """
-    Subscription payments: open a GCash payment, check the receipt against
-    the amount and reference, then approve or reject it.
+    Subscription payments: open a GCash payment, find its reference number
+    and amount in the GCash account, then approve or reject it. The receipt
+    screenshot is optional supporting evidence.
     """
     list_display = (
         'get_user_email',
@@ -314,6 +315,7 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
         'price',
         'amount_paid_flag',
         'payment_method',
+        'receiving_number',
         'payment_reference',
         'payment_date',
         'receipt_thumbnail',
@@ -370,6 +372,10 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
     @admin.display(description='User Email', ordering='user__email')
     def get_user_email(self, obj):
         return obj.user.email
+
+    @admin.display(description='GCash receiving number', ordering='paid_to_account_number')
+    def receiving_number(self, obj):
+        return obj.paid_to_account_number or '-'
 
     @admin.display(description='Amount paid', ordering='amount_paid')
     def amount_paid_flag(self, obj):

@@ -16,14 +16,14 @@
   <p><a class="button" href="{% url opts|admin_urlname:'changelist' %}">Back to requests</a></p>
 {% else %}
   {% if mode == 'approve' %}
-    <p>Approving marks the payment verified and activates the plan <strong>immediately</strong>, starting its billing term. Check the receipt, reference number and amount in GCash before approving.</p>
+    <p>Approving marks the payment verified and activates the plan <strong>immediately</strong>, starting its billing term. Find the reference number and amount in the GCash account before approving; the receipt, when provided, is only supporting evidence.</p>
   {% else %}
     <p>Rejecting leaves the user on their current plan. The reason below is shown to the user.</p>
   {% endif %}
 
   <table>
     <thead>
-      <tr><th>User</th><th>Plan</th><th>Price</th><th>Amount paid</th><th>Payment</th><th>Reference</th><th>Paid on</th><th>Receipt</th><th>Submitted</th></tr>
+      <tr><th>User</th><th>Plan</th><th>Price</th><th>Amount paid</th><th>Payment</th><th>Paid to</th><th>Reference</th><th>Paid on</th><th>Receipt</th><th>Submitted</th></tr>
     </thead>
     <tbody>
     {% for obj in pending %}
@@ -38,9 +38,10 @@
           {% else %}-{% endif %}
         </td>
         <td>{{ obj.payment_method|default:"-" }}</td>
+        <td>{{ obj.paid_to_account_number|default:"-" }}</td>
         <td>{{ obj.payment_reference|default:"-" }}</td>
         <td>{{ obj.payment_date|default:"-" }}</td>
-        <td>{% if obj.receipt %}<a href="{{ obj.receipt.url }}" target="_blank"><img src="{{ obj.receipt.url }}" alt="Receipt" style="max-height:220px;max-width:220px;border-radius:6px;border:1px solid #ccc;"></a><br><a href="{{ obj.receipt.url }}" target="_blank">View receipt</a>{% else %}-{% endif %}</td>
+        <td>{% if obj.receipt %}<a href="{{ obj.receipt.url }}" target="_blank"><img src="{{ obj.receipt.url }}" alt="Receipt" style="max-height:220px;max-width:220px;border-radius:6px;border:1px solid #ccc;"></a><br><a href="{{ obj.receipt.url }}" target="_blank">View receipt</a>{% else %}Not provided{% endif %}</td>
         <td>{{ obj.submitted_at }}</td>
       </tr>
     {% endfor %}
