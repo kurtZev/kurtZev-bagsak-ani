@@ -446,8 +446,8 @@ class SubscriptionService extends ChangeNotifier {
     throw ApiException('Could not load the GCash payment details. Please try again.');
   }
 
-  /// Sends a GCash payment for [plan]: the GCash reference number (required)
-  /// and, optionally, a screenshot of the GCash receipt. The plan stays
+  /// Sends a GCash payment for [plan]: the GCash reference number and the
+  /// GCash receipt, both required. The plan stays
   /// PENDING — and no Pro or Premium benefit unlocks — until an admin verifies
   /// the payment and approves it. The server sets the price and every status.
   ///
@@ -455,8 +455,8 @@ class SubscriptionService extends ChangeNotifier {
   /// when refused.
   Future<String> submitPayment({
     required SubscriptionPlan plan,
-    Uint8List? receiptBytes,
-    String receiptFileName = 'receipt.jpg',
+    required Uint8List receiptBytes,
+    required String receiptFileName,
     required String reference,
     required String amountPaid,
     required DateTime paymentDate,
@@ -474,8 +474,7 @@ class SubscriptionService extends ChangeNotifier {
           'payment_date': formatPaymentDate(paymentDate),
         },
         files: [
-          if (receiptBytes != null && receiptBytes.isNotEmpty)
-            MultipartFileData(field: 'receipt', bytes: receiptBytes, fileName: receiptFileName),
+          MultipartFileData(field: 'receipt', bytes: receiptBytes, fileName: receiptFileName),
         ],
         onProgress: onProgress,
       );

@@ -13,8 +13,10 @@ GCash payment made for it. Submitting it (and paying) never touches
 :class:`SellerSubscription`; only :func:`approve_subscription_request`,
 reachable solely by administrators, activates a paid plan:
 
-    SUBMIT (reference + amount, optional receipt) -> payment PENDING, request PENDING
+    SUBMIT (reference + amount + receipt) -> payment PENDING, request PENDING
     ADMIN APPROVES -> payment VERIFIED, request APPROVED -> plan ACTIVE
+    ADMIN APPROVES WITHOUT RECEIPT (permission + reason, receipt missing)
+                   -> the same, with the override recorded
     ADMIN REJECTS  -> payment REJECTED, request REJECTED -> plan unchanged
 """
 
@@ -70,6 +72,14 @@ AMOUNT_MISMATCH = 'AMOUNT_MISMATCH'
 SUBSCRIPTION_PENDING_APPROVAL = 'SUBSCRIPTION_PENDING_APPROVAL'
 NOT_PENDING = 'NOT_PENDING'
 PAYMENT_INCOMPLETE = 'PAYMENT_INCOMPLETE'
+RECEIPT_REQUIRED = 'RECEIPT_REQUIRED'
+RECEIPT_MISSING = 'RECEIPT_MISSING'
+RECEIPT_PRESENT = 'RECEIPT_PRESENT'
+OVERRIDE_REASON_REQUIRED = 'OVERRIDE_REASON_REQUIRED'
+OVERRIDE_NOT_ALLOWED = 'OVERRIDE_NOT_ALLOWED'
+
+# Django permission that allows approving a payment that has no receipt.
+APPROVE_WITHOUT_RECEIPT_PERMISSION = 'subscriptions.approve_without_receipt'
 REJECTION_REASON_REQUIRED = 'REJECTION_REASON_REQUIRED'
 
 # GCash reference numbers are 13 digits; allow some slack in length, but
@@ -212,10 +222,10 @@ def submit_subscription_request(
     """
     Records a GCash payment for a paid plan as a PENDING request. Grants nothing.
 
-    The GCash reference number identifies the payment and is required. The
-    receipt is the GCash confirmation screenshot - optional, supporting
-    evidence for the admin only. The price, term and receiving account come
-    from the server; the amount the seller reports is stored as given and
+    The GCash reference number and the receipt GCash issued are both required.
+    (Only an authorized admin can approve a payment without a receipt; see
+    :func:`approve_without_receipt`.) The price, term and receiving account
+    come from the server; the amount the seller reports is stored as given and
     compared on review, so a mismatched amount is recorded (and flagged) but
     can never be approved.
 
@@ -235,6 +245,12 @@ def submit_subscription_request(
             'GCash subscription payments are not available right now. Please try again later.',
             code=PAYMENT_ACCOUNT_UNAVAILABLE,
             status_code=503,
+        )
+    if not receipt:
+        raise SubscriptionRequestError(
+            'Please upload your GCash payment receipt before submitting.',
+            code=RECEIPT_REQUIRED,
+            status_code=400,
         )
     reference = normalize_reference(payment_reference)
     if not reference:
@@ -283,7 +299,7 @@ def submit_subscription_request(
                 payment_status=SubscriptionRequest.PaymentStatus.PENDING,
                 amount_paid=Decimal(str(amount_paid)).quantize(Decimal('0.01')),
                 payment_date=payment_date or timezone.localdate(),
-                receipt=receipt or None,
+                receipt=receipt,
                 paid_to_account_name=account.account_name,
                 paid_to_account_number=account.account_number,
             )
@@ -313,18 +329,35 @@ def cancel_pending_requests(user) -> int:
     )
 
 
-def approve_subscription_request(subscription_request, admin_user):
+def approve_subscription_request(subscription_request, admin_user, *, without_receipt_reason=None):
     """
     Verifies the payment and activates the requested plan. The only code path
     that grants paid access.
 
     Refuses a request that is not pending, lacks its GCash reference number or
-    amount, or whose amount differs from the plan price. A receipt is not
-    needed: the admin verifies the reference in GCash itself. Approving the plan
-    the user already holds renews it on top of the remaining term; approving
-    any other plan starts a fresh term now. Approving an already-approved
-    request is a no-op, so a double-clicked approval activates nothing twice.
+    amount, has no receipt, or whose amount differs from the plan price.
+    Passing ``without_receipt_reason`` is the admin receipt override (see
+    :func:`approve_without_receipt`). Approving the plan the user already
+    holds renews it on top of the remaining term; approving any other plan
+    starts a fresh term now. Approving an already-approved request is a no-op,
+    so a double-clicked approval activates nothing twice.
     """
+    override = without_receipt_reason is not None
+    reason = (without_receipt_reason or '').strip()
+    if override:
+        if not (admin_user and admin_user.is_staff and admin_user.has_perm(APPROVE_WITHOUT_RECEIPT_PERMISSION)):
+            raise SubscriptionRequestError(
+                'You are not allowed to approve payments without a receipt.',
+                code=OVERRIDE_NOT_ALLOWED,
+                status_code=403,
+            )
+        if not reason:
+            raise SubscriptionRequestError(
+                'Enter how you verified this payment in GCash before approving it without a receipt.',
+                code=OVERRIDE_REASON_REQUIRED,
+                status_code=400,
+            )
+
     with transaction.atomic():
         req = SubscriptionRequest.objects.select_for_update().get(pk=subscription_request.pk)
 
@@ -337,11 +370,22 @@ def approve_subscription_request(subscription_request, admin_user):
             raise SubscriptionRequestError(
                 f'Only pending requests can be approved (this one is {req.status}).'
             )
-        if not req.has_payment_proof:
+        if not req.has_payment_details:
             raise SubscriptionRequestError(
                 'This request has no GCash reference number or amount, so the payment '
                 'cannot be verified. Reject it and ask the user to submit their payment.',
                 code=PAYMENT_INCOMPLETE,
+            )
+        if override and req.receipt:
+            raise SubscriptionRequestError(
+                'This payment has a receipt. Use Approve instead.',
+                code=RECEIPT_PRESENT,
+            )
+        if not override and not req.receipt:
+            raise SubscriptionRequestError(
+                'This payment has no receipt. If you verified it in GCash, use '
+                '"Approve without receipt" and record how you verified it.',
+                code=RECEIPT_MISSING,
             )
         # ``price`` was set by the server from the plan table at submission.
         if not req.amount_matches:
@@ -370,6 +414,8 @@ def approve_subscription_request(subscription_request, admin_user):
         req.rejection_reason = ''
         req.activated_at = now
         req.expires_at = sub.end_date
+        req.receipt_override = override
+        req.receipt_override_reason = reason if override else ''
         req.save()
 
     _drop_cached_subscription(req.user)
@@ -380,6 +426,16 @@ def approve_subscription_request(subscription_request, admin_user):
         event=f'sub_request_approved_{req.id}',
     )
     return req
+
+
+def approve_without_receipt(subscription_request, admin_user, reason):
+    """
+    The admin receipt override: activates a pending payment that has no
+    receipt, after the admin verified the reference and amount directly in
+    GCash. Needs the ``approve_without_receipt`` permission and a reason, both
+    recorded on the payment. The user gets the normal approval notification.
+    """
+    return approve_subscription_request(subscription_request, admin_user, without_receipt_reason=reason or '')
 
 
 def reject_subscription_request(subscription_request, admin_user, reason=''):

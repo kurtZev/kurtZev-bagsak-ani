@@ -357,7 +357,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         final amount = payment?.amountPaid ?? payment?.price;
         if (amount != null) lines.add('Amount: ${_peso(amount)}');
         if (payment?.reference != null) lines.add('GCash Reference: ${payment!.reference}');
-        if (payment != null) lines.add('Receipt: ${payment.hasReceipt ? 'Attached' : 'Not uploaded'}');
+        if (payment != null) lines.add('Receipt: ${payment.hasReceipt ? 'Uploaded' : 'Not provided'}');
         if (submitted != null) lines.add('Submitted: ${_formatDate(submitted)}');
         lines.add('Status: Pending Admin Approval');
         lines.add('You stay on your current plan until it is approved.');
@@ -664,7 +664,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         Text(payment.methodLabel, style: details),
         if (payment.reference != null) Text('Reference: ${payment.reference}', style: details),
         if (payment.submittedAt != null) Text('Submitted: ${_formatDate(payment.submittedAt!)}', style: details),
-        Text('Receipt: ${payment.hasReceipt ? 'Attached' : 'Not uploaded'}', style: details),
+        Text('Receipt: ${payment.hasReceipt ? 'Uploaded' : 'Not provided'}', style: details),
         Text.rich(
           TextSpan(children: [
             TextSpan(text: 'Status: ', style: details),

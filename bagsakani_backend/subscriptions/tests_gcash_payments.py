@@ -1,10 +1,11 @@
 """
 Direct GCash payments for Pro / Premium, verified by an administrator.
 
-    SUBMIT reference + amount (+ optional receipt)
-                                        -> payment PENDING, request PENDING
+    SUBMIT reference + amount + receipt -> payment PENDING, request PENDING
                                            (no benefit of any kind)
     ADMIN APPROVES -> payment VERIFIED, request APPROVED -> plan ACTIVE
+    ADMIN APPROVES WITHOUT RECEIPT (permission + reason, receipt missing)
+                   -> the same, with the override recorded
     ADMIN REJECTS  -> payment REJECTED, request REJECTED -> plan unchanged
 
 The GCash account comes from the database (Subscription Payment Settings),
@@ -23,6 +24,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
@@ -41,6 +43,7 @@ from subscriptions.models import (
 from subscriptions.services import (
     SubscriptionRequestError,
     approve_subscription_request,
+    approve_without_receipt,
     reject_subscription_request,
     submit_subscription_request,
     user_has_active_premium_subscription,
@@ -131,6 +134,26 @@ class GCashPaymentTestCase(APITestCase):
     def submit(self, plan='pro', user=None, **overrides):
         return self.client_for(user or self.seller).post(
             SUBSCRIBE_URL, gcash_payment_form(plan, **overrides), format='multipart',
+        )
+
+    def pending_without_receipt(self, user=None, plan='pro', reference='123456789', amount=None):
+        cfg = plans.plan(plan)
+        return SubscriptionRequest.objects.create(
+            user=user or self.seller,
+            plan_id=plan,
+            price=Decimal(cfg['price']),
+            duration_days=cfg['duration_days'],
+            payment_method='GCASH',
+            payment_reference=reference,
+            amount_paid=Decimal(amount if amount is not None else cfg['price']),
+            payment_date=timezone.localdate(),
+            paid_to_account_name=self.account.account_name,
+            paid_to_account_number=self.account.account_number,
+        )
+
+    def override(self, request_id, reason='Payment verified directly through GCash transaction history.', actor=None):
+        return self.client_for(actor or self.admin).post(
+            f'/api/admin/subscriptions/{request_id}/approve-without-receipt/', {'reason': reason}, format='json',
         )
 
     def approve(self, request_id, actor=None):
@@ -283,34 +306,40 @@ class SubmissionTests(GCashPaymentTestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertEqual(response.data['request']['payment_reference'], '1234567890123')
 
-    def test_payment_without_a_receipt_is_accepted(self):
+    def test_receipt_is_required(self):
         data = gcash_payment_form('pro', payment_reference='123456789')
         del data['receipt']
         response = self.client_for(self.seller).post(SUBSCRIBE_URL, data, format='multipart')
 
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
-        self.assertNotIn('receipt', str(response.data.get('message', '')).lower())
-        req = SubscriptionRequest.objects.get()
-        self.assertFalse(req.receipt)
-        self.assertEqual((req.status, req.payment_status, req.payment_reference), ('PENDING', 'PENDING', '123456789'))
-        self.assertFalse(response.data['request']['has_receipt'])
-        self.assertIsNone(response.data['request']['receipt_url'])
-        self.assertFalse(self.is_pro())
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data['receipt'], ['Please upload your GCash payment receipt before submitting.'])
+        self.assertFalse(SubscriptionRequest.objects.exists())
 
-    def test_payment_with_an_optional_receipt_is_accepted(self):
-        response = self.submit('pro', payment_reference='123456780')
+    def test_payment_with_reference_and_receipt_is_accepted(self):
+        response = self.submit('pro', payment_reference='123456789')
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertTrue(response.data['request']['has_receipt'])
-        self.assertTrue(SubscriptionRequest.objects.get().receipt)
+        req = SubscriptionRequest.objects.get()
+        self.assertTrue(req.receipt)
+        self.assertFalse(req.receipt_override)
         self.assertFalse(self.is_pro())
 
-    def test_payment_without_a_receipt_has_no_receipt_to_fetch(self):
-        data = gcash_payment_form('pro')
+    def test_client_cannot_set_the_receipt_override(self):
+        data = gcash_payment_form('pro', receipt_override='true', receipt_override_reason='trust me')
         del data['receipt']
-        request_id = self.client_for(self.seller).post(SUBSCRIBE_URL, data, format='multipart').data['request']['id']
         self.assertEqual(
-            self.client_for(self.seller).get(f'{HISTORY_URL}{request_id}/receipt/').status_code,
+            self.client_for(self.seller).post(SUBSCRIBE_URL, data, format='multipart').status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        response = self.submit('pro', receipt_override='true', receipt_override_reason='trust me')
+        req = SubscriptionRequest.objects.get(pk=response.data['request']['id'])
+        self.assertEqual((req.receipt_override, req.receipt_override_reason), (False, ''))
+
+    def test_payment_without_a_receipt_has_no_receipt_to_fetch(self):
+        req = self.pending_without_receipt()
+        self.assertEqual(
+            self.client_for(self.seller).get(f'{HISTORY_URL}{req.id}/receipt/').status_code,
             status.HTTP_404_NOT_FOUND,
         )
 
@@ -630,26 +659,16 @@ class ReviewTests(GCashPaymentTestCase):
         self.assertContains(detail, 'Payment receipt')
         self.assertContains(detail, '<img', html=False)
 
-    def test_admin_shows_receipt_not_provided_and_can_still_approve(self):
-        data = gcash_payment_form('pro', payment_reference='123456789')
-        del data['receipt']
-        request_id = self.client_for(self.seller).post(SUBSCRIBE_URL, data, format='multipart').data['request']['id']
-        self.client.force_login(self.admin)
+    def test_normal_approve_refuses_a_payment_without_a_receipt(self):
+        req = self.pending_without_receipt()
 
-        changelist = self.client.get(reverse('admin:subscriptions_subscriptionrequest_changelist'))
-        self.assertContains(changelist, 'Not provided')
-        detail = self.client.get(reverse('admin:subscriptions_subscriptionrequest_change', args=[request_id]))
-        self.assertContains(detail, 'Not provided')
-        approve_url = reverse('admin:subscriptions_subscriptionrequest_approve', args=[request_id])
-        page = self.client.get(approve_url)
-        self.assertContains(page, 'Not provided')
-        self.assertContains(page, '123456789')
+        response = self.approve(req.id)
 
-        self.client.post(approve_url)
-
-        req = SubscriptionRequest.objects.get(pk=request_id)
-        self.assertEqual((req.status, req.payment_status), ('APPROVED', 'VERIFIED'))
-        self.assertTrue(self.is_pro())
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(response.data['error_code'], 'RECEIPT_MISSING')
+        req.refresh_from_db()
+        self.assertEqual((req.status, req.payment_status), ('PENDING', 'PENDING'))
+        self.assertFalse(self.is_pro())
 
     def test_admin_page_explains_why_an_approval_failed(self):
         request_id = self.submit('pro', amount_paid='9.00').data['request']['id']
@@ -716,10 +735,8 @@ class EndToEndTests(GCashPaymentTestCase):
         self.assertTrue(settings_data['gcash_enabled'])
         self.assertEqual(settings_data['pro_price'], '99.00')
 
-        # User pays ₱99 and submits only the GCash reference (no receipt).
-        data = gcash_payment_form('pro', payment_reference='123456789', amount_paid=settings_data['pro_price'])
-        del data['receipt']
-        submitted = self.client_for(self.seller).post(SUBSCRIBE_URL, data, format='multipart')
+        # User pays ₱99, then submits the GCash reference and the receipt.
+        submitted = self.submit('pro', payment_reference='123456789', amount_paid=settings_data['pro_price'])
         self.assertEqual(submitted.status_code, status.HTTP_201_CREATED, submitted.data)
         request_id = submitted.data['request']['id']
         req = SubscriptionRequest.objects.get(pk=request_id)
@@ -753,11 +770,11 @@ class EndToEndTests(GCashPaymentTestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertFalse(SubscriptionRequest.objects.exists())
 
-    def test_service_accepts_a_payment_without_a_receipt(self):
-        req, created = submit_subscription_request(self.seller, 'pro', **gcash_payment('pro', receipt=None))
-        self.assertTrue(created)
-        self.assertFalse(req.receipt)
-        self.assertEqual(req.status, 'PENDING')
+    def test_service_refuses_a_payment_without_a_receipt(self):
+        with self.assertRaises(SubscriptionRequestError) as ctx:
+            submit_subscription_request(self.seller, 'pro', **gcash_payment('pro', receipt=None))
+        self.assertEqual(ctx.exception.code, 'RECEIPT_REQUIRED')
+        self.assertFalse(SubscriptionRequest.objects.exists())
 
     def test_service_refuses_a_payment_without_a_reference(self):
         with self.assertRaises(SubscriptionRequestError) as ctx:
@@ -768,3 +785,167 @@ class EndToEndTests(GCashPaymentTestCase):
         req, _ = submit_subscription_request(self.seller, 'pro', **gcash_payment('pro'))
         with self.assertRaises(SubscriptionRequestError):
             reject_subscription_request(req, self.admin, '')
+
+
+# 7, 9, 10, 11, 12 — the admin receipt override
+class ReceiptOverrideTests(GCashPaymentTestCase):
+
+    def staff(self, email, *, can_override, can_review=True):
+        user = User.objects.create_user(email=email, password='TestPass123!', name='Staff', is_staff=True)
+        codenames = (['change_subscriptionrequest', 'view_subscriptionrequest'] if can_review else [])
+        if can_override:
+            codenames.append('approve_without_receipt')
+        user.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label='subscriptions', codename__in=codenames,
+        ))
+        return User.objects.get(pk=user.pk)
+
+    def test_admin_approves_without_receipt_and_the_override_is_recorded(self):
+        req = self.pending_without_receipt()
+
+        response = self.override(req.id)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        req.refresh_from_db()
+        self.assertEqual((req.status, req.payment_status), ('APPROVED', 'VERIFIED'))
+        self.assertTrue(req.receipt_override)
+        self.assertEqual(req.receipt_override_reason, 'Payment verified directly through GCash transaction history.')
+        self.assertEqual(req.reviewed_by, self.admin)
+        self.assertIsNotNone(req.reviewed_at)
+        self.assertFalse(req.receipt)
+        self.assertTrue(response.data['request']['receipt_override'])
+
+        self.assertTrue(self.is_pro())
+        self.assertEqual(self.current()['status'], 'ACTIVE')
+        self.assertEqual(SellerSubscription.objects.get(user=self.seller).plan_id, 'pro')
+
+        # The user gets the normal approval message, not the admin's note.
+        note = Notification.objects.get(recipient=self.seller, event_id=f'sub_request_approved_{req.id}')
+        self.assertIn('approved and is now active', note.message)
+        self.assertNotIn('GCash transaction history', note.message)
+
+    def test_override_requires_a_reason(self):
+        req = self.pending_without_receipt()
+
+        for reason in ('', '   '):
+            response = self.override(req.id, reason=reason)
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+            self.assertEqual(response.data['error_code'], 'OVERRIDE_REASON_REQUIRED')
+        req.refresh_from_db()
+        self.assertEqual((req.status, req.receipt_override), ('PENDING', False))
+        self.assertFalse(self.is_pro())
+
+    def test_normal_user_cannot_use_the_override(self):
+        req = self.pending_without_receipt()
+
+        for actor in (self.seller, self.other):
+            self.assertEqual(self.override(req.id, actor=actor).status_code, status.HTTP_403_FORBIDDEN)
+        self.assertIn(
+            APIClient().post(f'/api/admin/subscriptions/{req.id}/approve-without-receipt/', {'reason': 'x'}).status_code,
+            (401, 403),
+        )
+        self.client.force_login(self.seller)
+        self.client.post(
+            reverse('admin:subscriptions_subscriptionrequest_approve_no_receipt', args=[req.id]),
+            {'override_reason': 'mine'},
+        )
+        req.refresh_from_db()
+        self.assertEqual((req.status, req.receipt_override), ('PENDING', False))
+        self.assertFalse(self.is_pro())
+
+    def test_staff_need_the_override_permission(self):
+        req = self.pending_without_receipt()
+        reviewer = self.staff('reviewer@gcash.test', can_override=False)
+
+        response = self.override(req.id, actor=reviewer)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.data['error_code'], 'OVERRIDE_NOT_ALLOWED')
+        self.client.force_login(reviewer)
+        url = reverse('admin:subscriptions_subscriptionrequest_approve_no_receipt', args=[req.id])
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(SubscriptionRequest.objects.get(pk=req.id).status, 'PENDING')
+
+        trusted = self.staff('trusted@gcash.test', can_override=True)
+        self.assertEqual(self.override(req.id, actor=trusted).status_code, status.HTTP_200_OK)
+        self.assertEqual(SubscriptionRequest.objects.get(pk=req.id).reviewed_by, trusted)
+
+    def test_override_is_only_for_payments_without_a_receipt(self):
+        request_id = self.submit('pro').data['request']['id']
+
+        response = self.override(request_id)
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(response.data['error_code'], 'RECEIPT_PRESENT')
+        self.assertFalse(SubscriptionRequest.objects.get(pk=request_id).receipt_override)
+
+    def test_override_still_checks_reference_and_amount(self):
+        wrong_amount = self.pending_without_receipt(amount='90.00')
+        response = self.override(wrong_amount.id)
+        self.assertEqual(response.data['error_code'], 'AMOUNT_MISMATCH')
+
+        wrong_amount.status = 'REJECTED'
+        wrong_amount.save()
+        no_reference = self.pending_without_receipt(reference='')
+        self.assertEqual(self.override(no_reference.id).data['error_code'], 'PAYMENT_INCOMPLETE')
+        self.assertFalse(self.is_pro())
+
+    def test_double_override_activates_benefits_once(self):
+        req = self.pending_without_receipt()
+        self.override(req.id)
+        end = SellerSubscription.objects.get(user=self.seller).end_date
+
+        self.assertEqual(self.override(req.id).status_code, status.HTTP_200_OK)
+        approve_without_receipt(SubscriptionRequest.objects.get(pk=req.id), self.admin, 'again')
+
+        self.assertEqual(SellerSubscription.objects.get(user=self.seller).end_date, end)
+        self.assertEqual(SubscriptionRequest.objects.get(pk=req.id).receipt_override_reason,
+                         'Payment verified directly through GCash transaction history.')
+        self.assertEqual(
+            Notification.objects.filter(recipient=self.seller, event_id=f'sub_request_approved_{req.id}').count(), 1,
+        )
+
+    def test_user_never_sees_the_override_reason(self):
+        req = self.pending_without_receipt()
+        self.override(req.id)
+
+        row = self.client_for(self.seller).get(f'{HISTORY_URL}{req.id}/').data
+        self.assertNotIn('receipt_override_reason', row)
+        self.assertNotIn('GCash transaction history', str(row))
+        self.assertNotIn('GCash transaction history', str(self.current()))
+        self.assertFalse(row['has_receipt'])
+        self.assertEqual(row['status'], 'APPROVED')
+
+    def test_admin_page_approves_without_receipt_with_a_reason(self):
+        req = self.pending_without_receipt()
+        self.client.force_login(self.admin)
+
+        changelist = self.client.get(reverse('admin:subscriptions_subscriptionrequest_changelist'))
+        self.assertContains(changelist, 'Not provided')
+        self.assertContains(changelist, 'Approve without receipt')
+        self.assertContains(changelist, 'Override reason')
+        url = reverse('admin:subscriptions_subscriptionrequest_approve_no_receipt', args=[req.id])
+        page = self.client.get(url)
+        self.assertContains(page, 'This payment has no receipt.')
+        self.assertContains(page, 'name="override_reason"')
+        self.assertContains(page, '123456789')
+
+        self.client.post(url, {'override_reason': ''})
+        self.assertEqual(SubscriptionRequest.objects.get(pk=req.id).status, 'PENDING')
+
+        self.client.post(url, {'override_reason': 'Found ref 123456789 for PHP 99 in GCash history.'})
+        req.refresh_from_db()
+        self.assertEqual((req.status, req.payment_status, req.receipt_override), ('APPROVED', 'VERIFIED', True))
+        self.assertEqual(req.receipt_override_reason, 'Found ref 123456789 for PHP 99 in GCash history.')
+        self.assertTrue(self.is_pro())
+
+        detail = self.client.get(reverse('admin:subscriptions_subscriptionrequest_change', args=[req.id]))
+        self.assertContains(detail, 'Found ref 123456789 for PHP 99 in GCash history.')
+
+    def test_admin_api_lists_the_override(self):
+        req = self.pending_without_receipt()
+        self.override(req.id)
+        rows = self.client_for(self.admin).get('/api/admin/subscriptions/').data
+        rows = rows['results'] if isinstance(rows, dict) else rows
+        row = next(r for r in rows if r['id'] == req.id)
+        self.assertTrue(row['receipt_override'])
+        self.assertEqual(row['receipt_override_reason'], 'Payment verified directly through GCash transaction history.')

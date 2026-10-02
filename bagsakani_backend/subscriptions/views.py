@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from .models import SellerSubscription, SubscriptionRequest
 from .serializers import (
     AdminSubscriptionRequestSerializer,
+    ReceiptOverrideSerializer,
     SellerSubscriptionSerializer,
     SubscribeRequestSerializer,
     SubscriptionRejectionSerializer,
@@ -20,6 +21,7 @@ from .serializers import (
 from .services import (
     SubscriptionRequestError,
     approve_subscription_request,
+    approve_without_receipt,
     cancel_pending_requests,
     get_or_create_subscription,
     payment_settings_payload,
@@ -72,7 +74,7 @@ class SubscribePlanView(APIView):
     POST /api/subscriptions/subscribe/
 
     - Pro / Premium (multipart): plan_id, payment_reference, amount_paid,
-      payment_date and an optional receipt. Records the GCash payment as a
+      payment_date and receipt (all required). Records the GCash payment as a
       PENDING request for admin review. No paid benefit is granted here.
     - Free: switches to the Free plan immediately (it removes benefits only).
     """
@@ -316,6 +318,32 @@ class AdminApproveSubscriptionRequestView(APIView):
         return Response(
             {
                 "message": f"{sub_request.plan_name} subscription approved.",
+                "request": AdminSubscriptionRequestSerializer(sub_request, context={'request': request}).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class AdminApproveWithoutReceiptView(APIView):
+    """
+    POST /api/admin/subscriptions/{id}/approve-without-receipt/   {"reason": "..."}
+    The receipt override: approves a pending payment that has no receipt after
+    the admin verified it in GCash. Needs the "Can approve subscription
+    payments without a receipt" permission and a reason, both recorded.
+    """
+    permission_classes = [IsAdminUser]
+
+    def post(self, request, id):
+        sub_request = get_object_or_404(SubscriptionRequest, id=id)
+        serializer = ReceiptOverrideSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            sub_request = approve_without_receipt(sub_request, request.user, serializer.validated_data['reason'])
+        except SubscriptionRequestError as exc:
+            return _error(exc)
+        return Response(
+            {
+                "message": f"{sub_request.plan_name} subscription approved without a receipt.",
                 "request": AdminSubscriptionRequestSerializer(sub_request, context={'request': request}).data,
             },
             status=status.HTTP_200_OK,

@@ -83,9 +83,9 @@ class SellerSubscriptionSerializer(serializers.ModelSerializer):
 class SubscribeRequestSerializer(serializers.Serializer):
     """
     Input of a plan change. For Pro / Premium this is the GCash payment:
-    reference number, amount and date are required, the receipt screenshot is
-    optional. Price, status and every review field are never accepted from
-    the client.
+    reference number, amount, date and the GCash receipt are all required.
+    Price, status, the receipt override and every review field are never
+    accepted from the client.
     """
     plan_id = serializers.ChoiceField(choices=['free', 'pro', 'premium'])
     payment_method = serializers.ChoiceField(
@@ -114,6 +114,8 @@ class SubscribeRequestSerializer(serializers.Serializer):
         if attrs['plan_id'] == 'free':
             return attrs
         errors = {}
+        if not attrs.get('receipt'):
+            errors['receipt'] = 'Please upload your GCash payment receipt before submitting.'
         if not (attrs.get('payment_reference') or '').strip():
             errors['payment_reference'] = 'Please enter the GCash reference number.'
         if attrs.get('amount_paid') is None:
@@ -185,6 +187,8 @@ class AdminSubscriptionRequestSerializer(SubscriptionRequestSerializer):
             'user_name',
             'reviewed_by_email',
             'admin_note',
+            'receipt_override',
+            'receipt_override_reason',
             'current_plan_id',
             'current_plan_expires_at',
         ]
@@ -203,6 +207,10 @@ class AdminSubscriptionRequestSerializer(SubscriptionRequestSerializer):
     def get_current_plan_expires_at(self, obj):
         sub = self._entitlement(obj)
         return sub.end_date if sub and sub.is_paid_plan_active else None
+
+
+class ReceiptOverrideSerializer(serializers.Serializer):
+    reason = serializers.CharField(required=False, allow_blank=True, default='', max_length=1000)
 
 
 class SubscriptionRejectionSerializer(serializers.Serializer):

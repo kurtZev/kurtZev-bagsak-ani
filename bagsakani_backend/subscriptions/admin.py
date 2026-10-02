@@ -23,8 +23,10 @@ from .models import (
     TrialRedemption,
 )
 from .services import (
+    APPROVE_WITHOUT_RECEIPT_PERMISSION,
     SubscriptionRequestError,
     approve_subscription_request,
+    approve_without_receipt,
     reject_subscription_request,
 )
 
@@ -216,7 +218,8 @@ class _RequestReviewMixin:
         obj = get_object_or_404(self.model.objects.select_related('user'), pk=pk)
 
         if request.method == 'POST':
-            self._apply(request, [obj], mode, request.POST.get('rejection_reason', ''))
+            field = 'override_reason' if mode == 'approve_no_receipt' else 'rejection_reason'
+            self._apply(request, [obj], mode, request.POST.get(field, ''))
             return redirect(self._review_url_name('changelist'))
 
         return self._render_review(request, [obj], mode, form_action='')
@@ -238,9 +241,14 @@ class _RequestReviewMixin:
         return self._render_review(request, list(queryset), mode, action_name=action_name)
 
     def _render_review(self, request, objects, mode, form_action=None, action_name=None):
+        titles = {
+            'approve': 'Approve subscription requests',
+            'approve_no_receipt': 'Approve without receipt',
+            'reject': 'Reject subscription requests',
+        }
         context = {
             **self.admin_site.each_context(request),
-            'title': 'Approve subscription requests' if mode == 'approve' else 'Reject subscription requests',
+            'title': titles[mode],
             'opts': self.model._meta,
             'mode': mode,
             'objects': objects,
@@ -258,6 +266,8 @@ class _RequestReviewMixin:
             try:
                 if mode == 'approve':
                     self.approve_request(obj, request.user)
+                elif mode == 'approve_no_receipt':
+                    self.approve_request_without_receipt(obj, request.user, reason)
                 else:
                     self.reject_request(obj, request.user, reason)
                 done += 1
@@ -265,7 +275,7 @@ class _RequestReviewMixin:
                 # Say why, e.g. not pending any more or an amount mismatch.
                 self.message_user(request, f'{obj.user.email}: {exc}', messages.WARNING)
 
-        verb = 'approved' if mode == 'approve' else 'rejected'
+        verb = 'rejected' if mode == 'reject' else 'approved'
         if done:
             self.message_user(request, f'{done} subscription request(s) {verb}.', messages.SUCCESS)
 
@@ -305,9 +315,10 @@ class _RequestReviewMixin:
 @admin.register(SubscriptionRequest)
 class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
     """
-    Subscription payments: open a GCash payment, find its reference number
-    and amount in the GCash account, then approve or reject it. The receipt
-    screenshot is optional supporting evidence.
+    Subscription payments: open a GCash payment, check the receipt, reference
+    number and amount against the GCash account, then approve or reject it.
+    A payment without a receipt can only be approved by an admin with the
+    "approve without receipt" permission, who records how it was verified.
     """
     list_display = (
         'get_user_email',
@@ -321,13 +332,15 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
         'receipt_thumbnail',
         'payment_status',
         'status',
+        'receipt_override',
+        'override_reason_short',
         'submitted_at',
         'current_subscription',
         'expires_at',
         'reviewed_by',
         'review_actions',
     )
-    list_filter = ('status', 'payment_status', 'plan_id', 'submitted_at')
+    list_filter = ('status', 'payment_status', 'receipt_override', 'plan_id', 'submitted_at')
     search_fields = ('user__email', 'user__name', 'payment_reference')
     ordering = ('-submitted_at',)
     list_select_related = ('user', 'user__subscription', 'reviewed_by')
@@ -343,7 +356,10 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
             )
         }),
         (_('Review'), {
-            'fields': ('reviewed_by', 'reviewed_at', 'rejection_reason', 'activated_at', 'expires_at')
+            'fields': (
+                'reviewed_by', 'reviewed_at', 'rejection_reason', 'receipt_override', 'receipt_override_reason',
+                'activated_at', 'expires_at',
+            )
         }),
         (_('Notes'), {
             'fields': ('admin_note',)
@@ -357,7 +373,8 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
         'user', 'plan_id', 'price', 'duration_days', 'status', 'submitted_at',
         'payment_status', 'payment_method', 'payment_reference', 'amount_paid_flag', 'payment_date',
         'receipt_preview', 'paid_to_account_name', 'paid_to_account_number',
-        'reviewed_by', 'reviewed_at', 'rejection_reason', 'activated_at', 'expires_at',
+        'reviewed_by', 'reviewed_at', 'rejection_reason', 'receipt_override', 'receipt_override_reason',
+        'activated_at', 'expires_at',
         'created_at', 'updated_at',
     )
     rejection_reason_required = True
@@ -372,6 +389,53 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
     @admin.display(description='User Email', ordering='user__email')
     def get_user_email(self, obj):
         return obj.user.email
+
+    @admin.display(description='Override reason')
+    def override_reason_short(self, obj):
+        text = obj.receipt_override_reason or ''
+        return (text[:60] + '…') if len(text) > 60 else (text or '-')
+
+    # ── Approve without receipt (permission-gated, reason required) ─────
+
+    def _can_override(self, request):
+        return request.user.is_staff and request.user.has_perm(APPROVE_WITHOUT_RECEIPT_PERMISSION)
+
+    def get_urls(self):
+        custom = [
+            path(
+                '<int:pk>/approve-without-receipt/',
+                self.admin_site.admin_view(self.approve_without_receipt_view),
+                name=self._review_url_name('approve_no_receipt', namespaced=False),
+            ),
+        ]
+        return custom + super().get_urls()
+
+    def approve_without_receipt_view(self, request, pk):
+        if not self._can_override(request):
+            raise PermissionDenied
+        return self._review_view(request, pk, mode='approve_no_receipt')
+
+    def approve_request_without_receipt(self, obj, admin_user, reason):
+        return approve_without_receipt(obj, admin_user, reason)
+
+    @admin.display(description='Actions')
+    def review_actions(self, obj):
+        if obj.status != 'PENDING':
+            return '-'
+        reject = format_html(
+            '<a class="button" style="background:#ba2121;color:#fff" href="{}">Reject</a>',
+            reverse(self._review_url_name('reject'), args=[obj.pk]),
+        )
+        if obj.receipt:
+            approve = format_html(
+                '<a class="button" href="{}">Approve</a>', reverse(self._review_url_name('approve'), args=[obj.pk]),
+            )
+        else:
+            approve = format_html(
+                '<a class="button" href="{}">Approve without receipt</a>',
+                reverse(self._review_url_name('approve_no_receipt'), args=[obj.pk]),
+            )
+        return format_html('{}&nbsp;{}', approve, reject)
 
     @admin.display(description='GCash receiving number', ordering='paid_to_account_number')
     def receiving_number(self, obj):

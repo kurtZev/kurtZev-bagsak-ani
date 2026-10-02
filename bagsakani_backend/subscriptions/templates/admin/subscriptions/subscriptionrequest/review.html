@@ -16,7 +16,9 @@
   <p><a class="button" href="{% url opts|admin_urlname:'changelist' %}">Back to requests</a></p>
 {% else %}
   {% if mode == 'approve' %}
-    <p>Approving marks the payment verified and activates the plan <strong>immediately</strong>, starting its billing term. Find the reference number and amount in the GCash account before approving; the receipt, when provided, is only supporting evidence.</p>
+    <p>Approving marks the payment verified and activates the plan <strong>immediately</strong>, starting its billing term. Check the receipt, reference number and amount against the GCash account before approving.</p>
+  {% elif mode == 'approve_no_receipt' %}
+    <p><strong>This payment has no receipt.</strong> Approve it only after you have found this reference number and amount in the GCash account's transaction history yourself. Approving activates the plan immediately; your reason is saved permanently on the payment record (the user sees only the normal approval message).</p>
   {% else %}
     <p>Rejecting leaves the user on their current plan. The reason below is shown to the user.</p>
   {% endif %}
@@ -58,6 +60,14 @@
       <input type="hidden" name="confirm" value="yes">
     {% endif %}
 
+    {% if mode == 'approve_no_receipt' %}
+      <p>
+        <label for="override_reason"><strong>How did you verify this payment?</strong> (required)</label><br>
+        <textarea id="override_reason" name="override_reason" rows="3" cols="60" maxlength="1000"
+          placeholder="e.g. Payment verified directly through GCash transaction history." required></textarea>
+      </p>
+    {% endif %}
+
     {% if mode == 'reject' %}
       <p>
         <label for="rejection_reason"><strong>Rejection reason</strong>{% if reason_required %} (required){% else %} (optional){% endif %}</label><br>
@@ -66,7 +76,7 @@
       </p>
     {% endif %}
 
-    <input type="submit" value="{% if mode == 'approve' %}Yes, approve{% else %}Reject{% endif %}"
+    <input type="submit" value="{% if mode == 'approve' %}Yes, approve{% elif mode == 'approve_no_receipt' %}Approve without receipt{% else %}Reject{% endif %}"
       {% if mode == 'reject' %}style="background:#ba2121"{% endif %}>
     <a class="button cancel-link" href="{% url opts|admin_urlname:'changelist' %}">Cancel</a>
   </form>

@@ -138,12 +138,12 @@ testWidgets('trial shows the trial banner and server usage, not a paid plan', (t
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('submitted payment shows plan, amount, reference and no receipt error', (tester) async {
+  testWidgets('submitted payment shows plan, amount, reference and receipt', (tester) async {
     final state = backendState(status: 'PENDING', plan: 'pro', pendingPlan: 'pro');
     state['pending_request'] = {
       'id': 7, 'plan': 'pro', 'plan_name': 'Pro', 'status': 'PENDING', 'payment_status': 'PENDING',
       'price': '99.00', 'amount_paid': '99.00', 'payment_method': 'GCASH', 'payment_reference': '123456789',
-      'has_receipt': false, 'submitted_at': '2026-10-01T08:00:00Z',
+      'has_receipt': true, 'submitted_at': '2026-10-01T08:00:00Z',
     };
     await pumpWithState(tester, state);
 
@@ -151,9 +151,8 @@ testWidgets('trial shows the trial banner and server usage, not a paid plan', (t
     expect(find.text('Plan: Pro'), findsOneWidget);
     expect(find.text('Amount: ₱99'), findsOneWidget);
     expect(find.text('GCash Reference: 123456789'), findsOneWidget);
-    expect(find.text('Receipt: Not uploaded'), findsOneWidget);
+    expect(find.text('Receipt: Uploaded'), findsOneWidget);
     expect(find.text('Status: Pending Admin Approval'), findsOneWidget);
-    expect(find.textContaining('receipt is required'), findsNothing);
     expect(find.text('Subscription Active'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -177,8 +176,8 @@ testWidgets('trial shows the trial banner and server usage, not a paid plan', (t
     expect(find.text('Payment history'), findsOneWidget);
     expect(find.text('Reference: 1234567890123'), findsOneWidget);
     expect(find.text('Submitted: Sep 29, 2026'), findsOneWidget);
-    expect(find.text('Receipt: Attached'), findsOneWidget);
-    expect(find.text('Receipt: Not uploaded'), findsOneWidget);
+    expect(find.text('Receipt: Uploaded'), findsOneWidget);
+    expect(find.text('Receipt: Not provided'), findsOneWidget);
     expect(find.text('Status: Pending Verification', findRichText: true), findsOneWidget);
     expect(find.text('₱90'), findsOneWidget);
     expect(find.text('Reason: Amount does not match the plan price.'), findsOneWidget);

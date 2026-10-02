@@ -315,13 +315,18 @@ class SubscriptionRequest(models.Model):
     # expects; the two must match before the request can be approved.
     amount_paid = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     payment_date = models.DateField(null=True, blank=True)
-    # Optional screenshot of the GCash confirmation (GCash issues the
-    # receipt, not BagSakAni). Private bucket: only the owner and admins.
+    # Screenshot of the receipt GCash issued. Required when the user submits;
+    # blank only on older requests, which an authorized admin may approve with
+    # a recorded receipt override. Private bucket: only the owner and admins.
     receipt = models.FileField(
         upload_to=seller_receipt_upload_to,
         storage=get_verification_storage,
         blank=True,
     )
+    # Set only by an authorized admin approving without a receipt after
+    # verifying the payment in GCash directly; the reason is kept for audit.
+    receipt_override = models.BooleanField(default=False)
+    receipt_override_reason = models.TextField(blank=True, default='')
     # The account the payment was sent to, frozen at submission so a later
     # change of the GCash account never rewrites a past payment.
     paid_to_account_name = models.CharField(max_length=100, blank=True, default='')
@@ -351,6 +356,9 @@ class SubscriptionRequest(models.Model):
         ordering = ['-submitted_at', '-id']
         verbose_name = _('Subscription Request')
         verbose_name_plural = _('Subscription Requests')
+        permissions = [
+            ('approve_without_receipt', 'Can approve subscription payments without a receipt'),
+        ]
         constraints = [
             # At most one request awaiting review per user, even under a
             # double-submitted form.
@@ -374,10 +382,8 @@ class SubscriptionRequest(models.Model):
         return self.amount_paid is not None and Decimal(self.amount_paid) == Decimal(self.price)
 
     @property
-    def has_payment_proof(self):
-        """The reference and amount an admin needs to verify the payment in GCash.
-
-        The receipt screenshot is optional supporting evidence, not proof."""
+    def has_payment_details(self):
+        """The reference and amount an admin needs to find the payment in GCash."""
         return bool(self.payment_reference) and self.amount_paid is not None
 
 

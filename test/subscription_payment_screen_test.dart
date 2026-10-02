@@ -123,13 +123,15 @@ void main() {
     expect(find.text('Copy GCash Number'), findsOneWidget);
     expect(find.text('Send the exact subscription amount to this GCash account.'), findsOneWidget);
     expect(find.text('Open GCash.'), findsOneWidget);
+    expect(find.text('Save your GCash receipt.'), findsOneWidget);
     expect(find.text('Copy your GCash reference number.'), findsOneWidget);
-    expect(find.text('You may optionally upload your GCash receipt.'), findsOneWidget);
-    expect(find.text('Wait for admin approval.'), findsOneWidget);
+    expect(find.text('Upload your GCash receipt.'), findsOneWidget);
+    expect(find.text('Submit the payment for admin verification.'), findsOneWidget);
     expect(find.text('GCash reference number (required)'), findsOneWidget);
-    expect(find.text('Upload GCash Receipt (Optional)'), findsOneWidget);
-    expect(find.text('Upload Receipt (Optional)'), findsOneWidget);
-    expect(find.textContaining('The receipt comes from GCash.'), findsOneWidget);
+    expect(find.text('GCash Receipt *'), findsOneWidget);
+    expect(find.textContaining('Required. Upload a screenshot'), findsOneWidget);
+    expect(find.text('Upload Receipt'), findsOneWidget);
+    expect(find.textContaining('Optional'), findsNothing);
     expect(find.text('Submit Payment'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -173,30 +175,16 @@ void main() {
     expect(find.text('09171234567'), findsOneWidget);
   });
 
-  testWidgets('submit needs the reference and amount, never the receipt', (tester) async {
-    await pump(tester, _FakeApi(settings: settingsJson()));
+  testWidgets('submit stays disabled until reference, amount and receipt are given', (tester) async {
+    final api = await pump(tester, _FakeApi(settings: settingsJson()));
 
     expect(submitButton(tester).onPressed, isNull);
     expect(find.text('Please enter the GCash reference number.'), findsOneWidget);
 
     await fillForm(tester, reference: '123456789');
-    expect(submitButton(tester).onPressed, isNotNull);
-    expect(find.text('Please upload your GCash receipt.'), findsNothing);
-  });
-
-  testWidgets('submits a GCash reference without a receipt', (tester) async {
-    final api = await pump(tester, _FakeApi(settings: settingsJson()));
-    await fillForm(tester, reference: '123456789');
-
-    await tester.tap(find.byKey(const ValueKey('submit_payment')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Receipt: Not uploaded'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Submit'));
-    await tester.pumpAndSettle();
-
-    expect(api.sentFields!['payment_reference'], '123456789');
-    expect(api.sentFiles, isEmpty);
-    expect(find.text('Plans page'), findsOneWidget);
+    expect(submitButton(tester).onPressed, isNull);
+    expect(find.text('Please upload your GCash payment receipt before submitting.'), findsOneWidget);
+    expect(api.sentFields, isNull);
   });
 
   testWidgets('submits the GCash payment with its receipt; no price or status from the app', (tester) async {
@@ -208,7 +196,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Submit payment?'), findsOneWidget);
     expect(find.textContaining('GCash reference: 1234567890123'), findsOneWidget);
-    expect(find.textContaining('Receipt: Attached'), findsOneWidget);
+    expect(find.textContaining('Receipt: Uploaded'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ElevatedButton, 'Submit'));
     await tester.pumpAndSettle();
