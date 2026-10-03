@@ -20,9 +20,10 @@ class SellerProfileAdmin(admin.ModelAdmin):
         'phone',
         'document_thumbnail',
         'status',
+        'identity_verified',
         'created_at',
     )
-    list_filter = ('status', 'seller_type', 'verification_doc_type', 'created_at')
+    list_filter = ('status', 'identity_verified', 'seller_type', 'verification_doc_type', 'created_at')
     search_fields = (
         'shop_name',
         'owner_name',
@@ -33,7 +34,9 @@ class SellerProfileAdmin(admin.ModelAdmin):
         'address'
     )
     ordering = ('-created_at',)
-    readonly_fields = ('created_at', 'updated_at', 'document_preview')
+    # identity_verified changes only through the Seller Identity
+    # Verification review (approve), which also records who and when.
+    readonly_fields = ('created_at', 'updated_at', 'document_preview', 'identity_verified', 'identity_verified_at')
 
     fieldsets = (
         (_('Application & User Info'), {
@@ -55,6 +58,9 @@ class SellerProfileAdmin(admin.ModelAdmin):
         }),
         (_('Admin Moderation Review'), {
             'fields': ('rejection_reason',)
+        }),
+        (_('Seller Identity Verification'), {
+            'fields': ('identity_verified', 'identity_verified_at')
         }),
         (_('Timestamps'), {
             'fields': ('created_at', 'updated_at')

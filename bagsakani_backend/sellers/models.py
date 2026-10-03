@@ -131,6 +131,14 @@ class SellerProfile(models.Model):
         db_index=True
     )
     rejection_reason = models.TextField(blank=True, null=True)
+
+    # Seller identity verification (seller_verification app): government ID,
+    # selfie and mobile number checked, then approved by an admin. Separate
+    # from `status` above (the shop application) and from User.is_verified
+    # (the email address). Only seller_verification.services.workflow sets it.
+    identity_verified = models.BooleanField(default=False, db_index=True)
+    identity_verified_at = models.DateTimeField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

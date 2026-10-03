@@ -32,6 +32,8 @@ class AppImagePicker {
     int maxHeight = 1200,
     int imageQuality = 85,
     int maxBytes = kMaxImageBytes,
+    // Only a preference: some devices open the rear camera regardless.
+    CameraDevice preferredCameraDevice = CameraDevice.rear,
   }) async {
     final XFile? picked;
     try {
@@ -40,6 +42,7 @@ class AppImagePicker {
         maxWidth: maxWidth.toDouble(),
         maxHeight: maxHeight.toDouble(),
         imageQuality: imageQuality,
+        preferredCameraDevice: preferredCameraDevice,
       );
     } on PlatformException catch (e) {
       onError?.call(_messageForPlatformError(e, source));

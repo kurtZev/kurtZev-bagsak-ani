@@ -34,6 +34,7 @@ from orders.models import Order, OrderItem
 from payments.models import PaymentMethod
 from products.models import Product, ProductInteraction
 from reviews.models import Review
+from seller_verification.models import SellerVerification, SellerVerificationEvent
 from sellers.models import SellerFollow, SellerProfile
 from subscriptions.models import (
     AIScanUsage,
@@ -160,6 +161,13 @@ class ExistingAccountMigrationTests(APITestCase):
         Message.objects.create(conversation=as_farmer, sender=maria, content='How many eggs left?')
 
         LogEntry.objects.create(user=juan, object_repr='Juan Farm', action_flag=ADDITION)
+
+        identity = SellerVerification.objects.create(
+            user=juan, seller=shop, status=SellerVerification.Status.APPROVED, reviewed_by=juan,
+        )
+        SellerVerificationEvent.objects.create(
+            verification=identity, actor=juan, action=SellerVerificationEvent.Action.APPROVED,
+        )
 
     def ownership(self):
         """{'app.Model.field': sorted pks of rows pointing at Juan} for every relation."""

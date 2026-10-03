@@ -15,6 +15,7 @@ import 'seller_edit_profile_screen.dart';
 import 'seller_navigation.dart';
 import 'seller_subscription_screen.dart';
 import 'seller_tools_screen.dart';
+import 'verification/seller_verification_card.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
@@ -304,6 +305,8 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                         _AboutCard(about: _profile.about),
                         const SizedBox(height: 12),
                         const DeliveryCapabilityCard(),
+                        const SizedBox(height: 12),
+                        const SellerVerificationCard(),
                         const SizedBox(height: 12),
                         // Products and Orders are in the bottom bar, so they
                         // are not repeated in this list.

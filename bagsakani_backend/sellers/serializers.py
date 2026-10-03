@@ -108,7 +108,8 @@ class StoreTrustMixin:
     """
     ``is_verified``: the seller passed the admin verification of their
     application (ID / permit review). It is independent of the subscription —
-    a Premium plan alone never earns the badge.
+    a Premium plan alone never earns the badge. ``identity_verified`` (a model
+    field) is the stronger, separate seller identity verification.
 
     ``banner_image``: the Pro store banner, shown only while the seller holds
     an active Pro/Premium plan. The file itself is kept when a plan lapses.
@@ -261,6 +262,7 @@ class SellerProfileSerializer(
             'delivery_max_orders_per_day',
             'delivery_notes',
             'is_verified',
+            'identity_verified',
             'average_rating',
             'review_count',
             'rating_distribution',
@@ -277,6 +279,7 @@ class SellerProfileSerializer(
         read_only_fields = [
             'id',
             'user',
+            'identity_verified',
             'status',
             'rejection_reason',
             'created_at',
@@ -327,6 +330,7 @@ class SellerPublicSerializer(
             'delivery_max_orders_per_day',
             'delivery_notes',
             'is_verified',
+            'identity_verified',
             'average_rating',
             'review_count',
             'rating_distribution',

@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     'chat',
     'reviews',
     'analytics',
+    'seller_verification',
 ]
 
 MIDDLEWARE = [
@@ -374,6 +375,14 @@ REST_FRAMEWORK = {
         'subscription_change': '10/h',
         'subscription_credit': '30/h',
 
+        # Seller identity verification. Document and selfie checks are paid
+        # ID Analyzer calls; mobile codes are paid SMS.
+        'seller_verification_start': '20/d',
+        'seller_verification_document': '10/d',
+        'seller_verification_selfie': '10/d',
+        'seller_verification_mobile_send': '5/h',
+        'seller_verification_mobile_verify': '20/h',
+
         # Chat (REST and WebSocket share chat_message)
         'chat_conversation': '30/h',
         'chat_message': '30/m',
@@ -482,6 +491,44 @@ FRESHNESS_MAX_IMAGE_MB = int(os.getenv('FRESHNESS_MAX_IMAGE_MB', '5'))
 # How long a FRESH scan made on Add Product stays usable when publishing.
 FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES = int(os.getenv('FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES', '60'))
 
+# ==============================================================================
+# Seller identity verification (ID Analyzer) -- see seller_verification/
+# ==============================================================================
+# Server-side only, like GEMINI_API_KEY: never sent to Flutter, logged, stored
+# in the database or returned in a response. Missing values make the
+# verification endpoints answer "not available" instead of crashing.
+ID_ANALYZER_API_KEY = os.getenv('ID_ANALYZER_API_KEY', '')
+# API v2 base URL: https://api2.idanalyzer.com (US) or
+# https://api2-eu.idanalyzer.com (EU). Must be HTTPS outside DEBUG.
+ID_ANALYZER_BASE_URL = os.getenv('ID_ANALYZER_BASE_URL', 'https://api2.idanalyzer.com')
+# The KYC Profile id from the ID Analyzer portal; it decides which checks run
+# (authenticity, face match, liveness) and the accept/review/reject thresholds.
+ID_ANALYZER_PROFILE_ID = os.getenv('ID_ANALYZER_PROFILE_ID', '')
+ID_ANALYZER_TIMEOUT_SECONDS = int(os.getenv('ID_ANALYZER_TIMEOUT_SECONDS', '60'))
+# Upload ceilings for the ID photos and the selfie.
+SELLER_VERIFICATION_MAX_DOCUMENT_MB = int(os.getenv('SELLER_VERIFICATION_MAX_DOCUMENT_MB', '8'))
+SELLER_VERIFICATION_MAX_SELFIE_MB = int(os.getenv('SELLER_VERIFICATION_MAX_SELFIE_MB', '6'))
+# The ID front is kept (private bucket) only until the selfie is compared
+# with it; anything older than this is deleted and the ID step redone.
+SELLER_VERIFICATION_TEMP_IMAGE_HOURS = int(os.getenv('SELLER_VERIFICATION_TEMP_IMAGE_HOURS', '24'))
+# Key for the extracted ID name / birth date / mobile number at rest. Falls
+# back to a key derived from SECRET_KEY; set it explicitly so a SECRET_KEY
+# rotation does not make stored values unreadable.
+IDENTITY_FIELD_ENCRYPTION_KEY = os.getenv('IDENTITY_FIELD_ENCRYPTION_KEY', '')
+
+# SMS for seller mobile-number codes: 'console' (development: printed to the
+# server console), 'semaphore' (https://semaphore.co, Philippine gateway) or
+# 'disabled'. Production defaults to disabled until a gateway is configured.
+SMS_BACKEND = os.getenv('SMS_BACKEND', 'console' if DEBUG else 'disabled')
+SEMAPHORE_API_KEY = os.getenv('SEMAPHORE_API_KEY', '')
+SEMAPHORE_SENDER_NAME = os.getenv('SEMAPHORE_SENDER_NAME', '')
+SMS_TIMEOUT_SECONDS = int(os.getenv('SMS_TIMEOUT_SECONDS', '15'))
+# Seller mobile codes: same rules as the email codes (hashed, expiring,
+# attempt-limited, resend cooldown).
+SELLER_OTP_LIFETIME = int(os.getenv('SELLER_OTP_LIFETIME', '300'))  # 5 minutes
+SELLER_OTP_MAX_ATTEMPTS = int(os.getenv('SELLER_OTP_MAX_ATTEMPTS', '5'))
+SELLER_OTP_RESEND_COOLDOWN = int(os.getenv('SELLER_OTP_RESEND_COOLDOWN', '60'))  # seconds
+
 # Without this, Python only prints WARNING and above, so the scanner's step-by-
 # step diagnostics never reach the Render log. Scoped to the scanner's loggers;
 # they never log keys, tokens or image bytes.
@@ -503,6 +550,13 @@ LOGGING = {
         'products.freshness': {
             'handlers': ['console'],
             'level': os.getenv('FRESHNESS_LOG_LEVEL', 'INFO'),
+            'propagate': False,
+        },
+        # Outcomes, status codes and provider references only: never images,
+        # names, ID numbers, phone numbers, codes or the API key.
+        'seller_verification': {
+            'handlers': ['console'],
+            'level': os.getenv('SELLER_VERIFICATION_LOG_LEVEL', 'INFO'),
             'propagate': False,
         },
     },
