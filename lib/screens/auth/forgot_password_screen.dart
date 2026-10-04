@@ -6,6 +6,7 @@ import '../../widgets/motion.dart';
 import 'password_reset_common.dart';
 import 'verify_reset_code_screen.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Forgot password, step 1: the account's email. The backend emails a
 /// 6-digit code when the email has an account and answers the same either
 /// way; then [VerifyResetCodeScreen].
@@ -88,7 +89,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           title: 'Forgot password?',
           message: 'Enter the email of your BagsakAni account. We will send you a 6-digit code to reset your password.',
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: AppSpace.xl),
         Form(
           key: _formKey,
           child: TextFormField(
@@ -108,7 +109,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
         ),
         if (_error != null) PasswordResetError(_error!),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpace.xl),
         PressScale(
           child: PasswordResetButton(
             key: const Key('send_reset_code_button'),
@@ -117,7 +118,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             onPressed: _sendCode,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         TextButton(
           onPressed: _sending ? null : () => Navigator.of(context).pop(),
           child: const Text('Back to login'),

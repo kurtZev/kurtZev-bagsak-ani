@@ -6,6 +6,7 @@ import '../../services/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class LogoutConfirmationScreen extends StatelessWidget {
   const LogoutConfirmationScreen({super.key});
 
@@ -26,7 +27,7 @@ class LogoutConfirmationScreen extends StatelessWidget {
                 Container(
                   color: AppColors.surface,
 
-                  padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.lg, AppSpace.sm),
 
                   child: Row(
                     children: [
@@ -44,11 +45,7 @@ class LogoutConfirmationScreen extends StatelessWidget {
 
                       Text(
                         'Log Out',
-                        style: TextStyle(
-                          color: AppColors.primaryGreen,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                       ),
                     ],
                   ),
@@ -58,17 +55,17 @@ class LogoutConfirmationScreen extends StatelessWidget {
                 Expanded(
                   child: Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(AppSpace.xl),
 
                       child: Container(
                         width: double.infinity,
 
-                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                        padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.xl),
 
                         decoration: BoxDecoration(
                           color: AppColors.surface,
 
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
 
                           boxShadow: [
                             BoxShadow(
@@ -100,19 +97,15 @@ class LogoutConfirmationScreen extends StatelessWidget {
                               ),
                             ),
 
-                            const SizedBox(height: 14),
+                            const SizedBox(height: AppSpace.lg),
 
                             // TITLE
                             Text(
                               'Log Out?',
-                              style: TextStyle(
-                                color: AppColors.primaryText,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: context.text.titleLarge,
                             ),
 
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpace.sm),
 
                             // MESSAGE
                             Text(
@@ -121,12 +114,12 @@ class LogoutConfirmationScreen extends StatelessWidget {
 
                               style: TextStyle(
                                 color: AppColors.secondaryText,
-                                fontSize: 11,
+                                fontSize: AppTextSize.caption,
                                 height: 1.4,
                               ),
                             ),
 
-                            const SizedBox(height: 18),
+                            const SizedBox(height: AppSpace.lg),
 
                             // BUTTONS
                             Row(
@@ -139,26 +132,25 @@ class LogoutConfirmationScreen extends StatelessWidget {
                                     },
 
                                     style: OutlinedButton.styleFrom(
-                                      foregroundColor: AppColors.primaryGreen,
 
                                       side: BorderSide(color: AppColors.primaryGreen),
 
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(20),
+                                        borderRadius: BorderRadius.circular(AppRadius.xl),
                                       ),
                                     ),
 
                                     child: const Text(
                                       'Cancel',
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: AppTextSize.caption,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   )),
                                 ),
 
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppSpace.sm),
 
                                 // LOG OUT
                                 Expanded(
@@ -176,19 +168,17 @@ class LogoutConfirmationScreen extends StatelessWidget {
                                       }
                                     },
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.primaryGreen,
 
-                                      foregroundColor: AppColors.onPrimary,
 
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(20),
+                                        borderRadius: BorderRadius.circular(AppRadius.xl),
                                       ),
                                     ),
 
                                     child: const Text(
                                       'Log Out',
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: AppTextSize.caption,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),

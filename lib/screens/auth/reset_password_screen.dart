@@ -7,6 +7,7 @@ import '../../widgets/motion.dart';
 import '../../widgets/password_requirements.dart';
 import 'password_reset_common.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Forgot password, step 3: the new password, sent with the one-time
 /// [resetToken] from the verified code. On success every device is signed
 /// out and the user goes back to the login screen to log in with it -- no
@@ -118,7 +119,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           message: 'Choose a new password for',
           email: maskEmail(widget.email),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpace.xl),
         Form(
           key: _formKey,
           child: AutofillGroup(
@@ -141,7 +142,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   validator: (v) => PasswordRules.validate(v, email: widget.email),
                 ),
                 PasswordRequirements(password: _passwordController, email: widget.email),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.lg),
                 TextFormField(
                   key: const Key('confirm_new_password_field'),
                   controller: _confirmController,
@@ -168,7 +169,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           ),
         ),
         if (_error != null) PasswordResetError(_error!),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpace.xl),
         if (_resetExpired)
           PasswordResetButton(
             key: const Key('restart_reset_button'),
@@ -184,7 +185,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               onPressed: _canSubmit ? _submit : null,
             ),
           ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         TextButton(
           key: const Key('reset_back_to_login'),
           onPressed: _submitting ? null : _backToLogin,
@@ -204,19 +205,19 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       child: PasswordResetScaffold(
         canGoBack: false,
         children: [
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpace.xl),
           const PasswordResetHeader(
             icon: Icons.check_circle_outline_rounded,
             title: 'Password updated',
             message: 'Password updated. You can now log in with your new password.',
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Text(
             'For your security, you were signed out on all devices. Log in with your new password.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.secondaryText),
+            style: TextStyle(fontSize: AppTextSize.body, height: 1.4, color: AppColors.secondaryText),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: AppSpace.xl),
           PressScale(
             child: PasswordResetButton(
               key: const Key('back_to_login_button'),

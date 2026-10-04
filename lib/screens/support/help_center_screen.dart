@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class HelpCenterScreen extends StatefulWidget {
   const HelpCenterScreen({super.key});
 
@@ -69,7 +70,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 // HEADER
                 Container(
                   color: AppColors.surface,
-                  padding: const EdgeInsets.fromLTRB(4, 8, 14, 8),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
 
                   child: Row(
                     children: [
@@ -83,15 +84,11 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                         tooltip: 'Back',
                       ),
 
-                      const SizedBox(width: 2),
+                      const SizedBox(width: AppSpace.xxs),
 
                       Text(
                         'Help',
-                        style: TextStyle(
-                          color: AppColors.primaryGreen,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                       ),
                     ],
                   ),
@@ -100,7 +97,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 // CONTENT
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
 
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,7 +105,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                         // SEARCH BAR
                         TextField(
                           controller: _searchController,
-                          style: const TextStyle(fontSize: 16),
+                          style: const TextStyle(fontSize: AppTextSize.bodyLarge),
                           onChanged: (value) {
                             setState(() {
                               searchText = value;
@@ -119,25 +116,21 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                             hintText: 'Search help',
                             fillColor: AppColors.inputBackground,
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
                               borderSide: BorderSide(color: AppColors.border),
                             ),
                           ),
                         ),
 
-                        const SizedBox(height: 20),
+                        const SizedBox(height: AppSpace.xl),
 
                         // QUESTIONS
                         Text(
                           'Common questions',
-                          style: TextStyle(
-                            color: AppColors.primaryText,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: context.text.titleMedium,
                         ),
 
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpace.md),
 
                         if (filteredFaqs.isEmpty)
                           _buildNoResults()
@@ -145,22 +138,22 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                           Column(
                             children: filteredFaqs.map((faq) {
                               return Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.only(bottom: AppSpace.md),
                                 child: _FaqCard(faq: faq),
                               );
                             }).toList(),
                           ),
 
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.lg),
 
                         // STILL NEED HELP
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(AppSpace.lg),
 
                           decoration: BoxDecoration(
                             color: AppColors.inputBackground,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                             border: Border.all(color: AppColors.border),
                           ),
 
@@ -172,23 +165,23 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                                 'Still need help?',
                                 style: TextStyle(
                                   color: AppColors.primaryGreen,
-                                  fontSize: 17,
+                                  fontSize: AppTextSize.bodyLarge,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
 
-                              const SizedBox(height: 4),
+                              const SizedBox(height: AppSpace.xs),
 
                               Text(
                                 'We reply every day, 8:00 AM to 6:00 PM.',
                                 style: TextStyle(
                                   color: AppColors.secondaryText,
-                                  fontSize: 15,
+                                  fontSize: AppTextSize.body,
                                   height: 1.4,
                                 ),
                               ),
 
-                              const SizedBox(height: 12),
+                              const SizedBox(height: AppSpace.md),
 
                               SizedBox(
                                 width: double.infinity,
@@ -217,11 +210,11 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   Widget _buildNoResults() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.xl),
 
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.border),
       ),
 
@@ -229,15 +222,11 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
         children: [
           Icon(Icons.search_off, size: 36, color: AppColors.secondaryText),
 
-          SizedBox(height: 8),
+          SizedBox(height: AppSpace.sm),
 
           Text(
             'Nothing found',
-            style: TextStyle(
-              color: AppColors.primaryText,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
+            style: context.text.titleMedium,
           ),
         ],
       ),
@@ -263,19 +252,19 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 children: [
                   Icon(Icons.email_outlined, color: AppColors.primaryGreen),
 
-                  SizedBox(width: 10),
+                  SizedBox(width: AppSpace.md),
 
                   Expanded(child: Text('support@bagsakani.com')),
                 ],
               ),
 
-              SizedBox(height: 12),
+              SizedBox(height: AppSpace.md),
 
               Row(
                 children: [
                   Icon(Icons.access_time, color: AppColors.primaryGreen),
 
-                  SizedBox(width: 10),
+                  SizedBox(width: AppSpace.md),
 
                   Expanded(child: Text('Every day, 8:00 AM to 6:00 PM')),
                 ],
@@ -325,7 +314,7 @@ class _FaqCardState extends State<_FaqCard> {
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -337,7 +326,7 @@ class _FaqCardState extends State<_FaqCard> {
         },
 
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(AppSpace.lg),
 
           child: Column(
             children: [
@@ -345,20 +334,16 @@ class _FaqCardState extends State<_FaqCard> {
                 children: [
                   Icon(widget.faq.icon, color: AppColors.primaryGreen, size: 24),
 
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpace.md),
 
                   Expanded(
                     child: Text(
                       widget.faq.question,
-                      style: TextStyle(
-                        color: AppColors.primaryText,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: context.text.titleMedium,
                     ),
                   ),
 
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.sm),
 
                   Icon(
                     expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
@@ -369,7 +354,7 @@ class _FaqCardState extends State<_FaqCard> {
               ),
 
               if (expanded) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.md),
 
                 Align(
                   alignment: Alignment.centerLeft,
@@ -378,7 +363,7 @@ class _FaqCardState extends State<_FaqCard> {
                     widget.faq.answer,
                     style: TextStyle(
                       color: AppColors.primaryText,
-                      fontSize: 15,
+                      fontSize: AppTextSize.body,
                       height: 1.45,
                     ),
                   ),

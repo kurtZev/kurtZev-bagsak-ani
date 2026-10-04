@@ -8,6 +8,7 @@ import '../../utils/image_picking.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/gcash_account_card.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// ============================================================================
 /// BUYER SUBSCRIPTION PAYMENT
 ///
@@ -64,14 +65,14 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg))),
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Padding(
-              padding: EdgeInsets.only(top: 16, bottom: 4),
-              child: Text('Payment receipt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              padding: EdgeInsets.only(top: AppSpace.lg, bottom: AppSpace.xs),
+              child: Text('Payment receipt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.title)),
             ),
             ListTile(
               leading: Icon(Icons.photo_library_outlined, color: AppColors.primaryGreen),
@@ -83,7 +84,7 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
               title: const Text('Take a photo'),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
           ],
         ),
       ),
@@ -113,17 +114,17 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         title: Text(
           widget.isUpgrade ? 'Submit upgrade request?' : 'Submit subscription request?',
-          style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold, fontSize: 18),
+          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
         ),
         content: Text(
           'Plan: ${plan.name} (${plan.priceLabel} ${plan.termLabel})\n'
           'Paid to: ${widget.account.accountName} · ${widget.account.accountNumber}\n\n'
           'Your request will be reviewed by an admin. The plan activates only after '
           'your payment is approved.',
-          style: TextStyle(color: AppColors.primaryText, fontSize: 14, height: 1.4),
+          style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.4),
         ),
         actions: [
           TextButton(
@@ -132,11 +133,6 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: AppColors.onPrimary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
             child: const Text('Submit', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
@@ -202,17 +198,17 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                     ),
                     child: Row(
                       children: [
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppSpace.xs),
                         IconButton(
                           onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
                           tooltip: 'Back',
                           icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
                         ),
-                        const SizedBox(width: 5),
+                        const SizedBox(width: AppSpace.xs),
                         Flexible(
                           child: Text(
                             'Pay for plan',
-                            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.primaryGreen),
+                            style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                           ),
                         ),
                       ],
@@ -221,7 +217,7 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                   Expanded(
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(18, 22, 18, 30),
+                      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xl, AppSpace.lg, AppSpace.xxl),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -230,19 +226,19 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Plan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.secondaryText)),
-                                const SizedBox(height: 6),
+                                Text('Plan', style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600, color: AppColors.secondaryText)),
+                                const SizedBox(height: AppSpace.sm),
                                 Row(
                                   children: [
                                     Expanded(
                                       child: Text(
                                         plan.name,
-                                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primaryText),
+                                        style: context.text.titleMedium,
                                       ),
                                     ),
                                     Text(
                                       '${plan.priceLabel} ${plan.termLabel}',
-                                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+                                      style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
                                     ),
                                   ],
                                 ),
@@ -250,17 +246,17 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                             ),
                             filled: true,
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: AppSpace.xl),
 
                           // Step 1 — send payment
                           _stepTitle('1', 'Send ${plan.priceLabel} via ${account.provider}'),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.md),
                           Text(
                             'Send exactly ${plan.priceLabel} to this ${account.provider} account, '
                             'then take a screenshot of the confirmation.',
-                            style: TextStyle(fontSize: 13.5, color: AppColors.primaryText, height: 1.35),
+                            style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText, height: 1.35),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.md),
                           GCashAccountCard(
                             provider: account.provider,
                             accountName: account.accountName,
@@ -268,11 +264,11 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                             qrUrl: account.qrUrl,
                             instructions: account.instructions,
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: AppSpace.xl),
 
                           // Step 2 — reference number
                           _stepTitle('2', 'Reference number (optional)'),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.md),
                           TextField(
                             controller: _referenceController,
                             enabled: !_isSubmitting,
@@ -284,22 +280,22 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                               filled: true,
                               fillColor: AppColors.inputBackground,
                               border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
                                 borderSide: BorderSide(color: AppColors.border),
                               ),
                               enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
                                 borderSide: BorderSide(color: AppColors.border),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: AppSpace.xl),
 
                           // Step 3 — receipt
                           _stepTitle('3', 'Upload your payment receipt'),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.md),
                           _buildReceiptPicker(),
-                          const SizedBox(height: 26),
+                          const SizedBox(height: AppSpace.xl),
 
                           SizedBox(
                             width: double.infinity,
@@ -307,11 +303,7 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                             child: ElevatedButton(
                               onPressed: _isSubmitting || _receipt == null ? null : _confirmAndSubmit,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primaryGreen,
-                                foregroundColor: AppColors.onPrimary,
                                 disabledBackgroundColor: AppColors.border,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
                               ),
                               child: _isSubmitting
                                   ? Row(
@@ -326,20 +318,20 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                                             color: AppColors.onPrimary,
                                           ),
                                         ),
-                                        const SizedBox(width: 10),
-                                        const Text('Submitting…', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                        const SizedBox(width: AppSpace.md),
+                                        const Text('Submitting…', style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold)),
                                       ],
                                     )
                                   : Text(
                                       widget.isUpgrade ? 'Submit upgrade request' : 'Submit subscription request',
-                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                      style: const TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold),
                                     ),
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.md),
                           Text(
                             'Your subscription becomes active only after an admin verifies your payment.',
-                            style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
+                            style: context.text.bodySmall,
                           ),
                         ],
                       ),
@@ -362,11 +354,11 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
           height: 24,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: AppColors.primaryGreen, shape: BoxShape.circle),
-          child: Text(number, style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
+          child: Text(number, style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.bold, fontSize: AppTextSize.small)),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpace.md),
         Expanded(
-          child: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
+          child: Text(title, style: context.text.titleMedium),
         ),
       ],
     );
@@ -375,10 +367,10 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
   Widget _section({required Widget child, bool filled = false}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: filled ? AppColors.elevatedSurface : AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: child,
@@ -390,23 +382,23 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
     if (receipt == null) {
       return InkWell(
         onTap: _isSubmitting ? null : _chooseReceipt,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 28),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.xl),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.5), width: 1.4),
           ),
           child: Column(
             children: [
               Icon(Icons.upload_file_rounded, size: 36, color: AppColors.primaryGreen),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               Text('Tap to upload receipt',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primaryGreen)),
-              const SizedBox(height: 4),
-              Text('JPG, PNG or WEBP, under 5MB', style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText)),
+                  style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryGreen)),
+              const SizedBox(height: AppSpace.xs),
+              Text('JPG, PNG or WEBP, under 5MB', style: context.text.bodySmall),
             ],
           ),
         ),
@@ -415,31 +407,31 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.brightAccent, width: 1.4),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 320),
               child: Center(child: Image.memory(receipt.bytes, fit: BoxFit.contain)),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           Row(
             children: [
               Icon(Icons.check_circle_rounded, size: 18, color: AppColors.brightAccent),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(receipt.filename,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13.5, color: AppColors.primaryText)),
+                    style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText)),
               ),
               TextButton(
                 onPressed: _isSubmitting ? null : _chooseReceipt,

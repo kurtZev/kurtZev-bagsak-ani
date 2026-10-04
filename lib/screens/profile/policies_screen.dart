@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Date shown under the page title. Update it whenever the policy text changes.
 const String kPoliciesLastUpdated = 'September 23, 2026';
 
@@ -66,7 +67,7 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
                 // HEADER
                 Container(
                   color: AppColors.surface,
-                  padding: const EdgeInsets.fromLTRB(4, 8, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
                       IconButton(
@@ -79,17 +80,13 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
                         tooltip: 'Back',
                       ),
 
-                      const SizedBox(width: 2),
+                      const SizedBox(width: AppSpace.xxs),
 
                       Expanded(
                         child: Text(
                           'Policies & Legal',
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.primaryGreen,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
                     ],
@@ -100,11 +97,11 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
                 Expanded(
                   child: ListView(
                     key: const ValueKey('policies-list'),
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
                     children: [
                       _intro(),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpace.lg),
 
                       for (final section in _sections) ...[
                         _PolicyCard(
@@ -113,10 +110,10 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
                           expanded: _expanded.contains(section.id),
                           onTap: () => _toggle(section.id),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpace.md),
                       ],
 
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
 
                       _disclaimer(),
                     ],
@@ -134,10 +131,10 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
 
   Widget _intro() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.elevatedSurface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -147,43 +144,43 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
             'BagsakAni',
             style: TextStyle(
               color: AppColors.primaryGreen,
-              fontSize: 15,
+              fontSize: AppTextSize.body,
               fontWeight: FontWeight.w700,
             ),
           ),
 
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
 
           Text(
             'Policies & Legal',
             style: TextStyle(
               color: AppColors.primaryText,
-              fontSize: 22,
+              fontSize: AppTextSize.headline,
               fontWeight: FontWeight.w800,
             ),
           ),
 
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
 
           Text(
             'Please review our policies and terms before using BagsakAni.',
             style: TextStyle(
               color: AppColors.secondaryText,
-              fontSize: 15,
+              fontSize: AppTextSize.body,
               height: 1.4,
             ),
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
 
           Row(
             children: [
               Icon(Icons.update_rounded, color: AppColors.secondaryText, size: 18),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   'Last updated: $kPoliciesLastUpdated',
-                  style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                  style: context.text.bodySmall,
                 ),
               ),
             ],
@@ -198,17 +195,17 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
   Widget _disclaimer() {
     return Container(
       key: const ValueKey('policies-disclaimer'),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.info_outline, color: AppColors.secondaryText, size: 20),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Text(
               'These policies are provided for informational purposes and '
@@ -216,7 +213,7 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
               'laws and regulations before production use.',
               style: TextStyle(
                 color: AppColors.secondaryText,
-                fontSize: 13,
+                fontSize: AppTextSize.small,
                 height: 1.45,
               ),
             ),
@@ -246,7 +243,7 @@ class _PolicyCard extends StatelessWidget {
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -259,7 +256,7 @@ class _PolicyCard extends StatelessWidget {
               onTap: onTap,
               child: Container(
                 constraints: const BoxConstraints(minHeight: 64),
-                padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.md, AppSpace.md),
                 child: Row(
                   children: [
                     Container(
@@ -267,12 +264,12 @@ class _PolicyCard extends StatelessWidget {
                       height: 40,
                       decoration: BoxDecoration(
                         color: AppColors.elevatedSurface,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       child: Icon(section.icon, color: AppColors.primaryGreen, size: 22),
                     ),
 
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpace.md),
 
                     Expanded(
                       child: Column(
@@ -280,18 +277,14 @@ class _PolicyCard extends StatelessWidget {
                         children: [
                           Text(
                             section.title,
-                            style: TextStyle(
-                              color: AppColors.primaryText,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: context.text.titleMedium,
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: AppSpace.xxs),
                           Text(
                             section.summary,
                             style: TextStyle(
                               color: AppColors.secondaryText,
-                              fontSize: 13,
+                              fontSize: AppTextSize.small,
                               height: 1.3,
                             ),
                           ),
@@ -299,7 +292,7 @@ class _PolicyCard extends StatelessWidget {
                       ),
                     ),
 
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpace.sm),
 
                     AnimatedRotation(
                       turns: expanded ? 0.5 : 0,
@@ -323,7 +316,7 @@ class _PolicyCard extends StatelessWidget {
             child: expanded
                 ? Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.lg),
                     decoration: BoxDecoration(
                       border: Border(top: BorderSide(color: AppColors.border)),
                     ),
@@ -359,12 +352,12 @@ class _H extends _Block {
   @override
   Widget build() {
     return Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: 6),
+      padding: const EdgeInsets.only(top: AppSpace.md, bottom: AppSpace.sm),
       child: Text(
         text,
         style: TextStyle(
           color: AppColors.primaryGreen,
-          fontSize: 15,
+          fontSize: AppTextSize.body,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -381,10 +374,10 @@ class _P extends _Block {
   @override
   Widget build() {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Text(
         text,
-        style: TextStyle(color: AppColors.primaryText, fontSize: 15, height: 1.45),
+        style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.45),
       ),
     );
   }
@@ -399,18 +392,18 @@ class _B extends _Block {
   @override
   Widget build() {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final item in items)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(bottom: AppSpace.sm),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(top: 8, right: 10, left: 2),
+                    padding: const EdgeInsets.only(top: AppSpace.sm, right: AppSpace.md, left: AppSpace.xxs),
                     child: Container(
                       width: 6,
                       height: 6,
@@ -425,7 +418,7 @@ class _B extends _Block {
                       item,
                       style: TextStyle(
                         color: AppColors.primaryText,
-                        fontSize: 15,
+                        fontSize: AppTextSize.body,
                         height: 1.45,
                       ),
                     ),
@@ -452,11 +445,11 @@ class _Note extends _Block {
     final accent = important ? AppColors.warning : AppColors.primaryGreen;
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(top: 4, bottom: 10),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(top: AppSpace.xs, bottom: AppSpace.md),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: important ? AppColors.warningSoft : AppColors.elevatedSurface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: accent.withValues(alpha: 0.5)),
       ),
       child: Row(
@@ -467,11 +460,11 @@ class _Note extends _Block {
             color: accent,
             size: 20,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Text(
               text,
-              style: TextStyle(color: AppColors.primaryText, fontSize: 14, height: 1.45),
+              style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.45),
             ),
           ),
         ],

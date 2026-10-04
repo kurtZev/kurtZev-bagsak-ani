@@ -8,6 +8,7 @@ import '../../widgets/motion.dart';
 import '../../widgets/skeleton/skeleton.dart';
 import 'buyer_subscription_payment_screen.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// ============================================================================
 /// BUYER SUBSCRIPTION SCREEN
 ///
@@ -87,15 +88,15 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         title: Text(
           'Cancel request?',
-          style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold, fontSize: 18),
+          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
         ),
         content: Text(
           'Your ${request.planName} request will be withdrawn and will not be reviewed. '
           'If you already paid, contact support before cancelling.',
-          style: TextStyle(color: AppColors.primaryText, fontSize: 14),
+          style: context.text.bodyMedium,
         ),
         actions: [
           TextButton(
@@ -160,7 +161,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
                     final isWide = width >= 650;
                     return SingleChildScrollView(
                       physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                      padding: EdgeInsets.symmetric(horizontal: isWide ? 24 : 16, vertical: 20),
+                      padding: EdgeInsets.symmetric(horizontal: isWide ? AppSpace.xl : AppSpace.lg, vertical: AppSpace.xl),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: BoxConstraints(maxWidth: isWide ? 960 : 540),
@@ -192,17 +193,17 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
       ),
       child: Row(
         children: [
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpace.xs),
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
             tooltip: 'Back',
             icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: AppSpace.xs),
           Expanded(
             child: Text(
               'Subscription',
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.primaryGreen),
+              style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
             ),
           ),
           IconButton(
@@ -216,7 +217,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
                   )
                 : Icon(Icons.refresh_rounded, color: AppColors.primaryGreen),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpace.xs),
         ],
       ),
     );
@@ -228,20 +229,15 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
       child: Column(
         children: [
           Icon(Icons.cloud_off_rounded, size: 56, color: AppColors.secondaryText),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Text(
             _service.error ?? 'Could not load your subscription.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: AppColors.primaryText),
+            style: context.text.bodyMedium,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           ElevatedButton(
             onPressed: _service.refresh,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: AppColors.onPrimary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
             child: const Text('Try again'),
           ),
         ],
@@ -256,23 +252,23 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
       children: [
         if (state.status != BuyerSubscriptionState.statusNone) ...[
           _StatusBanner(state: state),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
         ],
         _buildCurrentPlanCard(state),
         if (pending != null) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           _buildPendingCard(pending),
         ],
-        const SizedBox(height: 26),
+        const SizedBox(height: AppSpace.xl),
         Text(
           'Available plans',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+          style: context.text.titleMedium,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         if (state.plans.isEmpty)
           Text(
             'No plans are available right now.',
-            style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
           )
         else if (isWide)
           Wrap(
@@ -288,16 +284,16 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
             children: [
               for (final plan in state.plans) ...[
                 _buildPlanCard(plan),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.lg),
               ],
             ],
           ),
         if (state.paymentAccount == null && state.plans.any((p) => p.canRequest))
           Padding(
-            padding: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: AppSpace.sm),
             child: Text(
               'Subscription payments are not being accepted right now. Please check back later.',
-              style: TextStyle(fontSize: 13, color: AppColors.warning),
+              style: TextStyle(fontSize: AppTextSize.small, color: AppColors.warning),
             ),
           ),
       ],
@@ -327,17 +323,17 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: state.isActive ? AppColors.brightAccent : AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Current plan', style: TextStyle(fontSize: 13, color: AppColors.secondaryText)),
-          const SizedBox(height: 2),
+          Text('Current plan', style: context.text.bodySmall),
+          const SizedBox(height: AppSpace.xxs),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
@@ -345,7 +341,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
             children: [
               Text(
                 (plan?.name ?? 'Free').toUpperCase(),
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+                style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
               ),
               _Chip(label: statusLabel, color: chipColor),
               if (state.badge != null)
@@ -353,26 +349,26 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
             ],
           ),
           if (plan != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             Text(
               plan.isFree ? '${plan.priceLabel} · free forever' : '${plan.priceLabel} ${plan.termLabel}',
-              style: TextStyle(fontSize: 14, color: AppColors.primaryText, fontWeight: FontWeight.w600),
+              style: context.text.titleSmall,
             ),
           ],
           if (state.isActive && state.expiresAt != null)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: AppSpace.xs),
               child: Text(
                 'Active until ${formatSubscriptionDate(state.expiresAt!)}',
-                style: TextStyle(fontSize: 13.5, color: AppColors.primaryText),
+                style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText),
               ),
             )
           else if (state.status == BuyerSubscriptionState.statusExpired && state.lastEndDate != null)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: AppSpace.xs),
               child: Text(
                 '${state.subscriptionPlan?.name ?? 'Your plan'} expired on ${formatSubscriptionDate(state.lastEndDate!)}',
-                style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText),
+                style: context.text.bodySmall,
               ),
             ),
         ],
@@ -387,10 +383,10 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
   Widget _buildPendingCard(BuyerSubscriptionRequest request) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.warning.withValues(alpha: 0.5)),
       ),
       child: Column(
@@ -399,16 +395,16 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
           Row(
             children: [
               Icon(Icons.hourglass_top_rounded, color: AppColors.warning, size: 20),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   'Payment under review',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.primaryText),
+                  style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.bold, color: AppColors.primaryText),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           _InfoRow(label: 'Plan', value: request.planName),
           _InfoRow(label: 'Amount', value: '₱${request.price.toStringAsFixed(2)}'),
           if (request.submittedAt != null)
@@ -416,7 +412,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
           if (request.paymentReference.isNotEmpty)
             _InfoRow(label: 'Reference no.', value: request.paymentReference),
           _InfoRow(label: 'Receipt', value: request.hasReceipt ? 'Uploaded' : 'Missing'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
             height: 44,
@@ -425,7 +421,6 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.error,
                 side: BorderSide(color: AppColors.error.withValues(alpha: 0.6)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               child: _isCancelling
                   ? SizedBox(
@@ -451,10 +446,10 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
       stagger: true,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpace.xl),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(
             color: isCurrent ? AppColors.brightAccent : (plan.isFree ? AppColors.border : AppColors.primaryGreen),
             width: isCurrent || !plan.isFree ? 1.8 : 1,
@@ -475,7 +470,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
                 Expanded(
                   child: Text(
                     plan.name,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+                    style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                   ),
                 ),
                 if (plan.badge != null)
@@ -483,49 +478,49 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
               ],
             ),
             if (plan.description.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(plan.description, style: TextStyle(fontSize: 13, color: AppColors.secondaryText)),
+              const SizedBox(height: AppSpace.sm),
+              Text(plan.description, style: context.text.bodySmall),
             ],
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.lg),
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Text(
                   plan.priceLabel,
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.primaryText),
+                  style: TextStyle(fontSize: AppTextSize.display, fontWeight: FontWeight.bold, color: AppColors.primaryText),
                 ),
                 Flexible(
                   child: Text(
                     ' ${plan.termLabel}',
-                    style: TextStyle(fontSize: 14, color: AppColors.secondaryText, fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, fontWeight: FontWeight.w500),
                   ),
                 ),
               ],
             ),
             if (plan.benefits.isNotEmpty) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               Divider(height: 1, color: AppColors.border),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               for (final benefit in plan.benefits)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: AppSpace.md),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(Icons.check_circle_rounded, size: 17, color: AppColors.brightAccent),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpace.sm),
                       Expanded(
                         child: Text(
                           benefit,
-                          style: TextStyle(fontSize: 14, color: AppColors.primaryText, height: 1.3),
+                          style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.3),
                         ),
                       ),
                     ],
                   ),
                 ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             _buildPlanButton(plan),
           ],
         ),
@@ -558,13 +553,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
           child: PressScale(
             child: ElevatedButton(
               onPressed: () => _openPayment(plan),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryGreen,
-                foregroundColor: AppColors.onPrimary,
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-              ),
-              child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.body)),
             ),
           ),
         );
@@ -643,27 +632,27 @@ class _StatusBanner extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: accent.withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: accent, size: 24),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: accent)),
-                const SizedBox(height: 4),
+                Text(title, style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.bold, color: accent)),
+                const SizedBox(height: AppSpace.xs),
                 for (final line in lines)
                   Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(line, style: TextStyle(fontSize: 13.5, color: AppColors.primaryText, height: 1.35)),
+                    padding: const EdgeInsets.only(top: AppSpace.xxs),
+                    child: Text(line, style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText, height: 1.35)),
                   ),
               ],
             ),
@@ -684,10 +673,10 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: color.withValues(alpha: 0.5)),
       ),
       child: Row(
@@ -695,13 +684,13 @@ class _Chip extends StatelessWidget {
         children: [
           if (icon != null) ...[
             Icon(icon, size: 14, color: color),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpace.xs),
           ],
           Flexible(
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color),
+              style: TextStyle(fontSize: AppTextSize.caption, fontWeight: FontWeight.w800, color: color),
             ),
           ),
         ],
@@ -719,18 +708,18 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
             width: 110,
-            child: Text(label, style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText)),
+            child: Text(label, style: context.text.bodySmall),
           ),
           Expanded(
             child: Text(
               value,
-              style: TextStyle(fontSize: 13.5, color: AppColors.primaryText, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -754,19 +743,19 @@ class _StaticButton extends StatelessWidget {
       height: 46,
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: color.withValues(alpha: 0.6), width: 1.2),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon, size: 17, color: color),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpace.sm),
           Flexible(
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 14),
+              style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: AppTextSize.body),
             ),
           ),
         ],
@@ -782,22 +771,22 @@ class _BuyerSubscriptionSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget card(int lines) => Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(AppSpace.lg),
+          margin: const EdgeInsets.only(bottom: AppSpace.lg),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: AppColors.border),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SkeletonText(width: 90, fontSize: 13),
-              const SizedBox(height: 8),
-              const SkeletonText(width: 160, fontSize: 20),
-              const SizedBox(height: 12),
-              SkeletonText(lines: lines, fontSize: 14),
+              const SkeletonText(width: 90, fontSize: AppTextSize.small),
+              const SizedBox(height: AppSpace.sm),
+              const SkeletonText(width: 160, fontSize: AppTextSize.title),
+              const SizedBox(height: AppSpace.md),
+              SkeletonText(lines: lines, fontSize: AppTextSize.body),
             ],
           ),
         );
@@ -807,7 +796,7 @@ class _BuyerSubscriptionSkeleton extends StatelessWidget {
       child: Column(
         children: [
           card(2),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           card(5),
           card(5),
         ],

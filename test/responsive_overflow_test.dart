@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:bagsak_ani/theme/theme_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -154,6 +155,10 @@ Widget hostApp(Widget child) {
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      // Follows the theme controller like main.dart, so a test that turns
+      // on dark mode gets the dark text roles as well as the dark palette.
+      darkTheme: AppTheme.dark(),
+      themeMode: themeController.themeMode,
       builder: (context, app) =>
           AppTheme.comfortText(context, app ?? const SizedBox.shrink()),
       home: child,

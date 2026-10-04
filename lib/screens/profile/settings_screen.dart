@@ -6,6 +6,7 @@ import '../../theme/app_colors.dart';
 import 'policies_screen.dart';
 import 'security_screen.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -25,7 +26,7 @@ class SettingsScreen extends StatelessWidget {
                 // HEADER
                 Container(
                   color: AppColors.surface,
-                  padding: const EdgeInsets.fromLTRB(4, 8, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
                       IconButton(
@@ -38,15 +39,11 @@ class SettingsScreen extends StatelessWidget {
                         tooltip: 'Back',
                       ),
 
-                      const SizedBox(width: 2),
+                      const SizedBox(width: AppSpace.xxs),
 
                       Text(
                         'Settings',
-                        style: TextStyle(
-                          color: AppColors.primaryGreen,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                       ),
                     ],
                   ),
@@ -55,7 +52,7 @@ class SettingsScreen extends StatelessWidget {
                 // SETTINGS CONTENT
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -63,7 +60,7 @@ class SettingsScreen extends StatelessWidget {
 
                         const ThemeModeSelector(),
 
-                        const SizedBox(height: 20),
+                        const SizedBox(height: AppSpace.xl),
 
                         _sectionTitle('Alerts'),
 
@@ -75,7 +72,7 @@ class SettingsScreen extends StatelessWidget {
                           onTap: () => NotificationSettingsSheet.show(context),
                         ),
 
-                        const SizedBox(height: 20),
+                        const SizedBox(height: AppSpace.xl),
 
                         _sectionTitle('Privacy and security'),
 
@@ -97,7 +94,7 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ),
 
-                        const SizedBox(height: 20),
+                        const SizedBox(height: AppSpace.xl),
 
                         _sectionTitle('About'),
 
@@ -128,12 +125,12 @@ class SettingsScreen extends StatelessWidget {
                         ),
 
                         // Log out lives on the Profile screen.
-                        const SizedBox(height: 28),
+                        const SizedBox(height: AppSpace.xl),
 
                         Center(
                           child: Text(
                             'BagsakAni version 1.0.0',
-                            style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                            style: context.text.bodySmall,
                           ),
                         ),
                       ],
@@ -152,12 +149,12 @@ class SettingsScreen extends StatelessWidget {
 
   Widget _sectionTitle(String title) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 6),
+      padding: const EdgeInsets.only(left: AppSpace.xs, bottom: AppSpace.sm),
       child: Text(
         title,
         style: TextStyle(
           color: AppColors.secondaryText,
-          fontSize: 14,
+          fontSize: AppTextSize.body,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -177,7 +174,7 @@ class SettingsScreen extends StatelessWidget {
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
           decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: AppColors.border)),
           ),
@@ -185,14 +182,14 @@ class SettingsScreen extends StatelessWidget {
             children: [
               Icon(icon, color: AppColors.primaryGreen, size: 24),
 
-              const SizedBox(width: 14),
+              const SizedBox(width: AppSpace.lg),
 
               Expanded(
                 child: Text(
                   title,
                   style: TextStyle(
                     color: AppColors.primaryText,
-                    fontSize: 16,
+                    fontSize: AppTextSize.bodyLarge,
                     fontWeight: FontWeight.w500,
                   ),
                 ),

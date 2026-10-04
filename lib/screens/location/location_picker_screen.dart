@@ -9,6 +9,7 @@ import '../../widgets/responsive_layout.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// What the picker hands back once the user confirms.
 class LocationPickerResult {
   final ResolvedLocation location;
@@ -306,20 +307,16 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               size: 26,
             ),
           ),
-          const SizedBox(width: 2),
+          const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Text(
               widget.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.primaryGreen,
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-              ),
+              style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
         ],
       ),
     );
@@ -328,7 +325,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   Widget _buildSearchBar() {
     return Container(
       color: AppColors.surface,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      padding: const EdgeInsets.fromLTRB(AppSpace.md, AppSpace.sm, AppSpace.md, AppSpace.md),
       child: Row(
         children: [
           Expanded(
@@ -336,47 +333,41 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               controller: _searchController,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _searchAddress(),
-              style: const TextStyle(fontSize: 16),
+              style: const TextStyle(fontSize: AppTextSize.bodyLarge),
               decoration: InputDecoration(
                 isDense: true,
                 hintText: 'Barangay, street or landmark',
-                hintStyle: TextStyle(fontSize: 15, color: AppColors.secondaryText),
+                hintStyle: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                 prefixIcon: Icon(Icons.search, size: 24, color: AppColors.primaryGreen),
-                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
                 filled: true,
                 fillColor: AppColors.inputBackground,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   borderSide: BorderSide(color: AppColors.border),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   borderSide: BorderSide(color: AppColors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   borderSide: BorderSide(color: AppColors.primaryGreen),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           SizedBox(
             height: 50,
             child: ElevatedButton(
               onPressed: _isSearching ? null : _searchAddress,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryGreen,
                 disabledBackgroundColor: AppColors.primaryGreen.withValues(alpha: 0.55),
-                foregroundColor: AppColors.onPrimary,
-                elevation: 0,
                 // The app theme's Size.fromHeight(52) means "infinitely wide",
                 // which cannot be laid out inside this Row.
                 minimumSize: const Size(0, 50),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
               ),
               child: _isSearching
                   ? SizedBox(
@@ -390,7 +381,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                   : const Text(
                       'Search',
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: AppTextSize.body,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -423,9 +414,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
             if (widget.helperText.isNotEmpty) ...[
               Text(
                 widget.helperText,
-                style: TextStyle(fontSize: 14, color: AppColors.primaryText),
+                style: context.text.bodyMedium,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.md),
             ],
             SizedBox(
               width: double.infinity,
@@ -436,32 +427,32 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               ),
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
 
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpace.md),
               decoration: BoxDecoration(
                 color: AppColors.elevatedSurface,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.location_on, size: 22, color: AppColors.primaryGreen),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpace.sm),
                   Expanded(child: _buildAddressText(point)),
                 ],
               ),
             ),
 
             if (widget.collectInstructions) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.md),
               TextField(
                 controller: _instructionsController,
                 maxLines: 2,
                 maxLength: 300,
-                style: const TextStyle(fontSize: 15),
+                style: const TextStyle(fontSize: AppTextSize.body),
                 decoration: const InputDecoration(
                   labelText: 'Landmark or note (optional)',
                   hintText: 'e.g. Blue gate beside the sari-sari store',
@@ -470,7 +461,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               ),
             ],
 
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.lg),
 
             SizedBox(
               width: double.infinity,
@@ -478,18 +469,15 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               child: ElevatedButton(
                 onPressed: point == null ? null : _confirm,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryGreen,
                   disabledBackgroundColor: AppColors.primaryGreen.withValues(alpha: 0.55),
-                  foregroundColor: AppColors.onPrimary,
-                  elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                 ),
                 child: Text(
                   widget.confirmLabel,
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: AppTextSize.bodyLarge,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -505,7 +493,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     if (point == null) {
       return Text(
         'Move the map or tap "Use My Location".',
-        style: TextStyle(fontSize: 14, color: AppColors.primaryText, height: 1.35),
+        style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.35),
       );
     }
 
@@ -514,14 +502,14 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     if (_isResolvingAddress) {
       return Text(
         'Finding the address…',
-        style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+        style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
       );
     }
     if (_address.isNotEmpty) {
       return Text(
         _address,
         style: TextStyle(
-          fontSize: 15,
+          fontSize: AppTextSize.body,
           color: AppColors.primaryText,
           fontWeight: FontWeight.w600,
           height: 1.35,
@@ -530,7 +518,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     }
     return Text(
       _addressError ?? 'Address not found. Your pin will still be saved.',
-      style: TextStyle(fontSize: 14, color: AppColors.primaryText, height: 1.35),
+      style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.35),
     );
   }
 }

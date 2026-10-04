@@ -7,6 +7,7 @@ import '../../services/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -89,13 +90,13 @@ class _SplashScreenState extends State<SplashScreen> {
                         },
                       ),
 
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpace.xs),
 
                       // App name
                       Text(
                         'BagsakAni',
                         style: TextStyle(
-                          fontSize: 28,
+                          fontSize: AppTextSize.display,
                           fontWeight: FontWeight.w800,
                           color: AppColors.primaryGreen,
                           height: 1.0,
@@ -119,19 +120,16 @@ class _SplashScreenState extends State<SplashScreen> {
                             : ElevatedButton(
                                 onPressed: _onGetStarted,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primaryGreen,
-                                  foregroundColor: AppColors.onPrimary,
-                                  elevation: 0,
                                   padding: EdgeInsets.zero,
                                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(15),
+                                    borderRadius: BorderRadius.circular(AppRadius.lg),
                                   ),
                                 ),
                                 child: const Text(
                                   'Get started',
                                   style: TextStyle(
-                                    fontSize: 23,
+                                    fontSize: AppTextSize.headline,
                                     fontWeight: FontWeight.w400,
                                     height: 1,
                                   ),

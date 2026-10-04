@@ -13,6 +13,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Waits for the user to open the verification link Firebase emailed, to
 /// prove the email belongs to them. Shown after sign-up and when an
 /// unverified account logs in; the app stays signed in to Firebase meanwhile.
@@ -189,7 +190,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 48, 16, 24),
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, 48, AppSpace.lg, AppSpace.xl),
               children: [
                 Center(
                   child: Container(
@@ -202,49 +203,49 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
                     child: Icon(Icons.mark_email_unread_outlined, size: 52, color: AppColors.primaryGreen),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpace.xl),
                 Text(
                   'Verify your email',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 24,
+                    fontSize: AppTextSize.headline,
                     fontWeight: FontWeight.w800,
                     color: AppColors.primaryGreen,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   _status,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, height: 1.4, color: AppColors.primaryText),
+                  style: TextStyle(fontSize: AppTextSize.bodyLarge, height: 1.4, color: AppColors.primaryText),
                 ),
                 Text(
                   widget.email,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: AppTextSize.bodyLarge,
                     height: 1.4,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primaryText,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   'Open the link in that email, then come back and tap "I\'ve verified my email". '
                   'Check your spam folder if you don\'t see it.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.primaryText),
+                  style: TextStyle(fontSize: AppTextSize.body, height: 1.4, color: AppColors.primaryText),
                 ),
                 if (_error != null) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.lg),
                   Text(
                     _error!,
                     key: const Key('verify_email_error'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.error),
+                    style: TextStyle(fontSize: AppTextSize.body, height: 1.4, color: AppColors.error),
                   ),
                 ],
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpace.xl),
                 SizedBox(
                   width: double.infinity,
                   child: PressScale(
@@ -261,7 +262,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -277,7 +278,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 TextButton(
                   onPressed: busy ? null : _leave,
                   child: const Text('Back to login'),

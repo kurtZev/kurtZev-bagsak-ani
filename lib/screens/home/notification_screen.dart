@@ -6,6 +6,8 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
 
@@ -62,7 +64,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
             // HEADER
             Container(
               color: AppColors.surface,
-              padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
+              padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.sm, AppSpace.sm),
               child: Row(
                 children: [
                   IconButton(
@@ -78,11 +80,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     child: Text(
                       'Notifications',
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppColors.primaryGreen,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                     ),
                   ),
                   IconButton(
@@ -103,7 +101,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 width: double.infinity,
                 color: AppColors.surface,
                 alignment: Alignment.centerRight,
-                padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
+                padding: const EdgeInsets.fromLTRB(AppSpace.lg, 0, AppSpace.sm, AppSpace.sm),
                 child: TextButton.icon(
                   onPressed: () async {
                     await notificationService.markAllAsRead();
@@ -120,7 +118,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
               // shared service stay on screen while a refresh runs.
               child: _isLoading && notifications.isEmpty
                   ? SkeletonList(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
                       itemCount: 7,
                       semanticLabel: 'Loading notifications',
                       separator: Divider(height: 1, color: AppColors.border),
@@ -132,7 +130,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           color: AppColors.primaryGreen,
                           onRefresh: _loadNotifications,
                           child: ListView.separated(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
                             itemCount: notifications.length,
                             separatorBuilder: (_, _) => Divider(
                               height: 1,
@@ -152,32 +150,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
   }
 
   Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.elevatedSurface,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.notifications_none_outlined,
-              size: 48,
-              color: AppColors.primaryGreen,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No notifications yet',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primaryText,
-            ),
-          ),
-        ],
+    return const Center(
+      child: SingleChildScrollView(
+        child: StateView.empty(
+          title: 'No notifications yet',
+          message: 'Order updates and Bagsak Presyo alerts will show up here.',
+          icon: Icons.notifications_none_outlined,
+        ),
       ),
     );
   }
@@ -240,7 +219,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
       onTap: () => _handleNotificationTap(notif),
       child: Container(
         color: notif.isRead ? AppColors.surface : AppColors.elevatedSurface,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.lg),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -254,7 +233,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
               ),
               child: Icon(iconData, color: iconColor, size: 24),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.md),
 
             // Content
             Expanded(
@@ -268,42 +247,42 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           notif.title,
                           style: TextStyle(
                             color: AppColors.primaryText,
-                            fontSize: 15,
+                            fontSize: AppTextSize.body,
                             fontWeight: notif.isRead ? FontWeight.w600 : FontWeight.w700,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpace.sm),
                       Text(
                         notif.timeAgo,
                         style: TextStyle(
                           color: AppColors.secondaryText,
-                          fontSize: 12,
+                          fontSize: AppTextSize.caption,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.xs),
                   Text(
                     notif.message,
                     style: TextStyle(
                       color: AppColors.primaryText,
-                      fontSize: 14,
+                      fontSize: AppTextSize.body,
                       height: 1.35,
                     ),
                   ),
                   if (notif.formattedDistance != null) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpace.sm),
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.location_on_outlined, size: 18, color: AppColors.primaryGreen),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: AppSpace.xs),
                         Text(
                           notif.formattedDistance!,
                           style: TextStyle(
                             color: AppColors.primaryGreen,
-                            fontSize: 13,
+                            fontSize: AppTextSize.small,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -316,11 +295,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
             // Unread dot
             if (!notif.isRead) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Container(
                 width: 10,
                 height: 10,
-                margin: const EdgeInsets.only(top: 6),
+                margin: const EdgeInsets.only(top: AppSpace.sm),
                 decoration: BoxDecoration(
                   color: AppColors.primaryGreen,
                   shape: BoxShape.circle,
@@ -345,7 +324,7 @@ class NotificationSettingsSheet extends StatefulWidget {
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
       builder: (ctx) => const NotificationSettingsSheet(),
     );
@@ -427,11 +406,7 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
               Expanded(
                 child: Text(
                   'Notification settings',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primaryText,
-                  ),
+                  style: context.text.titleLarge,
                 ),
               ),
               IconButton(
@@ -441,11 +416,11 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           if (_isLoading)
             Center(
               child: Padding(
-                padding: EdgeInsets.all(24.0),
+                padding: EdgeInsets.all(AppSpace.xl),
                 child: CircularProgressIndicator(color: AppColors.primaryGreen),
               ),
             )
@@ -530,7 +505,7 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
                     },
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
         ],
       ),
       ),

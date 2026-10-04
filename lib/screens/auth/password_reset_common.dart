@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Pieces shared by the forgot-password screens:
 /// ForgotPasswordScreen -> VerifyResetCodeScreen -> ResetPasswordScreen.
 
@@ -137,17 +138,17 @@ class PasswordResetHeader extends StatelessWidget {
             child: Icon(icon, size: 46, color: AppColors.primaryGreen),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpace.xl),
         Text(
           title,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.primaryGreen),
+          style: TextStyle(fontSize: AppTextSize.headline, fontWeight: FontWeight.w800, color: AppColors.primaryGreen),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         Text(
           message,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, height: 1.4, color: AppColors.primaryText),
+          style: TextStyle(fontSize: AppTextSize.bodyLarge, height: 1.4, color: AppColors.primaryText),
         ),
         if (email != null)
           Text(
@@ -155,7 +156,7 @@ class PasswordResetHeader extends StatelessWidget {
             key: const Key('reset_email_label'),
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: AppTextSize.bodyLarge,
               height: 1.4,
               fontWeight: FontWeight.w700,
               color: AppColors.primaryText,
@@ -175,12 +176,12 @@ class PasswordResetError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.only(top: AppSpace.lg),
       child: Text(
         message,
         key: const Key('password_reset_error'),
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.error),
+        style: TextStyle(fontSize: AppTextSize.body, height: 1.4, color: AppColors.error),
       ),
     );
   }
@@ -210,7 +211,7 @@ class PasswordResetButton extends StatelessWidget {
               height: 20,
               child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
             )
-          : Text(label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          : Text(label, style: const TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -239,7 +240,7 @@ class PasswordResetScaffold extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.xl),
               children: children,
             ),
           ),

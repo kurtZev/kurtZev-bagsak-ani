@@ -8,6 +8,8 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 class ConversationsScreen extends StatefulWidget {
   const ConversationsScreen({super.key});
 
@@ -83,7 +85,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
           // Skeleton on a cold load only; a pull-to-refresh keeps the list.
           child: _isLoading && _conversations.isEmpty
               ? SkeletonList(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
                   itemCount: 8,
                   semanticLabel: 'Loading conversations',
                   separator: Divider(
@@ -95,47 +97,29 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                 )
               : _errorMessage != null
                   ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.error_outline, size: 48, color: AppColors.secondaryText),
-                            const SizedBox(height: 12),
-                            Text(
-                              _errorMessage!,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: AppColors.primaryText, fontSize: 15),
-                            ),
-                            const SizedBox(height: 16),
-                            ElevatedButton.icon(
-                              onPressed: _loadConversations,
-                              icon: const Icon(Icons.refresh_rounded),
-                              label: const Text('Try again'),
-                            ),
-                          ],
+                      child: SingleChildScrollView(
+                        child: StateView.error(
+                          title: 'Could not load your chats',
+                          message: _errorMessage,
+                          onAction: _loadConversations,
                         ),
                       ),
                     )
                   : _conversations.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.chat_bubble_outline, size: 60, color: AppColors.secondaryText),
-                              const SizedBox(height: 12),
-                              Text(
-                                'No chats yet',
-                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primaryText),
-                              ),
-                            ],
+                      ? const Center(
+                          child: SingleChildScrollView(
+                            child: StateView.empty(
+                              title: 'No chats yet',
+                              message: 'Tap Chat on a product to message its seller.',
+                              icon: Icons.chat_bubble_outline,
+                            ),
                           ),
                         )
                       : RefreshIndicator(
                           color: AppColors.primaryGreen,
                           onRefresh: _loadConversations,
                           child: ListView.separated(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
                             itemCount: _conversations.length,
                             separatorBuilder: (context, index) => Divider(
                               height: 1,
@@ -158,7 +142,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     final timeStr = conv.latestMessageTime != null ? _formatDate(conv.latestMessageTime!) : '';
 
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.sm),
       leading: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -173,7 +157,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
               right: -2,
               bottom: -2,
               child: Container(
-                padding: const EdgeInsets.all(2),
+                padding: const EdgeInsets.all(AppSpace.xxs),
                 decoration: BoxDecoration(
                   color: AppColors.primaryGreen,
                   shape: BoxShape.circle,
@@ -191,7 +175,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
               conv.displayName,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 16,
+                fontSize: AppTextSize.bodyLarge,
                 fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w600,
                 color: AppColors.primaryText,
               ),
@@ -201,7 +185,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
             Text(
               timeStr,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppTextSize.caption,
                 color: hasUnread ? AppColors.primaryGreen : AppColors.secondaryText,
                 fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
               ),
@@ -209,7 +193,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
         ],
       ),
       subtitle: Padding(
-        padding: const EdgeInsets.only(top: 3),
+        padding: const EdgeInsets.only(top: AppSpace.xs),
         child: Row(
           children: [
             Expanded(
@@ -220,7 +204,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: AppTextSize.body,
                   color: hasUnread ? AppColors.primaryText : AppColors.secondaryText,
                   fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
                 ),
@@ -228,17 +212,17 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
             ),
             if (hasUnread)
               Container(
-                margin: const EdgeInsets.only(left: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                margin: const EdgeInsets.only(left: AppSpace.sm),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
                 decoration: BoxDecoration(
                   color: AppColors.primaryGreen,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Text(
                   conv.unreadCount > 99 ? '99+' : conv.unreadCount.toString(),
                   style: TextStyle(
                     color: AppColors.onPrimary,
-                    fontSize: 12,
+                    fontSize: AppTextSize.caption,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

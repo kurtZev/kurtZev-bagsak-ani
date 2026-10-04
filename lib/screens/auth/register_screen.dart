@@ -15,6 +15,7 @@ import '../../utils/password_rules.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/password_requirements.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Registration screen with real backend user persistence and password validation.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -211,14 +212,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         title: Text(
           'Email already registered',
           style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
         ),
         content: Text(
           'This email is already registered. Please log in or use a different email.',
-          style: TextStyle(color: AppColors.primaryText, fontSize: 16),
+          style: context.text.bodyLarge,
         ),
         actions: [
           TextButton(
@@ -270,7 +271,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+              padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xxl, AppSpace.xl, AppSpace.xl),
               child: Shake(trigger: _shakeCount, child: Form(
                 key: _formKey,
                 child: Column(
@@ -291,31 +292,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                     )),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
 
                     // App name
                     Text(
                       'BagsakAni',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 30,
+                        fontSize: AppTextSize.display,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primaryGreen,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.md),
 
                     // Screen title
                     Text(
                       'Create account',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 22,
+                        fontSize: AppTextSize.headline,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primaryText,
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpace.xl),
 
                     // Account type
                     _AccountTypeSelector(
@@ -323,7 +324,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       enabled: !_isLoading,
                       onChanged: (role) => setState(() => _role = role),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: AppSpace.xl),
 
                     // Name
                     TextFormField(
@@ -338,30 +339,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         filled: true,
                         fillColor: AppColors.inputBackground,
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
+                          horizontal: AppSpace.lg,
+                          vertical: AppSpace.lg,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(color: AppColors.border),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(color: AppColors.border),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(
                             color: AppColors.primaryGreen,
                             width: 2,
                           ),
                         ),
                         errorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(color: AppColors.error),
                         ),
                         focusedErrorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(
                             color: AppColors.error,
                             width: 2,
@@ -371,7 +372,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       validator: _validateName,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.lg),
 
                     // Email
                     TextFormField(
@@ -388,30 +389,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         filled: true,
                         fillColor: AppColors.inputBackground,
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
+                          horizontal: AppSpace.lg,
+                          vertical: AppSpace.lg,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(color: AppColors.border),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(color: AppColors.border),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(
                             color: AppColors.primaryGreen,
                             width: 2,
                           ),
                         ),
                         errorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(color: AppColors.error),
                         ),
                         focusedErrorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(
                             color: AppColors.error,
                             width: 2,
@@ -421,7 +422,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       validator: _validateEmail,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.lg),
 
                     // Password
                     TextFormField(
@@ -448,30 +449,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         filled: true,
                         fillColor: AppColors.inputBackground,
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
+                          horizontal: AppSpace.lg,
+                          vertical: AppSpace.lg,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(color: AppColors.border),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(color: AppColors.border),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(
                             color: AppColors.primaryGreen,
                             width: 2,
                           ),
                         ),
                         errorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(color: AppColors.error),
                         ),
                         focusedErrorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(
                             color: AppColors.error,
                             width: 2,
@@ -486,7 +487,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       password: _passwordController,
                       emailController: _emailController,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.lg),
 
                     // Confirm password
                     TextFormField(
@@ -514,30 +515,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         filled: true,
                         fillColor: AppColors.inputBackground,
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
+                          horizontal: AppSpace.lg,
+                          vertical: AppSpace.lg,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(color: AppColors.border),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(color: AppColors.border),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(
                             color: AppColors.primaryGreen,
                             width: 2,
                           ),
                         ),
                         errorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(color: AppColors.error),
                         ),
                         focusedErrorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           borderSide: BorderSide(
                             color: AppColors.error,
                             width: 2,
@@ -547,7 +548,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       validator: _validateConfirmPassword,
                     ),
-                    const SizedBox(height: 26),
+                    const SizedBox(height: AppSpace.xl),
 
                     // Register button
                     SizedBox(
@@ -555,12 +556,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: PressScale(child: ElevatedButton(
                         onPressed: _isLoading ? null : _submitForm,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryGreen,
-                          foregroundColor: AppColors.onPrimary,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                           ),
-                          elevation: 0,
                         ),
                         child: _isLoading
                             ? SizedBox(
@@ -576,13 +574,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             : const Text(
                                 'Create account',
                                 style: TextStyle(
-                                  fontSize: 18,
+                                  fontSize: AppTextSize.title,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                       )),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: AppSpace.lg),
 
                     // Bottom link back to Login
                     Wrap(
@@ -591,7 +589,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       children: [
                         Text(
                           'Have an account?',
-                          style: TextStyle(fontSize: 16, color: AppColors.primaryText),
+                          style: context.text.bodyLarge,
                         ),
                         TextButton(
                           onPressed: () {
@@ -605,7 +603,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           child: Text(
                             'Log in',
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: AppTextSize.bodyLarge,
                               fontWeight: FontWeight.w700,
                               color: AppColors.primaryGreen,
                             ),
@@ -663,14 +661,10 @@ class _AccountTypeSelector extends StatelessWidget {
           header: true,
           child: Text(
             'I want to',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primaryText,
-            ),
+            style: context.text.titleMedium,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.md),
         LayoutBuilder(
           builder: (context, constraints) {
             // Side by side when there is room; stacked on narrow phones or
@@ -679,7 +673,7 @@ class _AccountTypeSelector extends StatelessWidget {
             if (constraints.maxWidth < 340 || textScale > 1.3) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [buyer, const SizedBox(height: 12), seller],
+                children: [buyer, const SizedBox(height: AppSpace.md), seller],
               );
             }
             return IntrinsicHeight(
@@ -687,7 +681,7 @@ class _AccountTypeSelector extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(child: buyer),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpace.md),
                   Expanded(child: seller),
                 ],
               ),
@@ -695,11 +689,11 @@ class _AccountTypeSelector extends StatelessWidget {
           },
         ),
         if (selected == AccountRole.seller) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           Text(
             'After signing up, you will add your farm or shop details for '
             'verification before you can start selling.',
-            style: TextStyle(fontSize: 14, color: AppColors.secondaryText, height: 1.35),
+            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, height: 1.35),
           ),
         ],
       ],
@@ -737,7 +731,7 @@ class _AccountTypeCard extends StatelessWidget {
             ? AppColors.primaryGreen.withValues(alpha: 0.10)
             : AppColors.inputBackground,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: BorderSide(
             color: selected ? AppColors.primaryGreen : AppColors.border,
             width: selected ? 2 : 1,
@@ -749,7 +743,7 @@ class _AccountTypeCard extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 96),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.md, AppSpace.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -764,19 +758,19 @@ class _AccountTypeCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: AppTextSize.title,
                       fontWeight: FontWeight.w700,
                       color: selected ? AppColors.primaryGreen : AppColors.primaryText,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpace.xxs),
                   Text(
                     description,
-                    style: TextStyle(fontSize: 14, color: AppColors.secondaryText, height: 1.3),
+                    style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, height: 1.3),
                   ),
                 ],
               ),

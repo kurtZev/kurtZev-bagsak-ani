@@ -13,6 +13,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/dark_mode_toggle.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.initialEmail});
 
@@ -170,12 +171,12 @@ class _LoginScreenState extends State<LoginScreen> {
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         title: Row(
           children: [
             Icon(Icons.error_outline, color: AppColors.error),
-            SizedBox(width: 10),
+            SizedBox(width: AppSpace.md),
             Flexible(
               child: Text(
                 'Could not log in',
@@ -186,18 +187,11 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         content: Text(
           message,
-          style: TextStyle(color: AppColors.primaryText, fontSize: 16),
+          style: context.text.bodyLarge,
         ),
         actions: [
           PressScale(child: ElevatedButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: AppColors.onPrimary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
             child: const Text('OK'),
           )),
         ],
@@ -213,14 +207,14 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Stack(children: [
         Positioned.fill(child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.xl),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.xl),
                   // Logo
                   Entrance(offsetY: 12, child: SizedBox(
                     height: 80,
@@ -234,28 +228,28 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   )),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.lg),
                   // Title
                   Text(
                     'BagsakAni',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 28,
+                      fontSize: AppTextSize.display,
                       fontWeight: FontWeight.bold,
                       color: AppColors.primaryGreen,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   Text(
                     'Log in',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: AppTextSize.title,
                       fontWeight: FontWeight.w600,
                       color: AppColors.primaryText,
                     ),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: AppSpace.xl),
                   // Form
                   Entrance(delay: const Duration(milliseconds: 80), child: Shake(trigger: _shakeCount, child: Form(
                     key: _formKey,
@@ -275,30 +269,30 @@ class _LoginScreenState extends State<LoginScreen> {
                             filled: true,
                             fillColor: AppColors.inputBackground,
                             contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
+                              horizontal: AppSpace.lg,
+                              vertical: AppSpace.lg,
                             ),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               borderSide: BorderSide(
                                 color: AppColors.border,
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               borderSide: BorderSide(
                                 color: AppColors.border,
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               borderSide: BorderSide(
                                 color: AppColors.primaryGreen,
                                 width: 2,
                               ),
                             ),
                             errorBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               borderSide: BorderSide(
                                 color: AppColors.error,
                               ),
@@ -309,7 +303,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           validator: _validateEmail,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.lg),
 
                         // Password Field
                         TextFormField(
@@ -338,30 +332,30 @@ class _LoginScreenState extends State<LoginScreen> {
                             filled: true,
                             fillColor: AppColors.inputBackground,
                             contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
+                              horizontal: AppSpace.lg,
+                              vertical: AppSpace.lg,
                             ),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               borderSide: BorderSide(
                                 color: AppColors.border,
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               borderSide: BorderSide(
                                 color: AppColors.border,
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               borderSide: BorderSide(
                                 color: AppColors.primaryGreen,
                                 width: 2,
                               ),
                             ),
                             errorBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               borderSide: BorderSide(
                                 color: AppColors.error,
                               ),
@@ -372,7 +366,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           validator: _validatePassword,
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.md),
 
                         // Forgot Password Link
                         Align(
@@ -391,19 +385,16 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: AppSpace.xl),
 
                         // Login Button
                         PressScale(child: ElevatedButton(
                           onPressed: _isLoading ? null : _submitForm,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryGreen,
-                            foregroundColor: AppColors.onPrimary,
                             minimumSize: const Size.fromHeight(56),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
                             ),
-                            elevation: 0,
                           ),
                           child: _isLoading
                               ? SizedBox(
@@ -419,7 +410,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               : const Text(
                                   'Log in',
                                   style: TextStyle(
-                                    fontSize: 18,
+                                    fontSize: AppTextSize.title,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -427,7 +418,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
                   ))),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.xl),
 
                   // Sign Up Link
                   Wrap(
@@ -436,10 +427,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       Text(
                         'No account yet?',
-                        style: TextStyle(
-                          color: AppColors.primaryText,
-                          fontSize: 16,
-                        ),
+                        style: context.text.bodyLarge,
                       ),
                       TextButton(
                         onPressed: () {
@@ -455,13 +443,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: TextStyle(
                             color: AppColors.primaryGreen,
                             fontWeight: FontWeight.w700,
-                            fontSize: 16,
+                            fontSize: AppTextSize.bodyLarge,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.xl),
                 ],
               ),
             ),

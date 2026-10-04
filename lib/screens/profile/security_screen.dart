@@ -11,6 +11,7 @@ import '../../utils/password_rules.dart';
 import '../../widgets/password_requirements.dart';
 import '../../widgets/app_snackbar.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Settings -> Security. Firebase owns the password, password reset and
 /// email verification; this screen only calls [AuthProvider], which keeps
 /// that logic in one place. Only controls that work for the signed-in
@@ -132,7 +133,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                 // HEADER
                 Container(
                   color: AppColors.surface,
-                  padding: const EdgeInsets.fromLTRB(4, 8, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
                       IconButton(
@@ -140,15 +141,11 @@ class _SecurityScreenState extends State<SecurityScreen> {
                         icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
                         tooltip: 'Back',
                       ),
-                      const SizedBox(width: 2),
+                      const SizedBox(width: AppSpace.xxs),
                       Expanded(
                         child: Text(
                           'Security',
-                          style: TextStyle(
-                            color: AppColors.primaryGreen,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
                       if (status.firebaseSession)
@@ -166,7 +163,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
 
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -190,7 +187,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                         ),
 
                         if (!status.firebaseSession) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           _note(
                             'To change your password or manage email verification here, '
                             'log out and log in again with your email and password.',
@@ -198,11 +195,11 @@ class _SecurityScreenState extends State<SecurityScreen> {
                         ],
 
                         if (status.firebaseSession && !status.emailVerified) ...[
-                          const SizedBox(height: 20),
+                          const SizedBox(height: AppSpace.xl),
                           _sectionTitle('Email verification'),
                           _note('Please verify your email before continuing. '
                               'Open the link we email you, then tap "Check verification".'),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpace.sm),
                           _actionItem(
                             key: const Key('security_resend_verification'),
                             icon: Icons.mark_email_unread_outlined,
@@ -220,7 +217,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                         ],
 
                         if (status.passwordSignIn) ...[
-                          const SizedBox(height: 20),
+                          const SizedBox(height: AppSpace.xl),
                           _sectionTitle('Password'),
                           _actionItem(
                             key: const Key('security_change_password'),
@@ -236,7 +233,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                           ),
                         ],
 
-                        const SizedBox(height: 20),
+                        const SizedBox(height: AppSpace.xl),
                         _sectionTitle('Session'),
                         _actionItem(
                           key: const Key('security_sign_out'),
@@ -258,18 +255,18 @@ class _SecurityScreenState extends State<SecurityScreen> {
 
   Widget _sectionTitle(String title) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 6),
+      padding: const EdgeInsets.only(left: AppSpace.xs, bottom: AppSpace.sm),
       child: Text(
         title,
-        style: TextStyle(color: AppColors.secondaryText, fontSize: 14, fontWeight: FontWeight.w700),
+        style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body, fontWeight: FontWeight.w700),
       ),
     );
   }
 
   Widget _note(String text) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Text(text, style: TextStyle(color: AppColors.secondaryText, fontSize: 14, height: 1.4)),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
+      child: Text(text, style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body, height: 1.4)),
     );
   }
 
@@ -278,19 +275,19 @@ class _SecurityScreenState extends State<SecurityScreen> {
       color: AppColors.surface,
       child: Container(
         constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
         decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
         child: Row(
           children: [
             Icon(icon, color: highlight ? AppColors.error : AppColors.primaryGreen, size: 24),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpace.lg),
             Expanded(
               child: Text(
                 label,
-                style: TextStyle(color: AppColors.primaryText, fontSize: 16, fontWeight: FontWeight.w500),
+                style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w500),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             Flexible(
               child: Text(
                 value,
@@ -298,7 +295,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: highlight ? AppColors.error : AppColors.secondaryText,
-                  fontSize: 15,
+                  fontSize: AppTextSize.body,
                   fontWeight: highlight ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
@@ -323,16 +320,16 @@ class _SecurityScreenState extends State<SecurityScreen> {
         onTap: _busy ? null : onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
           child: Row(
             children: [
               Icon(icon, color: AppColors.primaryGreen, size: 24),
-              const SizedBox(width: 14),
+              const SizedBox(width: AppSpace.lg),
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(color: AppColors.primaryText, fontSize: 16, fontWeight: FontWeight.w500),
+                  style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w500),
                 ),
               ),
               busy
@@ -446,7 +443,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                 decoration: _decoration('Current password'),
                 validator: (v) => (v == null || v.isEmpty) ? 'Please enter your current password' : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               TextFormField(
                 key: const Key('new_password_field'),
                 controller: _newPassword,
@@ -458,7 +455,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                     ChangePasswordDialog.newPasswordProblem(v ?? '', current: _current.text, email: _email),
               ),
               PasswordRequirements(password: _newPassword, email: _email),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               TextFormField(
                 key: const Key('confirm_password_field'),
                 controller: _confirm,
@@ -469,11 +466,11 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                 onFieldSubmitted: (_) => _submit(),
               ),
               if (_error != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 Text(
                   _error!,
                   key: const Key('change_password_error'),
-                  style: TextStyle(color: AppColors.error, fontSize: 14),
+                  style: TextStyle(color: AppColors.error, fontSize: AppTextSize.body),
                 ),
               ],
             ],

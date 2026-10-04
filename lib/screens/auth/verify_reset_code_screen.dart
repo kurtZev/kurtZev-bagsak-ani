@@ -10,6 +10,7 @@ import '../../widgets/motion.dart';
 import 'password_reset_common.dart';
 import 'reset_password_screen.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Forgot password, step 2: the 6-digit code from the email. The backend
 /// checks it (right, not expired, for this email, unused, not over-guessed)
 /// and answers with a one-time reset token for [ResetPasswordScreen].
@@ -150,15 +151,15 @@ class _VerifyResetCodeScreenState extends State<VerifyResetCodeScreen> {
           message: neutralResetSentMessage,
           email: widget.email,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         Text(
           minutes == null
               ? 'Check your spam folder if you don\'t see it.'
               : 'The code expires in $minutes minutes. Check your spam folder if you don\'t see it.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.secondaryText),
+          style: TextStyle(fontSize: AppTextSize.body, height: 1.4, color: AppColors.secondaryText),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpace.xl),
         TextField(
           key: const Key('reset_code_field'),
           controller: _codeController,
@@ -173,7 +174,7 @@ class _VerifyResetCodeScreenState extends State<VerifyResetCodeScreen> {
             LengthLimitingTextInputFormatter(_codeLength),
           ],
           style: TextStyle(
-            fontSize: 28,
+            fontSize: AppTextSize.display,
             fontWeight: FontWeight.w700,
             letterSpacing: 12,
             color: AppColors.primaryText,
@@ -187,7 +188,7 @@ class _VerifyResetCodeScreenState extends State<VerifyResetCodeScreen> {
           onSubmitted: (_) => _verify(),
         ),
         if (_error != null) PasswordResetError(_error!),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpace.xl),
         PressScale(
           child: PasswordResetButton(
             key: const Key('verify_reset_code_button'),
@@ -196,7 +197,7 @@ class _VerifyResetCodeScreenState extends State<VerifyResetCodeScreen> {
             onPressed: _codeComplete ? _verify : null,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         OutlinedButton.icon(
           key: const Key('resend_reset_code_button'),
           onPressed: _busy || _cooldown > 0 ? null : _resend,
@@ -206,7 +207,7 @@ class _VerifyResetCodeScreenState extends State<VerifyResetCodeScreen> {
           label: Text(_cooldown > 0 ? 'Resend Code (${_cooldown}s)' : 'Resend Code'),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
           child: const Text('Use a different email'),

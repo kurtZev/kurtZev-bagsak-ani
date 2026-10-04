@@ -14,6 +14,8 @@ import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 class ChatWithSellerScreen extends StatefulWidget {
   final int? conversationId;
   /// User id of the other participant. Works in both directions, so a seller
@@ -115,7 +117,7 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
           ),
           title: Text(
             widget.sellerName,
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+            style: context.text.titleLarge,
           ),
         ),
         body: const SkeletonChatBubbles(),
@@ -136,25 +138,11 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
           title: Text(widget.sellerName),
         ),
         body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.error_outline, size: 48, color: AppColors.secondaryText),
-                const SizedBox(height: 12),
-                Text(
-                  _resolveError ?? 'Could not open the chat.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.primaryText, fontSize: 15),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton.icon(
-                  onPressed: _resolveConversation,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Try again'),
-                ),
-              ],
+          child: SingleChildScrollView(
+            child: StateView.error(
+              title: 'Could not open the chat',
+              message: _resolveError,
+              onAction: _resolveConversation,
             ),
           ),
         ),
@@ -309,14 +297,14 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
       builder: (ctx) {
         return AlertDialog(
           backgroundColor: AppColors.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
           title: const Text('Send photo'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   child: Image.file(
                     File(imagePath),
                     height: 180,
@@ -324,10 +312,10 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                     fit: BoxFit.cover,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextField(
                   controller: captionController,
-                  style: const TextStyle(fontSize: 15),
+                  style: const TextStyle(fontSize: AppTextSize.body),
                   decoration: const InputDecoration(
                     hintText: 'Add a message (optional)',
                   ),
@@ -361,12 +349,12 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
       builder: (ctx) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.lg, horizontal: AppSpace.sm),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -466,7 +454,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
             // Seller profile
             _SellerAvatar(imageUrl: widget.sellerImage),
 
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.md),
 
             // Who you are talking to. (The old "Verified" tag and "Active
             // now" line were shown for everyone, whatever the real status.)
@@ -479,18 +467,14 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                     widget.sellerName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryText,
-                    ),
+                    style: context.text.titleMedium,
                   ),
                   if (widget.shopName.isNotEmpty && widget.shopName != widget.sellerName)
                     Text(
                       widget.shopName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                      style: context.text.bodySmall,
                     ),
                 ],
               ),
@@ -511,17 +495,17 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
             if (widget.productName != null && widget.productName!.isNotEmpty)
               Container(
                 width: double.infinity,
-                margin: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-                padding: const EdgeInsets.all(10),
+                margin: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.sm),
+                padding: const EdgeInsets.all(AppSpace.md),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
                   children: [
                     _ProductImage(imageUrl: widget.productImage),
-                    const SizedBox(width: 9),
+                    const SizedBox(width: AppSpace.sm),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -530,11 +514,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                             widget.productName!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primaryText,
-                            ),
+                            style: context.text.titleSmall,
                           ),
                           if ((widget.productPrice ?? '').isNotEmpty)
                             Text(
@@ -542,7 +522,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppTextSize.body,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.primaryGreen,
                               ),
@@ -558,12 +538,12 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
             if (!provider.isConnected)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
                 color: AppColors.warningSoft,
                 alignment: Alignment.center,
                 child: Text(
                   'Connecting…',
-                  style: TextStyle(fontSize: 14, color: AppColors.warning, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: AppTextSize.body, color: AppColors.warning, fontWeight: FontWeight.w600),
                 ),
               ),
 
@@ -575,7 +555,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                       ? _buildEmptyState()
                       : ListView.builder(
                           controller: _scrollController,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
                           itemCount: provider.messages.length,
                           itemBuilder: (context, index) {
                             final msg = provider.messages[index];
@@ -597,14 +577,14 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
             // TYPING INDICATOR BUBBLE
             if (provider.isOtherUserTyping)
               Padding(
-                padding: const EdgeInsets.only(left: 16, bottom: 6),
+                padding: const EdgeInsets.only(left: AppSpace.lg, bottom: AppSpace.sm),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(color: AppColors.border),
                     ),
                     child: Row(
@@ -614,10 +594,10 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                           child: Text(
                             '${widget.sellerName} is typing',
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                            style: context.text.bodySmall,
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: AppSpace.sm),
                         SizedBox(
                           width: 12,
                           height: 12,
@@ -639,12 +619,12 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                 color: AppColors.surface,
                 height: 58,
                 child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
                   scrollDirection: Axis.horizontal,
                   itemCount: _suggestions.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  separatorBuilder: (_, _) => const SizedBox(width: AppSpace.sm),
                   itemBuilder: (context, i) => ActionChip(
-                    label: Text(_suggestions[i], style: TextStyle(fontSize: 14, color: AppColors.primaryGreen)),
+                    label: Text(_suggestions[i], style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryGreen)),
                     backgroundColor: AppColors.elevatedSurface,
                     side: BorderSide(color: AppColors.border),
                     onPressed: () => _useSuggestion(_suggestions[i]),
@@ -654,7 +634,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
 
             // MESSAGE INPUT
             Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              padding: const EdgeInsets.fromLTRB(AppSpace.md, AppSpace.sm, AppSpace.md, AppSpace.md),
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 border: Border(
@@ -675,7 +655,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                     ),
                   ),
 
-                  const SizedBox(width: 2),
+                  const SizedBox(width: AppSpace.xxs),
 
                   // Text field
                   Expanded(
@@ -684,38 +664,38 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _sendMessage(),
                       onChanged: (val) => provider.onInputChanged(val),
-                      style: const TextStyle(fontSize: 16),
+                      style: const TextStyle(fontSize: AppTextSize.bodyLarge),
                       minLines: 1,
                       maxLines: 4,
                       decoration: InputDecoration(
                         hintText: 'Type a message',
                         hintStyle: TextStyle(
-                          fontSize: 15,
+                          fontSize: AppTextSize.body,
                           color: AppColors.secondaryText,
                         ),
                         filled: true,
                         fillColor: AppColors.inputBackground,
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
+                          horizontal: AppSpace.lg,
+                          vertical: AppSpace.md,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                           borderSide: BorderSide(color: AppColors.border),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                           borderSide: BorderSide(color: AppColors.border),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                           borderSide: BorderSide(color: AppColors.primaryGreen, width: 2),
                         ),
                       ),
                     ),
                   ),
 
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.sm),
 
                   // Send button
                   Semantics(
@@ -752,17 +732,13 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   }
 
   Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.chat_bubble_outline_rounded, size: 56, color: AppColors.secondaryText),
-          const SizedBox(height: 10),
-          Text(
-            'No messages yet',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText),
-          ),
-        ],
+    return const Center(
+      child: SingleChildScrollView(
+        child: StateView.empty(
+          title: 'No messages yet',
+          message: 'Ask about price, stock or where to meet.',
+          icon: Icons.chat_bubble_outline_rounded,
+        ),
       ),
     );
   }
@@ -774,7 +750,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
+        margin: const EdgeInsets.only(bottom: AppSpace.md),
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.75,
         ),
@@ -783,14 +759,14 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
           children: [
             Container(
               padding: EdgeInsets.symmetric(
-                horizontal: msg.isImage ? 6 : 14,
-                vertical: msg.isImage ? 6 : 10,
+                horizontal: msg.isImage ? AppSpace.sm : AppSpace.lg,
+                vertical: msg.isImage ? AppSpace.sm : AppSpace.md,
               ),
               decoration: BoxDecoration(
                 color: isMine ? AppColors.primaryGreen : AppColors.surface,
                 borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(14),
-                  topRight: const Radius.circular(14),
+                  topLeft: const Radius.circular(AppRadius.lg),
+                  topRight: const Radius.circular(AppRadius.lg),
                   bottomLeft: Radius.circular(isMine ? 14 : 3),
                   bottomRight: Radius.circular(isMine ? 3 : 14),
                 ),
@@ -811,7 +787,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                     GestureDetector(
                       onTap: () => _viewFullScreenImage(msg.imageUrl!),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         child: msg.imageUrl!.startsWith('http')
                             ? Image.network(
                                 msg.imageUrl!,
@@ -837,11 +813,11 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                   // TEXT CONTENT
                   if (msg.content.isNotEmpty)
                     Padding(
-                      padding: EdgeInsets.only(top: msg.isImage ? 6 : 0),
+                      padding: EdgeInsets.only(top: msg.isImage ? AppSpace.sm : 0),
                       child: Text(
                         msg.content,
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: AppTextSize.body,
                           color: isMine ? AppColors.onPrimary : AppColors.primaryText,
                           height: 1.3,
                         ),
@@ -851,7 +827,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               ),
             ),
 
-            const SizedBox(height: 3),
+            const SizedBox(height: AppSpace.xs),
 
             // TIME & STATUS ROW
             Row(
@@ -859,10 +835,10 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               children: [
                 Text(
                   timeStr,
-                  style: TextStyle(fontSize: 12, color: AppColors.secondaryText),
+                  style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
                 ),
                 if (isMine) ...[
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppSpace.xs),
                   if (msg.isPending)
                     Icon(Icons.access_time, size: 15, color: AppColors.secondaryText)
                   else if (msg.hasError)
@@ -871,7 +847,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.error,
                         minimumSize: const Size(48, 36),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                       ),
                       icon: const Icon(Icons.error_outline, size: 18),
                       label: const Text('Not sent. Try again'),
@@ -927,7 +903,7 @@ class _ProductImage extends StatelessWidget {
       height: 52,
       decoration: BoxDecoration(
         color: AppColors.border,
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         image: imageUrl != null && imageUrl!.startsWith('http')
             ? DecorationImage(image: NetworkImage(imageUrl!), fit: BoxFit.cover)
             : null,

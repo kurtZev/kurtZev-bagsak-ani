@@ -23,6 +23,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 // ============================================================
 // PROFILE DATA
 // ============================================================
@@ -170,7 +171,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 750),
               child: const SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, 24),
+                padding: EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
                 child: SkeletonProfile(),
               ),
             ),
@@ -230,7 +231,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
 
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
 
                     child: Column(
                       children: [
@@ -244,17 +245,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 'My Account',
                                 style: TextStyle(
                                   color: AppColors.primaryGreen,
-                                  fontSize: 22,
+                                  fontSize: AppTextSize.headline,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
-                            SizedBox(width: 8),
+                            SizedBox(width: AppSpace.sm),
                             TopNavActions(),
                           ],
                         ),
 
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.lg),
 
                         // =================================================
                         // PROFILE IMAGE, NAME AND EMAIL
@@ -273,7 +274,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
 
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.md),
 
                         if (displayName.isNotEmpty)
                           Text(
@@ -281,21 +282,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: AppColors.primaryText,
-                              fontSize: 21,
+                              fontSize: AppTextSize.headline,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
 
                         if (displayEmail.isNotEmpty) ...[
-                          const SizedBox(height: 2),
+                          const SizedBox(height: AppSpace.xxs),
                           Text(
                             displayEmail,
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: AppColors.secondaryText, fontSize: 15),
+                            style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
                           ),
                         ],
 
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.lg),
 
                         // =================================================
                         // EDIT PROFILE BUTTON
@@ -309,11 +310,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           icon: const Icon(Icons.edit_outlined, size: 22),
                           label: const Text('Edit profile'),
                           style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpace.xl),
                           ),
                         ),
 
-                        const SizedBox(height: 20),
+                        const SizedBox(height: AppSpace.xl),
 
                         // =================================================
                         // SELLER MODE / APPLICATION / BECOME A SELLER
@@ -500,17 +501,17 @@ class _SellerStatusBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      margin: const EdgeInsets.only(bottom: AppSpace.sm),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.md, AppSpace.md),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: borderColor == null ? null : Border.all(color: borderColor!),
       ),
       child: Row(
         children: [
           Icon(icon, color: titleColor, size: 24),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Text(
               title,
@@ -519,24 +520,22 @@ class _SellerStatusBanner extends StatelessWidget {
               style: TextStyle(
                 color: titleColor,
                 fontWeight: FontWeight.w700,
-                fontSize: 15,
+                fontSize: AppTextSize.body,
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           PressScale(child: ElevatedButton(
             onPressed: onPressed,
             style: ElevatedButton.styleFrom(
               backgroundColor: buttonBackground,
               foregroundColor: buttonForeground,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
               minimumSize: const Size(48, 44),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: Text(
               buttonLabel,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.body),
             ),
           )),
         ],
@@ -575,7 +574,7 @@ class _ProfileMenuItem extends StatelessWidget {
 
         child: Container(
           constraints: const BoxConstraints(minHeight: 60),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.md, horizontal: AppSpace.sm),
 
           decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: AppColors.border)),
@@ -586,7 +585,7 @@ class _ProfileMenuItem extends StatelessWidget {
               // ICON
               Icon(icon, color: iconColor ?? AppColors.primaryGreen, size: 26),
 
-              const SizedBox(width: 14),
+              const SizedBox(width: AppSpace.lg),
 
               // LABEL
               Expanded(
@@ -596,7 +595,7 @@ class _ProfileMenuItem extends StatelessWidget {
                   style: TextStyle(
                     color: labelColor ?? AppColors.primaryText,
 
-                    fontSize: 16,
+                    fontSize: AppTextSize.bodyLarge,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -692,17 +691,17 @@ class _EditProfileViewState extends State<_EditProfileView> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
       ),
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Padding(
-              padding: EdgeInsets.only(top: 16, bottom: 4),
+              padding: EdgeInsets.only(top: AppSpace.lg, bottom: AppSpace.xs),
               child: Text(
                 'Profile photo',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.title),
               ),
             ),
             ListTile(
@@ -733,7 +732,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                   _removeProfilePhoto();
                 },
               ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
           ],
         ),
       ),
@@ -855,7 +854,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
 
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.xl),
 
               child: Column(
                 children: [
@@ -874,23 +873,19 @@ class _EditProfileViewState extends State<_EditProfileView> {
                         ),
                       ),
 
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.xs),
 
                       Expanded(
                         child: Text(
                           'Edit profile',
 
-                          style: TextStyle(
-                            color: AppColors.primaryGreen,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
                     ],
                   ),
 
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.lg),
 
                   // ==================================================
                   // PROFILE PHOTO
@@ -939,7 +934,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
                           child: _isPhotoBusy
                               ? Padding(
-                                  padding: EdgeInsets.all(7),
+                                  padding: EdgeInsets.all(AppSpace.sm),
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                     color: AppColors.onPrimary,
@@ -955,7 +950,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.xl),
 
                   // ==================================================
                   // FULL NAME
@@ -985,7 +980,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                     keyboardType: TextInputType.phone,
                   ),
 
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
 
                   // ==================================================
                   // SAVE BUTTON
@@ -997,17 +992,6 @@ class _EditProfileViewState extends State<_EditProfileView> {
                     child: ElevatedButton(
                       onPressed: isSaving ? null : _handleSave,
 
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryGreen,
-
-                        foregroundColor: AppColors.onPrimary,
-
-                        elevation: 0,
-
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
 
                       child: isSaving
                           ? SizedBox(
@@ -1023,7 +1007,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                               'Save',
 
                               style: TextStyle(
-                                fontSize: 17,
+                                fontSize: AppTextSize.bodyLarge,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -1053,7 +1037,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
     return Container(
       width: double.infinity,
 
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: AppSpace.lg),
 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1062,14 +1046,10 @@ class _EditProfileViewState extends State<_EditProfileView> {
           Text(
             label,
 
-            style: TextStyle(
-              color: AppColors.primaryText,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
+            style: context.text.titleSmall,
           ),
 
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
 
           TextField(
             controller: controller,
@@ -1078,7 +1058,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
             readOnly: readOnly,
 
-            style: TextStyle(color: AppColors.primaryText, fontSize: 16),
+            style: context.text.bodyLarge,
 
             decoration: InputDecoration(
               filled: true,
@@ -1086,24 +1066,24 @@ class _EditProfileViewState extends State<_EditProfileView> {
               fillColor: AppColors.inputBackground,
 
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 13,
+                horizontal: AppSpace.lg,
+                vertical: AppSpace.md,
               ),
 
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
 
                 borderSide: BorderSide(color: AppColors.border),
               ),
 
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
 
                 borderSide: BorderSide(color: AppColors.border),
               ),
 
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
 
                 borderSide: BorderSide(color: AppColors.primaryGreen),
               ),
@@ -1116,7 +1096,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
               helperMaxLines: 2,
 
-              helperStyle: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+              helperStyle: context.text.bodySmall,
             ),
           ),
         ],
