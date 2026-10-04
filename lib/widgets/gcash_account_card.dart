@@ -5,6 +5,7 @@ import '../services/api_service.dart';
 import '../theme/app_colors.dart';
 import 'app_snackbar.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// The GCash account a subscription payment is sent to: name, number with a
 /// large Copy button, the admin-uploaded QR code and the admin's own
 /// instructions. Every value comes from the backend — none is built into
@@ -52,10 +53,10 @@ class GCashAccountCard extends StatelessWidget {
     final qr = qrUrl;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -68,37 +69,37 @@ class GCashAccountCard extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   color: AppColors.elevatedSurface,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Icon(Icons.account_balance_wallet_outlined, color: AppColors.primaryGreen, size: 21),
               ),
-              const SizedBox(width: 11),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('$provider account name', style: TextStyle(fontSize: 13, color: AppColors.secondaryText)),
+                    Text('$provider account name', style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText)),
                     Text(
                       accountName,
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                      style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700, color: AppColors.primaryText),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text('$provider number', style: TextStyle(fontSize: 13, color: AppColors.secondaryText)),
+          const SizedBox(height: AppSpace.md),
+          Text('$provider number', style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText)),
           SelectableText(
             accountNumber,
             style: TextStyle(
-              fontSize: 22,
+              fontSize: AppTextSize.headline,
               fontWeight: FontWeight.w800,
               letterSpacing: 1,
               color: AppColors.primaryGreen,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
             height: 48,
@@ -107,26 +108,25 @@ class GCashAccountCard extends StatelessWidget {
               icon: Icon(Icons.copy_rounded, color: AppColors.primaryGreen),
               label: Text(
                 'Copy $provider Number',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primaryGreen),
+                style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryGreen),
               ),
               style: OutlinedButton.styleFrom(
                 side: BorderSide(color: AppColors.primaryGreen, width: 1.2),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
           ),
           if (qr != null) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.lg),
             Text('Or scan this QR code in $provider',
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.primaryText)),
-            const SizedBox(height: 8),
+                style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText)),
+            const SizedBox(height: AppSpace.sm),
             Center(
               child: Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(AppSpace.sm),
                 decoration: BoxDecoration(
                   // White on purpose, in dark mode too: scanners need the contrast.
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: ConstrainedBox(
@@ -149,7 +149,7 @@ class GCashAccountCard extends StatelessWidget {
                         child: Text(
                           'QR code could not be loaded. Use the number above.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                          style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
                         ),
                       ),
                     ),
@@ -159,8 +159,8 @@ class GCashAccountCard extends StatelessWidget {
             ),
           ],
           if (instructions != null) ...[
-            const SizedBox(height: 12),
-            Text(instructions!, style: TextStyle(fontSize: 14, color: AppColors.primaryText, height: 1.4)),
+            const SizedBox(height: AppSpace.md),
+            Text(instructions!, style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.4)),
           ],
         ],
       ),

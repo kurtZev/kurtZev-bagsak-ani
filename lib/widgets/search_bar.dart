@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class AppSearchBar extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String>? onChanged;
@@ -22,14 +23,14 @@ class AppSearchBar extends StatelessWidget {
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
-      style: const TextStyle(fontSize: 16),
+      style: const TextStyle(fontSize: AppTextSize.bodyLarge),
       decoration: InputDecoration(
         prefixIcon: Icon(Icons.search, size: 26, color: AppColors.primaryGreen),
         hintText: 'Search products',
         filled: true,
         fillColor: AppColors.inputBackground,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           borderSide: BorderSide(color: AppColors.border),
         ),
       ),

@@ -30,6 +30,9 @@ import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/section_header.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -461,22 +464,18 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Expanded(
               child: Text(
-                'Hello, $greetingName! 👋',
+                'Hello, $greetingName!',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primaryText,
-                ),
+                style: context.text.titleLarge,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             const TopNavActions(),
           ],
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.lg),
 
         // SELLER MODE BANNER / SWITCHER
         if (auth.isSellerApproved)
@@ -527,7 +526,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.lg),
 
         // TOWN FILTER (4th District of Iloilo)
         SizedBox(
@@ -535,7 +534,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: district4Filters.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 8),
+            separatorBuilder: (context, index) => const SizedBox(width: AppSpace.sm),
             itemBuilder: (context, index) {
               final item = district4Filters[index];
               final isSelected = selectedMunicipality == item;
@@ -554,12 +553,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         size: 17,
                         color: isSelected ? AppColors.onPrimary : primary,
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.xs),
                     ],
                     Text(
                       isAll ? 'All towns' : item,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppTextSize.small,
                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                         color: color,
                       ),
@@ -570,7 +569,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 selectedColor: primary,
                 backgroundColor: AppColors.surface,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
                   side: BorderSide(
                     color: isSelected ? primary : AppColors.border,
                   ),
@@ -585,7 +584,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
 
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
 
         // CATEGORIES — a few on Home, swipeable; "More" opens the full
         // Categories page.
@@ -622,7 +621,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
 
         // PRODUCTS SECTION — cross-fades between loading, error, empty and
         // the feed instead of cutting from the skeleton straight to cards.
@@ -645,7 +644,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
 
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpace.xl),
       ],
     );
   }
@@ -663,17 +662,8 @@ class _HomeScreenState extends State<HomeScreen> {
       else ...[
         // FEATURED (Pro/Premium placements, ranked by the server)
         if (featuredProducts.isNotEmpty) ...[
-          Row(
-            children: [
-              Icon(Icons.star_rounded, color: AppColors.warning, size: 22),
-              SizedBox(width: 4),
-              Text(
-                'Featured',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
+          const SectionHeader(title: 'Featured', icon: Icons.star_rounded),
+          const SizedBox(height: AppSpace.md),
           SizedBox(
             key: const Key('featuredProductsSection'),
             height: 104,
@@ -689,11 +679,11 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
         ],
         if (allProducts.any((p) => p.hasActiveBagsakPresyo)) ...[
           _buildBagsakPresyoSpotlight(),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
         ],
         GridView.builder(
           shrinkWrap: true,
@@ -727,14 +717,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildFeedFooter() {
     if (_loadMoreFailed) {
       return Padding(
-        padding: const EdgeInsets.only(top: 20),
+        padding: const EdgeInsets.only(top: AppSpace.xl),
         child: Column(
           children: [
             Text(
               'Could not load more products.',
-              style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+              style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.small),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             OutlinedButton.icon(
               onPressed: _retryLoadMore,
               icon: const Icon(Icons.refresh, size: 18),
@@ -747,7 +737,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (_isLoadingMore) {
       return const Padding(
-        padding: EdgeInsets.only(top: 20),
+        padding: EdgeInsets.only(top: AppSpace.xl),
         child: Center(
           child: SizedBox(
             width: 24,
@@ -776,17 +766,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.md, AppSpace.md),
+      margin: const EdgeInsets.only(bottom: AppSpace.lg),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: borderColor == null ? null : Border.all(color: borderColor),
       ),
       child: Row(
         children: [
           Icon(icon, color: titleColor, size: 24),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Text(
               title,
@@ -795,24 +785,22 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(
                 color: titleColor,
                 fontWeight: FontWeight.w700,
-                fontSize: 14,
+                fontSize: AppTextSize.body,
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           PressScale(child: ElevatedButton(
             onPressed: onPressed,
             style: ElevatedButton.styleFrom(
               backgroundColor: buttonBackground,
               foregroundColor: buttonForeground,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
               minimumSize: const Size(48, 44),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: Text(
               buttonLabel,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.body),
             ),
           )),
         ],
@@ -824,11 +812,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildPopularProductCard(Product product) {
     return Container(
       width: 260,
-      margin: const EdgeInsets.only(right: 12),
-      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.only(right: AppSpace.md),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -838,13 +826,13 @@ class _HomeScreenState extends State<HomeScreen> {
             height: 75,
             decoration: BoxDecoration(
               color: AppColors.inputBackground,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             clipBehavior: Clip.antiAlias,
             child: _buildImageWidget(product.image),
           ),
 
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.md),
 
           Expanded(
             child: Column(
@@ -855,7 +843,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   product.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.body),
                 ),
 
                 // Seller name only when the backend gave one — never a
@@ -867,18 +855,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppColors.secondaryText,
-                    fontSize: 12,
+                    fontSize: AppTextSize.caption,
                   ),
                 ),
 
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpace.xxs),
 
                 Text(
                   '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
                   maxLines: 1,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 15,
+                    fontSize: AppTextSize.body,
                     color: AppColors.primaryGreen,
                   ),
                 ),
@@ -898,15 +886,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '🔥 Bagsak Presyo deals',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: AppColors.warning,
-          ),
+        SectionHeader(
+          title: 'Bagsak Presyo deals',
+          icon: Icons.local_fire_department_rounded,
+          iconColor: AppColors.warning,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.md),
         SizedBox(
           height: 124,
           child: ListView.builder(
@@ -932,11 +917,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Container(
       width: 250,
-      margin: const EdgeInsets.only(right: 12),
-      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.only(right: AppSpace.md),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.warningSoft,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.warning, width: 1.2),
       ),
       child: Row(
@@ -948,7 +933,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 height: 80,
                 decoration: BoxDecoration(
                   color: AppColors.warningSoft,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: _buildImageWidget(product.image),
@@ -958,16 +943,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   top: 3,
                   left: 3,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs, vertical: 1),
                     decoration: BoxDecoration(
                       color: AppColors.warning,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(AppRadius.xs),
                     ),
                     child: Text(
                       discount,
                       style: TextStyle(
                         color: AppColors.onStatus,
-                        fontSize: 11,
+                        fontSize: AppTextSize.caption,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -975,7 +960,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
             ],
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -987,7 +972,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: AppTextSize.body,
                     color: AppColors.primaryText,
                   ),
                 ),
@@ -998,15 +983,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   product.seller,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                  style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.caption),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   '₱${bagsakPrice.toStringAsFixed(0)}/${product.unit ?? 'kg'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: AppTextSize.body,
                     fontWeight: FontWeight.bold,
                     color: AppColors.warning,
                   ),
@@ -1015,7 +1000,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   '₱${origPrice.toStringAsFixed(0)}',
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppTextSize.caption,
                     color: AppColors.secondaryText,
                     decoration: TextDecoration.lineThrough,
                   ),
@@ -1059,64 +1044,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ERROR STATE
   Widget _buildErrorState() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.wifi_off_rounded, size: 48, color: AppColors.warning),
-          const SizedBox(height: 12),
-          // The raw error is for developers; buyers get what to do next.
-          Text(
-            'Could not load products.\nCheck your internet and try again.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.primaryText),
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton.icon(
-            onPressed: _loadInitialData,
-            icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Try again'),
-          ),
-        ],
-      ),
+    // The raw error is for developers; buyers get what to do next.
+    return StateView.offline(
+      title: 'Could not load products',
+      onAction: _loadInitialData,
     );
   }
 
   // EMPTY PRODUCTS
   Widget _buildEmptyProductsState() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 45, horizontal: 20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            Icons.shopping_basket_outlined,
-            size: 48,
-            color: AppColors.secondaryText,
-          ),
-          SizedBox(height: 12),
-          Text(
-            'No products yet',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primaryText,
-            ),
-          ),
-        ],
-      ),
+    return const StateView.empty(
+      title: 'No products yet',
+      icon: Icons.shopping_basket_outlined,
     );
   }
 
@@ -1127,7 +1066,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // One navigation bar for every buyer tab (Home and Map included), so
     // the Map reads as part of BagsakAni rather than a separate app.
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
       decoration: BoxDecoration(
         color: AppColors.surface,
         boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.12), blurRadius: 6)],
@@ -1193,9 +1132,9 @@ class _HomeScreenState extends State<HomeScreen> {
           pressedScale: 0.94,
           child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1209,14 +1148,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 3,
+                        horizontal: AppSpace.md,
+                        vertical: AppSpace.xs,
                       ),
                       decoration: BoxDecoration(
                         color: selected
                             ? AppColors.elevatedSurface
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
                       child: AnimatedSwitcher(
                         duration: AppMotion.fast,
@@ -1237,18 +1176,18 @@ class _HomeScreenState extends State<HomeScreen> {
                             minWidth: 18,
                             minHeight: 18,
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: AppColors.brightAccent,
-                            borderRadius: BorderRadius.circular(9),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                             border: Border.all(color: AppColors.surface, width: 1.5),
                           ),
                           child: Text(
                             badgeCount > 99 ? '99+' : '$badgeCount',
                             style: TextStyle(
                               color: AppColors.onPrimary,
-                              fontSize: 11,
+                              fontSize: AppTextSize.caption,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -1256,7 +1195,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: AppSpace.xs),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
@@ -1265,7 +1204,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: selected ? AppColors.primaryGreen : AppColors.secondaryText,
-                      fontSize: 12.5,
+                      fontSize: AppTextSize.small,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     ),
                   ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/theme_controller.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// The compact sun/moon button in the Login screen's upper-right corner.
 ///
 /// Flips between Light and Dark through [themeController], so it always
@@ -96,7 +97,7 @@ class ThemeModeSelector extends StatelessWidget {
           onTap: () => themeController.setPreference(mode),
           child: Container(
             constraints: const BoxConstraints(minHeight: 56),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: AppColors.border)),
             ),
@@ -104,13 +105,13 @@ class ThemeModeSelector extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(icon, color: AppColors.primaryGreen, size: 24),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: AppSpace.lg),
                   Expanded(
                     child: Text(
                       label,
                       style: TextStyle(
                         color: AppColors.primaryText,
-                        fontSize: 16,
+                        fontSize: AppTextSize.bodyLarge,
                         fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                       ),
                     ),

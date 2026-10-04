@@ -6,6 +6,7 @@ import '../theme/app_colors.dart';
 import 'skeleton/skeleton.dart';
 import 'motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// A single buyer review: name, stars, text, uploaded photos and date.
 ///
 /// Only the buyer's display name and avatar are ever shown — the API does not
@@ -19,11 +20,11 @@ class ReviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Entrance(stagger: true, child: Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -33,7 +34,7 @@ class ReviewCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildAvatar(),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -43,22 +44,22 @@ class ReviewCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: AppTextSize.body,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primaryText,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.xs),
                     Row(
                       children: [
                         StarRatingDisplay(rating: review.rating.toDouble(), size: 18),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: AppSpace.sm),
                         Flexible(
                           child: Text(
                             review.ratingLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                            style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
                           ),
                         ),
                       ],
@@ -67,14 +68,14 @@ class ReviewCard extends StatelessWidget {
                 ),
               ),
               if (review.formattedDate.isNotEmpty) ...[
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpace.sm),
                 Flexible(
                   child: Text(
                     review.formattedDate,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.end,
-                    style: TextStyle(fontSize: 12, color: AppColors.secondaryText),
+                    style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
                   ),
                 ),
               ],
@@ -82,11 +83,11 @@ class ReviewCard extends StatelessWidget {
           ),
 
           if (showSellerName && review.sellerName.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               review.sellerName,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: AppTextSize.small,
                 fontWeight: FontWeight.w600,
                 color: AppColors.primaryGreen,
               ),
@@ -94,27 +95,27 @@ class ReviewCard extends StatelessWidget {
           ],
 
           if (review.reviewText.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
             Text(
               review.reviewText,
-              style: TextStyle(fontSize: 14.5, height: 1.5, color: AppColors.primaryText),
+              style: TextStyle(fontSize: AppTextSize.body, height: 1.5, color: AppColors.primaryText),
             ),
           ],
 
           if (review.photos.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
             SizedBox(
               height: 72,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: review.photos.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                separatorBuilder: (_, _) => const SizedBox(width: AppSpace.sm),
                 itemBuilder: (context, index) {
                   final photo = review.photos[index];
                   return GestureDetector(
                     onTap: () => _openPhoto(context, index),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       child: Image.network(
                         photo.imageUrl,
                         width: 72,
@@ -169,7 +170,7 @@ class ReviewCard extends StatelessWidget {
       child: Text(
         review.buyer.initial,
         style: TextStyle(
-          fontSize: 14,
+          fontSize: AppTextSize.body,
           fontWeight: FontWeight.w700,
           color: AppColors.primaryGreen,
         ),
@@ -215,7 +216,7 @@ class _ReviewPhotoViewerState extends State<_ReviewPhotoViewer> {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.all(16),
+      insetPadding: const EdgeInsets.all(AppSpace.lg),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -249,10 +250,10 @@ class _ReviewPhotoViewerState extends State<_ReviewPhotoViewer> {
             ),
           ),
           if (widget.photos.length > 1) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Text(
               '${_index + 1} / ${widget.photos.length}',
-              style: TextStyle(color: AppColors.onPrimary.withValues(alpha: 0.7), fontSize: 12),
+              style: TextStyle(color: AppColors.onPrimary.withValues(alpha: 0.7), fontSize: AppTextSize.caption),
             ),
           ],
         ],
@@ -274,20 +275,20 @@ class EmptyReviewsPlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.xl, horizontal: AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.inputBackground,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
           Icon(Icons.rate_review_outlined, size: 30, color: AppColors.primaryGreen),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: AppColors.primaryText, height: 1.4),
+            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.4),
           ),
         ],
       ),

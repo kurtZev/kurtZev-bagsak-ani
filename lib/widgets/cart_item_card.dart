@@ -8,6 +8,7 @@ import '../theme/app_colors.dart';
 import 'skeleton/skeleton.dart';
 import 'motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class CartItemCard extends StatelessWidget {
   final CartItem item;
 
@@ -27,7 +28,7 @@ class CartItemCard extends StatelessWidget {
 
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         child: Image.network(
           trimmed,
           frameBuilder: skeletonImageFrameBuilder,
@@ -44,7 +45,7 @@ class CartItemCard extends StatelessWidget {
           ? '${ApiService.baseUrl}$trimmed'
           : '${ApiService.baseUrl}/$trimmed';
       return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         child: Image.network(
           fullUrl,
           frameBuilder: skeletonImageFrameBuilder,
@@ -57,7 +58,7 @@ class CartItemCard extends StatelessWidget {
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       child: Image.asset(
         trimmed,
         fit: BoxFit.cover,
@@ -78,13 +79,13 @@ class CartItemCard extends StatelessWidget {
     return Card(
       elevation: 0,
       color: AppColors.surface,
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(color: AppColors.border),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 12, 12, 8),
+        padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.md, AppSpace.md, AppSpace.sm),
         child: Column(
           children: [
             Row(
@@ -100,7 +101,7 @@ class CartItemCard extends StatelessWidget {
                   height: 64,
                   child: _buildImage(product.image),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,7 +110,7 @@ class CartItemCard extends StatelessWidget {
                         product.name,
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 15,
+                          fontSize: AppTextSize.body,
                           color: AppColors.primaryText,
                         ),
                         maxLines: 2,
@@ -123,17 +124,17 @@ class CartItemCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: AppTextSize.small,
                             color: AppColors.primaryGreen,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
 
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpace.xxs),
 
                       Text(
                         '₱${item.unitPrice.toStringAsFixed(2)} each',
-                        style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                        style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.small),
                       ),
 
                       FittedBox(
@@ -144,7 +145,7 @@ class CartItemCard extends StatelessWidget {
                           maxLines: 1,
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
-                            fontSize: 16,
+                            fontSize: AppTextSize.bodyLarge,
                             color: AppColors.primaryText,
                           ),
                         ),
@@ -155,7 +156,7 @@ class CartItemCard extends StatelessWidget {
               ],
             ),
 
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
 
             // 🗑️ Remove on the left, quantity on the right — kept apart so a
             // quantity tap never lands on Remove.
@@ -174,7 +175,7 @@ class CartItemCard extends StatelessWidget {
                               onPressed: onRemove,
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.error,
-                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
                               ),
                               icon: const Icon(Icons.delete_outline_rounded, size: 22),
                               label: const Text('Remove', maxLines: 1, softWrap: false),
@@ -198,7 +199,7 @@ class CartItemCard extends StatelessWidget {
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: AppTextSize.bodyLarge,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primaryText,
                       ),

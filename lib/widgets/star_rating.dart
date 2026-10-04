@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/review.dart';
 import '../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Shared palette for every rating surface, taken from the BagSakAni theme.
 
 /// Read-only row of stars, used wherever a rating is displayed.
@@ -95,11 +96,11 @@ class StarRatingSelector extends StatelessWidget {
         ),
 
         if (showLabel) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Text(
             rating == 0 ? 'Tap a star to rate' : kRatingLabels[rating]!,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: AppTextSize.bodyLarge,
               fontWeight: rating == 0 ? FontWeight.w500 : FontWeight.w700,
               color: rating == 0 ? AppColors.secondaryText : AppColors.primaryGreen,
             ),
@@ -107,11 +108,11 @@ class StarRatingSelector extends StatelessWidget {
         ],
 
         if (errorText != null) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(
             errorText!,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: AppColors.error),
+            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.error),
           ),
         ],
       ],
@@ -131,7 +132,7 @@ class RatingChip extends StatelessWidget {
     required this.summary,
     this.fontSize = 11,
     this.showCount = true,
-    this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    this.padding = const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
   });
 
   @override
@@ -140,13 +141,13 @@ class RatingChip extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: AppColors.elevatedSurface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.star_rounded, size: fontSize + 3, color: AppColors.warning),
-          const SizedBox(width: 3),
+          const SizedBox(width: AppSpace.xs),
           Text(
             summary.averageLabel,
             style: TextStyle(
@@ -156,7 +157,7 @@ class RatingChip extends StatelessWidget {
             ),
           ),
           if (showCount) ...[
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpace.xs),
             Text(
               summary.reviewCount == 0 ? '(0)' : '(${summary.reviewCount})',
               style: TextStyle(
@@ -192,28 +193,28 @@ class RatingBreakdown extends StatelessWidget {
               Text(
                 summary.averageLabel,
                 style: TextStyle(
-                  fontSize: 32,
+                  fontSize: AppTextSize.display,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primaryText,
                   height: 1.1,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpace.xs),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: StarRatingDisplay(rating: summary.averageRating, size: 18),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpace.xs),
               Text(
                 summary.countLabel,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
               ),
             ],
           ),
         ),
 
-        const SizedBox(width: 14),
+        const SizedBox(width: AppSpace.lg),
 
         // DISTRIBUTION BARS
         Expanded(
@@ -223,7 +224,7 @@ class RatingBreakdown extends StatelessWidget {
             children: [
               for (var star = 5; star >= 1; star--)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.xxs),
                   child: Row(
                     children: [
                       SizedBox(
@@ -231,17 +232,17 @@ class RatingBreakdown extends StatelessWidget {
                         child: Text(
                           '$star',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: AppTextSize.small,
                             fontWeight: FontWeight.w600,
                             color: AppColors.primaryText,
                           ),
                         ),
                       ),
                       Icon(Icons.star_rounded, size: 15, color: AppColors.warning),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: AppSpace.sm),
                       Expanded(
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                           child: LinearProgressIndicator(
                             value: summary.fractionFor(star),
                             minHeight: 9,
@@ -250,14 +251,14 @@ class RatingBreakdown extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpace.sm),
                       SizedBox(
                         width: 44,
                         child: Text(
                           '${summary.countFor(star)}',
                           textAlign: TextAlign.right,
                           maxLines: 1,
-                          style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                          style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
                         ),
                       ),
                     ],

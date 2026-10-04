@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/motion.dart';
 import 'app_colors.dart';
+import 'app_tokens.dart';
 
 /// BagsakAni's shared look: the BagsakAni palette and Poppins, tuned so older
 /// buyers and sellers can read every screen and hit every button comfortably.
@@ -74,15 +75,13 @@ class AppTheme {
 
     const buttonText = TextStyle(
       fontFamily: 'Poppins',
-      fontSize: 15,
+      fontSize: AppTextSize.body,
       fontWeight: FontWeight.w600,
     );
     final buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.md),
     );
-    final baseText = p.brightness == Brightness.dark
-        ? ThemeData.dark().textTheme
-        : ThemeData.light().textTheme;
+    final textTheme = _textTheme(p);
 
     return ThemeData(
       useMaterial3: true,
@@ -110,11 +109,7 @@ class AppTheme {
       ),
       visualDensity: VisualDensity.standard,
 
-      textTheme: baseText.apply(
-        bodyColor: text,
-        displayColor: text,
-        fontFamily: 'Poppins',
-      ),
+      textTheme: textTheme,
 
       iconTheme: IconThemeData(color: softText),
 
@@ -125,12 +120,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         foregroundColor: primary,
         iconTheme: IconThemeData(color: primary, size: 26),
-        titleTextStyle: TextStyle(
-          fontFamily: 'Poppins',
-          fontSize: 19,
-          fontWeight: FontWeight.w700,
-          color: primary,
-        ),
+        titleTextStyle: textTheme.titleLarge!.copyWith(color: primary),
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -140,7 +130,7 @@ class AppTheme {
           disabledBackgroundColor: border,
           disabledForegroundColor: softText,
           minimumSize: const Size(minTap, 52),
-          textStyle: buttonText.copyWith(fontSize: 16),
+          textStyle: buttonText.copyWith(fontSize: AppTextSize.bodyLarge),
           shape: buttonShape,
           elevation: 0,
         ),
@@ -153,7 +143,7 @@ class AppTheme {
           disabledBackgroundColor: border,
           disabledForegroundColor: softText,
           minimumSize: const Size(minTap, 52),
-          textStyle: buttonText.copyWith(fontSize: 16),
+          textStyle: buttonText.copyWith(fontSize: AppTextSize.bodyLarge),
           shape: buttonShape,
         ),
       ),
@@ -191,29 +181,40 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: p.inputBackground,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        labelStyle: TextStyle(fontSize: 15, color: softText),
-        hintStyle: TextStyle(fontSize: 15, color: softText),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.lg,
+        ),
+        labelStyle: TextStyle(fontSize: AppTextSize.body, color: softText),
+        hintStyle: TextStyle(fontSize: AppTextSize.body, color: softText),
+        helperStyle: TextStyle(fontSize: AppTextSize.small, color: softText),
+        errorStyle: TextStyle(fontSize: AppTextSize.small, color: p.error),
         prefixIconColor: softText,
         suffixIconColor: softText,
+        // Inputs use the high-contrast inputBorder so a field's edge stays
+        // visible in sunlight; cards keep the softer hairline border.
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: border),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: p.inputBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: p.inputBorder),
+        ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: p.error),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: p.error, width: 2),
         ),
       ),
@@ -248,34 +249,15 @@ class AppTheme {
       listTileTheme: ListTileThemeData(
         iconColor: primary,
         minVerticalPadding: 12,
-        titleTextStyle: TextStyle(
-          fontFamily: 'Poppins',
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-          color: text,
-        ),
-        subtitleTextStyle: TextStyle(
-          fontFamily: 'Poppins',
-          fontSize: 13,
-          color: softText,
-        ),
+        titleTextStyle: textTheme.titleSmall,
+        subtitleTextStyle: textTheme.bodySmall,
       ),
 
       dialogTheme: DialogThemeData(
         backgroundColor: p.surface,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: TextStyle(
-          fontFamily: 'Poppins',
-          fontSize: 19,
-          fontWeight: FontWeight.w700,
-          color: text,
-        ),
-        contentTextStyle: TextStyle(
-          fontFamily: 'Poppins',
-          fontSize: 15,
-          height: 1.4,
-          color: text,
-        ),
+        titleTextStyle: textTheme.titleLarge,
+        contentTextStyle: textTheme.bodyMedium,
       ),
 
       bottomSheetTheme: BottomSheetThemeData(
@@ -288,12 +270,18 @@ class AppTheme {
       popupMenuTheme: PopupMenuThemeData(
         color: p.surface,
         surfaceTintColor: Colors.transparent,
-        textStyle: TextStyle(fontFamily: 'Poppins', fontSize: 15, color: text),
+        textStyle: textTheme.bodyMedium,
       ),
 
       cardTheme: CardThemeData(
         color: p.surface,
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(color: border),
+        ),
       ),
 
       chipTheme: ChipThemeData(
@@ -301,8 +289,11 @@ class AppTheme {
         selectedColor: p.elevatedSurface,
         disabledColor: p.inputBackground,
         side: BorderSide(color: border),
-        labelStyle: TextStyle(fontFamily: 'Poppins', color: text),
-        secondaryLabelStyle: TextStyle(fontFamily: 'Poppins', color: text),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        labelStyle: textTheme.labelMedium,
+        secondaryLabelStyle: textTheme.labelMedium,
         checkmarkColor: primary,
       ),
 
@@ -331,12 +322,12 @@ class AppTheme {
         dividerColor: border,
         labelStyle: const TextStyle(
           fontFamily: 'Poppins',
-          fontSize: 15,
+          fontSize: AppTextSize.body,
           fontWeight: FontWeight.w700,
         ),
         unselectedLabelStyle: const TextStyle(
           fontFamily: 'Poppins',
-          fontSize: 15,
+          fontSize: AppTextSize.body,
           fontWeight: FontWeight.w500,
         ),
       ),
@@ -360,6 +351,51 @@ class AppTheme {
         color: primary,
         linearTrackColor: p.elevatedSurface,
       ),
+    );
+  }
+
+  /// The type scale as Material text roles. Screens use these roles
+  /// (context.text.titleMedium) instead of hand-picking sizes, so the same
+  /// job always looks the same. Sizes come from [AppTextSize].
+  static TextTheme _textTheme(AppPalette p) {
+    TextStyle role(
+      double size,
+      FontWeight weight, {
+      Color? color,
+      double height = 1.35,
+    }) =>
+        TextStyle(
+          fontFamily: 'Poppins',
+          fontSize: size,
+          fontWeight: weight,
+          height: height,
+          color: color ?? p.primaryText,
+        );
+
+    return TextTheme(
+      // The one number a screen is about (an order total).
+      displaySmall: role(AppTextSize.display, FontWeight.w700, height: 1.2),
+      // Leading heading or price on a screen.
+      headlineSmall: role(AppTextSize.headline, FontWeight.w700, height: 1.25),
+      // Screen and dialog titles.
+      titleLarge: role(AppTextSize.title, FontWeight.w700, height: 1.3),
+      // Section headings and card titles.
+      titleMedium: role(AppTextSize.bodyLarge, FontWeight.w600),
+      // List-row titles and emphasized lines.
+      titleSmall: role(AppTextSize.body, FontWeight.w600),
+      // Inputs and the main paragraph of a screen.
+      bodyLarge: role(AppTextSize.bodyLarge, FontWeight.w400, height: 1.45),
+      // Default body text.
+      bodyMedium: role(AppTextSize.body, FontWeight.w400, height: 1.45),
+      // Secondary lines, metadata and helper text.
+      bodySmall: role(AppTextSize.small, FontWeight.w400,
+          color: p.secondaryText, height: 1.4),
+      // Buttons.
+      labelLarge: role(AppTextSize.body, FontWeight.w600),
+      // Chips, tabs and status labels.
+      labelMedium: role(AppTextSize.small, FontWeight.w600),
+      // Badges; the smallest text in the app.
+      labelSmall: role(AppTextSize.caption, FontWeight.w600),
     );
   }
 

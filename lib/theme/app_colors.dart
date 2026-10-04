@@ -18,6 +18,7 @@ class AppPalette {
     required this.primaryText,
     required this.secondaryText,
     required this.border,
+    required this.inputBorder,
     required this.inputBackground,
     required this.success,
     required this.warning,
@@ -47,7 +48,13 @@ class AppPalette {
 
   final Color primaryText;
   final Color secondaryText;
+  /// Hairline dividers and card outlines (decorative, low contrast).
   final Color border;
+
+  /// The outline of text fields and other inputs. Unlike [border] it meets
+  /// the 3:1 contrast needed to see a field's edge in bright sunlight.
+  final Color inputBorder;
+
   final Color inputBackground;
   final Color success;
   final Color warning;
@@ -70,6 +77,7 @@ class AppPalette {
     primaryText: Color(0xFFF3F7F4),
     secondaryText: Color(0xFFAAB9AE),
     border: Color(0xFF293A30),
+    inputBorder: Color(0xFF6B8073),
     inputBackground: Color(0xFF1A2A20),
     success: Color(0xFF58C878),
     warning: Color(0xFFE8C65A),
@@ -89,9 +97,12 @@ class AppPalette {
     primaryText: Color(0xFF26352B),
     secondaryText: Color(0xFF5C665F),
     border: Color(0xFFD9E5DC),
+    inputBorder: Color(0xFF7D8E82),
     inputBackground: Color(0xFFF3F8F4),
     success: Color(0xFF2E7D4F),
-    warning: Color(0xFFB26A00),
+    // Dark enough to read as text on every light surface (at least 5.2:1,
+    // including on its own soft tint).
+    warning: Color(0xFF8A5200),
     error: Color(0xFFC62828),
     onPrimary: Color(0xFFFFFFFF),
   );
@@ -128,6 +139,7 @@ class AppColors {
   static Color get primaryText => _palette.primaryText;
   static Color get secondaryText => _palette.secondaryText;
   static Color get border => _palette.border;
+  static Color get inputBorder => _palette.inputBorder;
   static Color get inputBackground => _palette.inputBackground;
   static Color get success => _palette.success;
   static Color get warning => _palette.warning;

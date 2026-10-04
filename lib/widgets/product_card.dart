@@ -9,6 +9,7 @@ import '../theme/app_colors.dart';
 import 'motion.dart';
 import 'skeleton/skeleton.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class ProductCard extends StatelessWidget {
   final Product product;
 
@@ -31,7 +32,7 @@ class ProductCard extends StatelessWidget {
     // Check if network URL
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Image.network(
           trimmed,
           frameBuilder: skeletonImageFrameBuilder,
@@ -49,7 +50,7 @@ class ProductCard extends StatelessWidget {
           ? '${ApiService.baseUrl}$trimmed'
           : '${ApiService.baseUrl}/$trimmed';
       return ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Image.network(
           fullUrl,
           frameBuilder: skeletonImageFrameBuilder,
@@ -63,7 +64,7 @@ class ProductCard extends StatelessWidget {
 
     // Asset image
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Image.asset(
         trimmed,
         fit: BoxFit.cover,
@@ -81,10 +82,10 @@ class ProductCard extends StatelessWidget {
     return Entrance(
       stagger: true,
       child: Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
       elevation: 2,
       child: Padding(
-        padding: const EdgeInsets.all(8.0),
+        padding: const EdgeInsets.all(AppSpace.sm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -93,7 +94,7 @@ class ProductCard extends StatelessWidget {
                 width: double.infinity,
                 decoration: BoxDecoration(
                   color: AppColors.inputBackground,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Stack(
                   fit: StackFit.expand,
@@ -107,19 +108,19 @@ class ProductCard extends StatelessWidget {
                         bottom: 6,
                         left: 6,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
                           decoration: BoxDecoration(
                             color: AppColors.shadow.withAlpha(165),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(Icons.location_on, size: 13, color: AppColors.onPrimary),
-                              const SizedBox(width: 2),
+                              const SizedBox(width: AppSpace.xxs),
                               Text(
                                 product.formattedDistance!,
-                                style: TextStyle(color: AppColors.onPrimary, fontSize: 11, fontWeight: FontWeight.w600),
+                                style: TextStyle(color: AppColors.onPrimary, fontSize: AppTextSize.caption, fontWeight: FontWeight.w600),
                               ),
                             ],
                           ),
@@ -131,21 +132,21 @@ class ProductCard extends StatelessWidget {
                         top: 6,
                         left: 6,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
                           decoration: BoxDecoration(
                             color: AppColors.warning,
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Text('🔥', style: TextStyle(fontSize: 11)),
-                              const SizedBox(width: 2),
+                              const Text('🔥', style: TextStyle(fontSize: AppTextSize.caption)),
+                              const SizedBox(width: AppSpace.xxs),
                               Text(
                                 product.discountPercentString,
                                 style: TextStyle(
                                   color: AppColors.onStatus,
-                                  fontSize: 11,
+                                  fontSize: AppTextSize.caption,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -171,14 +172,14 @@ class ProductCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               product.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                fontSize: 14,
+                fontSize: AppTextSize.body,
                 color: AppColors.primaryText,
               ),
             ),
@@ -190,11 +191,11 @@ class ProductCard extends StatelessWidget {
                     product.seller,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.caption),
                   ),
                 ),
                 if (product.sellerIsVerified) ...[
-                  const SizedBox(width: 3),
+                  const SizedBox(width: AppSpace.xs),
                   const VerifiedSellerBadge(compact: true),
                 ],
               ],
@@ -208,9 +209,9 @@ class ProductCard extends StatelessWidget {
                         : 'Bulk discount',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: AppColors.warning, fontSize: 12, fontWeight: FontWeight.w700),
+                style: TextStyle(color: AppColors.warning, fontSize: AppTextSize.caption, fontWeight: FontWeight.w700),
               ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -229,7 +230,7 @@ class ProductCard extends StatelessWidget {
                           '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
                           maxLines: 1,
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: AppTextSize.bodyLarge,
                             fontWeight: FontWeight.w800,
                             color: product.currentEffectivePrice < product.price
                                 ? AppColors.error
@@ -245,7 +246,7 @@ class ProductCard extends StatelessWidget {
                             '₱${(product.originalPrice ?? product.price).toStringAsFixed(0)}',
                             maxLines: 1,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTextSize.caption,
                               color: AppColors.secondaryText,
                               decoration: TextDecoration.lineThrough,
                             ),
@@ -254,7 +255,7 @@ class ProductCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpace.xs),
                 // 🛒 Add to cart — the cart icon is familiar at a glance and
                 // leaves room for the price on a narrow two-column grid.
                 Semantics(
@@ -267,9 +268,9 @@ class ProductCard extends StatelessWidget {
                       pressedScale: 0.9,
                       child: Material(
                       color: AppColors.primaryGreen,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         onTap: () => quickAddToCart(context, product),
                         child: SizedBox(
                           width: 44,

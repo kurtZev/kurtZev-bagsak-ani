@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/product.dart';
 import '../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Small "✓ Fresh & Verified" chip for buyers.
 ///
 /// Renders nothing unless [Product.hasActiveFreshVerification] is true right
@@ -25,8 +26,8 @@ class FreshnessBadge extends StatelessWidget {
       message: 'AI check of visible appearance, valid for 24 hours. Not a food-safety guarantee.',
       child: Container(
         padding: compact
-            ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
-            : const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            ? const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs)
+            : const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
         decoration: BoxDecoration(
           color: AppColors.primaryGreen,
           borderRadius: BorderRadius.circular(compact ? 6 : 8),

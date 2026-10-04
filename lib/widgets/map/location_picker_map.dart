@@ -9,6 +9,7 @@ import '../app_avatar.dart';
 import '../../theme/app_colors.dart';
 import '../motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// How a [MapMarkerData] is drawn.
 enum MapMarkerStyle {
   /// A coloured icon pin with a label underneath (farm / order viewers).
@@ -402,7 +403,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
             child: Center(
               child: Padding(
                 // Lift the pin so its tip sits on the map centre.
-                padding: const EdgeInsets.only(bottom: 34),
+                padding: const EdgeInsets.only(bottom: AppSpace.xxl),
                 child: _pinIcon(
                   color: AppColors.error,
                   icon: Icons.location_on,
@@ -539,12 +540,12 @@ class LocationPickerMapState extends State<LocationPickerMap> {
       children: [
         _pinIcon(color: color, icon: icon, size: emphasised ? 44 : 38),
         if (label.isNotEmpty) ...[
-          const SizedBox(height: 2),
+          const SizedBox(height: AppSpace.xxs),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
             decoration: BoxDecoration(
               color: emphasised ? color : AppColors.surface,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               border: Border.all(color: emphasised ? color : AppColors.border),
             ),
             child: Text(
@@ -552,7 +553,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: AppTextSize.caption,
                 fontWeight: FontWeight.w700,
                 color: emphasised ? AppColors.onPrimary : AppColors.primaryText,
               ),
@@ -591,7 +592,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
               tooltip: 'Zoom in',
               onPressed: () => _zoomBy(1),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             _mapButton(
               icon: Icons.remove,
               tooltip: 'Zoom out',
@@ -599,7 +600,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
             ),
           ],
           if (widget.allowCurrentLocation) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             _mapButton(
               icon: Icons.my_location,
               tooltip: 'Use my current location',
@@ -622,11 +623,11 @@ class LocationPickerMapState extends State<LocationPickerMap> {
       color: AppColors.surface,
       elevation: 1.5,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(color: AppColors.border),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onPressed,
         child: Tooltip(
           message: tooltip,
@@ -635,7 +636,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
             height: 40,
             child: busy
                 ? Padding(
-                    padding: EdgeInsets.all(11),
+                    padding: EdgeInsets.all(AppSpace.md),
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
                       color: AppColors.primaryGreen,
@@ -654,33 +655,32 @@ class LocationPickerMapState extends State<LocationPickerMap> {
       right: 12,
       top: 12,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+        padding: const EdgeInsets.fromLTRB(AppSpace.md, AppSpace.sm, AppSpace.sm, AppSpace.sm),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
             Icon(Icons.wifi_off_rounded, size: 18, color: AppColors.secondaryText),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             Expanded(
               child: Text(
                 'The map could not load completely. Check your connection.',
-                style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText),
+                style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
               ),
             ),
             TextButton(
               onPressed: _retryTiles,
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.primaryGreen,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: const Text(
                 'Retry',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppTextSize.caption, fontWeight: FontWeight.w700),
               ),
             ),
           ],
@@ -697,11 +697,11 @@ class LocationPickerMapState extends State<LocationPickerMap> {
       bottom: widget.bottomInset,
       child: Container(
         color: AppColors.onPrimary.withValues(alpha: 0.78),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
         child: Text(
           MapProviderConfig.attribution,
           textAlign: TextAlign.right,
-          style: TextStyle(fontSize: 11, color: AppColors.secondaryText),
+          style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
         ),
       ),
     );
@@ -741,10 +741,10 @@ class _StoreAvatarMarker extends StatelessWidget {
           if (data.label.isNotEmpty)
             Container(
               constraints: const BoxConstraints(maxWidth: 176),
-              padding: const EdgeInsets.fromLTRB(9, 4, 9, 4),
+              padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.xs, AppSpace.sm, AppSpace.xs),
               decoration: BoxDecoration(
                 color: selected ? accent : AppColors.surface,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(color: selected ? accent : AppColors.border),
                 boxShadow: [
                   BoxShadow(
@@ -763,18 +763,18 @@ class _StoreAvatarMarker extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: AppTextSize.caption,
                         fontWeight: FontWeight.w700,
                         color: selected ? AppColors.onPrimary : AppColors.primaryText,
                       ),
                     ),
                   ),
                   if (data.badge.isNotEmpty) ...[
-                    const SizedBox(width: 5),
+                    const SizedBox(width: AppSpace.xs),
                     Text(
                       data.badge,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: AppTextSize.caption,
                         fontWeight: FontWeight.w600,
                         color: selected
                             ? AppColors.onPrimary.withValues(alpha: 0.85)
@@ -785,9 +785,9 @@ class _StoreAvatarMarker extends StatelessWidget {
                 ],
               ),
             ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           Container(
-            padding: const EdgeInsets.all(2.5),
+            padding: const EdgeInsets.all(AppSpace.xxs),
             decoration: BoxDecoration(
               color: ring,
               shape: BoxShape.circle,

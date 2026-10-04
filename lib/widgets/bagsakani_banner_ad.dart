@@ -7,6 +7,7 @@ import '../services/auth_provider.dart';
 import '../services/subscription_service.dart';
 import '../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// An anchored adaptive AdMob banner sized to the width it is given.
 ///
 /// Renders nothing for users who shouldn't see ads (see
@@ -139,10 +140,10 @@ class _BannerSlotState extends State<_BannerSlot> {
 
         final ad = _ad;
         return Padding(
-          padding: const EdgeInsets.only(top: 16),
+          padding: const EdgeInsets.only(top: AppSpace.lg),
           child: Center(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               child: Container(
                 width: size.width.toDouble(),
                 height: size.height.toDouble(),
@@ -154,7 +155,7 @@ class _BannerSlotState extends State<_BannerSlot> {
                     ? AdWidget(ad: ad)
                     : Text(
                         'Ad',
-                        style: TextStyle(fontSize: 11, color: AppColors.secondaryText),
+                        style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
                       ),
               ),
             ),

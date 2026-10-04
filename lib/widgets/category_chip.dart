@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class CategoryChip extends StatelessWidget {
   final String label;
   final bool selected;
@@ -25,11 +26,11 @@ class CategoryChip extends StatelessWidget {
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.sm),
+        margin: const EdgeInsets.only(right: AppSpace.sm),
         decoration: BoxDecoration(
           color: selected ? AppColors.primaryGreen : AppColors.inputBackground,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           border: Border.all(
             color: selected ? AppColors.primaryGreen : AppColors.border,
           ),
@@ -39,7 +40,7 @@ class CategoryChip extends StatelessWidget {
           children: [
             if (icon != null) ...[
               Icon(icon, size: 18, color: selected ? AppColors.onPrimary : AppColors.primaryGreen),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpace.sm),
             ],
             Flexible(
               child: Text(
@@ -47,7 +48,7 @@ class CategoryChip extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: AppTextSize.body,
                   color: foreground,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),

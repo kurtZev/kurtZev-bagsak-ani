@@ -9,6 +9,7 @@ import 'star_rating.dart';
 import '../theme/app_colors.dart';
 import 'skeleton/skeleton_layouts.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// "Buyer Reviews" preview embedded in the product and shop screens: the
 /// seller's rating breakdown plus the most recent reviews, with a link to the
 /// full list.
@@ -114,10 +115,10 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
       children: [
         Text(
           'Reviews',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+          style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700, color: AppColors.primaryText),
         ),
 
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.md),
 
         if (_isLoading)
           SkeletonColumn(
@@ -131,15 +132,15 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
           const EmptyReviewsPlaceholder()
         else ...[
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(AppSpace.lg),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: AppColors.border),
             ),
             child: RatingBreakdown(summary: _summary),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           ..._reviews.map((review) => ReviewCard(review: review)),
           SizedBox(
             width: double.infinity,
@@ -151,7 +152,7 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
               ),
               child: Text(
                 'See all ${_summary.reviewCount} reviews',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -163,22 +164,22 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
   Widget _buildErrorState() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.inputBackground,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
           Icon(Icons.wifi_off_rounded, size: 24, color: AppColors.warning),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Text(
             _errorMessage!,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: AppColors.primaryText),
+            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           TextButton.icon(
             onPressed: _load,
             icon: const Icon(Icons.refresh_rounded),

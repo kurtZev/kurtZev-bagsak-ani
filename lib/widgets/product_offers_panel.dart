@@ -4,6 +4,7 @@ import '../models/product.dart';
 import 'subscription_widgets.dart';
 import '../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Buyer-facing offer details for a product: pre-order, new harvest,
 /// scheduled sale and bulk / wholesale tiers with savings. Display only — the
 /// server recalculates the price of every order.
@@ -28,11 +29,11 @@ class ProductOffersPanel extends StatelessWidget {
     return Container(
       key: const Key('productOffersPanel'),
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 13),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -44,30 +45,30 @@ class ProductOffersPanel extends StatelessWidget {
             if (product.isPreorder) const ListingChip.preorder(),
           ]),
           if (product.isPreorder) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               product.expectedHarvestDate == null
                   ? 'Pre-order now. Ships after harvest.'
                   : 'Harvest on ${product.expectedHarvestDate!.month}/${product.expectedHarvestDate!.day}/${product.expectedHarvestDate!.year}. Ships after harvest.',
-              style: TextStyle(fontSize: 14, color: AppColors.primaryText),
+              style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText),
             ),
             if (product.preorderQuantity != null)
               Text('${_qty(product.preorderQuantity!)} $unit left to pre-order',
-                  style: TextStyle(fontSize: 13, color: AppColors.secondaryText)),
+                  style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText)),
           ],
           if (salePrice != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               product.hasRunningScheduledSale
                   ? 'On sale now: ₱${salePrice.toStringAsFixed(2)}/$unit (was ₱${product.price.toStringAsFixed(2)})'
                   : 'Upcoming sale: ₱${salePrice.toStringAsFixed(2)}/$unit',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.error),
+              style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.error),
             ),
           ],
           if (product.bulkPrices.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text('Bulk prices', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.md),
+            Text('Bulk prices', style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
+            const SizedBox(height: AppSpace.xs),
             _row('Standard', '₱${product.price.toStringAsFixed(2)}/$unit', null),
             for (final tier in product.bulkPrices)
               _row(
@@ -76,7 +77,7 @@ class ProductOffersPanel extends StatelessWidget {
                 'Save ₱${(product.price - tier.unitPrice).toStringAsFixed(2)}/$unit',
               ),
             Text('Best price is applied at checkout.',
-                style: TextStyle(fontSize: 13, color: AppColors.secondaryText)),
+                style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText)),
           ],
         ],
       ),
@@ -84,13 +85,13 @@ class ProductOffersPanel extends StatelessWidget {
   }
 
   Widget _row(String qty, String price, String? savings) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.xxs),
         child: Row(children: [
-          Expanded(child: Text(qty, style: const TextStyle(fontSize: 14))),
-          Text(price, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          Expanded(child: Text(qty, style: const TextStyle(fontSize: AppTextSize.body))),
+          Text(price, style: const TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700)),
           if (savings != null) ...[
-            const SizedBox(width: 8),
-            Text(savings, style: TextStyle(fontSize: 12, color: AppColors.primaryGreen)),
+            const SizedBox(width: AppSpace.sm),
+            Text(savings, style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.primaryGreen)),
           ],
         ]),
       );

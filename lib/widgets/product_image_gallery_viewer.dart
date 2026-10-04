@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Full-screen, swipeable, zoomable viewer for a product's photo gallery.
 ///
 /// Opened by tapping the product image or a thumbnail; starts on whichever
@@ -103,14 +104,14 @@ class _ProductImageGalleryViewerState extends State<ProductImageGalleryViewer> {
                 right: 0,
                 child: Center(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.xs),
                     decoration: BoxDecoration(
                       color: AppColors.shadow.withValues(alpha: 0.54),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     child: Text(
                       '${_currentIndex + 1} / ${widget.imageUrls.length}',
-                      style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w600, fontSize: 13),
+                      style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w600, fontSize: AppTextSize.small),
                     ),
                   ),
                 ),

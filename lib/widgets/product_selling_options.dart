@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/product.dart';
 import '../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Seller-entered selling options shared by Add and Edit Product:
 /// New Harvest alert, pre-order for an upcoming harvest, and bulk / wholesale
 /// price tiers. The backend validates every value and recalculates prices at
@@ -135,13 +136,13 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
     isDense: true,
     filled: true,
     fillColor: AppColors.inputBackground,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+    contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       borderSide: BorderSide(color: AppColors.border),
     ),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       borderSide: BorderSide(color: AppColors.border),
     ),
   );
@@ -153,18 +154,18 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(color: AppColors.border),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Harvest & pricing options',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: AppTextSize.small,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primaryText,
               ),
@@ -173,10 +174,10 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
               key: const Key('newHarvestSwitch'),
               contentPadding: EdgeInsets.zero,
               activeThumbColor: AppColors.primaryGreen,
-              title: const Text('New harvest', style: TextStyle(fontSize: 13)),
+              title: const Text('New harvest', style: TextStyle(fontSize: AppTextSize.small)),
               subtitle: const Text(
                 'Alert nearby buyers when this is published.',
-                style: TextStyle(fontSize: 11),
+                style: TextStyle(fontSize: AppTextSize.caption),
               ),
               value: c.isNewHarvest,
               onChanged: (v) => setState(() => c.isNewHarvest = v),
@@ -187,11 +188,11 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
               activeThumbColor: AppColors.primaryGreen,
               title: const Text(
                 'Pre-order / upcoming harvest',
-                style: TextStyle(fontSize: 13),
+                style: TextStyle(fontSize: AppTextSize.small),
               ),
               subtitle: const Text(
                 'Buyers reserve now; you fulfil after harvest.',
-                style: TextStyle(fontSize: 11),
+                style: TextStyle(fontSize: AppTextSize.caption),
               ),
               value: c.isPreorder,
               onChanged: (v) => setState(() => c.isPreorder = v),
@@ -210,7 +211,7 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: TextField(
                       controller: c.preorderQuantity,
@@ -222,25 +223,25 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
             ],
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.xs),
             Text(
               'Bulk / wholesale pricing (per ${widget.unit})',
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppTextSize.small,
                 fontWeight: FontWeight.w600,
                 color: AppColors.primaryText,
               ),
             ),
             Text(
               'e.g. 10+ at ₱90, 50+ at ₱80. The standard price applies below the first tier.',
-              style: TextStyle(fontSize: 11, color: AppColors.secondaryText),
+              style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             for (var i = 0; i < c.tiers.length; i++)
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.only(bottom: AppSpace.sm),
                 child: Row(
                   children: [
                     Expanded(
@@ -252,7 +253,7 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
                         decoration: _input('Min qty'),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpace.sm),
                     Expanded(
                       child: TextField(
                         controller: c.tiers[i].$2,

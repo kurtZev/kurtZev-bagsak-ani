@@ -12,6 +12,7 @@ import 'skeleton/skeleton_layouts.dart';
 import 'motion.dart';
 
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 const String kFreshnessDisclaimer =
     'AI-assisted check of visible appearance only — not a laboratory test, and not a food-safety guarantee.';
 
@@ -32,7 +33,7 @@ class FreshnessIssueView extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = issue.title;
     if (title == null) {
-      return Text(issue.message, style: TextStyle(fontSize: 13, color: AppColors.error));
+      return Text(issue.message, style: TextStyle(fontSize: AppTextSize.small, color: AppColors.error));
     }
     return Column(
       key: const Key('freshnessIssue'),
@@ -42,21 +43,21 @@ class FreshnessIssueView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 20),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpace.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: TextStyle(color: AppColors.warning, fontWeight: FontWeight.w700, fontSize: 13.5),
+                    style: TextStyle(color: AppColors.warning, fontWeight: FontWeight.w700, fontSize: AppTextSize.small),
                   ),
-                  const SizedBox(height: 2),
-                  Text(issue.message, style: TextStyle(fontSize: 12.5, color: AppColors.primaryText)),
+                  const SizedBox(height: AppSpace.xxs),
+                  Text(issue.message, style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText)),
                   if (issue.details != null && issue.details!.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(issue.details!, style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText)),
+                      padding: const EdgeInsets.only(top: AppSpace.xxs),
+                      child: Text(issue.details!, style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText)),
                     ),
                 ],
               ),
@@ -211,17 +212,17 @@ class FreshnessResultView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, color: color, size: 20),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpace.sm),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13.5)),
-              const SizedBox(height: 3),
+              Text(title, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: AppTextSize.small)),
+              const SizedBox(height: AppSpace.xs),
               for (final line in lines)
                 Padding(
                   padding: const EdgeInsets.only(top: 1),
-                  child: Text(line, style: TextStyle(fontSize: 12, color: AppColors.primaryText)),
+                  child: Text(line, style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.primaryText)),
                 ),
             ],
           ),
@@ -320,22 +321,22 @@ class FreshnessScanResultView extends StatelessWidget {
       children: [
         Text(
           'Freshness Result',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.secondaryText),
+          style: TextStyle(fontSize: AppTextSize.caption, fontWeight: FontWeight.w700, color: AppColors.secondaryText),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         Row(
           children: [
             Icon(icon, color: color, size: 20),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpace.sm),
             Flexible(
               child: Text(
                 'Status: $label',
-                style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13.5),
+                style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: AppTextSize.small),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpace.xs),
         if (result.detectedProduct.isNotEmpty) _line('Detected product: ${result.detectedProduct}'),
         if (result.freshnessScore != null) _line('Freshness Score: ${result.freshnessScore}%'),
         if (confidence != null) _line('Confidence: $confidence%'),
@@ -344,16 +345,16 @@ class FreshnessScanResultView extends StatelessWidget {
         if (leadWithCanned && aiText.isNotEmpty && aiText != canned) _line(aiText),
         for (final note in observations) _line('• $note'),
         if (!matchesCoverPhoto) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(
             'Your cover photo changed after this scan. Scan again to check the new cover photo.',
-            style: TextStyle(fontSize: 11.5, color: AppColors.warning, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.warning, fontWeight: FontWeight.w600),
           ),
         ] else if (result.scanToken != null) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(
             'Publish with this cover photo to show "Fresh & Verified" to buyers for 24 hours.',
-            style: TextStyle(fontSize: 11.5, color: AppColors.primaryGreen, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.primaryGreen, fontWeight: FontWeight.w600),
           ),
         ],
       ],
@@ -361,8 +362,8 @@ class FreshnessScanResultView extends StatelessWidget {
   }
 
   Widget _line(String text) => Padding(
-        padding: const EdgeInsets.only(top: 2),
-        child: Text(text, style: TextStyle(fontSize: 12, color: AppColors.primaryText)),
+        padding: const EdgeInsets.only(top: AppSpace.xxs),
+        child: Text(text, style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.primaryText)),
       );
 }
 
@@ -482,10 +483,10 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -494,30 +495,30 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
           Row(
             children: [
               Icon(Icons.auto_awesome, color: AppColors.primaryGreen, size: 18),
-              SizedBox(width: 6),
+              SizedBox(width: AppSpace.sm),
               Text(
                 'AI Freshness Check',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: AppColors.primaryGreen),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.small, color: AppColors.primaryGreen),
               ),
             ],
           ),
           if (hasFeature)
             Padding(
-              padding: const EdgeInsets.only(top: 3),
+              padding: const EdgeInsets.only(top: AppSpace.xs),
               child: Text(
                 _subscription.effectivePlan.id == SubscriptionPlan.premium.id
                     ? 'Freshness scans: ${_subscription.aiScansUsed} / ${_subscription.aiScanLimit} used'
                     : 'AI Freshness Scan: $remaining remaining',
-                style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText),
+                style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
               ),
             ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           if (_analyzing)
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Analyzing freshness...', style: TextStyle(fontSize: 12.5, color: AppColors.primaryText)),
-                const SizedBox(height: 8),
+                Text('Analyzing freshness...', style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText)),
+                const SizedBox(height: AppSpace.sm),
                 const SkeletonFreshnessResult(),
               ],
             )
@@ -541,20 +542,20 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
               expiresAt: widget.product.aiVerificationExpiresAt,
             )),
           if (_error != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             // The cover photo is changed in the gallery above, then saved.
             Entrance(key: ValueKey(_error), child: FreshnessIssueView(issue: _error!, onRetry: canAnalyze ? _analyze : null)),
             if (_error!.suggestNewPhoto)
               Text(
                 'Replace the cover photo above with a clear photo of the product, save, then analyze again.',
-                style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText),
+                style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
               ),
           ],
           if (hint != null) ...[
-            const SizedBox(height: 8),
-            Text(hint, style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText)),
+            const SizedBox(height: AppSpace.sm),
+            Text(hint, style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText)),
           ],
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
             height: 40,
@@ -567,16 +568,14 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
                     : (_analyzing ? 'Analyzing freshness...' : 'Analyze Freshness'),
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primaryGreen,
                 side: BorderSide(
                   color: canAnalyze || !hasFeature ? AppColors.primaryGreen : AppColors.border,
                 ),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
             )),
           ),
-          const SizedBox(height: 6),
-          Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 11, color: AppColors.secondaryText)),
+          const SizedBox(height: AppSpace.sm),
+          Text(kFreshnessDisclaimer, style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText)),
         ],
       ),
     );
@@ -606,7 +605,7 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
               height: 22,
               child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primaryGreen),
             ),
-            SizedBox(width: 16),
+            SizedBox(width: AppSpace.lg),
             Expanded(child: Text('Analyzing freshness...')),
           ],
         ),
@@ -631,7 +630,7 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
     useRootNavigator: true,
     builder: (dialogCtx) => AlertDialog(
       backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       title: Text(
         'AI Freshness Check',
         style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
@@ -655,10 +654,10 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
             Text(
               '${error ?? 'The freshness assessment failed.'}\n\nYour product was published. '
               'You can try again from Edit Product.',
-              style: const TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: AppTextSize.small),
             ),
-          const SizedBox(height: 12),
-          Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 11, color: AppColors.secondaryText)),
+          const SizedBox(height: AppSpace.md),
+          Text(kFreshnessDisclaimer, style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText)),
         ],
       ),
       actions: [

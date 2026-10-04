@@ -11,6 +11,7 @@ import '../theme/app_colors.dart';
 import 'skeleton/skeleton.dart';
 import 'motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// What the buyer chose to do from the options sheet.
 enum ProductSheetAction { addToCart, buyNow }
 
@@ -316,7 +317,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
         child: Container(
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
           ),
           child: SafeArea(
             top: false,
@@ -325,15 +326,15 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
               children: [
                 Flexible(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.sm),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildSummaryHeader(),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.lg),
                         if (product.availableColors.isNotEmpty) ...[
                           Divider(color: AppColors.border, height: 1),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           _buildOptionGroup(
                             title: 'Color',
                             options: product.availableColors,
@@ -342,7 +343,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                           ),
                         ],
                         if (product.availableSizes.isNotEmpty) ...[
-                          const SizedBox(height: 14),
+                          const SizedBox(height: AppSpace.lg),
                           _buildOptionGroup(
                             title: 'Size',
                             options: _sizesForSelectedColor(),
@@ -350,11 +351,11 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                             onSelected: _onSizeSelected,
                           ),
                         ],
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.lg),
                         Divider(color: AppColors.border, height: 1),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpace.sm),
                         _buildQuantityRow(),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpace.md),
                         _buildSubtotalRow(),
                       ],
                     ),
@@ -390,14 +391,14 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
           height: 92,
           decoration: BoxDecoration(
             color: AppColors.elevatedSurface,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: AppColors.border),
           ),
           clipBehavior: Clip.antiAlias,
           child: _buildProductImage(),
         ),
 
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
 
         Expanded(
           child: Column(
@@ -408,13 +409,13 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: AppTextSize.bodyLarge,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primaryText,
                 ),
               ),
 
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpace.xs),
 
               // Price (with original struck through during Bagsak Presyo)
               Wrap(
@@ -425,18 +426,18 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                   Text(
                     '₱${_unitPrice.toStringAsFixed(2)}',
                     style: TextStyle(
-                      fontSize: 19,
+                      fontSize: AppTextSize.title,
                       fontWeight: FontWeight.w800,
                       color: AppColors.primaryGreen,
                     ),
                   ),
                   if (product.hasActiveBagsakPresyo)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
+                      padding: const EdgeInsets.only(bottom: AppSpace.xs),
                       child: Text(
                         '₱${(product.originalPrice ?? product.price).toStringAsFixed(2)}',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppTextSize.caption,
                           color: AppColors.secondaryText,
                           decoration: TextDecoration.lineThrough,
                         ),
@@ -445,14 +446,14 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                 ],
               ),
 
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpace.xs),
 
               Text(
                 _isOutOfStock
                     ? 'Out of stock'
                     : 'Stock: ${_availableStock.toStringAsFixed(0)} ${product.unit ?? 'kg'}',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppTextSize.small,
                   fontWeight: FontWeight.w600,
                   color: _isOutOfStock ? AppColors.error : AppColors.secondaryText,
                 ),
@@ -518,12 +519,12 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
         Text(
           title,
           style: TextStyle(
-            fontSize: 13.5,
+            fontSize: AppTextSize.small,
             fontWeight: FontWeight.w700,
             color: AppColors.primaryText,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -535,10 +536,10 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
               onTap: isSoldOut || _isSubmitting ? null : () => onSelected(option),
               child: Container(
                 constraints: const BoxConstraints(minHeight: 44),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
                 decoration: BoxDecoration(
                   color: isSelected ? AppColors.elevatedSurface : AppColors.surface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(
                     color: isSelected ? AppColors.primaryGreen : AppColors.border,
                     width: isSelected ? 1.5 : 1,
@@ -547,7 +548,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                 child: Text(
                   isSoldOut ? '$option (sold out)' : option,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppTextSize.body,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     color: isSoldOut
                         ? AppColors.secondaryText
@@ -578,7 +579,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
         Text(
           'Quantity',
           style: TextStyle(
-            fontSize: 13.5,
+            fontSize: AppTextSize.small,
             fontWeight: FontWeight.w700,
             color: AppColors.primaryText,
           ),
@@ -587,7 +588,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
           height: 48,
           decoration: BoxDecoration(
             color: AppColors.elevatedSurface,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -602,7 +603,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                 child: Text(
                   '$_quantity',
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: AppTextSize.bodyLarge,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primaryText,
                   ),
@@ -623,7 +624,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
     final isEnabled = onTap != null;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: SizedBox(
         width: 48,
         height: 46,
@@ -642,9 +643,9 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
       children: [
         Text(
           'Subtotal',
-          style: TextStyle(fontSize: 15, color: AppColors.primaryText),
+          style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
         // A large amount shrinks to fit rather than running off the sheet.
         Flexible(
           child: FittedBox(
@@ -654,7 +655,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
               '₱${_subtotal.toStringAsFixed(2)}',
               maxLines: 1,
               style: TextStyle(
-                fontSize: 18,
+                fontSize: AppTextSize.title,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primaryGreen,
               ),
@@ -669,7 +670,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
     final canSubmit = !_isOutOfStock && !_needsSelection && !_isSubmitting;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
@@ -687,7 +688,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                     width: 1.5,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                 ),
                 child: _isSubmitting
@@ -703,7 +704,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                         'Add to Cart',
                         style: TextStyle(
                           color: canSubmit ? AppColors.primaryGreen : AppColors.secondaryText,
-                          fontSize: 16,
+                          fontSize: AppTextSize.bodyLarge,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -711,7 +712,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
             ),
           ),
 
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.md),
 
           Expanded(
             child: SizedBox(
@@ -719,18 +720,15 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
               child: PressScale(child: ElevatedButton(
                 onPressed: canSubmit ? _buyNow : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryGreen,
                   disabledBackgroundColor: AppColors.border,
-                  foregroundColor: AppColors.onPrimary,
-                  elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                 ),
                 child: Text(
                   _isOutOfStock ? 'Out of Stock' : 'Buy Now',
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: AppTextSize.body,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

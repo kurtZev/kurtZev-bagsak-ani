@@ -4,6 +4,7 @@ import '../screens/seller/seller_subscription_screen.dart';
 import '../services/subscription_service.dart';
 import '../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// The small `PRO` chip used beside locked navigation entries.
 ///
 /// Kept deliberately plain and used sparingly — one badge per locked entry,
@@ -27,7 +28,7 @@ class ProBadge extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: AppColors.warningSoft,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: AppColors.warning),
       ),
       child: Row(
@@ -110,21 +111,21 @@ class ProFeatureGuard extends StatelessWidget {
                 _buildHeader(context),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.xl),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(AppSpace.md),
                               decoration: BoxDecoration(
                                 color: AppColors.elevatedSurface,
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(icon, size: 26, color: AppColors.primaryGreen),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: AppSpace.md),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -133,18 +134,18 @@ class ProFeatureGuard extends StatelessWidget {
                                     children: [
                                       Icon(Icons.lock_outline,
                                           size: 16, color: AppColors.secondaryText),
-                                      const SizedBox(width: 5),
+                                      const SizedBox(width: AppSpace.xs),
                                       Flexible(
                                         child: Text(
                                           featureName,
                                           style: TextStyle(
-                                            fontSize: 19,
+                                            fontSize: AppTextSize.title,
                                             fontWeight: FontWeight.w700,
                                             color: AppColors.primaryText,
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 6),
+                                      const SizedBox(width: AppSpace.sm),
                                       const ProBadge(),
                                     ],
                                   ),
@@ -154,36 +155,36 @@ class ProFeatureGuard extends StatelessWidget {
                           ],
                         ),
 
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.lg),
 
                         Text(
                           description,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppTextSize.small,
                             color: AppColors.secondaryText,
                             height: 1.45,
                           ),
                         ),
 
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.lg),
 
                         Text(
                           'This feature is available with BagSakAni Pro.',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: AppTextSize.small,
                             fontWeight: FontWeight.w700,
                             color: AppColors.primaryText,
                           ),
                         ),
 
                         if (benefits.isNotEmpty) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.all(AppSpace.lg),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
                               border: Border.all(color: AppColors.border),
                             ),
                             child: Column(
@@ -192,7 +193,7 @@ class ProFeatureGuard extends StatelessWidget {
                                 for (final benefit in benefits)
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
-                                      vertical: 4,
+                                      vertical: AppSpace.xs,
                                     ),
                                     child: Row(
                                       crossAxisAlignment:
@@ -203,12 +204,12 @@ class ProFeatureGuard extends StatelessWidget {
                                           size: 17,
                                           color: AppColors.primaryGreen,
                                         ),
-                                        const SizedBox(width: 8),
+                                        const SizedBox(width: AppSpace.sm),
                                         Expanded(
                                           child: Text(
                                             benefit,
                                             style: TextStyle(
-                                              fontSize: 13,
+                                              fontSize: AppTextSize.small,
                                               color: AppColors.primaryText,
                                               height: 1.35,
                                             ),
@@ -222,7 +223,7 @@ class ProFeatureGuard extends StatelessWidget {
                           ),
                         ],
 
-                        const SizedBox(height: 24),
+                        const SizedBox(height: AppSpace.xl),
 
                         SizedBox(
                           width: double.infinity,
@@ -230,24 +231,21 @@ class ProFeatureGuard extends StatelessWidget {
                           child: ElevatedButton(
                             onPressed: () => _upgrade(context),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primaryGreen,
-                              foregroundColor: AppColors.onPrimary,
-                              elevation: 0,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(15),
+                                borderRadius: BorderRadius.circular(AppRadius.lg),
                               ),
                             ),
                             child: const Text(
                               'Upgrade to Pro',
                               style: TextStyle(
-                                fontSize: 15.5,
+                                fontSize: AppTextSize.body,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
                         ),
 
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpace.md),
 
                         SizedBox(
                           width: double.infinity,
@@ -256,14 +254,11 @@ class ProFeatureGuard extends StatelessWidget {
                             onPressed: () => Navigator.maybePop(context),
                             style: TextButton.styleFrom(
                               foregroundColor: AppColors.secondaryText,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(13),
-                              ),
                             ),
                             child: const Text(
                               'Maybe Later',
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppTextSize.body,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -300,13 +295,13 @@ class ProFeatureGuard extends StatelessWidget {
               size: 20,
             ),
           ),
-          const SizedBox(width: 2),
+          const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Text(
               'BagSakAni Pro',
               style: TextStyle(
                 color: AppColors.primaryGreen,
-                fontSize: 20,
+                fontSize: AppTextSize.title,
                 fontWeight: FontWeight.w700,
               ),
             ),

@@ -19,6 +19,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 import '../firebase_options.dart';
 import '../services/firebase_auth_service.dart';
 
@@ -203,9 +205,7 @@ class _ProbeScreenState extends State<_ProbeScreen> {
                 '${step.passed ? 'PASS' : 'FAIL'}  ${step.name}\n      ${step.detail}',
                 style: TextStyle(
                   fontFamily: 'monospace',
-                  color: step.passed
-                      ? const Color(0xFF1B5E20)
-                      : const Color(0xFFC62828),
+                  color: step.passed ? AppColors.success : AppColors.error,
                 ),
               ),
             ),

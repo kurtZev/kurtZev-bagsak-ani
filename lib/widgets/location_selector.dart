@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class LocationSelector extends StatelessWidget {
   final String location;
   final VoidCallback onTap;
@@ -16,15 +17,15 @@ class LocationSelector extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.lg),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
-            const Text('📍 ', style: TextStyle(fontSize: 16)),
+            const Text('📍 ', style: TextStyle(fontSize: AppTextSize.bodyLarge)),
             Expanded(child: Text(location)),
             const Icon(Icons.keyboard_arrow_down),
           ],

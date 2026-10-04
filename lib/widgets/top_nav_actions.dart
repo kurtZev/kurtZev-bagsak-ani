@@ -9,6 +9,7 @@ import '../services/notification_service.dart';
 import '../theme/app_colors.dart';
 import 'motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// The buyer's top-right navigation: Cart, Messages, Notifications.
 ///
 /// These used to sit in the bottom bar (Cart and Chat) and in the Home header
@@ -31,9 +32,9 @@ class TopNavActions extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _cartButton(context),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpace.sm),
         _messagesButton(context),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpace.sm),
         _notificationsButton(context),
       ],
     );
@@ -123,13 +124,13 @@ class TopNavActions extends StatelessWidget {
       child: Material(
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: BorderSide(color: AppColors.border),
         ),
         child: Tooltip(
           message: tooltip,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             onTap: onTap,
             child: Semantics(
               button: true,
@@ -153,7 +154,7 @@ class TopNavActions extends StatelessWidget {
                           value: badgeCount,
                           popIn: true,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
                             constraints: const BoxConstraints(
                               minWidth: 18,
                               minHeight: 18,
@@ -161,7 +162,7 @@ class TopNavActions extends StatelessWidget {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: badgeColor ?? AppColors.error,
-                              borderRadius: BorderRadius.circular(9),
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
                               border: Border.all(
                                 color: AppColors.surface,
                                 width: 1.5,
@@ -171,7 +172,7 @@ class TopNavActions extends StatelessWidget {
                               badgeCount > 99 ? '99+' : '$badgeCount',
                               style: TextStyle(
                                 color: AppColors.onPrimary,
-                                fontSize: 11,
+                                fontSize: AppTextSize.caption,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),

@@ -13,6 +13,8 @@ import '../product/product_detail_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 class CategoriesScreen extends StatefulWidget {
   final VoidCallback? onBack;
 
@@ -212,7 +214,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       children: [
         // HEADER
         Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 10),
+          padding: const EdgeInsets.only(top: AppSpace.sm, bottom: AppSpace.md),
           child: Row(
             children: [
               IconButton(
@@ -234,13 +236,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               Expanded(
                 child: Text(
                   'Categories',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primaryGreen,
-                          ) ??
-                      TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
+                  style: context.text.titleLarge!.copyWith(
                         color: AppColors.primaryGreen,
                       ),
                 ),
@@ -257,7 +253,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           onChanged: _onSearchChanged,
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.lg),
 
         // CATEGORY CHIPS — "All" plus every category from the API, including
         // ones that have no products yet.
@@ -281,12 +277,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   curve: AppMotion.ease,
                   constraints: const BoxConstraints(minHeight: 44),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
+                    horizontal: AppSpace.lg,
+                    vertical: AppSpace.md,
                   ),
                   decoration: BoxDecoration(
                     color: selected ? AppColors.primaryGreen : AppColors.inputBackground,
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                     border: Border.all(color: selected ? AppColors.primaryGreen : AppColors.border),
                   ),
                   child: AnimatedDefaultTextStyle(
@@ -295,7 +291,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       color: selected ? AppColors.onPrimary : AppColors.primaryText,
-                      fontSize: 14,
+                      fontSize: AppTextSize.body,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),
                     child: Text(label),
@@ -309,19 +305,19 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         // Category names still on their way from the API: placeholder pills
         // after "All" instead of an empty row.
         if (_isLoading && _apiCategories.isEmpty) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           const SkeletonChips(),
         ],
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
 
         // PRODUCT AREA
         if (_isLoading)
           SkeletonProductGrid(gridDelegate: productGridDelegate(context))
         else if (_errorMessage != null)
-          _buildErrorState(softBorder: AppColors.border)
+          _buildErrorState()
         else if (_products.isEmpty)
-          _buildEmptyProductsState(softBorder: AppColors.border)
+          _buildEmptyProductsState()
         else ...[
           _buildProductGrid(),
           _buildLoadMore(),
@@ -330,76 +326,20 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     );
   }
 
-  Widget _buildErrorState({required Color softBorder}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: softBorder),
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.wifi_off_rounded, size: 48, color: AppColors.warning),
-          const SizedBox(height: 10),
-          Text(
-            'Could not load products.\nCheck your internet and try again.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.primaryText),
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton.icon(
-            onPressed: _loadData,
-            icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Try again'),
-          ),
-        ],
-      ),
+  Widget _buildErrorState() {
+    return StateView.offline(
+      title: 'Could not load products',
+      onAction: _loadData,
     );
   }
 
   // EMPTY PRODUCTS STATE
-  Widget _buildEmptyProductsState({required Color softBorder}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: softBorder),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 70,
-            height: 70,
-            decoration: BoxDecoration(
-              color: AppColors.elevatedSurface,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.shopping_basket_outlined,
-              size: 34,
-              color: AppColors.lightAccent,
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          Text(
-            _selectedCategoryId == null
-                ? 'No products available yet'
-                : 'No products available in $_selectedCategory',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primaryText,
-            ),
-          ),
-        ],
-      ),
+  Widget _buildEmptyProductsState() {
+    return StateView.empty(
+      title: _selectedCategoryId == null
+          ? 'No products available yet'
+          : 'No products available in $_selectedCategory',
+      icon: Icons.shopping_basket_outlined,
     );
   }
 
@@ -428,7 +368,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   Widget _buildLoadMore() {
     if (_isLoadingMore) {
       return const Padding(
-        padding: EdgeInsets.only(top: 20),
+        padding: EdgeInsets.only(top: AppSpace.xl),
         child: Center(
           child: SizedBox(
             width: 24,
@@ -442,15 +382,15 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     if (!_hasMoreProducts) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.only(top: AppSpace.xl),
       child: Column(
         children: [
           if (_loadMoreFailed) ...[
             Text(
               'Could not load more products.',
-              style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+              style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.small),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
           ],
           OutlinedButton.icon(
             onPressed: _loadMoreProducts,

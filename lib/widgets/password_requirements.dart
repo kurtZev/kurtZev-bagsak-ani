@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../utils/password_rules.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Live strength meter and rule checklist for a new-password field. Each
 /// rule turns green with a check once [password] meets it. Rebuilds on its
 /// own as the user types; [email] (a controller or a fixed value) feeds the
@@ -28,13 +29,13 @@ class PasswordRequirements extends StatelessWidget {
         final mail = emailController?.text ?? email;
         final results = PasswordRules.check(value, email: mail);
         return Padding(
-          padding: const EdgeInsets.only(top: 10, left: 4, right: 4),
+          padding: const EdgeInsets.only(top: AppSpace.md, left: AppSpace.xs, right: AppSpace.xs),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (value.isNotEmpty) ...[
                 PasswordStrengthMeter(strength: PasswordRules.strength(value, email: mail)),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.md),
               ],
               for (final entry in results.entries) _RuleLine(rule: entry.key, met: entry.value),
             ],
@@ -56,7 +57,7 @@ class _RuleLine extends StatelessWidget {
     final color = met ? AppColors.success : AppColors.secondaryText;
     return Padding(
       key: Key('password_rule_${rule.name}'),
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.xxs),
       child: Row(
         children: [
           Icon(
@@ -65,9 +66,9 @@ class _RuleLine extends StatelessWidget {
             size: 18,
             color: color,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           Expanded(
-            child: Text(rule.label, style: TextStyle(fontSize: 13, height: 1.3, color: color)),
+            child: Text(rule.label, style: TextStyle(fontSize: AppTextSize.small, height: 1.3, color: color)),
           ),
         ],
       ),
@@ -98,17 +99,17 @@ class PasswordStrengthMeter extends StatelessWidget {
               height: 5,
               decoration: BoxDecoration(
                 color: i < filled ? color : AppColors.border,
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
               ),
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpace.sm),
         ],
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpace.xs),
         Text(
           strength.label,
           key: const Key('password_strength_label'),
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color),
+          style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w700, color: color),
         ),
       ],
     );

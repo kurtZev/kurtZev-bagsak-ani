@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// The status lines shown while a freshness scan is running.
 ///
 /// The backend answers a scan in one response, so these steps pace the wait
@@ -99,7 +100,7 @@ class _FreshnessScanAnimationState extends State<FreshnessScanAnimation> with Ti
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final accent = AppColors.brightAccent;
-    final radius = BorderRadius.circular(14);
+    final radius = BorderRadius.circular(AppRadius.lg);
 
     return Semantics(
       liveRegion: true,
@@ -131,7 +132,7 @@ class _FreshnessScanAnimationState extends State<FreshnessScanAnimation> with Ti
                   ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -155,7 +156,7 @@ class _FreshnessScanAnimationState extends State<FreshnessScanAnimation> with Ti
                             child: Transform.scale(
                               scale: 0.8 + 0.2 * _done.value,
                               child: Container(
-                                padding: const EdgeInsets.all(10),
+                                padding: const EdgeInsets.all(AppSpace.md),
                                 decoration: BoxDecoration(color: AppColors.success, shape: BoxShape.circle),
                                 child: Icon(Icons.check_rounded, color: AppColors.onStatus, size: 30),
                               ),
@@ -166,7 +167,7 @@ class _FreshnessScanAnimationState extends State<FreshnessScanAnimation> with Ti
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.md),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -175,7 +176,7 @@ class _FreshnessScanAnimationState extends State<FreshnessScanAnimation> with Ti
                     size: 18,
                     color: widget.complete ? AppColors.success : AppColors.primaryGreen,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.sm),
                   Flexible(
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 250),
@@ -184,7 +185,7 @@ class _FreshnessScanAnimationState extends State<FreshnessScanAnimation> with Ti
                         key: ValueKey(_status),
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: AppTextSize.small,
                           fontWeight: FontWeight.w700,
                           color: widget.complete ? AppColors.success : AppColors.primaryText,
                         ),
@@ -234,7 +235,8 @@ class _ScanPainter extends CustomPainter {
 
     // The line itself: a near-white core (reads on bright and dark photos)
     // fading out at both ends.
-    final core = Color.lerp(highlight, const Color(0xFFFFFFFF), 0.55)!;
+    // White in both themes: the line sits on a photo, not on the app surface.
+    final core = Color.lerp(highlight, AppPalette.light.surface, 0.55)!;
     final lineRect = Rect.fromLTWH(0, y - 1.5, size.width, 3);
     canvas.drawRect(
       lineRect,

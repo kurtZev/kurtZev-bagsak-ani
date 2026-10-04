@@ -4,6 +4,7 @@ import '../../theme/app_colors.dart';
 import '../responsive_layout.dart';
 import 'skeleton.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Screen-level skeletons. Each one mirrors the footprint of the real widget it
 /// stands in for (same card shape, padding and line heights) so nothing jumps
 /// when the data lands. None of them draws text, prices or images.
@@ -20,22 +21,22 @@ class SkeletonProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SkeletonShimmer(
       child: Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
         elevation: 2,
         child: const Padding(
-          padding: EdgeInsets.all(8.0),
+          padding: EdgeInsets.all(AppSpace.sm),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(child: SkeletonBox(width: double.infinity, radius: 10)),
-              SizedBox(height: 8),
-              SkeletonText(fontSize: 14, widthFactor: 0.85),
-              SkeletonText(fontSize: 12, widthFactor: 0.55),
-              SizedBox(height: 6),
+              SizedBox(height: AppSpace.sm),
+              SkeletonText(fontSize: AppTextSize.body, widthFactor: 0.85),
+              SkeletonText(fontSize: AppTextSize.caption, widthFactor: 0.55),
+              SizedBox(height: AppSpace.sm),
               Row(
                 children: [
-                  Expanded(child: SkeletonText(fontSize: 16, widthFactor: 0.5)),
-                  SizedBox(width: 4),
+                  Expanded(child: SkeletonText(fontSize: AppTextSize.bodyLarge, widthFactor: 0.5)),
+                  SizedBox(width: AppSpace.xs),
                   SkeletonBox(width: 44, height: 44, radius: 12),
                 ],
               ),
@@ -189,11 +190,11 @@ class SkeletonOrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SkeletonShimmer(
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(12),
+        margin: const EdgeInsets.only(bottom: AppSpace.md),
+        padding: const EdgeInsets.all(AppSpace.md),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: AppColors.border),
         ),
         child: Row(
@@ -201,26 +202,26 @@ class SkeletonOrderCard extends StatelessWidget {
           children: [
             if (showImage) ...[
               const SkeletonBox(width: 76, height: 76, radius: 12),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.md),
             ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SkeletonText(fontSize: 15, widthFactor: 0.8),
-                  const SkeletonText(fontSize: 13, widthFactor: 0.5),
-                  const SizedBox(height: 8),
+                  const SkeletonText(fontSize: AppTextSize.body, widthFactor: 0.8),
+                  const SkeletonText(fontSize: AppTextSize.small, widthFactor: 0.5),
+                  const SizedBox(height: AppSpace.sm),
                   const SkeletonBox(width: 86, height: 26, radius: 12),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   const Row(
                     children: [
-                      SkeletonText(width: 40, fontSize: 14),
+                      SkeletonText(width: 40, fontSize: AppTextSize.body),
                       Spacer(),
-                      SkeletonText(width: 64, fontSize: 17),
+                      SkeletonText(width: 64, fontSize: AppTextSize.bodyLarge),
                     ],
                   ),
                   if (showAction) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.sm),
                     const Align(
                       alignment: Alignment.centerRight,
                       child: SkeletonBox(width: 112, height: 40, radius: 12),
@@ -248,24 +249,24 @@ class SkeletonMessageTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return const SkeletonShimmer(
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.lg),
         child: Row(
           children: [
             SkeletonCircle(size: 52),
-            SizedBox(width: 16),
+            SizedBox(width: AppSpace.lg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Expanded(child: SkeletonText(fontSize: 16, widthFactor: 0.6)),
-                      SizedBox(width: 12),
-                      SkeletonText(width: 36, fontSize: 12),
+                      Expanded(child: SkeletonText(fontSize: AppTextSize.bodyLarge, widthFactor: 0.6)),
+                      SizedBox(width: AppSpace.md),
+                      SkeletonText(width: 36, fontSize: AppTextSize.caption),
                     ],
                   ),
-                  SizedBox(height: 3),
-                  SkeletonText(fontSize: 14, widthFactor: 0.85),
+                  SizedBox(height: AppSpace.xs),
+                  SkeletonText(fontSize: AppTextSize.body, widthFactor: 0.85),
                 ],
               ),
             ),
@@ -285,21 +286,21 @@ class SkeletonNotificationTile extends StatelessWidget {
     return SkeletonShimmer(
       child: Container(
         color: AppColors.surface,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.lg),
         child: const Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SkeletonCircle(size: 44),
-            SizedBox(width: 14),
+            SizedBox(width: AppSpace.lg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SkeletonText(fontSize: 15, widthFactor: 0.65),
-                  SizedBox(height: 2),
-                  SkeletonText(fontSize: 14, lines: 2, lastLineFactor: 0.7),
-                  SizedBox(height: 4),
-                  SkeletonText(width: 70, fontSize: 12),
+                  SkeletonText(fontSize: AppTextSize.body, widthFactor: 0.65),
+                  SizedBox(height: AppSpace.xxs),
+                  SkeletonText(fontSize: AppTextSize.body, lines: 2, lastLineFactor: 0.7),
+                  SizedBox(height: AppSpace.xs),
+                  SkeletonText(width: 70, fontSize: AppTextSize.caption),
                 ],
               ),
             ),
@@ -326,7 +327,7 @@ class SkeletonChatBubbles extends StatelessWidget {
         builder: (context, constraints) {
           final maxWidth = constraints.maxWidth;
           return ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
             physics: const NeverScrollableScrollPhysics(),
             itemCount: count,
             itemBuilder: (context, index) {
@@ -335,13 +336,13 @@ class SkeletonChatBubbles extends StatelessWidget {
               return Align(
                 alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: AppSpace.md),
                   child: SkeletonBox(
                     width: maxWidth * factor,
                     height: index % 3 == 0 ? 58 : 40,
                     borderRadius: BorderRadius.only(
-                      topLeft: const Radius.circular(14),
-                      topRight: const Radius.circular(14),
+                      topLeft: const Radius.circular(AppRadius.lg),
+                      topRight: const Radius.circular(AppRadius.lg),
                       bottomLeft: Radius.circular(isMine ? 14 : 3),
                       bottomRight: Radius.circular(isMine ? 3 : 14),
                     ),
@@ -368,26 +369,26 @@ class SkeletonReviewTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return SkeletonShimmer(
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
+        margin: const EdgeInsets.only(bottom: AppSpace.md),
+        padding: const EdgeInsets.all(AppSpace.lg),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: AppColors.border),
         ),
         child: const Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SkeletonCircle(size: 40),
-            SizedBox(width: 12),
+            SizedBox(width: AppSpace.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SkeletonText(fontSize: 15, widthFactor: 0.5),
-                  SkeletonText(width: 90, fontSize: 14),
-                  SizedBox(height: 4),
-                  SkeletonText(fontSize: 14, lines: 2),
+                  SkeletonText(fontSize: AppTextSize.body, widthFactor: 0.5),
+                  SkeletonText(width: 90, fontSize: AppTextSize.body),
+                  SizedBox(height: AppSpace.xs),
+                  SkeletonText(fontSize: AppTextSize.body, lines: 2),
                 ],
               ),
             ),
@@ -412,13 +413,13 @@ class SkeletonCartItem extends StatelessWidget {
       child: Card(
         elevation: 0,
         color: AppColors.surface,
-        margin: const EdgeInsets.only(bottom: 12),
+        margin: const EdgeInsets.only(bottom: AppSpace.md),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: BorderSide(color: AppColors.border),
         ),
         child: const Padding(
-          padding: EdgeInsets.fromLTRB(4, 12, 12, 8),
+          padding: EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.md, AppSpace.md, AppSpace.sm),
           child: Column(
             children: [
               Row(
@@ -431,25 +432,25 @@ class SkeletonCartItem extends StatelessWidget {
                     child: Center(child: SkeletonBox(width: 18, height: 18, radius: 3)),
                   ),
                   SkeletonBox(width: 64, height: 64, radius: 8),
-                  SizedBox(width: 12),
+                  SizedBox(width: AppSpace.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SkeletonText(fontSize: 15, widthFactor: 0.8),
-                        SizedBox(height: 2),
-                        SkeletonText(fontSize: 13, widthFactor: 0.45),
-                        SkeletonText(fontSize: 16, widthFactor: 0.35),
+                        SkeletonText(fontSize: AppTextSize.body, widthFactor: 0.8),
+                        SizedBox(height: AppSpace.xxs),
+                        SkeletonText(fontSize: AppTextSize.small, widthFactor: 0.45),
+                        SkeletonText(fontSize: AppTextSize.bodyLarge, widthFactor: 0.35),
                       ],
                     ),
                   ),
                 ],
               ),
-              SizedBox(height: 6),
+              SizedBox(height: AppSpace.sm),
               Row(
                 children: [
-                  SizedBox(width: 10),
-                  SkeletonText(width: 72, fontSize: 14),
+                  SizedBox(width: AppSpace.md),
+                  SkeletonText(width: 72, fontSize: AppTextSize.body),
                   Spacer(),
                   SkeletonBox(width: 40, height: 40, radius: 10),
                   SizedBox(width: 44),
@@ -476,11 +477,11 @@ class SkeletonOrderSummary extends StatelessWidget {
     return SkeletonShimmer(
       semanticLabel: 'Loading order summary',
       child: Container(
-        padding: framed ? const EdgeInsets.all(16) : EdgeInsets.zero,
+        padding: framed ? const EdgeInsets.all(AppSpace.lg) : EdgeInsets.zero,
         decoration: framed
             ? BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(color: AppColors.border),
               )
             : null,
@@ -488,12 +489,12 @@ class SkeletonOrderSummary extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SkeletonText(width: 120, fontSize: 17),
-            SizedBox(height: 12),
+            SkeletonText(width: 120, fontSize: AppTextSize.bodyLarge),
+            SizedBox(height: AppSpace.md),
             Row(children: [SkeletonText(width: 80), Spacer(), SkeletonText(width: 60)]),
-            SizedBox(height: 8),
-            Row(children: [SkeletonText(width: 60, fontSize: 16), Spacer(), SkeletonText(width: 80, fontSize: 18)]),
-            SizedBox(height: 16),
+            SizedBox(height: AppSpace.sm),
+            Row(children: [SkeletonText(width: 60, fontSize: AppTextSize.bodyLarge), Spacer(), SkeletonText(width: 80, fontSize: AppTextSize.title)]),
+            SizedBox(height: AppSpace.lg),
             SkeletonBox(width: double.infinity, height: 52, radius: 12),
           ],
         ),
@@ -519,19 +520,19 @@ class SkeletonShopHeader extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SkeletonCircle(size: 80),
-          SizedBox(height: 10),
-          SkeletonText(width: 170, fontSize: 20, alignment: Alignment.center),
-          SizedBox(height: 8),
+          SizedBox(height: AppSpace.md),
+          SkeletonText(width: 170, fontSize: AppTextSize.title, alignment: Alignment.center),
+          SizedBox(height: AppSpace.sm),
           SkeletonBox(width: 110, height: 26, radius: 13),
-          SizedBox(height: 8),
-          SkeletonText(width: 190, fontSize: 14, alignment: Alignment.center),
-          SizedBox(height: 6),
-          SkeletonText(width: 90, fontSize: 14, alignment: Alignment.center),
-          SizedBox(height: 16),
+          SizedBox(height: AppSpace.sm),
+          SkeletonText(width: 190, fontSize: AppTextSize.body, alignment: Alignment.center),
+          SizedBox(height: AppSpace.sm),
+          SkeletonText(width: 90, fontSize: AppTextSize.body, alignment: Alignment.center),
+          SizedBox(height: AppSpace.lg),
           Row(
             children: [
               Expanded(child: SkeletonBox(height: 48, radius: 12)),
-              SizedBox(width: 10),
+              SizedBox(width: AppSpace.md),
               Expanded(child: SkeletonBox(height: 48, radius: 12)),
             ],
           ),
@@ -556,27 +557,27 @@ class SkeletonProfile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const SkeletonCircle(size: 92),
-          const SizedBox(height: 12),
-          const SkeletonText(width: 160, fontSize: 21, alignment: Alignment.center),
-          const SizedBox(height: 2),
-          const SkeletonText(width: 200, fontSize: 15, alignment: Alignment.center),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.md),
+          const SkeletonText(width: 160, fontSize: AppTextSize.headline, alignment: Alignment.center),
+          const SizedBox(height: AppSpace.xxs),
+          const SkeletonText(width: 200, fontSize: AppTextSize.body, alignment: Alignment.center),
+          const SizedBox(height: AppSpace.lg),
           const SkeletonBox(width: 150, height: 44, radius: 12),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpace.xl),
           for (var i = 0; i < menuItems; i++)
             Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              margin: const EdgeInsets.only(bottom: AppSpace.md),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.lg),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(color: AppColors.border),
               ),
               child: const Row(
                 children: [
                   SkeletonBox(width: 26, height: 26, radius: 6),
-                  SizedBox(width: 14),
-                  Expanded(child: SkeletonText(fontSize: 15, widthFactor: 0.5)),
+                  SizedBox(width: AppSpace.lg),
+                  Expanded(child: SkeletonText(fontSize: AppTextSize.body, widthFactor: 0.5)),
                 ],
               ),
             ),
@@ -606,7 +607,7 @@ class SkeletonStatValue extends StatelessWidget {
     return SkeletonShimmer(
       child: Align(
         alignment: alignment,
-        child: SkeletonText(width: width, fontSize: 20),
+        child: SkeletonText(width: width, fontSize: AppTextSize.title),
       ),
     );
   }
@@ -630,23 +631,23 @@ class SkeletonDashboard extends StatelessWidget {
         children: [
           for (var i = 0; i < cards; i++)
             Container(
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.lg, horizontal: AppSpace.md),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(color: AppColors.border),
               ),
               child: const Row(
                 children: [
                   SkeletonBox(width: 42, height: 42, radius: 10),
-                  SizedBox(width: 12),
+                  SizedBox(width: AppSpace.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SkeletonText(fontSize: 14, widthFactor: 0.7),
-                        SizedBox(height: 4),
-                        SkeletonText(fontSize: 20, widthFactor: 0.5),
+                        SkeletonText(fontSize: AppTextSize.body, widthFactor: 0.7),
+                        SizedBox(height: AppSpace.xs),
+                        SkeletonText(fontSize: AppTextSize.title, widthFactor: 0.5),
                       ],
                     ),
                   ),
@@ -676,32 +677,32 @@ class SkeletonProductDetailInfo extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          SkeletonText(fontSize: 24, widthFactor: 0.75),
-          SizedBox(height: 8),
-          SkeletonText(width: 120, fontSize: 26),
-          SizedBox(height: 4),
-          SkeletonText(width: 70, fontSize: 14),
-          SizedBox(height: 18),
+          SkeletonText(fontSize: AppTextSize.headline, widthFactor: 0.75),
+          SizedBox(height: AppSpace.sm),
+          SkeletonText(width: 120, fontSize: AppTextSize.display),
+          SizedBox(height: AppSpace.xs),
+          SkeletonText(width: 70, fontSize: AppTextSize.body),
+          SizedBox(height: AppSpace.lg),
           // Seller
           Row(
             children: [
               SkeletonCircle(size: 44),
-              SizedBox(width: 12),
+              SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SkeletonText(fontSize: 15, widthFactor: 0.5),
-                    SkeletonText(fontSize: 13, widthFactor: 0.7),
+                    SkeletonText(fontSize: AppTextSize.body, widthFactor: 0.5),
+                    SkeletonText(fontSize: AppTextSize.small, widthFactor: 0.7),
                   ],
                 ),
               ),
             ],
           ),
-          SizedBox(height: 18),
+          SizedBox(height: AppSpace.lg),
           // Options (unit / colour)
-          SkeletonText(width: 80, fontSize: 15),
-          SizedBox(height: 8),
+          SkeletonText(width: 80, fontSize: AppTextSize.body),
+          SizedBox(height: AppSpace.sm),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -711,20 +712,20 @@ class SkeletonProductDetailInfo extends StatelessWidget {
               SkeletonBox(width: 64, height: 38, radius: 19),
             ],
           ),
-          SizedBox(height: 18),
+          SizedBox(height: AppSpace.lg),
           // Quantity
           Row(
             children: [
-              SkeletonText(width: 70, fontSize: 15),
+              SkeletonText(width: 70, fontSize: AppTextSize.body),
               Spacer(),
               SkeletonBox(width: 124, height: 44, radius: 12),
             ],
           ),
-          SizedBox(height: 18),
+          SizedBox(height: AppSpace.lg),
           // Description
-          SkeletonText(width: 100, fontSize: 16),
-          SizedBox(height: 6),
-          SkeletonText(fontSize: 15, lines: 4),
+          SkeletonText(width: 100, fontSize: AppTextSize.bodyLarge),
+          SizedBox(height: AppSpace.sm),
+          SkeletonText(fontSize: AppTextSize.body, lines: 4),
         ],
       ),
     );
@@ -741,9 +742,9 @@ class SkeletonActionButtons extends StatelessWidget {
       child: Row(
         children: [
           SkeletonBox(width: 52, height: 52, radius: 12),
-          SizedBox(width: 10),
+          SizedBox(width: AppSpace.md),
           Expanded(child: SkeletonBox(height: 52, radius: 12)),
-          SizedBox(width: 10),
+          SizedBox(width: AppSpace.md),
           Expanded(child: SkeletonBox(height: 52, radius: 12)),
         ],
       ),
@@ -766,26 +767,26 @@ class SkeletonListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SkeletonShimmer(
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(12),
+        margin: const EdgeInsets.only(bottom: AppSpace.md),
+        padding: const EdgeInsets.all(AppSpace.md),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
             SkeletonBox(width: thumbnailSize, height: thumbnailSize, radius: 10),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.md),
             const Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SkeletonText(fontSize: 15, widthFactor: 0.7),
-                  SizedBox(height: 2),
-                  SkeletonText(fontSize: 13, widthFactor: 0.9),
-                  SizedBox(height: 2),
-                  SkeletonText(fontSize: 13, widthFactor: 0.4),
+                  SkeletonText(fontSize: AppTextSize.body, widthFactor: 0.7),
+                  SizedBox(height: AppSpace.xxs),
+                  SkeletonText(fontSize: AppTextSize.small, widthFactor: 0.9),
+                  SizedBox(height: AppSpace.xxs),
+                  SkeletonText(fontSize: AppTextSize.small, widthFactor: 0.4),
                 ],
               ),
             ),
@@ -814,20 +815,20 @@ class SkeletonFreshnessResult extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          SkeletonText(width: 110, fontSize: 12),
-          SizedBox(height: 6),
+          SkeletonText(width: 110, fontSize: AppTextSize.caption),
+          SizedBox(height: AppSpace.sm),
           Row(
             children: [
               SkeletonCircle(size: 20),
-              SizedBox(width: 6),
-              SkeletonText(width: 130, fontSize: 13.5),
+              SizedBox(width: AppSpace.sm),
+              SkeletonText(width: 130, fontSize: AppTextSize.small),
             ],
           ),
-          SizedBox(height: 4),
-          SkeletonText(fontSize: 12, widthFactor: 0.55),
-          SkeletonText(fontSize: 12, widthFactor: 0.4),
-          SkeletonText(fontSize: 12, widthFactor: 0.45),
-          SkeletonText(fontSize: 12, lines: 2, lastLineFactor: 0.7),
+          SizedBox(height: AppSpace.xs),
+          SkeletonText(fontSize: AppTextSize.caption, widthFactor: 0.55),
+          SkeletonText(fontSize: AppTextSize.caption, widthFactor: 0.4),
+          SkeletonText(fontSize: AppTextSize.caption, widthFactor: 0.45),
+          SkeletonText(fontSize: AppTextSize.caption, lines: 2, lastLineFactor: 0.7),
         ],
       ),
     );
@@ -846,15 +847,15 @@ class SkeletonMapPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return const SkeletonShimmer(
       child: Padding(
-        padding: EdgeInsets.all(16),
+        padding: EdgeInsets.all(AppSpace.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SkeletonText(fontSize: 18, widthFactor: 0.6),
-            SizedBox(height: 8),
-            SkeletonText(fontSize: 14, lines: 2),
-            SizedBox(height: 16),
+            SkeletonText(fontSize: AppTextSize.title, widthFactor: 0.6),
+            SizedBox(height: AppSpace.sm),
+            SkeletonText(fontSize: AppTextSize.body, lines: 2),
+            SizedBox(height: AppSpace.lg),
             SkeletonBox(width: double.infinity, height: 48, radius: 12),
           ],
         ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// App-wide replacement for Material's bottom snack bar.
 ///
 /// Messages drop in from the top of the screen, sit in the app's green, and
@@ -148,7 +149,7 @@ class _ToastCard extends StatelessWidget {
             end: Offset.zero,
           ).animate(curved),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, 0),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
@@ -160,14 +161,14 @@ class _ToastCard extends StatelessWidget {
                     color: color,
                     elevation: 6,
                     shadowColor: AppColors.shadow.withValues(alpha: 0.26),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       onTap: onDismiss,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
+                          horizontal: AppSpace.lg,
+                          vertical: AppSpace.md,
                         ),
                         child: Row(
                           children: [
@@ -178,12 +179,12 @@ class _ToastCard extends StatelessWidget {
                               color: AppColors.onStatus,
                               size: 20,
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: AppSpace.md),
                             Expanded(
                               child: DefaultTextStyle.merge(
                                 style: TextStyle(
                                   color: AppColors.onStatus,
-                                  fontSize: 14,
+                                  fontSize: AppTextSize.body,
                                   fontWeight: FontWeight.w500,
                                 ),
                                 child: IconTheme(
@@ -193,13 +194,13 @@ class _ToastCard extends StatelessWidget {
                               ),
                             ),
                             if (action != null) ...[
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpace.sm),
                               TextButton(
                                 style: TextButton.styleFrom(
                                   foregroundColor:
                                       action.textColor ?? AppColors.onStatus,
                                   padding:
-                                      const EdgeInsets.symmetric(horizontal: 12),
+                                      const EdgeInsets.symmetric(horizontal: AppSpace.md),
                                   minimumSize: const Size(0, 36),
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
