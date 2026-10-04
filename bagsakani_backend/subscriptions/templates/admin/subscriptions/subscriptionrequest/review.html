@@ -1,84 +1,115 @@
-{% extends "admin/base_site.html" %}
+{% extends "admin_ui/review_base.html" %}
 {% load i18n admin_urls %}
 
-{% block breadcrumbs %}
-<div class="breadcrumbs">
-  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
-  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
-  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
-  &rsaquo; {{ title }}
-</div>
+{% block review_body %}
+{% if not pending %}
+  <div class="ba-empty">
+    <p class="ba-empty-title">Nothing to {% if mode == 'reject' %}reject{% else %}approve{% endif %}</p>
+    <p>None of the selected requests are pending any more, so there is nothing to {{ mode }}.</p>
+    <a class="ba-btn btn-secondary" href="{% url opts|admin_urlname:'changelist' %}">Back to requests</a>
+  </div>
+{% else %}
+  {{ block.super }}
+{% endif %}
 {% endblock %}
 
-{% block content %}
-{% if not pending %}
-  <p>None of the selected requests are pending, so there is nothing to {{ mode }}.</p>
-  <p><a class="button" href="{% url opts|admin_urlname:'changelist' %}">Back to requests</a></p>
-{% else %}
+{% block review_intro %}
   {% if mode == 'approve' %}
-    <p>Approving marks the payment verified and activates the plan <strong>immediately</strong>, starting its billing term. Check the receipt, reference number and amount against the GCash account before approving.</p>
+    <div class="ba-callout ba-callout-accept">
+      <p>Approving marks the payment verified and activates the plan <strong>immediately</strong>, starting its billing term. Check the receipt, reference number and amount against the GCash account before approving.</p>
+    </div>
   {% elif mode == 'approve_no_receipt' %}
-    <p><strong>This payment has no receipt.</strong> Approve it only after you have found this reference number and amount in the GCash account's transaction history yourself. Approving activates the plan immediately; your reason is saved permanently on the payment record (the user sees only the normal approval message).</p>
+    <div class="ba-callout ba-callout-warning">
+      <p><strong>This payment has no receipt.</strong> Approve it only after you have found this reference number and amount in the GCash account's transaction history yourself. Approving activates the plan immediately; your reason is saved permanently on the payment record (the user sees only the normal approval message).</p>
+    </div>
   {% else %}
-    <p>Rejecting leaves the user on their current plan. The reason below is shown to the user.</p>
+    <div class="ba-callout ba-callout-reject">
+      <p>Rejecting leaves the user on their current plan. The reason below is shown to the user.</p>
+    </div>
   {% endif %}
+{% endblock %}
 
-  <table>
-    <thead>
-      <tr><th>User</th><th>Plan</th><th>Price</th><th>Amount paid</th><th>Payment</th><th>Paid to</th><th>Reference</th><th>Paid on</th><th>Receipt</th><th>Submitted</th></tr>
-    </thead>
-    <tbody>
-    {% for obj in pending %}
-      <tr>
-        <td>{{ obj.user.email }}</td>
-        <td>{{ obj.plan_name }}</td>
-        <td>&#8369;{{ obj.price }}</td>
-        <td>
-          {% if obj.amount_paid %}
-            {% if obj.amount_matches %}&#8369;{{ obj.amount_paid }}
-            {% else %}<strong style="color:#ba2121">&#8369;{{ obj.amount_paid }} &ndash; does not match the price</strong>{% endif %}
-          {% else %}-{% endif %}
-        </td>
-        <td>{{ obj.payment_method|default:"-" }}</td>
-        <td>{{ obj.paid_to_account_number|default:"-" }}</td>
-        <td>{{ obj.payment_reference|default:"-" }}</td>
-        <td>{{ obj.payment_date|default:"-" }}</td>
-        <td>{% if obj.receipt %}<a href="{{ obj.receipt.url }}" target="_blank"><img src="{{ obj.receipt.url }}" alt="Receipt" style="max-height:220px;max-width:220px;border-radius:6px;border:1px solid #ccc;"></a><br><a href="{{ obj.receipt.url }}" target="_blank">View receipt</a>{% else %}Not provided{% endif %}</td>
-        <td>{{ obj.submitted_at }}</td>
-      </tr>
+{% block review_details %}
+  {% for obj in pending %}
+    <article class="ba-panel ba-request">
+      <header class="ba-request-head">
+        <div>
+          <h2 class="ba-request-title">{{ obj.user.email }}</h2>
+          <p class="ba-muted">{{ obj.plan_name }} &middot; submitted {{ obj.submitted_at }}</p>
+        </div>
+        <span class="status-badge status-pending"><span aria-hidden="true">●</span> {{ obj.get_status_display }}</span>
+      </header>
+      <div class="ba-request-body">
+        <dl class="ba-facts">
+          <div><dt>Plan</dt><dd>{{ obj.plan_name }}</dd></div>
+          <div><dt>Price</dt><dd>&#8369;{{ obj.price }}</dd></div>
+          <div><dt>Amount paid</dt><dd>
+            {% if obj.amount_paid %}
+              {% if obj.amount_matches %}&#8369;{{ obj.amount_paid }}
+              {% else %}<strong class="ba-text-danger"><span aria-hidden="true">⚠</span> &#8369;{{ obj.amount_paid }} &ndash; does not match the price</strong>{% endif %}
+            {% else %}<span class="ba-muted">Not given</span>{% endif %}
+          </dd></div>
+          <div><dt>Payment method</dt><dd>{{ obj.payment_method|default:"-" }}</dd></div>
+          <div><dt>Paid to</dt><dd>{{ obj.paid_to_account_number|default:"-" }}</dd></div>
+          <div><dt>GCash reference</dt><dd class="ba-mono">{{ obj.payment_reference|default:"-" }}</dd></div>
+          <div><dt>Paid on</dt><dd>{{ obj.payment_date|default:"-" }}</dd></div>
+          <div><dt>Submitted</dt><dd>{{ obj.submitted_at }}</dd></div>
+        </dl>
+        <figure class="ba-receipt">
+          <figcaption>Receipt</figcaption>
+          {% if obj.receipt %}
+            <a href="{{ obj.receipt.url }}" target="_blank" rel="noopener" class="ba-receipt-link">
+              <img src="{{ obj.receipt.url }}" alt="GCash receipt from {{ obj.user.email }}">
+            </a>
+            <a href="{{ obj.receipt.url }}" target="_blank" rel="noopener">View receipt <span aria-hidden="true">↗</span></a>
+          {% else %}
+            <div class="ba-receipt-missing">Not provided</div>
+          {% endif %}
+        </figure>
+      </div>
+    </article>
+  {% endfor %}
+{% endblock %}
+
+{% block form_action %}{{ form_action|default_if_none:'' }}{% endblock %}
+
+{% block review_hidden %}
+  {% if action_name %}
+    {% for obj in objects %}
+      <input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk }}">
     {% endfor %}
-    </tbody>
-  </table>
+    <input type="hidden" name="action" value="{{ action_name }}">
+    <input type="hidden" name="confirm" value="yes">
+  {% endif %}
+{% endblock %}
 
-  <form method="post" action="{{ form_action }}" style="margin-top: 16px;">
-    {% csrf_token %}
-    {% if action_name %}
-      {% for obj in objects %}
-        <input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk }}">
-      {% endfor %}
-      <input type="hidden" name="action" value="{{ action_name }}">
-      <input type="hidden" name="confirm" value="yes">
-    {% endif %}
+{% block review_fields %}
+  {% if mode == 'approve_no_receipt' %}
+    <div class="ba-field">
+      <label for="override_reason">How did you verify this payment? <span class="ba-required">(required)</span></label>
+      <textarea id="override_reason" name="override_reason" rows="3" maxlength="1000"
+        placeholder="e.g. Payment verified directly through GCash transaction history." required></textarea>
+      <p class="ba-help">Saved on the payment record for audit. The user never sees it.</p>
+    </div>
+  {% endif %}
+  {% if mode == 'reject' %}
+    <div class="ba-field">
+      <label for="rejection_reason">Rejection reason {% if reason_required %}<span class="ba-required">(required)</span>{% else %}<span class="ba-optional">(optional)</span>{% endif %}</label>
+      <textarea id="rejection_reason" name="rejection_reason" rows="3" maxlength="500"
+        placeholder="e.g. Payment amount does not match the selected subscription plan."{% if reason_required %} required{% endif %}></textarea>
+      <p class="ba-help">Shown to the user.</p>
+    </div>
+  {% endif %}
+{% endblock %}
 
-    {% if mode == 'approve_no_receipt' %}
-      <p>
-        <label for="override_reason"><strong>How did you verify this payment?</strong> (required)</label><br>
-        <textarea id="override_reason" name="override_reason" rows="3" cols="60" maxlength="1000"
-          placeholder="e.g. Payment verified directly through GCash transaction history." required></textarea>
-      </p>
-    {% endif %}
-
-    {% if mode == 'reject' %}
-      <p>
-        <label for="rejection_reason"><strong>Rejection reason</strong>{% if reason_required %} (required){% else %} (optional){% endif %}</label><br>
-        <textarea id="rejection_reason" name="rejection_reason" rows="3" cols="60" maxlength="500"
-          placeholder="e.g. Payment amount does not match the selected subscription plan."{% if reason_required %} required{% endif %}></textarea>
-      </p>
-    {% endif %}
-
-    <input type="submit" value="{% if mode == 'approve' %}Yes, approve{% elif mode == 'approve_no_receipt' %}Approve without receipt{% else %}Reject{% endif %}"
-      {% if mode == 'reject' %}style="background:#ba2121"{% endif %}>
-    <a class="button cancel-link" href="{% url opts|admin_urlname:'changelist' %}">Cancel</a>
-  </form>
-{% endif %}
+{% block review_submit %}
+  {% if mode == 'approve' %}
+    {% blocktranslate asvar body count n=pending|length %}Are you sure you want to approve this request? The plan is activated immediately and its billing term starts now.{% plural %}Are you sure you want to approve these {{ n }} requests? Each plan is activated immediately and its billing term starts now.{% endblocktranslate %}
+    {% include "admin_ui/submit_button.html" with tone="accept" label="Yes, approve" loading_label="Approving…" confirm_title="Approve this payment?" confirm_body=body confirm_label="Accept" %}
+  {% elif mode == 'approve_no_receipt' %}
+    {% include "admin_ui/submit_button.html" with tone="accept" label="Approve without receipt" loading_label="Approving…" confirm_title="Approve without a receipt?" confirm_body="Only continue if you found this payment in the GCash transaction history. The plan is activated immediately and your reason is kept on the record." confirm_label="Accept" %}
+  {% else %}
+    {% blocktranslate asvar body count n=pending|length %}Are you sure you want to reject this request? The user stays on their current plan and sees your reason.{% plural %}Are you sure you want to reject these {{ n }} requests? The users stay on their current plans and see your reason.{% endblocktranslate %}
+    {% include "admin_ui/submit_button.html" with tone="reject" label="Reject" loading_label="Rejecting…" confirm_title="Reject this request?" confirm_body=body confirm_label="Reject" %}
+  {% endif %}
 {% endblock %}

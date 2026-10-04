@@ -1,64 +1,101 @@
-{% extends "admin/base_site.html" %}
-{% load i18n admin_urls %}
+{% extends "admin_ui/review_base.html" %}
+{% load admin_urls %}
 
-{% block breadcrumbs %}
-<div class="breadcrumbs">
-  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
-  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
-  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
-  &rsaquo; {{ title }}
-</div>
-{% endblock %}
-
-{% block content %}
+{% block review_intro %}
 {% if mode == 'approve' %}
-  <p>Approving marks <strong>{{ obj.seller.shop_name }}</strong> ({{ obj.user.email }}) as a <strong>Verified Seller</strong>
-  and notifies them. The automated checks are a recommendation: you make the decision.</p>
+  <div class="ba-callout ba-callout-accept">
+    <p>Approving marks <strong>{{ obj.seller.shop_name }}</strong> ({{ obj.user.email }}) as a <strong>Verified Seller</strong>
+    and notifies them. The automated checks are a recommendation: you make the decision.</p>
+  </div>
 {% elif mode == 'reject' %}
-  <p>Rejecting {% if obj.status == 'APPROVED' %}<strong>removes the Verified Seller status</strong> and {% endif %}tells the seller
-  "Seller verification was not approved" with the reason below. Do not mention internal fraud checks in the reason.</p>
+  <div class="ba-callout ba-callout-reject">
+    <p>Rejecting {% if obj.status == 'APPROVED' %}<strong>removes the Verified Seller status</strong> and {% endif %}tells the seller
+    "Seller verification was not approved" with the reason below. Do not mention internal fraud checks in the reason.</p>
+  </div>
 {% else %}
-  <p>The seller will be asked to verify again from the start. This attempt and its results are kept.
-  Tell them what to fix in the reason below.</p>
+  <div class="ba-callout ba-callout-neutral">
+    <p>The seller will be asked to verify again from the start. This attempt and its results are kept.
+    Tell them what to fix in the reason below.</p>
+  </div>
 {% endif %}
-
-<table>
-  <tbody>
-    <tr><th>Status</th><td>{{ obj.get_status_display }}</td></tr>
-    <tr><th>Document</th><td>{{ obj.document_type_label|default:"-" }} &middot; outcome {{ obj.get_document_outcome_display|default:"-" }}
-      {% if obj.document_review_required %}<strong style="color:#b26a00">&middot; provider asked for manual review</strong>{% endif %}</td></tr>
-    <tr><th>Document warnings</th><td>{{ obj.document_warnings|join:", "|default:"none" }}</td></tr>
-    <tr><th>Face match</th><td>{{ obj.face_match_verified|yesno:"passed,not passed" }}{% if obj.face_match_score is not None %} (similarity {{ obj.face_match_score|floatformat:2 }}){% endif %}</td></tr>
-    <tr><th>Liveness</th><td>{{ obj.liveness_verified|yesno:"passed,not passed" }}
-      {% if obj.selfie_review_required %}<strong style="color:#b26a00">&middot; provider asked for manual review</strong>{% endif %}</td></tr>
-    <tr><th>Selfie warnings</th><td>{{ obj.selfie_warnings|join:", "|default:"none" }}</td></tr>
-    <tr><th>Mobile number</th><td>{{ obj.mobile_verified|yesno:"verified,not verified" }} {{ obj.mobile_number_masked }}
-      <small>(proves control of the number only)</small></td></tr>
-    <tr><th>Name on ID</th><td>{{ obj.id_name|default:"-" }} &middot; {{ name_check }}</td></tr>
-    <tr><th>Provider references</th><td>ID {{ obj.id_analyzer_reference|default:"-" }} &middot; selfie {{ obj.selfie_reference|default:"-" }}</td></tr>
-    <tr><th>Other accounts</th><td>
-      {% for match in duplicates %}
-        <div><strong style="color:#ba2121">Same {{ match.matched_on }}</strong>: {{ match.verification.user.email }} (#{{ match.verification.pk }}, {{ match.verification.get_status_display }})</div>
-      {% empty %}None found{% endfor %}
-    </td></tr>
-  </tbody>
-</table>
-
-<form method="post" style="margin-top: 16px;">
-  {% csrf_token %}
-  {% if mode != 'approve' %}
-    <p>
-      <label for="reason"><strong>Reason shown to the seller</strong> (required)</label><br>
-      <textarea id="reason" name="reason" rows="3" cols="70" maxlength="500" required
-        placeholder="{% if mode == 'reject' %}e.g. The ID provided could not be accepted for seller verification.{% else %}e.g. Please take a clearer photo of your ID in good light.{% endif %}"></textarea>
-    </p>
-  {% endif %}
-  <p>
-    <label for="admin_notes"><strong>Internal notes</strong> (optional, never shown to the seller)</label><br>
-    <textarea id="admin_notes" name="admin_notes" rows="2" cols="70" maxlength="2000"></textarea>
-  </p>
-  <input type="submit" value="{% if mode == 'approve' %}Approve{% elif mode == 'reject' %}{% if obj.status == 'APPROVED' %}Revoke verification{% else %}Reject{% endif %}{% else %}Request resubmission{% endif %}"
-    {% if mode == 'reject' %}style="background:#ba2121"{% endif %}>
-  <a class="button cancel-link" href="{% url opts|admin_urlname:'change' obj.pk %}">Cancel</a>
-</form>
 {% endblock %}
+
+{% block review_details %}
+<article class="ba-panel ba-request">
+  <header class="ba-request-head">
+    <div>
+      <h2 class="ba-request-title">{{ obj.seller.shop_name }}</h2>
+      <p class="ba-muted">{{ obj.user.name }} &middot; {{ obj.user.email }}{% if obj.submitted_at %} &middot; submitted {{ obj.submitted_at }}{% endif %}</p>
+    </div>
+    {{ status_badge }}
+  </header>
+
+  <h3 class="ba-subhead">Automated checks</h3>
+  <ul class="ba-checks">
+    <li class="{% if obj.document_verified %}is-pass{% else %}is-fail{% endif %}">
+      <span class="ba-check-icon" aria-hidden="true">{% if obj.document_verified %}✓{% else %}✕{% endif %}</span>
+      <span><strong>Government ID</strong> {{ obj.document_verified|yesno:"passed,not passed" }}
+        <small class="ba-muted">{{ obj.document_type_label|default:"-" }} &middot; outcome {{ obj.get_document_outcome_display|default:"-" }}</small>
+        {% if obj.document_review_required %}<span class="status-badge status-pending"><span aria-hidden="true">!</span> provider asked for manual review</span>{% endif %}
+      </span>
+    </li>
+    <li class="{% if obj.face_match_verified %}is-pass{% else %}is-fail{% endif %}">
+      <span class="ba-check-icon" aria-hidden="true">{% if obj.face_match_verified %}✓{% else %}✕{% endif %}</span>
+      <span><strong>Face match</strong> {{ obj.face_match_verified|yesno:"passed,not passed" }}{% if obj.face_match_score is not None %} <small class="ba-muted">(similarity {{ obj.face_match_score|floatformat:2 }})</small>{% endif %}</span>
+    </li>
+    <li class="{% if obj.liveness_verified %}is-pass{% else %}is-fail{% endif %}">
+      <span class="ba-check-icon" aria-hidden="true">{% if obj.liveness_verified %}✓{% else %}✕{% endif %}</span>
+      <span><strong>Liveness</strong> {{ obj.liveness_verified|yesno:"passed,not passed" }}
+        {% if obj.selfie_review_required %}<span class="status-badge status-pending"><span aria-hidden="true">!</span> provider asked for manual review</span>{% endif %}</span>
+    </li>
+    <li class="{% if obj.mobile_verified %}is-pass{% else %}is-fail{% endif %}">
+      <span class="ba-check-icon" aria-hidden="true">{% if obj.mobile_verified %}✓{% else %}✕{% endif %}</span>
+      <span><strong>Mobile number</strong> {{ obj.mobile_verified|yesno:"verified,not verified" }} {{ obj.mobile_number_masked }}
+        <small class="ba-muted">(proves control of the number only)</small></span>
+    </li>
+  </ul>
+
+  <dl class="ba-facts">
+    <div><dt>Name on ID</dt><dd>{{ obj.id_name|default:"-" }}<br><small class="ba-muted">{{ name_check }}</small></dd></div>
+    <div><dt>Document warnings</dt><dd>{{ obj.document_warnings|join:", "|default:"none" }}</dd></div>
+    <div><dt>Selfie warnings</dt><dd>{{ obj.selfie_warnings|join:", "|default:"none" }}</dd></div>
+    <div><dt>Provider references</dt><dd class="ba-mono">ID {{ obj.id_analyzer_reference|default:"-" }}<br>selfie {{ obj.selfie_reference|default:"-" }}</dd></div>
+    <div class="ba-facts-wide"><dt>Other accounts</dt><dd>
+      {% for match in duplicates %}
+        <div class="ba-text-danger"><strong><span aria-hidden="true">⚠</span> Same {{ match.matched_on }}</strong>: {{ match.verification.user.email }} (#{{ match.verification.pk }}, {{ match.verification.get_status_display }})</div>
+      {% empty %}None found{% endfor %}
+    </dd></div>
+  </dl>
+  <p class="ba-help">BagsakAni does not keep the ID photo or selfie, so there is no image to preview here.</p>
+</article>
+{% endblock %}
+
+{% block review_fields %}
+  {% if mode != 'approve' %}
+    <div class="ba-field">
+      <label for="reason">Reason shown to the seller <span class="ba-required">(required)</span></label>
+      <textarea id="reason" name="reason" rows="3" maxlength="500" required
+        placeholder="{% if mode == 'reject' %}e.g. The ID provided could not be accepted for seller verification.{% else %}e.g. Please take a clearer photo of your ID in good light.{% endif %}"></textarea>
+    </div>
+  {% endif %}
+  <div class="ba-field">
+    <label for="admin_notes">Internal notes <span class="ba-optional">(optional, never shown to the seller)</span></label>
+    <textarea id="admin_notes" name="admin_notes" rows="2" maxlength="2000"></textarea>
+  </div>
+{% endblock %}
+
+{% block review_submit %}
+  {% if mode == 'approve' %}
+    {% include "admin_ui/submit_button.html" with tone="accept" label="Approve" loading_label="Approving…" confirm_title="Approve this seller?" confirm_body="Are you sure you want to approve this verification? The seller becomes a Verified Seller and is notified." confirm_label="Accept" %}
+  {% elif mode == 'reject' %}
+    {% if obj.status == 'APPROVED' %}
+      {% include "admin_ui/submit_button.html" with tone="reject" label="Revoke verification" loading_label="Revoking…" confirm_title="Revoke this verification?" confirm_body="Are you sure? The seller loses the Verified Seller status and sees your reason." confirm_label="Revoke" %}
+    {% else %}
+      {% include "admin_ui/submit_button.html" with tone="reject" label="Reject" loading_label="Rejecting…" confirm_title="Reject this request?" confirm_body="Are you sure you want to reject this verification? This changes the seller's verification status and they see your reason." confirm_label="Reject" %}
+    {% endif %}
+  {% else %}
+    {% include "admin_ui/submit_button.html" with tone="secondary" label="Request resubmission" loading_label="Sending…" %}
+  {% endif %}
+{% endblock %}
+
+{% block cancel_url %}{% url opts|admin_urlname:'change' obj.pk %}{% endblock %}

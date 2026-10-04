@@ -24,6 +24,8 @@ from django.urls import path, reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
 
+from admin_ui.display import ACCEPT, REJECT, SECONDARY, action_buttons, model_status_badge
+
 from .errors import ReviewError
 from .models import REVIEW_PERMISSION, SellerVerification, SellerVerificationEvent
 from .services import workflow
@@ -66,7 +68,7 @@ class SellerVerificationAdmin(admin.ModelAdmin):
     review_template = 'admin/seller_verification/sellerverification/review.html'
 
     list_display = (
-        'id', 'get_user_email', 'get_shop_name', 'status', 'current_step', 'document_type',
+        'id', 'get_user_email', 'get_shop_name', 'status_badge', 'current_step', 'document_type',
         'check_document', 'check_face', 'check_liveness', 'check_mobile', 'possible_duplicate',
         'submitted_at', 'reviewed_by', 'review_actions',
     )
@@ -137,6 +139,10 @@ class SellerVerificationAdmin(admin.ModelAdmin):
     @admin.display(description='Shop', ordering='seller__shop_name')
     def get_shop_name(self, obj):
         return obj.seller.shop_name
+
+    @admin.display(description='Status', ordering='status')
+    def status_badge(self, obj):
+        return model_status_badge(obj)
 
     @admin.display(description='ID', boolean=True)
     def check_document(self, obj):
@@ -224,20 +230,17 @@ class SellerVerificationAdmin(admin.ModelAdmin):
 
     @admin.display(description='Actions')
     def review_actions(self, obj):
-        links = []
-        if obj.status == Status.PENDING_ADMIN_REVIEW:
-            links.append(('approve', 'Approve', ''))
-        if obj.status in (Status.IN_PROGRESS, Status.PENDING_ADMIN_REVIEW, Status.REJECTED):
-            links.append(('resubmit', 'Request resubmission', ''))
+        def url(mode):
+            return reverse(f'admin:seller_verification_sellerverification_{mode}', args=[obj.pk])
+
+        approve = (url('approve'), 'Approve', ACCEPT) if obj.status == Status.PENDING_ADMIN_REVIEW else None
+        reject = None
         if obj.status != Status.REJECTED:
-            links.append(('reject', 'Reject' if obj.status != Status.APPROVED else 'Revoke', 'background:#ba2121;color:#fff'))
-        if not links:
-            return '-'
-        return format_html_join(
-            '&nbsp;', '<a class="button" style="{}" href="{}">{}</a>',
-            ((style, reverse(f'admin:seller_verification_sellerverification_{mode}', args=[obj.pk]), label)
-             for mode, label, style in links),
-        )
+            reject = (url('reject'), 'Reject' if obj.status != Status.APPROVED else 'Revoke', REJECT)
+        resubmit = None
+        if obj.status in (Status.IN_PROGRESS, Status.PENDING_ADMIN_REVIEW, Status.REJECTED):
+            resubmit = (url('resubmit'), 'Request resubmission', SECONDARY)
+        return action_buttons(approve, reject, resubmit)
 
     # ── Review pages ─────────────────────────────────────────────────────
 
@@ -279,7 +282,8 @@ class SellerVerificationAdmin(admin.ModelAdmin):
                     workflow.request_resubmission(obj, request.user, reason, notes=notes)
                     self.message_user(request, f'Resubmission requested from {obj.user.email}.', messages.SUCCESS)
             except ReviewError as exc:
-                self.message_user(request, str(exc), messages.WARNING)
+                verb = {'approve': 'approve', 'reject': 'reject', 'resubmit': 'request resubmission for'}[mode]
+                self.message_user(request, f'Unable to {verb} this verification: {exc}', messages.ERROR)
                 return redirect(reverse(f'admin:seller_verification_sellerverification_{mode}', args=[pk]))
             return redirect('admin:seller_verification_sellerverification_changelist')
 
@@ -292,6 +296,7 @@ class SellerVerificationAdmin(admin.ModelAdmin):
             'obj': obj,
             'duplicates': workflow.duplicate_matches(obj),
             'name_check': self.name_check(obj),
+            'status_badge': model_status_badge(obj),
         }
         return TemplateResponse(request, self.review_template, context)
 

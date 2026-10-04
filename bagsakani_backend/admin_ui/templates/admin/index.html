@@ -1,0 +1,7 @@
+{% extends "admin/index.html" %}
+{% load admin_ui %}
+
+{% block content %}
+{% admin_dashboard %}
+{{ block.super }}
+{% endblock %}

@@ -37,6 +37,9 @@ ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', '*').split(
 
 INSTALLED_APPS = [
     'daphne',
+    # Before django.contrib.admin so its admin/base_site.html and
+    # admin/index.html (theme + dashboard) override the stock ones.
+    'admin_ui',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',

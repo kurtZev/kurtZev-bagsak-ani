@@ -1,8 +1,8 @@
 from django.contrib import admin
 
-admin.site.site_header = "BagSakAni Administration"
-admin.site.site_title = "BagSakAni Admin"
-admin.site.index_title = "BagSakAni Dashboard"
+admin.site.site_header = "BagsakAni Admin"
+admin.site.site_title = "BagsakAni Admin"
+admin.site.index_title = "Dashboard"
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.translation import gettext_lazy as _
 

@@ -6,6 +6,8 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
+from admin_ui.display import ACCEPT, REJECT, action_buttons, model_status_badge
+
 from .buyer_services import (
     BuyerSubscriptionError,
     approve_buyer_request,
@@ -43,7 +45,7 @@ class SellerSubscriptionAdmin(admin.ModelAdmin):
         'plan_name',
         'current_plan',
         'price',
-        'status',
+        'status_badge',
         'start_date',
         'end_date',
         'trial_ends_at',
@@ -90,6 +92,10 @@ class SellerSubscriptionAdmin(admin.ModelAdmin):
     @admin.display(description='Applies now')
     def current_plan(self, obj):
         return obj.config['name']
+
+    @admin.display(description='Status', ordering='status')
+    def status_badge(self, obj):
+        return model_status_badge(obj)
 
     def _summary(self, obj):
         from .entitlements import usage_summary
@@ -141,10 +147,15 @@ class TrialRedemptionAdmin(admin.ModelAdmin):
 @admin.register(AIScanUsage)
 class AIScanUsageAdmin(admin.ModelAdmin):
     """Every AI freshness analysis charged to a plan, with its result."""
-    list_display = ('user', 'plan_id', 'kind', 'status', 'freshness_status', 'freshness_score', 'product', 'created_at')
+    list_display = ('user', 'plan_id', 'kind', 'status_badge', 'freshness_status', 'freshness_score', 'product',
+                    'created_at')
     list_filter = ('plan_id', 'kind', 'status', 'freshness_status')
     search_fields = ('user__email', 'product__name')
     readonly_fields = [f.name for f in AIScanUsage._meta.fields]
+
+    @admin.display(description='Status', ordering='status')
+    def status_badge(self, obj):
+        return model_status_badge(obj)
 
     def has_add_permission(self, request):
         return False
@@ -177,12 +188,14 @@ class _RequestReviewMixin:
     def review_actions(self, obj):
         if obj.status != 'PENDING':
             return '-'
-        return format_html(
-            '<a class="button" href="{}">Approve</a>&nbsp;'
-            '<a class="button" style="background:#ba2121;color:#fff" href="{}">Reject</a>',
-            reverse(self._review_url_name('approve'), args=[obj.pk]),
-            reverse(self._review_url_name('reject'), args=[obj.pk]),
+        return action_buttons(
+            (reverse(self._review_url_name('approve'), args=[obj.pk]), 'Approve', ACCEPT),
+            (reverse(self._review_url_name('reject'), args=[obj.pk]), 'Reject', REJECT),
         )
+
+    @admin.display(description='Status', ordering='status')
+    def status_badge(self, obj):
+        return model_status_badge(obj)
 
     # ── Per-row review pages ────────────────────────────────────────────
 
@@ -241,10 +254,11 @@ class _RequestReviewMixin:
         return self._render_review(request, list(queryset), mode, action_name=action_name)
 
     def _render_review(self, request, objects, mode, form_action=None, action_name=None):
+        plural = 's' if len(objects) > 1 else ''
         titles = {
-            'approve': 'Approve subscription requests',
+            'approve': f'Approve subscription request{plural}',
             'approve_no_receipt': 'Approve without receipt',
-            'reject': 'Reject subscription requests',
+            'reject': f'Reject subscription request{plural}',
         }
         context = {
             **self.admin_site.each_context(request),
@@ -273,11 +287,16 @@ class _RequestReviewMixin:
                 done += 1
             except self.review_errors as exc:
                 # Say why, e.g. not pending any more or an amount mismatch.
-                self.message_user(request, f'{obj.user.email}: {exc}', messages.WARNING)
+                verb = 'reject' if mode == 'reject' else 'approve'
+                self.message_user(
+                    request, f'Unable to {verb} the request from {obj.user.email}: {exc}', messages.ERROR,
+                )
 
         verb = 'rejected' if mode == 'reject' else 'approved'
-        if done:
-            self.message_user(request, f'{done} subscription request(s) {verb}.', messages.SUCCESS)
+        if done == 1:
+            self.message_user(request, f'Subscription request {verb} successfully.', messages.SUCCESS)
+        elif done:
+            self.message_user(request, f'{done} subscription requests {verb} successfully.', messages.SUCCESS)
 
     # ── Receipt (private bucket, signed short-lived URLs) ───────────────
 
@@ -293,10 +312,10 @@ class _RequestReviewMixin:
     def receipt_thumbnail(self, obj):
         url = self._receipt_url(obj)
         if not url:
-            return 'Not provided'
+            return format_html('<span class="ba-muted">{}</span>', 'Not provided')
         return format_html(
-            '<a href="{0}" target="_blank"><img src="{0}" style="height:36px;width:36px;'
-            'object-fit:cover;border-radius:4px;" /></a>',
+            '<a href="{0}" target="_blank" rel="noopener" class="ba-thumb" title="Open receipt">'
+            '<img src="{0}" alt="Receipt" /></a>',
             url,
         )
 
@@ -306,8 +325,9 @@ class _RequestReviewMixin:
         if not url:
             return 'Not provided'
         return format_html(
-            '<a href="{0}" target="_blank"><img src="{0}" style="max-height:400px;max-width:400px;'
-            'border-radius:8px;border:1px solid #ccc;" /></a>',
+            '<a href="{0}" target="_blank" rel="noopener" class="ba-preview">'
+            '<img src="{0}" alt="Payment receipt" /></a>'
+            '<a href="{0}" target="_blank" rel="noopener">Open full size ↗</a>',
             url,
         )
 
@@ -325,16 +345,16 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
         'plan_id',
         'price',
         'amount_paid_flag',
+        'payment_reference',
+        'receipt_thumbnail',
+        'status_badge',
+        'payment_status_badge',
+        'submitted_at',
+        'payment_date',
         'payment_method',
         'receiving_number',
-        'payment_reference',
-        'payment_date',
-        'receipt_thumbnail',
-        'payment_status',
-        'status',
         'receipt_override',
         'override_reason_short',
-        'submitted_at',
         'current_subscription',
         'expires_at',
         'reviewed_by',
@@ -390,6 +410,10 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
     def get_user_email(self, obj):
         return obj.user.email
 
+    @admin.display(description='Payment status', ordering='payment_status')
+    def payment_status_badge(self, obj):
+        return model_status_badge(obj, 'payment_status')
+
     @admin.display(description='Override reason')
     def override_reason_short(self, obj):
         text = obj.receipt_override_reason or ''
@@ -422,20 +446,14 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
     def review_actions(self, obj):
         if obj.status != 'PENDING':
             return '-'
-        reject = format_html(
-            '<a class="button" style="background:#ba2121;color:#fff" href="{}">Reject</a>',
-            reverse(self._review_url_name('reject'), args=[obj.pk]),
-        )
         if obj.receipt:
-            approve = format_html(
-                '<a class="button" href="{}">Approve</a>', reverse(self._review_url_name('approve'), args=[obj.pk]),
-            )
+            approve = (reverse(self._review_url_name('approve'), args=[obj.pk]), 'Approve', ACCEPT)
         else:
-            approve = format_html(
-                '<a class="button" href="{}">Approve without receipt</a>',
-                reverse(self._review_url_name('approve_no_receipt'), args=[obj.pk]),
+            approve = (
+                reverse(self._review_url_name('approve_no_receipt'), args=[obj.pk]), 'Approve without receipt', ACCEPT,
+                'No receipt was uploaded: needs the approve-without-receipt permission and a reason',
             )
-        return format_html('{}&nbsp;{}', approve, reject)
+        return action_buttons(approve, (reverse(self._review_url_name('reject'), args=[obj.pk]), 'Reject', REJECT))
 
     @admin.display(description='GCash receiving number', ordering='paid_to_account_number')
     def receiving_number(self, obj):
@@ -448,7 +466,7 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
         if obj.amount_matches:
             return f'₱{obj.amount_paid}'
         return format_html(
-            '<strong style="color:#ba2121">₱{} ⚠ expected ₱{}</strong>', obj.amount_paid, obj.price,
+            '<strong class="ba-text-danger">₱{} ⚠ expected ₱{}</strong>', obj.amount_paid, obj.price,
         )
 
     @admin.display(description='Current subscription')
@@ -500,10 +518,7 @@ class SubscriptionPaymentAccountAdmin(admin.ModelAdmin):
             url = obj.qr_code.url
         except Exception:
             return 'QR code unavailable'
-        return format_html(
-            '<img src="{}" style="max-height:240px;max-width:240px;border-radius:8px;border:1px solid #ccc;" />',
-            url,
-        )
+        return format_html('<span class="ba-preview ba-preview-sm"><img src="{}" alt="GCash QR code" /></span>', url)
 
     def has_add_permission(self, request):
         return not SubscriptionPaymentAccount.objects.exists() and super().has_add_permission(request)
@@ -548,7 +563,7 @@ class BuyerPlanAdmin(admin.ModelAdmin):
 @admin.register(BuyerSubscription)
 class BuyerSubscriptionAdmin(admin.ModelAdmin):
     """Buyer plans currently held. Granted only by approving a Buyer Subscription Request."""
-    list_display = ('user', 'plan', 'price', 'status', 'start_date', 'end_date', 'is_currently_active')
+    list_display = ('user', 'plan', 'price', 'status_badge', 'start_date', 'end_date', 'is_currently_active')
     list_filter = ('status', 'plan')
     search_fields = ('user__email', 'user__name')
     list_select_related = ('user', 'plan')
@@ -561,6 +576,10 @@ class BuyerSubscriptionAdmin(admin.ModelAdmin):
     @admin.display(boolean=True, description='Active now')
     def is_currently_active(self, obj):
         return obj.is_active
+
+    @admin.display(description='Status', ordering='status')
+    def status_badge(self, obj):
+        return model_status_badge(obj)
 
     @admin.action(description=_('Cancel selected subscriptions now'), permissions=['change'])
     def cancel_selected(self, request, queryset):
@@ -578,7 +597,7 @@ class BuyerSubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
         'user',
         'plan_name',
         'price',
-        'status',
+        'status_badge',
         'submitted_at',
         'payment_reference',
         'receipt_thumbnail',

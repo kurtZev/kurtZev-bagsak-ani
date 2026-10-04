@@ -1,0 +1,38 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block extrahead %}{{ block.super }}<script src="{% static 'admin_ui/admin.js' %}" defer></script>{% endblock %}
+
+{# Last in <head>, after every page's own admin CSS (changelists, forms, responsive), so the theme wins ties. #}
+{% block responsive %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin_ui/admin.css' %}">{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+  <a href="{% url 'admin:index' %}" class="ba-brand">
+    <img src="{% static 'admin_ui/logo.png' %}" alt="" width="32" height="32">
+    <span>{{ site_header|default:_('Django administration') }}</span>
+  </a>
+</div>
+{% if user.is_anonymous %}
+  {% include "admin/color_theme_toggle.html" %}
+{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
+
+{% block extrabody %}
+{{ block.super }}
+{# One confirmation dialog for the whole admin; admin.js fills it from the clicked button's data-confirm-* attributes. #}
+<dialog id="ba-confirm" class="ba-dialog" aria-labelledby="ba-confirm-title" aria-describedby="ba-confirm-body">
+  <form method="dialog">
+    <h2 id="ba-confirm-title"></h2>
+    <p id="ba-confirm-body"></p>
+    <div class="ba-dialog-actions">
+      <button type="submit" value="cancel" class="ba-btn btn-secondary" autofocus>Cancel</button>
+      <button type="submit" value="confirm" class="ba-btn" id="ba-confirm-ok"></button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

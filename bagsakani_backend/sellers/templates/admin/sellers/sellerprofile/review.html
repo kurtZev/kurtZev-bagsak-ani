@@ -1,0 +1,89 @@
+{% extends "admin_ui/review_base.html" %}
+{% load i18n admin_urls %}
+
+{% block review_intro %}
+{% if mode == 'approve' %}
+  <div class="ba-callout ba-callout-accept">
+    <p>Approving promotes {% if items|length > 1 %}each account below{% else %}this account{% endif %} to the <strong>Seller</strong> role and starts the one-time 14-day trial for accounts that have not had it yet.
+    Check the shop details and the uploaded document first.</p>
+  </div>
+{% else %}
+  <div class="ba-callout ba-callout-reject">
+    <p>Rejecting marks {% if items|length > 1 %}each application below{% else %}this application{% endif %} as rejected. The reason is saved on the application and shown to the applicant.</p>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block review_details %}
+{% for item in items %}
+  {% with profile=item.profile %}
+  <article class="ba-panel ba-request">
+    <header class="ba-request-head">
+      <div>
+        <h2 class="ba-request-title">{{ profile.shop_name }}</h2>
+        <p class="ba-muted">{{ profile.user.name }} &middot; {{ profile.user.email }} &middot; applied {{ profile.created_at }}</p>
+      </div>
+      {{ item.status_badge }}
+    </header>
+    <div class="ba-request-body">
+      <dl class="ba-facts">
+        <div><dt>Seller type</dt><dd>{{ profile.get_seller_type_display }}</dd></div>
+        <div><dt>Owner name</dt><dd>{{ profile.owner_name|default:"-" }}</dd></div>
+        <div><dt>Produce</dt><dd>{{ profile.produce_type|default:"-" }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ profile.phone|default:"-" }}</dd></div>
+        <div class="ba-facts-wide"><dt>Address</dt><dd>{{ profile.address|default:"-" }}</dd></div>
+        <div><dt>Document type</dt><dd>{{ profile.verification_doc_type|default:"-" }}</dd></div>
+        <div><dt>ID / permit number</dt><dd class="ba-mono">{{ profile.id_or_permit_number|default:"-" }}</dd></div>
+        {% if profile.status == 'REJECTED' and profile.rejection_reason %}
+          <div class="ba-facts-wide"><dt>Earlier rejection reason</dt><dd>{{ profile.rejection_reason }}</dd></div>
+        {% endif %}
+      </dl>
+      <figure class="ba-receipt">
+        <figcaption>Verification document</figcaption>
+        {% if not item.document_url %}
+          <div class="ba-receipt-missing">{% if profile.verification_document %}Document unavailable right now{% else %}No document uploaded{% endif %}</div>
+        {% elif item.document_is_pdf %}
+          <a class="ba-btn btn-secondary ba-btn-sm" href="{{ item.document_url }}" target="_blank" rel="noopener">Open PDF document <span aria-hidden="true">↗</span></a>
+        {% else %}
+          <a href="{{ item.document_url }}" target="_blank" rel="noopener" class="ba-receipt-link">
+            <img src="{{ item.document_url }}" alt="Verification document of {{ profile.shop_name }}">
+          </a>
+          <a href="{{ item.document_url }}" target="_blank" rel="noopener">Open full size <span aria-hidden="true">↗</span></a>
+        {% endif %}
+      </figure>
+    </div>
+  </article>
+  {% endwith %}
+{% endfor %}
+{% endblock %}
+
+{% block form_action %}{{ form_action|default_if_none:'' }}{% endblock %}
+
+{% block review_hidden %}
+  {% if action_name %}
+    {% for item in items %}
+      <input type="hidden" name="{{ action_checkbox_name }}" value="{{ item.profile.pk }}">
+    {% endfor %}
+    <input type="hidden" name="action" value="{{ action_name }}">
+    <input type="hidden" name="confirm" value="yes">
+  {% endif %}
+{% endblock %}
+
+{% block review_fields %}
+  {% if mode == 'reject' %}
+    <div class="ba-field">
+      <label for="rejection_reason">Reason shown to the applicant <span class="ba-required">(required)</span></label>
+      <textarea id="rejection_reason" name="rejection_reason" rows="3" maxlength="500" required>{{ default_reason }}</textarea>
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block review_submit %}
+  {% if mode == 'approve' %}
+    {% blocktranslate asvar body count n=items|length %}Are you sure you want to approve this application? The account becomes a Seller.{% plural %}Are you sure you want to approve these {{ n }} applications? Each account becomes a Seller.{% endblocktranslate %}
+    {% include "admin_ui/submit_button.html" with tone="accept" label="Approve" loading_label="Approving…" confirm_title="Approve this application?" confirm_body=body confirm_label="Accept" %}
+  {% else %}
+    {% blocktranslate asvar body count n=items|length %}Are you sure you want to reject this application? This changes the applicant's seller status.{% plural %}Are you sure you want to reject these {{ n }} applications? This changes each applicant's seller status.{% endblocktranslate %}
+    {% include "admin_ui/submit_button.html" with tone="reject" label="Reject" loading_label="Rejecting…" confirm_title="Reject this request?" confirm_body=body confirm_label="Reject" %}
+  {% endif %}
+{% endblock %}
