@@ -541,11 +541,22 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
       // Refresh product repository to ensure newly added product is immediately visible
       await ProductRepository.instance.fetchProducts();
+      // The server now lists exactly one product for this seller: this was
+      // their first listing, a moment worth marking once.
+      final isFirstListing = ProductRepository.instance.error == null &&
+          ProductRepository.instance.count == 1;
 
       if (mounted) {
         setState(() {
           _isSubmitting = false;
         });
+        if (isFirstListing && !bagsakFailed) {
+          await _showFirstListingDialog(createdProduct.name);
+          if (!mounted) return;
+          _published = true;
+          Navigator.pop(context, createdProduct);
+          return;
+        }
         ScaffoldMessenger.of(context).showAppSnackBar(
           bagsakFailed
               ? SnackBar(
@@ -577,6 +588,27 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         }
       }
     }
+  }
+
+  /// Shown once, after a seller's very first product is published.
+  Future<void> _showFirstListingDialog(String productName) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(Icons.agriculture_rounded, size: 40, color: AppColors.primaryGreen),
+        title: const Text('Your first harvest is listed'),
+        content: Text(
+          'Buyers in your district can now find "$productName" on BagsakAni. '
+          'New orders will show up on your dashboard.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showError(String message) {

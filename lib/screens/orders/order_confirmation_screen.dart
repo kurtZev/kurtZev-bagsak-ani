@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../models/order.dart';
 import '../../models/cart_item.dart';
+import '../../models/product.dart';
+import '../chat/chat_with_seller_screen.dart';
 import '../../widgets/safe_network_image.dart';
 import 'track_order_screen.dart';
 import '../home/home_screen.dart';
@@ -73,13 +75,17 @@ class OrderConfirmationScreen extends StatelessWidget {
 
                 const SizedBox(height: AppSpace.sm),
 
-                Text(
-                  'The seller will prepare it soon.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.bodyLarge, height: 1.4),
+                const SizedBox(height: AppSpace.lg),
+
+                // What happens next, in the order it will happen, for how
+                // this order is handed over. The one thing a buyer needs
+                // after paying nothing yet and waiting on a farmer.
+                Entrance(
+                  delay: const Duration(milliseconds: 80),
+                  child: _buildNextSteps(context),
                 ),
 
-                const SizedBox(height: AppSpace.xl),
+                const SizedBox(height: AppSpace.lg),
 
                 Entrance(
                   delay: const Duration(milliseconds: 150),
@@ -113,6 +119,102 @@ class OrderConfirmationScreen extends StatelessWidget {
   // first ~150ms, and only the scale carries the slight overshoot as it
   // settles.
   static const Curve _successFade = Interval(0, 0.36, curve: Curves.easeOut);
+
+  Widget _buildNextSteps(BuildContext context) {
+    final total = formatPeso(order.total);
+    final method = order.paymentMethod.trim();
+    final pay = method.isEmpty
+        ? 'Pay $total when you get your order.'
+        : method.toLowerCase().contains('cash')
+            ? 'Have $total ready in cash when you get your order.'
+            : 'Pay $total ($method) when you get your order.';
+    final meetup = order.meetupDetails.trim();
+
+    final steps = <String>[
+      'The seller accepts your order and prepares it.',
+      if (order.isMeetUp)
+        meetup.isEmpty
+            ? 'Agree on where and when to meet. Message the seller below.'
+            : 'Meet at: $meetup',
+      if (order.isPickup) 'Pick it up at the seller\'s place once it is ready.',
+      if (order.isDelivery) 'The seller brings it to your address.',
+      pay,
+    ];
+
+    final seller = _singleSeller();
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.lg),
+      decoration: BoxDecoration(
+        color: AppColors.elevatedSurface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('What happens next', style: context.text.titleMedium),
+          const SizedBox(height: AppSpace.md),
+          for (var i = 0; i < steps.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpace.md),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryGreen,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${i + 1}',
+                    style: context.text.labelMedium!.copyWith(color: AppColors.onPrimary),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.xxs),
+                    child: Text(steps[i], style: context.text.bodyMedium),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (order.isMeetUp && seller != null) ...[
+            const SizedBox(height: AppSpace.lg),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ChatWithSellerScreen(
+                      sellerId: seller.sellerId,
+                      sellerName: seller.sellerName.isNotEmpty ? seller.sellerName : 'Seller',
+                      shopName: seller.sellerName,
+                      sellerImage: seller.sellerImage.isNotEmpty ? seller.sellerImage : null,
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.chat_bubble_outline_rounded),
+                label: const Text('Message the seller'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The one seller this order is from, or null if it mixes sellers or the
+  /// seller is not known (then no chat button is offered rather than one
+  /// that opens the wrong conversation).
+  Product? _singleSeller() {
+    final ids = order.items.map((i) => i.product.sellerId).toSet();
+    if (ids.length != 1 || ids.first == null) return null;
+    return order.items.first.product;
+  }
 
   Widget _buildSuccessIcon() {
     return Center(
