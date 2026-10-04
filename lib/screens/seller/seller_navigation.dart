@@ -4,7 +4,7 @@ import 'seller_orders_screen.dart';
 import 'seller_product_screen.dart';
 import 'seller_profile_screen.dart';
 import 'seller_shop_map_screen.dart';
-import '../../theme/app_colors.dart';
+import '../../widgets/app_nav_bar.dart';
 
 /// Seller Mode destinations. This is the SELLER navigation only — the buyer's
 /// bottom bar (Home / Categories / Cart / Map / Profile) lives in HomeScreen
@@ -26,60 +26,42 @@ class SellerBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BottomNavigationBar(
+    // The same bar as Buyer mode, with seller destinations.
+    return AppNavBar(
       key: const ValueKey('seller-bottom-nav'),
-      type: BottomNavigationBarType.fixed,
-      backgroundColor: AppColors.surface,
-      selectedItemColor: AppColors.primaryGreen,
-      unselectedItemColor: AppColors.secondaryText,
-      iconSize: 26,
-      selectedFontSize: 12.5,
-      unselectedFontSize: 12.5,
-      selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
-      showUnselectedLabels: true,
-      currentIndex: current.index,
+      keyPrefix: 'seller-nav',
+      selectedIndex: current.index,
       onTap: (index) => onSelect(SellerNavTab.values[index]),
       items: const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.dashboard_outlined),
-          activeIcon: _ActiveIcon(Icons.dashboard_rounded),
+        AppNavItem(
+          icon: Icons.dashboard_outlined,
+          activeIcon: Icons.dashboard_rounded,
           label: 'Dashboard',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.inventory_2_outlined),
-          activeIcon: _ActiveIcon(Icons.inventory_2_rounded),
+        AppNavItem(
+          icon: Icons.inventory_2_outlined,
+          activeIcon: Icons.inventory_2_rounded,
           label: 'Products',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.description_outlined),
-          activeIcon: _ActiveIcon(Icons.description_rounded),
+        AppNavItem(
+          icon: Icons.receipt_long_outlined,
+          activeIcon: Icons.receipt_long,
           label: 'Orders',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.add_location_alt_outlined),
-          activeIcon: _ActiveIcon(Icons.add_location_alt_rounded),
+        AppNavItem(
+          icon: Icons.add_location_alt_outlined,
+          activeIcon: Icons.add_location_alt_rounded,
           label: 'Map',
-          tooltip: 'Shop Location Map',
+          semanticLabel: 'Shop location map',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person_outline),
-          activeIcon: _ActiveIcon(Icons.person_rounded),
+        AppNavItem(
+          icon: Icons.person_outline,
+          activeIcon: Icons.person_rounded,
           label: 'Profile',
         ),
       ],
     );
   }
-}
-
-/// The selected tab's icon. The filled glyph and green color mark it; there
-/// is no grow animation, because tabs are switched many times a day.
-class _ActiveIcon extends StatelessWidget {
-  final IconData icon;
-
-  const _ActiveIcon(this.icon);
-
-  @override
-  Widget build(BuildContext context) => Icon(icon);
 }
 
 /// Opens a seller destination from any seller screen other than the

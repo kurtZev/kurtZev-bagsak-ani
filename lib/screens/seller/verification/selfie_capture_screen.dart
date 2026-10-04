@@ -7,6 +7,7 @@ import '../../../utils/image_picking.dart';
 import 'mobile_verification_screen.dart';
 import 'verification_widgets.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Shortest side, in pixels, the backend accepts for a selfie.
 const int kMinSelfieSide = 320;
 
@@ -173,7 +174,7 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> {
                     message: result.message,
                     tone: passed ? NoticeTone.success : NoticeTone.error,
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.lg),
                 ],
                 if (_error != null) ...[
                   VerificationNotice(
@@ -182,12 +183,12 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> {
                     title: _error!,
                     tone: NoticeTone.error,
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.lg),
                 ],
                 if (!passed && !_needsNewIdPhoto) ...[
                   Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
+                    padding: const EdgeInsets.all(AppSpace.lg),
+                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
                     child: Column(
                       children: const [
                         _Tip(icon: Icons.wb_sunny_outlined, text: 'Stand in a bright place, facing the light.'),
@@ -201,7 +202,7 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.lg),
                   if (selfie == null)
                     Container(
                       height: 220,
@@ -233,10 +234,10 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> {
                       ),
                     ),
                   for (final warning in _warnings) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.md),
                     VerificationNotice(icon: Icons.warning_amber_rounded, title: warning, tone: NoticeTone.warning),
                   ],
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.lg),
                   if (selfie == null)
                     VerificationPrimaryButton(
                       key: const ValueKey('take_selfie'),
@@ -267,13 +268,13 @@ class _Tip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 22, color: AppColors.primaryGreen),
-          const SizedBox(width: 10),
-          Expanded(child: Text(text, style: TextStyle(fontSize: 15, color: AppColors.primaryText, height: 1.35))),
+          const SizedBox(width: AppSpace.md),
+          Expanded(child: Text(text, style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.35))),
         ],
       ),
     );

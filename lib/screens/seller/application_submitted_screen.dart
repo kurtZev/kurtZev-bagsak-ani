@@ -7,6 +7,7 @@ import 'seller_application_status_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Shown right after a seller application is sent. It only confirms what just
 /// happened; the application's real status lives on
 /// [SellerApplicationStatusScreen].
@@ -23,7 +24,7 @@ class ApplicationSubmittedScreen extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 48, 20, 24),
+              padding: const EdgeInsets.fromLTRB(AppSpace.xl, 48, AppSpace.xl, AppSpace.xl),
               children: [
                 Center(
                   child: Container(
@@ -36,23 +37,23 @@ class ApplicationSubmittedScreen extends StatelessWidget {
                     child: Icon(Icons.check_rounded, size: 56, color: AppColors.primaryGreen),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpace.xl),
                 Text(
                   'Application sent!',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 24,
+                    fontSize: AppTextSize.headline,
                     fontWeight: FontWeight.w800,
                     color: AppColors.primaryGreen,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   'We will notify you when it is reviewed.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, height: 1.4, color: AppColors.primaryText),
+                  style: TextStyle(fontSize: AppTextSize.bodyLarge, height: 1.4, color: AppColors.primaryText),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpace.xxl),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
@@ -68,7 +69,7 @@ class ApplicationSubmittedScreen extends StatelessWidget {
                     label: const Text('View status'),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(

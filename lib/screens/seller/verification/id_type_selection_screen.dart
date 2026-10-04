@@ -5,6 +5,7 @@ import '../../../theme/app_colors.dart';
 import 'id_capture_screen.dart';
 import 'verification_widgets.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Step 1a: which Philippine ID the seller will photograph. The list is the
 /// backend's, so supported IDs change without an app update.
 class IdTypeSelectionScreen extends StatefulWidget {
@@ -48,14 +49,14 @@ class _IdTypeSelectionScreenState extends State<IdTypeSelectionScreen> {
         children: [
           Text(
             'Which ID will you use?',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryText),
+            style: context.text.titleLarge,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           Text(
             'Choose a valid, unexpired ID with your photo.',
-            style: TextStyle(fontSize: 15, color: AppColors.secondaryText),
+            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.lg),
           if (documents.isEmpty)
             const VerificationNotice(
               icon: Icons.error_outline_rounded,
@@ -70,16 +71,16 @@ class _IdTypeSelectionScreenState extends State<IdTypeSelectionScreen> {
               children: [
                 for (final document in documents)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.only(bottom: AppSpace.sm),
                     child: Material(
                       color: _selected == document.code ? AppColors.elevatedSurface : AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       child: RadioListTile<String>(
                         key: ValueKey('id_type_${document.code}'),
                         value: document.code,
                         activeColor: AppColors.primaryGreen,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           side: BorderSide(
                             color: _selected == document.code ? AppColors.primaryGreen : AppColors.border,
                           ),
@@ -87,7 +88,7 @@ class _IdTypeSelectionScreenState extends State<IdTypeSelectionScreen> {
                         secondary: Icon(Icons.badge_outlined, color: AppColors.primaryGreen),
                         title: Text(
                           document.label,
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.primaryText),
+                          style: context.text.titleMedium,
                         ),
                       ),
                     ),

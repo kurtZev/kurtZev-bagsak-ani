@@ -31,6 +31,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/app_nav_bar.dart';
 import 'package:bagsak_ani/widgets/section_header.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 class HomeScreen extends StatefulWidget {
@@ -1064,157 +1065,42 @@ class _HomeScreenState extends State<HomeScreen> {
   // and Categories stays one tap away from the Home tab's category row.
   Widget _buildBottomNav(Color primary) {
     // One navigation bar for every buyer tab (Home and Map included), so
-    // the Map reads as part of BagsakAni rather than a separate app.
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.12), blurRadius: 6)],
-      ),
-      child: Row(
-        children: [
-          _navItem(
-            icon: Icons.home_outlined,
-            activeIcon: Icons.home,
-            label: 'Home',
-            selected: _selectedIndex == _homeTab ||
-                _selectedIndex == _categoriesTab,
-            onTap: () => setState(() => _selectedIndex = _homeTab),
-          ),
-          _navItem(
-            icon: Icons.map_outlined,
-            activeIcon: Icons.map,
-            label: 'Map',
-            selected: _selectedIndex == _mapTab,
-            onTap: () => setState(() => _selectedIndex = _mapTab),
-          ),
-          _navItem(
-            icon: Icons.receipt_long_outlined,
-            activeIcon: Icons.receipt_long,
-            label: 'Orders',
-            selected: false,
-            onTap: () => Navigator.push(
+    // the Map reads as part of BagsakAni rather than a separate app. It is
+    // the same bar Seller mode uses, with buyer destinations.
+    final int? selected = switch (_selectedIndex) {
+      _homeTab || _categoriesTab => 0,
+      _mapTab => 1,
+      _profileTab => 3,
+      _ => null,
+    };
+    return AppNavBar(
+      keyPrefix: 'buyer-nav',
+      selectedIndex: selected,
+      items: const [
+        AppNavItem(icon: Icons.home_outlined, activeIcon: Icons.home, label: 'Home'),
+        AppNavItem(icon: Icons.map_outlined, activeIcon: Icons.map, label: 'Map'),
+        AppNavItem(
+          icon: Icons.receipt_long_outlined,
+          activeIcon: Icons.receipt_long,
+          label: 'Orders',
+        ),
+        AppNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile'),
+      ],
+      onTap: (index) {
+        switch (index) {
+          case 0:
+            setState(() => _selectedIndex = _homeTab);
+          case 1:
+            setState(() => _selectedIndex = _mapTab);
+          case 2:
+            Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const OrdersScreen()),
-            ),
-          ),
-          _navItem(
-            icon: Icons.person_outline,
-            activeIcon: Icons.person,
-            label: 'Profile',
-            selected: _selectedIndex == _profileTab,
-            onTap: () => setState(() => _selectedIndex = _profileTab),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _navItem({
-    required IconData icon,
-    required IconData activeIcon,
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-    int badgeCount = 0,
-  }) {
-
-    // Expanded so every destination shares the bar evenly, whatever the
-    // screen width or the label length.
-    return Expanded(
-      child: Semantics(
-        key: ValueKey('buyer-nav-$label'),
-        button: true,
-        selected: selected,
-        label: label,
-        excludeSemantics: true,
-        child: PressScale(
-          pressedScale: 0.94,
-          child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    // The active destination sits in a soft green pill, so
-                    // it reads at a glance even on a small phone. Only the
-                    // pill fades; the icon doesn't grow, since tabs are
-                    // switched many times a day.
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpace.md,
-                        vertical: AppSpace.xs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? AppColors.elevatedSurface
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                      child: AnimatedSwitcher(
-                        duration: AppMotion.fast,
-                        child: Icon(
-                          selected ? activeIcon : icon,
-                          key: ValueKey(selected),
-                          size: 26,
-                          color: selected ? AppColors.primaryGreen : AppColors.secondaryText,
-                        ),
-                      ),
-                    ),
-                    if (badgeCount > 0)
-                      Positioned(
-                        right: 2,
-                        top: -4,
-                        child: Container(
-                          constraints: const BoxConstraints(
-                            minWidth: 18,
-                            minHeight: 18,
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: AppColors.brightAccent,
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                            border: Border.all(color: AppColors.surface, width: 1.5),
-                          ),
-                          child: Text(
-                            badgeCount > 99 ? '99+' : '$badgeCount',
-                            style: TextStyle(
-                              color: AppColors.onPrimary,
-                              fontSize: AppTextSize.caption,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.xs),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: selected ? AppColors.primaryGreen : AppColors.secondaryText,
-                      fontSize: AppTextSize.small,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        ),
-      ),
+            );
+          case 3:
+            setState(() => _selectedIndex = _profileTab);
+        }
+      },
     );
   }
 }

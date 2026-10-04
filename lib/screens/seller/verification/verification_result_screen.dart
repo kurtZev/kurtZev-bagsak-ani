@@ -4,6 +4,7 @@ import '../../../services/seller_verification_service.dart';
 import '../../../theme/app_colors.dart';
 import 'verification_widgets.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Step 4: every automated check is done and the verification waits for an
 /// admin. Passing the checks never makes the seller verified by itself.
 class VerificationResultScreen extends StatelessWidget {
@@ -37,20 +38,20 @@ class VerificationResultScreen extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           Text(
             pending ? 'Thank you! Your verification is under review.' : 'Your verification was sent.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppColors.primaryText),
+            style: TextStyle(fontSize: AppTextSize.headline, fontWeight: FontWeight.bold, color: AppColors.primaryText),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Text(
             'A BagsakAni admin will review your checks. We will send you a notification when they are done. '
             'You can keep selling in the meantime.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16, color: AppColors.secondaryText, height: 1.45),
+            style: TextStyle(fontSize: AppTextSize.bodyLarge, color: AppColors.secondaryText, height: 1.45),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpace.xl),
           VerificationChecklist(state: state),
         ],
       ),

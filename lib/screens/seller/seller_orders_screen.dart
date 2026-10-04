@@ -11,6 +11,8 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 /// -----------------------------------------------------------------------
 /// MODEL
 /// -----------------------------------------------------------------------
@@ -313,11 +315,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
         ),
         title: Text(
           'Orders',
-          style: TextStyle(
-            color: AppColors.primaryText,
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
-          ),
+          style: context.text.titleLarge,
         ),
       ),
       body: RefreshIndicator(
@@ -330,7 +328,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
             Expanded(
               child: _isLoading && _orders.isEmpty
                   ? SkeletonList(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.xl),
                       itemCount: 4,
                       semanticLabel: 'Loading orders',
                       itemBuilder: (_, _) => const SkeletonOrderCard(),
@@ -357,8 +355,8 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       indicatorWeight: 3,
       labelColor: AppColors.primaryGreen,
       unselectedLabelColor: AppColors.secondaryText,
-      labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-      unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15),
+      labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.body),
+      unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: AppTextSize.body),
       tabs: labels.map((l) => Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text(l)))).toList(),
     );
   }
@@ -366,23 +364,11 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
   Widget _buildErrorState() {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(24),
       children: [
-        const SizedBox(height: 40),
-        Icon(Icons.wifi_off_rounded, size: 56, color: AppColors.warning),
-        const SizedBox(height: 12),
-        Text(
-          _loadError!,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 16),
-        Center(
-          child: ElevatedButton.icon(
-            onPressed: _loadOrders,
-            icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Try again'),
-          ),
+        const SizedBox(height: AppSpace.xl),
+        StateView.offline(
+          title: _loadError!,
+          onAction: _loadOrders,
         ),
       ],
     );
@@ -390,23 +376,23 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
 
   Widget _buildSearchBar() {
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       child: TextField(
         controller: _searchController,
         onChanged: (value) => setState(() => _searchQuery = value),
-        style: const TextStyle(fontSize: 16),
+        style: const TextStyle(fontSize: AppTextSize.bodyLarge),
         decoration: InputDecoration(
           hintText: 'Search orders',
           prefixIcon: Icon(Icons.search, color: AppColors.primaryGreen, size: 26),
           filled: true,
           fillColor: AppColors.inputBackground,
-          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
             borderSide: BorderSide(color: AppColors.border),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
             borderSide: BorderSide(color: AppColors.border),
           ),
         ),
@@ -425,12 +411,12 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.12),
         Icon(Icons.receipt_long_outlined, size: 80, color: AppColors.border),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpace.xl),
         Text(
           _searchQuery.isNotEmpty ? 'No results found' : 'No $tabLabel yet',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 17,
+            fontSize: AppTextSize.bodyLarge,
             fontWeight: FontWeight.w600,
             color: AppColors.secondaryText,
           ),
@@ -504,7 +490,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
   Widget _buildOrdersList() {
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, 0, AppSpace.lg, AppSpace.xl),
       itemCount: _filteredOrders.length,
       itemBuilder: (context, index) {
         final order = _filteredOrders[index];
@@ -549,10 +535,10 @@ class _OrderCard extends StatelessWidget {
         order.status != 'CANCELLED';
     final isPreparing = order.status == 'TO_SHIP';
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         boxShadow: [
           BoxShadow(
             color: AppColors.shadow.withValues(alpha: 0.04),
@@ -565,9 +551,9 @@ class _OrderCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.lg),
             child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -580,28 +566,28 @@ class _OrderCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    fontSize: 14,
+                    fontSize: AppTextSize.body,
                   ),
                 ),
               ),
               if (order.date != null)
                 Text(
                   '${order.date!.month}/${order.date!.day}/${order.date!.year}',
-                  style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
+                  style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Row(
             children: [
               SafeNetworkImage(
                 source: order.imageUrl,
                 width: 56,
                 height: 56,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 placeholderIconSize: 26,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -611,14 +597,14 @@ class _OrderCard extends StatelessWidget {
                         order.productName,
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                          fontSize: AppTextSize.bodyLarge,
                         ),
                       ),
                     if (order.buyerName.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpace.xxs),
                       Text(
                         order.buyerName,
-                        style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
+                        style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
                       ),
                     ],
                   ],
@@ -626,25 +612,25 @@ class _OrderCard extends StatelessWidget {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
+                  horizontal: AppSpace.md,
+                  vertical: AppSpace.xs,
                 ),
                 decoration: BoxDecoration(
                   color: _statusColor,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
                 ),
                 child: Text(
                   _statusLabel,
                   style: TextStyle(
                     color: _statusTextColor,
-                    fontSize: 14,
+                    fontSize: AppTextSize.body,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           // The order's stored total, not a figure rebuilt from one line.
           Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -654,13 +640,13 @@ class _OrderCard extends StatelessWidget {
             children: [
               Text(
                 'Total ₱${order.total.toStringAsFixed(2)}',
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.bodyLarge),
               ),
               if (isNew || isPreparing)
                 ElevatedButton(
                   onPressed: isNew ? onAccept : onShip,
                   style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                     minimumSize: const Size(48, 48),
                   ),
                   child: Text(isNew ? 'Accept Order' : 'Ship Out'),

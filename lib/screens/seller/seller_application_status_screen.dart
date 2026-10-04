@@ -7,6 +7,7 @@ import 'seller_registration_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// The signed-in user's seller application, exactly as the backend reports it
 /// (GET /api/seller/application-status/). Nothing here is guessed: if the
 /// request fails the screen says so and offers Try again.
@@ -79,7 +80,7 @@ class _SellerApplicationStatusScreenState
                 // APP BAR
                 Container(
                   constraints: const BoxConstraints(minHeight: 60),
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     border: Border(bottom: BorderSide(color: AppColors.border)),
@@ -91,15 +92,11 @@ class _SellerApplicationStatusScreenState
                         onPressed: () => Navigator.maybePop(context),
                         icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.xs),
                       Expanded(
                         child: Text(
                           'Seller application',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primaryGreen,
-                          ),
+                          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
                     ],
@@ -114,7 +111,7 @@ class _SellerApplicationStatusScreenState
                           onRefresh: _fetchApplicationStatus,
                           child: ListView(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                            padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xl, AppSpace.lg, AppSpace.xl),
                             children: [
                               if (_loadError != null)
                                 _buildErrorCard()
@@ -122,7 +119,7 @@ class _SellerApplicationStatusScreenState
                                 _buildNotAppliedCard()
                               else ...[
                                 _buildStatusCard(),
-                                const SizedBox(height: 20),
+                                const SizedBox(height: AppSpace.xl),
                                 _buildActionButton(),
                               ],
                             ],
@@ -140,10 +137,10 @@ class _SellerApplicationStatusScreenState
   Widget _card({required List<Widget> children}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(children: children),
@@ -162,13 +159,13 @@ class _SellerApplicationStatusScreenState
   Widget _buildErrorCard() {
     return _card(children: [
       _statusIcon(Icons.wifi_off_rounded, AppColors.warning, AppColors.warningSoft),
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpace.md),
       Text(
         _loadError!,
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+        style: context.text.titleMedium,
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpace.lg),
       SizedBox(
         width: double.infinity,
         child: ElevatedButton.icon(
@@ -183,13 +180,13 @@ class _SellerApplicationStatusScreenState
   Widget _buildNotAppliedCard() {
     return _card(children: [
       _statusIcon(Icons.storefront_outlined, AppColors.primaryGreen, AppColors.elevatedSurface),
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpace.md),
       Text(
         'No application yet',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+        style: context.text.titleLarge,
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpace.lg),
       SizedBox(
         width: double.infinity,
         child: ElevatedButton.icon(
@@ -227,27 +224,27 @@ class _SellerApplicationStatusScreenState
 
     return _card(children: [
       icon,
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpace.md),
       Text(
         title,
         textAlign: TextAlign.center,
         style: TextStyle(
-          fontSize: 20,
+          fontSize: AppTextSize.title,
           fontWeight: FontWeight.w700,
           color: isRejected ? AppColors.error : AppColors.primaryGreen,
         ),
       ),
       if (isRejected && _rejectionReason.trim().isNotEmpty) ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         Text(
           'Reason: ${_rejectionReason.trim()}',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.primaryText),
+          style: TextStyle(fontSize: AppTextSize.body, height: 1.4, color: AppColors.primaryText),
         ),
       ],
-      const SizedBox(height: 14),
+      const SizedBox(height: AppSpace.lg),
       const Divider(height: 1),
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpace.md),
       if (_shopName.isNotEmpty) _detailRow('Shop', _shopName),
       if (_sellerTypeDisplay.isNotEmpty) _detailRow('Type', _sellerTypeDisplay),
       if (date != null) _detailRow('Sent on', '${date.month}/${date.day}/${date.year}'),
@@ -256,18 +253,18 @@ class _SellerApplicationStatusScreenState
 
   Widget _detailRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
             width: 80,
-            child: Text(label, style: TextStyle(fontSize: 15, color: AppColors.secondaryText)),
+            child: Text(label, style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText)),
           ),
           Expanded(
             child: Text(
               value,
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primaryText),
+              style: context.text.titleSmall,
             ),
           ),
         ],

@@ -35,6 +35,8 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 class SellerDashboardScreen extends StatefulWidget {
   const SellerDashboardScreen({super.key});
 
@@ -155,7 +157,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         builder: (dialogCtx) => AlertDialog(
           backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           title: Text(
             'Product Limit Reached',
@@ -166,7 +168,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           ),
           content: Text(
             "You've reached the ${_subService.productLimit}-active-product limit of the ${plan.name} plan. Archive a product or upgrade to add more.",
-            style: TextStyle(color: AppColors.primaryText, fontSize: 14),
+            style: context.text.bodyMedium,
           ),
           actions: [
             TextButton(
@@ -183,13 +185,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   ),
                 );
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryGreen,
-                foregroundColor: AppColors.onPrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
               child: const Text('View Plans'),
             ),
           ],
@@ -251,7 +246,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                       },
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpace.xxl, vertical: AppSpace.xl),
                         child: Center(
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 1350),
@@ -259,9 +254,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 _buildWelcomeCard(context),
-                                const SizedBox(height: 20),
+                                const SizedBox(height: AppSpace.xl),
                                 _buildResponsiveStats(isDesktop: true),
-                                const SizedBox(height: 24),
+                                const SizedBox(height: AppSpace.xl),
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -275,7 +270,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                                         ],
                                       ),
                                     ),
-                                    const SizedBox(width: 24),
+                                    const SizedBox(width: AppSpace.xl),
                                     // RIGHT DASHBOARD COLUMN (RECENT ORDERS)
                                     Expanded(
                                       flex: 2,
@@ -283,9 +278,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           _buildRecentOrdersHeader(context),
-                                          const SizedBox(height: 12),
+                                          const SizedBox(height: AppSpace.md),
                                           _buildRecentOrdersSection(context),
-                                          const SizedBox(height: 20),
+                                          const SizedBox(height: AppSpace.xl),
                                           _buildShopReviewsSection(context),
                                         ],
                                       ),
@@ -330,7 +325,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 },
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 30),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.xxl),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 960),
@@ -338,15 +333,15 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildWelcomeCard(context),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: AppSpace.xl),
                           _buildResponsiveStats(),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: AppSpace.lg),
                           _buildBagsakPresyoSection(context),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: AppSpace.xl),
                           _buildRecentOrdersHeader(context),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           _buildRecentOrdersSection(context),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: AppSpace.xl),
                           _buildShopReviewsSection(context),
                         ],
                       ),
@@ -378,21 +373,21 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             await _fetchShopReviews();
           },
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
             children: [
               // Most-used first: who you are and your store, then numbers and
               // details further down.
               _buildHeader(context),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.lg),
               _buildWelcomeCard(context),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               _buildStatsRow(),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               _buildBagsakPresyoSection(context),
               _buildRecentOrdersHeader(context),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.md),
               _buildRecentOrdersSection(context),
-              const SizedBox(height: 22),
+              const SizedBox(height: AppSpace.xl),
               _buildShopReviewsSection(context),
             ],
           ),
@@ -418,7 +413,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         children: [
           // BRANDING HEADER
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+            padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.lg),
             child: Row(
               children: [
                 Container(
@@ -426,7 +421,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   height: 42,
                   decoration: BoxDecoration(
                     color: AppColors.primaryGreen,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Icon(
                     Icons.eco_rounded,
@@ -434,22 +429,18 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     size: 24,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.md),
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'BagSakAni',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primaryGreen,
-                      ),
+                      style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                     ),
                     Text(
                       'Seller Mode',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: AppTextSize.body,
                         color: AppColors.secondaryText,
                         fontWeight: FontWeight.w500,
                       ),
@@ -462,11 +453,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
 
           // SHOP INFO CHIP
           Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.sm),
+            padding: const EdgeInsets.all(AppSpace.md),
             decoration: BoxDecoration(
               color: AppColors.elevatedSurface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(
@@ -476,7 +467,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   backgroundColor: AppColors.elevatedSurface,
                   child: Icon(Icons.storefront_rounded, size: 18, color: AppColors.primaryGreen),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -486,7 +477,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: AppTextSize.body,
                           fontWeight: FontWeight.bold,
                           color: AppColors.primaryText,
                         ),
@@ -498,14 +489,14 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
 
           // MENU ITEMS
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
               children: [
                 _sidebarItem(
                   icon: Icons.dashboard_rounded,
@@ -578,7 +569,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
         ],
       ),
     );
@@ -593,12 +584,12 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     required VoidCallback onTap,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: AppSpace.xs),
       // Material (rather than a DecoratedBox) so the tile's own ink splash
       // stays visible on top of the highlight colour.
       child: Material(
         color: isActive ? AppColors.elevatedSurface : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: ListTile(
           leading: Icon(
             icon,
@@ -610,29 +601,29 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: AppTextSize.body,
               fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
               color: isActive ? AppColors.primaryGreen : AppColors.primaryText,
             ),
           ),
           trailing: badge != null
               ? Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
                   decoration: BoxDecoration(
                     color: badgeColor ?? AppColors.primaryGreen,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Text(
                     badge,
                     style: TextStyle(
                       color: AppColors.onPrimary,
-                      fontSize: 12.5,
+                      fontSize: AppTextSize.small,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 )
               : null,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
           onTap: onTap,
         ),
       ),
@@ -646,7 +637,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   Widget _buildDesktopTopBar(BuildContext context) {
     return Container(
       constraints: const BoxConstraints(minHeight: 64),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.xl, vertical: AppSpace.md),
       color: AppColors.surface,
       child: Row(
         children: [
@@ -657,16 +648,12 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               'Dashboard',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primaryText,
-              ),
+              style: context.text.titleLarge,
             ),
           ),
-          const SizedBox(width: 12),
-          _buildSwitchToBuyerButton(context, fontSize: 14),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.md),
+          _buildSwitchToBuyerButton(context, fontSize: AppTextSize.body),
+          const SizedBox(width: AppSpace.sm),
           _buildChatButton(context),
           _buildNotificationButton(context),
         ],
@@ -754,12 +741,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold),
       ),
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primaryGreen,
         side: BorderSide(color: AppColors.primaryGreen, width: 1.5),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
         minimumSize: const Size(48, 44),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
       ),
     ));
@@ -818,7 +804,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     final titleBlock = Text(
       'Dashboard',
       style: TextStyle(
-        fontSize: 21,
+        fontSize: AppTextSize.headline,
         fontWeight: FontWeight.bold,
         color: AppColors.primaryGreen,
       ),
@@ -860,10 +846,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     final ownerName = auth.ownerName.isNotEmpty ? auth.ownerName : auth.displayName;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.primaryGreen,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -883,7 +869,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   size: 28,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -893,7 +879,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                       style: TextStyle(
                         color: AppColors.onPrimary,
                         fontWeight: FontWeight.bold,
-                        fontSize: 18,
+                        fontSize: AppTextSize.title,
                       ),
                     ),
                     if (shopName.isNotEmpty)
@@ -901,7 +887,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                       shopName,
                       style: TextStyle(
                         color: AppColors.onPrimary,
-                        fontSize: 15,
+                        fontSize: AppTextSize.body,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -910,7 +896,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           // My Store sits right under the seller's name and greeting.
           SizedBox(
             width: double.infinity,
@@ -975,24 +961,24 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     bool loading = false,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.lg, horizontal: AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
           if (icon != null) ...[
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(AppSpace.md),
               decoration: BoxDecoration(
                 color: AppColors.elevatedSurface,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Icon(icon, color: AppColors.primaryGreen, size: 22),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.md),
           ],
           Expanded(
             child: Column(
@@ -1006,9 +992,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   // "Active Orders" stays readable on a 320px screen.
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14, color: AppColors.primaryText, fontWeight: FontWeight.w500),
+                  style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, fontWeight: FontWeight.w500),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
                 if (loading)
                   SkeletonStatValue(
                     alignment: icon != null ? Alignment.centerLeft : Alignment.center,
@@ -1023,7 +1009,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     value,
                     maxLines: 1,
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: AppTextSize.title,
                       fontWeight: FontWeight.bold,
                       color: valueColor,
                     ),
@@ -1050,11 +1036,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     if (activeBagsakProducts.isEmpty) return const SizedBox.shrink();
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 22),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: AppSpace.xl),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.warning, width: 1.5),
       ),
       child: Column(
@@ -1063,12 +1049,12 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           Text(
             '🔥 Bagsak Presyo on (${activeBagsakProducts.length})',
             style: TextStyle(
-              fontSize: 17,
+              fontSize: AppTextSize.bodyLarge,
               fontWeight: FontWeight.bold,
               color: AppColors.warning,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           ...activeBagsakProducts.map((p) => _buildActiveBagsakItem(context, p)),
         ],
       ),
@@ -1081,11 +1067,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     final discount = p.discountPercentString;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.only(bottom: AppSpace.sm),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.warningSoft,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.warning),
       ),
       child: Row(
@@ -1100,11 +1086,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 15,
+                    fontSize: AppTextSize.body,
                     color: AppColors.primaryText,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpace.xxs),
                 // Prices and the discount badge wrap instead of overflowing
                 // when the unit label or amounts get long.
                 Wrap(
@@ -1115,7 +1101,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     Text(
                       '₱${bagsakPrice.toStringAsFixed(0)}/${p.unit ?? 'kg'}',
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: AppTextSize.body,
                         fontWeight: FontWeight.bold,
                         color: AppColors.warning,
                       ),
@@ -1123,7 +1109,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     Text(
                       '₱${origPrice.toStringAsFixed(0)}',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: AppTextSize.body,
                         color: AppColors.secondaryText,
                         decoration: TextDecoration.lineThrough,
                       ),
@@ -1131,18 +1117,18 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     if (discount.isNotEmpty)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
+                          horizontal: AppSpace.xs,
                           vertical: 1,
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.warning,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(AppRadius.xs),
                         ),
                         child: Text(
                           discount,
                           style: TextStyle(
                             color: AppColors.onStatus,
-                            fontSize: 12.5,
+                            fontSize: AppTextSize.small,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -1150,10 +1136,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   ],
                 ),
                 if (p.bagsakExpiresFormatted != null) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpace.xxs),
                   Text(
                     p.bagsakExpiresFormatted!,
-                    style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+                    style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                   ),
                 ],
               ],
@@ -1204,11 +1190,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 },
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.error,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
                 ),
                 child: const Text(
                   'End',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.body),
                 ),
               ),
             ],
@@ -1249,14 +1235,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         Expanded(
           child: Text(
             'Recent orders',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primaryText,
-            ),
+            style: context.text.titleMedium,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpace.sm),
         TextButton(
           onPressed: () => _goToOrders(context),
           child: const Text('See all'),
@@ -1281,14 +1263,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             Expanded(
               child: Text(
                 'Reviews',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primaryText,
-                ),
+                style: context.text.titleMedium,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             if (_ratingSummary.hasReviews && _myShopSellerId != null)
               TextButton(
                 onPressed: () {
@@ -1307,7 +1285,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           ],
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
 
         if (_isLoadingReviews && _recentReviews.isEmpty)
           SkeletonColumn(
@@ -1316,42 +1294,25 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             itemBuilder: (_, _) => const SkeletonReviewTile(),
           )
         else if (!_ratingSummary.hasReviews)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
-              children: [
-                Icon(Icons.rate_review_outlined, size: 34, color: AppColors.primaryGreen),
-                SizedBox(height: 8),
-                Text(
-                  'No reviews yet',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryText,
-                  ),
-                ),
-              ],
-            ),
+          const StateView.empty(
+            title: 'No reviews yet',
+            message: 'Reviews from your buyers will show up here.',
+            icon: Icons.rate_review_outlined,
+            compact: true,
           )
         else ...[
           // OVERALL RATING + DISTRIBUTION
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.lg),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: AppColors.border),
             ),
             child: RatingBreakdown(summary: _ratingSummary),
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.lg),
 
           // RECENT REVIEWS
           ..._recentReviews.map((review) => ReviewCard(review: review)),
@@ -1375,27 +1336,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     }
 
     if (_recentOrders.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          children: [
-            Icon(Icons.inbox_outlined, size: 40, color: AppColors.secondaryText),
-            const SizedBox(height: 8),
-            Text(
-              'No orders yet',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-                color: AppColors.primaryText,
-              ),
-            ),
-          ],
-        ),
+      return const StateView.empty(
+        title: 'No orders yet',
+        message: 'New orders from buyers will show up here.',
+        icon: Icons.inbox_outlined,
+        compact: true,
       );
     }
 
@@ -1421,10 +1366,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         final statusTextColor = detail.SellerOrderStatus.badgeText(status);
 
         return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: AppSpace.md),
           child: InkWell(
             onTap: () => _openOrderDetail(context, orderMap),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: _buildOrderCard(
               name: prodName.isNotEmpty ? prodName : '#$orderNum',
               details: buyerName,
@@ -1555,10 +1500,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     required Color statusTextColor,
   }) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -1572,38 +1517,34 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   name,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 15,
+                    fontSize: AppTextSize.body,
                     color: AppColors.primaryText,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpace.xxs),
                 Text(
                   details,
-                  style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+                  style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   price,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: AppColors.primaryText,
-                  ),
+                  style: context.text.titleMedium,
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
             decoration: BoxDecoration(
               color: statusColor,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
             ),
             child: Text(
               status,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: AppTextSize.body,
                 fontWeight: FontWeight.w700,
                 color: statusTextColor,
               ),

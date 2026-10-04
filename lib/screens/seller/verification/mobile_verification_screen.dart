@@ -8,6 +8,7 @@ import '../../../theme/app_colors.dart';
 import 'verification_result_screen.dart';
 import 'verification_widgets.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Step 3: the seller's mobile number, confirmed with a texted code.
 ///
 /// A correct code shows the seller can receive texts on the number. It does
@@ -161,11 +162,11 @@ class _MobileVerificationScreenState extends State<MobileVerificationScreen> {
         filled: true,
         fillColor: AppColors.inputBackground,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: AppColors.border),
         ),
       );
@@ -190,21 +191,21 @@ class _MobileVerificationScreenState extends State<MobileVerificationScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Icon(Icons.sms_outlined, size: 56, color: AppColors.primaryGreen),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           Text(
             _codeSent ? 'Enter the code' : 'Verify your mobile number',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppColors.primaryText),
+            style: TextStyle(fontSize: AppTextSize.headline, fontWeight: FontWeight.bold, color: AppColors.primaryText),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(
             _codeSent
                 ? 'Type the 6-digit code we texted to $_maskedNumber.'
                 : 'We will text a 6-digit code to this number.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15.5, color: AppColors.secondaryText, height: 1.4),
+            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, height: 1.4),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.lg),
           if (_error != null) ...[
             VerificationNotice(
               key: const ValueKey('mobile_error'),
@@ -212,26 +213,26 @@ class _MobileVerificationScreenState extends State<MobileVerificationScreen> {
               title: _error!,
               tone: NoticeTone.error,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
           ],
           if (_info != null) ...[
             VerificationNotice(icon: Icons.mark_email_read_outlined, title: _info!, tone: NoticeTone.success),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
           ],
           if (!_codeSent) ...[
-            Text('Mobile number', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primaryText)),
-            const SizedBox(height: 6),
+            Text('Mobile number', style: context.text.titleSmall),
+            const SizedBox(height: AppSpace.sm),
             TextField(
               key: const ValueKey('mobile_number_field'),
               controller: _numberController,
               keyboardType: TextInputType.phone,
               maxLength: 16,
-              style: const TextStyle(fontSize: 20, letterSpacing: 1),
+              style: const TextStyle(fontSize: AppTextSize.title, letterSpacing: 1),
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ \-]'))],
               decoration: _decoration('0917 123 4567'),
               onSubmitted: (_) => _sendCode(),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.lg),
             VerificationPrimaryButton(
               key: const ValueKey('send_code'),
               label: _sending ? 'Sending…' : 'Send code',
@@ -239,11 +240,11 @@ class _MobileVerificationScreenState extends State<MobileVerificationScreen> {
               onPressed: _sending || _resendIn > 0 ? null : _sendCode,
             ),
             if (_resendIn > 0) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 'You can request a code in $_resendIn s.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+                style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
               ),
             ],
           ] else ...[
@@ -254,20 +255,20 @@ class _MobileVerificationScreenState extends State<MobileVerificationScreen> {
               maxLength: 6,
               textAlign: TextAlign.center,
               autofillHints: const [AutofillHints.oneTimeCode],
-              style: const TextStyle(fontSize: 30, letterSpacing: 10, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: AppTextSize.display, letterSpacing: 10, fontWeight: FontWeight.bold),
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: _decoration('••••••'),
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _verifyCode(),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.lg),
             VerificationPrimaryButton(
               key: const ValueKey('verify_code'),
               label: 'Verify',
               icon: Icons.check_rounded,
               onPressed: _codeController.text.trim().length == 6 ? _verifyCode : null,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
             // Wraps on narrow phones and with large text.
             Wrap(
               alignment: WrapAlignment.center,
@@ -278,17 +279,17 @@ class _MobileVerificationScreenState extends State<MobileVerificationScreen> {
                   onPressed: _resendIn > 0 || _sending ? null : () => setState(() => _codeSent = false),
                   child: Text(
                     _resendIn > 0 ? 'Resend code in $_resendIn s' : 'Resend code',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600),
                   ),
                 ),
                 TextButton(
                   onPressed: _changeNumber,
-                  child: const Text('Change number', style: TextStyle(fontSize: 15)),
+                  child: const Text('Change number', style: TextStyle(fontSize: AppTextSize.body)),
                 ),
               ],
             ),
           ],
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.lg),
           const VerificationNotice(
             icon: Icons.info_outline_rounded,
             title: 'What this confirms',

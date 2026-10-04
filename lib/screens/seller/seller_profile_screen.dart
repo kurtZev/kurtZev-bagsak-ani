@@ -20,6 +20,7 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// ---------------------------------------------------------------------------
 /// MODEL — shared with seller_edit_profile_screen.dart
 /// ---------------------------------------------------------------------------
@@ -265,7 +266,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
                       IconButton(
@@ -281,11 +282,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                         child: Text(
                           'Shop Profile',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primaryGreen,
-                          ),
+                          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
                       const SizedBox(width: 48),
@@ -294,20 +291,20 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                     child: Column(
                       children: [
                         _ProfileCard(
                           profile: _profile,
                           badge: _subService.getSellerBadge(),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.md),
                         _AboutCard(about: _profile.about),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.md),
                         const DeliveryCapabilityCard(),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.md),
                         const SellerVerificationCard(),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.md),
                         // Products and Orders are in the bottom bar, so they
                         // are not repeated in this list.
                         _ActionsCard(
@@ -320,7 +317,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                           onSettings: _goToSettings,
                           onLogout: _goToLogout,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.lg),
                       ],
                     ),
                   ),
@@ -398,10 +395,10 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,12 +418,12 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
                   size: 22,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Text(
                   'I offer delivery',
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: AppTextSize.bodyLarge,
                     fontWeight: FontWeight.bold,
                     color: AppColors.primaryGreen,
                   ),
@@ -450,13 +447,13 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
                 ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(
             enabled
                 ? 'On: buyers can choose Delivery.'
                 : 'Off: buyers can meet up or pick up only.',
             style: TextStyle(
-              fontSize: 15,
+              fontSize: AppTextSize.body,
               fontWeight: FontWeight.w600,
               color: enabled ? AppColors.primaryGreen : AppColors.secondaryText,
             ),
@@ -477,15 +474,15 @@ class _ProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.xl, horizontal: AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(3),
+            padding: const EdgeInsets.all(AppSpace.xs),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.brightAccent, width: 2),
@@ -495,7 +492,7 @@ class _ProfileCard extends StatelessWidget {
               radius: 36,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -504,32 +501,32 @@ class _ProfileCard extends StatelessWidget {
                   profile.name,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: AppTextSize.title,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
               if (profile.isVerified) ...[
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpace.sm),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
+                    horizontal: AppSpace.sm,
+                    vertical: AppSpace.xs,
                   ),
                   decoration: BoxDecoration(
                     color: AppColors.elevatedSurface,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.verified, size: 16, color: AppColors.primaryGreen),
-                      SizedBox(width: 3),
+                      SizedBox(width: AppSpace.xs),
                       Flexible(
                         child: Text(
                           'Verified',
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: AppTextSize.body,
                             color: AppColors.primaryGreen,
                             fontWeight: FontWeight.bold,
                           ),
@@ -541,42 +538,42 @@ class _ProfileCard extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           // Seller Plan Badge
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.xs),
             decoration: BoxDecoration(
               color: AppColors.elevatedSurface,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               border: Border.all(color: AppColors.border),
             ),
             child: Text(
               badge,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: AppTextSize.body,
                 fontWeight: FontWeight.bold,
                 color: AppColors.primaryGreen,
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           if (profile.reviewCount > 0)
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.star, size: 20, color: AppColors.warning),
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpace.xs),
                 Flexible(
                   child: Text(
                     profile.rating.toStringAsFixed(1),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700),
                   ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpace.xs),
                 Flexible(
                   child: Text(
                     '(${profile.reviewCount} ${profile.reviewCount == 1 ? 'review' : 'reviews'})',
-                    style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
                   ),
                 ),
               ],
@@ -584,7 +581,7 @@ class _ProfileCard extends StatelessWidget {
           else
             Text(
               'No reviews yet',
-              style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
+              style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
             ),
           const Divider(height: 24),
           _infoLine(
@@ -592,7 +589,7 @@ class _ProfileCard extends StatelessWidget {
             profile.location.isNotEmpty ? profile.location : 'Shop location not set',
             muted: profile.location.isEmpty,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           _infoLine(
             Icons.phone_outlined,
             profile.phone.isNotEmpty ? profile.phone : 'Phone not set',
@@ -609,12 +606,12 @@ Widget _infoLine(IconData icon, String text, {bool muted = false}) {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Icon(icon, size: 22, color: AppColors.primaryGreen),
-      const SizedBox(width: 8),
+      const SizedBox(width: AppSpace.sm),
       Expanded(
         child: Text(
           text,
           style: TextStyle(
-            fontSize: 15,
+            fontSize: AppTextSize.body,
             color: muted ? AppColors.secondaryText : AppColors.primaryText,
           ),
         ),
@@ -637,10 +634,10 @@ class _AboutCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -648,16 +645,16 @@ class _AboutCard extends StatelessWidget {
           Text(
             'About my shop',
             style: TextStyle(
-              fontSize: 17,
+              fontSize: AppTextSize.bodyLarge,
               fontWeight: FontWeight.bold,
               color: AppColors.primaryGreen,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(
             isEmpty ? 'Add a short description of your shop.' : bio,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: AppTextSize.body,
               color: isEmpty ? AppColors.secondaryText : AppColors.primaryText,
               fontStyle: isEmpty ? FontStyle.italic : FontStyle.normal,
               height: 1.4,
@@ -696,7 +693,7 @@ class _ActionsCard extends StatelessWidget {
     // visible on top of the card background.
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -782,7 +779,7 @@ class _ActionTile extends StatelessWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: 16,
+          fontSize: AppTextSize.bodyLarge,
           color: labelColor ?? AppColors.primaryText,
           fontWeight: FontWeight.w600,
         ),

@@ -9,6 +9,7 @@ import 'application_submitted_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class SellerRegistrationScreen extends StatefulWidget {
   const SellerRegistrationScreen({super.key});
 
@@ -114,11 +115,11 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.lg, horizontal: AppSpace.xl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,29 +127,29 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
               Text(
                 'Attach Verification Document',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: AppTextSize.body,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primaryGreen,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 _sellerType == 'FARMER'
                     ? 'Take a clear photo of your Farmer ID, Gov ID, or Barangay Cert'
                     : 'Take a clear photo of your DTI/SEC permit or Business Permit',
-                style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                style: context.text.bodySmall,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               ListTile(
                 leading: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(AppSpace.sm),
                   decoration: BoxDecoration(
                     color: AppColors.elevatedSurface,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Icon(Icons.camera_alt_outlined, color: AppColors.primaryGreen),
                 ),
-                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTextSize.body)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _pickImage(ImageSource.camera);
@@ -156,14 +157,14 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
               ),
               ListTile(
                 leading: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(AppSpace.sm),
                   decoration: BoxDecoration(
                     color: AppColors.elevatedSurface,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Icon(Icons.photo_library_outlined, color: AppColors.primaryGreen),
                 ),
-                title: const Text('Choose from Photo Gallery', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                title: const Text('Choose from Photo Gallery', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTextSize.body)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _pickImage(ImageSource.gallery);
@@ -295,7 +296,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   // HEADER
                   Container(
                     height: 58,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       border: Border(
@@ -313,13 +314,13 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                             size: 20,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpace.sm),
                         Flexible(
                           child: Text(
                             'Seller Registration & Verification',
                             style: TextStyle(
                               color: AppColors.primaryGreen,
-                              fontSize: 16,
+                              fontSize: AppTextSize.bodyLarge,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -334,7 +335,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                       key: _formKey,
                       child: SingleChildScrollView(
                         physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                        padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.lg, AppSpace.xl, AppSpace.xl),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -345,22 +346,22 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                               'Choose Seller Category',
                               style: TextStyle(
                                 color: AppColors.primaryText,
-                                fontSize: 14,
+                                fontSize: AppTextSize.body,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: AppSpace.sm),
                             Text(
                               'Select the category that best describes your farm or store.',
-                              style: TextStyle(color: AppColors.secondaryText, fontSize: 12.5),
+                              style: context.text.bodySmall,
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: AppSpace.md),
 
                             _buildSellerTypeSelector(),
 
-                            const SizedBox(height: 18),
+                            const SizedBox(height: AppSpace.lg),
                             Divider(height: 1, color: AppColors.border),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: AppSpace.lg),
 
                             // ==================================================
                             // 2. FARM / SHOP DETAILS
@@ -369,11 +370,11 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                               'Farm & Contact Information',
                               style: TextStyle(
                                 color: AppColors.primaryText,
-                                fontSize: 14,
+                                fontSize: AppTextSize.body,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
 
                             _buildLabel(_sellerType == 'FARMER' ? 'Farm Name' : 'Business / Cooperative Name'),
                             _buildTextField(
@@ -387,7 +388,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                               },
                             ),
 
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
 
                             _buildLabel(_sellerType == 'FARMER' ? "Farmer's Full Name" : "Authorized Representative Name"),
                             _buildTextField(
@@ -401,7 +402,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                               },
                             ),
 
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
 
                             _buildLabel('Contact Number'),
                             _buildTextField(
@@ -417,7 +418,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                               },
                             ),
 
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
 
                             _buildLabel('Email Address'),
                             _buildTextField(
@@ -435,7 +436,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                               },
                             ),
 
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
 
                             _buildLabel('Farm Location / Store Address'),
                             _buildTextField(
@@ -449,14 +450,14 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                               },
                             ),
 
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
 
                             _buildLabel('Primary Type of Produce'),
                             _buildProduceDropdown(),
 
-                            const SizedBox(height: 18),
+                            const SizedBox(height: AppSpace.lg),
                             Divider(height: 1, color: AppColors.border),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: AppSpace.lg),
 
                             // ==================================================
                             // 3. VERIFICATION DETAILS
@@ -468,25 +469,25 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                                   size: 16,
                                   color: AppColors.primaryGreen,
                                 ),
-                                const SizedBox(width: 6),
+                                const SizedBox(width: AppSpace.sm),
                                 Flexible(
                                   child: Text(
                                     _sellerType == 'FARMER' ? 'Farmer Verification' : 'Business Verification',
                                     style: TextStyle(
                                       color: AppColors.primaryText,
-                                      fontSize: 14,
+                                      fontSize: AppTextSize.body,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: AppSpace.md),
 
                             _buildLabel('Select Verification Document Type'),
                             _buildDocTypeDropdown(),
 
-                            const SizedBox(height: 10),
+                            const SizedBox(height: AppSpace.md),
 
                             _buildLabel(_sellerType == 'FARMER' ? 'ID / RSBSA / Certificate Number' : 'DTI / SEC / Permit Number'),
                             _buildTextField(
@@ -500,12 +501,12 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                               },
                             ),
 
-                            const SizedBox(height: 14),
+                            const SizedBox(height: AppSpace.lg),
 
                             _buildLabel('Upload Document / ID Photo'),
                             _buildPhotoUploadCard(),
 
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpace.sm),
                           ],
                         ),
                       ),
@@ -515,7 +516,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   // SUBMIT BUTTON
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.lg, AppSpace.xl, AppSpace.lg),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       border: Border(top: BorderSide(color: AppColors.border)),
@@ -524,14 +525,6 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                       height: 44,
                       child: ElevatedButton(
                         onPressed: _isSubmitting ? null : _submitApplication,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryGreen,
-                          foregroundColor: AppColors.onPrimary,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
                         child: _isSubmitting
                             ? SizedBox(
                                 width: 20,
@@ -544,7 +537,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                             : const Text(
                                 'Submit Application for Review',
                                 style: TextStyle(
-                                  fontSize: 13.5,
+                                  fontSize: AppTextSize.small,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -575,7 +568,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
             isSelected: _sellerType == 'FARMER',
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpace.md),
         Expanded(
           child: _buildTierOption(
             type: 'BUSINESS',
@@ -603,13 +596,13 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
           _selectedDocType = type == 'FARMER' ? farmerDocTypes.first : businessDocTypes.first;
         });
       },
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpace.md),
         decoration: BoxDecoration(
           color: isSelected ? AppColors.elevatedSurface : AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(
             color: isSelected ? AppColors.primaryGreen : AppColors.border,
             width: isSelected ? 1.6 : 1,
@@ -625,7 +618,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   child: Text(
                     title,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppTextSize.small,
                       fontWeight: FontWeight.bold,
                       color: isSelected ? AppColors.primaryGreen : AppColors.primaryText,
                     ),
@@ -635,22 +628,22 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   Icon(Icons.check_circle_rounded, size: 15, color: AppColors.primaryGreen),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.xs),
             Text(
               subtitle,
-              style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
+              style: context.text.bodySmall,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
               decoration: BoxDecoration(
                 color: isSelected ? AppColors.elevatedSurface : AppColors.border,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
               ),
               child: Text(
                 badge,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppTextSize.small,
                   fontWeight: FontWeight.w600,
                   color: isSelected ? AppColors.primaryGreen : AppColors.secondaryText,
                 ),
@@ -676,15 +669,15 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       decoration: InputDecoration(
         filled: true,
         fillColor: AppColors.inputBackground,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.border)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.border)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: AppColors.primaryGreen, width: 1.2)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: BorderSide(color: AppColors.border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: BorderSide(color: AppColors.border)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: BorderSide(color: AppColors.primaryGreen, width: 1.2)),
       ),
       items: list.map((doc) {
         return DropdownMenuItem<String>(
           value: doc,
-          child: Text(doc, style: TextStyle(color: AppColors.primaryText, fontSize: 12.5)),
+          child: Text(doc, style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.small)),
         );
       }).toList(),
       onChanged: (value) {
@@ -701,16 +694,16 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       final fileName = _pickedDocumentFile!.path.split(Platform.pathSeparator).last;
 
       return Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpace.md),
         decoration: BoxDecoration(
           color: AppColors.elevatedSurface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               child: Image.file(
                 _pickedDocumentFile!,
                 width: 46,
@@ -718,7 +711,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                 fit: BoxFit.cover,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -726,17 +719,17 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   Text(
                     'Document Attached',
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppTextSize.small,
                       fontWeight: FontWeight.bold,
                       color: AppColors.primaryGreen,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpace.xxs),
                   Text(
                     fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
+                    style: context.text.bodySmall,
                   ),
                 ],
               ),
@@ -758,19 +751,19 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
 
     return InkWell(
       onTap: _showDocumentSourceSheet,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.lg),
         decoration: BoxDecoration(
           color: AppColors.elevatedSurface,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(AppSpace.sm),
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 shape: BoxShape.circle,
@@ -782,7 +775,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                 size: 20,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -793,16 +786,16 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                         : 'Attach photo of DTI / Business Permit',
                     style: TextStyle(
                       color: AppColors.primaryGreen,
-                      fontSize: 12.5,
+                      fontSize: AppTextSize.small,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpace.xxs),
                   Text(
                     'Tap to snap a photo with camera or choose from gallery.',
                     style: TextStyle(
                       color: AppColors.secondaryText,
-                      fontSize: 12.5,
+                      fontSize: AppTextSize.small,
                       height: 1.3,
                     ),
                   ),
@@ -818,12 +811,12 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
   // LABEL
   Widget _buildLabel(String label) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 5),
+      padding: const EdgeInsets.only(bottom: AppSpace.xs),
       child: Text(
         label,
         style: TextStyle(
           color: AppColors.primaryText,
-          fontSize: 12.5,
+          fontSize: AppTextSize.small,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -842,43 +835,43 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       controller: controller,
       keyboardType: keyboardType,
       validator: validator,
-      style: TextStyle(color: AppColors.primaryText, fontSize: 12.5),
+      style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.small),
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle: TextStyle(color: AppColors.secondaryText, fontSize: 12.5),
+        hintStyle: context.text.bodySmall,
         prefixText: prefixText,
         prefixStyle: TextStyle(
           color: AppColors.primaryText,
-          fontSize: 12.5,
+          fontSize: AppTextSize.small,
           fontWeight: FontWeight.w500,
         ),
         filled: true,
         fillColor: AppColors.inputBackground,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
+          horizontal: AppSpace.md,
+          vertical: AppSpace.md,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: AppColors.primaryGreen, width: 1.2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: AppColors.error),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: AppColors.error),
         ),
-        errorStyle: const TextStyle(fontSize: 12.5),
+        errorStyle: const TextStyle(fontSize: AppTextSize.small),
       ),
     );
   }
@@ -895,20 +888,20 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       ),
       decoration: InputDecoration(
         hintText: 'Select produce type',
-        hintStyle: TextStyle(color: AppColors.secondaryText, fontSize: 12.5),
+        hintStyle: context.text.bodySmall,
         filled: true,
         fillColor: AppColors.inputBackground,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: AppColors.primaryGreen, width: 1.2),
         ),
       ),
@@ -917,7 +910,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
           value: type,
           child: Text(
             type,
-            style: TextStyle(color: AppColors.primaryText, fontSize: 12.5),
+            style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.small),
           ),
         );
       }).toList(),

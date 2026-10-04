@@ -6,6 +6,7 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// ============================================================================
 /// SUBSCRIPTION SCREEN
 /// ============================================================================
@@ -68,19 +69,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         builder: (dialogContext) => AlertDialog(
           backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           title: Text(
             'Switch to Free Plan?',
-            style: TextStyle(
-              color: AppColors.primaryGreen,
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
-            ),
+            style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
           ),
           content: Text(
             'Your store will switch to the Free plan with a 10-active-product limit. Nothing is deleted; extra listings are hidden until you upgrade.',
-            style: TextStyle(color: AppColors.primaryText, fontSize: 14),
+            style: context.text.bodyMedium,
           ),
           actions: [
             TextButton(
@@ -93,12 +90,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             PressScale(child: ElevatedButton(
               onPressed: () => Navigator.pop(dialogContext, true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryGreen,
-                foregroundColor: AppColors.onPrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
               ),
               child: const Text(
                 'Continue',
@@ -166,7 +158,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   constraints: const BoxConstraints(maxWidth: 1350),
                   child: Row(
                     children: [
-                      const SizedBox(width: 16),
+                      const SizedBox(width: AppSpace.lg),
                       GestureDetector(
                         onTap: () => Navigator.of(context).pop(),
                         behavior: HitTestBehavior.opaque,
@@ -182,15 +174,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 5),
+                      const SizedBox(width: AppSpace.xs),
                       Flexible(
                         child: Text(
                           'Subscription Plans',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primaryGreen,
-                          ),
+                          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
                     ],
@@ -227,18 +215,18 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                             // rejected, expired or cancelled.
                             if (_service.status != SubscriptionService.statusFree) ...[
                               _buildStatusBanner(),
-                              const SizedBox(height: 20),
+                              const SizedBox(height: AppSpace.xl),
                             ],
 
                             // Current plan, expiry and server-counted usage.
                             _buildCurrentPlanPanel(),
 
                             if (_service.payments.isNotEmpty) ...[
-                              const SizedBox(height: 20),
+                              const SizedBox(height: AppSpace.xl),
                               _buildPaymentHistory(),
                             ],
 
-                            const SizedBox(height: 28),
+                            const SizedBox(height: AppSpace.xl),
 
                             // Plan Cards (Responsive)
                             if (isDesktop)
@@ -247,9 +235,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
                                     Expanded(child: _buildFreePlanCard(isRowLayout: true)),
-                                    const SizedBox(width: 20),
+                                    const SizedBox(width: AppSpace.xl),
                                     Expanded(child: _buildProPlanCard(isRowLayout: true)),
-                                    const SizedBox(width: 20),
+                                    const SizedBox(width: AppSpace.xl),
                                     Expanded(child: _buildPremiumPlanCard(isRowLayout: true)),
                                   ],
                                 ),
@@ -261,9 +249,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                                         crossAxisAlignment: CrossAxisAlignment.stretch,
                                         children: [
                                           Expanded(child: _buildFreePlanCard(isRowLayout: true)),
-                                          const SizedBox(width: 14),
+                                          const SizedBox(width: AppSpace.lg),
                                           Expanded(child: _buildProPlanCard(isRowLayout: true)),
-                                          const SizedBox(width: 14),
+                                          const SizedBox(width: AppSpace.lg),
                                           Expanded(child: _buildPremiumPlanCard(isRowLayout: true)),
                                         ],
                                       ),
@@ -275,12 +263,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                                             crossAxisAlignment: CrossAxisAlignment.stretch,
                                             children: [
                                               Expanded(child: _buildProPlanCard(isRowLayout: true)),
-                                              const SizedBox(width: 16),
+                                              const SizedBox(width: AppSpace.lg),
                                               Expanded(child: _buildPremiumPlanCard(isRowLayout: true)),
                                             ],
                                           ),
                                         ),
-                                        const SizedBox(height: 20),
+                                        const SizedBox(height: AppSpace.xl),
                                         _buildFreePlanCard(isRowLayout: false),
                                       ],
                                     )
@@ -288,9 +276,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                               Column(
                                 children: [
                                   _buildFreePlanCard(isRowLayout: false),
-                                  const SizedBox(height: 20),
+                                  const SizedBox(height: AppSpace.xl),
                                   _buildProPlanCard(isRowLayout: false),
-                                  const SizedBox(height: 20),
+                                  const SizedBox(height: AppSpace.xl),
                                   _buildPremiumPlanCard(isRowLayout: false),
                                 ],
                               ),
@@ -409,17 +397,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.sm, AppSpace.lg),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: accent.withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: accent, size: 24),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -427,34 +415,28 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: AppTextSize.body,
                     fontWeight: FontWeight.bold,
                     color: accent,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
                 for (final line in lines)
                   Padding(
-                    padding: const EdgeInsets.only(top: 2),
+                    padding: const EdgeInsets.only(top: AppSpace.xxs),
                     child: Text(
                       line,
-                      style: TextStyle(fontSize: 13.5, color: AppColors.primaryText, height: 1.35),
+                      style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText, height: 1.35),
                     ),
                   ),
                 if (_service.status == SubscriptionService.statusRejected && _service.statusPlan.isPaid) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpace.md),
                   SizedBox(
                     height: 46,
                     child: ElevatedButton.icon(
                       onPressed: () => _handlePlanSelection(_service.statusPlan),
                       icon: const Icon(Icons.refresh_rounded, size: 20),
-                      label: const Text('Submit New Payment', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryGreen,
-                        foregroundColor: AppColors.onPrimary,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
+                      label: const Text('Submit New Payment', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.body)),
                     ),
                   ),
                 ],
@@ -520,49 +502,49 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Current plan', style: TextStyle(fontSize: 13, color: AppColors.secondaryText)),
-          const SizedBox(height: 2),
+          Text('Current plan', style: context.text.bodySmall),
+          const SizedBox(height: AppSpace.xxs),
           Row(
             children: [
               Flexible(
                 child: Text(
                   plan.name.toUpperCase(),
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+                  style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: AppColors.elevatedSurface, borderRadius: BorderRadius.circular(20)),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
+                decoration: BoxDecoration(color: AppColors.elevatedSurface, borderRadius: BorderRadius.circular(AppRadius.xl)),
                 child: Text(
                   statusLabel,
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.primaryGreen),
+                  style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w800, color: AppColors.primaryGreen),
                 ),
               ),
             ],
           ),
           if (expires != null)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: AppSpace.xs),
               child: Text('Expires ${_formatDate(expires)}',
-                  style: TextStyle(fontSize: 13.5, color: AppColors.primaryText)),
+                  style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText)),
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           UsageMeter(label: 'Products', used: _service.productsUsed, limit: _service.productLimit),
           if (_service.productsOverLimit > 0)
             Text(
               '${_service.productsOverLimit} product(s) are hidden from buyers because they exceed your plan. '
               'They are kept and come back when you upgrade.',
-              style: TextStyle(fontSize: 12.5, color: AppColors.error),
+              style: TextStyle(fontSize: AppTextSize.small, color: AppColors.error),
             ),
           UsageMeter(
             label: plan.id == SubscriptionPlan.premium.id ? 'AI Freshness Photos' : 'AI Freshness scans',
@@ -575,10 +557,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             UsageMeter(label: 'Promotions this month', used: _service.promotionsUsed, limit: _service.promotionLimit),
             UsageMeter(label: 'Featured this month', used: _service.featuredProductsUsed, limit: _service.featuredLimit),
           ],
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           for (final (feature, name, required) in lockedRows)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
               child: Row(
                 children: [
                   Icon(
@@ -586,19 +568,19 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     size: 16,
                     color: _service.hasFeature(feature) ? AppColors.brightAccent : AppColors.secondaryText,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: Text(name,
                         style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppTextSize.small,
                             color: _service.hasFeature(feature) ? AppColors.primaryText : AppColors.secondaryText)),
                   ),
                   if (!_service.hasFeature(feature)) ...[
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpace.sm),
                     Flexible(
                       child: Text('Upgrade to $required',
                           textAlign: TextAlign.end,
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.warning)),
+                          style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w700, color: AppColors.warning)),
                     ),
                   ],
                 ],
@@ -616,21 +598,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Widget _buildPaymentHistory() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Payment history',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primaryGreen)),
+              style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold, color: AppColors.primaryGreen)),
           for (final payment in _service.payments) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
             Divider(height: 1, color: AppColors.border),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
             _buildPaymentRow(payment),
           ],
         ],
@@ -646,7 +628,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       _ => AppColors.warning,
     };
     final amountText = _peso(payment.amountPaid ?? payment.price);
-    final details = TextStyle(fontSize: 13.5, color: AppColors.primaryText, height: 1.35);
+    final details = TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText, height: 1.35);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -655,12 +637,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           children: [
             Expanded(
               child: Text(payment.planName,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
+                  style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
             ),
-            Text(amountText, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
+            Text(amountText, style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
           ],
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: AppSpace.xxs),
         Text(payment.methodLabel, style: details),
         if (payment.reference != null) Text('Reference: ${payment.reference}', style: details),
         if (payment.submittedAt != null) Text('Submitted: ${_formatDate(payment.submittedAt!)}', style: details),
@@ -670,12 +652,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             TextSpan(text: 'Status: ', style: details),
             TextSpan(
               text: payment.statusLabel,
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: statusColor),
+              style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w700, color: statusColor),
             ),
           ]),
         ),
         if (payment.statusLabel == 'Rejected' && payment.rejectionReason != null)
-          Text('Reason: ${payment.rejectionReason}', style: TextStyle(fontSize: 13.5, color: AppColors.error)),
+          Text('Reason: ${payment.rejectionReason}', style: TextStyle(fontSize: AppTextSize.small, color: AppColors.error)),
       ],
     );
   }
@@ -708,14 +690,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       height: 46,
       decoration: BoxDecoration(
         color: AppColors.warningSoft,
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.warning, width: 1.2),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.hourglass_top_rounded, size: 16, color: AppColors.warning),
-          SizedBox(width: 6),
+          SizedBox(width: AppSpace.sm),
           Flexible(
             child: Text(
               'Waiting for Verification',
@@ -723,7 +705,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               style: TextStyle(
                 color: AppColors.warning,
                 fontWeight: FontWeight.bold,
-                fontSize: 14,
+                fontSize: AppTextSize.body,
               ),
             ),
           ),
@@ -746,18 +728,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         children: [
           Text(
             'Free',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primaryGreen,
-            ),
+            style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(
             'Basic selling features for beginner sellers.',
-            style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+            style: context.text.bodySmall,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.lg),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -766,7 +744,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: Text(
                   '₱0',
                   style: TextStyle(
-                    fontSize: 28,
+                    fontSize: AppTextSize.display,
                     fontWeight: FontWeight.bold,
                     color: AppColors.primaryText,
                   ),
@@ -776,7 +754,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: Text(
                   ' forever',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppTextSize.body,
                     color: AppColors.secondaryText,
                     fontWeight: FontWeight.w500,
                   ),
@@ -784,9 +762,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
 
           _buildFeatureRow('New sellers start with a 14-day Free Trial', isIncluded: true),
           _buildFeatureRow('Browse, search, order & chat', isIncluded: true),
@@ -797,7 +775,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           _buildFeatureRow('Promote / Feature products', isIncluded: false),
           _buildFeatureRow('Add your store to the map', isIncluded: false),
 
-          if (isRowLayout) const Spacer() else const SizedBox(height: 22),
+          if (isRowLayout) const Spacer() else const SizedBox(height: AppSpace.xl),
 
           _buildPlanButton(
             label: isCurrent ? 'Current Plan' : 'Select Free',
@@ -828,21 +806,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               Flexible(
                 child: Text(
                   'Pro',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primaryGreen,
-                  ),
+                  style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(
             'Perfect for established sellers looking to scale.',
-            style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+            style: context.text.bodySmall,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.lg),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -851,7 +825,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: Text(
                   '₱99',
                   style: TextStyle(
-                    fontSize: 28,
+                    fontSize: AppTextSize.display,
                     fontWeight: FontWeight.bold,
                     color: AppColors.primaryText,
                   ),
@@ -861,7 +835,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: Text(
                   ' / 1 month',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppTextSize.body,
                     color: AppColors.secondaryText,
                     fontWeight: FontWeight.w500,
                   ),
@@ -869,9 +843,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
 
           _buildFeatureRow('Everything in Free, plus:', isIncluded: true),
           _buildFeatureRow('Maximum active products: 50', isIncluded: true),
@@ -883,7 +857,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           _buildFeatureRow('Store banner, hours & delivery settings', isIncluded: true),
           _buildFeatureRow("Your store on buyers' Nearby Stores map", isIncluded: true),
 
-          if (isRowLayout) const Spacer() else const SizedBox(height: 22),
+          if (isRowLayout) const Spacer() else const SizedBox(height: AppSpace.xl),
 
           _buildPaidPlanButton(SubscriptionPlan.pro),
         ],
@@ -909,21 +883,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               Flexible(
                 child: Text(
                   'Premium',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primaryGreen,
-                  ),
+                  style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(
             'Ultimate tools and highest visibility for top sellers.',
-            style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+            style: context.text.bodySmall,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.lg),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -932,7 +902,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: Text(
                   '₱199',
                   style: TextStyle(
-                    fontSize: 28,
+                    fontSize: AppTextSize.display,
                     fontWeight: FontWeight.bold,
                     color: AppColors.primaryText,
                   ),
@@ -942,7 +912,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: Text(
                   ' / 3 months',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppTextSize.body,
                     color: AppColors.secondaryText,
                     fontWeight: FontWeight.w500,
                   ),
@@ -950,9 +920,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
 
           _buildFeatureRow('Everything in Pro, plus:', isIncluded: true),
           _buildFeatureRow('Maximum active products: 100', isIncluded: true),
@@ -961,7 +931,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           _buildFeatureRow('Up to 10 store locations', isIncluded: true),
           _buildFeatureRow('Downloadable sales reports', isIncluded: true),
 
-          if (isRowLayout) const Spacer() else const SizedBox(height: 22),
+          if (isRowLayout) const Spacer() else const SizedBox(height: AppSpace.xl),
 
           _buildPaidPlanButton(SubscriptionPlan.premium),
         ],
@@ -971,7 +941,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   Widget _buildFeatureRow(String featureText, {required bool isIncluded}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: AppSpace.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -980,12 +950,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             size: 17,
             color: isIncluded ? AppColors.brightAccent : AppColors.secondaryText,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(
               featureText,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: AppTextSize.body,
                 color: isIncluded ? AppColors.primaryText : AppColors.secondaryText,
                 height: 1.3,
               ),
@@ -1008,14 +978,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         height: 46,
         decoration: BoxDecoration(
           color: AppColors.elevatedSurface,
-          borderRadius: BorderRadius.circular(13),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border, width: 1.2),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Icons.check_rounded, size: 17, color: AppColors.primaryGreen),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpace.sm),
             Flexible(
               child: Text(
                 label,
@@ -1023,7 +993,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 style: TextStyle(
                   color: AppColors.primaryGreen,
                   fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                  fontSize: AppTextSize.body,
                 ),
               ),
             ),
@@ -1040,9 +1010,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         style: ElevatedButton.styleFrom(
           backgroundColor: isPrimary ? AppColors.primaryGreen : AppColors.elevatedSurface,
           foregroundColor: isPrimary ? AppColors.onPrimary : AppColors.primaryGreen,
-          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             side: isPrimary
                 ? BorderSide.none
                 : BorderSide(color: AppColors.primaryGreen, width: 1.2),
@@ -1052,7 +1021,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           label,
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            fontSize: 14,
+            fontSize: AppTextSize.body,
             color: isPrimary ? AppColors.onPrimary : AppColors.primaryGreen,
           ),
         ),
@@ -1076,10 +1045,10 @@ class _CardContainer extends StatelessWidget {
   Widget build(BuildContext context) {
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: isHighlighted
               ? AppColors.primaryGreen

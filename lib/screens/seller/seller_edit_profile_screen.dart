@@ -11,6 +11,7 @@ import 'seller_profile_screen.dart' show SellerProfile;
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// ---------------------------------------------------------------------------
 /// EDIT PROFILE SCREEN
 /// Receives the current SellerProfile, lets the seller edit it, and:
@@ -230,7 +231,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
             child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+              padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.lg, AppSpace.sm),
               child: Row(
                 children: [
                   IconButton(
@@ -241,11 +242,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                     child: Text(
                       'Edit Profile',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primaryGreen,
-                      ),
+                      style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                     ),
                   ),
                   const SizedBox(width: 48),
@@ -256,7 +253,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
               child: Form(
                 key: _formKey,
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.lg),
                   child: Column(
                     children: [
                       GestureDetector(
@@ -281,7 +278,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                               right: 0,
                               bottom: 0,
                               child: Container(
-                                padding: const EdgeInsets.all(5),
+                                padding: const EdgeInsets.all(AppSpace.xs),
                                 decoration: BoxDecoration(
                                   color: AppColors.primaryGreen,
                                   shape: BoxShape.circle,
@@ -300,7 +297,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpace.sm),
                       GestureDetector(
                         onTap: _changePhoto,
                         child: Text(
@@ -311,7 +308,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: AppSpace.xl),
 
                       _formField(
                         label: 'Shop Name',
@@ -320,7 +317,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                             ? 'Enter your shop name'
                             : null,
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: AppSpace.lg),
 
                       _formField(
                         label: 'Email',
@@ -330,7 +327,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                         helperText:
                             'Your sign-in email. It cannot be changed here.',
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: AppSpace.lg),
 
                       _formField(
                         label: 'Phone Number',
@@ -340,7 +337,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                             ? 'Enter phone number'
                             : null,
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: AppSpace.lg),
 
                       _formField(
                         label: 'Location / Farm Address',
@@ -349,7 +346,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                             ? 'Enter farm location'
                             : null,
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: AppSpace.lg),
 
                       // The shop bio. Optional on purpose: a seller may leave
                       // it blank or clear it, and buyers then simply see no
@@ -361,14 +358,13 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                         maxLength: maxShopBioLength,
                         hintText: 'Add a short description of your shop.',
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpace.xl),
 
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryGreen,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
                           ),
                           onPressed: _isSaving ? null : _save,
                           child: _isSaving
@@ -382,7 +378,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                                 )
                               : Text(
                                   'Save Changes',
-                                  style: TextStyle(color: AppColors.onPrimary, fontSize: 16),
+                                  style: TextStyle(color: AppColors.onPrimary, fontSize: AppTextSize.bodyLarge),
                                 ),
                         ),
                       ),
@@ -392,21 +388,21 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.lg),
               child: Column(
                 children: [
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpace.md),
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
                         side: BorderSide(color: AppColors.primaryGreen),
                       ),
                       onPressed: _cancel,
                       child: Text(
                         'Cancel',
-                        style: TextStyle(color: AppColors.primaryGreen, fontSize: 16),
+                        style: TextStyle(color: AppColors.primaryGreen, fontSize: AppTextSize.bodyLarge),
                       ),
                     ),
                   ),
@@ -437,9 +433,9 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppTextSize.body),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         TextFormField(
           controller: controller,
           keyboardType: keyboardType,
@@ -453,13 +449,13 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
             hintText: hintText,
             helperText: helperText,
             helperMaxLines: 2,
-            hintStyle: TextStyle(color: AppColors.secondaryText, fontSize: 14),
+            hintStyle: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 12,
+              horizontal: AppSpace.md,
+              vertical: AppSpace.md,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide.none,
             ),
           ),

@@ -10,6 +10,7 @@ import 'id_type_selection_screen.dart';
 import 'mobile_verification_screen.dart';
 import 'selfie_capture_screen.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Opens the camera or gallery for a verification photo. [selfie] asks for
 /// the front camera.
 typedef VerificationPhotoPicker = Future<PickedImage?> Function(
@@ -95,7 +96,7 @@ class VerificationScaffold extends StatelessWidget {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
                       IconButton(
@@ -107,7 +108,7 @@ class VerificationScaffold extends StatelessWidget {
                         child: Text(
                           title,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+                          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
                       const SizedBox(width: 48),
@@ -116,18 +117,18 @@ class VerificationScaffold extends StatelessWidget {
                 ),
                 if (step != null)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, 0, AppSpace.lg, AppSpace.sm),
                     child: VerificationStepIndicator(current: step!),
                   ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.xl),
                     child: child,
                   ),
                 ),
                 if (bottom != null)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.lg),
                     child: bottom,
                   ),
               ],
@@ -155,9 +156,9 @@ class VerificationStepIndicator extends StatelessWidget {
       children: [
         Text(
           'Step $current of ${_labels.length}',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.secondaryText),
+          style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.secondaryText),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         Row(
           children: [
             for (var i = 0; i < _labels.length; i++) ...[
@@ -169,14 +170,14 @@ class VerificationStepIndicator extends StatelessWidget {
                       height: 6,
                       decoration: BoxDecoration(
                         color: i < current ? AppColors.primaryGreen : AppColors.border,
-                        borderRadius: BorderRadius.circular(3),
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.xs),
                     Text(
                       _labels[i],
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppTextSize.small,
                         fontWeight: i + 1 == current ? FontWeight.w700 : FontWeight.w500,
                         color: i < current ? AppColors.primaryGreen : AppColors.secondaryText,
                       ),
@@ -184,7 +185,7 @@ class VerificationStepIndicator extends StatelessWidget {
                   ],
                 ),
               ),
-              if (i < _labels.length - 1) const SizedBox(width: 6),
+              if (i < _labels.length - 1) const SizedBox(width: AppSpace.sm),
             ],
           ],
         ),
@@ -204,13 +205,9 @@ class VerificationPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = ElevatedButton.styleFrom(
-      backgroundColor: AppColors.primaryGreen,
-      foregroundColor: AppColors.onPrimary,
       disabledBackgroundColor: AppColors.border,
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
     );
-    final text = Text(label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold));
+    final text = Text(label, style: const TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold));
     return SizedBox(
       width: double.infinity,
       height: 56,
@@ -231,11 +228,9 @@ class VerificationSecondaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = OutlinedButton.styleFrom(
-      foregroundColor: AppColors.primaryGreen,
       side: BorderSide(color: AppColors.primaryGreen, width: 1.5),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
     );
-    final text = Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold));
+    final text = Text(label, style: const TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold));
     return SizedBox(
       width: double.infinity,
       height: 52,
@@ -273,21 +268,21 @@ class VerificationNotice extends StatelessWidget {
     };
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+      padding: const EdgeInsets.all(AppSpace.lg),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: fg, size: 26),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
+                Text(title, style: context.text.titleMedium),
                 if (message != null && message!.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(message!, style: TextStyle(fontSize: 15, color: AppColors.primaryText, height: 1.4)),
+                  const SizedBox(height: AppSpace.xs),
+                  Text(message!, style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.4)),
                 ],
               ],
             ),
@@ -313,8 +308,8 @@ class VerificationProcessingView extends StatelessWidget {
     return Container(
       key: const ValueKey('verification_processing'),
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.xxl, horizontal: AppSpace.xl),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Column(
         children: [
           SizedBox(
@@ -322,22 +317,22 @@ class VerificationProcessingView extends StatelessWidget {
             height: 56,
             child: CircularProgressIndicator(strokeWidth: 4, color: AppColors.primaryGreen),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.lg),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: AppColors.primaryText),
+            style: context.text.titleLarge,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Text(
             uploading ? 'Uploading your photo… ${(progress! * 100).round()}%' : message,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: AppColors.secondaryText, height: 1.4),
+            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, height: 1.4),
           ),
           if (progress != null) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.lg),
             ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
               child: LinearProgressIndicator(
                 value: uploading ? progress : null,
                 minHeight: 6,
@@ -346,11 +341,11 @@ class VerificationProcessingView extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.lg),
           Text(
             'Please keep the app open. This can take up to a minute.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText),
+            style: context.text.bodySmall,
           ),
         ],
       ),
@@ -369,7 +364,7 @@ class VerificationCheckRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -378,7 +373,7 @@ class VerificationCheckRow extends StatelessWidget {
             color: done ? AppColors.success : AppColors.secondaryText,
             size: 24,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,14 +381,14 @@ class VerificationCheckRow extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: AppTextSize.bodyLarge,
                     fontWeight: FontWeight.w600,
                     color: done ? AppColors.primaryText : AppColors.secondaryText,
                   ),
                 ),
                 if (note != null) ...[
-                  const SizedBox(height: 2),
-                  Text(note!, style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText, height: 1.35)),
+                  const SizedBox(height: AppSpace.xxs),
+                  Text(note!, style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.35)),
                 ],
               ],
             ),
@@ -420,8 +415,8 @@ class VerificationChecklist extends StatelessWidget {
         : null;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.md),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Column(
         children: [
           VerificationCheckRow(done: _documentDone(record), label: 'Government ID checked'),

@@ -17,6 +17,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// SELLER EDIT / ADD PRODUCT SCREEN
 class SellerEditProductScreen extends StatefulWidget {
   final Product? product;
@@ -311,7 +312,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
       ),
       builder: (ctx) {
         return SafeArea(
@@ -319,10 +320,10 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Padding(
-                padding: EdgeInsets.only(top: 16, bottom: 4),
+                padding: EdgeInsets.only(top: AppSpace.lg, bottom: AppSpace.xs),
                 child: Text(
                   'Add Product Photo',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.body),
                 ),
               ),
 
@@ -350,7 +351,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 },
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
             ],
           ),
         );
@@ -401,7 +402,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           builder: (context, setDialogState) {
             return AlertDialog(
               backgroundColor: AppColors.surface,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
               title: Text(
                 'Add New Category',
                 style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
@@ -412,9 +413,9 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 children: [
                   Text(
                     'Enter a name for your new product category.',
-                    style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText),
+                    style: context.text.bodySmall,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   TextField(
                     controller: controller,
                     autofocus: true,
@@ -466,11 +467,6 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                             });
                           }
                         },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryGreen,
-                    foregroundColor: AppColors.onPrimary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
                   child: isSaving
                       ? SizedBox(
                           width: 16,
@@ -505,7 +501,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           builder: (context, setDialogState) {
             return AlertDialog(
               backgroundColor: AppColors.surface,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
               title: Text(
                 'Custom Unit',
                 style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
@@ -516,9 +512,9 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 children: [
                   Text(
                     'Enter the unit of measure for this product (e.g. crate, tali, tray).',
-                    style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText),
+                    style: context.text.bodySmall,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   TextField(
                     controller: controller,
                     autofocus: true,
@@ -541,11 +537,6 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     setState(() => _unit = unit);
                     Navigator.pop(dialogCtx);
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryGreen,
-                    foregroundColor: AppColors.onPrimary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
                   child: const Text('Use Unit'),
                 )),
               ],
@@ -569,7 +560,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           builder: (dialogCtx) => AlertDialog(
             backgroundColor: AppColors.surface,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
             title: Text(
               'Product Limit Reached',
@@ -580,7 +571,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
             ),
             content: Text(
               "You've reached the ${subscriptionService.productLimit}-active-product limit of the ${plan.name} plan. Archive a product or upgrade to add more.",
-              style: TextStyle(color: AppColors.primaryText, fontSize: 14),
+              style: context.text.bodyMedium,
             ),
             actions: [
               TextButton(
@@ -597,13 +588,6 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     ),
                   );
                 },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryGreen,
-                  foregroundColor: AppColors.onPrimary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
                 child: const Text('View Plans'),
               )),
             ],
@@ -755,12 +739,12 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                   _buildAppBar(),
                   Expanded(
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, 100),
                   children: [
                     _buildImageGallerySection(),
 
                     if (_isEditing) ...[
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpace.lg),
                       FreshnessCheckPanel(
                         product: widget.product!,
                         hasSavedCoverPhoto: _hasSavedCoverPhoto,
@@ -768,13 +752,13 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                         onProductUpdated: ProductRepository.instance.replaceLocal,
                       ),
                     ] else if (_newImages.isNotEmpty) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                       _buildFreshnessAfterSaveOption(),
                     ],
 
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     ProductSellingOptions(controller: _sellingOptions, unit: _unit ?? 'kg'),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: AppSpace.xl),
 
                     _fieldLabel('Product Name'),
 
@@ -790,7 +774,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.lg),
 
                     _fieldLabel('Category'),
 
@@ -814,7 +798,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.lg),
 
                     _fieldLabel('Price per unit'),
 
@@ -840,7 +824,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.lg),
 
                     _fieldLabel('Unit'),
 
@@ -866,7 +850,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.lg),
 
                     _fieldLabel('Stock Quantity'),
 
@@ -889,7 +873,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.lg),
 
                     _fieldLabel('Description'),
 
@@ -899,17 +883,17 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       maxLines: 3,
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.lg),
 
                     _fieldLabel('Harvest Date'),
 
                     _datePickerField(),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.lg),
 
                     _buildDeliverySwitch(),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.lg),
 
                     _buildBagsakPresyoSection(),
                   ],
@@ -932,7 +916,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
   Widget _buildAppBar() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 16, 4),
+      padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.xs, AppSpace.lg, AppSpace.xs),
       child: Row(
         children: [
           IconButton(
@@ -944,11 +928,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
           Text(
             _isEditing ? 'Edit Product' : 'Add Product',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primaryGreen,
-            ),
+            style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
           ),
         ],
       ),
@@ -971,15 +951,15 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           children: [
             Text(
               'Product Photos',
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.primaryText),
+              style: context.text.titleSmall,
             ),
             Text(
               '$_totalImageCount / $_maxImages images  •  ${plan.name} Seller',
-              style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, fontWeight: FontWeight.w600),
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         SizedBox(
           height: 84,
           child: ListView(
@@ -992,7 +972,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           ),
         ),
         if (atLimit && plan.id == 'free') ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           _upgradeHintBanner(),
         ],
       ],
@@ -1006,11 +986,11 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     return Container(
       key: ValueKey('existing-${image.id}'),
       width: 84,
-      margin: const EdgeInsets.only(right: 8),
+      margin: const EdgeInsets.only(right: AppSpace.sm),
       child: Stack(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: Image.network(
               image.image,
               frameBuilder: skeletonImageFrameBuilder,
@@ -1065,11 +1045,11 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     return Container(
       key: ValueKey('new-${image.filename}-${image.bytes.length}'),
       width: 84,
-      margin: const EdgeInsets.only(right: 8),
+      margin: const EdgeInsets.only(right: AppSpace.sm),
       child: Stack(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: Image.memory(image.bytes, width: 84, height: 84, fit: BoxFit.cover),
           ),
           if (isCover) Positioned(top: 4, left: 4, child: _pillBadge('Cover')),
@@ -1094,7 +1074,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
         height: 84,
         decoration: BoxDecoration(
           color: AppColors.elevatedSurface,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border),
         ),
         child: _isImageLoading
@@ -1119,12 +1099,12 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
   Widget _buildFreshnessAfterSaveOption() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-      decoration: BoxDecoration(color: AppColors.elevatedSurface, borderRadius: BorderRadius.circular(10)),
+      padding: const EdgeInsets.fromLTRB(AppSpace.md, AppSpace.sm, AppSpace.xs, AppSpace.sm),
+      decoration: BoxDecoration(color: AppColors.elevatedSurface, borderRadius: BorderRadius.circular(AppRadius.md)),
       child: Row(
         children: [
           Icon(Icons.auto_awesome, color: AppColors.primaryGreen, size: 18),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(
               _canScan
@@ -1132,7 +1112,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                   : subscriptionService.hasFeature(PlanFeature.aiFreshness)
                       ? 'AI Freshness Scan: 0 remaining'
                       : 'AI freshness check is available with BagSakAni Pro and Premium',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.primaryText),
+              style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
             ),
           ),
           Switch(
@@ -1149,13 +1129,13 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   }
 
   Widget _pillBadge(String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(color: AppColors.primaryGreen, borderRadius: BorderRadius.circular(6)),
-        child: Text(text, style: TextStyle(color: AppColors.onPrimary, fontSize: 12.5, fontWeight: FontWeight.w700)),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
+        decoration: BoxDecoration(color: AppColors.primaryGreen, borderRadius: BorderRadius.circular(AppRadius.sm)),
+        child: Text(text, style: TextStyle(color: AppColors.onPrimary, fontSize: AppTextSize.small, fontWeight: FontWeight.w700)),
       );
 
   Widget _iconBadge(IconData icon) => Container(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(AppSpace.xs),
         decoration: BoxDecoration(color: AppColors.shadow.withValues(alpha: 0.45), shape: BoxShape.circle),
         child: Icon(icon, color: AppColors.onPrimary, size: 14),
       );
@@ -1163,24 +1143,24 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   Widget _moveHandle(IconData icon, VoidCallback? onTap) => GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(color: AppColors.shadow.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(4)),
+          padding: const EdgeInsets.all(AppSpace.xxs),
+          decoration: BoxDecoration(color: AppColors.shadow.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(AppRadius.xs)),
           child: Icon(icon, color: onTap != null ? AppColors.onPrimary : AppColors.onPrimary.withValues(alpha: 0.38), size: 14),
         ),
       );
 
   Widget _upgradeHintBanner() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(color: AppColors.elevatedSurface, borderRadius: BorderRadius.circular(10)),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
+      decoration: BoxDecoration(color: AppColors.elevatedSurface, borderRadius: BorderRadius.circular(AppRadius.md)),
       child: Row(
         children: [
           Icon(Icons.info_outline, color: AppColors.primaryGreen, size: 18),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(
               'Free sellers can add up to 3 photos. Upgrade to Pro for up to 10 photos.',
-              style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+              style: context.text.bodySmall,
             ),
           ),
           TextButton(
@@ -1190,7 +1170,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 MaterialPageRoute(builder: (context) => const SellerSubscriptionScreen()),
               );
             },
-            child: Text('Upgrade', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700, fontSize: 13)),
+            child: Text('Upgrade', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700, fontSize: AppTextSize.small)),
           ),
         ],
       ),
@@ -1210,14 +1190,10 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
   Widget _fieldLabel(String text) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Text(
         text,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: AppColors.primaryText,
-        ),
+        style: context.text.titleSmall,
       ),
     );
   }
@@ -1285,21 +1261,21 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       errorText: errorText,
       filled: true,
       fillColor: AppColors.inputBackground,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.lg),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: BorderSide(color: AppColors.primaryGreen),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: BorderSide(color: AppColors.error),
       ),
     );
@@ -1312,7 +1288,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   Widget _datePickerField() {
     return InkWell(
       onTap: _pickHarvestDate,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: InputDecorator(
         decoration: _decoration(hint: 'Select harvest date'),
         child: Row(
@@ -1349,18 +1325,14 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
             children: [
               Text(
                 'Available for Delivery',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primaryText,
-                ),
+                style: context.text.titleSmall,
               ),
 
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpace.xxs),
 
               Text(
                 'Turn on if you can deliver this product',
-                style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
+                style: context.text.bodySmall,
               ),
             ],
           ),
@@ -1388,7 +1360,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     return Container(
       decoration: BoxDecoration(
         color: _isBagsakPresyoEnabled ? AppColors.warningSoft : AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
           color: _isBagsakPresyoEnabled ? AppColors.warning : AppColors.border,
           width: 1.5,
@@ -1399,11 +1371,11 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
         children: [
           // Header toggle row
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.md, AppSpace.md),
             child: Row(
               children: [
-                const Text('🔥', style: TextStyle(fontSize: 20)),
-                const SizedBox(width: 10),
+                const Text('🔥', style: TextStyle(fontSize: AppTextSize.title)),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1413,24 +1385,24 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                           Text(
                             'Bagsak Presyo',
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: AppTextSize.body,
                               fontWeight: FontWeight.bold,
                               color: AppColors.warning,
                             ),
                           ),
                           if (_bagsakCurrentlyActive) ...[
-                            const SizedBox(width: 8),
+                            const SizedBox(width: AppSpace.sm),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
                               decoration: BoxDecoration(
                                 color: AppColors.warning,
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(AppRadius.sm),
                               ),
                               child: Text(
                                 'ACTIVE',
                                 style: TextStyle(
                                   color: AppColors.onStatus,
-                                  fontSize: 12.5,
+                                  fontSize: AppTextSize.small,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -1438,10 +1410,10 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                           ],
                         ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpace.xxs),
                       Text(
                         'Offer excess supply at a discount to alert nearby buyers in the 4th District.',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
+                        style: context.text.bodySmall,
                       ),
                     ],
                   ),
@@ -1460,31 +1432,31 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           // Active Offer status bar & End button
           if (_bagsakCurrentlyActive)
             Container(
-              margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              padding: const EdgeInsets.all(10),
+              margin: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.sm),
+              padding: const EdgeInsets.all(AppSpace.md),
               decoration: BoxDecoration(
                 color: AppColors.warningSoft,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Row(
                 children: [
                   Icon(Icons.check_circle, size: 16, color: AppColors.warning),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: Text(
                       'Bagsak Presyo is live for this product.',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.warning),
+                      style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.warning),
                     ),
                   ),
                   TextButton(
                     onPressed: _isBagsakSubmitting ? null : _endBagsakPresyo,
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.error,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: const Text('End Offer', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    child: const Text('End Offer', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.small)),
                   ),
                 ],
               ),
@@ -1494,89 +1466,89 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           if (_isBagsakPresyoEnabled) ...[
             Divider(height: 1, color: AppColors.warning),
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Bagsak Price
                   Text(
                     'Bagsak Presyo Price (₱)',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primaryText),
+                    style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.sm),
                   TextField(
                     controller: _bagsakPriceController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       hintText: 'Must be lower than regular price',
-                      hintStyle: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                      hintStyle: context.text.bodySmall,
                       filled: true,
                       fillColor: AppColors.inputBackground,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         borderSide: BorderSide(color: AppColors.warning),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         borderSide: BorderSide(color: AppColors.warning, width: 1.2),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
 
                   // Bagsak Quantity
                   Text(
                     'Surplus Quantity (optional)',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primaryText),
+                    style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.sm),
                   TextField(
                     controller: _bagsakQuantityController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       hintText: 'e.g. 50',
-                      hintStyle: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                      hintStyle: context.text.bodySmall,
                       filled: true,
                       fillColor: AppColors.inputBackground,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         borderSide: BorderSide(color: AppColors.border),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         borderSide: BorderSide(color: AppColors.border),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
 
                   // Reason
                   Text(
                     'Reason for Bagsak Presyo',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primaryText),
+                    style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.sm),
                   TextField(
                     controller: _bagsakReasonController,
                     decoration: InputDecoration(
                       hintText: 'e.g., Overflowing Supply, Near Expiry',
-                      hintStyle: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                      hintStyle: context.text.bodySmall,
                       filled: true,
                       fillColor: AppColors.inputBackground,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         borderSide: BorderSide(color: AppColors.border),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         borderSide: BorderSide(color: AppColors.border),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
 
                   // Expiry date picker
                   GestureDetector(
@@ -1593,22 +1565,22 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       }
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         border: Border.all(color: AppColors.border),
                       ),
                       child: Row(
                         children: [
                           Icon(Icons.calendar_today_outlined, size: 15, color: AppColors.secondaryText),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpace.sm),
                           Text(
                             _bagsakExpiresAt != null
                                 ? 'Offer ends: ${_bagsakExpiresAt!.day}/${_bagsakExpiresAt!.month}/${_bagsakExpiresAt!.year}'
                                 : 'Set offer expiry date (optional)',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppTextSize.small,
                               color: _bagsakExpiresAt != null ? AppColors.primaryText : AppColors.secondaryText,
                             ),
                           ),
@@ -1623,7 +1595,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
 
                   // Dedicated Activate / Update button for existing products
                   if (_isEditing && widget.product != null) ...[
@@ -1639,13 +1611,13 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                             : const Icon(Icons.local_fire_department, size: 18),
                         label: Text(
                           _bagsakCurrentlyActive ? 'Update Bagsak Presyo Offer' : 'Activate Bagsak Presyo Now',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.body),
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.warning,
                           foregroundColor: AppColors.onStatus,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
+                          padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
                         ),
                         onPressed: _isBagsakSubmitting ? null : _activateBagsakPresyo,
                       )),
@@ -1742,7 +1714,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
   Widget _buildSaveButton() {
     return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      minimum: const EdgeInsets.fromLTRB(AppSpace.lg, 0, AppSpace.lg, AppSpace.lg),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 800),
@@ -1750,18 +1722,11 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
             width: double.infinity,
             height: 52,
             child: PressScale(child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryGreen,
-                foregroundColor: AppColors.onPrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
               onPressed: _isSaving ? null : _save,
               child: _isAnalyzingFreshness
                   ? Text(
                       'Analyzing freshness...',
-                      style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w600, fontSize: 15),
+                      style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w600, fontSize: AppTextSize.body),
                     )
                   : _isSaving
                   ? SizedBox(
@@ -1774,7 +1739,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       style: TextStyle(
                         color: AppColors.onPrimary,
                         fontWeight: FontWeight.w600,
-                        fontSize: 15,
+                        fontSize: AppTextSize.body,
                       ),
                     ),
             )),

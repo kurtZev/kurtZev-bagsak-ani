@@ -13,6 +13,8 @@ import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 /// ============================================================================
 /// SELLER PRODUCT SCREEN
 /// ============================================================================
@@ -81,7 +83,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
         builder: (dialogCtx) => AlertDialog(
           backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           title: Text(
             'Product Limit Reached',
@@ -92,7 +94,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
           ),
           content: Text(
             "You've reached the ${_subService.productLimit}-active-product limit of the ${plan.name} plan. Archive a product or upgrade to add more.",
-            style: TextStyle(color: AppColors.primaryText, fontSize: 14),
+            style: context.text.bodyMedium,
           ),
           actions: [
             TextButton(
@@ -109,13 +111,6 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                   ),
                 );
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryGreen,
-                foregroundColor: AppColors.onPrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
               child: const Text('View Plans'),
             )),
           ],
@@ -251,7 +246,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
               children: [
                 // HEADER
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 16, 4),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.lg, AppSpace.xs),
                   child: Row(
                     children: [
                       IconButton(
@@ -259,16 +254,12 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                         icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
                         onPressed: () => Navigator.maybePop(context),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.xs),
                       Expanded(
                         child: Text(
                         'My Products',
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primaryGreen,
-                        ),
+                        style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                       ),
                       ),
                     ],
@@ -277,7 +268,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
 
                 // SEARCH
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.sm),
                   child: TextField(
                     controller: _searchController,
                     onChanged: (value) {
@@ -285,7 +276,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                         _query = value;
                       });
                     },
-                    style: const TextStyle(fontSize: 16),
+                    style: const TextStyle(fontSize: AppTextSize.bodyLarge),
                     decoration: InputDecoration(
                       hintText: 'Search my products',
                       prefixIcon: Icon(Icons.search, color: AppColors.primaryGreen, size: 26),
@@ -302,9 +293,9 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                           : null,
                       filled: true,
                       fillColor: AppColors.inputBackground,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         borderSide: BorderSide.none,
                       ),
                     ),
@@ -313,7 +304,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
 
                 // FILTER + ADD
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                   // The filter is a plain on/off chip, not a hidden sheet.
                   child: Wrap(
                     spacing: 10,
@@ -322,7 +313,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                     alignment: WrapAlignment.spaceBetween,
                     children: [
                       FilterChip(
-                        label: const Text('Active only', style: TextStyle(fontSize: 15)),
+                        label: const Text('Active only', style: TextStyle(fontSize: AppTextSize.body)),
                         selected: _activeOnly,
                         selectedColor: AppColors.elevatedSurface,
                         checkmarkColor: AppColors.primaryGreen,
@@ -331,9 +322,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                       PressScale(child: ElevatedButton.icon(
                         onPressed: _goToAddProduct,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryGreen,
-                          foregroundColor: AppColors.onPrimary,
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                         ),
                         icon: const Icon(Icons.add, size: 24),
                         label: const Text('Add Product'),
@@ -342,7 +331,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
 
                 // PRODUCT LIST
                 Expanded(
@@ -353,7 +342,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                     // the listings already on screen.
                     child: _repo.isLoading && !hasProducts
                         ? SkeletonList(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                            padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.xl),
                             itemCount: 4,
                             semanticLabel: 'Loading products',
                             itemBuilder: (_, _) => const SkeletonOrderCard(),
@@ -367,7 +356,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                                   final isWide = constraints.maxWidth >= 700;
                                   if (isWide) {
                                     return GridView.builder(
-                                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                                      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.xl),
                                       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                                         maxCrossAxisExtent: 560,
                                         mainAxisExtent: 250,
@@ -389,7 +378,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                                   }
 
                                   return ListView.builder(
-                                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.xl),
                                     itemCount: products.length,
                                     itemBuilder: (context, index) {
                                       final Product product = products[index];
@@ -419,33 +408,13 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
-        SizedBox(height: MediaQuery.of(context).size.height * 0.10),
-        Icon(Icons.inventory_2_outlined, size: 80, color: AppColors.secondaryText),
-        const SizedBox(height: 20),
-        Text(
-          'No products yet',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-            color: AppColors.secondaryText,
-          ),
-        ),
-        const SizedBox(height: 20),
-        Center(
-          child: PressScale(child: ElevatedButton.icon(
-            onPressed: _goToAddProduct,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: AppColors.onPrimary,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('Add Product'),
-          )),
+        SizedBox(height: MediaQuery.of(context).size.height * 0.08),
+        StateView.empty(
+          title: 'No products yet',
+          message: 'Add your first harvest so buyers can find it.',
+          icon: Icons.inventory_2_outlined,
+          actionLabel: 'Add Product',
+          onAction: _goToAddProduct,
         ),
       ],
     );
@@ -455,17 +424,11 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
-        SizedBox(height: MediaQuery.of(context).size.height * 0.12),
-        Icon(Icons.search_off_rounded, size: 72, color: AppColors.secondaryText),
-        const SizedBox(height: 16),
-        Text(
-          'No products found',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: AppColors.secondaryText,
-          ),
+        SizedBox(height: MediaQuery.of(context).size.height * 0.08),
+        const StateView.empty(
+          title: 'No products found',
+          message: 'Try a different name or clear the search.',
+          icon: Icons.search_off_rounded,
         ),
       ],
     );
@@ -505,11 +468,11 @@ class _ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -518,10 +481,10 @@ class _ProductCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 child: _buildImage(product.image),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -531,23 +494,23 @@ class _ProductCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: AppTextSize.bodyLarge,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpace.xxs),
                     Text(
                       '₱${product.pricePerUnit.toStringAsFixed(2)}/${product.unit ?? ''}',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primaryText),
+                      style: context.text.titleSmall,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpace.xxs),
                     Text(
                       'In stock: ${product.stockQty} ${product.unit ?? ''}',
-                      style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+                      style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                     ),
                     if (product.isFeatured || product.isPromoted || product.isOverPlanLimit ||
                         product.isPreorder || product.isNewHarvest) ...[
-                      const SizedBox(height: 5),
+                      const SizedBox(height: AppSpace.xs),
                       Wrap(
                         spacing: 5,
                         runSpacing: 4,
@@ -562,19 +525,19 @@ class _ProductCard extends StatelessWidget {
                     ],                  ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
                 decoration: BoxDecoration(
                   color: product.isActive
                       ? AppColors.elevatedSurface
                       : AppColors.elevatedSurface,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
                 ),
                 child: Text(
                   product.isActive ? 'Active' : 'Hidden',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: AppTextSize.small,
                     fontWeight: FontWeight.w600,
                     color: product.isActive
                         ? AppColors.primaryGreen
@@ -584,9 +547,9 @@ class _ProductCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           // Edit is the main action; Delete stays red and apart from it.
           Wrap(
             spacing: 4,
@@ -597,7 +560,7 @@ class _ProductCard extends StatelessWidget {
                 icon: const Icon(Icons.edit_outlined, size: 20),
                 label: const Text('Edit'),
                 style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                 ),
               )),
               PressScale(child: TextButton.icon(

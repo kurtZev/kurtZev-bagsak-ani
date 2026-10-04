@@ -21,6 +21,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Seller store management — "My Store".
 ///
 /// A BagSakAni store is the seller's own profile, so this screen reads and
@@ -290,11 +291,11 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+          padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.lg),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -302,14 +303,14 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               Text(
                 'Confirm Store',
                 style: TextStyle(
-                  fontSize: 17,
+                  fontSize: AppTextSize.bodyLarge,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primaryGreen,
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.lg),
               _confirmRow('Store', _nameController.text.trim()),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.md),
               _confirmRow(
                 'Location',
                 '📍 ${[
@@ -318,9 +319,9 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                   _addressController.text.trim(),
                 ].join(', ')}',
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.md),
               _confirmRow('Coordinates', location.point.formattedCoordinates),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpace.lg),
               Row(
                 children: [
                   Expanded(
@@ -329,30 +330,18 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                       child: OutlinedButton(
                         onPressed: () => Navigator.pop(ctx, false),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primaryGreen,
                           side: BorderSide(color: AppColors.primaryGreen),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(13),
-                          ),
                         ),
                         child: const Text('Edit'),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpace.md),
                   Expanded(
                     child: SizedBox(
                       height: 46,
                       child: ElevatedButton(
                         onPressed: () => Navigator.pop(ctx, true),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryGreen,
-                          foregroundColor: AppColors.onPrimary,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                        ),
                         child: const FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
@@ -379,15 +368,15 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
         Text(
           label,
           style: TextStyle(
-            fontSize: 12.5,
+            fontSize: AppTextSize.small,
             fontWeight: FontWeight.w700,
             color: AppColors.secondaryText,
           ),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: AppSpace.xs),
         Text(
           value,
-          style: TextStyle(fontSize: 13.5, color: AppColors.primaryText, height: 1.35),
+          style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText, height: 1.35),
         ),
       ],
     );
@@ -499,15 +488,11 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               size: 20,
             ),
           ),
-          const SizedBox(width: 2),
+          const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Text(
               'My Store',
-              style: TextStyle(
-                color: AppColors.primaryGreen,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
+              style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
             ),
           ),
         ],
@@ -519,7 +504,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
     if (_isLoading) {
       // No map pin or address until the saved store record has loaded.
       return const SingleChildScrollView(
-        padding: EdgeInsets.all(16),
+        padding: EdgeInsets.all(AppSpace.lg),
         child: SkeletonShimmer(
           semanticLabel: 'Loading store',
           child: Column(
@@ -553,28 +538,24 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
   Widget _buildLoadError() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpace.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.cloud_off_rounded, size: 40, color: AppColors.secondaryText),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Text(
               _loadError!,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: AppColors.secondaryText, height: 1.4),
+              style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, height: 1.4),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.lg),
             OutlinedButton.icon(
               onPressed: _loadStore,
               icon: const Icon(Icons.refresh, size: 18),
               label: const Text('Try Again'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primaryGreen,
                 side: BorderSide(color: AppColors.primaryGreen),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
               ),
             ),
           ],
@@ -587,26 +568,26 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
   Widget _buildNoSellerProfile() {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(28),
+        padding: EdgeInsets.all(AppSpace.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.storefront_outlined, size: 44, color: AppColors.secondaryText),
-            SizedBox(height: 12),
+            SizedBox(height: AppSpace.md),
             Text(
               'No seller profile yet',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: AppTextSize.body,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primaryText,
               ),
             ),
-            SizedBox(height: 6),
+            SizedBox(height: AppSpace.sm),
             Text(
               'Register as a BagSakAni seller first, then add your store '
               'location so buyers can find you.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText, height: 1.4),
+              style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
             ),
           ],
         ),
@@ -617,45 +598,42 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
   Widget _buildEmptyStore() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(28),
+        padding: const EdgeInsets.all(AppSpace.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.add_location_alt_outlined,
                 size: 46, color: AppColors.secondaryText),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.lg),
             Text(
               "You don't have a store location yet.",
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: AppTextSize.body,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primaryText,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             Text(
               'Add your store so buyers can discover you on the BagSakAni map.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText, height: 1.4),
+              style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpace.lg),
             SizedBox(
               width: 220,
               height: 48,
               child: ElevatedButton(
                 onPressed: () => setState(() => _isEditing = true),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryGreen,
-                  foregroundColor: AppColors.onPrimary,
-                  elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                 ),
                 child: const Text(
                   'Add My Store',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -670,16 +648,16 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
     final hours = _storeHoursLabel();
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(AppSpace.lg),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: AppColors.border),
             ),
             child: Column(
@@ -687,14 +665,10 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               children: [
                 Text(
                   store.shopName,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryText,
-                  ),
+                  style: context.text.titleMedium,
                 ),
                 if (store.isOpen != null) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.xs),
                   Row(
                     children: [
                       Icon(
@@ -704,11 +678,11 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                             ? AppColors.brightAccent
                             : AppColors.error,
                       ),
-                      const SizedBox(width: 5),
+                      const SizedBox(width: AppSpace.xs),
                       Text(
                         store.isOpen! ? 'Open now' : 'Closed now',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: AppTextSize.small,
                           fontWeight: FontWeight.w700,
                           color: store.isOpen!
                               ? AppColors.brightAccent
@@ -718,20 +692,20 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                     ],
                   ),
                 ],
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.md),
                 _buildPinPreview(store.location!, onTap: _viewOnMap),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   decoration: BoxDecoration(
                     color: AppColors.elevatedSurface,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('📍 ', style: TextStyle(fontSize: 14)),
+                      const Text('📍 ', style: TextStyle(fontSize: AppTextSize.body)),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -745,18 +719,15 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                                     : store.location!.formattedCoordinates,
                               ].join(', '),
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppTextSize.body,
                                 color: AppColors.primaryText,
                                 height: 1.35,
                               ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: AppSpace.xs),
                             Text(
                               store.location!.formattedCoordinates,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: AppColors.secondaryText,
-                              ),
+                              style: context.text.bodySmall,
                             ),
                           ],
                         ),
@@ -765,25 +736,25 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                   ),
                 ),
                 if (store.description.isNotEmpty) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpace.md),
                   Text(
                     store.description,
                     style: TextStyle(
-                      fontSize: 13.5,
+                      fontSize: AppTextSize.small,
                       color: AppColors.secondaryText,
                       height: 1.4,
                     ),
                   ),
                 ],
                 if (store.phone.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   _summaryLine(Icons.call_outlined, store.phone),
                 ],
                 if (hours.isNotEmpty) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.sm),
                   _summaryLine(Icons.schedule, hours),
                 ],
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpace.lg),
                 Row(
                   children: [
                     Expanded(
@@ -792,30 +763,18 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                         child: OutlinedButton(
                           onPressed: () => setState(() => _isEditing = true),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.primaryGreen,
                             side: BorderSide(color: AppColors.primaryGreen),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(13),
-                            ),
                           ),
                           child: const Text('Edit Store'),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: AppSpace.md),
                     Expanded(
                       child: SizedBox(
                         height: 46,
                         child: ElevatedButton(
                           onPressed: _viewOnMap,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryGreen,
-                            foregroundColor: AppColors.onPrimary,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                          ),
                           child: const Text(
                             'View on Map',
                             style: TextStyle(fontWeight: FontWeight.w700),
@@ -825,7 +784,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.md),
                 SizedBox(
                   width: double.infinity,
                   height: 40,
@@ -847,12 +806,12 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Text(
             'Your store is visible to buyers on the BagSakAni Map. Buyers can '
             'tap your pin to see your store, get directions, and shop your '
             'products.',
-            style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText, height: 1.4),
+            style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
           ),
         ],
       ),
@@ -918,11 +877,11 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
     return Row(
       children: [
         Icon(icon, size: 14, color: AppColors.secondaryText),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpace.sm),
         Expanded(
           child: Text(
             value,
-            style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+            style: context.text.bodySmall,
           ),
         ),
       ],
@@ -934,31 +893,31 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
     return Form(
       key: _formKey,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Store Location',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: AppTextSize.body,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primaryText,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             _buildLocationCard(),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpace.lg),
             Text(
               'Store Information',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: AppTextSize.body,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primaryText,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
 
             _field(
               label: 'Store Name *',
@@ -968,7 +927,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                   ? 'Enter your store name'
                   : null,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
 
             _field(
               label: 'Address *',
@@ -978,14 +937,14 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                   ? 'Enter your store address'
                   : null,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
 
             _field(
               label: 'Barangay',
               controller: _barangayController,
               hint: 'e.g. Sohoton',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
 
             // The shop bio buyers read on the shop page. Optional, saved
             // verbatim, and clearable — the hint is guidance, never content.
@@ -996,10 +955,10 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               maxLines: 3,
               maxLength: maxShopBioLength,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
 
             _buildCategoryField(),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
 
             _field(
               label: 'Contact Number',
@@ -1007,7 +966,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               hint: '09XXXXXXXXX',
               keyboardType: TextInputType.phone,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
 
             Row(
               children: [
@@ -1018,7 +977,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                     onTap: _canSetHours ? () => _pickTime(isOpening: true) : null,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: _timeField(
                     label: 'Closing Time',
@@ -1029,30 +988,27 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               ],
             ),
             if (!_canSetHours) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 'Store hours are a Pro feature. Your store and its map '
                 'location save on any plan.',
-                style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText, height: 1.35),
+                style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.35),
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
 
             _buildPhotoField(),
 
-            const SizedBox(height: 22),
+            const SizedBox(height: AppSpace.xl),
             SizedBox(
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
                 onPressed: _isSaving ? null : _confirmAndSave,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryGreen,
                   disabledBackgroundColor: AppColors.primaryGreen.withValues(alpha: 0.55),
-                  foregroundColor: AppColors.onPrimary,
-                  elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                 ),
                 child: _isSaving
@@ -1068,13 +1024,13 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.save_alt_rounded, size: 20),
-                          SizedBox(width: 8),
+                          SizedBox(width: AppSpace.sm),
                           Flexible(
                             child: Text(
                               'Save Store Location',
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 15.5,
+                                fontSize: AppTextSize.body,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -1083,7 +1039,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                       ),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
             SizedBox(
               width: double.infinity,
               height: 46,
@@ -1095,11 +1051,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                         if (_store != null) _fillFormFrom(_store!);
                       },
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primaryGreen,
                   side: BorderSide(color: AppColors.primaryGreen),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(13),
-                  ),
                 ),
                 child: const Text('Cancel'),
               ),
@@ -1118,7 +1070,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
         : (_store?.shopName ?? 'My Store');
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: SizedBox(
         height: 170,
         child: Stack(
@@ -1162,10 +1114,10 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -1173,24 +1125,24 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
         children: [
           if (location != null) ...[
             _buildPinPreview(location.point, onTap: _selectLocation),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
           ],
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(AppSpace.md),
             decoration: BoxDecoration(
               color: AppColors.elevatedSurface,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('📍 ', style: TextStyle(fontSize: 14)),
+                const Text('📍 ', style: TextStyle(fontSize: AppTextSize.body)),
                 Expanded(
                   child: location == null
                       ? Text(
                           'No store location selected yet.',
-                          style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText),
+                          style: context.text.bodySmall,
                         )
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1198,18 +1150,15 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                             Text(
                               location.displayLabel,
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppTextSize.body,
                                 color: AppColors.primaryText,
                                 height: 1.35,
                               ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: AppSpace.xs),
                             Text(
                               location.point.formattedCoordinates,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: AppColors.secondaryText,
-                              ),
+                              style: context.text.bodySmall,
                             ),
                           ],
                         ),
@@ -1217,7 +1166,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
             height: 44,
@@ -1229,16 +1178,12 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                     ? 'Select Location on Map'
                     : 'Change Location on Map',
                 style: const TextStyle(
-                  fontSize: 13.5,
+                  fontSize: AppTextSize.small,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primaryGreen,
                 side: BorderSide(color: AppColors.primaryGreen),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(13),
-                ),
               ),
             ),
           ),
@@ -1272,23 +1217,23 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           'Store Category',
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            fontSize: 13.5,
+            fontSize: AppTextSize.small,
             color: AppColors.primaryText,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         DropdownButtonFormField<String>(
           initialValue: _category.isEmpty ? null : _category,
           isExpanded: true,
           hint: Text(
             'Select a category',
-            style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
           ),
           items: names
               .map(
                 (name) => DropdownMenuItem(
                   value: name,
-                  child: Text(name, style: const TextStyle(fontSize: 14)),
+                  child: Text(name, style: const TextStyle(fontSize: AppTextSize.body)),
                 ),
               )
               .toList(),
@@ -1298,17 +1243,17 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             filled: true,
             fillColor: AppColors.inputBackground,
             contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide(color: AppColors.border),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide(color: AppColors.border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide(color: AppColors.primaryGreen),
             ),
           ),
@@ -1325,11 +1270,11 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           'Store Photo',
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            fontSize: 13.5,
+            fontSize: AppTextSize.small,
             color: AppColors.primaryText,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         Row(
           children: [
             Container(
@@ -1337,28 +1282,24 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               height: 62,
               decoration: BoxDecoration(
                 color: AppColors.elevatedSurface,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(color: AppColors.border),
               ),
               clipBehavior: Clip.antiAlias,
               child: _buildPhotoPreview(),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.md),
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _isSaving ? null : _pickStorePhoto,
                 icon: const Icon(Icons.add_a_photo_outlined, size: 18),
                 label: const Text(
                   'Add Store Photo',
-                  style: TextStyle(fontSize: 14),
+                  style: TextStyle(fontSize: AppTextSize.body),
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primaryGreen,
                   side: BorderSide(color: AppColors.primaryGreen),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
                 ),
               ),
             ),
@@ -1404,11 +1345,11 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           label,
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            fontSize: 13.5,
+            fontSize: AppTextSize.small,
             color: AppColors.primaryText,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         TextFormField(
           controller: controller,
           maxLines: maxLines,
@@ -1417,25 +1358,25 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           validator: validator,
           onChanged: onChanged,
           enabled: !_isSaving,
-          style: const TextStyle(fontSize: 14),
+          style: const TextStyle(fontSize: AppTextSize.body),
           decoration: InputDecoration(
             isDense: true,
             hintText: hint,
-            hintStyle: TextStyle(fontSize: 13.5, color: AppColors.secondaryText),
+            hintStyle: context.text.bodySmall,
             filled: true,
             fillColor: AppColors.inputBackground,
             contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide(color: AppColors.border),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide(color: AppColors.border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide(color: AppColors.primaryGreen),
             ),
           ),
@@ -1456,31 +1397,31 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           label,
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            fontSize: 13.5,
+            fontSize: AppTextSize.small,
             color: AppColors.primaryText,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         InkWell(
           onTap: _isSaving ? null : onTap,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: Container(
             height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(
               children: [
                 Icon(Icons.schedule, size: 17, color: AppColors.secondaryText),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Text(
                     time == null ? 'Not set' : time.format(context),
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppTextSize.body,
                       color: time == null ? AppColors.secondaryText : AppColors.primaryText,
                     ),
                   ),

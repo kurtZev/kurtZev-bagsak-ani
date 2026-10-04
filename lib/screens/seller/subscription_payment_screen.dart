@@ -9,6 +9,7 @@ import '../../utils/image_picking.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/gcash_account_card.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// ============================================================================
 /// PRO / PREMIUM GCASH PAYMENT
 ///
@@ -140,14 +141,14 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg))),
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Padding(
-              padding: EdgeInsets.only(top: 16, bottom: 4),
-              child: Text('GCash receipt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              padding: EdgeInsets.only(top: AppSpace.lg, bottom: AppSpace.xs),
+              child: Text('GCash receipt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.title)),
             ),
             ListTile(
               leading: Icon(Icons.photo_library_outlined, color: AppColors.primaryGreen),
@@ -159,7 +160,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
               title: const Text('Take a photo'),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
           ],
         ),
       ),
@@ -220,10 +221,10 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         title: Text(
           'Submit payment?',
-          style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold, fontSize: 18),
+          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -235,20 +236,20 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
               'GCash reference: $_reference\n'
               'Receipt: Uploaded\n'
               'Paid to: ${settings.accountName} · ${settings.accountNumber}',
-              style: TextStyle(color: AppColors.primaryText, fontSize: 15, height: 1.45),
+              style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.45),
             ),
             if (mismatch) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               Text(
                 'The ${widget.plan.name} price is ${_peso(expected)}. A payment for a different amount '
                 'cannot be approved.',
-                style: TextStyle(color: AppColors.error, fontSize: 14, fontWeight: FontWeight.w600, height: 1.4),
+                style: TextStyle(color: AppColors.error, fontSize: AppTextSize.body, fontWeight: FontWeight.w600, height: 1.4),
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Text(
               'An admin will check your payment. Your plan becomes active only after it is approved.',
-              style: TextStyle(color: AppColors.secondaryText, fontSize: 13.5, height: 1.4),
+              style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.small, height: 1.4),
             ),
           ],
         ),
@@ -259,11 +260,6 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: AppColors.onPrimary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
             child: const Text('Submit', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
@@ -329,17 +325,17 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
                     ),
                     child: Row(
                       children: [
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppSpace.xs),
                         IconButton(
                           onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
                           tooltip: 'Back',
                           icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
                         ),
-                        const SizedBox(width: 5),
+                        const SizedBox(width: AppSpace.xs),
                         Flexible(
                           child: Text(
                             'Pay with GCash',
-                            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.primaryGreen),
+                            style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                           ),
                         ),
                       ],
@@ -388,7 +384,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(18, 22, 18, 30),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xl, AppSpace.lg, AppSpace.xxl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -401,39 +397,39 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Plan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.secondaryText)),
-                      const SizedBox(height: 4),
+                      Text('Plan', style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600, color: AppColors.secondaryText)),
+                      const SizedBox(height: AppSpace.xs),
                       Text('BagSakAni ${widget.plan.name}',
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.primaryText)),
+                          style: context.text.titleMedium),
                     ],
                   ),
                 ),
                 Text(
                   '${_peso(expected)} / ${widget.plan.durationLabel}',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+                  style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.lg),
 
           _buildHowToPay(expected),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.lg),
 
           // Step 1 — where to send it
           _stepTitle('1', 'Send exactly ${_peso(expected)} to'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           GCashAccountCard(
             accountName: settings.accountName!,
             accountNumber: settings.accountNumber!,
             qrUrl: settings.qrUrl,
             instructions: settings.instructions,
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpace.xl),
 
           // Step 2 — payment details
           _stepTitle('2', 'Enter your payment details'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           _label('GCash reference number (required)'),
           TextField(
             key: const ValueKey('payment_reference'),
@@ -442,14 +438,14 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
             maxLength: 30,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]'))],
-            style: const TextStyle(fontSize: 17),
+            style: const TextStyle(fontSize: AppTextSize.bodyLarge),
             decoration: _inputDecoration(hint: 'e.g. 1234 567 890123'),
           ),
           Text(
             'Find it on the confirmation GCash shows after you pay ("Ref No.").',
-            style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+            style: context.text.bodySmall,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           _label('Amount paid (₱)'),
           TextField(
             key: const ValueKey('amount_paid'),
@@ -457,47 +453,47 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
             enabled: !_isSubmitting,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-            style: const TextStyle(fontSize: 17),
+            style: const TextStyle(fontSize: AppTextSize.bodyLarge),
             decoration: _inputDecoration(hint: 'e.g. ${expected.toStringAsFixed(2)}'),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.lg),
           _label('Payment date'),
           InkWell(
             onTap: _isSubmitting ? null : _pickDate,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.lg),
               decoration: BoxDecoration(
                 color: AppColors.inputBackground,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(color: AppColors.border),
               ),
               child: Row(
                 children: [
                   Icon(Icons.calendar_today_rounded, size: 20, color: AppColors.primaryGreen),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpace.md),
                   Expanded(
                     child: Text(_formatDate(_paymentDate),
-                        style: TextStyle(fontSize: 17, color: AppColors.primaryText)),
+                        style: context.text.bodyLarge),
                   ),
                   Text('Change', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700)),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpace.xl),
 
           // Step 3 — receipt (required)
           _stepTitle('3', 'GCash Receipt *'),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(
             'Required. Upload a screenshot of the receipt GCash shows after you pay.',
-            style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText, height: 1.35),
+            style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.35),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           _buildReceiptPicker(),
-          const SizedBox(height: 26),
+          const SizedBox(height: AppSpace.xl),
 
           SizedBox(
             width: double.infinity,
@@ -506,11 +502,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
               key: const ValueKey('submit_payment'),
               onPressed: _isSubmitting || _missing != null ? null : _confirmAndSubmit,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryGreen,
-                foregroundColor: AppColors.onPrimary,
                 disabledBackgroundColor: AppColors.border,
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
               ),
               child: _isSubmitting
                   ? Row(
@@ -525,21 +517,21 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
                             color: AppColors.onPrimary,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        const Text('Submitting…', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                        const SizedBox(width: AppSpace.md),
+                        const Text('Submitting…', style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold)),
                       ],
                     )
-                  : const Text('Submit Payment', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                  : const Text('Submit Payment', style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold)),
             ),
           ),
           if (!_isSubmitting && _missing != null) ...[
-            const SizedBox(height: 8),
-            Text(_missing!, style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText)),
+            const SizedBox(height: AppSpace.sm),
+            Text(_missing!, style: context.text.bodySmall),
           ],
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           Text(
             'Your plan becomes active only after an admin verifies your payment.',
-            style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText),
+            style: context.text.bodySmall,
           ),
         ],
       ),
@@ -561,21 +553,21 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('How to pay', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
-          const SizedBox(height: 8),
+          Text('How to pay', style: context.text.titleMedium),
+          const SizedBox(height: AppSpace.sm),
           for (var i = 0; i < steps.length; i++)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
                     width: 24,
                     child: Text('${i + 1}.',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primaryGreen)),
+                        style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryGreen)),
                   ),
                   Expanded(
-                    child: Text(steps[i], style: TextStyle(fontSize: 15, color: AppColors.primaryText, height: 1.35)),
+                    child: Text(steps[i], style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.35)),
                   ),
                 ],
               ),
@@ -593,32 +585,27 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
   }) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpace.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 48, color: AppColors.secondaryText),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Text(title,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
-            const SizedBox(height: 8),
+                style: context.text.titleLarge),
+            const SizedBox(height: AppSpace.sm),
             Text(message,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, color: AppColors.secondaryText, height: 1.4)),
+                style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, height: 1.4)),
             if (showRetry) ...[
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpace.lg),
               SizedBox(
                 height: 48,
                 child: ElevatedButton.icon(
                   onPressed: _loadSettings,
                   icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Try again', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryGreen,
-                    foregroundColor: AppColors.onPrimary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
+                  label: const Text('Try again', style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -635,19 +622,19 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
       filled: true,
       fillColor: AppColors.inputBackground,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: BorderSide(color: AppColors.border),
       ),
     );
   }
 
   Widget _label(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: AppColors.primaryText)),
+        padding: const EdgeInsets.only(bottom: AppSpace.sm),
+        child: Text(text, style: context.text.titleSmall),
       );
 
   Widget _stepTitle(String number, String title) {
@@ -658,11 +645,11 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
           height: 26,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: AppColors.primaryGreen, shape: BoxShape.circle),
-          child: Text(number, style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.bold, fontSize: 14)),
+          child: Text(number, style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.bold, fontSize: AppTextSize.body)),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpace.md),
         Expanded(
-          child: Text(title, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
+          child: Text(title, style: context.text.titleMedium),
         ),
       ],
     );
@@ -671,10 +658,10 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
   Widget _section({required Widget child, bool filled = false}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: filled ? AppColors.elevatedSurface : AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: child,
@@ -686,25 +673,25 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
     if (receipt == null) {
       return InkWell(
         onTap: _isSubmitting ? null : _chooseReceipt,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 28),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.xl),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.5), width: 1.4),
           ),
           child: Column(
             children: [
               Icon(Icons.upload_file_rounded, size: 38, color: AppColors.primaryGreen),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               Text('Upload Receipt',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primaryGreen)),
-              const SizedBox(height: 4),
+                  style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700, color: AppColors.primaryGreen)),
+              const SizedBox(height: AppSpace.xs),
               Text('Screenshot of the GCash receipt (JPG, PNG or WEBP, under 5MB)',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: AppColors.secondaryText)),
+                  style: context.text.bodySmall),
             ],
           ),
         ),
@@ -713,31 +700,31 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.brightAccent, width: 1.4),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 320),
               child: Center(child: Image.memory(receipt.bytes, fit: BoxFit.contain)),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           Row(
             children: [
               Icon(Icons.check_circle_rounded, size: 18, color: AppColors.brightAccent),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text('Receipt added',
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, color: AppColors.primaryText)),
+                    style: context.text.bodyMedium),
               ),
               TextButton(
                 onPressed: _isSubmitting ? null : _chooseReceipt,

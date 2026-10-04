@@ -7,6 +7,7 @@ import '../../../utils/image_picking.dart';
 import 'selfie_capture_screen.dart';
 import 'verification_widgets.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Shortest side, in pixels, below which an ID photo cannot be read. The
 /// backend refuses anything smaller too.
 const int kMinIdPhotoSide = 600;
@@ -159,7 +160,7 @@ class _IdCaptureScreenState extends State<IdCaptureScreen> {
                     message: result.message,
                     tone: passed ? NoticeTone.success : NoticeTone.error,
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.lg),
                 ],
                 if (_error != null) ...[
                   VerificationNotice(
@@ -168,21 +169,21 @@ class _IdCaptureScreenState extends State<IdCaptureScreen> {
                     title: _error!,
                     tone: NoticeTone.error,
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.lg),
                 ],
                 if (!passed) ...[
                   Text(
                     widget.document.label,
-                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: AppColors.primaryText),
+                    style: context.text.titleLarge,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   const _Tips(tips: [
                     'Place the ID on a plain, dark surface.',
                     'Use good light. Avoid glare and shadows.',
                     'Fit the whole ID in the photo, with all four corners showing.',
                     'Use the real ID, not a photocopy or a screen.',
                   ]),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.lg),
                   _PhotoSlot(
                     keyPrefix: 'front',
                     title: 'Front of your ID',
@@ -192,7 +193,7 @@ class _IdCaptureScreenState extends State<IdCaptureScreen> {
                     onGallery: () => _capture(front: true, source: ImageSource.gallery),
                   ),
                   if (widget.document.hasBack) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.lg),
                     _PhotoSlot(
                       keyPrefix: 'back',
                       title: 'Back of your ID (optional)',
@@ -204,7 +205,7 @@ class _IdCaptureScreenState extends State<IdCaptureScreen> {
                     ),
                   ],
                   if (_front != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     CheckboxListTile(
                       key: const ValueKey('corners_confirmed'),
                       value: _cornersConfirmed,
@@ -214,7 +215,7 @@ class _IdCaptureScreenState extends State<IdCaptureScreen> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         'All four corners of my ID are in the photo and the words are clear.',
-                        style: TextStyle(fontSize: 15, color: AppColors.primaryText, height: 1.35),
+                        style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.35),
                       ),
                     ),
                   ],
@@ -233,20 +234,20 @@ class _Tips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
+      padding: const EdgeInsets.all(AppSpace.lg),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Column(
         children: [
           for (final tip in tips)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.check_rounded, size: 20, color: AppColors.primaryGreen),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.sm),
                   Expanded(
-                    child: Text(tip, style: TextStyle(fontSize: 15, color: AppColors.primaryText, height: 1.35)),
+                    child: Text(tip, style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.35)),
                   ),
                 ],
               ),
@@ -282,41 +283,41 @@ class _PhotoSlot extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = this.photo;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: photo != null ? AppColors.primaryGreen : AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
+          Text(title, style: context.text.titleMedium),
           if (subtitle != null) ...[
-            const SizedBox(height: 2),
-            Text(subtitle!, style: TextStyle(fontSize: 14, color: AppColors.secondaryText)),
+            const SizedBox(height: AppSpace.xxs),
+            Text(subtitle!, style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText)),
           ],
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           if (photo == null) ...[
             AspectRatio(
               aspectRatio: 1.586, // an ID card's shape
               child: Container(
                 decoration: BoxDecoration(
                   color: AppColors.inputBackground,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(color: AppColors.border, width: 2),
                 ),
                 child: Icon(Icons.badge_outlined, size: 56, color: AppColors.secondaryText),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
             VerificationPrimaryButton(
               key: ValueKey('${keyPrefix}_camera'),
               label: 'Take photo',
               icon: Icons.photo_camera_rounded,
               onPressed: onCamera,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             VerificationSecondaryButton(
               key: ValueKey('${keyPrefix}_gallery'),
               label: 'Choose from gallery',
@@ -325,7 +326,7 @@ class _PhotoSlot extends StatelessWidget {
             ),
           ] else ...[
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               child: Image.memory(
                 photo.bytes,
                 key: ValueKey('${keyPrefix}_preview'),
@@ -341,10 +342,10 @@ class _PhotoSlot extends StatelessWidget {
               ),
             ),
             for (final warning in warnings) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               VerificationNotice(icon: Icons.warning_amber_rounded, title: warning, tone: NoticeTone.warning),
             ],
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
             VerificationSecondaryButton(
               key: ValueKey('${keyPrefix}_retake'),
               label: 'Retake',

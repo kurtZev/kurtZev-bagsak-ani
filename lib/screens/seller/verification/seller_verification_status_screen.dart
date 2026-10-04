@@ -6,6 +6,7 @@ import '../../support/help_center_screen.dart';
 import 'verification_intro_screen.dart';
 import 'verification_widgets.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Where the seller's identity verification stands, and the way into it.
 ///
 /// Not verified -> In progress -> Pending admin review -> Verified, or
@@ -74,7 +75,7 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
         content: Text(
           'Your ID photo, selfie and mobile number for this attempt will be cleared and you will begin again '
           'from the ID step.',
-          style: TextStyle(color: AppColors.primaryText, fontSize: 15, height: 1.4),
+          style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.4),
         ),
         actions: [
           TextButton(
@@ -131,7 +132,7 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
             message: _error,
             tone: NoticeTone.error,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           VerificationPrimaryButton(label: 'Try again', icon: Icons.refresh_rounded, onPressed: _load),
         ],
       );
@@ -139,10 +140,10 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
 
     final children = <Widget>[
       _StatusHeader(state: state),
-      const SizedBox(height: 14),
+      const SizedBox(height: AppSpace.lg),
       if (_error != null) ...[
         VerificationNotice(icon: Icons.error_outline_rounded, title: _error!, tone: NoticeTone.error),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.lg),
       ],
     ];
 
@@ -159,7 +160,7 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
       case SellerVerificationState.approved:
         children.addAll([
           VerificationChecklist(state: state),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.lg),
           const VerificationNotice(
             icon: Icons.verified_rounded,
             title: 'You are a Verified Seller',
@@ -170,7 +171,7 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
       case SellerVerificationState.pendingReview:
         children.addAll([
           VerificationChecklist(state: state),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.lg),
           const VerificationNotice(
             icon: Icons.hourglass_top_rounded,
             title: 'Waiting for admin review',
@@ -181,10 +182,10 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
       case SellerVerificationState.inProgress:
         children.addAll([
           VerificationChecklist(state: state),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.lg),
           if (!state.serviceAvailable) ...[
             _unavailableNotice(),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.lg),
           ],
           VerificationPrimaryButton(
             key: const ValueKey('continue_verification'),
@@ -192,10 +193,10 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
             icon: Icons.arrow_forward_rounded,
             onPressed: _busy || !state.serviceAvailable ? null : _continue,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           TextButton(
             onPressed: _busy ? null : _startOver,
-            child: Text('Start over', style: TextStyle(fontSize: 15, color: AppColors.secondaryText)),
+            child: Text('Start over', style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText)),
           ),
         ]);
       case SellerVerificationState.rejected:
@@ -206,7 +207,7 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
             message: state.verification?.rejectionReason,
             tone: NoticeTone.error,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.lg),
           VerificationSecondaryButton(
             label: 'Contact support',
             icon: Icons.support_agent_rounded,
@@ -221,10 +222,10 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
             message: state.verification?.rejectionReason,
             tone: NoticeTone.warning,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.lg),
           if (!state.serviceAvailable) ...[
             _unavailableNotice(),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.lg),
           ],
           VerificationPrimaryButton(
             key: const ValueKey('start_verification'),
@@ -239,12 +240,12 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
         children.addAll([
           Text(
             'Verify your identity to earn the Verified Seller badge. It takes about 5 minutes.',
-            style: TextStyle(fontSize: 16, color: AppColors.primaryText, height: 1.45),
+            style: TextStyle(fontSize: AppTextSize.bodyLarge, color: AppColors.primaryText, height: 1.45),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.lg),
           if (!state.serviceAvailable) ...[
             _unavailableNotice(),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.lg),
           ],
           VerificationPrimaryButton(
             key: const ValueKey('start_verification'),
@@ -283,8 +284,8 @@ class _StatusHeader extends StatelessWidget {
       _ => (Icons.shield_outlined, 'Not verified', AppColors.secondaryText),
     };
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
+      padding: const EdgeInsets.all(AppSpace.lg),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Row(
         children: [
           Container(
@@ -293,17 +294,17 @@ class _StatusHeader extends StatelessWidget {
             decoration: BoxDecoration(color: AppColors.elevatedSurface, shape: BoxShape.circle),
             child: Icon(icon, color: color, size: 30),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpace.lg),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Status', style: TextStyle(fontSize: 14, color: AppColors.secondaryText)),
-                const SizedBox(height: 2),
+                Text('Status', style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText)),
+                const SizedBox(height: AppSpace.xxs),
                 Text(
                   label,
                   key: const ValueKey('verification_status_label'),
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color),
+                  style: TextStyle(fontSize: AppTextSize.title, fontWeight: FontWeight.bold, color: color),
                 ),
               ],
             ),

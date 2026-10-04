@@ -24,6 +24,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Scanner button labels: before a photo is chosen, and once one is.
 const String kScanFreshnessLabel = 'Scan Freshness';
 const String kStartFreshnessScanLabel = 'Start Freshness Scan';
@@ -118,11 +119,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.lg, horizontal: AppSpace.xl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,27 +131,27 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               Text(
                 'Upload Product Photos',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: AppTextSize.body,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primaryGreen,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 'Choose clear photos of your fresh farm harvest ($remaining more allowed)',
-                style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                style: context.text.bodySmall,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               ListTile(
                 leading: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(AppSpace.sm),
                   decoration: BoxDecoration(
                     color: AppColors.elevatedSurface,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Icon(Icons.camera_alt_outlined, color: AppColors.primaryGreen),
                 ),
-                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTextSize.body)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _pickSingleImage(ImageSource.camera);
@@ -158,14 +159,14 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               ),
               ListTile(
                 leading: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(AppSpace.sm),
                   decoration: BoxDecoration(
                     color: AppColors.elevatedSurface,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Icon(Icons.photo_library_outlined, color: AppColors.primaryGreen),
                 ),
-                title: const Text('Choose from Photo Gallery', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                title: const Text('Choose from Photo Gallery', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTextSize.body)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _pickMultipleImages();
@@ -351,7 +352,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         builder: (dialogCtx) => AlertDialog(
           backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           title: Text(
             'Product Limit Reached',
@@ -362,7 +363,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           ),
           content: Text(
             "You've reached the ${subscriptionService.productLimit}-active-product limit of the ${plan.name} plan. Archive a product or upgrade to add more.",
-            style: TextStyle(color: AppColors.primaryText, fontSize: 14),
+            style: context.text.bodyMedium,
           ),
           actions: [
             TextButton(
@@ -379,13 +380,6 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   ),
                 );
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryGreen,
-                foregroundColor: AppColors.onPrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
               child: const Text('View Plans'),
             )),
           ],
@@ -570,24 +564,24 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 800),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
               child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildUploadBox(),
               // Always visible, whatever the photo or subscription state.
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               _buildFreshnessScanSection(),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               ProductSellingOptions(controller: _sellingOptions, unit: _selectedUnit ?? 'kg'),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpace.xl),
 
               _buildLabel('Product Name'),
               _buildTextField(
                 controller: _nameController,
                 hint: 'e.g. Sweet Benguet Strawberries',
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
 
               _buildLabel('Category'),
               _buildDropdown(
@@ -609,7 +603,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   });
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
 
               _buildLabel('Price per unit'),
               _buildTextField(
@@ -618,7 +612,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 prefixText: '₱ ',
                 keyboardType: TextInputType.number,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
 
               _buildLabel('Unit'),
               _buildDropdown(
@@ -640,7 +634,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   setState(() => _selectedUnit = value);
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
 
               _buildLabel('Stock Quantity'),
               _buildTextField(
@@ -648,7 +642,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 hint: 'e.g. 100',
                 keyboardType: TextInputType.number,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
 
               _buildLabel('Description'),
               _buildTextField(
@@ -658,27 +652,27 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     'status, and source of your crop.',
                 maxLines: 4,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
 
               _buildLabel('Harvest Date'),
               _buildDatePickerField(context),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
 
               // Product Location Section (Requirement 2)
               _buildProductLocationSection(),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
 
               _buildDeliverySwitch(),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
 
               _buildVariantsSection(),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
 
               _buildBagsakPresyoSection(),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.xl),
 
               _buildPublishButton(),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
             ],
           ),
         ),
@@ -702,7 +696,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         style: TextStyle(
           color: AppColors.primaryGreen,
           fontWeight: FontWeight.bold,
-          fontSize: 17,
+          fontSize: AppTextSize.bodyLarge,
         ),
       ),
       shape: Border(
@@ -719,12 +713,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         child: InkWell(
           key: const Key('emptyPhotoUploadBox'),
           onTap: _showImageSourceSheet,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: DottedBorderBox(
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 180),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.xl, horizontal: AppSpace.lg),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -741,13 +735,13 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                         size: 28,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     Text(
                       'Upload Product Photos',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 15,
+                        fontSize: AppTextSize.body,
                         color: AppColors.primaryText,
                       ),
                     ),
@@ -768,13 +762,13 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         if (_pickedImages.isNotEmpty)
           Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: AppColors.primaryGreen, width: 1.5),
             ),
             child: Stack(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   child: Image.memory(
                     _pickedImages.first.bytes,
                     width: double.infinity,
@@ -796,11 +790,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   top: 8,
                   left: 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: AppColors.primaryGreen, borderRadius: BorderRadius.circular(6)),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
+                    decoration: BoxDecoration(color: AppColors.primaryGreen, borderRadius: BorderRadius.circular(AppRadius.sm)),
                     child: Text(
                       'Cover Photo',
-                      style: TextStyle(color: AppColors.onPrimary, fontSize: 12.5, fontWeight: FontWeight.w700),
+                      style: TextStyle(color: AppColors.onPrimary, fontSize: AppTextSize.small, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -812,7 +806,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                       GestureDetector(
                         onTap: atLimit ? null : _showImageSourceSheet,
                         child: Container(
-                          padding: const EdgeInsets.all(10),
+                          padding: const EdgeInsets.all(AppSpace.md),
                           decoration: BoxDecoration(
                             color: AppColors.surface,
                             shape: BoxShape.circle,
@@ -821,11 +815,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                           child: Icon(Icons.add_a_photo_outlined, size: 24, color: atLimit ? AppColors.secondaryText : AppColors.primaryGreen),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpace.md),
                       GestureDetector(
                         onTap: () => _removePickedImage(_pickedImages.first),
                         child: Container(
-                          padding: const EdgeInsets.all(10),
+                          padding: const EdgeInsets.all(AppSpace.md),
                           decoration: BoxDecoration(
                             color: AppColors.surface,
                             shape: BoxShape.circle,
@@ -840,17 +834,17 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               ],
             ),
           ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.md),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               '${_pickedImages.length} / $_maxImages images',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primaryText),
+              style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         SizedBox(
           height: 76,
           child: ListView(
@@ -862,7 +856,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           ),
         ),
         if (atLimit && subscriptionService.currentPlan.id == 'free') ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           _imageUpgradeBanner(),
         ],
       ],
@@ -876,11 +870,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     return Container(
       key: ValueKey('picked-${image.filename}-${image.bytes.length}-$index'),
       width: 68,
-      margin: const EdgeInsets.only(right: 8),
+      margin: const EdgeInsets.only(right: AppSpace.sm),
       child: Stack(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             child: Image.memory(image.bytes, width: 68, height: 68, fit: BoxFit.cover),
           ),
           Positioned(
@@ -889,7 +883,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             child: GestureDetector(
               onTap: () => _removePickedImage(image),
               child: Container(
-                padding: const EdgeInsets.all(4),
+                padding: const EdgeInsets.all(AppSpace.xs),
                 decoration: BoxDecoration(color: AppColors.shadow.withValues(alpha: 0.54), shape: BoxShape.circle),
                 child: Icon(Icons.close, color: AppColors.onPrimary, size: 16),
               ),
@@ -902,7 +896,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               child: GestureDetector(
                 onTap: () => _setCoverImage(image),
                 child: Container(
-                  padding: const EdgeInsets.all(3),
+                  padding: const EdgeInsets.all(AppSpace.xs),
                   decoration: BoxDecoration(color: AppColors.shadow.withValues(alpha: 0.45), shape: BoxShape.circle),
                   child: Icon(Icons.star_border, color: AppColors.onPrimary, size: 12),
                 ),
@@ -933,7 +927,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.all(1),
-          decoration: BoxDecoration(color: AppColors.shadow.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(3)),
+          decoration: BoxDecoration(color: AppColors.shadow.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(AppRadius.xs)),
           child: Icon(icon, color: onTap != null ? AppColors.onPrimary : AppColors.onPrimary.withValues(alpha: 0.38), size: 12),
         ),
       );
@@ -946,7 +940,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         height: 68,
         decoration: BoxDecoration(
           color: AppColors.inputBackground,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           border: Border.all(color: AppColors.border),
         ),
         child: _isImageLoading
@@ -1068,7 +1062,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
       ),
       builder: (ctx) => SafeArea(
         child: Column(
@@ -1076,13 +1070,13 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           children: [
             ListTile(
               leading: Icon(Icons.camera_alt_outlined, color: AppColors.primaryGreen),
-              title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+              title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTextSize.body)),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
               leading: Icon(Icons.photo_library_outlined, color: AppColors.primaryGreen),
               title: const Text('Choose from Photo Gallery',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTextSize.body)),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
           ],
@@ -1127,7 +1121,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         title: Text(
           outOfScans ? 'No scans remaining' : 'AI Freshness Scan',
           style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
@@ -1141,7 +1135,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                       'Freshness Scan unlocks once your plan is approved.'
                   : 'AI Freshness Scan is included with Pro (3 scans per month) and '
                       'Premium (100 photos). Upgrade to use it.',
-          style: TextStyle(color: AppColors.primaryText, fontSize: 14),
+          style: context.text.bodyMedium,
         ),
         actions: [
           TextButton(
@@ -1157,11 +1151,6 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   MaterialPageRoute(builder: (context) => const SellerSubscriptionScreen()),
                 );
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryGreen,
-                foregroundColor: AppColors.onPrimary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
               child: const Text('View Plans'),
             )),
         ],
@@ -1176,10 +1165,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -1188,62 +1177,62 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           Row(
             children: [
               Icon(Icons.auto_awesome, color: AppColors.primaryGreen, size: 18),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   'AI Freshness Scan',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                  style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryText),
                 ),
               ),
               if (!hasAiFreshness)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
                   decoration: BoxDecoration(
                     color: AppColors.elevatedSurface,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.lock_outline, size: 12, color: AppColors.primaryGreen),
-                      SizedBox(width: 3),
-                      Text('Pro', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primaryGreen)),
+                      SizedBox(width: AppSpace.xs),
+                      Text('Pro', style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w700, color: AppColors.primaryGreen)),
                     ],
                   ),
                 ),
             ],
           ),
           if (hasAiFreshness) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpace.xxs),
             Text(
               'AI Freshness Scan: $remaining remaining',
               key: const Key('aiScansRemaining'),
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppTextSize.small,
                 fontWeight: FontWeight.w700,
                 color: remaining > 0 ? AppColors.primaryGreen : AppColors.error,
               ),
             ),
           ],
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           Text(
             _pickedImages.isEmpty
                 ? 'Take or choose a photo of your product, then scan its visible freshness.'
                 : 'Checks the visible freshness of your cover photo.',
-            style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
+            style: context.text.bodySmall,
           ),
           if (_isScanningFreshness && _scanningImage != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Entrance(child: FreshnessScanAnimation(
               imageBytes: _scanningImage!.bytes,
               complete: _pendingScanResult != null,
               onCompleteShown: _onScanCompleteShown,
             )),
           ] else if (_pickedImages.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
             _selectedPhotoPreview(_pickedImages.first),
           ],
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
             height: 44,
@@ -1251,11 +1240,8 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               key: const Key('scanFreshnessButton'),
               onPressed: (_isScanningFreshness || _isSubmitting) ? null : _scanFreshness,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryGreen,
-                foregroundColor: AppColors.onPrimary,
                 disabledBackgroundColor: AppColors.primaryGreen.withAlpha(150),
                 disabledForegroundColor: AppColors.onPrimary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -1268,12 +1254,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                           : (_pickedImages.isEmpty ? Icons.document_scanner_outlined : Icons.center_focus_strong),
                       size: 18,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpace.sm),
                     Text(
                       _isScanningFreshness
                           ? 'Scanning...'
                           : (_pickedImages.isEmpty ? kScanFreshnessLabel : kStartFreshnessScanLabel),
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -1283,11 +1269,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           // The result area, held open while the AI works. Replaced by the
           // real result, the "Product undetected" notice or the error view.
           if (_isScanningFreshness) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             const SkeletonFreshnessResult(),
           ],
           if (_scanIssue != null && !_isScanningFreshness) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
             Entrance(key: ValueKey(_scanIssue), child: FreshnessIssueView(
               issue: _scanIssue!,
               onNewPhoto: _isSubmitting ? null : _replaceCoverPhoto,
@@ -1295,11 +1281,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             )),
           ],
           if (result != null && !_isScanningFreshness) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             FreshnessScanResultView(result: result, matchesCoverPhoto: _scanMatchesCover),
           ],
-          const SizedBox(height: 8),
-          Text(kFreshnessDisclaimer, style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText)),
+          const SizedBox(height: AppSpace.sm),
+          Text(kFreshnessDisclaimer, style: context.text.bodySmall),
         ],
       ),
     );
@@ -1311,7 +1297,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       key: const Key('freshnessSelectedPhoto'),
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: Image.memory(
             image.bytes,
             width: 56,
@@ -1326,19 +1312,19 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpace.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Cover photo selected',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w700, color: AppColors.primaryText),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpace.xxs),
               Text(
                 _scanMatchesCover ? 'Already scanned. You can scan it again.' : 'Ready to scan.',
-                style: TextStyle(fontSize: 12, color: AppColors.secondaryText),
+                style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
               ),
             ],
           ),
@@ -1349,16 +1335,16 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
   Widget _imageUpgradeBanner() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(color: AppColors.elevatedSurface, borderRadius: BorderRadius.circular(10)),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
+      decoration: BoxDecoration(color: AppColors.elevatedSurface, borderRadius: BorderRadius.circular(AppRadius.md)),
       child: Row(
         children: [
           Icon(Icons.info_outline, color: AppColors.primaryGreen, size: 18),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(
               'Free sellers can add up to 3 photos. Upgrade to Pro for up to 10 photos.',
-              style: TextStyle(fontSize: 13, color: AppColors.primaryText),
+              style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText),
             ),
           ),
           TextButton(
@@ -1368,7 +1354,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 MaterialPageRoute(builder: (context) => const SellerSubscriptionScreen()),
               );
             },
-            child: Text('Upgrade', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700, fontSize: 13)),
+            child: Text('Upgrade', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700, fontSize: AppTextSize.small)),
           ),
         ],
       ),
@@ -1377,11 +1363,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
   Widget _buildLabel(String text) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 13.5,
+          fontSize: AppTextSize.small,
           fontWeight: FontWeight.w600,
           color: AppColors.primaryText,
         ),
@@ -1400,27 +1386,27 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       controller: controller,
       maxLines: maxLines,
       keyboardType: keyboardType,
-      style: TextStyle(fontSize: 14, color: AppColors.primaryText),
+      style: context.text.bodyMedium,
       decoration: InputDecoration(
         hintText: hint,
         prefixText: prefixText,
-        hintStyle: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+        hintStyle: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
         filled: true,
         fillColor: AppColors.inputBackground,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 14,
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.lg,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: AppColors.primaryGreen, width: 1.4),
         ),
       ),
@@ -1435,10 +1421,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     Map<String, String>? specialLabels,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.inputBackground,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.border),
       ),
       child: DropdownButtonHideUnderline(
@@ -1447,10 +1433,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           isExpanded: true,
           hint: Text(
             hint,
-            style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
           ),
           icon: Icon(Icons.keyboard_arrow_down, color: AppColors.secondaryText),
-          style: TextStyle(fontSize: 14, color: AppColors.primaryText),
+          style: context.text.bodyMedium,
           items: items.map((item) {
             final specialLabel = specialLabels?[item];
             return DropdownMenuItem(
@@ -1483,7 +1469,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           builder: (context, setDialogState) {
             return AlertDialog(
               backgroundColor: AppColors.surface,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
               title: Text(
                 'Add New Category',
                 style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
@@ -1494,9 +1480,9 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 children: [
                   Text(
                     'Enter a name for your new product category.',
-                    style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText),
+                    style: context.text.bodySmall,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   TextField(
                     controller: controller,
                     autofocus: true,
@@ -1505,20 +1491,20 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     decoration: InputDecoration(
                       hintText: 'e.g. Handmade Accessories',
                       errorText: errorText,
-                      hintStyle: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+                      hintStyle: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                       filled: true,
                       fillColor: AppColors.inputBackground,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         borderSide: BorderSide(color: AppColors.border),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         borderSide: BorderSide(color: AppColors.border),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         borderSide: BorderSide(color: AppColors.primaryGreen, width: 1.4),
                       ),
                     ),
@@ -1568,11 +1554,6 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                             });
                           }
                         },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryGreen,
-                    foregroundColor: AppColors.onPrimary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
                   child: isSaving
                       ? SizedBox(
                           width: 16,
@@ -1605,7 +1586,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           builder: (context, setDialogState) {
             return AlertDialog(
               backgroundColor: AppColors.surface,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
               title: Text(
                 'Custom Unit',
                 style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
@@ -1616,29 +1597,29 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 children: [
                   Text(
                     'Enter the unit of measure for this product (e.g. crate, tali, tray).',
-                    style: TextStyle(fontSize: 13.5, color: AppColors.secondaryText),
+                    style: context.text.bodySmall,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   TextField(
                     controller: controller,
                     autofocus: true,
                     decoration: InputDecoration(
                       hintText: 'e.g. crate',
                       errorText: errorText,
-                      hintStyle: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+                      hintStyle: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                       filled: true,
                       fillColor: AppColors.inputBackground,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         borderSide: BorderSide(color: AppColors.border),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         borderSide: BorderSide(color: AppColors.border),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         borderSide: BorderSide(color: AppColors.primaryGreen, width: 1.4),
                       ),
                     ),
@@ -1660,11 +1641,6 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     setState(() => _selectedUnit = unit);
                     Navigator.pop(dialogCtx);
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryGreen,
-                    foregroundColor: AppColors.onPrimary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
                   child: const Text('Use Unit'),
                 )),
               ],
@@ -1691,10 +1667,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         }
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.lg),
         decoration: BoxDecoration(
           color: AppColors.inputBackground,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border),
         ),
         child: Row(
@@ -1706,7 +1682,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     ? 'Choose the harvest date'
                     : '${_monthName(_harvestDate!.month)} ${_harvestDate!.day}, ${_harvestDate!.year}',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: AppTextSize.body,
                   color: _harvestDate == null ? AppColors.secondaryText : AppColors.primaryText,
                 ),
               ),
@@ -1747,15 +1723,15 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               Text(
                 'Available for Delivery',
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: AppTextSize.small,
                   fontWeight: FontWeight.w600,
                   color: AppColors.primaryText,
                 ),
               ),
-              SizedBox(height: 3),
+              SizedBox(height: AppSpace.xs),
               Text(
                 'Turn on if you can deliver this product',
-                style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
+                style: context.text.bodySmall,
               ),
             ],
           ),
@@ -1777,12 +1753,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildLabel('Product Location (Where produce is available)'),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpace.xs),
         Text(
           'Used to notify closest buyers first. This is where your produce can be picked up or dispatched from.',
-          style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
+          style: context.text.bodySmall,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.md),
 
         // Two primary buttons: [ Use Current Location ] and [ Select Location Manually ]
         Row(
@@ -1798,7 +1774,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 label: Text(
                   _isUsingCurrentLocation ? 'Using GPS Location' : 'Use Current Location',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: AppTextSize.small,
                     fontWeight: FontWeight.w600,
                     color: _isUsingCurrentLocation ? AppColors.primaryGreen : AppColors.primaryText,
                   ),
@@ -1809,12 +1785,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     color: _isUsingCurrentLocation ? AppColors.primaryGreen : AppColors.border,
                     width: _isUsingCurrentLocation ? 1.5 : 1,
                   ),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.md, horizontal: AppSpace.sm),
                 ),
               )),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             Expanded(
               child: PressScale(child: OutlinedButton.icon(
                 onPressed: () {
@@ -1831,7 +1806,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 label: Text(
                   _isManualLocationExpanded ? 'Hide Location Form' : 'Select Manually',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: AppTextSize.small,
                     fontWeight: FontWeight.w600,
                     color: _isManualLocationExpanded ? AppColors.primaryGreen : AppColors.primaryText,
                   ),
@@ -1842,28 +1817,27 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     color: _isManualLocationExpanded ? AppColors.primaryGreen : AppColors.border,
                     width: _isManualLocationExpanded ? 1.5 : 1,
                   ),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.md, horizontal: AppSpace.sm),
                 ),
               )),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.md),
 
         // Display current active location preview
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
           decoration: BoxDecoration(
             color: AppColors.elevatedSurface,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
             children: [
               Icon(Icons.place_outlined, color: AppColors.primaryGreen, size: 18),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1878,7 +1852,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                                   : "Your phone's current location"),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 13,
+                        fontSize: AppTextSize.small,
                         color: _hasProductLocation
                             ? AppColors.primaryGreen
                             : AppColors.secondaryText,
@@ -1887,7 +1861,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     if (_latitude != null && _longitude != null)
                       Text(
                         'Coords: ${_latitude!.toStringAsFixed(4)}, ${_longitude!.toStringAsFixed(4)}',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
+                        style: context.text.bodySmall,
                       ),
                   ],
                 ),
@@ -1898,13 +1872,13 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
         // Manual Location Form
         if (_isManualLocationExpanded) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           _buildLabel('Location Name / Farm Spot'),
           _buildTextField(
             controller: _locationNameController,
             hint: 'e.g. the name of your farm or purok',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           Row(
             children: [
               Expanded(
@@ -1919,7 +1893,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1927,10 +1901,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     _buildLabel('Municipality (4th District)'),
                     Container(
                       height: 44,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
                       decoration: BoxDecoration(
                         color: AppColors.inputBackground,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         border: Border.all(color: AppColors.border),
                       ),
                       child: DropdownButtonHideUnderline(
@@ -1938,15 +1912,15 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                           value: _selectedMunicipality,
                           hint: Text(
                             'Choose town',
-                            style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                            style: context.text.bodySmall,
                           ),
                           isExpanded: true,
                           icon: Icon(Icons.keyboard_arrow_down, color: AppColors.secondaryText, size: 20),
-                          style: TextStyle(fontSize: 13, color: AppColors.primaryText),
+                          style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText),
                           items: LocationService.district4Municipalities.map((muni) {
                             return DropdownMenuItem<String>(
                               value: muni,
-                              child: Text(muni, style: const TextStyle(fontSize: 13)),
+                              child: Text(muni, style: const TextStyle(fontSize: AppTextSize.small)),
                             );
                           }).toList(),
                           onChanged: (val) {
@@ -1972,22 +1946,22 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           _buildLabel('Province'),
           _buildTextField(
             controller: _provinceController,
             hint: 'Iloilo',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           // Presets row
-          Text('4th District Produce Hub Presets:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppColors.secondaryText)),
-          const SizedBox(height: 6),
+          Text('4th District Produce Hub Presets:', style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.bold, color: AppColors.secondaryText)),
+          const SizedBox(height: AppSpace.sm),
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: LocationService.presetLocations.map((preset) {
               return ActionChip(
-                label: Text(preset['name'].toString().split(',')[0], style: const TextStyle(fontSize: 12.5)),
+                label: Text(preset['name'].toString().split(',')[0], style: const TextStyle(fontSize: AppTextSize.small)),
                 backgroundColor: AppColors.surface,
                 side: BorderSide(color: AppColors.border),
                 onPressed: () {
@@ -2006,7 +1980,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             }).toList(),
           ),
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
       ],
     );
   }
@@ -2048,10 +2022,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   // PRODUCT OPTIONS / VARIANTS
   Widget _buildVariantsSection() {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -2060,12 +2034,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           Row(
             children: [
               Icon(Icons.tune, size: 18, color: AppColors.primaryGreen),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   'Product Options',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppTextSize.body,
                     fontWeight: FontWeight.bold,
                     color: AppColors.primaryGreen,
                   ),
@@ -2076,42 +2050,41 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     ? null
                     : () => setState(() => _variants.add(_VariantDraft())),
                 icon: const Icon(Icons.add, size: 16),
-                label: const Text('Add Option', style: TextStyle(fontSize: 13)),
+                label: const Text('Add Option', style: TextStyle(fontSize: AppTextSize.small)),
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primaryGreen,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           Text(
             'Optional. Add colour or size choices (e.g. Red / 1kg pack) when your '
             'product comes in different variations. Buyers must pick one before '
             'ordering, and stock is tracked per option.',
-            style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText, height: 1.4),
+            style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
           ),
 
           if (_variants.isEmpty)
             Padding(
-              padding: EdgeInsets.only(top: 10),
+              padding: EdgeInsets.only(top: AppSpace.md),
               child: Text(
                 'No options added — the product is sold using the stock quantity above.',
-                style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText, fontStyle: FontStyle.italic),
+                style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, fontStyle: FontStyle.italic),
               ),
             )
           else
             ...List.generate(_variants.length, (index) {
               final draft = _variants[index];
               return Padding(
-                padding: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.only(top: AppSpace.md),
                 child: Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   decoration: BoxDecoration(
                     color: AppColors.inputBackground,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     border: Border.all(color: AppColors.border),
                   ),
                   child: Column(
@@ -2121,7 +2094,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                           Text(
                             'Option ${index + 1}',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppTextSize.small,
                               fontWeight: FontWeight.w700,
                               color: AppColors.primaryText,
                             ),
@@ -2143,7 +2116,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       Row(
                         children: [
                           Expanded(
@@ -2152,7 +2125,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                               hint: 'Colour (e.g. Red)',
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpace.sm),
                           Expanded(
                             child: _variantField(
                               controller: draft.size,
@@ -2161,7 +2134,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       Row(
                         children: [
                           Expanded(
@@ -2171,7 +2144,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                               keyboardType: TextInputType.number,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpace.sm),
                           Expanded(
                             child: _variantField(
                               controller: draft.price,
@@ -2200,24 +2173,24 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       controller: controller,
       keyboardType: keyboardType,
       enabled: !_isSubmitting,
-      style: TextStyle(fontSize: 13.5, color: AppColors.primaryText),
+      style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+        hintStyle: context.text.bodySmall,
         filled: true,
         fillColor: AppColors.inputBackground,
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           borderSide: BorderSide(color: AppColors.primaryGreen, width: 1.3),
         ),
       ),
@@ -2270,7 +2243,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     return Container(
       decoration: BoxDecoration(
         color: _isBagsakPresyoEnabled ? AppColors.warningSoft : AppColors.inputBackground,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
           color: _isBagsakPresyoEnabled ? AppColors.warning : AppColors.border,
           width: 1.5,
@@ -2281,11 +2254,11 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         children: [
           // Header toggle row
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.md, AppSpace.md),
             child: Row(
               children: [
-                const Text('🔥', style: TextStyle(fontSize: 20)),
-                const SizedBox(width: 10),
+                const Text('🔥', style: TextStyle(fontSize: AppTextSize.title)),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2293,15 +2266,15 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                       Text(
                         'Bagsak Presyo',
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: AppTextSize.body,
                           fontWeight: FontWeight.bold,
                           color: AppColors.warning,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      SizedBox(height: AppSpace.xxs),
                       Text(
                         'Have overflowing supply? Offer it at a discounted price and alert nearby buyers.',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
+                        style: context.text.bodySmall,
                       ),
                     ],
                   ),
@@ -2318,75 +2291,75 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           if (_isBagsakPresyoEnabled) ...[
             Divider(height: 1, color: AppColors.warning),
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Bagsak Price
                   Text(
                     'Bagsak Presyo Price  (₱)',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primaryText),
+                    style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.sm),
                   TextField(
                     controller: _bagsakPriceController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       hintText: 'Must be lower than your regular price',
-                      hintStyle: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                      hintStyle: context.text.bodySmall,
                       filled: true,
                       fillColor: AppColors.inputBackground,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         borderSide: BorderSide(color: AppColors.warning),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         borderSide: BorderSide(color: AppColors.warning, width: 1.2),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   // Bagsak Quantity
                   Text(
                     'Surplus Quantity (optional)',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primaryText),
+                    style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.sm),
                   TextField(
                     controller: _bagsakQuantityController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       hintText: 'How much surplus supply do you have?',
-                      hintStyle: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                      hintStyle: context.text.bodySmall,
                       filled: true,
                       fillColor: AppColors.inputBackground,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppColors.border)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppColors.border)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.sm), borderSide: BorderSide(color: AppColors.border)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.sm), borderSide: BorderSide(color: AppColors.border)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   // Reason
                   Text(
                     'Reason for Bagsak Presyo',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primaryText),
+                    style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.sm),
                   TextField(
                     controller: _bagsakReasonController,
                     decoration: InputDecoration(
                       hintText: 'e.g., Overflowing Supply, Near Expiry',
-                      hintStyle: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                      hintStyle: context.text.bodySmall,
                       filled: true,
                       fillColor: AppColors.inputBackground,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppColors.border)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppColors.border)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.sm), borderSide: BorderSide(color: AppColors.border)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.sm), borderSide: BorderSide(color: AppColors.border)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   // Offer Expiry
                   GestureDetector(
                     onTap: () async {
@@ -2402,23 +2375,23 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                       }
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         border: Border.all(color: AppColors.border),
                       ),
                       child: Row(
                         children: [
                           Icon(Icons.calendar_today_outlined, size: 15, color: AppColors.secondaryText),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpace.sm),
                           Flexible(
                             child: Text(
                               _bagsakExpiresAt != null
                                   ? 'Offer ends: ${_bagsakExpiresAt!.day}/${_bagsakExpiresAt!.month}/${_bagsakExpiresAt!.year}'
                                   : 'Set offer expiry date (optional)',
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: AppTextSize.small,
                                 color: _bagsakExpiresAt != null ? AppColors.primaryText : AppColors.secondaryText,
                               ),
                             ),
@@ -2434,10 +2407,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   Text(
                     '🛡️ Buyers within 4th District of Iloilo will be notified nearest-first.',
-                    style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
+                    style: context.text.bodySmall,
                   ),
                 ],
               ),
@@ -2454,13 +2427,6 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       height: 48,
       child: PressScale(child: ElevatedButton(
         onPressed: _isSubmitting ? null : _publishProduct,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryGreen,
-          foregroundColor: AppColors.onPrimary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
         child: _isSubmitting
             ? SizedBox(
                 width: 20,
@@ -2469,7 +2435,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               )
             : const Text(
                 'Publish Product',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700),
               ),
       )),
     );
@@ -2514,7 +2480,7 @@ class _DashedBorderPainter extends CustomPainter {
     const double dashSpace = 4;
     final rrect = RRect.fromRectAndRadius(
       Rect.fromLTWH(0, 0, size.width, size.height),
-      const Radius.circular(12),
+      const Radius.circular(AppRadius.md),
     );
 
     final path = Path()..addRRect(rrect);

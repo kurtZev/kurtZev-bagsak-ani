@@ -13,6 +13,7 @@ import 'product_repository_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 String _money(dynamic v) {
   final d = double.tryParse(v?.toString() ?? '') ?? 0;
   return '₱${d.toStringAsFixed(2)}';
@@ -32,7 +33,7 @@ PreferredSizeWidget _appBar(BuildContext context, String title) => AppBar(
       backgroundColor: AppColors.surface,
       foregroundColor: AppColors.primaryGreen,
       elevation: 0,
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.title)),
       bottom: PreferredSize(
         preferredSize: Size.fromHeight(1),
         child: Divider(height: 1, color: AppColors.border),
@@ -42,30 +43,32 @@ PreferredSizeWidget _appBar(BuildContext context, String title) => AppBar(
 Widget _page(List<Widget> children) => Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
-        child: ListView(padding: const EdgeInsets.all(16), children: children),
+        child: ListView(padding: const EdgeInsets.all(AppSpace.lg), children: children),
       ),
     );
 
 Widget _card({required Widget child}) => Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: child,
     );
 
-Widget _stat(String label, String value) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(label, style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText)),
-        const SizedBox(height: 2),
-        Text(value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
-      ],
+Widget _stat(String label, String value) => Builder(
+      builder: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: context.text.bodySmall),
+          const SizedBox(height: AppSpace.xxs),
+          Text(value, style: context.text.titleMedium),
+        ],
+      ),
     );
 
 /// ============================================================================
@@ -114,30 +117,30 @@ class _SellerToolsScreenState extends State<SellerToolsScreen> {
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(AppSpace.md),
               decoration: BoxDecoration(color: AppColors.elevatedSurface, shape: BoxShape.circle),
               child: Icon(icon, color: AppColors.primaryGreen, size: 22),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: AppColors.primaryText)),
-                  const SizedBox(height: 2),
-                  Text(subtitle, style: TextStyle(fontSize: 13, color: AppColors.secondaryText)),
+                  Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.body, color: AppColors.primaryText)),
+                  const SizedBox(height: AppSpace.xxs),
+                  Text(subtitle, style: context.text.bodySmall),
                 ],
               ),
             ),
             if (!unlocked)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: AppColors.warningSoft, borderRadius: BorderRadius.circular(20)),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
+                decoration: BoxDecoration(color: AppColors.warningSoft, borderRadius: BorderRadius.circular(AppRadius.xl)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.lock_outline, size: 12, color: AppColors.warning),
-                  const SizedBox(width: 3),
+                  const SizedBox(width: AppSpace.xs),
                   Text(requiredPlan.toUpperCase(),
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.warning)),
+                      style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w800, color: AppColors.warning)),
                 ]),
               )
             else
@@ -252,8 +255,8 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
               onRefresh: _load,
               child: _page([
                 Text('Sales summary',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
-                const SizedBox(height: 8),
+                    style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
+                const SizedBox(height: AppSpace.sm),
                 if (_error != null)
                   _card(child: Text(_error!, style: TextStyle(color: AppColors.error)))
                 else if (s != null)
@@ -265,10 +268,10 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
                       _stat('Last 30 days', _money((s['last_30_days'] as Map?)?['revenue'])),
                     ]),
                   ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Text('Store analytics (last 30 days)',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
-                const SizedBox(height: 8),
+                    style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
+                const SizedBox(height: AppSpace.sm),
                 if (a == null)
                   LockedFeatureCard(
                     title: 'Advanced analytics',
@@ -289,7 +292,7 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
                   _card(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const Text('Add to cart vs orders', style: TextStyle(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       _bar('Add to cart', (a['add_to_cart'] as num?)?.toDouble() ?? 0, _maxOf(a)),
                       _bar('Orders', (a['orders'] as num?)?.toDouble() ?? 0, _maxOf(a)),
                     ]),
@@ -297,7 +300,7 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
                   _card(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const Text('Best-selling products', style: TextStyle(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpace.sm),
                       if ((a['best_selling_products'] as List? ?? const []).isEmpty)
                         Text('No sales in this period yet.', style: TextStyle(color: AppColors.secondaryText)),
                       for (final row in (a['best_selling_products'] as List? ?? const []).whereType<Map>())
@@ -313,7 +316,7 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
                   _card(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const Text('Peak buying hours', style: TextStyle(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpace.sm),
                       if ((a['peak_buying_hours'] as List? ?? const []).isEmpty)
                         Text('No orders in this period yet.', style: TextStyle(color: AppColors.secondaryText)),
                       for (final h in (a['peak_buying_hours'] as List? ?? const []).whereType<Map>())
@@ -339,12 +342,12 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
   }
 
   Widget _bar(String label, double value, double max) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
         child: Row(children: [
-          SizedBox(width: 90, child: Text(label, style: const TextStyle(fontSize: 13))),
+          SizedBox(width: 90, child: Text(label, style: const TextStyle(fontSize: AppTextSize.small))),
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
               child: LinearProgressIndicator(
                 value: max <= 0 ? 0 : value / max,
                 minHeight: 10,
@@ -353,7 +356,7 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           Text(value.toStringAsFixed(0)),
         ]),
       );
@@ -462,8 +465,8 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
               else
                 _card(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('New sale', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    const SizedBox(height: 8),
+                    const Text('New sale', style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.body)),
+                    const SizedBox(height: AppSpace.sm),
                     for (final p in products)
                       CheckboxListTile(
                         dense: true,
@@ -479,7 +482,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(labelText: 'Discount (%)'),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.sm),
                     Wrap(spacing: 8, runSpacing: 8, children: [
                       OutlinedButton.icon(
                         onPressed: () async {
@@ -498,19 +501,19 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                         label: Text(_end == null ? 'Ends' : _date(_end!)),
                       ),
                     ]),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.md),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: _saving ? null : _save,
-                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen, foregroundColor: AppColors.onPrimary),
+                        style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
                         child: Text(_saving ? 'Saving…' : 'Schedule sale'),
                       ),
                     ),
                   ]),
                 ),
-              const Text('Your sales', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-              const SizedBox(height: 8),
+              const Text('Your sales', style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.body)),
+              const SizedBox(height: AppSpace.sm),
               if (_sales.isEmpty) Text('No scheduled sales yet.', style: TextStyle(color: AppColors.secondaryText)),
               for (final sale in _sales)
                 _card(
@@ -521,11 +524,11 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                         Text('${_money(sale['standard_price'])} → ${_money(sale['sale_price'])}'),
                         Text(
                           '${_date(DateTime.parse(sale['starts_at'].toString()))} – ${_date(DateTime.parse(sale['ends_at'].toString()))}',
-                          style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                          style: context.text.bodySmall,
                         ),
                       ]),
                     ),
-                    Text('${sale['phase']}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.primaryGreen)),
+                    Text('${sale['phase']}', style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w800, color: AppColors.primaryGreen)),
                     if (sale['phase'] == 'SCHEDULED' || sale['phase'] == 'ACTIVE')
                       IconButton(
                         tooltip: 'Cancel sale',
@@ -663,16 +666,16 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                 _card(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Banner', style: TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpace.sm),
                     if (_bannerUrl != null && _bannerUrl!.isNotEmpty)
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         child: Image.network(_bannerUrl!, frameBuilder: skeletonImageFrameBuilder, height: 110, width: double.infinity, fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => const SizedBox.shrink()),
                       )
                     else
                       Text('No banner yet.', style: TextStyle(color: AppColors.secondaryText)),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.sm),
                     OutlinedButton.icon(
                       onPressed: _saving ? null : _uploadBanner,
                       icon: const Icon(Icons.image_outlined, size: 16),
@@ -683,7 +686,7 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                 _card(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Opening hours', style: TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpace.sm),
                     Wrap(spacing: 8, children: [
                       OutlinedButton(
                         onPressed: () async {
@@ -700,7 +703,7 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                         child: Text(_close == null ? 'Closes' : 'Closes ${_close!.format(context)}'),
                       ),
                     ]),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.md),
                     const Text('Operating days', style: TextStyle(fontWeight: FontWeight.w700)),
                     Wrap(spacing: 6, children: [
                       for (final d in _days)
@@ -731,7 +734,7 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: _saving ? null : _save,
-                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen, foregroundColor: AppColors.onPrimary),
+                    style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
                     child: Text(_saving ? 'Saving…' : 'Save'),
                   ),
                 ),
@@ -827,12 +830,12 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
                 _card(
                   child: Row(children: [
                     Icon(Icons.place_outlined, color: AppColors.primaryGreen),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: AppSpace.md),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${loc['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text('${loc['location_type_display']} · ${loc['address']}',
-                            style: TextStyle(fontSize: 13, color: AppColors.secondaryText)),
+                            style: context.text.bodySmall),
                       ]),
                     ),
                     IconButton(
@@ -996,20 +999,20 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
                       icon: const Icon(Icons.date_range_outlined, size: 16),
                       label: Text('${r['start_date']} to ${r['end_date']}'),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.md),
                     Wrap(spacing: 28, runSpacing: 12, children: [
                       _stat('Total sales', _money(r['total_sales'])),
                       _stat('Orders', '${r['total_orders']}'),
                       _stat('Quantity sold', '${r['total_quantity_sold']}'),
                     ]),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         onPressed: _download,
                         icon: const Icon(Icons.download_outlined),
                         label: const Text('Download CSV'),
-                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen, foregroundColor: AppColors.onPrimary),
+                        style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
                       ),
                     ),
                   ]),

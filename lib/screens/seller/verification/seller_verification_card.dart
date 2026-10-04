@@ -5,6 +5,7 @@ import '../../../theme/app_colors.dart';
 import 'seller_verification_status_screen.dart';
 import 'verification_widgets.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// The Seller Verification section of the seller's profile: the current
 /// state in one line, opening the verification status page.
 class SellerVerificationCard extends StatefulWidget {
@@ -82,13 +83,13 @@ class _SellerVerificationCardState extends State<SellerVerificationCard> {
 
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: const ValueKey('seller_verification_card'),
         onTap: _open,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpace.lg),
           child: Row(
             children: [
               Container(
@@ -97,20 +98,20 @@ class _SellerVerificationCardState extends State<SellerVerificationCard> {
                 decoration: BoxDecoration(color: AppColors.elevatedSurface, shape: BoxShape.circle),
                 child: Icon(icon, color: color, size: 22),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Seller Verification',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+                      style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.xs),
                     Text(
                       line,
                       key: const ValueKey('seller_verification_card_status'),
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: color),
+                      style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600, color: color),
                     ),
                   ],
                 ),
