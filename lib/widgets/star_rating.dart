@@ -4,7 +4,7 @@ import '../models/review.dart';
 import '../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
-/// Shared palette for every rating surface, taken from the BagSakAni theme.
+/// Shared palette for every rating surface, taken from the BagsakAni theme.
 
 /// Read-only row of stars, used wherever a rating is displayed.
 class StarRatingDisplay extends StatelessWidget {

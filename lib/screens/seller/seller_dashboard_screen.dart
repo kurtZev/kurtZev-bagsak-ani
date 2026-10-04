@@ -39,6 +39,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/widgets/confirm_dialog.dart';
+import 'package:bagsak_ani/widgets/section_header.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 class SellerDashboardScreen extends StatefulWidget {
   const SellerDashboardScreen({super.key});
@@ -396,6 +397,17 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               _buildHeader(context),
               const SizedBox(height: AppSpace.lg),
               _buildWelcomeCard(context),
+              const SizedBox(height: AppSpace.md),
+              // Listing a harvest is the main job, so it is one tap away
+              // here, not only on the Products screen.
+              SizedBox(
+                width: double.infinity,
+                child: PressScale(child: ElevatedButton.icon(
+                  onPressed: () => _handleAddProduct(context),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Add product'),
+                )),
+              ),
               const SizedBox(height: AppSpace.lg),
               _buildStatsRow(),
               const SizedBox(height: AppSpace.lg),
@@ -450,7 +462,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'BagSakAni',
+                      'BagsakAni',
                       style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                     ),
                     Text(
@@ -722,7 +734,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       _statCard(
         title: 'Shop Rating',
         value: _ratingSummary.hasReviews
-            ? '${_ratingSummary.averageLabel} ★'
+            ? '${_ratingSummary.averageLabel} / 5'
             : (_reviewsFailed ? '—' : 'No reviews'),
         valueColor: AppColors.warning,
         icon: Icons.star_rounded,
@@ -1069,13 +1081,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '🔥 Bagsak Presyo on (${activeBagsakProducts.length})',
-            style: TextStyle(
-              fontSize: AppTextSize.bodyLarge,
-              fontWeight: FontWeight.bold,
-              color: AppColors.warning,
-            ),
+          SectionHeader(
+            title: 'Bagsak Presyo on (${activeBagsakProducts.length})',
+            icon: Icons.local_fire_department_rounded,
+            iconColor: AppColors.warning,
           ),
           const SizedBox(height: AppSpace.md),
           ...activeBagsakProducts.map((p) => _buildActiveBagsakItem(context, p)),
@@ -1619,7 +1628,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   // ============================================================
 
   /// Seller Mode navigation (see seller_navigation.dart). Add Product stays
-  /// one tap away in Quick Actions and the Products screen.
+  /// one tap away on the dashboard and the Products screen.
   Widget _buildBottomNavBar(BuildContext context) {
     return SellerBottomNav(
       current: SellerNavTab.dashboard,

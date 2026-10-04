@@ -236,7 +236,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                 children: [
                   IconButton(
                     tooltip: 'Back',
-                    icon: Icon(Icons.arrow_back, color: AppColors.primaryText),
+                    icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryText),
                     onPressed: _cancel,
                   ),
                   Expanded(

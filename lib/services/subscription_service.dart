@@ -24,7 +24,7 @@ class PlanFeature {
   static const String basicSalesSummary = 'basic_sales_summary';
 }
 
-/// Service mirroring the BagSakAni seller subscription held by the Django
+/// Service mirroring the BagsakAni seller subscription held by the Django
 /// backend (`/api/subscriptions/current/`).
 ///
 /// The backend is the only authority on paid access, limits and usage.

@@ -28,7 +28,7 @@ class LocationPickerResult {
 /// Full-screen interactive map used everywhere a location is *chosen*:
 /// the buyer's exact drop-off point at checkout, and the seller's farm pin.
 ///
-/// The map itself is [LocationPickerMap]; this screen adds the BagSakAni
+/// The map itself is [LocationPickerMap]; this screen adds the BagsakAni
 /// chrome around it — address search, the reverse-geocoded address preview,
 /// optional delivery instructions, and Confirm.
 class LocationPickerScreen extends StatefulWidget {
@@ -79,7 +79,7 @@ class LocationPickerScreen extends StatefulWidget {
 }
 
 class _LocationPickerScreenState extends State<LocationPickerScreen> {
-  // Existing BagSakAni palette — unchanged from the checkout / order screens.
+  // Existing BagsakAni palette — unchanged from the checkout / order screens.
 
   final GlobalKey<LocationPickerMapState> _mapKey =
       GlobalKey<LocationPickerMapState>();

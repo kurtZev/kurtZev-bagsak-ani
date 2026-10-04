@@ -26,7 +26,7 @@ class GeocodeResult {
 
 /// Everything about *which* map provider is in use lives here.
 ///
-/// BagSakAni renders OpenStreetMap tiles through `flutter_map`. Swapping to
+/// BagsakAni renders OpenStreetMap tiles through `flutter_map`. Swapping to
 /// another raster provider (or to Google Maps) means changing this class and
 /// the single tile layer in `LocationPickerMap` — no screen touches map
 /// provider details directly.
@@ -79,7 +79,7 @@ class MapService {
 
   /// Nominatim's usage policy requires a real identifying User-Agent.
   static const Map<String, String> _headers = {
-    'User-Agent': 'BagSakAni/1.0 (Iloilo agricultural marketplace)',
+    'User-Agent': 'BagsakAni/1.0 (Iloilo agricultural marketplace)',
     'Accept': 'application/json',
   };
 

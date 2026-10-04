@@ -123,7 +123,7 @@ class NotificationService extends ChangeNotifier {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      message.notification!.title ?? 'BagSakAni',
+                      message.notification!.title ?? 'BagsakAni',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.bold),

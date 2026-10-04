@@ -6,7 +6,7 @@ import '../utils/media_url.dart';
 import '../theme/app_colors.dart';
 import 'skeleton/skeleton.dart';
 
-/// The BagSakAni blank avatar.
+/// The BagsakAni blank avatar.
 ///
 /// This is a *UI fallback only*. It is never uploaded, never written to a
 /// profile record, and never stands in for another user's photo.
@@ -40,7 +40,7 @@ class BlankAvatar extends StatelessWidget {
 ///
 ///   locally picked bytes  ->  show them (pending upload preview)
 ///   valid remote URL      ->  show it
-///   anything else / error ->  BagSakAni blank avatar
+///   anything else / error ->  BagsakAni blank avatar
 ///
 /// It never falls back to a logo, an asset photo, or any other stand-in image.
 class UserAvatar extends StatelessWidget {

@@ -131,7 +131,7 @@ void main() {
           justChecked: true,
         ),
       );
-      expect(find.text('✓ Fresh & Verified'), findsOneWidget);
+      expect(find.text('Fresh & Verified'), findsOneWidget);
       expect(find.text('Freshness Score: 92%'), findsOneWidget);
       expect(find.text('Confidence: 94%'), findsOneWidget);
       expect(find.text('Verified for 24 hours'), findsOneWidget);
@@ -139,21 +139,21 @@ void main() {
 
     testWidgets('review, not fresh and invalid image messages', (tester) async {
       await pump(tester, const FreshnessResultView(status: 'REVIEW', verifiedNow: false));
-      expect(find.text('⚠ Unable to Verify'), findsOneWidget);
+      expect(find.text('Unable to Verify'), findsOneWidget);
       expect(find.text('Please provide a clearer product photo.'), findsOneWidget);
 
       await pump(tester, const FreshnessResultView(status: 'NOT_FRESH', verifiedNow: false));
-      expect(find.text('⚠ Freshness Assessment'), findsOneWidget);
+      expect(find.text('Freshness Assessment'), findsOneWidget);
       expect(find.text('Visible signs of reduced freshness were detected.'), findsOneWidget);
 
       await pump(tester, const FreshnessResultView(status: 'INVALID_IMAGE', verifiedNow: false));
-      expect(find.text('⚠ Image Not Suitable'), findsOneWidget);
+      expect(find.text('Image Not Suitable'), findsOneWidget);
       expect(find.text('Please take a clearer photo showing the product.'), findsOneWidget);
     });
 
     testWidgets('FRESH status past expiry reads as expired, not verified', (tester) async {
       await pump(tester, const FreshnessResultView(status: 'FRESH', verifiedNow: false));
-      expect(find.text('✓ Fresh & Verified'), findsNothing);
+      expect(find.text('Fresh & Verified'), findsNothing);
       expect(find.text('Verification Expired'), findsOneWidget);
     });
 
@@ -173,7 +173,7 @@ void main() {
       expect(find.text('Detected product: Mango'), findsOneWidget);
       expect(find.text('Confidence: 90%'), findsOneWidget);
       expect(find.textContaining('Fresh & Verified'), findsOneWidget); // only in the "not enough for" note
-      expect(find.text('✓ Fresh & Verified'), findsNothing);
+      expect(find.text('Fresh & Verified'), findsNothing);
     });
   });
 

@@ -16,6 +16,7 @@ import '../../widgets/skeleton/skeleton.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 String _money(dynamic v) {
   final d = double.tryParse(v?.toString() ?? '') ?? 0;
   return formatPeso(d);
@@ -454,7 +455,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
   }
 
   void _snack(String text) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), behavior: SnackBarBehavior.floating));
+      ScaffoldMessenger.of(context).showAppSnackBar(SnackBar(content: Text(text)));
 
   @override
   Widget build(BuildContext context) {
@@ -639,7 +640,8 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
       source: ImageSource.gallery,
       maxWidth: 1600,
       maxHeight: 900,
-      onError: (m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m))),
+      onError: (m) => ScaffoldMessenger.of(context).showAppSnackBar(
+          SnackBar(content: Text(m), backgroundColor: AppColors.error)),
     );
     if (picked == null) return;
     setState(() => _saving = true);
@@ -669,7 +671,8 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
         if (_close != null) 'closing_time': _fmt(_close!),
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Store settings saved.')));
+        ScaffoldMessenger.of(context).showAppSnackBar(
+            SnackBar(content: const Text('Store settings saved.'), backgroundColor: AppColors.primaryGreen));
       }
     } catch (e) {
       if (mounted) await showSubscriptionErrorDialog(context, e, title: 'Cannot save store settings');

@@ -141,7 +141,7 @@ void main() {
 
       expect(find.text('Nearby Stores'), findsOneWidget);
       expect(
-        find.text('This feature is available with BagSakAni Pro.'),
+        find.text('This feature is available with BagsakAni Pro.'),
         findsOneWidget,
       );
       expect(find.text('Upgrade to Pro'), findsOneWidget);

@@ -50,7 +50,7 @@ class BecomeASellerScreen extends StatelessWidget {
                           padding: EdgeInsets.zero,
 
                           icon: Icon(
-                            Icons.arrow_back_ios_new_rounded,
+                            Icons.arrow_back_rounded,
                             color: AppColors.primaryGreen,
                             size: 22,
                           ),
@@ -78,7 +78,6 @@ class BecomeASellerScreen extends StatelessWidget {
                   // =========================================================
                   Expanded(
                     child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
 
                       padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
 

@@ -161,7 +161,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
                     final width = constraints.maxWidth;
                     final isWide = width >= 650;
                     return SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                      physics: const AlwaysScrollableScrollPhysics(),
                       padding: EdgeInsets.symmetric(horizontal: isWide ? AppSpace.xl : AppSpace.lg, vertical: AppSpace.xl),
                       child: Center(
                         child: ConstrainedBox(

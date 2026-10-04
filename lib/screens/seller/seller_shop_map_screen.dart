@@ -61,7 +61,7 @@ class SellerShopMapScreen extends StatefulWidget {
 }
 
 class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
-  // Existing BagSakAni palette, as on My Store and the location picker.
+  // Existing BagsakAni palette, as on My Store and the location picker.
 
   Seller? _shop;
   bool _isLoading = true;
@@ -287,7 +287,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
             tooltip: 'Back',
             onPressed: _isSaving ? null : () => Navigator.maybePop(context),
             icon: Icon(
-              Icons.arrow_back_ios_new_rounded,
+              Icons.arrow_back_rounded,
               color: AppColors.primaryGreen,
               size: 20,
             ),
@@ -367,7 +367,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
       return const _CenteredMessage(
         icon: Icons.storefront_outlined,
         title: 'No seller profile yet',
-        message: 'Register as a BagSakAni seller first, then set your shop '
+        message: 'Register as a BagsakAni seller first, then set your shop '
             'location so buyers can find you.',
       );
     }
@@ -602,10 +602,10 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
           Text(
             hasPin
                 ? 'Approved shops with a saved location appear on the buyers\' '
-                    'BagSakAni Map. This is your permanent shop location — it is '
+                    'BagsakAni Map. This is your permanent shop location — it is '
                     'separate from your buyer location and delivery addresses.'
                 : 'Your shop location is saved to your seller profile and shown '
-                    'to buyers on the BagSakAni Map. It is separate from your '
+                    'to buyers on the BagsakAni Map. It is separate from your '
                     'buyer location and delivery addresses.',
             style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
           ),

@@ -276,7 +276,7 @@ class _StatusHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (IconData icon, String label, Color color) = switch (state.status) {
-      SellerVerificationState.approved => (Icons.verified_rounded, '✓ Verified Seller', AppColors.success),
+      SellerVerificationState.approved => (Icons.verified_rounded, 'Verified Seller', AppColors.success),
       SellerVerificationState.pendingReview => (Icons.hourglass_top_rounded, 'Pending admin review', AppColors.warning),
       SellerVerificationState.inProgress => (Icons.pending_actions_rounded, 'Verification in progress', AppColors.primaryGreen),
       SellerVerificationState.resubmissionRequired => (Icons.restart_alt_rounded, 'Resubmission required', AppColors.warning),

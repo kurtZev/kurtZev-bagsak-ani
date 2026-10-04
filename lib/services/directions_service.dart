@@ -106,7 +106,7 @@ class DirectionsService {
 
     try {
       final response = await http.get(uri, headers: const {
-        'User-Agent': 'BagSakAni/1.0 (Iloilo agricultural marketplace)',
+        'User-Agent': 'BagsakAni/1.0 (Iloilo agricultural marketplace)',
         'Accept': 'application/json',
       }).timeout(_timeout);
 

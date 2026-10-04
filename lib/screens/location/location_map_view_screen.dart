@@ -48,7 +48,7 @@ class LocationMapViewScreen extends StatelessWidget {
     this.distanceKm,
   });
 
-  // Existing BagSakAni palette.
+  // Existing BagsakAni palette.
 
   bool get _hasBothPins => sellerLocation != null && deliveryLocation != null;
 

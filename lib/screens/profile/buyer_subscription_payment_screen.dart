@@ -216,7 +216,6 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                   ),
                   Expanded(
                     child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xl, AppSpace.lg, AppSpace.xxl),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

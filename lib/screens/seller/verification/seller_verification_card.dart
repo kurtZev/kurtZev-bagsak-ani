@@ -61,7 +61,7 @@ class _SellerVerificationCardState extends State<SellerVerificationCard> {
             AppColors.secondaryText,
           )
         : switch (state.status) {
-            SellerVerificationState.approved => (Icons.verified_rounded, '✓ Verified Seller', AppColors.success),
+            SellerVerificationState.approved => (Icons.verified_rounded, 'Verified Seller', AppColors.success),
             SellerVerificationState.pendingReview => (
                 Icons.hourglass_top_rounded,
                 'Pending admin review',

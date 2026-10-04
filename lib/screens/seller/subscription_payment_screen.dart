@@ -384,7 +384,6 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
     }
 
     return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xl, AppSpace.lg, AppSpace.xxl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -400,7 +399,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
                     children: [
                       Text('Plan', style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600, color: AppColors.secondaryText)),
                       const SizedBox(height: AppSpace.xs),
-                      Text('BagSakAni ${widget.plan.name}',
+                      Text('BagsakAni ${widget.plan.name}',
                           style: context.text.titleMedium),
                     ],
                   ),

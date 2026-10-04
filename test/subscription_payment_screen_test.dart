@@ -116,7 +116,7 @@ void main() {
   testWidgets('shows the GCash account, price and steps from the backend', (tester) async {
     await pump(tester, _FakeApi(settings: settingsJson()));
 
-    expect(find.text('BagSakAni Pro'), findsOneWidget);
+    expect(find.text('BagsakAni Pro'), findsOneWidget);
     expect(find.text('₱99 / 1 month'), findsOneWidget);
     expect(find.text('BagSakAni'), findsOneWidget);
     expect(find.text('09171234567'), findsOneWidget);

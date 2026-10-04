@@ -310,7 +310,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                           onPressed: () => Navigator.pop(context),
                           padding: EdgeInsets.zero,
                           icon: Icon(
-                            Icons.arrow_back_ios_new_rounded,
+                            Icons.arrow_back_rounded,
                             color: AppColors.primaryGreen,
                             size: 20,
                           ),
@@ -335,7 +335,6 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                     child: Form(
                       key: _formKey,
                       child: SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.lg, AppSpace.xl, AppSpace.xl),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -562,7 +561,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
         Expanded(
           child: _buildTierOption(
             type: 'FARMER',
-            title: '🌱 Individual Farmer',
+            title: 'Individual Farmer',
             subtitle: 'Local growers & smallholders',
             badge: 'RSBSA / Gov ID',
             isSelected: _sellerType == 'FARMER',
@@ -572,7 +571,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
         Expanded(
           child: _buildTierOption(
             type: 'BUSINESS',
-            title: '🏢 Agri-Business',
+            title: 'Agri-Business',
             subtitle: 'Coops & registered shops',
             badge: 'DTI / Permit',
             isSelected: _sellerType == 'BUSINESS',

@@ -58,7 +58,7 @@ void main() {
 
     test('falls back to a generic buyer name when none is provided', () {
       final review = Review.fromJson({...(_reviewJson()), 'buyer': null});
-      expect(review.buyer.name, 'BagSakAni Buyer');
+      expect(review.buyer.name, 'BagsakAni Buyer');
     });
   });
 

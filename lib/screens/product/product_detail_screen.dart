@@ -649,7 +649,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 // CONTENT
                 Expanded(
                   child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
                     padding: Responsive.isDesktop(context)
                         ? const EdgeInsets.all(AppSpace.xl)
                         : EdgeInsets.zero,
@@ -1109,9 +1108,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         children: [
           Row(
             children: [
+              Icon(Icons.local_fire_department_rounded, color: AppColors.onStatus, size: 22),
+              const SizedBox(width: AppSpace.xs),
               Expanded(
                 child: Text(
-                  '🔥 Bagsak Presyo',
+                  'Bagsak Presyo',
                   style: TextStyle(
                     color: AppColors.onStatus,
                     fontWeight: FontWeight.bold,

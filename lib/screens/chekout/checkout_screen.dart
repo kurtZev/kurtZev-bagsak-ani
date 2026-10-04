@@ -462,7 +462,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// Opens the existing BagSakAni chat with the seller of the first item.
+  /// Opens the existing BagsakAni chat with the seller of the first item.
   void _messageSeller(List<CartItem> items) {
     if (items.isEmpty) return;
     final product = items.first.product;

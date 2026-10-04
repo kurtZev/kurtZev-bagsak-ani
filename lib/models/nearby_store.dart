@@ -3,7 +3,7 @@ import 'seller.dart';
 
 /// A seller's store/farm as it appears on the buyers' Nearby Stores map.
 ///
-/// This is the same shop as [Seller] — BagSakAni has no separate store record.
+/// This is the same shop as [Seller] — BagsakAni has no separate store record.
 /// The class exists because the map needs a leaner, distance-aware view of a
 /// shop than the full seller profile, and because it must never carry anything
 /// private (a buyer's delivery pin, a seller's verification documents).
@@ -181,7 +181,7 @@ class NearbyStore {
 
     return NearbyStore(
       id: id,
-      storeName: storeName.isNotEmpty ? storeName : 'BagSakAni Store',
+      storeName: storeName.isNotEmpty ? storeName : 'BagsakAni Store',
       sellerName: json['seller_name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       category: (json['category'] ?? json['produce_type'])?.toString() ?? '',

@@ -25,7 +25,10 @@ class LocationSelector extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Text('📍 ', style: TextStyle(fontSize: AppTextSize.bodyLarge)),
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpace.sm),
+              child: Icon(Icons.location_on_outlined, size: 22, color: AppColors.primaryGreen),
+            ),
             Expanded(child: Text(location)),
             const Icon(Icons.keyboard_arrow_down),
           ],

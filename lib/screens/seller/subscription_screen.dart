@@ -148,7 +148,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         child: Column(
           children: [
             // ======================================================
-            // APP BAR (matching BagSakAni design)
+            // APP BAR (matching BagsakAni design)
             // ======================================================
             Container(
               height: 58,
@@ -173,7 +173,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                           height: 48,
                           child: Center(
                             child: Icon(
-                              Icons.chevron_left_rounded,
+                              Icons.arrow_back_rounded,
                               size: 30,
                               color: AppColors.primaryGreen,
                             ),
@@ -204,7 +204,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   final isTablet = width >= 650 && width < 1024;
 
                   return SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
                     padding: EdgeInsets.symmetric(
                       horizontal: isDesktop ? 32 : (isTablet ? 24 : 16),
                       vertical: isDesktop ? 32 : 20,
@@ -368,7 +367,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         final expires = _service.expiresAt;
         if (expires != null) lines.add('Valid until: ${_formatDate(expires)}');
         for (final benefit in _activeBenefits(_service.currentPlan)) {
-          lines.add('✓ $benefit');
+          lines.add('• $benefit');
         }
         if (pendingPlan != null) {
           lines.add('Your ${pendingPlan.name} payment is waiting for admin verification.');

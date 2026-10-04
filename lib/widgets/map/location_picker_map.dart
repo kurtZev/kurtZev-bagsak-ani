@@ -62,7 +62,7 @@ class MapMarkerData {
   });
 }
 
-/// The one place in BagSakAni that talks to a map package.
+/// The one place in BagsakAni that talks to a map package.
 ///
 /// Every location screen — the seller's farm pin, the buyer's drop-off picker,
 /// and the read-only order/farm viewers — is built from this widget, so the map
@@ -294,7 +294,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
   }
 
   /// Moves the map to the device's location. Permission is requested here and
-  /// only here — BagSakAni never asks for it in the background, and a refusal
+  /// only here — BagsakAni never asks for it in the background, and a refusal
   /// leaves manual selection fully usable.
   Future<void> useCurrentLocation() async {
     if (_isLocating) return;

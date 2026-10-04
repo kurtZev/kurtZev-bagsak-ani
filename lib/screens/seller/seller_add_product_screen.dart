@@ -767,7 +767,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       elevation: 0,
       centerTitle: false,
       leading: IconButton(
-        icon: Icon(Icons.arrow_back, color: AppColors.primaryGreen),
+        icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen),
         tooltip: 'Back',
         onPressed: _handleBack,
       ),
@@ -2391,7 +2391,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.md, AppSpace.md),
             child: Row(
               children: [
-                const Text('🔥', style: TextStyle(fontSize: AppTextSize.title)),
+                Icon(Icons.local_fire_department_rounded, color: AppColors.warning, size: 26),
                 const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Column(
@@ -2544,7 +2544,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   ),
                   const SizedBox(height: AppSpace.sm),
                   Text(
-                    '🛡️ Buyers within 4th District of Iloilo will be notified nearest-first.',
+                    'Buyers in the 4th District of Iloilo are alerted, nearest first.',
                     style: context.text.bodySmall,
                   ),
                 ],

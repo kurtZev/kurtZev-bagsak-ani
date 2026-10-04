@@ -159,9 +159,9 @@ void main() {
       expect(pro.priorityListing, isTrue);
       expect(pro.premiumBadge, isFalse);
       expect(pro.prioritySupport, isTrue);
-      expect(pro.display, equals('🌿 PRO'));
+      expect(pro.display, equals('PRO'));
       expect(pro.label, equals('Most Popular'));
-      expect(pro.sellerBadge, equals('🌿 Pro Seller'));
+      expect(pro.sellerBadge, equals('Pro Seller'));
       expect(pro.formattedPrice, equals('₱99 / 1 month'));
       expect(pro.isUnlimitedProducts, isFalse);
     });
@@ -181,9 +181,9 @@ void main() {
       expect(premium.priorityListing, isTrue);
       expect(premium.premiumBadge, isTrue);
       expect(premium.prioritySupport, isTrue);
-      expect(premium.display, equals('⭐ PREMIUM'));
+      expect(premium.display, equals('PREMIUM'));
       expect(premium.label, equals('Best for Growing Sellers'));
-      expect(premium.sellerBadge, equals('⭐ Premium Seller'));
+      expect(premium.sellerBadge, equals('Premium Seller'));
       expect(premium.formattedPrice, equals('₱199 / 3 months'));
       expect(premium.isUnlimitedProducts, isFalse);
     });
@@ -265,7 +265,7 @@ void main() {
       expect(service.hasAdvancedAnalytics(), isTrue);
       expect(service.canUsePriorityListing(), isTrue);
       expect(service.hasPremiumBadge(), isFalse);
-      expect(service.getSellerBadge(), equals('🌿 Pro Seller'));
+      expect(service.getSellerBadge(), equals('Pro Seller'));
       expect(service.canAddProduct(49), isTrue);
       expect(service.canAddProduct(50), isFalse);
 
@@ -306,7 +306,7 @@ void main() {
       expect(service.hasFeature(PlanFeature.salesReport), isTrue);
       expect(service.locationLimit, 10);
       expect(service.hasPremiumBadge(), isTrue);
-      expect(service.getSellerBadge(), equals('⭐ Premium Seller'));
+      expect(service.getSellerBadge(), equals('Premium Seller'));
     });
 
     test('Rejected request shows the reason and grants nothing', () {

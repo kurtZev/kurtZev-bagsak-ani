@@ -44,7 +44,7 @@ typedef DirectionsLauncher = Future<bool> Function({
 
 /// Buyer store discovery — the "Map" tab.
 ///
-/// A full-screen map of BagSakAni stores with a search bar and filter
+/// A full-screen map of BagsakAni stores with a search bar and filter
 /// chips on top, floating map controls, and a preview card for the tapped
 /// store. The same stores also render as a List View.
 ///
@@ -1725,7 +1725,7 @@ class _LocationIssue {
       case LocationPermissionState.deniedForever:
         return const _LocationIssue(
           LocationPermissionState.deniedForever,
-          'Location access is turned off for BagSakAni. $why',
+          'Location access is turned off for BagsakAni. $why',
           'Open Settings',
         );
       case LocationPermissionState.serviceDisabled:

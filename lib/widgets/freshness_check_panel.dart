@@ -129,7 +129,7 @@ class FreshnessResultView extends StatelessWidget {
       return _block(
         color: AppColors.primaryGreen,
         icon: Icons.verified,
-        title: '✓ Fresh & Verified',
+        title: 'Fresh & Verified',
         lines: [
           ...detected,
           if (score != null) 'Freshness Score: $score%',
@@ -160,7 +160,7 @@ class FreshnessResultView extends StatelessWidget {
         return _block(
           color: AppColors.warning,
           icon: Icons.warning_amber_rounded,
-          title: '⚠ Unable to Verify',
+          title: 'Unable to Verify',
           lines: [
             ...detected,
             'The image does not provide enough visual information.',
@@ -171,14 +171,14 @@ class FreshnessResultView extends StatelessWidget {
         return _block(
           color: AppColors.warning,
           icon: Icons.warning_amber_rounded,
-          title: '⚠ Freshness Assessment',
+          title: 'Freshness Assessment',
           lines: [...detected, 'Visible signs of reduced freshness were detected.'],
         );
       case 'INVALID_IMAGE':
         return _block(
           color: AppColors.warning,
           icon: Icons.warning_amber_rounded,
-          title: '⚠ Image Not Suitable',
+          title: 'Image Not Suitable',
           lines: const ['Please take a clearer photo showing the product.'],
         );
       case 'FRESH':
@@ -472,7 +472,7 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
     if (!hasFeature) {
       hint = _subscription.isPending
           ? 'Your subscription is awaiting admin approval. AI Freshness Check unlocks once it is approved.'
-          : 'AI Freshness Check is available with BagSakAni Pro and Premium.';
+          : 'AI Freshness Check is available with BagsakAni Pro and Premium.';
     } else if (remaining <= 0) {
       hint = 'AI Freshness Scan: 0 remaining. You have used all scans included in your plan.';
     } else if (!widget.hasSavedCoverPhoto) {

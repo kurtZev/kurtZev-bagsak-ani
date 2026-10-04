@@ -84,7 +84,7 @@ class ProFeatureGuard extends StatelessWidget {
     this.onUpgrade,
   });
 
-  // Existing BagSakAni palette.
+  // Existing BagsakAni palette.
 
   /// Sends the user into the subscription screen the app already has.
   void _upgrade(BuildContext context) {
@@ -165,7 +165,7 @@ class ProFeatureGuard extends StatelessWidget {
                         const SizedBox(height: AppSpace.lg),
 
                         Text(
-                          'This feature is available with BagSakAni Pro.',
+                          'This feature is available with BagsakAni Pro.',
                           style: TextStyle(
                             fontSize: AppTextSize.small,
                             fontWeight: FontWeight.w700,
@@ -285,7 +285,7 @@ class ProFeatureGuard extends StatelessWidget {
             onPressed: () => Navigator.maybePop(context),
             splashRadius: 22,
             icon: Icon(
-              Icons.arrow_back_ios_new_rounded,
+              Icons.arrow_back_rounded,
               color: AppColors.primaryGreen,
               size: 20,
             ),
@@ -293,7 +293,7 @@ class ProFeatureGuard extends StatelessWidget {
           const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Text(
-              'BagSakAni Pro',
+              'BagsakAni Pro',
               style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
             ),
           ),
@@ -310,7 +310,7 @@ class ProFeatures {
 
   static const String nearbyStoresName = 'Nearby Stores';
   static const String nearbyStoresDescription =
-      'Discover BagSakAni stores near your location and find sellers closer '
+      'Discover BagsakAni stores near your location and find sellers closer '
       'to you.';
   static const List<String> nearbyStoresBenefits = [
     'Nearby store map',
@@ -322,7 +322,7 @@ class ProFeatures {
 
   static const String myStoreName = 'Add Your Store';
   static const String myStoreDescription =
-      'Put your farm or store on the BagSakAni map so buyers can discover '
+      'Put your farm or store on the BagsakAni map so buyers can discover '
       'your business.';
   static const List<String> myStoreBenefits = [
     'Add your store location',

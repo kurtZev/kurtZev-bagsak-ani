@@ -146,7 +146,7 @@ class AuthProvider extends ChangeNotifier {
   /// The signed-in user's own profile picture, resolved to a loadable URL.
   ///
   /// Empty means "this account has no profile picture" — callers show the
-  /// BagSakAni blank avatar and never substitute another image.
+  /// BagsakAni blank avatar and never substitute another image.
   String get profileImageUrl {
     if (_currentUser == null) return '';
     return resolveMediaUrl(_currentUser!['profile_image']?.toString());

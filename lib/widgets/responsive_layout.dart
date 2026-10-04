@@ -1,4 +1,4 @@
-/// Responsive building blocks for BagSakAni.
+/// Responsive building blocks for BagsakAni.
 ///
 /// House rule: no UI component may introduce horizontal or vertical overflow.
 /// Before adding or changing a widget, check it against the widths the app

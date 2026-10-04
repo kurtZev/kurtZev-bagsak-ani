@@ -31,7 +31,7 @@ class NearbyStoresResult {
 
 /// Store discovery for buyers, and store management for sellers.
 ///
-/// A BagSakAni "store" is the seller's own profile — there is no separate store
+/// A BagsakAni "store" is the seller's own profile — there is no separate store
 /// record — so this service talks to the existing seller endpoints rather than
 /// introducing a parallel store API.
 class StoreService {

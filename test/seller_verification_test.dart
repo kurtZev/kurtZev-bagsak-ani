@@ -231,7 +231,7 @@ void main() {
       ));
       await pumpScreen(tester, SellerVerificationStatusScreen(flow: _flowFor(api, _Camera())));
 
-      expect(find.text('✓ Verified Seller'), findsOneWidget);
+      expect(find.text('Verified Seller'), findsOneWidget);
       expect(find.text('You are a Verified Seller'), findsOneWidget);
       final ownerRow = find.ancestor(of: find.text('Government ID owner confirmed'), matching: find.byType(Row)).first;
       expect(find.descendant(of: ownerRow, matching: find.byIcon(Icons.check_circle_rounded)), findsOneWidget);
@@ -594,7 +594,7 @@ void main() {
       await pumpScreen(tester, Scaffold(body: SellerVerificationCard(flow: _flowFor(api, _Camera()))));
 
       expect(find.text('Seller Verification'), findsOneWidget);
-      expect(find.text('✓ Verified Seller'), findsOneWidget);
+      expect(find.text('Verified Seller'), findsOneWidget);
       await tapKey(tester, 'seller_verification_card');
       expect(find.byType(SellerVerificationStatusScreen), findsOneWidget);
     });

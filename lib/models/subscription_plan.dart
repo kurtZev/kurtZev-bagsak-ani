@@ -1,6 +1,6 @@
 import 'package:bagsak_ani/utils/peso.dart';
 
-/// Display data for the BagSakAni plans.
+/// Display data for the BagsakAni plans.
 ///
 /// These numbers are only used to *describe* the plans on screen. What a
 /// seller may actually do is always decided by the Django backend and read
@@ -111,9 +111,9 @@ class SubscriptionPlan {
     scheduledSale: true,
     storeCustomization: true,
     description: 'Perfect for established sellers looking to scale.',
-    display: '🌿 PRO',
+    display: 'PRO',
     label: 'Most Popular',
-    sellerBadge: '🌿 Pro Seller',
+    sellerBadge: 'Pro Seller',
   );
 
   static const SubscriptionPlan premium = SubscriptionPlan(
@@ -136,9 +136,9 @@ class SubscriptionPlan {
     storeCustomization: true,
     salesReport: true,
     description: 'Ultimate tools and highest visibility for top sellers.',
-    display: '⭐ PREMIUM',
+    display: 'PREMIUM',
     label: 'Best for Growing Sellers',
-    sellerBadge: '⭐ Premium Seller',
+    sellerBadge: 'Premium Seller',
   );
 
   static const List<SubscriptionPlan> plans = [free, pro, premium];

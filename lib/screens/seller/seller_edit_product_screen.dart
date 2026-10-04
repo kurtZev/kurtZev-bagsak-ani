@@ -988,7 +988,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       child: Row(
         children: [
           IconButton(
-            icon: Icon(Icons.arrow_back, color: AppColors.primaryGreen),
+            icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen),
             tooltip: 'Back',
             onPressed: _handleBack,
           ),
@@ -1212,7 +1212,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                   ? 'Analyze freshness after saving (${subscriptionService.aiScansRemaining} scans remaining)'
                   : subscriptionService.hasFeature(PlanFeature.aiFreshness)
                       ? 'AI Freshness Scan: 0 remaining'
-                      : 'AI freshness check is available with BagSakAni Pro and Premium',
+                      : 'AI freshness check is available with BagsakAni Pro and Premium',
               style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
             ),
           ),
@@ -1466,7 +1466,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
             padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.md, AppSpace.md),
             child: Row(
               children: [
-                const Text('🔥', style: TextStyle(fontSize: AppTextSize.title)),
+                Icon(Icons.local_fire_department_rounded, color: AppColors.warning, size: 26),
                 const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Column(
@@ -1762,7 +1762,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
         });
         ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
-            content: Text('🔥 Bagsak Presyo offer activated! Nearby buyers are being alerted.'),
+            content: Text('Bagsak Presyo is on. Nearby buyers are being alerted.'),
             backgroundColor: AppColors.warning,
           ),
         );

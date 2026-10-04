@@ -38,7 +38,7 @@ class LogoutConfirmationScreen extends StatelessWidget {
                         },
 
                         icon: Icon(
-                          Icons.arrow_back_ios_new_rounded,
+                          Icons.arrow_back_rounded,
                           color: AppColors.primaryGreen,
                           size: 19,
                         ),

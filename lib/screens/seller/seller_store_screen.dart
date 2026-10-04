@@ -24,7 +24,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Seller store management — "My Store".
 ///
-/// A BagSakAni store is the seller's own profile, so this screen reads and
+/// A BagsakAni store is the seller's own profile, so this screen reads and
 /// writes the existing seller profile (shop name, description, address,
 /// coordinates, produce type, phone, opening hours, shop photo) rather than
 /// creating a second store record. Once a location is saved, the shop appears
@@ -37,7 +37,7 @@ class SellerStoreScreen extends StatefulWidget {
 }
 
 class _SellerStoreScreenState extends State<SellerStoreScreen> {
-  // Existing BagSakAni palette.
+  // Existing BagsakAni palette.
 
   static const int _maxImageBytes = 5 * 1024 * 1024;
 
@@ -313,11 +313,11 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               const SizedBox(height: AppSpace.md),
               _confirmRow(
                 'Location',
-                '📍 ${[
+                [
                   if (_barangayController.text.trim().isNotEmpty)
                     'Brgy. ${_barangayController.text.trim()}',
                   _addressController.text.trim(),
-                ].join(', ')}',
+                ].join(', '),
               ),
               const SizedBox(height: AppSpace.md),
               _confirmRow('Coordinates', location.point.formattedCoordinates),
@@ -482,7 +482,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             onPressed: _isSaving ? null : () => Navigator.maybePop(context),
             splashRadius: 22,
             icon: Icon(
-              Icons.arrow_back_ios_new_rounded,
+              Icons.arrow_back_rounded,
               color: AppColors.primaryGreen,
               size: 20,
             ),
@@ -583,7 +583,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             ),
             SizedBox(height: AppSpace.sm),
             Text(
-              'Register as a BagSakAni seller first, then add your store '
+              'Register as a BagsakAni seller first, then add your store '
               'location so buyers can find you.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
@@ -615,7 +615,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             ),
             const SizedBox(height: AppSpace.sm),
             Text(
-              'Add your store so buyers can discover you on the BagSakAni map.',
+              'Add your store so buyers can discover you on the BagsakAni map.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
             ),
@@ -703,7 +703,10 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('📍 ', style: TextStyle(fontSize: AppTextSize.body)),
+                      Padding(
+                  padding: const EdgeInsets.only(right: AppSpace.sm),
+                  child: Icon(Icons.location_on_outlined, size: 20, color: AppColors.primaryGreen),
+                ),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -803,7 +806,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           ),
           const SizedBox(height: AppSpace.md),
           Text(
-            'Your store is visible to buyers on the BagSakAni Map. Buyers can '
+            'Your store is visible to buyers on the BagsakAni Map. Buyers can '
             'tap your pin to see your store, get directions, and shop your '
             'products.',
             style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
@@ -1130,7 +1133,10 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('📍 ', style: TextStyle(fontSize: AppTextSize.body)),
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpace.sm),
+                  child: Icon(Icons.location_on_outlined, size: 20, color: AppColors.primaryGreen),
+                ),
                 Expanded(
                   child: location == null
                       ? Text(

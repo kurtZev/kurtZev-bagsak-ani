@@ -55,7 +55,7 @@ class SubscriptionErrors {
     final required = _planName(data?['required_plan']);
     switch (code) {
       case subscriptionRequired:
-        return 'This feature is part of BagSakAni $required. Upgrade your plan to use it.';
+        return 'This feature is part of BagsakAni $required. Upgrade your plan to use it.';
       case pendingApproval:
         return 'Your subscription is awaiting admin approval. You can use this feature once it is approved.';
       case expired:
@@ -77,7 +77,7 @@ class SubscriptionErrors {
       case featuredLimit:
         return 'You have used all featured placements for this period.';
       case reportNotAvailable:
-        return 'Downloadable sales reports are available on BagSakAni Premium.';
+        return 'Downloadable sales reports are available on BagsakAni Premium.';
       case sellerNotApproved:
         return 'Only approved sellers can use this feature.';
     }

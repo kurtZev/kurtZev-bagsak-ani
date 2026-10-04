@@ -200,7 +200,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
             Expanded(
               child: Text(
                 conv.latestMessageType == 'image'
-                    ? '📷 Photo'
+                    ? 'Sent a photo'
                     : (conv.latestMessageContent ?? 'No messages yet'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

@@ -225,9 +225,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
   Widget _buildEmptyState() {
     return ListView(
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: BouncingScrollPhysics(),
-      ),
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(AppSpace.xl, 45, AppSpace.xl, 40),
       children: [
         const SizedBox(height: AppSpace.xxl),
@@ -296,9 +294,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
   Widget _buildTrackingState(Order order) {
     return ListView(
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: BouncingScrollPhysics(),
-      ),
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xxl),
       children: [
         Text(

@@ -243,7 +243,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   constraints: const BoxConstraints(maxWidth: 750),
 
                   child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
 
                     padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
 
@@ -274,7 +273,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         // =================================================
                         // PROFILE IMAGE, NAME AND EMAIL
                         // =================================================
-                        // Shows this account's own picture, or the BagSakAni
+                        // Shows this account's own picture, or the BagsakAni
                         // blank avatar when it has none. Never the app logo,
                         // an asset photo, or anyone else's image.
                         CircleAvatar(
@@ -883,7 +882,6 @@ class _EditProfileViewState extends State<_EditProfileView> {
             constraints: const BoxConstraints(maxWidth: 750),
 
             child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
 
               padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.xl),
 
@@ -922,7 +920,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                   // PROFILE PHOTO
                   // ==================================================
                   // Live preview: a just-picked photo, else the stored one,
-                  // else the BagSakAni blank avatar. Tapping opens camera /
+                  // else the BagsakAni blank avatar. Tapping opens camera /
                   // gallery / remove.
                   GestureDetector(
                     onTap: _isPhotoBusy ? null : _showPhotoOptions,

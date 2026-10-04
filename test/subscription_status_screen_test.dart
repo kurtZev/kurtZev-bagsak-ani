@@ -82,8 +82,8 @@ void main() {
     expect(find.text('Premium Active'), findsOneWidget);
     expect(find.text('Pro Active'), findsNothing);
     // The banner lists what the approved plan unlocks.
-    expect(find.text('✓ AI freshness: 100 photos this term'), findsOneWidget);
-    expect(find.text('✓ Up to 100 active products'), findsOneWidget);
+    expect(find.text('• AI freshness: 100 photos this term'), findsOneWidget);
+    expect(find.text('• Up to 100 active products'), findsOneWidget);
     // Server-counted usage is shown.
     expect(find.text('0 / 100'), findsWidgets);
     expect(tester.takeException(), isNull);

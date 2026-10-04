@@ -193,7 +193,7 @@ class LocationService {
     return fallback;
   }
 
-  /// Syncs buyer coordinates to the BagSakAni backend.
+  /// Syncs buyer coordinates to the BagsakAni backend.
   /// PRIVACY GUARANTEE: Never exposed to sellers; strictly internal for recommendation.
   Future<bool> syncBuyerLocation(double latitude, double longitude, [double? accuracy, String? municipality]) async {
     try {
@@ -313,7 +313,7 @@ extension LocationPermissionMessages on LocationPermissionState {
         return 'Location permission was not granted. '
             'You can still select your location manually on the map.';
       case LocationPermissionState.deniedForever:
-        return 'Location permission is turned off for BagSakAni. '
+        return 'Location permission is turned off for BagsakAni. '
             'You can enable it in your device settings, or select your '
             'location manually on the map.';
       case LocationPermissionState.serviceDisabled:
@@ -331,7 +331,7 @@ extension LocationServiceMapSupport on LocationService {
   /// Resolves the current permission state, asking the buyer at most once.
   ///
   /// PRIVACY: this is only ever called from an explicit user action (the
-  /// "Use My Current Location" button) — BagSakAni never tracks a buyer or a
+  /// "Use My Current Location" button) — BagsakAni never tracks a buyer or a
   /// seller in the background.
   ///
   /// With [allowPrompt] false the current permission is only *checked*: a

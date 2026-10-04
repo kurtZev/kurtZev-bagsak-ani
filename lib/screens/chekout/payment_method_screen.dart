@@ -81,7 +81,6 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
             // ======================================================
             Expanded(
               child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.xxl),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,7 +113,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                               children: [
                                 Flexible(
                                   child: Text(
-                                    'BagSakAni ${widget.selectedPlan}',
+                                    'BagsakAni ${widget.selectedPlan}',
                                     style: context.text.titleMedium,
                                   ),
                                 ),

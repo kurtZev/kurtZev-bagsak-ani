@@ -141,7 +141,7 @@ class ProductCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Text('🔥', style: TextStyle(fontSize: AppTextSize.caption)),
+                              Icon(Icons.local_fire_department_rounded, size: 14, color: AppColors.onStatus),
                               const SizedBox(width: AppSpace.xxs),
                               Text(
                                 product.discountPercentString,

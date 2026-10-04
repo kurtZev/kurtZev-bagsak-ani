@@ -44,13 +44,13 @@ class ReviewBuyer {
 
   factory ReviewBuyer.fromJson(Map<String, dynamic>? json) {
     if (json == null) {
-      return const ReviewBuyer(id: 0, name: 'BagSakAni Buyer');
+      return const ReviewBuyer(id: 0, name: 'BagsakAni Buyer');
     }
     return ReviewBuyer(
       id: _toInt(json['id']),
       name: (json['name']?.toString().trim().isNotEmpty ?? false)
           ? json['name'].toString()
-          : 'BagSakAni Buyer',
+          : 'BagsakAni Buyer',
       profileImage: resolveMediaUrl(json['profile_image']?.toString()),
     );
   }
@@ -113,7 +113,7 @@ class Review {
     );
   }
 
-  /// "September 7, 2026" — matches the date style used across BagSakAni.
+  /// "September 7, 2026" — matches the date style used across BagsakAni.
   String get formattedDate {
     final date = createdAt;
     if (date == null) return '';
