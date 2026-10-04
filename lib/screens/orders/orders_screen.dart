@@ -12,6 +12,8 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
 
@@ -102,7 +104,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 // HEADER
                 Container(
                   color: AppColors.surface,
-                  padding: const EdgeInsets.fromLTRB(4, 8, 14, 8),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
                       IconButton(
@@ -119,15 +121,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         ),
                       ),
 
-                      const SizedBox(width: 2),
+                      const SizedBox(width: AppSpace.xxs),
 
                       Text(
                         'My Orders',
-                        style: TextStyle(
-                          color: AppColors.primaryGreen,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                       ),
                     ],
                   ),
@@ -136,7 +134,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 // FILTERS
                 Container(
                   color: AppColors.surface,
-                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xs, AppSpace.lg, AppSpace.md),
                   child: SizedBox(
                     height: 46,
 
@@ -163,14 +161,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               duration: AppMotion.fast,
                               curve: AppMotion.ease,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 8,
+                                horizontal: AppSpace.lg,
+                                vertical: AppSpace.sm,
                               ),
 
                               decoration: BoxDecoration(
                                 color: selected ? AppColors.primaryGreen : AppColors.surface,
 
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(AppRadius.xl),
 
                                 border: Border.all(
                                   color: selected ? AppColors.primaryGreen : AppColors.border,
@@ -187,7 +185,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
 
-                                    fontSize: 14,
+                                    fontSize: AppTextSize.body,
                                   ),
                                   child: Text(label),
                                 ),
@@ -197,7 +195,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         );
                       },
 
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      separatorBuilder: (_, _) => const SizedBox(width: AppSpace.sm),
                     ),
                   ),
                 ),
@@ -206,7 +204,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 Expanded(
                   child: _loading && orders.isEmpty
                       ? SkeletonList(
-                          padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+                          padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.lg),
                           itemCount: 4,
                           semanticLabel: 'Loading orders',
                           itemBuilder: (_, _) => const SkeletonOrderCard(),
@@ -257,74 +255,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
   ) {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
-
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // ORDER ICON
-            Container(
-              width: 90,
-              height: 90,
-
-              decoration: BoxDecoration(
-                color: lightGreen,
-                shape: BoxShape.circle,
-              ),
-
-              child: Icon(
-                Icons.receipt_long_outlined,
-                size: 45,
-                color: AppColors.primaryGreen,
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // TITLE
-            Text(
-              'No Orders Yet',
-              textAlign: TextAlign.center,
-
-              style: TextStyle(
-                color: AppColors.primaryText,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            // START SHOPPING BUTTON
-            SizedBox(
-              width: 220,
-              height: 52,
-
-              child: ElevatedButton(
-                onPressed: () {
-                  if (Navigator.canPop(context)) {
-                    Navigator.pop(context);
-                  }
-                },
-
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: darkGreen,
-                  foregroundColor: AppColors.onPrimary,
-                  elevation: 0,
-
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-
-                child: const Text(
-                  'Start shopping',
-
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-          ],
+        child: StateView.empty(
+          title: 'No orders yet',
+          message: 'Orders you place will show up here.',
+          icon: Icons.receipt_long_outlined,
+          actionLabel: 'Start shopping',
+          onAction: Navigator.canPop(context) ? () => Navigator.pop(context) : null,
         ),
       ),
     );
@@ -340,7 +276,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     Color lightGreen,
   ) {
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.lg),
 
       itemCount: orders.length,
 
@@ -363,17 +299,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
         return Entrance(stagger: true, animate: _entranceGate.animate, child: InkWell(
           onTap: () => _open(OrderDetailsScreen(order: order)),
 
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
 
           child: Container(
-            margin: const EdgeInsets.only(bottom: 12),
+            margin: const EdgeInsets.only(bottom: AppSpace.md),
 
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppSpace.md),
 
             decoration: BoxDecoration(
               color: AppColors.surface,
 
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
 
               border: Border.all(color: softBorder),
 
@@ -389,11 +325,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   source: product.image,
                   width: 76,
                   height: 76,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   placeholderIconSize: 32,
                 ),
 
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.md),
 
                 // ORDER INFORMATION
                 Expanded(
@@ -413,7 +349,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
 
-                          fontSize: 15,
+                          fontSize: AppTextSize.body,
 
                           color: AppColors.primaryText,
                         ),
@@ -427,29 +363,29 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
 
-                          style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                          style: context.text.bodySmall,
                         ),
 
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
 
                       // STATUS
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
+                          horizontal: AppSpace.md,
+                          vertical: AppSpace.xs,
                         ),
 
                         decoration: BoxDecoration(
                           color: statusColor,
 
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
 
                         child: Text(
                           order.statusLabel,
 
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: AppTextSize.small,
 
                             fontWeight: FontWeight.w700,
 
@@ -458,7 +394,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         ),
                       ),
 
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
 
                       // ORDER TOTAL
                       Row(
@@ -468,7 +404,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           Text(
                             'Total',
 
-                            style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
+                            style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
                           ),
 
                           Flexible(
@@ -480,14 +416,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                                 fontWeight: FontWeight.w800,
 
-                                fontSize: 17,
+                                fontSize: AppTextSize.bodyLarge,
                               ),
                             ),
                           ),
                         ],
                       ),
 
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
 
                       // ACTION BUTTON
                       Align(
@@ -525,13 +461,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           },
 
                           style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                           ),
 
                           child: Text(
                             actionText,
                             style: const TextStyle(
-                              fontSize: 15,
+                              fontSize: AppTextSize.body,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

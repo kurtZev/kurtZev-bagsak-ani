@@ -12,6 +12,7 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 /// "How was your purchase?" — the buyer's post-transaction feedback form.
 ///
 /// Reachable only for a completed order that the buyer has not reviewed yet;
@@ -119,20 +120,20 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
       builder: (sheetContext) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.sm),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Add a photo',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                style: context.text.titleLarge,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               ListTile(
                 leading: _sheetIcon(Icons.camera_alt_outlined),
                 title: const Text('Take a photo'),
@@ -158,10 +159,10 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
   Widget _sheetIcon(IconData icon) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(AppSpace.sm),
       decoration: BoxDecoration(
         color: AppColors.elevatedSurface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Icon(icon, color: AppColors.primaryGreen),
     );
@@ -345,20 +346,20 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                 _buildHeader(),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.xl),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildPromptCard(),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.lg),
                         _buildWrittenReviewSection(),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: AppSpace.lg),
                         _buildPhotoSection(),
                         if (_errorMessage != null) ...[
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpace.lg),
                           _buildErrorBanner(),
                         ],
-                        const SizedBox(height: 22),
+                        const SizedBox(height: AppSpace.xl),
                         _buildActions(),
                       ],
                     ),
@@ -375,7 +376,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   Widget _buildHeader() {
     return Container(
       color: AppColors.surface,
-      padding: const EdgeInsets.fromLTRB(4, 8, 14, 8),
+      padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
       child: Row(
         children: [
           IconButton(
@@ -383,15 +384,11 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
             tooltip: 'Back',
             icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
           ),
-          const SizedBox(width: 2),
+          const SizedBox(width: AppSpace.xxs),
           Flexible(
             child: Text(
               _isEditing ? 'Edit review' : 'Write a review',
-              style: TextStyle(
-                color: AppColors.primaryGreen,
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-              ),
+              style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
             ),
           ),
         ],
@@ -402,10 +399,10 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   Widget _buildPromptCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.xl),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -413,19 +410,15 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           Text(
             'How was your order?',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primaryText,
-            ),
+            style: context.text.titleLarge,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           Text(
             _shopName,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: AppColors.secondaryText),
+            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.lg),
           StarRatingSelector(
             rating: _rating,
             onChanged: _isSubmitting
@@ -449,9 +442,9 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       children: [
         Text(
           'Your review (optional)',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+          style: context.text.titleMedium,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         TextField(
           controller: _reviewController,
           enabled: !_isSubmitting,
@@ -459,18 +452,18 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           maxLength: kMaxReviewTextLength,
           // The counter is rendered below so the field keeps the app's styling.
           buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
-          style: const TextStyle(fontSize: 16, height: 1.5),
+          style: const TextStyle(fontSize: AppTextSize.bodyLarge, height: 1.5),
           decoration: const InputDecoration(
             hintText: 'e.g. Very fresh, and the seller was kind.',
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         Align(
           alignment: Alignment.centerRight,
           child: Text(
             '$length / $kMaxReviewTextLength',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppTextSize.caption,
               color: length >= kMaxReviewTextLength ? AppColors.error : AppColors.secondaryText,
             ),
           ),
@@ -491,19 +484,19 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
             Flexible(
               child: Text(
                 'Photos (optional)',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                style: context.text.titleMedium,
               ),
             ),
             const Spacer(),
             Flexible(
               child: Text(
                 '$_photoCount / $kMaxReviewPhotos',
-                style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                style: context.text.bodySmall,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.md),
 
         Wrap(
           spacing: 10,
@@ -562,7 +555,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           Positioned(
             left: 0,
             top: 16,
-            child: ClipRRect(borderRadius: BorderRadius.circular(12), child: child),
+            child: ClipRRect(borderRadius: BorderRadius.circular(AppRadius.md), child: child),
           ),
           if (onRemove != null)
             Positioned(
@@ -594,7 +587,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
   Widget _buildAddPhotoTile() {
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.only(top: AppSpace.lg),
       child: GestureDetector(
         onTap: (_isSubmitting || _isPickingImage) ? null : _showPhotoSourceSheet,
         child: Container(
@@ -602,7 +595,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           height: 84,
           decoration: BoxDecoration(
             color: AppColors.inputBackground,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: AppColors.border),
           ),
           child: _isPickingImage
@@ -617,8 +610,8 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.add_a_photo_outlined, size: 26, color: AppColors.primaryGreen),
-                    SizedBox(height: 4),
-                    Text('Add photo', style: TextStyle(fontSize: 13, color: AppColors.primaryText)),
+                    SizedBox(height: AppSpace.xs),
+                    Text('Add photo', style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText)),
                   ],
                 ),
         ),
@@ -629,21 +622,21 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   Widget _buildErrorBanner() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.errorSoft,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.error),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.error_outline_rounded, size: 22, color: AppColors.error),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(
               _errorMessage!,
-              style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.error),
+              style: TextStyle(fontSize: AppTextSize.body, height: 1.4, color: AppColors.error),
             ),
           ),
         ],
@@ -656,7 +649,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       children: [
         if (_isSubmitting && _photos.isNotEmpty) ...[
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             child: LinearProgressIndicator(
               value: _uploadProgress == 0 ? null : _uploadProgress,
               minHeight: 6,
@@ -664,12 +657,12 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
               valueColor: AlwaysStoppedAnimation(AppColors.primaryGreen),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Text(
             'Uploading ${_photos.length} photo${_photos.length == 1 ? '' : 's'}…',
-            style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
         ],
 
         SizedBox(
@@ -677,10 +670,8 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           child: ElevatedButton(
             onPressed: _isSubmitting ? null : _submit,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: AppColors.onPrimary,
               minimumSize: const Size.fromHeight(54),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
             ),
             child: _isSubmitting
                 ? SizedBox(
@@ -690,12 +681,12 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                   )
                 : Text(
                     _isEditing ? 'Save' : 'Post review',
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700),
                   ),
           ),
         ),
 
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.md),
 
         TextButton(
           onPressed: _isSubmitting ? null : () => Navigator.pop(context),
@@ -705,7 +696,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           ),
           child: Text(
             _isEditing ? 'Cancel' : 'Not now',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600),
           ),
         ),
       ],

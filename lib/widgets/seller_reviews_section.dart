@@ -115,7 +115,7 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
       children: [
         Text(
           'Reviews',
-          style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+          style: context.text.titleMedium,
         ),
 
         const SizedBox(height: AppSpace.md),
@@ -177,7 +177,7 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
           Text(
             _errorMessage!,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText),
+            style: context.text.bodyMedium,
           ),
           const SizedBox(height: AppSpace.md),
           TextButton.icon(

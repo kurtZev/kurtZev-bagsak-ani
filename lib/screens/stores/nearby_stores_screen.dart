@@ -761,7 +761,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                 },
                 textInputAction: TextInputAction.search,
                 cursorColor: AppColors.primaryGreen,
-                style: TextStyle(fontSize: AppTextSize.bodyLarge, color: AppColors.primaryText),
+                style: context.text.bodyLarge,
                 decoration: InputDecoration(
                   hintText: 'Search stores near you...',
                   hintStyle: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
@@ -1187,11 +1187,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
-                      fontSize: AppTextSize.bodyLarge,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryText,
-                    ),
+                    style: context.text.titleMedium,
                   ),
                   const SizedBox(height: AppSpace.xxs),
                   Text(
@@ -1404,7 +1400,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
             'by $seller',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
+            style: context.text.bodySmall,
           ),
         ],
         const SizedBox(height: AppSpace.xs),
@@ -1466,7 +1462,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
           const SizedBox(height: AppSpace.xxs),
           Text(
             hours,
-            style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
+            style: context.text.bodySmall,
           ),
         ],
         if (store.categorySummary.isNotEmpty) ...[
@@ -1648,10 +1644,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
               ),
               Text(
                 sortLabel,
-                style: TextStyle(
-                  fontSize: AppTextSize.small,
-                  color: AppColors.secondaryText,
-                ),
+                style: context.text.bodySmall,
               ),
             ],
           ),
@@ -1950,11 +1943,7 @@ class _CenteredState extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: AppTextSize.bodyLarge,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primaryText,
-              ),
+              style: context.text.titleMedium,
             ),
             const SizedBox(height: AppSpace.sm),
             Text(

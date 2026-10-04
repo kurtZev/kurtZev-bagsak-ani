@@ -78,10 +78,10 @@ class GCashAccountCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('$provider account name', style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText)),
+                    Text('$provider account name', style: context.text.bodySmall),
                     Text(
                       accountName,
-                      style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                      style: context.text.titleMedium,
                     ),
                   ],
                 ),
@@ -89,7 +89,7 @@ class GCashAccountCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpace.md),
-          Text('$provider number', style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText)),
+          Text('$provider number', style: context.text.bodySmall),
           SelectableText(
             accountNumber,
             style: TextStyle(
@@ -149,7 +149,7 @@ class GCashAccountCard extends StatelessWidget {
                         child: Text(
                           'QR code could not be loaded. Use the number above.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
+                          style: context.text.bodySmall,
                         ),
                       ),
                     ),

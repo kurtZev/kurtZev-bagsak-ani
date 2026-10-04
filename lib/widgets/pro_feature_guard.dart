@@ -138,11 +138,7 @@ class ProFeatureGuard extends StatelessWidget {
                                       Flexible(
                                         child: Text(
                                           featureName,
-                                          style: TextStyle(
-                                            fontSize: AppTextSize.title,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.primaryText,
-                                          ),
+                                          style: context.text.titleLarge,
                                         ),
                                       ),
                                       const SizedBox(width: AppSpace.sm),
@@ -299,11 +295,7 @@ class ProFeatureGuard extends StatelessWidget {
           Expanded(
             child: Text(
               'BagSakAni Pro',
-              style: TextStyle(
-                color: AppColors.primaryGreen,
-                fontSize: AppTextSize.title,
-                fontWeight: FontWeight.w700,
-              ),
+              style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
             ),
           ),
         ],

@@ -9,6 +9,8 @@ import '../../widgets/star_rating.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 /// Full "Buyer Reviews" list for one shop, with the rating breakdown on top
 /// and a star filter.
 class SellerReviewsScreen extends StatefulWidget {
@@ -97,7 +99,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
   Widget _buildHeader() {
     return Container(
       color: AppColors.surface,
-      padding: const EdgeInsets.fromLTRB(4, 8, 14, 8),
+      padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
       child: Row(
         children: [
           IconButton(
@@ -105,25 +107,21 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
             tooltip: 'Back',
             icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
           ),
-          const SizedBox(width: 2),
+          const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Reviews',
-                  style: TextStyle(
-                    color: AppColors.primaryGreen,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                 ),
                 if (widget.shopName.isNotEmpty)
                   Text(
                     widget.shopName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+                    style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                   ),
               ],
             ),
@@ -136,7 +134,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
   Widget _buildBody() {
     if (_isLoading) {
       return SkeletonList(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+        padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
         itemCount: 4,
         semanticLabel: 'Loading reviews',
         itemBuilder: (_, _) => const SkeletonReviewTile(),
@@ -145,25 +143,11 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
 
     if (_errorMessage != null) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.wifi_off_rounded, size: 34, color: AppColors.warning),
-              const SizedBox(height: 10),
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, color: AppColors.primaryText, height: 1.4),
-              ),
-              const SizedBox(height: 14),
-              ElevatedButton.icon(
-                onPressed: _load,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Try again'),
-              ),
-            ],
+        child: SingleChildScrollView(
+          child: StateView.error(
+            title: 'Could not load reviews',
+            message: _errorMessage,
+            onAction: _load,
           ),
         ),
       );
@@ -175,24 +159,24 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
       color: AppColors.primaryGreen,
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+        padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.lg),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: AppColors.border),
             ),
             child: RatingBreakdown(summary: _summary),
           ),
 
           if (_summary.hasReviews) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.lg),
             _buildFilters(),
           ],
 
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.lg),
 
           if (visible.isEmpty)
             EmptyReviewsPlaceholder(
@@ -215,7 +199,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: filters.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpace.sm),
         itemBuilder: (context, index) {
           final value = filters[index];
           final selected = value == _starFilter;
@@ -223,22 +207,22 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
           return GestureDetector(
             onTap: () => setState(() => _starFilter = value),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.sm),
               decoration: BoxDecoration(
                 color: selected ? AppColors.elevatedSurface : AppColors.surface,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(color: selected ? AppColors.primaryGreen : AppColors.border),
               ),
               child: Row(
                 children: [
                   if (value != null) ...[
                     Icon(Icons.star_rounded, size: 18, color: AppColors.warning),
-                    const SizedBox(width: 3),
+                    const SizedBox(width: AppSpace.xs),
                   ],
                   Text(
                     value == null ? 'All' : '$value (${_summary.countFor(value)})',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppTextSize.body,
                       fontWeight: FontWeight.w600,
                       color: selected ? AppColors.primaryGreen : AppColors.primaryText,
                     ),
@@ -268,7 +252,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(child: Column(children: left.map((r) => ReviewCard(review: r)).toList())),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
         Expanded(child: Column(children: right.map((r) => ReviewCard(review: r)).toList())),
       ],
     );

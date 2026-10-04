@@ -722,7 +722,7 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Text(
               'Could not load more products.',
-              style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.small),
+              style: context.text.bodySmall,
             ),
             const SizedBox(height: AppSpace.sm),
             OutlinedButton.icon(

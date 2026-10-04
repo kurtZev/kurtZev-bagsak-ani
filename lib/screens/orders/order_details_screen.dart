@@ -14,6 +14,7 @@ import '../reviews/write_review_screen.dart';
 import 'track_order_screen.dart';
 import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class OrderDetailsScreen extends StatefulWidget {
   final Order order;
 
@@ -238,8 +239,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
+                    horizontal: AppSpace.lg,
+                    vertical: AppSpace.sm,
                   ),
                   child: Row(
                     children: [
@@ -255,11 +256,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                       Expanded(
                         child: Text(
                           'Order Details',
-                          style: TextStyle(
-                            color: AppColors.primaryGreen,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
                     ],
@@ -267,7 +264,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(AppSpace.lg),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -275,32 +272,32 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                           'Order #${order.orderNumber}',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            fontSize: 15,
+                            fontSize: AppTextSize.body,
                             color: AppColors.primaryText,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpace.sm),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
+                            horizontal: AppSpace.md,
+                            vertical: AppSpace.sm,
                           ),
                           decoration: BoxDecoration(
                             color: orderStatus == OrderStatus.cancelled
                                 ? AppColors.errorSoft
                                 : AppColors.warningSoft,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
                           child: Text(
                             order.statusLabel,
                             style: TextStyle(
                               color: AppColors.primaryText,
                               fontWeight: FontWeight.w700,
-                              fontSize: 15,
+                              fontSize: AppTextSize.body,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: AppSpace.lg),
                         ConstrainedBox(
                           constraints: const BoxConstraints(minHeight: 54),
                           child: Row(
@@ -342,7 +339,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                                         )
                                                       : null),
                                           ),
-                                          const SizedBox(height: 6),
+                                          const SizedBox(height: AppSpace.sm),
                                           // One line always: shrinks on narrow
                                           // phones rather than splitting a word.
                                           FittedBox(
@@ -352,7 +349,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                               maxLines: 1,
                                               softWrap: false,
                                               style: TextStyle(
-                                                fontSize: 12,
+                                                fontSize: AppTextSize.caption,
                                                 color: isCompleted
                                                     ? AppColors.primaryGreen
                                                     : AppColors.secondaryText,
@@ -380,36 +377,32 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             }),
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: AppSpace.lg),
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(14),
+                          padding: const EdgeInsets.all(AppSpace.lg),
                           decoration: BoxDecoration(
                             color: AppColors.elevatedSurface,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                             border: Border.all(color: AppColors.border),
                           ),
                           child: order.isDelivery
                               ? _buildDeliveryInfo(order, address)
                               : _buildHandoverInfo(order),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: AppSpace.lg),
                         Text(
                           'Items',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 17,
-                            color: AppColors.primaryText,
-                          ),
+                          style: context.text.titleMedium,
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpace.md),
                         ...order.items.map(
                           (item) => Container(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            padding: const EdgeInsets.all(10),
+                            margin: const EdgeInsets.only(bottom: AppSpace.md),
+                            padding: const EdgeInsets.all(AppSpace.md),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               border: Border.all(color: AppColors.border),
                             ),
                             child: Row(
@@ -420,10 +413,10 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                   source: item.product.image,
                                   width: 58,
                                   height: 58,
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(AppRadius.md),
                                   placeholderIconSize: 28,
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: AppSpace.md),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
@@ -433,26 +426,19 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                         item.product.name,
                                         style: TextStyle(
                                           fontWeight: FontWeight.w700,
-                                          fontSize: 15,
+                                          fontSize: AppTextSize.body,
                                           color: AppColors.primaryText,
                                         ),
                                       ),
                                       if (item.product.seller.isNotEmpty)
                                         Text(
                                           item.product.seller,
-                                          style: TextStyle(
-                                            color: AppColors.secondaryText,
-                                            fontSize: 13,
-                                          ),
+                                          style: context.text.bodySmall,
                                         ),
-                                      const SizedBox(height: 4),
+                                      const SizedBox(height: AppSpace.xs),
                                       Text(
                                         '${item.quantity} × ₱${item.product.price.toStringAsFixed(0)}/${item.product.unit ?? 'kg'}',
-                                        style: TextStyle(
-                                          color: AppColors.primaryText,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 14,
-                                        ),
+                                        style: context.text.titleSmall,
                                       ),
                                     ],
                                   ),
@@ -461,12 +447,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: AppSpace.lg),
                         Container(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(AppSpace.md),
                           decoration: BoxDecoration(
                             color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                             border: Border.all(color: AppColors.border),
                           ),
                           child: Column(
@@ -476,15 +462,15 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                 '₱${order.subtotal.toStringAsFixed(2)}',
                               ),
                               if (order.shipping > 0) ...[
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppSpace.sm),
                                 _summaryRow(
                                   'Delivery fee',
                                   '₱${order.shipping.toStringAsFixed(2)}',
                                 ),
                               ],
-                              const SizedBox(height: 8),
+                              const SizedBox(height: AppSpace.sm),
                               _summaryRow('Payment', order.paymentMethod),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: AppSpace.sm),
                               _summaryRow(
                                 'Ordered',
                                 '${order.createdAt.day}/${order.createdAt.month}/${order.createdAt.year} ${_formatTime(order.createdAt)}',
@@ -500,7 +486,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                         ),
                         // BUYER REVIEW — completed transactions only
                         if (order.status == OrderStatus.completed) ...[
-                          const SizedBox(height: 18),
+                          const SizedBox(height: AppSpace.lg),
                           _buildReviewSection(),
                         ],
 
@@ -508,7 +494,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                         // old button showed a fixed, made-up status list).
                         if (orderStatus != OrderStatus.completed &&
                             orderStatus != OrderStatus.cancelled) ...[
-                          const SizedBox(height: 20),
+                          const SizedBox(height: AppSpace.xl),
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton.icon(
@@ -521,7 +507,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
                         // ORDER RECEIVED — once the seller has shipped.
                         if (OrderProgress.canReceive(order)) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton.icon(
@@ -534,7 +520,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
                         // CANCEL ORDER — only until the seller ships.
                         if (OrderProgress.canCancel(order)) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           SizedBox(
                             width: double.infinity,
                             child: OutlinedButton.icon(
@@ -549,7 +535,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.lg),
                       ],
                     ),
                   ),
@@ -566,7 +552,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   Widget _buildReviewSection() {
     if (_isLoadingReview) {
       return Padding(
-        padding: EdgeInsets.symmetric(vertical: 16),
+        padding: EdgeInsets.symmetric(vertical: AppSpace.lg),
         child: Center(
           child: SizedBox(
             width: 22,
@@ -580,23 +566,19 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     if (_reviewStatus.canReview) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.lg),
         decoration: BoxDecoration(
           color: AppColors.elevatedSurface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: AppColors.border),
         ),
         child: Column(
           children: [
             Text(
               'How was your order?',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primaryText,
-              ),
+              style: context.text.titleMedium,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
@@ -617,11 +599,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
           Row(
             children: [
               Icon(Icons.check_circle_rounded, size: 22, color: AppColors.primaryGreen),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpace.sm),
               Text(
                 'Your review',
                 style: TextStyle(
-                  fontSize: 17,
+                  fontSize: AppTextSize.bodyLarge,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primaryGreen,
                 ),
@@ -635,7 +617,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                 ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           ..._reviewStatus.reviews.map(
             (review) => ReviewCard(review: review, showSellerName: true),
           ),
@@ -654,38 +636,38 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         Row(
           children: [
             Icon(Icons.local_shipping_outlined, size: 22, color: AppColors.primaryGreen),
-            SizedBox(width: 8),
+            SizedBox(width: AppSpace.sm),
             Text(
               'Delivery',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.primaryText),
+              style: context.text.titleMedium,
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         if (address.fullName.isNotEmpty || address.phone.isNotEmpty)
           Text(
             [address.fullName, address.phone].where((s) => s.isNotEmpty).join(' · '),
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.primaryText),
+            style: context.text.titleSmall,
           ),
         if (address.displayAddress.isNotEmpty) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           Text(
             address.displayAddress,
-            style: TextStyle(color: AppColors.primaryText, fontSize: 14, height: 1.35),
+            style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.35),
           ),
         ],
         if (order.deliveryInstructions.trim().isNotEmpty) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           Text(
             'Note: ${order.deliveryInstructions.trim()}',
-            style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
+            style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
           ),
         ],
 
         // The exact drop-off pinned at checkout. Absent on orders placed
         // before the map feature.
         if (order.hasDeliveryLocation) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -712,20 +694,20 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
               size: 22,
               color: AppColors.primaryGreen,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             Flexible(
               child: Text(
                 isPickup ? 'Pick up at store' : 'Meet up with seller',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.primaryText),
+                style: context.text.titleMedium,
               ),
             ),
           ],
         ),
         if (order.meetupDetails.trim().isNotEmpty) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(
             order.meetupDetails.trim(),
-            style: TextStyle(color: AppColors.primaryText, fontSize: 14, height: 1.35),
+            style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.35),
           ),
         ],
         // The meeting place is shared with the seller; either side may set it
@@ -733,7 +715,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         if (order.isMeetUp &&
             order.status != OrderStatus.completed &&
             order.status != OrderStatus.cancelled) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -765,7 +747,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
         Flexible(
           child: Text(
             value,

@@ -4,6 +4,7 @@ import '../../services/address_service.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class AddAddressScreen extends StatefulWidget {
   const AddAddressScreen({super.key});
 
@@ -77,11 +78,11 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     TextInputType keyboardType = TextInputType.text,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: AppSpace.lg),
       child: TextFormField(
         controller: controller,
         keyboardType: keyboardType,
-        style: const TextStyle(fontSize: 16),
+        style: const TextStyle(fontSize: AppTextSize.bodyLarge),
         decoration: InputDecoration(labelText: label),
         validator: required
             ? (v) => v == null || v.trim().isEmpty ? 'Please fill this in' : null
@@ -101,7 +102,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.sm, AppSpace.sm),
                   child: Row(
                     children: [
                       IconButton(
@@ -116,11 +117,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                       Expanded(
                         child: Text(
                           'Add address',
-                          style: TextStyle(
-                            color: AppColors.primaryGreen,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
                     ],
@@ -128,7 +125,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.xl),
                     child: Form(
                       key: _formKey,
                       child: Column(
@@ -150,12 +147,12 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                             required: true,
                             keyboardType: TextInputType.number,
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpace.xs),
                           Container(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(AppSpace.md),
                             decoration: BoxDecoration(
                               color: AppColors.inputBackground,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               border: Border.all(color: AppColors.border),
                             ),
                             child: Row(
@@ -164,7 +161,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                 const Flexible(
                                   child: Text(
                                     'Use as my main address',
-                                    style: TextStyle(fontSize: 15),
+                                    style: TextStyle(fontSize: AppTextSize.body),
                                   ),
                                 ),
                                 Switch(
@@ -175,16 +172,13 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: AppSpace.lg),
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
                               onPressed: _isSaving ? null : _saveAddress,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primaryGreen,
-                              ),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
                                 child: _isSaving
                                     ? SizedBox(
                                         height: 20,

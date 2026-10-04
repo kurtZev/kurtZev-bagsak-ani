@@ -208,7 +208,7 @@ class RatingBreakdown extends StatelessWidget {
               Text(
                 summary.countLabel,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
+                style: context.text.bodySmall,
               ),
             ],
           ),
@@ -258,7 +258,7 @@ class RatingBreakdown extends StatelessWidget {
                           '${summary.countFor(star)}',
                           textAlign: TextAlign.right,
                           maxLines: 1,
-                          style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
+                          style: context.text.bodySmall,
                         ),
                       ),
                     ],

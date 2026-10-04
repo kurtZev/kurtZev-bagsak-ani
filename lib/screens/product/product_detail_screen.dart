@@ -24,6 +24,8 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 import '../../utils/peso.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 class ProductDetailScreen extends StatefulWidget {
   final int? productId;
   final int? sellerId;
@@ -214,12 +216,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               padding: EdgeInsets.only(top: 1),
               child: Icon(Icons.location_on_outlined, size: 22, color: AppColors.primaryGreen),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpace.sm),
             Expanded(
               child: Text(
                 address.isNotEmpty ? address : 'Farm location',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: AppTextSize.body,
                   color: AppColors.primaryText,
                   height: 1.35,
                 ),
@@ -228,7 +230,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ],
         ),
         if (point != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
             child: PressScale(child: OutlinedButton.icon(
@@ -422,14 +424,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             top: 10,
             right: 10,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.xs),
               decoration: BoxDecoration(
                 color: AppColors.shadow.withValues(alpha: 0.54),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Text(
                 '${_galleryIndex + 1} / ${urls.length}',
-                style: TextStyle(color: AppColors.onPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(color: AppColors.onPrimary, fontSize: AppTextSize.caption, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -441,7 +443,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               height: 46,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
                 itemCount: urls.length,
                 itemBuilder: (context, index) {
                   final bool isActive = index == _galleryIndex;
@@ -453,9 +455,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                     child: Container(
                       width: 40,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      margin: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         border: Border.all(color: isActive ? AppColors.surface : AppColors.onPrimary.withValues(alpha: 0.54), width: isActive ? 2 : 1),
                       ),
                       clipBehavior: Clip.antiAlias,
@@ -585,7 +587,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           : SafeArea(
               top: false,
               child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.lg),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   border: Border(top: BorderSide(color: AppColors.border, width: 1)),
@@ -605,7 +607,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 Container(
                   height: 60,
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     border: Border(
@@ -624,14 +626,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         ),
                       ),
 
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.xs),
 
                       Flexible(
                         child: Text(
                           'Product',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
+                          style: context.text.titleLarge!.copyWith(
                             color: AppColors.primaryGreen,
                           ),
                         ),
@@ -645,7 +645,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     padding: Responsive.isDesktop(context)
-                        ? const EdgeInsets.all(28)
+                        ? const EdgeInsets.all(AppSpace.xl)
                         : EdgeInsets.zero,
                     child: Responsive.isDesktop(context)
                         ? Row(
@@ -657,7 +657,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 child: Container(
                                   decoration: BoxDecoration(
                                     color: AppColors.elevatedSurface,
-                                    borderRadius: BorderRadius.circular(16),
+                                    borderRadius: BorderRadius.circular(AppRadius.lg),
                                     border: Border.all(color: AppColors.border),
                                   ),
                                   clipBehavior: Clip.antiAlias,
@@ -668,16 +668,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 ),
                               ),
 
-                              const SizedBox(width: 32),
+                              const SizedBox(width: AppSpace.xxl),
 
                               // RIGHT COLUMN: Details & Actions
                               Expanded(
                                 flex: 6,
                                 child: Container(
-                                  padding: const EdgeInsets.all(24),
+                                  padding: const EdgeInsets.all(AppSpace.xl),
                                   decoration: BoxDecoration(
                                     color: AppColors.surface,
-                                    borderRadius: BorderRadius.circular(16),
+                                    borderRadius: BorderRadius.circular(AppRadius.lg),
                                     border: Border.all(color: AppColors.border),
                                     boxShadow: [
                                       BoxShadow(
@@ -691,9 +691,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       _buildProductInfoSection(),
-                                      const SizedBox(height: 24),
+                                      const SizedBox(height: AppSpace.xl),
                                       Divider(height: 1, color: AppColors.border),
-                                      const SizedBox(height: 24),
+                                      const SizedBox(height: AppSpace.xl),
                                       _buildActionButtonsRow(),
                                     ],
                                   ),
@@ -715,7 +715,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               ),
 
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(16, 15, 16, 24),
+                                padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
                                 child: _buildProductInfoSection(),
                               ),
                             ],
@@ -742,15 +742,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           excludeSemantics: true,
           child: InkWell(
             onTap: _chatWithSeller,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             child: Container(
               height: 52,
               width: 56,
-              margin: const EdgeInsets.only(right: 8),
+              margin: const EdgeInsets.only(right: AppSpace.sm),
               decoration: BoxDecoration(
                 color: AppColors.elevatedSurface,
                 border: Border.all(color: AppColors.border, width: 1.5),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -761,7 +761,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     child: Text(
                       'Chat',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: AppTextSize.caption,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primaryGreen,
                       ),
@@ -779,10 +779,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: PressScale(child: OutlinedButton(
               onPressed: _isLoadingProduct ? null : _openPurchaseOptions,
               style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                 side: BorderSide(color: AppColors.primaryGreen, width: 1.5),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
               ),
               child: FittedBox(
@@ -791,7 +791,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   'Add to Cart',
                   style: TextStyle(
                     color: AppColors.primaryGreen,
-                    fontSize: 15,
+                    fontSize: AppTextSize.body,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -800,7 +800,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ),
         ),
 
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpace.sm),
 
         Expanded(
           child: SizedBox(
@@ -808,12 +808,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: PressScale(child: ElevatedButton(
               onPressed: _isLoadingProduct ? null : _openPurchaseOptions,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryGreen,
-                foregroundColor: AppColors.onPrimary,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
               ),
               child: _isLoadingProduct
@@ -830,7 +827,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       child: Text(
                         'Buy Now',
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: AppTextSize.body,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -845,31 +842,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Widget _buildProductInfoSection() {
     if (_showDetailSkeleton) return const SkeletonProductDetailInfo();
     if (_showLoadError) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Column(
-          children: [
-            Icon(Icons.wifi_off_rounded, color: AppColors.warning, size: 40),
-            const SizedBox(height: 8),
-            Text(
-              'Could not load this product.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, color: AppColors.primaryText),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Check your connection, then try again.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton.icon(
-              onPressed: _loadFullProduct,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Try again'),
-            ),
-          ],
-        ),
+      return StateView.offline(
+        title: 'Could not load this product',
+        onAction: _loadFullProduct,
       );
     }
     return Entrance(child: Column(
@@ -883,16 +858,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    _name,
-                    style: TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryText,
-                    ),
-                  ),
+                  Text(_name, style: context.text.titleLarge),
 
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.sm),
 
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -900,24 +868,23 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       Flexible(
                         child: Text(
                           _price,
-                          style: TextStyle(
+                          style: context.text.headlineSmall!.copyWith(
                             color: AppColors.primaryGreen,
-                            fontSize: 22,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
 
-                      const SizedBox(width: 5),
+                      const SizedBox(width: AppSpace.xs),
 
                       Flexible(
                         child: Padding(
-                          padding: const EdgeInsets.only(bottom: 2),
+                          padding: const EdgeInsets.only(bottom: AppSpace.xxs),
                           child: Text(
                             _unit.isEmpty ? '' : '/ $_unit',
                             style: TextStyle(
                               color: AppColors.secondaryText,
-                              fontSize: 14,
+                              fontSize: AppTextSize.body,
                             ),
                           ),
                         ),
@@ -931,16 +898,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             // SELLER RATING — live once the reviews section reports it; before
             // that only a real rating passed in, and nothing when there is none.
             if (_sellerRating != null && _sellerRating!.hasReviews)
-              RatingChip(summary: _sellerRating!, fontSize: 14)
+              RatingChip(summary: _sellerRating!, fontSize: AppTextSize.body)
             else if (_sellerRating == null && _sellerRatingText.isNotEmpty)
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 5,
+                  horizontal: AppSpace.sm,
+                  vertical: AppSpace.xs,
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.elevatedSurface,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Row(
                   children: [
@@ -949,14 +916,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       size: 17,
                       color: AppColors.warning,
                     ),
-                    const SizedBox(width: 3),
+                    const SizedBox(width: AppSpace.xs),
                     Text(
                       _sellerRatingText,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primaryText,
-                      ),
+                      style: context.text.titleSmall,
                     ),
                   ],
                 ),
@@ -966,7 +929,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
         // ✓ AI FRESHNESS BADGE (only while the 24-hour verification is active)
         if (_resolvedProduct != null && _resolvedProduct!.hasActiveFreshVerification) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           Wrap(
             spacing: 8,
             runSpacing: 4,
@@ -975,13 +938,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               FreshnessBadge(product: _resolvedProduct!),
               Text(
                 'AI photo check, not a safety guarantee',
-                style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.caption),
               ),
             ],
           ),
         ],
 
-        const SizedBox(height: 13),
+        const SizedBox(height: AppSpace.md),
 
         // 🔥 BAGSAK PRESYO BANNER (only shown when active)
         if (_resolvedProduct != null && _resolvedProduct!.hasActiveBagsakPresyo)
@@ -993,10 +956,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         // SELLER CARD — who sells it, where the farm is, and the shop link.
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSpace.md),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: AppColors.border),
           ),
           child: Column(
@@ -1014,7 +977,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     child: _buildSellerImage(),
                   ),
 
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpace.md),
 
                   Expanded(
                     child: Row(
@@ -1025,7 +988,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 15,
+                              fontSize: AppTextSize.body,
                               fontWeight: FontWeight.w700,
                               color: AppColors.primaryText,
                             ),
@@ -1033,24 +996,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         ),
                         // Admin-verified seller; independent of any plan.
                         if (_resolvedProduct?.sellerIsVerified ?? false) ...[
-                          const SizedBox(width: 6),
+                          const SizedBox(width: AppSpace.sm),
                           const VerifiedSellerBadge(compact: true),
                         ],
                       ],
                     ),
                   ),
 
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.sm),
 
                   // 🏪 VISIT SHOP
                   PressScale(child: TextButton.icon(
                     onPressed: _visitShop,
                     style: TextButton.styleFrom(
                       backgroundColor: AppColors.primaryBackground,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
                     ),
                     icon: const Icon(Icons.storefront_outlined, size: 20),
                     label: const Text('Shop'),
@@ -1064,7 +1024,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ),
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
 
         // STOCK — only when the seller's real stock is known.
         if (_stock.isNotEmpty) Row(
@@ -1074,14 +1034,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               size: 22,
               color: AppColors.warning,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             Flexible(
               child: Text(
                 _stock,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.primaryText,
-                ),
+                style: context.text.bodyMedium,
               ),
             ),
           ],
@@ -1089,23 +1046,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
         // DESCRIPTION
         if (_description.trim().isNotEmpty) ...[
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.lg),
 
           Text(
             'About this product',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primaryText,
-            ),
+            style: context.text.titleMedium,
           ),
 
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
 
           Text(
             _description,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: AppTextSize.body,
               height: 1.5,
               color: AppColors.primaryText,
             ),
@@ -1114,9 +1067,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
         // BUYER REVIEWS
         if (_sellerId != null && _sellerId! > 0) ...[
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpace.xl),
           Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.lg),
           SellerReviewsSection(
             sellerId: _sellerId!,
             shopName: _sellerName,
@@ -1139,13 +1092,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final expiresLabel = product.bagsakExpiresFormatted;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: AppSpace.lg),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         // Solid deep orange keeps white text readable (the old light-orange
         // gradient end was too pale for small text).
         color: AppColors.warning,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1158,25 +1111,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   style: TextStyle(
                     color: AppColors.onStatus,
                     fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                    fontSize: AppTextSize.bodyLarge,
                   ),
                 ),
               ),
               if (discount.isNotEmpty)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Text(
                     discount,
-                    style: TextStyle(color: AppColors.warning, fontWeight: FontWeight.bold, fontSize: 14),
+                    style: TextStyle(color: AppColors.warning, fontWeight: FontWeight.bold, fontSize: AppTextSize.body),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Wrap(
             spacing: 8,
             crossAxisAlignment: WrapCrossAlignment.end,
@@ -1184,16 +1137,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               // Bagsak Price
               Text(
                 formatPesoPerUnit(bagsakPrice, unit),
-                style: TextStyle(color: AppColors.onStatus, fontSize: 24, fontWeight: FontWeight.w800),
+                style: TextStyle(color: AppColors.onStatus, fontSize: AppTextSize.headline, fontWeight: FontWeight.w800),
               ),
               // Original Price (strikethrough)
               Padding(
-                padding: const EdgeInsets.only(bottom: 3),
+                padding: const EdgeInsets.only(bottom: AppSpace.xs),
                 child: Text(
                   formatPeso(origPrice),
                   style: TextStyle(
                     color: AppColors.onStatus,
-                    fontSize: 15,
+                    fontSize: AppTextSize.body,
                     decoration: TextDecoration.lineThrough,
                     decorationColor: AppColors.onStatus,
                   ),
@@ -1202,29 +1155,29 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ],
           ),
           if (savings.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.xs),
             Text(
               'You save $savings',
-              style: TextStyle(color: AppColors.onStatus, fontSize: 14, fontWeight: FontWeight.w600),
+              style: TextStyle(color: AppColors.onStatus, fontSize: AppTextSize.body, fontWeight: FontWeight.w600),
             ),
           ],
           if (reason.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.xs),
             Text(
               reason,
-              style: TextStyle(color: AppColors.onStatus, fontSize: 13),
+              style: TextStyle(color: AppColors.onStatus, fontSize: AppTextSize.small),
             ),
           ],
           if (expiresLabel != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             Row(
               children: [
                 Icon(Icons.timer_outlined, size: 18, color: AppColors.onStatus),
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpace.xs),
                 Flexible(
                   child: Text(
                     expiresLabel,
-                    style: TextStyle(color: AppColors.onStatus, fontSize: 13),
+                    style: TextStyle(color: AppColors.onStatus, fontSize: AppTextSize.small),
                   ),
                 ),
               ],

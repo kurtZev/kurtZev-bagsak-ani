@@ -134,7 +134,7 @@ class CartItemCard extends StatelessWidget {
 
                       Text(
                         '₱${item.unitPrice.toStringAsFixed(2)} each',
-                        style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.small),
+                        style: context.text.bodySmall,
                       ),
 
                       FittedBox(
@@ -198,11 +198,7 @@ class CartItemCard extends StatelessWidget {
                       item.quantity.toString(),
                       textAlign: TextAlign.center,
                       maxLines: 1,
-                      style: TextStyle(
-                        fontSize: AppTextSize.bodyLarge,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryText,
-                      ),
+                      style: context.text.titleMedium,
                     ),
                   ),
                 ),

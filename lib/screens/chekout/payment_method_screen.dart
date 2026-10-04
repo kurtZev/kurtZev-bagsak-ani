@@ -3,6 +3,7 @@ import '../../services/subscription_service.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class PaymentMethodScreen extends StatefulWidget {
   final String? selectedPlan;
   final double? price;
@@ -49,7 +50,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
               ),
               child: Row(
                 children: [
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppSpace.xs),
 
                   // Back button
                   IconButton(
@@ -62,16 +63,12 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                     ),
                   ),
 
-                  const SizedBox(width: 5),
+                  const SizedBox(width: AppSpace.xs),
 
                   Flexible(
                     child: Text(
                       widget.selectedPlan != null ? 'Pay for plan' : 'Payment Methods',
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryGreen,
-                      ),
+                      style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                     ),
                   ),
                 ],
@@ -84,7 +81,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
             Expanded(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(22, 26, 22, 30),
+                padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.xxl),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -92,11 +89,11 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                     if (widget.selectedPlan != null) ...[
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        margin: const EdgeInsets.only(bottom: 22),
+                        padding: const EdgeInsets.all(AppSpace.lg),
+                        margin: const EdgeInsets.only(bottom: AppSpace.xl),
                         decoration: BoxDecoration(
                           color: AppColors.elevatedSurface,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                           border: Border.all(color: AppColors.border),
                         ),
                         child: Column(
@@ -105,30 +102,26 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                             Text(
                               'Plan',
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppTextSize.body,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.secondaryText,
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: AppSpace.sm),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Flexible(
                                   child: Text(
                                     'BagSakAni ${widget.selectedPlan}',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.primaryText,
-                                    ),
+                                    style: context.text.titleMedium,
                                   ),
                                 ),
                                 Flexible(
                                   child: Text(
                                     '₱${widget.price?.toInt() ?? 0}/month',
                                     style: TextStyle(
-                                      fontSize: 16,
+                                      fontSize: AppTextSize.bodyLarge,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.primaryGreen,
                                     ),
@@ -146,14 +139,10 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                     // ==================================================
                     Text(
                       'How will you pay?',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryText,
-                      ),
+                      style: context.text.titleMedium,
                     ),
 
-                    const SizedBox(height: 13),
+                    const SizedBox(height: AppSpace.md),
 
                     // ==================================================
                     // CASH ON DELIVERY
@@ -172,7 +161,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.md),
 
                     // ==================================================
                     // GCASH
@@ -195,26 +184,18 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.lg),
 
                     // ==================================================
                     // ACTION BUTTON
                     // ==================================================
                     if (widget.selectedPlan != null) ...[
-                      const SizedBox(height: 10),
+                      const SizedBox(height: AppSpace.md),
                       SizedBox(
                         width: double.infinity,
                         height: 54,
                         child: ElevatedButton(
                           onPressed: _isProcessing ? null : _confirmSubscriptionPayment,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryGreen,
-                            foregroundColor: AppColors.onPrimary,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                          ),
                           child: _isProcessing
                               ? SizedBox(
                                   width: 20,
@@ -227,7 +208,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                               : Text(
                                   'Pay ₱${widget.price?.toInt() ?? 0}',
                                   style: const TextStyle(
-                                    fontSize: 17,
+                                    fontSize: AppTextSize.bodyLarge,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -239,14 +220,6 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                         height: 45,
                         child: ElevatedButton(
                           onPressed: _addPaymentMethod,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryGreen,
-                            foregroundColor: AppColors.onPrimary,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -255,11 +228,11 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                                 size: 22,
                                 color: AppColors.onPrimary,
                               ),
-                              SizedBox(width: 8),
+                              SizedBox(width: AppSpace.sm),
                               Text(
                                 'Add Payment Method',
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: AppTextSize.body,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 0.1,
                                 ),
@@ -314,7 +287,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
           backgroundColor: submitted ? AppColors.primaryGreen : AppColors.error,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
         ),
       );
@@ -355,7 +328,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
             'Are you sure you want to remove this payment method?',
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           actions: [
             TextButton(
@@ -420,10 +393,10 @@ class _PaymentMethodCard extends StatelessWidget {
       child: Container(
         width: double.infinity,
         constraints: const BoxConstraints(minHeight: 70),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(
             color: selected ? AppColors.primaryGreen : AppColors.border,
             width: selected ? 1.6 : 1,
@@ -439,12 +412,12 @@ class _PaymentMethodCard extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(
                 color: iconBackground,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Icon(icon, color: iconColor, size: 21),
             ),
 
-            const SizedBox(width: 11),
+            const SizedBox(width: AppSpace.md),
 
             // ========================================================
             // PAYMENT INFORMATION
@@ -457,20 +430,16 @@ class _PaymentMethodCard extends StatelessWidget {
                   Text(
                     title,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryText,
-                    ),
+                    style: context.text.titleMedium,
                   ),
 
-                  const SizedBox(height: 3),
+                  const SizedBox(height: AppSpace.xs),
 
                   // Subtitle
                   Text(
                     subtitle,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppTextSize.body,
                       fontWeight: FontWeight.w400,
                       color: AppColors.secondaryText,
                     ),

@@ -159,9 +159,9 @@ Future<void> showSubscriptionErrorDialog(BuildContext context, Object error, {St
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       title: Text(
         pending ? 'Awaiting approval' : title,
-        style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold, fontSize: AppTextSize.title),
+        style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
       ),
-      content: Text(message, style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body)),
+      content: Text(message, style: context.text.bodyMedium),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext),

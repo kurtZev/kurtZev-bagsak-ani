@@ -5,6 +5,7 @@ import '../../models/address.dart';
 import 'add_address_screen.dart';
 import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class SelectAddressScreen extends StatefulWidget {
   const SelectAddressScreen({super.key});
 
@@ -46,7 +47,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.sm, AppSpace.sm),
                   child: Row(
                     children: [
                       IconButton(
@@ -61,11 +62,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                       Expanded(
                         child: Text(
                           'My Addresses',
-                          style: TextStyle(
-                            color: AppColors.primaryGreen,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
                     ],
@@ -88,14 +85,10 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                       size: 60,
                                       color: AppColors.secondaryText,
                                     ),
-                                    SizedBox(height: 12),
+                                    SizedBox(height: AppSpace.md),
                                     Text(
                                       'No address yet',
-                                      style: TextStyle(
-                                        color: AppColors.primaryText,
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                                      style: context.text.titleLarge,
                                     ),
                                   ],
                                 ),
@@ -104,7 +97,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                           )
                         : ListView.builder(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                             itemCount: svc.addresses.length,
                             itemBuilder: (context, index) {
                               final Address a = svc.addresses[index];
@@ -115,8 +108,8 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                   setState(() {});
                                 },
                                 child: Container(
-                                  margin: const EdgeInsets.symmetric(vertical: 8),
-                                  padding: const EdgeInsets.all(12),
+                                  margin: const EdgeInsets.symmetric(vertical: AppSpace.sm),
+                                  padding: const EdgeInsets.all(AppSpace.md),
                                   decoration: BoxDecoration(
                                     color: AppColors.surface,
                                     border: Border.all(
@@ -125,7 +118,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                           : AppColors.border,
                                       width: isSelected ? 1.5 : 1.0,
                                     ),
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(AppRadius.md),
                                   ),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,12 +139,12 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                                       ? AppColors.brightAccent
                                                       : AppColors.secondaryText,
                                                 ),
-                                                const SizedBox(width: 8),
+                                                const SizedBox(width: AppSpace.sm),
                                                 Flexible(
                                                   child: Text(
                                                     a.fullName,
                                                     style: const TextStyle(
-                                                      fontSize: 16,
+                                                      fontSize: AppTextSize.bodyLarge,
                                                       fontWeight: FontWeight.w700,
                                                     ),
                                                   ),
@@ -162,37 +155,34 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                           if (a.isDefault)
                                             Container(
                                               padding: const EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                                vertical: 2,
+                                                horizontal: AppSpace.sm,
+                                                vertical: AppSpace.xxs,
                                               ),
                                               decoration: BoxDecoration(
                                                 color: AppColors.elevatedSurface,
                                                 borderRadius:
-                                                    BorderRadius.circular(4),
+                                                    BorderRadius.circular(AppRadius.xs),
                                               ),
                                               child: Text(
                                                 'Main',
                                                 style: TextStyle(
                                                   color: AppColors.brightAccent,
-                                                  fontSize: 13,
+                                                  fontSize: AppTextSize.small,
                                                   fontWeight: FontWeight.w600,
                                                 ),
                                               ),
                                             ),
                                         ],
                                       ),
-                                      const SizedBox(height: 8),
+                                      const SizedBox(height: AppSpace.sm),
                                       Text(
                                         a.displayAddress,
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          color: AppColors.primaryText,
-                                        ),
+                                        style: context.text.bodyMedium,
                                       ),
-                                      const SizedBox(height: 4),
+                                      const SizedBox(height: AppSpace.xs),
                                       Text(
                                         a.phone,
-                                        style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+                                        style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                                       ),
                                     ],
                                   ),
@@ -203,7 +193,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.md),
                   child: Column(
                     children: [
                       SizedBox(
@@ -223,7 +213,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                         ),
                       ),
                       if (svc.addresses.isNotEmpty) ...[
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpace.md),
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton(

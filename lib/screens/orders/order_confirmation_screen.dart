@@ -8,6 +8,7 @@ import '../home/home_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class OrderConfirmationScreen extends StatelessWidget {
   const OrderConfirmationScreen({
     super.key,
@@ -26,50 +27,49 @@ class OrderConfirmationScreen extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 30, 16, 30),
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xxl, AppSpace.lg, AppSpace.xxl),
               children: [
                 _buildSuccessIcon(),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpace.xl),
 
                 Text(
                   'Order placed!',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: context.text.displaySmall!.copyWith(
                     color: AppColors.primaryGreen,
-                    fontSize: 26,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
 
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpace.sm),
 
                 Text(
                   'Order #${order.orderNumber}',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppColors.secondaryText,
-                    fontSize: 15,
+                    fontSize: AppTextSize.body,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
 
                 Text(
                   'The seller will prepare it soon.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.primaryText, fontSize: 16, height: 1.4),
+                  style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.bodyLarge, height: 1.4),
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpace.xl),
 
                 Entrance(
                   delay: const Duration(milliseconds: 150),
-                  child: _buildOrderSummary(),
+                  child: _buildOrderSummary(context),
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpace.xl),
 
                 Entrance(
                   delay: const Duration(milliseconds: 230),
@@ -78,7 +78,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                     children: [
                       _buildTrackButton(context),
 
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
 
                       _buildHomeButton(context),
                     ],
@@ -128,12 +128,12 @@ class OrderConfirmationScreen extends StatelessWidget {
   }
 
   // ORDER SUMMARY
-  Widget _buildOrderSummary() {
+  Widget _buildOrderSummary(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -141,34 +141,30 @@ class OrderConfirmationScreen extends StatelessWidget {
         children: [
           Text(
             'Items',
-            style: TextStyle(
-              color: AppColors.primaryText,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-            ),
+            style: context.text.titleMedium,
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
 
           ...order.items.map(
             (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: _buildItem(item),
+              padding: const EdgeInsets.only(bottom: AppSpace.lg),
+              child: _buildItem(context, item),
             ),
           ),
 
           Divider(color: AppColors.border),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
 
           if (order.shipping > 0) ...[
-            _summaryRow('Items', '₱${order.subtotal.toStringAsFixed(2)}'),
+            _summaryRow(context, 'Items', '₱${order.subtotal.toStringAsFixed(2)}'),
 
-            const SizedBox(height: 7),
+            const SizedBox(height: AppSpace.sm),
 
-            _summaryRow('Delivery fee', '₱${order.shipping.toStringAsFixed(2)}'),
+            _summaryRow(context, 'Delivery fee', '₱${order.shipping.toStringAsFixed(2)}'),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
           ],
 
           Row(
@@ -177,21 +173,16 @@ class OrderConfirmationScreen extends StatelessWidget {
               Flexible(
                 child: Text(
                   'Total',
-                  style: TextStyle(
-                    color: AppColors.primaryText,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: context.text.titleLarge,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.md),
               Flexible(
                 child: Text(
                   '₱${order.total.toStringAsFixed(2)}',
                   textAlign: TextAlign.end,
-                  style: TextStyle(
+                  style: context.text.headlineSmall!.copyWith(
                     color: AppColors.primaryGreen,
-                    fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -203,7 +194,7 @@ class OrderConfirmationScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildItem(CartItem item) {
+  Widget _buildItem(BuildContext context, CartItem item) {
     final product = item.product;
 
     return Row(
@@ -213,11 +204,11 @@ class OrderConfirmationScreen extends StatelessWidget {
           source: product.image,
           width: 52,
           height: 52,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           placeholderIconSize: 24,
         ),
 
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
 
         Expanded(
           child: Column(
@@ -229,21 +220,21 @@ class OrderConfirmationScreen extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.primaryText,
-                  fontSize: 15,
+                  fontSize: AppTextSize.body,
                   fontWeight: FontWeight.w700,
                 ),
               ),
 
               Text(
                 '${item.quantity} ${product.unit ?? 'kg'}',
-                style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
+                style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
               ),
 
               Text(
                 '₱${(product.price * item.quantity).toStringAsFixed(2)}',
                 style: TextStyle(
                   color: AppColors.primaryText,
-                  fontSize: 15,
+                  fontSize: AppTextSize.body,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -254,23 +245,19 @@ class OrderConfirmationScreen extends StatelessWidget {
     );
   }
 
-  Widget _summaryRow(String title, String value) {
+  Widget _summaryRow(BuildContext context, String title, String value) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
-          child: Text(title, style: TextStyle(color: AppColors.secondaryText, fontSize: 15)),
+          child: Text(title, style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body)),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
         Flexible(
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: TextStyle(
-              color: AppColors.primaryText,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
+            style: context.text.titleSmall,
           ),
         ),
       ],
@@ -289,16 +276,13 @@ class OrderConfirmationScreen extends StatelessWidget {
           );
         },
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryGreen,
-          foregroundColor: AppColors.onPrimary,
-          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
         ),
         child: const Text(
           'Track Order',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700),
         ),
       )),
     );
@@ -317,15 +301,14 @@ class OrderConfirmationScreen extends StatelessWidget {
           );
         },
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primaryGreen,
           side: BorderSide(color: AppColors.primaryGreen, width: 1.3),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
         ),
         child: const Text(
           'Back to Home',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700),
         ),
       )),
     );

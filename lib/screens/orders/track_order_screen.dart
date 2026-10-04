@@ -9,6 +9,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/skeleton/skeleton.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
 class TrackOrderScreen extends StatefulWidget {
   const TrackOrderScreen({super.key, this.order});
 
@@ -136,25 +137,25 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
             constraints: const BoxConstraints(maxWidth: 430),
             child: _loading
                 ? SkeletonList(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(AppSpace.lg),
                     itemCount: 5,
                     semanticLabel: 'Loading order tracking',
                     // The order card, then its status timeline.
                     itemBuilder: (_, index) => index == 0
                         ? const SkeletonOrderCard(showAction: false)
                         : const Padding(
-                            padding: EdgeInsets.only(bottom: 18),
+                            padding: EdgeInsets.only(bottom: AppSpace.lg),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 SkeletonCircle(size: 28),
-                                SizedBox(width: 14),
+                                SizedBox(width: AppSpace.lg),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      SkeletonText(fontSize: 15, widthFactor: 0.55),
-                                      SkeletonText(fontSize: 13, widthFactor: 0.35),
+                                      SkeletonText(fontSize: AppTextSize.body, widthFactor: 0.55),
+                                      SkeletonText(fontSize: AppTextSize.small, widthFactor: 0.35),
                                     ],
                                   ),
                                 ),
@@ -196,11 +197,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       ),
       title: Text(
         'Track Order',
-        style: TextStyle(
-          color: AppColors.primaryText,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-        ),
+        style: context.text.titleLarge,
       ),
       bottom: PreferredSize(
         preferredSize: Size.fromHeight(1),
@@ -214,9 +211,9 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
       ),
-      padding: const EdgeInsets.fromLTRB(24, 45, 24, 40),
+      padding: const EdgeInsets.fromLTRB(AppSpace.xl, 45, AppSpace.xl, 40),
       children: [
-        const SizedBox(height: 30),
+        const SizedBox(height: AppSpace.xxl),
 
         Center(
           child: Container(
@@ -234,19 +231,19 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           ),
         ),
 
-        const SizedBox(height: 30),
+        const SizedBox(height: AppSpace.xxl),
 
         Text(
           'No orders yet',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: AppColors.primaryText,
-            fontSize: 24,
+            fontSize: AppTextSize.headline,
             fontWeight: FontWeight.w800,
           ),
         ),
 
-        const SizedBox(height: 30),
+        const SizedBox(height: AppSpace.xxl),
 
         SizedBox(
           width: double.infinity,
@@ -256,21 +253,18 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
               Navigator.of(context).maybePop();
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: AppColors.onPrimary,
-              elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
             ),
             child: const Text(
               'Continue Shopping',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700),
             ),
           ),
         ),
 
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.md),
 
         TextButton.icon(
           onPressed: _loading ? null : _refresh,
@@ -289,34 +283,34 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
       ),
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 35),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xxl),
       children: [
         Text(
           'Order #${order.orderNumber}',
           style: TextStyle(
             color: AppColors.secondaryText,
-            fontSize: 14,
+            fontSize: AppTextSize.body,
             fontWeight: FontWeight.w600,
           ),
         ),
 
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpace.xs),
 
         Text(
           _statusTitle(order),
           style: TextStyle(
             color: AppColors.primaryText,
-            fontSize: 22,
+            fontSize: AppTextSize.headline,
             fontWeight: FontWeight.w800,
           ),
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
 
         _buildStatusCard(order),
 
         if (OrderProgress.canReceive(order)) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
@@ -328,16 +322,16 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
         ],
 
         if (order.isDelivery) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           _buildDeliveryAddress(order),
         ],
 
         if (order.isMeetUp && order.meetupDetails.trim().isNotEmpty) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           _buildMeetingPlace(order),
         ],
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
 
         _buildOrderInformation(order),
       ],
@@ -359,10 +353,10 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     const steps = OrderProgress.steps;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(15, 18, 15, 8),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.sm),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -381,23 +375,23 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
           if (isCancelled)
             Container(
-              margin: const EdgeInsets.only(top: 4, bottom: 10),
-              padding: const EdgeInsets.all(12),
+              margin: const EdgeInsets.only(top: AppSpace.xs, bottom: AppSpace.md),
+              padding: const EdgeInsets.all(AppSpace.md),
               decoration: BoxDecoration(
                 color: AppColors.errorSoft,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(color: AppColors.error),
               ),
               child: Row(
                 children: [
                   Icon(Icons.cancel_outlined, color: AppColors.error, size: 20),
-                  SizedBox(width: 9),
+                  SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: Text(
                       'This order has been cancelled.',
                       style: TextStyle(
                         color: AppColors.error,
-                        fontSize: 12,
+                        fontSize: AppTextSize.caption,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -469,11 +463,11 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
             ),
           ),
 
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
 
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(bottom: isLast ? 8 : 20),
+              padding: EdgeInsets.only(bottom: isLast ? AppSpace.sm : AppSpace.xl),
               child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -481,18 +475,18 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                   title,
                   style: TextStyle(
                     color: completed || current ? AppColors.primaryText : AppColors.secondaryText,
-                    fontSize: 15,
+                    fontSize: AppTextSize.body,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
 
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
 
                 Text(
                   subtitle,
                   style: TextStyle(
                     color: AppColors.secondaryText,
-                    fontSize: 13,
+                    fontSize: AppTextSize.small,
                     height: 1.3,
                   ),
                 ),
@@ -507,10 +501,10 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
   Widget _buildOrderInformation(Order order) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -518,7 +512,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
         children: [
           _infoRow('Payment', order.paymentMethod),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
 
           _infoRow(
             order.items.length == 1 ? 'Items (1)' : 'Items (${order.items.length})',
@@ -526,15 +520,15 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           ),
 
           if (order.shipping > 0) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
             _infoRow('Delivery fee', '₱${order.shipping.toStringAsFixed(2)}'),
           ],
 
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
 
           Divider(height: 1, color: AppColors.border),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
 
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -542,11 +536,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
               Flexible(
                 child: Text(
                   'Total',
-                  style: TextStyle(
-                    color: AppColors.primaryText,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: context.text.titleLarge,
                 ),
               ),
               Flexible(
@@ -554,7 +544,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                   '₱${order.total.toStringAsFixed(2)}',
                   style: TextStyle(
                     color: AppColors.primaryGreen,
-                    fontSize: 20,
+                    fontSize: AppTextSize.title,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -572,20 +562,16 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
-          child: Text(label, style: TextStyle(color: AppColors.secondaryText, fontSize: 15)),
+          child: Text(label, style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body)),
         ),
 
-        const SizedBox(width: 20),
+        const SizedBox(width: AppSpace.xl),
 
         Flexible(
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: TextStyle(
-              color: AppColors.primaryText,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
+            style: context.text.titleSmall,
           ),
         ),
       ],
@@ -596,10 +582,10 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     final address = order.address;
 
     return Container(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -619,7 +605,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
             ),
           ),
 
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
 
           Expanded(
             child: Column(
@@ -627,39 +613,31 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
               children: [
                 Text(
                   'Delivery address',
-                  style: TextStyle(
-                    color: AppColors.primaryText,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: context.text.titleMedium,
                 ),
 
                 if (address.fullName.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.xs),
                   Text(
                     address.fullName,
-                    style: TextStyle(
-                      color: AppColors.primaryText,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: context.text.titleSmall,
                   ),
                 ],
 
                 if (address.displayAddress.isNotEmpty) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpace.xxs),
                   Text(
                     address.displayAddress,
                     style: TextStyle(
                       color: AppColors.primaryText,
-                      fontSize: 14,
+                      fontSize: AppTextSize.body,
                       height: 1.4,
                     ),
                   ),
                 ],
 
                 if (order.hasDeliveryLocation) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpace.md),
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
@@ -681,33 +659,29 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
   Widget _buildMeetingPlace(Order order) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.handshake_outlined, color: AppColors.primaryGreen, size: 23),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Meeting place',
-                  style: TextStyle(
-                    color: AppColors.primaryText,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: context.text.titleMedium,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   order.meetupDetails.trim(),
-                  style: TextStyle(color: AppColors.primaryText, fontSize: 14, height: 1.4),
+                  style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.4),
                 ),
               ],
             ),

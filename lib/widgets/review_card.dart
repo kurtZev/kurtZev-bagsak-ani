@@ -59,7 +59,7 @@ class ReviewCard extends StatelessWidget {
                             review.ratingLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
+                            style: context.text.bodySmall,
                           ),
                         ),
                       ],

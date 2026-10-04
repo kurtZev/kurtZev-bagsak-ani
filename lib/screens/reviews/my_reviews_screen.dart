@@ -8,6 +8,8 @@ import '../../widgets/review_card.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 /// Every review the signed-in buyer has written.
 class MyReviewsScreen extends StatefulWidget {
   const MyReviewsScreen({super.key});
@@ -73,7 +75,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
               children: [
                 Container(
                   color: AppColors.surface,
-                  padding: const EdgeInsets.fromLTRB(4, 8, 14, 8),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
                       IconButton(
@@ -85,14 +87,10 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                           size: 26,
                         ),
                       ),
-                      const SizedBox(width: 2),
+                      const SizedBox(width: AppSpace.xxs),
                       Text(
                         'My Reviews',
-                        style: TextStyle(
-                          color: AppColors.primaryGreen,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                       ),
                     ],
                   ),
@@ -109,7 +107,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
   Widget _buildBody() {
     if (_isLoading) {
       return SkeletonList(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+        padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
         itemCount: 4,
         semanticLabel: 'Loading reviews',
         itemBuilder: (_, _) => const SkeletonReviewTile(),
@@ -118,25 +116,11 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
 
     if (_errorMessage != null) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.wifi_off_rounded, size: 34, color: AppColors.warning),
-              const SizedBox(height: 10),
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, color: AppColors.primaryText, height: 1.4),
-              ),
-              const SizedBox(height: 14),
-              ElevatedButton.icon(
-                onPressed: _load,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Try again'),
-              ),
-            ],
+        child: SingleChildScrollView(
+          child: StateView.error(
+            title: 'Could not load your reviews',
+            message: _errorMessage,
+            onAction: _load,
           ),
         ),
       );
@@ -145,7 +129,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
     if (_reviews.isEmpty) {
       return const Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
+          padding: EdgeInsets.all(AppSpace.xl),
           child: EmptyReviewsPlaceholder(
             message: 'No reviews yet',
           ),

@@ -11,6 +11,8 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
 
@@ -73,7 +75,7 @@ class _CartScreenState extends State<CartScreen> {
               children: [
                 // HEADER
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.md),
                   child: Row(
                     children: [
                       // BACK BUTTON
@@ -90,11 +92,7 @@ class _CartScreenState extends State<CartScreen> {
                       Expanded(
                         child: Text(
                           'Cart',
-                          style: TextStyle(
-                            color: AppColors.primaryGreen,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
                     ],
@@ -124,12 +122,12 @@ class _CartScreenState extends State<CartScreen> {
                             Expanded(
                               flex: 4,
                               child: Padding(
-                                padding: const EdgeInsets.all(16),
+                                padding: const EdgeInsets.all(AppSpace.lg),
                                 child: Container(
-                                  padding: const EdgeInsets.all(20),
+                                  padding: const EdgeInsets.all(AppSpace.xl),
                                   decoration: BoxDecoration(
                                     color: AppColors.surface,
-                                    borderRadius: BorderRadius.circular(16),
+                                    borderRadius: BorderRadius.circular(AppRadius.lg),
                                     border: Border.all(color: AppColors.border),
                                     boxShadow: [
                                       BoxShadow(
@@ -151,7 +149,7 @@ class _CartScreenState extends State<CartScreen> {
                             Expanded(child: _buildCartItemsList(cart)),
                             Container(
                               width: double.infinity,
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.all(AppSpace.lg),
                               decoration: BoxDecoration(
                                 color: AppColors.surface,
                                 boxShadow: [
@@ -174,8 +172,8 @@ class _CartScreenState extends State<CartScreen> {
   Widget _buildSelectAllBar(CartService cart) {
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 6,
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.sm,
       ),
       child: Row(
         children: [
@@ -195,11 +193,7 @@ class _CartScreenState extends State<CartScreen> {
                   : () => cart.selectAll(!cart.allSelected),
               child: Text(
                 'Select all (${cart.count})',
-                style: TextStyle(
-                  color: AppColors.primaryText,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: context.text.titleSmall,
               ),
             ),
           ),
@@ -211,7 +205,7 @@ class _CartScreenState extends State<CartScreen> {
   Widget _buildCartItemsList(CartService cart) {
     if (_showSkeleton(cart)) {
       return SkeletonList(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.sm),
         itemCount: 3,
         semanticLabel: 'Loading cart',
         itemBuilder: (_, _) => const SkeletonCartItem(),
@@ -225,33 +219,17 @@ class _CartScreenState extends State<CartScreen> {
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                SizedBox(height: 100),
-                Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.shopping_cart_outlined,
-                        size: 72,
-                        color: AppColors.secondaryText,
-                      ),
-                      SizedBox(height: 12),
-                      Text(
-                        'Your cart is empty',
-                        style: TextStyle(
-                          color: AppColors.primaryText,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
+                const SizedBox(height: 64),
+                const StateView.empty(
+                  title: 'Your cart is empty',
+                  message: 'Products you add will show up here.',
+                  icon: Icons.shopping_cart_outlined,
                 ),
               ],
             )
           : ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.sm),
               itemCount: cart.items.length,
               itemBuilder: (context, index) {
                 final CartItem item = cart.items[index];
@@ -281,19 +259,14 @@ class _CartScreenState extends State<CartScreen> {
             Flexible(
               child: Text(
                 'Total',
-                style: TextStyle(
-                  color: AppColors.primaryText,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: context.text.titleMedium,
               ),
             ),
             Flexible(
               child: Text(
                 '₱${total.toStringAsFixed(2)}',
-                style: TextStyle(
+                style: context.text.headlineSmall!.copyWith(
                   color: AppColors.primaryGreen,
-                  fontSize: 20,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -302,9 +275,9 @@ class _CartScreenState extends State<CartScreen> {
         ),
         Text(
           'Delivery fee is added at checkout',
-          style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+          style: context.text.bodySmall,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
 
         // CHECKOUT BUTTON
         SizedBox(
@@ -324,21 +297,18 @@ class _CartScreenState extends State<CartScreen> {
                     );
                   },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
               disabledBackgroundColor: AppColors.border,
-              foregroundColor: AppColors.onPrimary,
               disabledForegroundColor: AppColors.secondaryText,
-              elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
               child: Text(
                 cart.selectedCount == 0 ? 'Select items to checkout' : 'Checkout',
                 style: const TextStyle(
-                  fontSize: 17,
+                  fontSize: AppTextSize.bodyLarge,
                   fontWeight: FontWeight.w700,
                 ),
               ),

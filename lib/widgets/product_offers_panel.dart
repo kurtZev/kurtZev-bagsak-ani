@@ -50,11 +50,11 @@ class ProductOffersPanel extends StatelessWidget {
               product.expectedHarvestDate == null
                   ? 'Pre-order now. Ships after harvest.'
                   : 'Harvest on ${product.expectedHarvestDate!.month}/${product.expectedHarvestDate!.day}/${product.expectedHarvestDate!.year}. Ships after harvest.',
-              style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText),
+              style: context.text.bodyMedium,
             ),
             if (product.preorderQuantity != null)
               Text('${_qty(product.preorderQuantity!)} $unit left to pre-order',
-                  style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText)),
+                  style: context.text.bodySmall),
           ],
           if (salePrice != null) ...[
             const SizedBox(height: AppSpace.sm),
@@ -77,7 +77,7 @@ class ProductOffersPanel extends StatelessWidget {
                 'Save ₱${(product.price - tier.unitPrice).toStringAsFixed(2)}/$unit',
               ),
             Text('Best price is applied at checkout.',
-                style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText)),
+                style: context.text.bodySmall),
           ],
         ],
       ),

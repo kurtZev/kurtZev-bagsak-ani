@@ -408,11 +408,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                 product.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: AppTextSize.bodyLarge,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primaryText,
-                ),
+                style: context.text.titleMedium,
               ),
 
               const SizedBox(height: AppSpace.xs),
@@ -602,11 +598,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                 alignment: Alignment.center,
                 child: Text(
                   '$_quantity',
-                  style: TextStyle(
-                    fontSize: AppTextSize.bodyLarge,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryText,
-                  ),
+                  style: context.text.titleMedium,
                 ),
               ),
               _quantityButton(
@@ -643,7 +635,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
       children: [
         Text(
           'Subtotal',
-          style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText),
+          style: context.text.bodyMedium,
         ),
         const SizedBox(width: AppSpace.md),
         // A large amount shrinks to fit rather than running off the sheet.

@@ -388,7 +388,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           if (_loadMoreFailed) ...[
             Text(
               'Could not load more products.',
-              style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.small),
+              style: context.text.bodySmall,
             ),
             const SizedBox(height: AppSpace.sm),
           ],

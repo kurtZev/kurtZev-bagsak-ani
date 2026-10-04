@@ -18,6 +18,8 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 class SellerShopScreen extends StatefulWidget {
   final int? sellerId;
   final String sellerName;
@@ -251,14 +253,14 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Icon(Icons.circle, size: 10, color: color),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpace.sm),
         Flexible(
           child: Text(
             hours.isEmpty
                 ? (open ? 'Open now' : 'Closed now')
                 : '${open ? 'Open now' : 'Closed now'}, $hours',
             style: TextStyle(
-              fontSize: 14,
+              fontSize: AppTextSize.body,
               fontWeight: FontWeight.w600,
               color: color,
             ),
@@ -401,7 +403,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
               height: 60,
               width: double.infinity,
               color: AppColors.surface,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
               child: Row(
                 children: [
                   IconButton(
@@ -409,13 +411,11 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                     icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
                     onPressed: () => Navigator.maybePop(context),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppSpace.xs),
                   Expanded(
                     child: Text(
                       'Shop',
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
+                      style: context.text.titleLarge!.copyWith(
                         color: AppColors.primaryGreen,
                       ),
                     ),
@@ -435,7 +435,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 900),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                        padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
@@ -456,46 +456,42 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                                 child: _buildSellerImage(),
                               ),
 
-                              const SizedBox(height: 10),
+                              const SizedBox(height: AppSpace.md),
 
                               // SHOP NAME (+ verified tick when real)
                               Wrap(
                                 alignment: WrapAlignment.center,
                                 crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 6,
+                                spacing: AppSpace.sm,
                                 children: [
                                   Text(
                                     displayName,
                                     textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primaryText,
-                                    ),
+                                    style: context.text.titleLarge,
                                   ),
                                   if (_isVerified) const VerifiedSellerBadge(),
                                 ],
                               ),
 
-                              const SizedBox(height: 8),
+                              const SizedBox(height: AppSpace.sm),
 
                               // RATING
-                              RatingChip(summary: ratingSummary, fontSize: 14),
+                              RatingChip(summary: ratingSummary, fontSize: AppTextSize.body),
 
                               // LOCATION
                               if (displayLocation.isNotEmpty) ...[
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppSpace.sm),
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Icon(Icons.location_on_outlined, size: 20, color: AppColors.primaryGreen),
-                                    const SizedBox(width: 4),
+                                    const SizedBox(width: AppSpace.xs),
                                     Flexible(
                                       child: Text(
                                         displayLocation,
                                         textAlign: TextAlign.center,
-                                        style: TextStyle(fontSize: 14, color: AppColors.primaryText),
+                                        style: context.text.bodyMedium,
                                       ),
                                     ),
                                   ],
@@ -504,28 +500,28 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
 
                               // OPEN / CLOSED — from the seller's saved hours.
                               if (_sellerDetail?.isOpen != null) ...[
-                                const SizedBox(height: 6),
+                                const SizedBox(height: AppSpace.sm),
                                 _buildOpenStatus(_sellerDetail!),
                               ],
 
                               // FOLLOWERS
-                              const SizedBox(height: 6),
+                              const SizedBox(height: AppSpace.sm),
                               Text(
                                 followersLabel(_followerCount),
-                                style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+                                style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                               ),
 
                               // SHOP BIO — only ever the text this seller wrote.
                               if (shopBio.isNotEmpty) ...[
-                                const SizedBox(height: 10),
+                                const SizedBox(height: AppSpace.md),
                                 Text(
                                   shopBio,
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 15, height: 1.45, color: AppColors.primaryText),
+                                  style: TextStyle(fontSize: AppTextSize.body, height: 1.45, color: AppColors.primaryText),
                                 ),
                               ],
 
-                              const SizedBox(height: 16),
+                              const SizedBox(height: AppSpace.lg),
 
                               // 💬 CHAT (main) + FOLLOW
                               Row(
@@ -538,7 +534,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                                         style: OutlinedButton.styleFrom(
                                           backgroundColor:
                                               _isFollowing ? AppColors.elevatedSurface : AppColors.surface,
-                                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                                         ),
                                         icon: Icon(
                                           _isFollowing ? Icons.check_rounded : Icons.add_rounded,
@@ -547,14 +543,14 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                                         label: Text(_isFollowing ? 'Following' : 'Follow'),
                                       ),
                                     ),
-                                    const SizedBox(width: 10),
+                                    const SizedBox(width: AppSpace.md),
                                   ],
                                   Expanded(
                                     child: ElevatedButton.icon(
                                       onPressed: _openChat,
                                       style: ElevatedButton.styleFrom(
                                         minimumSize: const Size(48, 48),
-                                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                                        padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                                       ),
                                       icon: const Icon(Icons.chat_bubble_outline, size: 22),
                                       label: const Text('Chat'),
@@ -565,25 +561,25 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
 
                               // 🗺️ MAP + DIRECTIONS — once the store is pinned.
                               if (_sellerDetail?.location != null) ...[
-                                const SizedBox(height: 10),
+                                const SizedBox(height: AppSpace.md),
                                 Row(
                                   children: [
                                     Expanded(
                                       child: OutlinedButton.icon(
                                         onPressed: _viewStoreLocationOnMap,
                                         style: OutlinedButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                                         ),
                                         icon: const Icon(Icons.map_outlined, size: 22),
                                         label: const Text('Map'),
                                       ),
                                     ),
-                                    const SizedBox(width: 10),
+                                    const SizedBox(width: AppSpace.md),
                                     Expanded(
                                       child: OutlinedButton.icon(
                                         onPressed: _openDirections,
                                         style: OutlinedButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                                         ),
                                         icon: const Icon(Icons.directions_rounded, size: 22),
                                         label: const FittedBox(
@@ -597,9 +593,9 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                               ],
                             ],
 
-                            const SizedBox(height: 20),
+                            const SizedBox(height: AppSpace.xl),
                             const Divider(height: 1),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: AppSpace.lg),
 
                             // PRODUCTS
                             Align(
@@ -608,15 +604,11 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                                 _sellerProducts.isEmpty
                                     ? 'Products'
                                     : 'Products (${_sellerProducts.length})',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primaryText,
-                                ),
+                                style: context.text.titleMedium,
                               ),
                             ),
 
-                            const SizedBox(height: 10),
+                            const SizedBox(height: AppSpace.md),
 
                             if (_isLoading)
                               SkeletonProductGrid(
@@ -624,32 +616,17 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                                 gridDelegate: _productGridDelegate(context),
                               )
                             else if (_errorMessage != null)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 16),
-                                child: Column(
-                                  children: [
-                                    Icon(Icons.wifi_off_rounded, color: AppColors.warning, size: 40),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      'Could not load this shop.',
-                                      style: TextStyle(fontSize: 15, color: AppColors.primaryText),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    ElevatedButton.icon(
-                                      onPressed: _loadSellerData,
-                                      icon: const Icon(Icons.refresh_rounded),
-                                      label: const Text('Try again'),
-                                    ),
-                                  ],
-                                ),
+                              StateView.offline(
+                                title: 'Could not load this shop',
+                                compact: true,
+                                onAction: _loadSellerData,
                               )
                             else if (_sellerProducts.isEmpty)
-                              Padding(
-                                padding: EdgeInsets.symmetric(vertical: 24),
-                                child: Text(
-                                  'No products yet',
-                                  style: TextStyle(fontSize: 16, color: AppColors.secondaryText),
-                                ),
+                              const StateView.empty(
+                                title: 'No products yet',
+                                message: 'This shop has nothing for sale right now.',
+                                icon: Icons.storefront_outlined,
+                                compact: true,
                               )
                             else
                               GridView.builder(
@@ -669,9 +646,9 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
 
                             // BUYER REVIEWS
                             if (widget.sellerId != null && widget.sellerId! > 0) ...[
-                              const SizedBox(height: 20),
+                              const SizedBox(height: AppSpace.xl),
                               const Divider(height: 1),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: AppSpace.lg),
                               SellerReviewsSection(
                                 sellerId: widget.sellerId!,
                                 shopName: displayName,
