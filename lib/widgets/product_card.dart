@@ -10,6 +10,7 @@ import 'motion.dart';
 import 'skeleton/skeleton.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 class ProductCard extends StatelessWidget {
   final Product product;
 
@@ -226,14 +227,31 @@ class ProductCard extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: Text(
-                          '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
+                        // "₱45 / tali": the unit of sale is part of the
+                        // price, and is left off only when the seller never
+                        // set one. A deal is in Bagsak Presyo orange, the
+                        // same as everywhere else, never error red.
+                        child: Text.rich(
+                          TextSpan(
+                            text: formatPeso(product.currentEffectivePrice),
+                            children: [
+                              if ((product.unit ?? '').trim().isNotEmpty)
+                                TextSpan(
+                                  text: ' / ${product.unit!.trim()}',
+                                  style: TextStyle(
+                                    fontSize: AppTextSize.small,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.secondaryText,
+                                  ),
+                                ),
+                            ],
+                          ),
                           maxLines: 1,
                           style: TextStyle(
                             fontSize: AppTextSize.bodyLarge,
                             fontWeight: FontWeight.w800,
                             color: product.currentEffectivePrice < product.price
-                                ? AppColors.error
+                                ? AppColors.warning
                                 : AppColors.primaryText,
                           ),
                         ),
@@ -243,7 +261,7 @@ class ProductCard extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            '₱${(product.originalPrice ?? product.price).toStringAsFixed(0)}',
+                            formatPeso((product.originalPrice ?? product.price)),
                             maxLines: 1,
                             style: TextStyle(
                               fontSize: AppTextSize.caption,

@@ -2,6 +2,7 @@ import 'geo_point.dart';
 import 'product_image.dart';
 import 'product_variant.dart';
 
+import 'package:bagsak_ani/utils/peso.dart';
 /// One wholesale tier: at least [minQuantity] units cost [unitPrice] each.
 class BulkPriceTier {
   final double minQuantity;
@@ -210,7 +211,7 @@ class Product {
   int get stockQty => quantity.toInt();
   bool get isActive => isAvailable;
   String get imageUrl => image ?? '';
-  String get stock => '${quantity.toStringAsFixed(0)} ${unit ?? 'kg'} in stock';
+  String get stock => '${formatAmount(quantity, unit)} in stock';
 
   /// All gallery photo URLs, primary first then by display order. Falls back
   /// to the single legacy [image] for products with no gallery entries yet,
@@ -301,7 +302,7 @@ class Product {
     if (!isBagsakCurrentlyActive) return '';
     final savings = bagsakSavingsAmount;
     if (savings == null || savings <= 0) return '';
-    return '₱${savings.toStringAsFixed(2)} savings';
+    return '${formatPeso(savings)} savings';
   }
 
   /// Formatted expiry for display, e.g. "Ends Sep 6, 2:00 PM"
@@ -465,7 +466,11 @@ class Product {
       image: json['image']?.toString() ?? json['image_url']?.toString(),
       price: parsedPrice,
       quantity: parsedQuantity,
-      unit: json['unit']?.toString() ?? 'kg',
+      // Null when the seller never set one; screens then leave the unit
+      // off instead of guessing "kg".
+      unit: (json['unit']?.toString().trim().isNotEmpty ?? false)
+          ? json['unit'].toString().trim()
+          : null,
       description: json['description']?.toString() ?? '',
       isAvailable: json['is_available'] as bool? ?? json['is_active'] as bool? ?? true,
       harvestDate: json['harvest_date'] != null

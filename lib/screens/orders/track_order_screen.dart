@@ -10,6 +10,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/skeleton/skeleton.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 class TrackOrderScreen extends StatefulWidget {
   const TrackOrderScreen({super.key, this.order});
 
@@ -339,18 +340,25 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
   }
 
   /// What each step means to the buyer, index-aligned with
-  /// [OrderProgress.steps].
-  static const List<String> _stepDetails = [
-    'Your order was placed',
-    'The seller is preparing your order',
-    'The seller has sent your order',
-    'You received your order',
-  ];
+  /// [OrderProgress.stepsFor]. The third step depends on how the order is
+  /// handed over.
+  static List<String> _stepDetails(Order order) => [
+        'Your order was placed',
+        'The seller is preparing your order',
+        switch (order.transactionMethod.toUpperCase()) {
+          'DELIVERY' => 'The seller sent your order',
+          'PICKUP' => 'Your order is ready to pick up',
+          'MEET_UP' => 'Your order is ready to hand over where you agreed to meet',
+          _ => 'Your order is ready',
+        },
+        'You received your order',
+      ];
 
   Widget _buildStatusCard(Order order) {
     final isCancelled = order.status == OrderStatus.cancelled;
     final reached = OrderProgress.indexOf(order);
-    const steps = OrderProgress.steps;
+    final steps = OrderProgress.stepsFor(order.transactionMethod);
+    final stepDetails = _stepDetails(order);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.sm),
@@ -366,7 +374,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
             _timelineItem(
               title: steps[i],
               subtitle: i <= reached && !(isCancelled && i > 0)
-                  ? _stepDetails[i]
+                  ? stepDetails[i]
                   : 'Pending',
               completed: i <= reached,
               current: i == reached && !isCancelled,
@@ -516,12 +524,12 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
           _infoRow(
             order.items.length == 1 ? 'Items (1)' : 'Items (${order.items.length})',
-            '₱${order.subtotal.toStringAsFixed(2)}',
+            formatPeso(order.subtotal),
           ),
 
           if (order.shipping > 0) ...[
             const SizedBox(height: AppSpace.md),
-            _infoRow('Delivery fee', '₱${order.shipping.toStringAsFixed(2)}'),
+            _infoRow('Delivery fee', formatPeso(order.shipping)),
           ],
 
           const SizedBox(height: AppSpace.md),
@@ -541,7 +549,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
               ),
               Flexible(
                 child: Text(
-                  '₱${order.total.toStringAsFixed(2)}',
+                  formatPeso(order.total),
                   style: TextStyle(
                     color: AppColors.primaryGreen,
                     fontSize: AppTextSize.title,
@@ -702,7 +710,12 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       case OrderStatus.toShip:
         return 'Your order is being prepared';
       case OrderStatus.toReceive:
-        return 'Your order is on the way';
+        return switch (order.transactionMethod.toUpperCase()) {
+          'DELIVERY' => 'Your order is on the way',
+          'PICKUP' => 'Your order is ready for pickup',
+          'MEET_UP' => 'Your order is ready to meet',
+          _ => 'Your order is ready',
+        };
       case OrderStatus.completed:
         return 'Order received';
       case OrderStatus.cancelled:

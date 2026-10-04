@@ -9,6 +9,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 class OrderConfirmationScreen extends StatelessWidget {
   const OrderConfirmationScreen({
     super.key,
@@ -158,11 +159,11 @@ class OrderConfirmationScreen extends StatelessWidget {
           const SizedBox(height: AppSpace.md),
 
           if (order.shipping > 0) ...[
-            _summaryRow(context, 'Items', '₱${order.subtotal.toStringAsFixed(2)}'),
+            _summaryRow(context, 'Items', formatPeso(order.subtotal)),
 
             const SizedBox(height: AppSpace.sm),
 
-            _summaryRow(context, 'Delivery fee', '₱${order.shipping.toStringAsFixed(2)}'),
+            _summaryRow(context, 'Delivery fee', formatPeso(order.shipping)),
 
             const SizedBox(height: AppSpace.md),
           ],
@@ -179,7 +180,7 @@ class OrderConfirmationScreen extends StatelessWidget {
               const SizedBox(width: AppSpace.md),
               Flexible(
                 child: Text(
-                  '₱${order.total.toStringAsFixed(2)}',
+                  formatPeso(order.total),
                   textAlign: TextAlign.end,
                   style: context.text.headlineSmall!.copyWith(
                     color: AppColors.primaryGreen,
@@ -226,12 +227,12 @@ class OrderConfirmationScreen extends StatelessWidget {
               ),
 
               Text(
-                '${item.quantity} ${product.unit ?? 'kg'}',
+                formatAmount(item.quantity, product.unit),
                 style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
               ),
 
               Text(
-                '₱${(product.price * item.quantity).toStringAsFixed(2)}',
+                formatPeso((product.price * item.quantity)),
                 style: TextStyle(
                   color: AppColors.primaryText,
                   fontSize: AppTextSize.body,

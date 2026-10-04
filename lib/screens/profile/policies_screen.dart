@@ -620,11 +620,12 @@ const List<_PolicySection> _sections = [
       ]),
       _H('Orders and cancellation'),
       _B([
-        'Orders move through: Pre-order (awaiting harvest), To Pay, To Ship, '
-            'To Receive, and Completed.',
-        'A buyer can cancel in the app while the order is Pre-order, To Pay '
-            'or To Ship. Once it is To Receive or Completed it can no longer '
-            'be cancelled in the app.',
+        'Orders move through: Pre-order (awaiting harvest), Waiting for the '
+            'seller, Preparing, Ready (on the way, ready to meet or ready for '
+            'pickup), and Completed.',
+        'A buyer can cancel in the app while the order is Pre-order, Waiting '
+            'for the seller or Preparing. Once it is Ready or Completed it can '
+            'no longer be cancelled in the app.',
       ]),
       _H('Delivery, pickup and meet-up'),
       _P('Each order uses one of three methods: Delivery (only when the '
@@ -728,9 +729,10 @@ const List<_PolicySection> _sections = [
       ]),
       _H('Cancellations and refunds'),
       _B([
-        'Open the order in My Orders and tap Cancel while it is Pre-order, To '
-            'Pay or To Ship. The seller is notified automatically.',
-        'Once the seller has marked the order To Receive, contact the seller '
+        'Open the order in My Orders and tap Cancel while it is Pre-order, '
+            'Waiting for the seller or Preparing. The seller is notified '
+            'automatically.',
+        'Once the seller has marked the order Ready, contact the seller '
             'through chat instead.',
         'Payment is Cash on Delivery to the seller, so there is no in-app '
             'refund. Any refund or replacement is arranged with the seller.',

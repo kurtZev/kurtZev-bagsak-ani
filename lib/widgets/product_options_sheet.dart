@@ -12,6 +12,8 @@ import 'skeleton/skeleton.dart';
 import 'motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/utils/error_text.dart';
 /// What the buyer chose to do from the options sheet.
 enum ProductSheetAction { addToCart, buyNow }
 
@@ -262,7 +264,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      _showMessage(_friendlyError(e.toString()) ?? 'Could not add this item to your cart.');
+      _showMessage(friendlyError(e, 'Could not add this item to your cart.'));
     }
   }
 
@@ -420,7 +422,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                 crossAxisAlignment: WrapCrossAlignment.end,
                 children: [
                   Text(
-                    '₱${_unitPrice.toStringAsFixed(2)}',
+                    formatPeso(_unitPrice),
                     style: TextStyle(
                       fontSize: AppTextSize.title,
                       fontWeight: FontWeight.w800,
@@ -431,7 +433,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: AppSpace.xs),
                       child: Text(
-                        '₱${(product.originalPrice ?? product.price).toStringAsFixed(2)}',
+                        formatPeso((product.originalPrice ?? product.price)),
                         style: TextStyle(
                           fontSize: AppTextSize.caption,
                           color: AppColors.secondaryText,
@@ -447,7 +449,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
               Text(
                 _isOutOfStock
                     ? 'Out of stock'
-                    : 'Stock: ${_availableStock.toStringAsFixed(0)} ${product.unit ?? 'kg'}',
+                    : 'Stock: ${formatAmount(_availableStock, product.unit)}',
                 style: TextStyle(
                   fontSize: AppTextSize.small,
                   fontWeight: FontWeight.w600,
@@ -644,7 +646,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerRight,
             child: Text(
-              '₱${_subtotal.toStringAsFixed(2)}',
+              formatPeso(_subtotal),
               maxLines: 1,
               style: TextStyle(
                 fontSize: AppTextSize.title,

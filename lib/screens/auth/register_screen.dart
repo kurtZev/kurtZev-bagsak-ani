@@ -16,6 +16,7 @@ import '../../widgets/motion.dart';
 import '../../widgets/password_requirements.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/error_text.dart';
 /// Registration screen with real backend user persistence and password validation.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -181,12 +182,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      String errorMsg = e is NetworkException
+      final errorMsg = e is NetworkException
           ? 'Network error. Please check your connection and try again.'
-          : e.toString();
-      if (errorMsg.contains('ApiException:')) {
-        errorMsg = errorMsg.replaceAll('ApiException:', '').trim();
-      }
+          : friendlyError(e, 'Could not create your account. Please try again.');
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
           content: Text(errorMsg),

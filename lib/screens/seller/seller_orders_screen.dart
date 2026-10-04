@@ -13,6 +13,8 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/utils/dates.dart';
 /// -----------------------------------------------------------------------
 /// MODEL
 /// -----------------------------------------------------------------------
@@ -233,25 +235,29 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
 
   static const List<String> _tabLabels = [
     'All',
-    'Pending',
+    'New',
     'Preparing',
-    'Shipped',
+    'Ready',
     'Completed',
     'Cancelled',
   ];
 
-  /// Pre-orders wait in the Pending tab with new orders.
+  /// Pre-orders wait in the New tab with new orders; every ready order is
+  /// under Ready, however it is handed over.
   static String _tabFor(String status) {
     final label = OrderProgress.sellerLabel(status);
-    return label == 'Pre-order' ? 'Pending' : label;
+    return label == 'Pre-order' ? 'New' : label;
   }
 
   Future<void> _acceptOrder(SellerOrder order, {bool closeDetail = false}) =>
       _updateStatus(order, 'TO_SHIP', 'Order accepted', closeDetail: closeDetail);
 
-  /// Ship Out hands the order to the buyer, who confirms receipt.
+  /// Marks the order ready (sent out, or ready to meet / pick up); the
+  /// buyer then confirms receipt.
   Future<void> _shipOrder(SellerOrder order, {bool closeDetail = false}) =>
-      _updateStatus(order, 'TO_RECEIVE', 'Order shipped', closeDetail: closeDetail);
+      _updateStatus(order, 'TO_RECEIVE',
+          'Order marked: ${OrderProgress.readyLabel(order.transactionMethod)}',
+          closeDetail: closeDetail);
 
   Future<void> _completeOrder(SellerOrder order, {bool closeDetail = false}) =>
       _updateStatus(order, 'COMPLETED', 'Order completed', closeDetail: closeDetail);
@@ -525,7 +531,10 @@ class _OrderCard extends StatelessWidget {
 
   Color get _statusTextColor => detail.SellerOrderStatus.badgeText(order.status);
 
-  String get _statusLabel => OrderProgress.sellerLabel(order.status);
+  String get _statusLabel => OrderProgress.sellerLabel(
+        order.status,
+        transactionMethod: order.transactionMethod,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -572,7 +581,7 @@ class _OrderCard extends StatelessWidget {
               ),
               if (order.date != null)
                 Text(
-                  '${order.date!.month}/${order.date!.day}/${order.date!.year}',
+                  formatDate(order.date!),
                   style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
                 ),
             ],
@@ -639,7 +648,7 @@ class _OrderCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               Text(
-                'Total ₱${order.total.toStringAsFixed(2)}',
+                'Total ${formatPeso(order.total)}',
                 style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.bodyLarge),
               ),
               if (isNew || isPreparing)
@@ -649,7 +658,9 @@ class _OrderCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                     minimumSize: const Size(48, 48),
                   ),
-                  child: Text(isNew ? 'Accept Order' : 'Ship Out'),
+                  child: Text(isNew
+                      ? 'Accept Order'
+                      : OrderProgress.readyAction(order.transactionMethod)),
                 ),
             ],
           ),

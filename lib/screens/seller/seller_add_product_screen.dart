@@ -25,6 +25,8 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/utils/dates.dart';
 /// Scanner button labels: before a photo is chosen, and once one is.
 const String kScanFreshnessLabel = 'Scan Freshness';
 const String kStartFreshnessScanLabel = 'Start Freshness Scan';
@@ -246,19 +248,24 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   // product with no category, hiding it from that category's page.
   List<Category> _apiCategories = [];
 
+  // The units farmers and buyers here use, local terms first. Products
+  // saved earlier with another unit ("sack", "bundle") keep it: the
+  // dropdown adds any unit that is not in this list.
   final List<String> _units = const [
     'kg',
-    'gram',
+    'sako',
+    'tali',
     'piece',
+    'crate',
+    'tray',
+    'dozen',
     'pack',
-    'set',
     'box',
-    'sack',
-    'bundle',
+    'gram',
     'liter',
     'bottle',
+    'set',
     'pair',
-    'dozen',
   ];
 
   static const String _addCategorySentinel = '__add_new_category__';
@@ -579,7 +586,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               _buildLabel('Product Name'),
               _buildTextField(
                 controller: _nameController,
-                hint: 'e.g. Sweet Benguet Strawberries',
+                hint: 'e.g. Native tomatoes',
               ),
               const SizedBox(height: AppSpace.lg),
 
@@ -616,7 +623,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
               _buildLabel('Unit'),
               _buildDropdown(
-                hint: 'e.g. kg, piece, box',
+                hint: 'e.g. kg, sako, tali',
                 value: _selectedUnit,
                 items: [
                   ..._units,
@@ -1550,7 +1557,8 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                           } catch (e) {
                             setDialogState(() {
                               isSaving = false;
-                              errorText = e.toString();
+                              errorText = friendlyError(
+                                  e, 'Could not add this category. Please try again.');
                             });
                           }
                         },
@@ -1860,7 +1868,8 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     ),
                     if (_latitude != null && _longitude != null)
                       Text(
-                        'Coords: ${_latitude!.toStringAsFixed(4)}, ${_longitude!.toStringAsFixed(4)}',
+                        // Farmers need to know a pin is set, not its numbers.
+                        'Pinned on the map',
                         style: context.text.bodySmall,
                       ),
                   ],
@@ -2388,7 +2397,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                           Flexible(
                             child: Text(
                               _bagsakExpiresAt != null
-                                  ? 'Offer ends: ${_bagsakExpiresAt!.day}/${_bagsakExpiresAt!.month}/${_bagsakExpiresAt!.year}'
+                                  ? 'Offer ends: ${formatDate(_bagsakExpiresAt!)}'
                                   : 'Set offer expiry date (optional)',
                               style: TextStyle(
                                 fontSize: AppTextSize.small,

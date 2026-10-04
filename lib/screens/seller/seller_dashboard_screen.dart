@@ -37,6 +37,7 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 class SellerDashboardScreen extends StatefulWidget {
   const SellerDashboardScreen({super.key});
 
@@ -677,7 +678,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     final cards = [
       _statCard(
         title: 'Total Sales',
-        value: '₱${_totalSales.toStringAsFixed(2)}',
+        value: formatPeso(_totalSales),
         valueColor: AppColors.primaryText,
         icon: Icons.payments_outlined,
         loading: _ordersStatLoading,
@@ -933,7 +934,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       children: [
         _statCard(
           title: 'Total Sales',
-          value: '₱${_totalSales.toStringAsFixed(2)}',
+          value: formatPeso(_totalSales),
           valueColor: AppColors.primaryText,
           loading: _ordersStatLoading,
         ),
@@ -1099,7 +1100,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      '₱${bagsakPrice.toStringAsFixed(0)}/${p.unit ?? 'kg'}',
+                      formatPesoPerUnit(bagsakPrice, p.unit),
                       style: TextStyle(
                         fontSize: AppTextSize.body,
                         fontWeight: FontWeight.bold,
@@ -1107,7 +1108,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                       ),
                     ),
                     Text(
-                      '₱${origPrice.toStringAsFixed(0)}',
+                      formatPeso(origPrice),
                       style: TextStyle(
                         fontSize: AppTextSize.body,
                         color: AppColors.secondaryText,
@@ -1373,9 +1374,12 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             child: _buildOrderCard(
               name: prodName.isNotEmpty ? prodName : '#$orderNum',
               details: buyerName,
-              price: '₱${total.toStringAsFixed(2)}',
+              price: formatPeso(total),
               // Words a seller understands instead of codes like "TO_SHIP".
-              status: OrderProgress.sellerLabel(status),
+              status: OrderProgress.sellerLabel(
+                status,
+                transactionMethod: orderMap['transaction_method']?.toString() ?? '',
+              ),
               statusColor: statusColor,
               statusTextColor: statusTextColor,
             ),
@@ -1478,8 +1482,14 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         builder: (detailContext) => detail.SellerOrderDetailScreen(
           order: detailOrder,
           onAccept: () => _updateOrderStatus(detailContext, orderId, 'TO_SHIP', 'Order accepted'),
-          // Ship Out hands the order to the buyer, who confirms receipt.
-          onShipOut: () => _updateOrderStatus(detailContext, orderId, 'TO_RECEIVE', 'Order shipped'),
+          // Marks the order ready (sent, or ready to meet / pick up); the
+          // buyer then confirms receipt.
+          onShipOut: () => _updateOrderStatus(
+                detailContext,
+                orderId,
+                'TO_RECEIVE',
+                'Order marked: ${OrderProgress.readyLabel(detailOrder.transactionMethod)}',
+              ),
           onComplete: () => _updateOrderStatus(detailContext, orderId, 'COMPLETED', 'Order completed'),
         ),
       ),

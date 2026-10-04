@@ -34,6 +34,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/app_nav_bar.dart';
 import 'package:bagsak_ani/widgets/section_header.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -337,8 +338,8 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context) {
           // Use Bagsak Presyo price if active, otherwise normal price
           final displayPrice = product.hasActiveBagsakPresyo
-              ? '₱${product.bagsakPrice!.toStringAsFixed(0)}'
-              : '₱${product.price.toStringAsFixed(0)}';
+              ? formatPeso(product.bagsakPrice!)
+              : formatPeso(product.price);
           return ProductDetailScreen(
             productId: product.id,
             sellerId: product.sellerId,
@@ -863,8 +864,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: AppSpace.xxs),
 
                 Text(
-                  '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
+                  formatPesoPerUnit(product.currentEffectivePrice, product.unit),
                   maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: AppTextSize.body,
@@ -988,7 +990,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: AppSpace.xs),
                 Text(
-                  '₱${bagsakPrice.toStringAsFixed(0)}/${product.unit ?? 'kg'}',
+                  formatPesoPerUnit(bagsakPrice, product.unit),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -998,7 +1000,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 Text(
-                  '₱${origPrice.toStringAsFixed(0)}',
+                  formatPeso(origPrice),
                   maxLines: 1,
                   style: TextStyle(
                     fontSize: AppTextSize.caption,

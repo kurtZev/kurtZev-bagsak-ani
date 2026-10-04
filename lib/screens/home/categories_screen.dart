@@ -15,6 +15,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 class CategoriesScreen extends StatefulWidget {
   final VoidCallback? onBack;
 
@@ -192,7 +193,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           product: product,
           heroTag: heroTag,
           productName: product.name,
-          productPrice: '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
+          productPrice: formatPeso(product.currentEffectivePrice),
           productUnit: product.unit ?? '',
           productImage: product.image ?? '',
           sellerName: product.seller,

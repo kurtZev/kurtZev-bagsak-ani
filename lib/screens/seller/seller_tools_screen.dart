@@ -14,9 +14,10 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 String _money(dynamic v) {
   final d = double.tryParse(v?.toString() ?? '') ?? 0;
-  return '₱${d.toStringAsFixed(2)}';
+  return formatPeso(d);
 }
 
 String _date(DateTime d) {
@@ -474,7 +475,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                         activeColor: AppColors.primaryGreen,
                         value: _selected.contains(p.id),
                         title: Text(p.name),
-                        subtitle: Text('₱${p.price.toStringAsFixed(2)}/${p.unit ?? 'kg'}'),
+                        subtitle: Text(formatPesoPerUnit(p.price, p.unit)),
                         onChanged: (v) => setState(() => v == true ? _selected.add(p.id) : _selected.remove(p.id)),
                       ),
                     TextField(

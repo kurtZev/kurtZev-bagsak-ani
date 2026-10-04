@@ -15,6 +15,8 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/utils/dates.dart';
 /// ============================================================================
 /// SELLER PRODUCT SCREEN
 /// ============================================================================
@@ -163,7 +165,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
           : await _subService.promoteProduct(product.id);
       if (!mounted) return;
       final ends = DateTime.tryParse(response['ends_at']?.toString() ?? '')?.toLocal();
-      final until = ends == null ? '' : ' until ${ends.month}/${ends.day}';
+      final until = ends == null ? '' : ' until ${formatShortDate(ends)}';
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
           content: Text(featured ? 'Featured$until' : 'Promoted$until'),
@@ -500,12 +502,12 @@ class _ProductCard extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpace.xxs),
                     Text(
-                      '₱${product.pricePerUnit.toStringAsFixed(2)}/${product.unit ?? ''}',
+                      formatPesoPerUnit(product.pricePerUnit, product.unit),
                       style: context.text.titleSmall,
                     ),
                     const SizedBox(height: AppSpace.xxs),
                     Text(
-                      'In stock: ${product.stockQty} ${product.unit ?? ''}',
+                      'In stock: ${formatAmount(product.quantity, product.unit)}',
                       style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                     ),
                     if (product.isFeatured || product.isPromoted || product.isOverPlanLimit ||

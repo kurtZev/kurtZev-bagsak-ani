@@ -7,6 +7,8 @@ import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/utils/error_text.dart';
 /// ============================================================================
 /// SUBSCRIPTION SCREEN
 /// ============================================================================
@@ -102,17 +104,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       );
 
       if (confirmed == true && mounted) {
-        String message = 'Switched to Free plan!';
+        String message = 'You are now on the Free plan.';
+        var failed = false;
         try {
           await _service.subscribeToPlan(SubscriptionPlan.free);
         } catch (e) {
-          message = 'Could not switch plans. ${e.toString()}';
+          failed = true;
+          message = friendlyError(
+              e, 'Could not switch to the Free plan. Check your connection and try again.');
         }
         if (mounted) {
           ScaffoldMessenger.of(context).showAppSnackBar(
             SnackBar(
               content: Text(message),
-              backgroundColor: AppColors.primaryGreen,
+              // A failure must never look like a success.
+              backgroundColor: failed ? AppColors.error : AppColors.primaryGreen,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -306,7 +312,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   ];
 
   static String _peso(double value) =>
-      value == value.roundToDouble() ? '₱${value.toInt()}' : '₱${value.toStringAsFixed(2)}';
+      value == value.roundToDouble() ? formatPeso(value) : formatPeso(value);
 
   static String _formatDate(DateTime date) {
     final local = date.toLocal();

@@ -20,6 +20,7 @@ import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 class CheckoutScreen extends StatefulWidget {
   /// Items to check out directly (Buy Now). When null the screen uses the
   /// buyer's currently selected cart items.
@@ -301,7 +302,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               icon: Icons.local_shipping_outlined,
               title: 'Delivery',
               subtitle: canDeliver
-                  ? 'Fee: ₱${deliveryFee.toStringAsFixed(2)}'
+                  ? 'Fee: ${formatPeso(deliveryFee)}'
                   : 'Not available from ${blockedSellers.join(', ')}',
               enabled: canDeliver,
             ),
@@ -472,7 +473,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           sellerImage: product.sellerImage,
           productId: product.id > 0 ? product.id : null,
           productName: product.name,
-          productPrice: '₱${product.price.toStringAsFixed(2)}',
+          productPrice: formatPeso(product.price),
           productImage: product.imageUrl,
         ),
       ),
@@ -753,8 +754,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget _buildOrderItem(CartItem item) {
     final product = item.product;
 
-    final unit = product.unit ?? 'kg';
-
     final itemTotal = item.unitPrice * item.quantity;
 
     return Padding(
@@ -801,7 +800,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
 
                 Text(
-                  '${item.quantity} $unit × ₱${item.unitPrice.toStringAsFixed(2)}',
+                  '${formatAmount(item.quantity, product.unit)} × ${formatPeso(item.unitPrice)}',
                   style: context.text.bodySmall,
                 ),
               ],
@@ -811,7 +810,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           const SizedBox(width: AppSpace.sm),
 
           Text(
-            '₱${itemTotal.toStringAsFixed(2)}',
+            formatPeso(itemTotal),
             style: TextStyle(
               color: AppColors.primaryText,
               fontSize: AppTextSize.body,
@@ -875,11 +874,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ),
       child: Column(
         children: [
-          _summaryLine('Items', '₱${subtotal.toStringAsFixed(2)}'),
+          _summaryLine('Items', formatPeso(subtotal)),
 
           if (_isDelivery) ...[
             const SizedBox(height: AppSpace.sm),
-            _summaryLine('Delivery fee', '₱${shipping.toStringAsFixed(2)}'),
+            _summaryLine('Delivery fee', formatPeso(shipping)),
           ],
 
           const SizedBox(height: AppSpace.sm),
@@ -903,7 +902,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
               Flexible(
                 child: Text(
-                  '₱${total.toStringAsFixed(2)}',
+                  formatPeso(total),
                   style: context.text.headlineSmall!.copyWith(
                     color: AppColors.primaryGreen,
                     fontWeight: FontWeight.w800,

@@ -5,6 +5,8 @@ import 'subscription_widgets.dart';
 import '../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/utils/dates.dart';
 /// Buyer-facing offer details for a product: pre-order, new harvest,
 /// scheduled sale and bulk / wholesale tiers with savings. Display only — the
 /// server recalculates the price of every order.
@@ -13,11 +15,10 @@ class ProductOffersPanel extends StatelessWidget {
 
   const ProductOffersPanel({super.key, required this.product});
 
-  static String _qty(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
   @override
   Widget build(BuildContext context) {
-    final unit = product.unit ?? 'kg';
+    final unit = product.unit;
     final salePrice = product.scheduledSalePrice;
     final hasAnything = product.isPreorder ||
         product.isNewHarvest ||
@@ -49,19 +50,19 @@ class ProductOffersPanel extends StatelessWidget {
             Text(
               product.expectedHarvestDate == null
                   ? 'Pre-order now. Ships after harvest.'
-                  : 'Harvest on ${product.expectedHarvestDate!.month}/${product.expectedHarvestDate!.day}/${product.expectedHarvestDate!.year}. Ships after harvest.',
+                  : 'Harvest on ${formatDate(product.expectedHarvestDate!)}. Ships after harvest.',
               style: context.text.bodyMedium,
             ),
             if (product.preorderQuantity != null)
-              Text('${_qty(product.preorderQuantity!)} $unit left to pre-order',
+              Text('${formatAmount(product.preorderQuantity!, unit)} left to pre-order',
                   style: context.text.bodySmall),
           ],
           if (salePrice != null) ...[
             const SizedBox(height: AppSpace.sm),
             Text(
               product.hasRunningScheduledSale
-                  ? 'On sale now: ₱${salePrice.toStringAsFixed(2)}/$unit (was ₱${product.price.toStringAsFixed(2)})'
-                  : 'Upcoming sale: ₱${salePrice.toStringAsFixed(2)}/$unit',
+                  ? 'On sale now: ${formatPesoPerUnit(salePrice, unit)} (was ${formatPeso(product.price)})'
+                  : 'Upcoming sale: ${formatPesoPerUnit(salePrice, unit)}',
               style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.error),
             ),
           ],
@@ -69,12 +70,12 @@ class ProductOffersPanel extends StatelessWidget {
             const SizedBox(height: AppSpace.md),
             Text('Bulk prices', style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
             const SizedBox(height: AppSpace.xs),
-            _row('Standard', '₱${product.price.toStringAsFixed(2)}/$unit', null),
+            _row('Standard', formatPesoPerUnit(product.price, unit), null),
             for (final tier in product.bulkPrices)
               _row(
-                '${_qty(tier.minQuantity)}+ $unit',
-                '₱${tier.unitPrice.toStringAsFixed(2)}/$unit',
-                'Save ₱${(product.price - tier.unitPrice).toStringAsFixed(2)}/$unit',
+                '${formatAmount(tier.minQuantity, unit)} or more',
+                formatPesoPerUnit(tier.unitPrice, unit),
+                'Save ${formatPesoPerUnit(product.price - tier.unitPrice, unit)}',
               ),
             Text('Best price is applied at checkout.',
                 style: context.text.bodySmall),

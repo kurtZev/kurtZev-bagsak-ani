@@ -1,3 +1,5 @@
+import 'package:bagsak_ani/utils/peso.dart';
+
 class ChatConversation {
   final int id;
   final int otherUserId;
@@ -64,7 +66,8 @@ class ChatConversation {
         ? (productMap['id'] is int ? productMap['id'] as int : int.tryParse(productMap['id']?.toString() ?? ''))
         : null;
     final String? productName = productMap?['name']?.toString();
-    final String? productPrice = productMap?['price'] != null ? '₱${productMap!['price']}' : null;
+    final rawPrice = double.tryParse(productMap?['price']?.toString() ?? '');
+    final String? productPrice = rawPrice != null ? formatPeso(rawPrice) : null;
     final String? productImage = productMap?['image']?.toString();
 
     // Latest message

@@ -286,16 +286,16 @@ void main() {
       await tester.pumpAndSettle();
 
       // Red @ 50 x 1
-      expect(find.text('₱50.00'), findsWidgets);
+      expect(find.text('₱50'), findsWidgets);
 
       await tester.tap(find.text('Green'));
       await tester.pumpAndSettle();
       // Green overrides to 60
-      expect(find.text('₱60.00'), findsWidgets);
+      expect(find.text('₱60'), findsWidgets);
 
       await tester.tap(find.byIcon(Icons.add_rounded));
       await tester.pump();
-      expect(find.text('₱120.00'), findsOneWidget);
+      expect(find.text('₱120'), findsOneWidget);
     });
 
     testWidgets('initial quantity carries over from the detail screen',

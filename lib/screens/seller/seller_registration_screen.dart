@@ -10,6 +10,7 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/error_text.dart';
 class SellerRegistrationScreen extends StatefulWidget {
   const SellerRegistrationScreen({super.key});
 
@@ -196,7 +197,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
-            content: Text('Could not open image picker: $e'),
+            content: const Text('Could not open your camera or photos. Please try again.'),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -265,10 +266,8 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
 
-      String errorMsg = e.toString();
-      if (errorMsg.contains('ApiException:')) {
-        errorMsg = errorMsg.replaceAll('ApiException:', '').trim();
-      }
+      final errorMsg = friendlyError(
+          e, 'Could not send your application. Check your connection and try again.');
 
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
@@ -379,7 +378,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                             _buildLabel(_sellerType == 'FARMER' ? 'Farm Name' : 'Business / Cooperative Name'),
                             _buildTextField(
                               controller: farmNameController,
-                              hintText: _sellerType == 'FARMER' ? "e.g. Mario's Organic Highland Farm" : "e.g. Benguet Agri Growers Cooperative",
+                              hintText: _sellerType == 'FARMER' ? "e.g. Mang Ramon's Farm" : 'e.g. Dingle Farmers Cooperative',
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
                                   return 'This field is required';
@@ -393,7 +392,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                             _buildLabel(_sellerType == 'FARMER' ? "Farmer's Full Name" : "Authorized Representative Name"),
                             _buildTextField(
                               controller: ownerNameController,
-                              hintText: 'e.g. Mario Benguet',
+                              hintText: 'e.g. Juan dela Cruz',
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
                                   return "Name is required";
@@ -441,7 +440,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                             _buildLabel('Farm Location / Store Address'),
                             _buildTextField(
                               controller: locationController,
-                              hintText: 'e.g. Barangay Balili, La Trinidad, Benguet',
+                              hintText: 'e.g. Brgy. Poblacion, Dingle, Iloilo',
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
                                   return 'Location is required';

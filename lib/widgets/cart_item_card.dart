@@ -9,6 +9,7 @@ import 'skeleton/skeleton.dart';
 import 'motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 class CartItemCard extends StatelessWidget {
   final CartItem item;
 
@@ -133,7 +134,7 @@ class CartItemCard extends StatelessWidget {
                       const SizedBox(height: AppSpace.xxs),
 
                       Text(
-                        '₱${item.unitPrice.toStringAsFixed(2)} each',
+                        '${formatPeso(item.unitPrice)} each',
                         style: context.text.bodySmall,
                       ),
 
@@ -141,7 +142,7 @@ class CartItemCard extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          '₱${itemSubtotal.toStringAsFixed(2)}',
+                          formatPeso(itemSubtotal),
                           maxLines: 1,
                           style: TextStyle(
                             fontWeight: FontWeight.w800,

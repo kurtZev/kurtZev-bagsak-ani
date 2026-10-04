@@ -6,6 +6,7 @@ import '../models/product.dart';
 import '../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/dates.dart';
 /// Seller-entered selling options shared by Add and Edit Product:
 /// New Harvest alert, pre-order for an upcoming harvest, and bulk / wholesale
 /// price tiers. The backend validates every value and recalculates prices at
@@ -207,7 +208,7 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
                       label: Text(
                         date == null
                             ? 'Expected harvest date'
-                            : 'Harvest: ${date.month}/${date.day}/${date.year}',
+                            : 'Harvest: ${formatDate(date)}',
                       ),
                     ),
                   ),

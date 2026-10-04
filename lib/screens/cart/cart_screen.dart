@@ -13,6 +13,7 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
 
@@ -264,7 +265,7 @@ class _CartScreenState extends State<CartScreen> {
             ),
             Flexible(
               child: Text(
-                '₱${total.toStringAsFixed(2)}',
+                formatPeso(total),
                 style: context.text.headlineSmall!.copyWith(
                   color: AppColors.primaryGreen,
                   fontWeight: FontWeight.w800,

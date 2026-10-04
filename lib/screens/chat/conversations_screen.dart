@@ -10,6 +10,7 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/utils/dates.dart';
 class ConversationsScreen extends StatefulWidget {
   const ConversationsScreen({super.key});
 
@@ -262,7 +263,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     } else if (diff.inDays == 1) {
       return 'Yesterday';
     } else {
-      return '${dt.month}/${dt.day}';
+      return formatShortDate(dt);
     }
   }
 }

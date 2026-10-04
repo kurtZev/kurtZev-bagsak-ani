@@ -5,6 +5,8 @@
 /// benefits, status and dates are never defined in the app.
 library;
 
+import 'package:bagsak_ani/utils/peso.dart';
+
 DateTime? _date(dynamic value) => value == null ? null : DateTime.tryParse(value.toString());
 
 double _money(dynamic value) => double.tryParse(value?.toString() ?? '') ?? 0;
@@ -71,8 +73,7 @@ class BuyerPlan {
 
   /// "₱49" or "₱49.50".
   String get priceLabel {
-    final whole = price == price.roundToDouble();
-    return '₱${whole ? price.toStringAsFixed(0) : price.toStringAsFixed(2)}';
+    return formatPeso(price);
   }
 
   /// "/ month", "/ 3 months", "/ 14 days" or "forever".

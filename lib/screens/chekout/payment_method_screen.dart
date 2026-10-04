@@ -4,6 +4,7 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 class PaymentMethodScreen extends StatefulWidget {
   final String? selectedPlan;
   final double? price;
@@ -119,7 +120,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                                 ),
                                 Flexible(
                                   child: Text(
-                                    '₱${widget.price?.toInt() ?? 0}/month',
+                                    '${formatPeso(widget.price ?? 0)}/month',
                                     style: TextStyle(
                                       fontSize: AppTextSize.bodyLarge,
                                       fontWeight: FontWeight.bold,
@@ -206,7 +207,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                                   ),
                                 )
                               : Text(
-                                  'Pay ₱${widget.price?.toInt() ?? 0}',
+                                  'Pay ${formatPeso(widget.price ?? 0)}',
                                   style: const TextStyle(
                                     fontSize: AppTextSize.bodyLarge,
                                     fontWeight: FontWeight.bold,

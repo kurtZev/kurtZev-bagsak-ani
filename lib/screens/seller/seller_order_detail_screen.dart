@@ -11,6 +11,9 @@ import '../location/location_map_view_screen.dart';
 import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/utils/dates.dart';
 /// ---------------------------------------------------------------------------
 /// STATUS
 /// The order's stored backend status ("TO_SHIP", ...). Labels and stepper
@@ -185,7 +188,11 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
       setState(() => _meetupDetails = saved);
       messenger.showAppSnackBar(const SnackBar(content: Text('Meeting place saved')));
     } catch (e) {
-      messenger.showAppSnackBar(SnackBar(content: Text(e.toString())));
+      messenger.showAppSnackBar(SnackBar(
+        content: Text(friendlyError(
+            e, 'Could not save the meeting place. Check your connection and try again.')),
+        backgroundColor: AppColors.error,
+      ));
     } finally {
       if (mounted) setState(() => _savingMeetup = false);
     }
@@ -210,7 +217,7 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
             constraints: const BoxConstraints(maxWidth: 960),
             child: Column(
               children: [
-                _AppBar(status: status),
+                _AppBar(status: status, transactionMethod: order.transactionMethod),
                 Expanded(
                   child: SingleChildScrollView(
                     padding: EdgeInsets.all(
@@ -226,7 +233,10 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                       children: [
                         _OrderHeader(order: order),
                         const SizedBox(height: AppSpace.md),
-                        _StatusStepper(status: status),
+                        _StatusStepper(
+                          status: status,
+                          transactionMethod: order.transactionMethod,
+                        ),
                         const SizedBox(height: AppSpace.lg),
                         if (order.buyerName.trim().isNotEmpty ||
                             order.buyerAddress.trim().isNotEmpty)
@@ -318,6 +328,7 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                 ),
                 _Footer(
                   status: status,
+                  transactionMethod: order.transactionMethod,
                   onAccept: widget.onAccept,
                   onReject: widget.onReject,
                   onShipOut: widget.onShipOut,
@@ -335,7 +346,8 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
 /// --- App bar with title + status badge -------------------------------------
 class _AppBar extends StatelessWidget {
   final String status;
-  const _AppBar({required this.status});
+  final String transactionMethod;
+  const _AppBar({required this.status, this.transactionMethod = ''});
 
   @override
   Widget build(BuildContext context) {
@@ -365,7 +377,10 @@ class _AppBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.xl),
               ),
               child: Text(
-                OrderProgress.sellerLabel(status),
+                OrderProgress.sellerLabel(
+                  status,
+                  transactionMethod: transactionMethod,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -400,7 +415,7 @@ class _OrderHeader extends StatelessWidget {
         ),
         if (order.date != null)
           Text(
-            '${order.date!.month}/${order.date!.day}/${order.date!.year}',
+            formatDate(order.date!),
             style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
           ),
       ],
@@ -411,9 +426,10 @@ class _OrderHeader extends StatelessWidget {
 /// --- Progress tracker: the shared [OrderProgress] steps -------------------
 class _StatusStepper extends StatelessWidget {
   final String status;
-  const _StatusStepper({required this.status});
+  final String transactionMethod;
+  const _StatusStepper({required this.status, this.transactionMethod = ''});
 
-  static const _labels = OrderProgress.steps;
+  List<String> get _labels => OrderProgress.stepsFor(transactionMethod);
 
   @override
   Widget build(BuildContext context) {
@@ -545,8 +561,8 @@ class _OrderItemCard extends StatelessWidget {
         .where((part) => part.isNotEmpty)
         .join(' • ');
     final quantity = '${item.qty} ${item.unit}';
-    final unitPrice = '₱${item.pricePerUnit.toStringAsFixed(2)}/${item.unit}';
-    final subtotal = '₱${(item.pricePerUnit * item.qty).toStringAsFixed(2)}';
+    final unitPrice = '${formatPeso(item.pricePerUnit)}/${item.unit}';
+    final subtotal = formatPeso((item.pricePerUnit * item.qty));
 
     return Padding(
       padding: EdgeInsets.only(bottom: isLast ? 0 : AppSpace.lg),
@@ -683,14 +699,14 @@ class _PaymentSummary extends StatelessWidget {
       title: '',
       child: Column(
         children: [
-          _row('Items', '₱${order.subtotal.toStringAsFixed(2)}'),
+          _row('Items', formatPeso(order.subtotal)),
           if (order.deliveryFee > 0)
-            _row('Delivery fee', '₱${order.deliveryFee.toStringAsFixed(2)}'),
+            _row('Delivery fee', formatPeso(order.deliveryFee)),
           if (order.paymentMethod.isNotEmpty) _row('Payment', order.paymentMethod),
           const Divider(),
           _row(
             'Total',
-            '₱${order.total.toStringAsFixed(2)}',
+            formatPeso(order.total),
             bold: true,
           ),
         ],
@@ -716,6 +732,9 @@ class _PaymentSummary extends StatelessWidget {
 /// --- Footer: buttons vs banner, switched on status ---------------------------
 class _Footer extends StatelessWidget {
   final String status;
+
+  /// MEET_UP / PICKUP / DELIVERY: words the ready step and its button.
+  final String transactionMethod;
   final VoidCallback? onAccept;
   final VoidCallback? onReject;
   final VoidCallback? onShipOut;
@@ -723,6 +742,7 @@ class _Footer extends StatelessWidget {
 
   const _Footer({
     required this.status,
+    this.transactionMethod = '',
     this.onAccept,
     this.onReject,
     this.onShipOut,
@@ -777,8 +797,8 @@ class _Footer extends StatelessWidget {
 
     switch (status.toUpperCase()) {
       case 'TO_SHIP':
-        // Ship Out hands the order to the buyer (TO_RECEIVE); the buyer then
-        // confirms receipt, which completes it.
+        // Marks the order ready (TO_RECEIVE): sent out, or ready to meet /
+        // pick up. The buyer then confirms receipt, which completes it.
         return _shell(
           context,
           SizedBox(
@@ -789,7 +809,7 @@ class _Footer extends StatelessWidget {
               ),
               onPressed: onShipOut,
               child: Text(
-                'Ship Out',
+                OrderProgress.readyAction(transactionMethod),
                 style: TextStyle(color: AppColors.onPrimary, fontSize: AppTextSize.bodyLarge),
               ),
             ),
@@ -803,7 +823,7 @@ class _Footer extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Shipped. Waiting for the buyer to confirm they received it.',
+                '${OrderProgress.readyLabel(transactionMethod)}. Waiting for the buyer to confirm they got it.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.brightAccent, fontWeight: FontWeight.w600),
               ),

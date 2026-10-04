@@ -9,12 +9,14 @@ enum OrderStatus { toPay, toShip, toReceive, completed, cancelled }
 extension OrderStatusLabel on OrderStatus {
   String get label {
     switch (this) {
+      // Short names for the filter tabs, in words a buyer uses. Payment is
+      // in person, so TO_PAY means the seller has not accepted yet.
       case OrderStatus.toPay:
-        return 'To Pay';
+        return 'Waiting';
       case OrderStatus.toShip:
-        return 'To Ship';
+        return 'Preparing';
       case OrderStatus.toReceive:
-        return 'To Receive';
+        return 'Ready';
       case OrderStatus.completed:
         return 'Completed';
       case OrderStatus.cancelled:
@@ -49,13 +51,46 @@ extension OrderStatusLabel on OrderStatus {
 /// ever be ticked ahead of what the order really is:
 ///   Ordered   = PREORDER / TO_PAY
 ///   Preparing = TO_SHIP
-///   Shipped   = TO_RECEIVE
+///   Ready     = TO_RECEIVE (worded per method, see [readyLabel])
 ///   Received  = COMPLETED
 /// A CANCELLED order stays on its first step and is shown as cancelled.
 class OrderProgress {
   OrderProgress._();
 
-  static const List<String> steps = ['Ordered', 'Preparing', 'Shipped', 'Received'];
+  static const List<String> steps = ['Ordered', 'Preparing', 'Ready', 'Received'];
+
+  /// The steps for one order, with the third step worded for how the buyer
+  /// gets it: most orders are a meet-up or a pickup, not a delivery.
+  static List<String> stepsFor(String transactionMethod) =>
+      ['Ordered', 'Preparing', readyLabel(transactionMethod), 'Received'];
+
+  /// What TO_RECEIVE means for this order's method.
+  static String readyLabel(String transactionMethod) {
+    switch (transactionMethod.toUpperCase()) {
+      case 'DELIVERY':
+        return 'On the way';
+      case 'PICKUP':
+        return 'Ready for pickup';
+      case 'MEET_UP':
+        return 'Ready to meet';
+      default:
+        return 'Ready';
+    }
+  }
+
+  /// The seller's button that moves a prepared order to TO_RECEIVE.
+  static String readyAction(String transactionMethod) {
+    switch (transactionMethod.toUpperCase()) {
+      case 'DELIVERY':
+        return 'Send for delivery';
+      case 'PICKUP':
+        return 'Ready for pickup';
+      case 'MEET_UP':
+        return 'Ready to meet';
+      default:
+        return 'Mark as ready';
+    }
+  }
 
   /// Index of the current step for a raw backend status (e.g. "TO_SHIP").
   static int indexOfRaw(String? status) {
@@ -88,20 +123,21 @@ class OrderProgress {
   }
 
   /// Short status label shared by the seller's list, dashboard and details.
-  static String sellerLabel(String? status) {
+  /// Pass the order's [transactionMethod] to word the ready step for it.
+  static String sellerLabel(String? status, {String transactionMethod = ''}) {
     switch ((status ?? '').toUpperCase()) {
       case 'PREORDER':
         return 'Pre-order';
       case 'TO_SHIP':
         return 'Preparing';
       case 'TO_RECEIVE':
-        return 'Shipped';
+        return readyLabel(transactionMethod);
       case 'COMPLETED':
         return 'Completed';
       case 'CANCELLED':
         return 'Cancelled';
       default:
-        return 'Pending';
+        return 'New';
     }
   }
 
@@ -165,7 +201,22 @@ class Order {
   final bool awaitingHarvest;
 
   /// "Pre-order (awaiting harvest)" while waiting, otherwise the status label.
-  String get statusLabel => awaitingHarvest ? 'Pre-order (awaiting harvest)' : status.label;
+  /// The status in full, worded for how this order is handed over.
+  String get statusLabel {
+    if (awaitingHarvest) return 'Pre-order (awaiting harvest)';
+    switch (status) {
+      case OrderStatus.toPay:
+        return 'Waiting for the seller';
+      case OrderStatus.toShip:
+        return 'Preparing';
+      case OrderStatus.toReceive:
+        return OrderProgress.readyLabel(transactionMethod);
+      case OrderStatus.completed:
+        return 'Completed';
+      case OrderStatus.cancelled:
+        return 'Cancelled';
+    }
+  }
 
   Order({
     required this.id,
@@ -241,7 +292,9 @@ class Order {
               raw['seller_latitude'],
               raw['seller_longitude'],
             ),
-            unit: raw['unit']?.toString() ?? 'kg',
+            unit: (raw['unit']?.toString().trim().isNotEmpty ?? false)
+                ? raw['unit'].toString().trim()
+                : null,
           );
 
           firstSellerId ??= prod.sellerId;

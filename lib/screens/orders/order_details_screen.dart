@@ -15,6 +15,9 @@ import 'track_order_screen.dart';
 import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/utils/dates.dart';
 class OrderDetailsScreen extends StatefulWidget {
   final Order order;
 
@@ -151,7 +154,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       await _refreshOrder();
       messenger.showAppSnackBar(const SnackBar(content: Text('Meeting place saved')));
     } catch (e) {
-      messenger.showAppSnackBar(SnackBar(content: Text(e.toString())));
+      messenger.showAppSnackBar(SnackBar(
+        content: Text(friendlyError(
+            e, 'Could not save the meeting place. Check your connection and try again.')),
+        backgroundColor: AppColors.error,
+      ));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -227,7 +234,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
     final address = order.address;
     final orderStatus = order.status;
-    const allStages = OrderProgress.steps;
+    final allStages = OrderProgress.stepsFor(order.transactionMethod);
     final currentIndex = OrderProgress.indexOf(order);
 
     return Scaffold(
@@ -437,7 +444,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                         ),
                                       const SizedBox(height: AppSpace.xs),
                                       Text(
-                                        '${item.quantity} × ₱${item.product.price.toStringAsFixed(0)}/${item.product.unit ?? 'kg'}',
+                                        '${item.quantity} × ${formatPesoPerUnit(item.product.price, item.product.unit)}',
                                         style: context.text.titleSmall,
                                       ),
                                     ],
@@ -459,13 +466,13 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             children: [
                               _summaryRow(
                                 'Items',
-                                '₱${order.subtotal.toStringAsFixed(2)}',
+                                formatPeso(order.subtotal),
                               ),
                               if (order.shipping > 0) ...[
                                 const SizedBox(height: AppSpace.sm),
                                 _summaryRow(
                                   'Delivery fee',
-                                  '₱${order.shipping.toStringAsFixed(2)}',
+                                  formatPeso(order.shipping),
                                 ),
                               ],
                               const SizedBox(height: AppSpace.sm),
@@ -473,12 +480,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                               const SizedBox(height: AppSpace.sm),
                               _summaryRow(
                                 'Ordered',
-                                '${order.createdAt.day}/${order.createdAt.month}/${order.createdAt.year} ${_formatTime(order.createdAt)}',
+                                '${formatDate(order.createdAt)}, ${_formatTime(order.createdAt)}',
                               ),
                               const Divider(height: 22),
                               _summaryRow(
                                 'Total',
-                                '₱${order.total.toStringAsFixed(2)}',
+                                formatPeso(order.total),
                                 isBold: true,
                               ),
                             ],

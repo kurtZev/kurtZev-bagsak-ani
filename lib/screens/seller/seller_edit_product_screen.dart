@@ -18,6 +18,9 @@ import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/utils/dates.dart';
 /// SELLER EDIT / ADD PRODUCT SCREEN
 class SellerEditProductScreen extends StatefulWidget {
   final Product? product;
@@ -144,19 +147,24 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     return _apiCategories.map((c) => c.name).toList();
   }
 
+  // The units farmers and buyers here use, local terms first. Products
+  // saved earlier with another unit ("sack", "bundle") keep it: the
+  // dropdown adds any unit that is not in this list.
   static const List<String> _units = [
     'kg',
-    'gram',
+    'sako',
+    'tali',
     'piece',
+    'crate',
+    'tray',
+    'dozen',
     'pack',
-    'set',
     'box',
-    'sack',
-    'bundle',
+    'gram',
     'liter',
     'bottle',
+    'set',
     'pair',
-    'dozen',
   ];
 
   static const String _addCategorySentinel = '__add_new_category__';
@@ -463,7 +471,8 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                           } catch (e) {
                             setDialogState(() {
                               isSaving = false;
-                              errorText = e.toString();
+                              errorText = friendlyError(
+                                  e, 'Could not add this category. Please try again.');
                             });
                           }
                         },
@@ -757,7 +766,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     ],
 
                     const SizedBox(height: AppSpace.md),
-                    ProductSellingOptions(controller: _sellingOptions, unit: _unit ?? 'kg'),
+                    ProductSellingOptions(controller: _sellingOptions, unit: _unit ?? 'unit'),
                     const SizedBox(height: AppSpace.xl),
 
                     _fieldLabel('Product Name'),
@@ -1577,7 +1586,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                           const SizedBox(width: AppSpace.sm),
                           Text(
                             _bagsakExpiresAt != null
-                                ? 'Offer ends: ${_bagsakExpiresAt!.day}/${_bagsakExpiresAt!.month}/${_bagsakExpiresAt!.year}'
+                                ? 'Offer ends: ${formatDate(_bagsakExpiresAt!)}'
                                 : 'Set offer expiry date (optional)',
                             style: TextStyle(
                               fontSize: AppTextSize.small,
@@ -1642,7 +1651,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       return;
     }
     if (bagsakPrice >= regularPrice) {
-      _showError('Bagsak Presyo price must be strictly lower than regular price (₱${regularPrice.toStringAsFixed(2)})');
+      _showError('Bagsak Presyo price must be strictly lower than regular price (${formatPeso(regularPrice)})');
       return;
     }
 
@@ -1678,7 +1687,8 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isBagsakSubmitting = false);
-        _showError('Failed to activate Bagsak Presyo: $e');
+        _showError(friendlyError(
+            e, 'Could not turn on Bagsak Presyo. Check your connection and try again.'));
       }
     }
   }
@@ -1703,7 +1713,8 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isBagsakSubmitting = false);
-        _showError('Failed to end Bagsak Presyo: $e');
+        _showError(friendlyError(
+            e, 'Could not end Bagsak Presyo. Check your connection and try again.'));
       }
     }
   }

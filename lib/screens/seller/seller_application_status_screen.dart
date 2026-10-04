@@ -8,6 +8,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/dates.dart';
 /// The signed-in user's seller application, exactly as the backend reports it
 /// (GET /api/seller/application-status/). Nothing here is guessed: if the
 /// request fails the screen says so and offers Try again.
@@ -247,7 +248,7 @@ class _SellerApplicationStatusScreenState
       const SizedBox(height: AppSpace.md),
       if (_shopName.isNotEmpty) _detailRow('Shop', _shopName),
       if (_sellerTypeDisplay.isNotEmpty) _detailRow('Type', _sellerTypeDisplay),
-      if (date != null) _detailRow('Sent on', '${date.month}/${date.day}/${date.year}'),
+      if (date != null) _detailRow('Sent on', formatDate(date)),
     ]);
   }
 

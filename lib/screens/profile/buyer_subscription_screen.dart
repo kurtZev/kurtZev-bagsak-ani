@@ -9,6 +9,7 @@ import '../../widgets/skeleton/skeleton.dart';
 import 'buyer_subscription_payment_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 /// ============================================================================
 /// BUYER SUBSCRIPTION SCREEN
 ///
@@ -406,7 +407,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
           ),
           const SizedBox(height: AppSpace.md),
           _InfoRow(label: 'Plan', value: request.planName),
-          _InfoRow(label: 'Amount', value: '₱${request.price.toStringAsFixed(2)}'),
+          _InfoRow(label: 'Amount', value: formatPeso(request.price)),
           if (request.submittedAt != null)
             _InfoRow(label: 'Submitted', value: formatSubscriptionDate(request.submittedAt!)),
           if (request.paymentReference.isNotEmpty)

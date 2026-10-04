@@ -10,6 +10,7 @@ import '../../widgets/app_snackbar.dart';
 import '../../widgets/gcash_account_card.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 /// ============================================================================
 /// PRO / PREMIUM GCASH PAYMENT
 ///
@@ -102,7 +103,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
   double? get _expectedPrice => _settings?.priceFor(widget.plan.id);
 
   static String _peso(double value) =>
-      value == value.roundToDouble() ? '₱${value.toInt()}' : '₱${value.toStringAsFixed(2)}';
+      value == value.roundToDouble() ? formatPeso(value) : formatPeso(value);
 
   String _formatDate(DateTime date) => '${_months[date.month - 1]} ${date.day}, ${date.year}';
 

@@ -1,3 +1,5 @@
+import 'package:bagsak_ani/utils/peso.dart';
+
 /// Display data for the BagSakAni plans.
 ///
 /// These numbers are only used to *describe* the plans on screen. What a
@@ -63,7 +65,7 @@ class SubscriptionPlan {
     return '$durationDays days';
   }
 
-  String get formattedPrice => price == 0 ? '₱0' : '₱${price.toInt()} / $durationLabel';
+  String get formattedPrice => price == 0 ? '₱0' : '${formatPeso(price)} / $durationLabel';
 
   static const SubscriptionPlan trial = SubscriptionPlan(
     id: 'trial',

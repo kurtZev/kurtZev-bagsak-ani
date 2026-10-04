@@ -23,6 +23,14 @@ String formatPesoPerUnit(num amount, String? unit) {
   return u.isEmpty ? formatPeso(amount) : '${formatPeso(amount)} / $u';
 }
 
+/// A quantity with its unit of sale ("3 sako", "2.5 kg"), or just the number
+/// when the seller never set a unit; a unit is never guessed.
+String formatAmount(num quantity, String? unit) {
+  final u = unit?.trim() ?? '';
+  final q = formatQuantity(quantity);
+  return u.isEmpty ? q : '$q $u';
+}
+
 /// A quantity without a pointless ".0" ("12", "2.5").
 String formatQuantity(num value) {
   if (value == value.roundToDouble()) return value.toInt().toString();

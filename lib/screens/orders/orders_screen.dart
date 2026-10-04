@@ -14,6 +14,7 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
 
@@ -28,9 +29,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
   // ORDER FILTERS
   final List<String> filters = [
     'All',
-    'To Pay',
-    'To Ship',
-    'To Receive',
+    'Waiting',
+    'Preparing',
+    'Ready',
     'Completed',
     'Cancelled',
   ];
@@ -409,7 +410,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                           Flexible(
                             child: Text(
-                              '₱${order.total.toStringAsFixed(0)}',
+                              formatPeso(order.total),
 
                               style: TextStyle(
                                 color: AppColors.primaryText,
