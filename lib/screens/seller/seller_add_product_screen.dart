@@ -25,6 +25,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/dates.dart';
 /// Scanner button labels: before a photo is chosen, and once one is.
@@ -66,6 +67,9 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   DateTime? _harvestDate;
   bool _availableForDelivery = true;
   bool _isSubmitting = false;
+
+  /// Set once the product is saved, so leaving afterwards never asks.
+  bool _published = false;
 
   // Selected product photos, cached as bytes so the preview and upload both
   // work on Flutter Web (which has no filesystem access and cannot use
@@ -418,6 +422,15 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
     final stock = double.tryParse(stockStr) ?? 0.0;
 
+    if (_isBagsakPresyoEnabled) {
+      final bagsak = double.tryParse(_bagsakPriceController.text.trim());
+      if (bagsak == null || bagsak <= 0 || bagsak >= price) {
+        _showError(
+            'Set a Bagsak Presyo price lower than the regular price (${formatPeso(price)}).');
+        return;
+      }
+    }
+
     if (!_hasProductLocation) {
       _showError(
           'Set where your produce is: tap "Use Current Location" or choose your town.');
@@ -501,7 +514,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         images: _pickedImages,
       );
 
-      // If Bagsak Presyo was enabled, activate it immediately after creation
+      // If Bagsak Presyo was enabled, activate it immediately after creation.
+      // The product is published either way; a failed activation is
+      // reported instead of hidden behind "published successfully".
+      var bagsakFailed = false;
       if (_isBagsakPresyoEnabled) {
         final bagsakPrice = double.tryParse(_bagsakPriceController.text.trim());
         final productPrice = double.tryParse(_priceController.text.trim()) ?? 0.0;
@@ -518,7 +534,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               bagsakExpiresAt: _bagsakExpiresAt,
             );
           } catch (e) {
-            // Bagsak Presyo activation failed — product still published
+            bagsakFailed = true;
           }
         }
       }
@@ -531,14 +547,22 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           _isSubmitting = false;
         });
         ScaffoldMessenger.of(context).showAppSnackBar(
-          SnackBar(
-            content: Text(
-              createdProduct.hasActiveFreshVerification
-                  ? 'Product "${createdProduct.name}" published — Fresh & Verified for 24 hours.'
-                  : 'Product "${createdProduct.name}" published successfully!',
-            ),
-          ),
+          bagsakFailed
+              ? SnackBar(
+                  content: Text(
+                      '"${createdProduct.name}" is published, but Bagsak Presyo could not be turned on. Try again from Edit product.'),
+                  backgroundColor: AppColors.warning,
+                )
+              : SnackBar(
+                  content: Text(
+                    createdProduct.hasActiveFreshVerification
+                        ? '"${createdProduct.name}" is published and Fresh & Verified for 24 hours.'
+                        : '"${createdProduct.name}" is published.',
+                  ),
+                  backgroundColor: AppColors.primaryGreen,
+                ),
         );
+        _published = true;
         Navigator.pop(context, createdProduct);
       }
     } catch (e) {
@@ -561,8 +585,56 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     );
   }
 
+  /// Anything the seller typed or picked that would be lost on leaving.
+  bool get _hasUnsavedWork =>
+      !_published &&
+      (_nameController.text.trim().isNotEmpty ||
+          _priceController.text.trim().isNotEmpty ||
+          _stockController.text.trim().isNotEmpty ||
+          _descriptionController.text.trim().isNotEmpty ||
+          _pickedImages.isNotEmpty);
+
+  /// Back from this screen: blocked while publishing, and asks before
+  /// throwing away a half-filled product.
+  Future<void> _handleBack() async {
+    if (_isSubmitting) return;
+    if (!_hasUnsavedWork) {
+      Navigator.pop(context);
+      return;
+    }
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Discard this product?'),
+        content: const Text('The details and photos you added will be lost.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep editing'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+    if (discard == true && mounted) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBack();
+      },
+      child: _buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
       appBar: _buildAppBar(context),
@@ -696,7 +768,8 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       centerTitle: false,
       leading: IconButton(
         icon: Icon(Icons.arrow_back, color: AppColors.primaryGreen),
-        onPressed: () => Navigator.pop(context),
+        tooltip: 'Back',
+        onPressed: _handleBack,
       ),
       title: Text(
         'Add Product',

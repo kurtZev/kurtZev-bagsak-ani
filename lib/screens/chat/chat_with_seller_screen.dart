@@ -284,7 +284,10 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
       debugPrint('[ChatScreen] Pick image error: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showAppSnackBar(
-          const SnackBar(content: Text('Could not access selected image.')),
+          SnackBar(
+          content: Text('Could not access selected image.'),
+          backgroundColor: AppColors.error,
+        ),
         );
       }
     }

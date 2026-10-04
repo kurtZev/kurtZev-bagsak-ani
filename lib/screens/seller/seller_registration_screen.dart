@@ -216,9 +216,10 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
 
     if (selectedProduce == null) {
       ScaffoldMessenger.of(context).showAppSnackBar(
-        const SnackBar(
-          content: Text('Please select the primary type of produce.'),
+        SnackBar(
+          content: const Text('Please select the primary type of produce.'),
           behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.error,
         ),
       );
       return;

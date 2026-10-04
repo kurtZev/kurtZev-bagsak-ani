@@ -70,6 +70,53 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   bool get _hasSavedCoverPhoto =>
       (widget.product?.images.isNotEmpty ?? false) || (widget.product?.imageUrl.isNotEmpty ?? false);
 
+  /// The form as it was opened, to tell real edits from none.
+  late final String _initialSnapshot;
+
+  /// Set once the product is saved, so leaving afterwards never asks.
+  bool _saved = false;
+
+  String get _snapshot => [
+        _nameController.text.trim(),
+        _priceController.text.trim(),
+        _stockController.text.trim(),
+        _descriptionController.text.trim(),
+        _unit ?? '',
+        '${_selectedCategoryId ?? ''}',
+      ].join('\u0000');
+
+  bool get _hasUnsavedChanges =>
+      !_saved && (_snapshot != _initialSnapshot || _hasUnsavedPhotoChanges);
+
+  /// Back from this screen: blocked while saving, and asks before throwing
+  /// away changes the seller made.
+  Future<void> _handleBack() async {
+    if (_isSaving) return;
+    if (!_hasUnsavedChanges) {
+      Navigator.pop(context);
+      return;
+    }
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Discard your changes?'),
+        content: const Text('The changes you made to this product will be lost.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep editing'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+    if (discard == true && mounted) Navigator.pop(context);
+  }
+
   bool get _hasUnsavedPhotoChanges =>
       _newImages.isNotEmpty ||
       _removedExistingImageIds.isNotEmpty ||
@@ -219,6 +266,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       return a.displayOrder.compareTo(b.displayOrder);
     });
     _savedCoverImageId = _existingImages.isNotEmpty ? _existingImages.first.id : null;
+    _initialSnapshot = _snapshot;
 
     _loadCategories();
 
@@ -704,6 +752,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(content: Text(_isEditing ? 'Product updated successfully!' : 'Product added successfully!')),
       );
+      _saved = true;
       Navigator.pop(context, saved ?? product);
     } catch (e) {
       if (mounted) {
@@ -734,6 +783,16 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBack();
+      },
+      child: _buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
 
@@ -930,9 +989,8 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
         children: [
           IconButton(
             icon: Icon(Icons.arrow_back, color: AppColors.primaryGreen),
-            onPressed: () {
-              Navigator.maybePop(context);
-            },
+            tooltip: 'Back',
+            onPressed: _handleBack,
           ),
 
           Text(

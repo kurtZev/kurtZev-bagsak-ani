@@ -3,6 +3,7 @@ import '../../models/product.dart';
 import '../../services/product_service.dart';
 import '../../utils/image_picking.dart';
 
+import 'package:bagsak_ani/utils/error_text.dart';
 export '../../models/product.dart';
 
 /// ============================================================================
@@ -44,7 +45,7 @@ class ProductRepository extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     } catch (e) {
-      _error = e.toString();
+      _error = friendlyError(e, 'Could not load your products. Check your connection and try again.');
       _isLoading = false;
       notifyListeners();
     }
@@ -65,7 +66,7 @@ class ProductRepository extends ChangeNotifier {
       notifyListeners();
       return created;
     } catch (e) {
-      _error = e.toString();
+      _error = friendlyError(e, 'Could not load your products. Check your connection and try again.');
       notifyListeners();
       rethrow;
     }
@@ -99,7 +100,7 @@ class ProductRepository extends ChangeNotifier {
       notifyListeners();
       return updated;
     } catch (e) {
-      _error = e.toString();
+      _error = friendlyError(e, 'Could not load your products. Check your connection and try again.');
       notifyListeners();
       rethrow;
     }
@@ -113,7 +114,7 @@ class ProductRepository extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = e.toString();
+      _error = friendlyError(e, 'Could not load your products. Check your connection and try again.');
       notifyListeners();
       rethrow;
     }

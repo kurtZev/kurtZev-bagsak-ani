@@ -13,6 +13,7 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -221,6 +222,14 @@ class _CartScreenState extends State<CartScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 const SizedBox(height: 64),
+                // A failed load is not an empty cart.
+                if (cart.error != null)
+                  StateView.offline(
+                    title: 'Could not load your cart',
+                    message: cart.error,
+                    onAction: () => cart.fetchCart(),
+                  )
+                else
                 const StateView.empty(
                   title: 'Your cart is empty',
                   message: 'Products you add will show up here.',
@@ -238,11 +247,32 @@ class _CartScreenState extends State<CartScreen> {
                   stagger: true,
                   child: CartItemCard(
                     item: item,
-                    onRemove: () => cart.removeItem(item),
+                    onRemove: () => _removeWithUndo(cart, item),
                   ),
                 );
               },
             ),
+    );
+  }
+
+  /// Removes a line at once and offers Undo, which puts the same product,
+  /// option and quantity back.
+  Future<void> _removeWithUndo(CartService cart, CartItem item) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final removed = await cart.removeItem(item);
+    if (!removed) return;
+    messenger.showAppSnackBar(
+      SnackBar(
+        content: Text('Removed ${item.product.name}'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => cart.add(
+            item.product,
+            quantity: item.quantity,
+            variant: item.variant,
+          ),
+        ),
+      ),
     );
   }
 

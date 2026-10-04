@@ -53,7 +53,11 @@ class ProfileScreen extends StatefulWidget {
   /// tab so every buyer tab shares one bar.
   final Widget? bottomBar;
 
-  const ProfileScreen({super.key, this.bottomBar});
+  /// Told when the Edit profile view opens or closes, so the screen hosting
+  /// this one (Home) leaves the system Back button to it while editing.
+  final ValueChanged<bool>? onEditingChanged;
+
+  const ProfileScreen({super.key, this.bottomBar, this.onEditingChanged});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -134,6 +138,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       profileData = updated;
       isEditing = false;
     });
+    widget.onEditingChanged?.call(false);
 
     ScaffoldMessenger.of(context).showAppSnackBar(
       const SnackBar(content: Text('Profile saved')),
@@ -185,14 +190,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // ==========================================================
 
     if (isEditing) {
-      return _EditProfileView(
-        profile: profileData,
-        onBack: () {
-          setState(() {
-            isEditing = false;
-          });
+      void closeEditor() {
+        setState(() => isEditing = false);
+        widget.onEditingChanged?.call(false);
+      }
+
+      // System Back closes the editor, like its back arrow, instead of
+      // leaving the app.
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) closeEditor();
         },
-        onSave: _saveProfile,
+        child: _EditProfileView(
+          profile: profileData,
+          onBack: closeEditor,
+          onSave: _saveProfile,
+        ),
       );
     }
 
@@ -306,6 +320,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             setState(() {
                               isEditing = true;
                             });
+                            widget.onEditingChanged?.call(true);
                           },
                           icon: const Icon(Icons.edit_outlined, size: 22),
                           label: const Text('Edit profile'),

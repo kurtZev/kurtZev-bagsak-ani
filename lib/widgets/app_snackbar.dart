@@ -1,26 +1,35 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
 
-import 'package:bagsak_ani/theme/app_tokens.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_tokens.dart';
+
+/// What a toast is telling the person, read from the SnackBar's colour.
+enum ToastKind { info, success, warning, error }
+
 /// App-wide replacement for Material's bottom snack bar.
 ///
-/// Messages drop in from the top of the screen, sit in the app's green, and
-/// clear themselves quickly instead of covering the bottom of a screen for
-/// four seconds. Call sites keep using ScaffoldMessenger.of(context) through
-/// the [AppSnackBarMessenger] extension, so an ordinary [SnackBar] is still the
-/// argument: its content, background colour and action are reused here.
+/// Messages drop in from the top of the screen. Call sites keep using
+/// ScaffoldMessenger.of(context) through the [AppSnackBarMessenger]
+/// extension, so an ordinary [SnackBar] is still the argument: its content,
+/// background colour and action are reused here.
+///
+/// The colour says what kind of message it is: AppColors.error for a failure,
+/// AppColors.warning for a caution, AppColors.success / primaryGreen for a
+/// confirmation. A SnackBar with no colour is a neutral notice, never a green
+/// "success", so an untagged failure can't look like it worked.
 class AppToast {
   const AppToast._();
 
-  /// Default background, matching the app's primary green.
+  /// How long a notice or confirmation stays on screen, at least.
+  static const Duration shortDuration = Duration(milliseconds: 3000);
 
-  /// How long a plain message stays on screen.
-  static const Duration shortDuration = Duration(milliseconds: 1800);
+  /// Failures and cautions stay longer: they usually say what to do next.
+  static const Duration errorDuration = Duration(milliseconds: 5000);
 
-  /// Messages with an action need a moment longer to stay tappable.
-  static const Duration actionDuration = Duration(milliseconds: 3000);
+  /// Messages with an action stay long enough to reach the button.
+  static const Duration actionDuration = Duration(milliseconds: 6000);
 
   static _AppToastHostState? _host;
 
@@ -30,6 +39,37 @@ class AppToast {
 
   /// Hides the current toast, if any.
   static void dismiss() => _host?.dismiss();
+
+  static ToastKind kindOf(SnackBar snackBar) {
+    final color = snackBar.backgroundColor;
+    if (color == null) return ToastKind.info;
+    if (color == AppColors.error) return ToastKind.error;
+    if (color == AppColors.warning) return ToastKind.warning;
+    if (color == AppColors.success ||
+        color == AppColors.primaryGreen ||
+        color == AppColors.brightAccent) {
+      return ToastKind.success;
+    }
+    // Any other red-ish colour a caller picked still reads as a failure.
+    return color.r > color.g ? ToastKind.error : ToastKind.success;
+  }
+
+  /// Time on screen: the kind's minimum, plus a little for long messages so
+  /// slower readers can finish them.
+  static Duration visibleFor(SnackBar snackBar) {
+    final kind = kindOf(snackBar);
+    var visible = snackBar.action != null
+        ? actionDuration
+        : (kind == ToastKind.error || kind == ToastKind.warning)
+            ? errorDuration
+            : shortDuration;
+    final content = snackBar.content;
+    final length = content is Text ? (content.data?.length ?? 0) : 0;
+    if (length > 60) {
+      visible += Duration(milliseconds: ((length - 60) * 40).clamp(0, 3000));
+    }
+    return visible;
+  }
 }
 
 /// Sits above the app's navigator (via MaterialApp.builder) so toasts float
@@ -74,12 +114,7 @@ class _AppToastHostState extends State<AppToastHost>
     _timer?.cancel();
     setState(() => _snackBar = snackBar);
     _controller.forward();
-
-    final cap = snackBar.action != null
-        ? AppToast.actionDuration
-        : AppToast.shortDuration;
-    final visible = snackBar.duration < cap ? snackBar.duration : cap;
-    _timer = Timer(visible, dismiss);
+    _timer = Timer(AppToast.visibleFor(snackBar), dismiss);
   }
 
   void dismiss() {
@@ -127,100 +162,79 @@ class _ToastCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = snackBar.backgroundColor ?? AppColors.success;
-    // Callers flag failures with a red-ish background; everything else reads as
-    // a confirmation.
-    final isError = color.r > color.g;
+    final kind = AppToast.kindOf(snackBar);
+    // A neutral notice uses the inverse of the page (dark on light, light on
+    // dark), like a Material snack bar.
+    final color = snackBar.backgroundColor ?? AppColors.primaryText;
+    final icon = switch (kind) {
+      ToastKind.error => Icons.error_outline,
+      ToastKind.warning => Icons.warning_amber_rounded,
+      ToastKind.success => Icons.check_circle_outline,
+      ToastKind.info => Icons.info_outline,
+    };
     final action = snackBar.action;
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
-
-    return SafeArea(
-      bottom: false,
-      child: FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, -0.6),
-            end: Offset.zero,
-          ).animate(curved),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, 0),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Dismissible(
-                  key: ValueKey(snackBar),
-                  direction: DismissDirection.up,
-                  onDismissed: (_) => onDismiss(),
-                  child: Material(
-                    color: color,
-                    elevation: 6,
-                    shadowColor: AppColors.shadow.withValues(alpha: 0.26),
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      onTap: onDismiss,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpace.lg,
-                          vertical: AppSpace.md,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              isError
-                                  ? Icons.error_outline
-                                  : Icons.check_circle_outline,
-                              color: AppColors.onStatus,
-                              size: 20,
-                            ),
-                            const SizedBox(width: AppSpace.md),
-                            Expanded(
-                              child: DefaultTextStyle.merge(
-                                style: TextStyle(
-                                  color: AppColors.onStatus,
-                                  fontSize: AppTextSize.body,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                                child: IconTheme(
-                                  data: IconThemeData(color: AppColors.onStatus),
-                                  child: snackBar.content,
-                                ),
-                              ),
-                            ),
-                            if (action != null) ...[
-                              const SizedBox(width: AppSpace.sm),
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  foregroundColor:
-                                      action.textColor ?? AppColors.onStatus,
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: AppSpace.md),
-                                  minimumSize: const Size(0, 36),
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                                onPressed: () {
-                                  onDismiss();
-                                  action.onPressed();
-                                },
-                                child: Text(
-                                  action.label,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
+    Widget card = Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, 0),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Dismissible(
+            key: ValueKey(snackBar),
+            direction: DismissDirection.up,
+            onDismissed: (_) => onDismiss(),
+            child: Material(
+              color: color,
+              elevation: 6,
+              shadowColor: AppColors.shadow.withValues(alpha: 0.26),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                onTap: onDismiss,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.lg,
+                    vertical: AppSpace.md,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(icon, color: AppColors.onStatus, size: 22),
+                      const SizedBox(width: AppSpace.md),
+                      Expanded(
+                        child: DefaultTextStyle.merge(
+                          style: TextStyle(
+                            color: AppColors.onStatus,
+                            fontSize: AppTextSize.body,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          child: IconTheme(
+                            data: IconThemeData(color: AppColors.onStatus),
+                            child: snackBar.content,
+                          ),
                         ),
                       ),
-                    ),
+                      if (action != null) ...[
+                        const SizedBox(width: AppSpace.sm),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor:
+                                action.textColor ?? AppColors.onStatus,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpace.md),
+                            minimumSize: const Size(48, 48),
+                          ),
+                          onPressed: () {
+                            onDismiss();
+                            action.onPressed();
+                          },
+                          child: Text(
+                            action.label,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
@@ -229,6 +243,30 @@ class _ToastCard extends StatelessWidget {
         ),
       ),
     );
+
+    // TalkBack reads the message out as it appears.
+    card = Semantics(liveRegion: true, container: true, child: card);
+
+    // With "remove animations" on, the toast simply appears.
+    if (!reduced) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      card = FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, -0.6),
+            end: Offset.zero,
+          ).animate(curved),
+          child: card,
+        ),
+      );
+    }
+
+    return SafeArea(bottom: false, child: card);
   }
 }
 

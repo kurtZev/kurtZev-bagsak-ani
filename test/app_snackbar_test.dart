@@ -38,7 +38,7 @@ void main() {
     expect(tester.getCenter(toast).dy, lessThan(screenHeight / 4));
   });
 
-  testWidgets('toast uses the app green by default and clears quickly',
+  testWidgets('an untagged toast is a neutral notice, never a green success',
       (tester) async {
     await tester.pumpWidget(_appWith(const SnackBar(content: Text('Saved'))));
 
@@ -49,12 +49,39 @@ void main() {
     final material = tester.widget<Material>(
       find.ancestor(of: find.text('Saved'), matching: find.byType(Material)).first,
     );
-    expect(material.color, AppColors.success);
+    expect(material.color, AppColors.primaryText);
+    expect(find.byIcon(Icons.info_outline), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_outline), findsNothing);
 
-    // Gone well before Material's default four seconds.
-    await tester.pump(const Duration(milliseconds: 1800));
+    // Long enough to read, then it clears itself.
+    await tester.pump(const Duration(milliseconds: 2000));
+    expect(find.text('Saved'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1200));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Saved'), findsNothing);
+  });
+
+  testWidgets('a confirmation tagged green shows the check icon', (tester) async {
+    await tester.pumpWidget(_appWith(
+        SnackBar(content: const Text('Order placed'), backgroundColor: AppColors.primaryGreen)));
+
+    await tester.tap(find.text('show'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+  });
+
+  testWidgets('a failure stays on screen longer than a notice', (tester) async {
+    await tester.pumpWidget(_appWith(
+        SnackBar(content: const Text('Could not save'), backgroundColor: AppColors.error)));
+
+    await tester.tap(find.text('show'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 4000));
+    expect(find.text('Could not save'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Could not save'), findsNothing);
   });
 
   testWidgets('error colour passed by the caller is kept', (tester) async {

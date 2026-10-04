@@ -38,6 +38,8 @@ import '../../widgets/motion.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/widgets/confirm_dialog.dart';
+import 'package:bagsak_ani/utils/error_text.dart';
 class SellerDashboardScreen extends StatefulWidget {
   const SellerDashboardScreen({super.key});
 
@@ -51,6 +53,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
 
   List<Map<String, dynamic>> _recentOrders = [];
   bool _isLoadingOrders = false;
+
+  // Set when the last load failed, so a failure shows as "—" and a
+  // Try again, never as ₱0 or "No orders yet".
+  bool _ordersFailed = false;
+  bool _reviewsFailed = false;
   double _totalSales = 0.0;
   int _activeOrdersCount = 0;
 
@@ -111,6 +118,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             _totalSales = sales;
             _activeOrdersCount = active;
             _isLoadingOrders = false;
+            _ordersFailed = false;
           });
         }
         return;
@@ -120,7 +128,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     }
 
     if (mounted) {
-      setState(() => _isLoadingOrders = false);
+      setState(() {
+        _isLoadingOrders = false;
+        _ordersFailed = true;
+      });
     }
   }
 
@@ -137,6 +148,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           _recentReviews = result.reviews;
           _myShopSellerId = result.sellerId > 0 ? result.sellerId : _myShopSellerId;
           _isLoadingReviews = false;
+          _reviewsFailed = false;
         });
       }
       return;
@@ -145,7 +157,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     }
 
     if (mounted) {
-      setState(() => _isLoadingReviews = false);
+      setState(() {
+        _isLoadingReviews = false;
+        _reviewsFailed = true;
+      });
     }
   }
 
@@ -672,27 +687,33 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   bool get _productsStatLoading => _productRepo.isLoading && _productRepo.count == 0;
   bool get _ratingStatLoading => _isLoadingReviews && !_ratingSummary.hasReviews;
 
+  // A figure that could not be loaded shows a dash, never a made-up zero.
+  bool get _ordersUnknown => _ordersFailed && _recentOrders.isEmpty;
+  bool get _productsUnknown => _productRepo.error != null && _productRepo.count == 0;
+  String get _salesValue => _ordersUnknown ? '—' : formatPeso(_totalSales);
+  String get _activeValue => _ordersUnknown ? '—' : '$_activeOrdersCount';
+  String get _productsValue => _productsUnknown ? '—' : '${_productRepo.count}';
+
   Widget _buildResponsiveStats({bool isDesktop = false}) {
-    final productCount = _productRepo.count;
 
     final cards = [
       _statCard(
         title: 'Total Sales',
-        value: formatPeso(_totalSales),
+        value: _salesValue,
         valueColor: AppColors.primaryText,
         icon: Icons.payments_outlined,
         loading: _ordersStatLoading,
       ),
       _statCard(
         title: 'Active Orders',
-        value: '$_activeOrdersCount',
+        value: _activeValue,
         valueColor: AppColors.primaryGreen,
         icon: Icons.local_shipping_outlined,
         loading: _ordersStatLoading,
       ),
       _statCard(
         title: 'Total Products',
-        value: '$productCount',
+        value: _productsValue,
         valueColor: AppColors.primaryText,
         icon: Icons.inventory_2_outlined,
         loading: _productsStatLoading,
@@ -700,7 +721,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       // The shop's real average — never a placeholder figure.
       _statCard(
         title: 'Shop Rating',
-        value: _ratingSummary.hasReviews ? '${_ratingSummary.averageLabel} ★' : 'No reviews',
+        value: _ratingSummary.hasReviews
+            ? '${_ratingSummary.averageLabel} ★'
+            : (_reviewsFailed ? '—' : 'No reviews'),
         valueColor: AppColors.warning,
         icon: Icons.star_rounded,
         loading: _ratingStatLoading,
@@ -923,30 +946,29 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   // ============================================================
 
   Widget _buildStatsRow() {
-    final productCount = _productRepo.count;
 
     // Three across when there is room, otherwise two-up and finally stacked -
     // decided from the measured width, so "Active Orders" is never clipped.
     return ResponsiveWrapGrid(
       minItemWidth: 104,
-      spacing: 9,
-      runSpacing: 9,
+      spacing: AppSpace.sm,
+      runSpacing: AppSpace.sm,
       children: [
         _statCard(
           title: 'Total Sales',
-          value: formatPeso(_totalSales),
+          value: _salesValue,
           valueColor: AppColors.primaryText,
           loading: _ordersStatLoading,
         ),
         _statCard(
           title: 'Active Orders',
-          value: '$_activeOrdersCount',
+          value: _activeValue,
           valueColor: AppColors.primaryGreen,
           loading: _ordersStatLoading,
         ),
         _statCard(
           title: 'Products',
-          value: '$productCount',
+          value: _productsValue,
           valueColor: AppColors.primaryText,
           loading: _productsStatLoading,
         ),
@@ -1168,6 +1190,15 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               ),
               TextButton(
                 onPressed: () async {
+                  final confirmed = await confirmAction(
+                    context,
+                    title: 'End this Bagsak Presyo offer?',
+                    message: '${p.name} goes back to its regular price and nearby buyers stop seeing the deal.',
+                    confirmLabel: 'End offer',
+                    cancelLabel: 'Keep offer',
+                    destructive: true,
+                  );
+                  if (!confirmed) return;
                   try {
                     await productService.endBagsakPresyo(p.id);
                     await _productRepo.fetchProducts();
@@ -1336,6 +1367,14 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       );
     }
 
+    if (_recentOrders.isEmpty && _ordersFailed) {
+      return StateView.offline(
+        title: 'Could not load your orders',
+        compact: true,
+        onAction: _fetchSellerOrders,
+      );
+    }
+
     if (_recentOrders.isEmpty) {
       return const StateView.empty(
         title: 'No orders yet',
@@ -1391,6 +1430,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
 
   /// Saves a status change; the dashboard only refreshes once the server has
   /// accepted it, and a failure is reported instead of pretending it worked.
+  /// Orders with a status change in flight, so a double tap sends once.
+  final Set<String> _updatingOrders = {};
+
   Future<void> _updateOrderStatus(
     BuildContext context,
     Object? orderId,
@@ -1400,18 +1442,25 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     if (orderId == null) return;
+    final key = '$orderId';
+    if (!_updatingOrders.add(key)) return;
     try {
       await apiService.patch('/api/orders/seller/$orderId/status/', body: {'status': status});
     } catch (e) {
       debugPrint('Failed to update order status: $e');
       messenger.showAppSnackBar(SnackBar(
-        content: Text('Could not update the order. Please try again.'),
+        content: Text(friendlyError(e, 'Could not update the order. Please try again.')),
         backgroundColor: AppColors.error,
       ));
+      _updatingOrders.remove(key);
       return;
     }
+    _updatingOrders.remove(key);
     if (navigator.canPop()) navigator.pop();
-    messenger.showAppSnackBar(SnackBar(content: Text(doneMessage)));
+    messenger.showAppSnackBar(SnackBar(
+      content: Text(doneMessage),
+      backgroundColor: AppColors.primaryGreen,
+    ));
     await _fetchSellerOrders();
   }
 

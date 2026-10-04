@@ -265,7 +265,26 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
   /// Saves the new status on the server, then reloads the list from it. The
   /// screen only changes after the server confirms — a failed request never
   /// shows the order as updated.
+  /// Orders with a status change in flight; a second tap on Accept or
+  /// Ready while the first is still sending does nothing.
+  final Set<int> _updating = {};
+
   Future<void> _updateStatus(
+    SellerOrder order,
+    String status,
+    String doneMessage, {
+    bool closeDetail = false,
+  }) async {
+    final id = order.rawId;
+    if (id != null && !_updating.add(id)) return;
+    try {
+      await _sendStatus(order, status, doneMessage, closeDetail: closeDetail);
+    } finally {
+      if (id != null) _updating.remove(id);
+    }
+  }
+
+  Future<void> _sendStatus(
     SellerOrder order,
     String status,
     String doneMessage, {
@@ -302,7 +321,10 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
     }
 
     if (closeDetail && navigator.canPop()) navigator.pop();
-    messenger.showAppSnackBar(SnackBar(content: Text(doneMessage)));
+    messenger.showAppSnackBar(SnackBar(
+      content: Text(doneMessage),
+      backgroundColor: AppColors.primaryGreen,
+    ));
     await _loadOrders();
   }
 

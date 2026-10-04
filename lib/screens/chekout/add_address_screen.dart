@@ -61,7 +61,10 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showAppSnackBar(
-          const SnackBar(content: Text('Could not save the address. Please try again.')),
+          SnackBar(
+          content: Text('Could not save the address. Please try again.'),
+          backgroundColor: AppColors.error,
+        ),
         );
       }
     } finally {

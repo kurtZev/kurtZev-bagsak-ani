@@ -78,6 +78,11 @@ class OrderService {
 
   /// GET /api/orders/
   /// Fetches the buyer's live order history from Django backend.
+  /// The error from the last [fetchOrders] that failed, cleared by the next
+  /// one that works. Screens use it so a failed load never reads as
+  /// "no orders".
+  Object? lastFetchError;
+
   Future<List<Order>> fetchOrders({String? status}) async {
     try {
       final queryParams = <String, dynamic>{};
@@ -93,6 +98,7 @@ class OrderService {
 
         _orders.clear();
         _orders.addAll(fetched);
+        lastFetchError = null;
         return _orders;
       } else if (response is Map && response['results'] is List) {
         final fetched = (response['results'] as List)
@@ -101,10 +107,12 @@ class OrderService {
 
         _orders.clear();
         _orders.addAll(fetched);
+        lastFetchError = null;
         return _orders;
       }
-    } catch (_) {
-      // Return local cache on network failure
+    } catch (e) {
+      // Return local cache on network failure, and remember why.
+      lastFetchError = e;
     }
     return _orders;
   }

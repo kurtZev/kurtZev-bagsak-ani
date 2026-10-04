@@ -18,6 +18,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/dates.dart';
+import 'package:bagsak_ani/widgets/confirm_dialog.dart';
 class OrderDetailsScreen extends StatefulWidget {
   final Order order;
 
@@ -109,7 +110,10 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       messenger.showAppSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       messenger.showAppSnackBar(
-        const SnackBar(content: Text('Could not cancel the order. Please try again.')),
+        SnackBar(
+          content: Text('Could not cancel the order. Please try again.'),
+          backgroundColor: AppColors.error,
+        ),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -118,6 +122,15 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
   Future<void> _receiveOrder() async {
     if (_busy) return;
+    final confirmed = await confirmAction(
+      context,
+      title: 'Did you receive your order?',
+      message: 'This completes the order and cannot be undone. '
+          'Only confirm once you have the items in hand.',
+      confirmLabel: 'Yes, I received it',
+      cancelLabel: 'Not yet',
+    );
+    if (!confirmed || !mounted) return;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -136,7 +149,10 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       messenger.showAppSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       messenger.showAppSnackBar(
-        const SnackBar(content: Text('Could not update the order. Please try again.')),
+        SnackBar(
+          content: Text('Could not update the order. Please try again.'),
+          backgroundColor: AppColors.error,
+        ),
       );
     } finally {
       if (mounted && _busy) setState(() => _busy = false);

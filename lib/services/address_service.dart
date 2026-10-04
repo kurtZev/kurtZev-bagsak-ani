@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../models/address.dart';
 import 'api_service.dart';
 
+import 'package:bagsak_ani/utils/error_text.dart';
 class AddressService extends ChangeNotifier {
   final ApiService _api = ApiService();
   final List<Address> _addresses = [];
@@ -59,7 +60,7 @@ class AddressService extends ChangeNotifier {
         }
       }
     } catch (e) {
-      _error = e.toString();
+      _error = friendlyError(e, 'Check your internet connection, then try again.');
       debugPrint('AddressService fetchAddresses error: $e');
     } finally {
       _isLoading = false;

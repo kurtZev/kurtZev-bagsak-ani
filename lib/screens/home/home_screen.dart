@@ -60,6 +60,10 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = _homeTab;
 
   bool _isLoading = true;
+
+  /// A new search, town or category is loading while the previous
+  /// results stay on screen.
+  bool _isFiltering = false;
   String? _errorMessage;
 
   // Buyer Location & Recommendation State
@@ -139,11 +143,22 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       final categoriesFuture = productService.getCategories();
-      // 2. Fetch Location-First Smart Newsfeed for 4th District
+      // 2. Fetch Location-First Smart Newsfeed for 4th District, keeping
+      // whatever search, town and category the buyer has chosen, so a
+      // refresh or "Try again" never shows an unfiltered feed under
+      // filters that still look selected.
+      final isNear = selectedMunicipality == 'Near Me';
+      final search = _searchController.text.trim();
       final productsFuture = productService.getProducts(
+        search: search.isEmpty ? null : search,
+        categoryId: selectedCategoryId,
         feed: true,
         lat: loc?.latitude,
         lon: loc?.longitude,
+        municipality: (selectedMunicipality == 'All 4th District' || isNear)
+            ? null
+            : selectedMunicipality,
+        nearMe: isNear,
       );
       final notifFuture = notificationService.fetchNotifications();
       final featuredFuture = productService.getFeaturedProducts(lat: loc?.latitude, lon: loc?.longitude);
@@ -193,6 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
     String? municipality,
     bool? nearMe,
   }) async {
+    setState(() => _isFiltering = true);
     try {
       final isNear = nearMe ?? (selectedMunicipality == 'Near Me');
       final targetMun = municipality ??
@@ -216,12 +232,14 @@ class _HomeScreenState extends State<HomeScreen> {
           _hasMoreProducts = firstPage.hasMore;
           _loadMoreFailed = false;
           _errorMessage = null;
+          _isFiltering = false;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _errorMessage = e.toString();
+          _isFiltering = false;
         });
       }
     }
@@ -361,13 +379,38 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// True while the Profile tab's editor is open; it handles Back itself.
+  bool _profileEditing = false;
+
   // BUILD
   @override
   Widget build(BuildContext context) {
+    // System Back on the Map, Categories or Profile tab returns to the Home
+    // tab; only Back on Home leaves the app. The profile editor handles Back
+    // on its own while it is open.
+    // The editor's flag only counts while the Profile tab is showing.
+    final editing = _profileEditing && _selectedIndex == _profileTab;
+    return PopScope(
+      canPop: _selectedIndex == _homeTab && !editing,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || editing) return;
+        if (_selectedIndex != _homeTab) {
+          setState(() => _selectedIndex = _homeTab);
+        }
+      },
+      child: _buildTab(context),
+    );
+  }
+
+  Widget _buildTab(BuildContext context) {
 
     // PROFILE — keeps the same bottom bar as every other buyer tab.
     if (_selectedIndex == _profileTab) {
-      return ProfileScreen(bottomBar: _buildBottomNav(AppColors.primaryGreen));
+      return ProfileScreen(
+        bottomBar: _buildBottomNav(AppColors.primaryGreen),
+        onEditingChanged: (editing) =>
+            setState(() => _profileEditing = editing),
+      );
     }
 
     // MAP — full-bleed, so it skips the scrolling page wrapper below. The
@@ -655,6 +698,13 @@ class _HomeScreenState extends State<HomeScreen> {
   /// error or empty state, or the featured row, spotlight and product grid.
   List<Widget> _buildProductsSection() {
     return [
+      // A filter change keeps the old results visible under a thin bar, so
+      // a slow connection still shows that something is happening.
+      if (_isFiltering && !_isLoading)
+        const Padding(
+          padding: EdgeInsets.only(bottom: AppSpace.sm),
+          child: LinearProgressIndicator(semanticsLabel: 'Loading products'),
+        ),
       if (_isLoading)
         SkeletonProductGrid(gridDelegate: productGridDelegate(context))
       else if (_errorMessage != null)

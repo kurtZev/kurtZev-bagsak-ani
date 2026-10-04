@@ -8,6 +8,7 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/utils/error_text.dart';
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
 
@@ -125,7 +126,19 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       itemBuilder: (_, _) => const SkeletonNotificationTile(),
                     )
                   : notifications.isEmpty
-                      ? _buildEmptyState()
+                      ? (notificationService.lastFetchError != null
+                          ? Center(
+                              child: SingleChildScrollView(
+                                child: StateView.offline(
+                                  title: 'Could not load notifications',
+                                  message: friendlyError(
+                                      notificationService.lastFetchError,
+                                      'Check your internet connection, then try again.'),
+                                  onAction: _loadNotifications,
+                                ),
+                              ),
+                            )
+                          : _buildEmptyState())
                       : RefreshIndicator(
                           color: AppColors.primaryGreen,
                           onRefresh: _loadNotifications,
@@ -380,7 +393,10 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
       setState(() => _isSaving = false);
       if (!success) {
         ScaffoldMessenger.of(context).showAppSnackBar(
-          const SnackBar(content: Text('Could not save. Please try again.')),
+          SnackBar(
+          content: Text('Could not save. Please try again.'),
+          backgroundColor: AppColors.error,
+        ),
         );
       }
     }

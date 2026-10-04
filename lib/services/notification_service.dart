@@ -216,6 +216,10 @@ class NotificationService extends ChangeNotifier {
     }
   }
 
+  /// The error from the last [fetchNotifications] that failed, cleared by
+  /// the next one that works, so a failed load never reads as "none yet".
+  Object? lastFetchError;
+
   /// Fetches latest notifications and unread count from backend
   Future<List<NotificationItem>> fetchNotifications() async {
     _isLoading = true;
@@ -223,6 +227,7 @@ class NotificationService extends ChangeNotifier {
 
     try {
       final response = await _api.get('/api/notifications/');
+      lastFetchError = null;
       if (response is Map && response['notifications'] is List) {
         _unreadCount = response['unread_count'] is int ? response['unread_count'] : 0;
         final list = response['notifications'] as List;
@@ -232,6 +237,7 @@ class NotificationService extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('[NotificationService] Error fetching notifications: $e');
+      lastFetchError = e;
     } finally {
       _isLoading = false;
       notifyListeners();

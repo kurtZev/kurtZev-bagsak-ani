@@ -103,7 +103,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     final isDesktop = Responsive.isDesktop(context);
 
-    return Scaffold(
+    // While the order is being placed, Back waits: leaving mid-request would
+    // place the order without ever showing its confirmation.
+    return PopScope(
+      canPop: !_isPlacingOrder,
+      child: Scaffold(
       backgroundColor: AppColors.primaryBackground,
       // On phones Place Order stays pinned at the bottom, always in reach.
       bottomNavigationBar: isDesktop
@@ -219,7 +223,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   // HEADER

@@ -6,6 +6,7 @@ import 'add_address_screen.dart';
 import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 class SelectAddressScreen extends StatefulWidget {
   const SelectAddressScreen({super.key});
 
@@ -76,23 +77,23 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                         ? ListView(
                             physics: const AlwaysScrollableScrollPhysics(),
                             children: [
-                              SizedBox(height: 80),
-                              Center(
-                                child: Column(
-                                  children: [
-                                    Icon(
-                                      Icons.location_on_outlined,
-                                      size: 60,
-                                      color: AppColors.secondaryText,
-                                    ),
-                                    SizedBox(height: AppSpace.md),
-                                    Text(
-                                      'No address yet',
-                                      style: context.text.titleLarge,
-                                    ),
-                                  ],
+                              const SizedBox(height: AppSpace.xxl),
+                              // Loading, failed and empty are three different
+                              // answers; only the last one is "no address".
+                              if (svc.isLoading)
+                                const Center(child: CircularProgressIndicator())
+                              else if (svc.error != null)
+                                StateView.offline(
+                                  title: 'Could not load your addresses',
+                                  message: svc.error,
+                                  onAction: () => svc.fetchAddresses(),
+                                )
+                              else
+                                const StateView.empty(
+                                  title: 'No address yet',
+                                  message: 'Add one so the seller knows where to bring your order.',
+                                  icon: Icons.location_on_outlined,
                                 ),
-                              ),
                             ],
                           )
                         : ListView.builder(

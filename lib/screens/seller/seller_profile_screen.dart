@@ -221,7 +221,10 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     if (!mounted) return;
     if (sellerId == null) {
       ScaffoldMessenger.of(context).showAppSnackBar(
-        const SnackBar(content: Text('Could not load your reviews. Please try again.')),
+        SnackBar(
+          content: Text('Could not load your reviews. Please try again.'),
+          backgroundColor: AppColors.error,
+        ),
       );
       return;
     }
@@ -376,11 +379,10 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
       ScaffoldMessenger.of(context)
         ..hideAppSnackBar()
         ..showAppSnackBar(
-          const SnackBar(
+          SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: Text(
-              'Could not save. Please try again.',
-            ),
+            content: const Text('Could not save. Please try again.'),
+            backgroundColor: AppColors.error,
           ),
         );
     } finally {

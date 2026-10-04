@@ -17,6 +17,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/dates.dart';
+import 'package:bagsak_ani/widgets/confirm_dialog.dart';
 /// ============================================================================
 /// SELLER PRODUCT SCREEN
 /// ============================================================================
@@ -158,7 +159,23 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
 
   Future<void> _handleFeatureProduct(Product product) => _startPlacement(product, featured: true);
 
+  /// True while a promote / feature request is in flight, so a double tap
+  /// can never spend two credits.
+  bool _placing = false;
+
   Future<void> _startPlacement(Product product, {required bool featured}) async {
+    if (_placing) return;
+    // Each one spends a monthly credit from the seller's plan, so ask first.
+    final confirmed = await confirmAction(
+      context,
+      title: featured ? 'Feature ${product.name}?' : 'Promote ${product.name}?',
+      message: featured
+          ? 'This uses one of your monthly Feature credits.'
+          : 'This uses one of your monthly Promote credits.',
+      confirmLabel: featured ? 'Feature it' : 'Promote it',
+    );
+    if (!confirmed || !mounted) return;
+    _placing = true;
     try {
       final response = featured
           ? await _subService.featureProduct(product.id)
@@ -181,6 +198,8 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
         e,
         title: featured ? 'Cannot feature product' : 'Cannot promote product',
       );
+    } finally {
+      _placing = false;
     }
   }
 
@@ -352,7 +371,10 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                         : products.isEmpty
                             ? hasProducts
                                 ? _buildNoResultsState()
-                                : _buildEmptyState()
+                                // A failed load is not an empty shop.
+                                : _repo.error != null
+                                    ? _buildLoadErrorState()
+                                    : _buildEmptyState()
                             : LayoutBuilder(
                                 builder: (context, constraints) {
                                   final isWide = constraints.maxWidth >= 700;
@@ -417,6 +439,20 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
           icon: Icons.inventory_2_outlined,
           actionLabel: 'Add Product',
           onAction: _goToAddProduct,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLoadErrorState() {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        SizedBox(height: MediaQuery.of(context).size.height * 0.08),
+        StateView.offline(
+          title: 'Could not load your products',
+          message: _repo.error,
+          onAction: () => _repo.fetchProducts(),
         ),
       ],
     );

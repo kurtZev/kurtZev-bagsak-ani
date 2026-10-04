@@ -14,6 +14,7 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -39,6 +40,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
   String selectedFilter = 'All';
 
   bool _loading = false;
+
+  /// True while Buy Again is adding items, so a second tap adds nothing twice.
+  bool _buyingAgain = false;
 
   @override
   void initState() {
@@ -254,6 +258,35 @@ class _OrdersScreenState extends State<OrdersScreen> {
     Color softText,
     Color lightGreen,
   ) {
+    // A failed load with nothing cached is an error, not "no orders".
+    if (orderService.lastFetchError != null && orderService.orders.isEmpty) {
+      return Center(
+        child: SingleChildScrollView(
+          child: StateView.offline(
+            title: 'Could not load your orders',
+            message: friendlyError(orderService.lastFetchError,
+                'Check your internet connection, then try again.'),
+            onAction: _load,
+          ),
+        ),
+      );
+    }
+
+    // Orders exist, just none with this status.
+    if (selectedFilter != 'All' && orderService.orders.isNotEmpty) {
+      return Center(
+        child: SingleChildScrollView(
+          child: StateView.empty(
+            title: 'No ${selectedFilter.toLowerCase()} orders',
+            message: 'Orders with this status will show up here.',
+            icon: Icons.filter_list_off_rounded,
+            actionLabel: 'Show all orders',
+            onAction: () => setState(() => selectedFilter = 'All'),
+          ),
+        ),
+      );
+    }
+
     return Center(
       child: SingleChildScrollView(
         child: StateView.empty(
@@ -431,24 +464,44 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         alignment: Alignment.centerRight,
 
                         child: OutlinedButton(
-                          onPressed: () {
-                            // BUY AGAIN
+                          onPressed: () async {
+                            // BUY AGAIN: one request per line, with the same
+                            // option and quantity, and an honest result.
                             if (order.status == OrderStatus.completed) {
+                              if (_buyingAgain) return;
+                              _buyingAgain = true;
+                              final messenger = ScaffoldMessenger.of(context);
+                              final navigator = Navigator.of(context);
+                              var added = 0;
                               for (final item in order.items) {
-                                for (var i = 0; i < item.quantity; i++) {
-                                  cartService.add(item.product);
-                                }
+                                final ok = await cartService.add(
+                                  item.product,
+                                  quantity: item.quantity,
+                                  variant: item.variant,
+                                );
+                                if (ok) added++;
                               }
+                              _buyingAgain = false;
+                              if (!mounted) return;
 
-                              ScaffoldMessenger.of(context).showAppSnackBar(
-                                const SnackBar(
-                                  content: Text('Added to cart'),
-                                ),
-                              );
+                              if (added == 0) {
+                                messenger.showAppSnackBar(SnackBar(
+                                  content: Text(cartService.error ??
+                                      'Could not add these items to your cart. Please try again.'),
+                                  backgroundColor: AppColors.error,
+                                ));
+                                return;
+                              }
+                              messenger.showAppSnackBar(SnackBar(
+                                content: Text(added == order.items.length
+                                    ? 'Added to cart'
+                                    : 'Added $added of ${order.items.length} items. Some are no longer available.'),
+                                backgroundColor: added == order.items.length
+                                    ? AppColors.primaryGreen
+                                    : AppColors.warning,
+                              ));
 
-                              Navigator.push(
-                                context,
-
+                              navigator.push(
                                 MaterialPageRoute(
                                   builder: (_) => const CartScreen(),
                                 ),

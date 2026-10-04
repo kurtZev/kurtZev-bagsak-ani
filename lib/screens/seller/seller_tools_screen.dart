@@ -15,6 +15,7 @@ import '../../widgets/skeleton/skeleton.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
 String _money(dynamic v) {
   final d = double.tryParse(v?.toString() ?? '') ?? 0;
   return formatPeso(d);
@@ -401,10 +402,16 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
     super.dispose();
   }
 
+  /// The last load failed; the screen shows Try again instead of a form.
+  bool _loadFailed = false;
+
   Future<void> _load() async {
+    _loadFailed = false;
     try {
       _sales = await sellerToolsService.scheduledSales();
-    } catch (_) {}
+    } catch (_) {
+      _loadFailed = true;
+    }
     if (mounted) setState(() => _loading = false);
   }
 
@@ -457,6 +464,20 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
       appBar: _appBar(context, 'Scheduled Sales'),
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
+          // A failed load shows the error instead of an empty form, so
+          // saving can never overwrite real settings with blanks.
+          : _loadFailed
+              ? Center(
+                  child: SingleChildScrollView(
+                    child: StateView.offline(
+                      title: 'Could not load your scheduled sales',
+                      onAction: () {
+                        setState(() => _loading = true);
+                        _load();
+                      },
+                    ),
+                  ),
+                )
           : _page([
               if (!_unlocked)
                 const LockedFeatureCard(
@@ -592,7 +613,11 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
 
   String _fmt(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:00';
 
+  /// The last load failed; the screen shows Try again instead of a form.
+  bool _loadFailed = false;
+
   Future<void> _load() async {
+    _loadFailed = false;
     try {
       final store = await sellerToolsService.myStore();
       _selectedDays
@@ -603,7 +628,9 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
       _open = _parseTime(store['opening_time']);
       _close = _parseTime(store['closing_time']);
       _bannerUrl = store['banner_image']?.toString();
-    } catch (_) {}
+    } catch (_) {
+      _loadFailed = true;
+    }
     if (mounted) setState(() => _loading = false);
   }
 
@@ -657,6 +684,20 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
       appBar: _appBar(context, 'Store Customization'),
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
+          // A failed load shows the error instead of an empty form, so
+          // saving can never overwrite real settings with blanks.
+          : _loadFailed
+              ? Center(
+                  child: SingleChildScrollView(
+                    child: StateView.offline(
+                      title: 'Could not load your store settings',
+                      onAction: () {
+                        setState(() => _loading = true);
+                        _load();
+                      },
+                    ),
+                  ),
+                )
           : _page([
               if (!_unlocked)
                 const LockedFeatureCard(
@@ -774,10 +815,16 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
     _load();
   }
 
+  /// The last load failed; the screen shows Try again instead of a form.
+  bool _loadFailed = false;
+
   Future<void> _load() async {
+    _loadFailed = false;
     try {
       _data = await sellerToolsService.myLocations();
-    } catch (_) {}
+    } catch (_) {
+      _loadFailed = true;
+    }
     if (mounted) setState(() => _loading = false);
   }
 
@@ -818,6 +865,20 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
           : null,
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
+          // A failed load shows the error instead of an empty form, so
+          // saving can never overwrite real settings with blanks.
+          : _loadFailed
+              ? Center(
+                  child: SingleChildScrollView(
+                    child: StateView.offline(
+                      title: 'Could not load your shop locations',
+                      onAction: () {
+                        setState(() => _loading = true);
+                        _load();
+                      },
+                    ),
+                  ),
+                )
           : _page([
               if (!canManage)
                 const LockedFeatureCard(
