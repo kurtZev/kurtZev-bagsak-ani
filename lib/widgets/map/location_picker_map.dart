@@ -632,8 +632,8 @@ class LocationPickerMapState extends State<LocationPickerMap> {
         child: Tooltip(
           message: tooltip,
           child: SizedBox(
-            width: 40,
-            height: 40,
+            width: 48,
+            height: 48,
             child: busy
                 ? Padding(
                     padding: EdgeInsets.all(AppSpace.md),
@@ -675,8 +675,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
               onPressed: _retryTiles,
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: const Size(48, 48),
               ),
               child: const Text(
                 'Retry',

@@ -844,7 +844,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
     ];
 
     return SizedBox(
-      height: 50,
+      height: context.scaledByText(56),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
@@ -1509,7 +1509,6 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
       children: [
         Expanded(
           child: SizedBox(
-            height: 50,
             child: ElevatedButton.icon(
               onPressed: loadingDirections ? null : () => _openDirections(store),
               icon: loadingDirections
@@ -1541,7 +1540,6 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
         const SizedBox(width: AppSpace.md),
         Expanded(
           child: SizedBox(
-            height: 50,
             child: OutlinedButton(
               onPressed: () => _openStore(store),
               style: OutlinedButton.styleFrom(

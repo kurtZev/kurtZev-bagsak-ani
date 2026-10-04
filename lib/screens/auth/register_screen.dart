@@ -434,6 +434,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           color: AppColors.primaryGreen,
                         ),
                         suffixIcon: IconButton(
+                          tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                           icon: Icon(
                             _obscurePassword
                                 ? Icons.visibility_off_outlined
@@ -499,6 +500,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           color: AppColors.primaryGreen,
                         ),
                         suffixIcon: IconButton(
+                          tooltip: _obscureConfirmPassword ? 'Show password' : 'Hide password',
                           icon: Icon(
                             _obscureConfirmPassword
                                 ? Icons.visibility_off_outlined
@@ -550,7 +552,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     // Register button
                     SizedBox(
-                      height: 56,
                       child: PressScale(child: ElevatedButton(
                         onPressed: _isLoading ? null : _submitForm,
                         style: ElevatedButton.styleFrom(

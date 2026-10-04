@@ -276,7 +276,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 child: AnimatedContainer(
                   duration: AppMotion.fast,
                   curve: AppMotion.ease,
-                  constraints: const BoxConstraints(minHeight: 44),
+                  constraints: const BoxConstraints(minHeight: 48),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpace.lg,
                     vertical: AppSpace.md,

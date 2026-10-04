@@ -620,7 +620,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               Container(
                 key: const Key('chatSuggestions'),
                 color: AppColors.surface,
-                height: 58,
+                height: context.scaledByText(58),
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
                   scrollDirection: Axis.horizontal,

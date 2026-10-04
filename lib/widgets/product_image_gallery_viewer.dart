@@ -93,6 +93,7 @@ class _ProductImageGalleryViewerState extends State<ProductImageGalleryViewer> {
               top: 8,
               left: 8,
               child: IconButton(
+                tooltip: 'Close',
                 onPressed: () => Navigator.of(context).pop(),
                 icon: Icon(Icons.close, color: AppColors.onPrimary, size: 28),
               ),

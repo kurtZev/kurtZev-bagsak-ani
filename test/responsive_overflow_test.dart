@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:bagsak_ani/theme/theme_controller.dart';
+import 'package:bagsak_ani/widgets/skeleton/skeleton_layouts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -341,6 +342,32 @@ void main() {
           width: width,
         );
         expect(tester.takeException(), isNull, reason: 'ProductCard @$width');
+      }
+    });
+
+    testWidgets('ProductCard in the real grid with the largest text size',
+        (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      for (final width in [360.0, 412.0]) {
+        await pumpAtWidth(
+          tester,
+          hostApp(
+            Scaffold(
+              body: Builder(
+                builder: (context) => GridView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: 4,
+                  gridDelegate: productGridDelegate(context),
+                  itemBuilder: (_, _) => ProductCard(product: longProduct()),
+                ),
+              ),
+            ),
+          ),
+          width: width,
+        );
+        expect(tester.takeException(), isNull,
+            reason: 'ProductCard grid @$width with large text');
       }
     });
 

@@ -70,4 +70,13 @@ class AppTextSize {
 /// Shorthand for the theme's text roles: `context.text.titleMedium`.
 extension AppTextContext on BuildContext {
   TextTheme get text => Theme.of(this).textTheme;
+
+  /// [base] grown with the phone's font-size setting, for the few boxes
+  /// that must have a fixed height (horizontal rails and chip rows), so
+  /// their text is never clipped at large sizes. At the default size it is
+  /// [base]; the app's own 1.1 text boost is already designed in.
+  double scaledByText(double base) {
+    final scale = MediaQuery.textScalerOf(this).scale(1) / 1.1;
+    return base * (scale < 1 ? 1 : scale);
+  }
 }

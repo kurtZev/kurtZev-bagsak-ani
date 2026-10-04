@@ -262,4 +262,21 @@ void main() {
       });
     }
   });
+
+  // People who set a large font on their phone: the app caps the combined
+  // scale at AppTheme.maxTextScale (1.6), so that is the size to survive.
+  group('No screen overflows at 360px with the largest text size', () {
+    for (final entry in screens().entries) {
+      testWidgets(entry.key, (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpAtWidth(tester, hostApp(entry.value()), width: 360);
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${entry.key} overflowed at 360px with large text',
+        );
+      });
+    }
+  });
 }

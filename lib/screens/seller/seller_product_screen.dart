@@ -303,6 +303,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                       prefixIcon: Icon(Icons.search, color: AppColors.primaryGreen, size: 26),
                       suffixIcon: _query.isNotEmpty
                           ? IconButton(
+                            tooltip: 'Clear search',
                               icon: const Icon(Icons.clear),
                               onPressed: () {
                                 _searchController.clear();

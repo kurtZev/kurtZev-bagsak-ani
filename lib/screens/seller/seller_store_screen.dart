@@ -326,7 +326,6 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                 children: [
                   Expanded(
                     child: SizedBox(
-                      height: 46,
                       child: OutlinedButton(
                         onPressed: () => Navigator.pop(ctx, false),
                         style: OutlinedButton.styleFrom(
@@ -339,7 +338,6 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                   const SizedBox(width: AppSpace.md),
                   Expanded(
                     child: SizedBox(
-                      height: 46,
                       child: ElevatedButton(
                         onPressed: () => Navigator.pop(ctx, true),
                         child: const FittedBox(
@@ -480,6 +478,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
       child: Row(
         children: [
           IconButton(
+            tooltip: 'Back',
             onPressed: _isSaving ? null : () => Navigator.maybePop(context),
             splashRadius: 22,
             icon: Icon(
@@ -623,7 +622,6 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             const SizedBox(height: AppSpace.lg),
             SizedBox(
               width: 220,
-              height: 48,
               child: ElevatedButton(
                 onPressed: () => setState(() => _isEditing = true),
                 style: ElevatedButton.styleFrom(
@@ -759,7 +757,6 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                   children: [
                     Expanded(
                       child: SizedBox(
-                        height: 46,
                         child: OutlinedButton(
                           onPressed: () => setState(() => _isEditing = true),
                           style: OutlinedButton.styleFrom(
@@ -772,7 +769,6 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                     const SizedBox(width: AppSpace.md),
                     Expanded(
                       child: SizedBox(
-                        height: 46,
                         child: ElevatedButton(
                           onPressed: _viewOnMap,
                           child: const Text(
@@ -787,7 +783,6 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                 const SizedBox(height: AppSpace.md),
                 SizedBox(
                   width: double.infinity,
-                  height: 40,
                   child: TextButton.icon(
                     onPressed: _isRemoving ? null : _confirmRemoveFromMap,
                     icon: _isRemoving
@@ -1002,7 +997,6 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             const SizedBox(height: AppSpace.xl),
             SizedBox(
               width: double.infinity,
-              height: 50,
               child: ElevatedButton(
                 onPressed: _isSaving ? null : _confirmAndSave,
                 style: ElevatedButton.styleFrom(
@@ -1042,7 +1036,6 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             const SizedBox(height: AppSpace.md),
             SizedBox(
               width: double.infinity,
-              height: 46,
               child: OutlinedButton(
                 onPressed: _isSaving
                     ? null
@@ -1169,7 +1162,6 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
-            height: 44,
             child: OutlinedButton.icon(
               onPressed: _isSaving ? null : _selectLocation,
               icon: const Icon(Icons.map_outlined, size: 18),

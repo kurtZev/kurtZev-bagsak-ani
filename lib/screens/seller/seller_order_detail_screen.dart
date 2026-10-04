@@ -487,13 +487,12 @@ class _StatusStepper extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpace.xs),
-                  // One line always: shrinks rather than splitting a word.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
+                  // Wraps to a second line rather than shrinking, so the label
+                  // keeps the phone's text size.
+                  Text(
                       _labels[stepIdx],
-                      maxLines: 1,
-                      softWrap: false,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: labelSize,
                         color: isRejectedNode
@@ -501,7 +500,6 @@ class _StatusStepper extends StatelessWidget {
                             : (isReached ? AppColors.primaryText : AppColors.secondaryText),
                       ),
                     ),
-                  ),
                 ],
               ),
             );

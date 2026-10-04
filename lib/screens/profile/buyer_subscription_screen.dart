@@ -416,7 +416,6 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
           const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
-            height: 44,
             child: OutlinedButton(
               onPressed: _isCancelling ? null : () => _cancelPending(request),
               style: OutlinedButton.styleFrom(
@@ -550,7 +549,6 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
         final label = plan.action == BuyerPlan.actionUpgrade ? 'Upgrade to ${plan.name}' : 'Subscribe';
         return SizedBox(
           width: double.infinity,
-          height: 46,
           child: PressScale(
             child: ElevatedButton(
               onPressed: () => _openPayment(plan),

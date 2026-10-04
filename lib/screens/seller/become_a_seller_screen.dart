@@ -42,6 +42,7 @@ class BecomeASellerScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         IconButton(
+                          tooltip: 'Back',
                           onPressed: () {
                             Navigator.pop(context);
                           },
@@ -258,7 +259,6 @@ class BecomeASellerScreen extends StatelessWidget {
 
                     child: SizedBox(
                       width: double.infinity,
-                      height: 40,
 
                       child: ElevatedButton(
                         onPressed: () {

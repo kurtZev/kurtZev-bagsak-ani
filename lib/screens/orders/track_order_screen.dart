@@ -264,7 +264,6 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
         SizedBox(
           width: double.infinity,
-          height: 50,
           child: ElevatedButton(
             onPressed: () {
               Navigator.of(context).maybePop();

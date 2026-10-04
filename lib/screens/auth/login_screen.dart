@@ -214,7 +214,8 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: AppSpace.xl),
+                  // Clears the 48dp theme switch in the top-right corner.
+                  const SizedBox(height: AppSpace.xxl),
                   // Logo
                   Entrance(offsetY: 12, child: SizedBox(
                     height: 80,

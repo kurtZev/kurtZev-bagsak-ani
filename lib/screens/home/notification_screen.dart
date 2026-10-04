@@ -219,7 +219,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
       case 'SUBSCRIPTION_RENEWED':
       case 'SUBSCRIPTION_EXPIRED':
         iconData = Icons.stars_rounded;
-        iconColor = AppColors.lightAccent;
+        iconColor = AppColors.primaryGreen;
         iconBg = AppColors.elevatedSurface;
         break;
       default:

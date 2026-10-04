@@ -551,7 +551,6 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
           ],
           const SizedBox(height: AppSpace.md),
           SizedBox(
-            height: 48,
             child: ElevatedButton.icon(
               onPressed: _isSaving ? null : _pickLocation,
               icon: _isSaving
@@ -586,7 +585,6 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
           ),
           const SizedBox(height: AppSpace.sm),
           SizedBox(
-            height: 44,
             child: OutlinedButton.icon(
               onPressed: _isSaving ? null : _openStoreDetails,
               icon: const Icon(Icons.storefront_outlined, size: 18),
@@ -779,7 +777,6 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
                   children: [
                     Expanded(
                       child: SizedBox(
-                        height: 46,
                         child: OutlinedButton(
                           onPressed: () => Navigator.pop(context),
                           style: OutlinedButton.styleFrom(
@@ -793,7 +790,6 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
                     const SizedBox(width: AppSpace.md),
                     Expanded(
                       child: SizedBox(
-                        height: 46,
                         child: ElevatedButton(
                           onPressed: _submit,
                           style: ElevatedButton.styleFrom(

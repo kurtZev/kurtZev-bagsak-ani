@@ -306,6 +306,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                     child: Row(
                       children: [
                         IconButton(
+                          tooltip: 'Back',
                           onPressed: () => Navigator.pop(context),
                           padding: EdgeInsets.zero,
                           icon: Icon(
@@ -522,7 +523,6 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                       border: Border(top: BorderSide(color: AppColors.border)),
                     ),
                     child: SizedBox(
-                      height: 44,
                       child: ElevatedButton(
                         onPressed: _isSubmitting ? null : _submitApplication,
                         child: _isSubmitting
@@ -735,10 +735,12 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
               ),
             ),
             IconButton(
+              tooltip: 'Change document',
               icon: Icon(Icons.edit_outlined, size: 18, color: AppColors.primaryGreen),
               onPressed: _showDocumentSourceSheet,
             ),
             IconButton(
+              tooltip: 'Remove document',
               icon: Icon(Icons.close_rounded, size: 18, color: AppColors.error),
               onPressed: () {
                 setState(() => _pickedDocumentFile = null);

@@ -32,6 +32,7 @@ class LogoutConfirmationScreen extends StatelessWidget {
                   child: Row(
                     children: [
                       IconButton(
+                        tooltip: 'Back',
                         onPressed: () {
                           Navigator.pop(context);
                         },

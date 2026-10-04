@@ -291,7 +291,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
       return Icon(
         Icons.person_outline,
         size: 34,
-        color: AppColors.lightAccent,
+        color: AppColors.primaryGreen,
       );
     }
 
@@ -307,7 +307,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
           errorBuilder: (c, e, s) => Icon(
             Icons.person_outline,
             size: 34,
-            color: AppColors.lightAccent,
+            color: AppColors.primaryGreen,
           ),
         ),
       );
@@ -324,7 +324,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
           errorBuilder: (c, e, s) => Icon(
             Icons.person_outline,
             size: 34,
-            color: AppColors.lightAccent,
+            color: AppColors.primaryGreen,
           ),
         ),
       );
@@ -339,7 +339,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
         errorBuilder: (c, e, s) => Icon(
           Icons.person_outline,
           size: 34,
-          color: AppColors.lightAccent,
+          color: AppColors.primaryGreen,
         ),
       ),
     );

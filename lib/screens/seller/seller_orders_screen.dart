@@ -385,7 +385,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       unselectedLabelColor: AppColors.secondaryText,
       labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.body),
       unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: AppTextSize.body),
-      tabs: labels.map((l) => Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text(l)))).toList(),
+      tabs: labels.map((l) => Tab(text: l)).toList(),
     );
   }
 

@@ -169,8 +169,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         onTap: () => Navigator.of(context).pop(),
                         behavior: HitTestBehavior.opaque,
                         child: SizedBox(
-                          width: 40,
-                          height: 45,
+                          width: 48,
+                          height: 48,
                           child: Center(
                             child: Icon(
                               Icons.chevron_left_rounded,
@@ -438,7 +438,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 if (_service.status == SubscriptionService.statusRejected && _service.statusPlan.isPaid) ...[
                   const SizedBox(height: AppSpace.md),
                   SizedBox(
-                    height: 46,
                     child: ElevatedButton.icon(
                       onPressed: () => _handlePlanSelection(_service.statusPlan),
                       icon: const Icon(Icons.refresh_rounded, size: 20),
@@ -1010,7 +1009,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
     return SizedBox(
       width: double.infinity,
-      height: 46,
       child: PressScale(child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(

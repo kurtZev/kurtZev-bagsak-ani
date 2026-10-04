@@ -883,7 +883,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   right: 8,
                   child: Row(
                     children: [
-                      GestureDetector(
+                      Semantics(
+                        button: true,
+                        label: 'Add another photo',
+                        child: GestureDetector(
                         onTap: atLimit ? null : _showImageSourceSheet,
                         child: Container(
                           padding: const EdgeInsets.all(AppSpace.md),
@@ -894,9 +897,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                           ),
                           child: Icon(Icons.add_a_photo_outlined, size: 24, color: atLimit ? AppColors.secondaryText : AppColors.primaryGreen),
                         ),
-                      ),
+                      )),
                       const SizedBox(width: AppSpace.md),
-                      GestureDetector(
+                      Semantics(
+                        button: true,
+                        label: 'Remove cover photo',
+                        child: GestureDetector(
                         onTap: () => _removePickedImage(_pickedImages.first),
                         child: Container(
                           padding: const EdgeInsets.all(AppSpace.md),
@@ -907,7 +913,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                           ),
                           child: Icon(Icons.close, size: 24, color: AppColors.error),
                         ),
-                      ),
+                      )),
                     ],
                   ),
                 ),
@@ -943,6 +949,9 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     );
   }
 
+  /// One photo in the strip. The thumbnail is too small for separate 48dp
+  /// buttons, so tapping it opens a sheet with full-size actions (make
+  /// cover, move, remove) that a thumb on a cracked screen can hit.
   Widget _pickedImageThumb(int index) {
     final image = _pickedImages[index];
     final bool isCover = index == 0;
@@ -951,66 +960,113 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       key: ValueKey('picked-${image.filename}-${image.bytes.length}-$index'),
       width: 68,
       margin: const EdgeInsets.only(right: AppSpace.sm),
-      child: Stack(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            child: Image.memory(image.bytes, width: 68, height: 68, fit: BoxFit.cover),
-          ),
-          Positioned(
-            top: 2,
-            right: 2,
-            child: GestureDetector(
-              onTap: () => _removePickedImage(image),
-              child: Container(
-                padding: const EdgeInsets.all(AppSpace.xs),
-                decoration: BoxDecoration(color: AppColors.shadow.withValues(alpha: 0.54), shape: BoxShape.circle),
-                child: Icon(Icons.close, color: AppColors.onPrimary, size: 16),
+      child: Semantics(
+        button: true,
+        label: isCover
+            ? 'Photo ${index + 1}, cover photo. Tap for options'
+            : 'Photo ${index + 1}. Tap for options',
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: () => _showPhotoActions(index),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          child: Stack(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                child: Image.memory(image.bytes, width: 68, height: 68, fit: BoxFit.cover),
               ),
-            ),
-          ),
-          if (!isCover)
-            Positioned(
-              top: 2,
-              left: 2,
-              child: GestureDetector(
-                onTap: () => _setCoverImage(image),
+              // A label, not a button: marks which photo buyers see first.
+              if (isCover)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.xxs),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryGreen,
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(AppRadius.sm),
+                      ),
+                    ),
+                    child: Text(
+                      'Cover',
+                      textAlign: TextAlign.center,
+                      style: context.text.labelSmall!.copyWith(color: AppColors.onPrimary),
+                    ),
+                  ),
+                ),
+              Positioned(
+                top: AppSpace.xs,
+                right: AppSpace.xs,
                 child: Container(
-                  padding: const EdgeInsets.all(AppSpace.xs),
-                  decoration: BoxDecoration(color: AppColors.shadow.withValues(alpha: 0.45), shape: BoxShape.circle),
-                  child: Icon(Icons.star_border, color: AppColors.onPrimary, size: 12),
+                  padding: const EdgeInsets.all(AppSpace.xxs),
+                  decoration: BoxDecoration(
+                    color: AppColors.shadow.withValues(alpha: 0.54),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.more_horiz, color: AppColors.onPrimary, size: 16),
                 ),
               ),
-            ),
-          if (_pickedImages.length > 1)
-            Positioned(
-              bottom: 1,
-              left: 1,
-              right: 1,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _thumbMoveHandle(Icons.chevron_left, index > 0 ? () => _movePickedImage(index, -1) : null),
-                  _thumbMoveHandle(
-                    Icons.chevron_right,
-                    index < _pickedImages.length - 1 ? () => _movePickedImage(index, 1) : null,
-                  ),
-                ],
-              ),
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Widget _thumbMoveHandle(IconData icon, VoidCallback? onTap) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(1),
-          decoration: BoxDecoration(color: AppColors.shadow.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(AppRadius.xs)),
-          child: Icon(icon, color: onTap != null ? AppColors.onPrimary : AppColors.onPrimary.withValues(alpha: 0.38), size: 12),
+  Future<void> _showPhotoActions(int index) async {
+    if (index >= _pickedImages.length) return;
+    final image = _pickedImages[index];
+    final last = _pickedImages.length - 1;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (index != 0)
+              ListTile(
+                leading: const Icon(Icons.star_outline_rounded),
+                title: const Text('Make this the cover photo'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _setCoverImage(image);
+                },
+              ),
+            if (index > 0)
+              ListTile(
+                leading: const Icon(Icons.chevron_left_rounded),
+                title: const Text('Move left'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _movePickedImage(index, -1);
+                },
+              ),
+            if (index < last)
+              ListTile(
+                leading: const Icon(Icons.chevron_right_rounded),
+                title: const Text('Move right'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _movePickedImage(index, 1);
+                },
+              ),
+            ListTile(
+              leading: Icon(Icons.delete_outline_rounded, color: AppColors.error),
+              title: Text('Remove photo', style: TextStyle(color: AppColors.error)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _removePickedImage(image);
+              },
+            ),
+            const SizedBox(height: AppSpace.sm),
+          ],
         ),
-      );
+      ),
+    );
+  }
 
   Widget _addThumbTile(bool atLimit) {
     return GestureDetector(
@@ -1315,7 +1371,6 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
-            height: 44,
             child: PressScale(child: ElevatedButton(
               key: const Key('scanFreshnessButton'),
               onPressed: (_isScanningFreshness || _isSubmitting) ? null : _scanFreshness,
@@ -2135,8 +2190,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 label: const Text('Add Option', style: TextStyle(fontSize: AppTextSize.small)),
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  minimumSize: const Size(48, 48),
                 ),
               ),
             ],
@@ -2190,11 +2244,9 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                                       _variants.removeAt(index).dispose();
                                     });
                                   },
+                            tooltip: 'Remove this option',
                             icon: Icon(Icons.delete_outline,
-                                size: 18, color: AppColors.error),
-                            splashRadius: 18,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
+                                size: 22, color: AppColors.error),
                           ),
                         ],
                       ),
@@ -2480,9 +2532,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                           ),
                           if (_bagsakExpiresAt != null) ...[
                             const Spacer(),
-                            GestureDetector(
-                              onTap: () => setState(() => _bagsakExpiresAt = null),
-                              child: Icon(Icons.close, size: 15, color: AppColors.secondaryText),
+                            IconButton(
+                              tooltip: 'Clear end date',
+                              onPressed: () => setState(() => _bagsakExpiresAt = null),
+                              icon: Icon(Icons.close, size: 20, color: AppColors.secondaryText),
                             ),
                           ],
                         ],
@@ -2506,7 +2559,6 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   Widget _buildPublishButton() {
     return SizedBox(
       width: double.infinity,
-      height: 48,
       child: PressScale(child: ElevatedButton(
         onPressed: _isSubmitting ? null : _publishProduct,
         child: _isSubmitting

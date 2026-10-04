@@ -121,7 +121,6 @@ class _SplashScreenState extends State<SplashScreen> {
                                 onPressed: _onGetStarted,
                                 style: ElevatedButton.styleFrom(
                                   padding: EdgeInsets.zero,
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(AppRadius.lg),
                                   ),

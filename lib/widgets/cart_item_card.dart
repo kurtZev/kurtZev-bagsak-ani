@@ -232,8 +232,8 @@ class CartItemCard extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: onTap,
           child: SizedBox(
-            width: 44,
-            height: 44,
+            width: 48,
+            height: 48,
             child: Icon(icon, size: 24, color: AppColors.primaryGreen),
           ),
         ),

@@ -533,7 +533,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
             return GestureDetector(
               onTap: isSoldOut || _isSubmitting ? null : () => onSelected(option),
               child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
+                constraints: const BoxConstraints(minHeight: 48),
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
                 decoration: BoxDecoration(
                   color: isSelected ? AppColors.elevatedSurface : AppColors.surface,
@@ -583,7 +583,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
           ),
         ),
         Container(
-          height: 48,
+          constraints: const BoxConstraints(minHeight: 48),
           decoration: BoxDecoration(
             color: AppColors.elevatedSurface,
             borderRadius: BorderRadius.circular(AppRadius.md),
@@ -616,16 +616,22 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
 
   Widget _quantityButton({required IconData icon, required VoidCallback? onTap}) {
     final isEnabled = onTap != null;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: SizedBox(
-        width: 48,
-        height: 46,
-        child: Icon(
-          icon,
-          size: 24,
-          color: isEnabled ? AppColors.primaryGreen : AppColors.secondaryText,
+    return Semantics(
+      button: true,
+      enabled: isEnabled,
+      label: icon == Icons.add_rounded ? 'Increase quantity' : 'Decrease quantity',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Icon(
+            icon,
+            size: 24,
+            color: isEnabled ? AppColors.primaryGreen : AppColors.secondaryText,
+          ),
         ),
       ),
     );
@@ -673,7 +679,6 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
         children: [
           Expanded(
             child: SizedBox(
-              height: 52,
               child: PressScale(child: OutlinedButton(
                 onPressed: canSubmit ? _addToCart : null,
                 style: OutlinedButton.styleFrom(
@@ -710,7 +715,6 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
 
           Expanded(
             child: SizedBox(
-              height: 52,
               child: PressScale(child: ElevatedButton(
                 onPressed: canSubmit ? _buyNow : null,
                 style: ElevatedButton.styleFrom(

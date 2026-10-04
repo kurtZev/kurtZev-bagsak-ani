@@ -223,7 +223,6 @@ class ProFeatureGuard extends StatelessWidget {
 
                         SizedBox(
                           width: double.infinity,
-                          height: 50,
                           child: ElevatedButton(
                             onPressed: () => _upgrade(context),
                             style: ElevatedButton.styleFrom(
@@ -245,7 +244,6 @@ class ProFeatureGuard extends StatelessWidget {
 
                         SizedBox(
                           width: double.infinity,
-                          height: 46,
                           child: TextButton(
                             onPressed: () => Navigator.maybePop(context),
                             style: TextButton.styleFrom(
@@ -283,6 +281,7 @@ class ProFeatureGuard extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
+            tooltip: 'Back',
             onPressed: () => Navigator.maybePop(context),
             splashRadius: 22,
             icon: Icon(

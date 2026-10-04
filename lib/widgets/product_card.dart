@@ -291,8 +291,8 @@ class ProductCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppRadius.md),
                         onTap: () => quickAddToCart(context, product),
                         child: SizedBox(
-                          width: 44,
-                          height: 44,
+                          width: 48,
+                          height: 48,
                           child: Icon(
                             Icons.add_shopping_cart_rounded,
                             color: AppColors.onPrimary,

@@ -299,7 +299,6 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
 
                           SizedBox(
                             width: double.infinity,
-                            height: 54,
                             child: ElevatedButton(
                               onPressed: _isSubmitting || _receipt == null ? null : _confirmAndSubmit,
                               style: ElevatedButton.styleFrom(

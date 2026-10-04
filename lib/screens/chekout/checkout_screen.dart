@@ -947,7 +947,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   ) {
     return SizedBox(
       width: double.infinity,
-      height: 56,
       child: PressScale(child: ElevatedButton(
         onPressed: _isPlacingOrder
             ? null

@@ -285,7 +285,6 @@ class OrderConfirmationScreen extends StatelessWidget {
   Widget _buildTrackButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 52,
       child: PressScale(child: ElevatedButton(
         onPressed: () {
           Navigator.of(context).pushReplacement(
@@ -309,7 +308,6 @@ class OrderConfirmationScreen extends StatelessWidget {
   Widget _buildHomeButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 52,
       child: PressScale(child: OutlinedButton(
         onPressed: () {
           Navigator.of(context).pushAndRemoveUntil(

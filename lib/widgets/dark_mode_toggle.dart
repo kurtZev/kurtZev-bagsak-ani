@@ -28,8 +28,8 @@ class DarkModeToggle extends StatelessWidget {
             child: InkWell(
               onTap: () => themeController.setDark(!isDark),
               child: SizedBox(
-                width: 40,
-                height: 40,
+                width: 48,
+                height: 48,
                 child: ExcludeSemantics(
                   child: Tooltip(
                     message: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',

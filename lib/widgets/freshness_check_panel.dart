@@ -558,7 +558,6 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
           const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
-            height: 40,
             child: PressScale(child: OutlinedButton.icon(
               onPressed: !hasFeature ? _openPlans : (canAnalyze ? _analyze : null),
               icon: Icon(isPremium ? Icons.eco_outlined : Icons.lock_outline, size: 18),

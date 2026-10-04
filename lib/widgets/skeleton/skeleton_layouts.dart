@@ -897,6 +897,16 @@ class SkeletonMap extends StatelessWidget {
 /// Convenience: the product grid delegate is defined by each screen; this
 /// mirrors the Home / Categories one so both screens share a single source.
 SliverGridDelegate productGridDelegate(BuildContext context) {
+  final base = Responsive.value(
+    context: context,
+    mobile: 0.62,
+    tablet: 0.68,
+    desktop: 0.72,
+  );
+  // Cells get taller as the phone's font grows, so a card's name and price
+  // are never clipped; the photo keeps its share of the rest.
+  final textScale = MediaQuery.textScalerOf(context).scale(1) / 1.1;
+  final grow = textScale <= 1 ? 1.0 : 1 + (textScale - 1) * 0.75;
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: Responsive.gridColumns(
       context: context,
@@ -905,13 +915,8 @@ SliverGridDelegate productGridDelegate(BuildContext context) {
       desktop: 4,
       wide: 5,
     ),
-    childAspectRatio: Responsive.value(
-      context: context,
-      mobile: 0.62,
-      tablet: 0.68,
-      desktop: 0.72,
-    ),
-    crossAxisSpacing: 14,
-    mainAxisSpacing: 14,
+    childAspectRatio: base / grow,
+    crossAxisSpacing: AppSpace.md,
+    mainAxisSpacing: AppSpace.md,
   );
 }

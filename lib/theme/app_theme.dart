@@ -151,7 +151,8 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: primary,
-          minimumSize: const Size(minTap, minTap),
+          // Same height as the filled buttons it is paired with.
+          minimumSize: const Size(minTap, 52),
           textStyle: buttonText,
           side: BorderSide(color: primary, width: 1.5),
           shape: buttonShape,
@@ -161,7 +162,7 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: primary,
-          minimumSize: const Size(minTap, 44),
+          minimumSize: const Size(minTap, minTap),
           textStyle: buttonText,
         ),
       ),

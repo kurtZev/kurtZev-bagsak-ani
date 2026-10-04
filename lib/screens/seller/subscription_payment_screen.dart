@@ -498,7 +498,6 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
 
           SizedBox(
             width: double.infinity,
-            height: 56,
             child: ElevatedButton(
               key: const ValueKey('submit_payment'),
               onPressed: _isSubmitting || _missing != null ? null : _confirmAndSubmit,
@@ -602,7 +601,6 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
             if (showRetry) ...[
               const SizedBox(height: AppSpace.lg),
               SizedBox(
-                height: 48,
                 child: ElevatedButton.icon(
                   onPressed: _loadSettings,
                   icon: const Icon(Icons.refresh_rounded),

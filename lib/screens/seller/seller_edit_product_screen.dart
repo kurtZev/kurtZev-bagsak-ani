@@ -1046,89 +1046,123 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     );
   }
 
+  /// A photo tile. Too small for separate 48dp buttons, so tapping it opens
+  /// a sheet with full-size actions instead of tiny icons on the photo.
+  Widget _photoTile({
+    required Key key,
+    required Widget image,
+    required bool isCover,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      key: key,
+      width: 84,
+      margin: const EdgeInsets.only(right: AppSpace.sm),
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Stack(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                child: image,
+              ),
+              if (isCover) Positioned(top: 4, left: 4, child: _pillBadge('Cover')),
+              Positioned(top: 4, right: 4, child: _iconBadge(Icons.more_horiz)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _existingImageTile(int index) {
     final image = _existingImages[index];
     final bool isPrimary = index == 0;
-
-    return Container(
+    return _photoTile(
       key: ValueKey('existing-${image.id}'),
-      width: 84,
-      margin: const EdgeInsets.only(right: AppSpace.sm),
-      child: Stack(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            child: Image.network(
-              image.image,
-              frameBuilder: skeletonImageFrameBuilder,
-              width: 84,
-              height: 84,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => _photoPlaceholder(),
-            ),
-          ),
-          Positioned(
-            top: 4,
-            left: 4,
-            child: isPrimary
-                ? _pillBadge('Cover')
-                : GestureDetector(
-                    onTap: () => _setPrimaryImage(image),
-                    child: _iconBadge(Icons.star_border),
-                  ),
-          ),
-          Positioned(
-            top: 4,
-            right: 4,
-            child: GestureDetector(
-              onTap: () => _removeExistingImage(image),
-              child: _iconBadge(Icons.close),
-            ),
-          ),
-          if (_existingImages.length > 1)
-            Positioned(
-              bottom: 2,
-              left: 2,
-              right: 2,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _moveHandle(Icons.chevron_left, index > 0 ? () => _moveExistingImage(index, -1) : null),
-                  _moveHandle(
-                    Icons.chevron_right,
-                    index < _existingImages.length - 1 ? () => _moveExistingImage(index, 1) : null,
-                  ),
-                ],
-              ),
-            ),
-        ],
+      isCover: isPrimary,
+      label: isPrimary
+          ? 'Photo ${index + 1}, cover photo. Tap for options'
+          : 'Photo ${index + 1}. Tap for options',
+      onTap: () => _showExistingPhotoActions(index),
+      image: Image.network(
+        image.image,
+        frameBuilder: skeletonImageFrameBuilder,
+        width: 84,
+        height: 84,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => _photoPlaceholder(),
       ),
     );
   }
 
   Widget _newImageTile(PickedImage image) {
     final bool isCover = _existingImages.isEmpty && _newImages.isNotEmpty && _newImages.first == image;
-
-    return Container(
+    return _photoTile(
       key: ValueKey('new-${image.filename}-${image.bytes.length}'),
-      width: 84,
-      margin: const EdgeInsets.only(right: AppSpace.sm),
-      child: Stack(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            child: Image.memory(image.bytes, width: 84, height: 84, fit: BoxFit.cover),
-          ),
-          if (isCover) Positioned(top: 4, left: 4, child: _pillBadge('Cover')),
-          Positioned(
-            top: 4,
-            right: 4,
-            child: GestureDetector(
-              onTap: () => _removeNewImage(image),
-              child: _iconBadge(Icons.close),
-            ),
-          ),
-        ],
+      isCover: isCover,
+      label: isCover ? 'New photo, cover photo. Tap for options' : 'New photo. Tap for options',
+      onTap: () => _showActionsSheet([
+        _SheetAction(
+          Icons.delete_outline_rounded,
+          'Remove photo',
+          () => _removeNewImage(image),
+          destructive: true,
+        ),
+      ]),
+      image: Image.memory(image.bytes, width: 84, height: 84, fit: BoxFit.cover),
+    );
+  }
+
+  Future<void> _showExistingPhotoActions(int index) {
+    final image = _existingImages[index];
+    final last = _existingImages.length - 1;
+    return _showActionsSheet([
+      if (index != 0)
+        _SheetAction(Icons.star_outline_rounded, 'Make this the cover photo',
+            () => _setPrimaryImage(image)),
+      if (index > 0)
+        _SheetAction(Icons.chevron_left_rounded, 'Move left',
+            () => _moveExistingImage(index, -1)),
+      if (index < last)
+        _SheetAction(Icons.chevron_right_rounded, 'Move right',
+            () => _moveExistingImage(index, 1)),
+      _SheetAction(Icons.delete_outline_rounded, 'Remove photo',
+          () => _removeExistingImage(image),
+          destructive: true),
+    ]);
+  }
+
+  Future<void> _showActionsSheet(List<_SheetAction> actions) {
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final action in actions)
+              ListTile(
+                leading: Icon(action.icon,
+                    color: action.destructive ? AppColors.error : null),
+                title: Text(
+                  action.label,
+                  style: action.destructive ? TextStyle(color: AppColors.error) : null,
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  action.onTap();
+                },
+              ),
+            const SizedBox(height: AppSpace.sm),
+          ],
+        ),
       ),
     );
   }
@@ -1205,15 +1239,6 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
         padding: const EdgeInsets.all(AppSpace.xs),
         decoration: BoxDecoration(color: AppColors.shadow.withValues(alpha: 0.45), shape: BoxShape.circle),
         child: Icon(icon, color: AppColors.onPrimary, size: 14),
-      );
-
-  Widget _moveHandle(IconData icon, VoidCallback? onTap) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(AppSpace.xxs),
-          decoration: BoxDecoration(color: AppColors.shadow.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(AppRadius.xs)),
-          child: Icon(icon, color: onTap != null ? AppColors.onPrimary : AppColors.onPrimary.withValues(alpha: 0.38), size: 14),
-        ),
       );
 
   Widget _upgradeHintBanner() {
@@ -1520,8 +1545,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.error,
                       padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      minimumSize: const Size(48, 48),
                     ),
                     child: const Text('End Offer', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.small)),
                   ),
@@ -1653,9 +1677,10 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                           ),
                           if (_bagsakExpiresAt != null) ...[
                             const Spacer(),
-                            GestureDetector(
-                              onTap: () => setState(() => _bagsakExpiresAt = null),
-                              child: Icon(Icons.close, size: 15, color: AppColors.secondaryText),
+                            IconButton(
+                              tooltip: 'Clear end date',
+                              onPressed: () => setState(() => _bagsakExpiresAt = null),
+                              icon: Icon(Icons.close, size: 20, color: AppColors.secondaryText),
                             ),
                           ],
                         ],
@@ -1789,7 +1814,6 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           constraints: const BoxConstraints(maxWidth: 800),
           child: SizedBox(
             width: double.infinity,
-            height: 52,
             child: PressScale(child: ElevatedButton(
               onPressed: _isSaving ? null : _save,
               child: _isAnalyzingFreshness
@@ -1817,4 +1841,14 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       ),
     );
   }
+}
+
+/// One row in the photo actions sheet.
+class _SheetAction {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool destructive;
+
+  const _SheetAction(this.icon, this.label, this.onTap, {this.destructive = false});
 }

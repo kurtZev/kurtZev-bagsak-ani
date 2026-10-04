@@ -565,9 +565,13 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                 button: true,
                 label: 'Remove photo',
                 excludeSemantics: true,
+                // A 48dp hit area around the 32dp badge.
                 child: GestureDetector(
                   onTap: onRemove,
-                  child: Container(
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpace.sm),
+                    child: Container(
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
@@ -576,6 +580,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                       border: Border.all(color: AppColors.surface, width: 2),
                     ),
                     child: Icon(Icons.close_rounded, size: 18, color: AppColors.onPrimary),
+                  ),
                   ),
                 ),
               ),
@@ -592,7 +597,9 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
         onTap: (_isSubmitting || _isPickingImage) ? null : _showPhotoSourceSheet,
         child: Container(
           width: 84,
-          height: 84,
+          // Grows taller rather than clipping its label at large text sizes.
+          constraints: const BoxConstraints(minHeight: 84),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.sm, horizontal: AppSpace.xs),
           decoration: BoxDecoration(
             color: AppColors.inputBackground,
             borderRadius: BorderRadius.circular(AppRadius.md),
@@ -607,11 +614,16 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                   ),
                 )
               : Column(
+                  mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.add_a_photo_outlined, size: 26, color: AppColors.primaryGreen),
                     SizedBox(height: AppSpace.xs),
-                    Text('Add photo', style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText)),
+                    Text(
+                      'Add photo',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText),
+                    ),
                   ],
                 ),
         ),

@@ -139,7 +139,12 @@ class _NavButton extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpace.xs),
-                  FittedBox(
+                  // Labels follow the phone's text size up to 1.3x, the
+                  // most five labels fit side by side on a 360dp phone; only
+                  // past that do they shrink to fit.
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.3,
+                    child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
                       item.label,
@@ -151,6 +156,7 @@ class _NavButton extends StatelessWidget {
                             selected ? FontWeight.w700 : FontWeight.w600,
                       ),
                     ),
+                  ),
                   ),
                 ],
               ),

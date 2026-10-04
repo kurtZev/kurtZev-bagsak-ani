@@ -440,21 +440,26 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             left: 0,
             right: 0,
             child: SizedBox(
-              height: 46,
+              height: 52,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
                 itemCount: urls.length,
                 itemBuilder: (context, index) {
                   final bool isActive = index == _galleryIndex;
-                  return GestureDetector(
+                  return Semantics(
+                    button: true,
+                    selected: isActive,
+                    label: 'Photo ${index + 1} of ${urls.length}',
+                    excludeSemantics: true,
+                    child: GestureDetector(
                     onTap: () => _galleryController.animateToPage(
                       index,
                       duration: const Duration(milliseconds: 250),
                       curve: Curves.easeOut,
                     ),
                     child: Container(
-                      width: 40,
+                      width: 48,
                       margin: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -463,6 +468,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       clipBehavior: Clip.antiAlias,
                       child: _resolveProductImage(urls[index]),
                     ),
+                  ),
                   );
                 },
               ),
@@ -479,7 +485,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       return Icon(
         Icons.person_outline,
         size: 25,
-        color: AppColors.lightAccent,
+        color: AppColors.primaryGreen,
       );
     }
 
@@ -495,7 +501,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           errorBuilder: (c, e, s) => Icon(
             Icons.person_outline,
             size: 25,
-            color: AppColors.lightAccent,
+            color: AppColors.primaryGreen,
           ),
         ),
       );
@@ -511,7 +517,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           return Icon(
             Icons.person_outline,
             size: 25,
-            color: AppColors.lightAccent,
+            color: AppColors.primaryGreen,
           );
         },
       ),
@@ -775,7 +781,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
         Expanded(
           child: SizedBox(
-            height: 52,
             child: PressScale(child: OutlinedButton(
               onPressed: _isLoadingProduct ? null : _openPurchaseOptions,
               style: OutlinedButton.styleFrom(
@@ -804,7 +809,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
         Expanded(
           child: SizedBox(
-            height: 52,
             child: PressScale(child: ElevatedButton(
               onPressed: _isLoadingProduct ? null : _openPurchaseOptions,
               style: ElevatedButton.styleFrom(

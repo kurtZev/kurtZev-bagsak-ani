@@ -363,14 +363,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                                       : null),
                                           ),
                                           const SizedBox(height: AppSpace.sm),
-                                          // One line always: shrinks on narrow
-                                          // phones rather than splitting a word.
-                                          FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Text(
+                                          // Wraps to a second line rather than shrinking, so the label
+                                          // keeps the phone's text size.
+                                          Text(
                                               allStages[index],
-                                              maxLines: 1,
-                                              softWrap: false,
+                                              maxLines: 2,
+                                              textAlign: TextAlign.center,
                                               style: TextStyle(
                                                 fontSize: AppTextSize.caption,
                                                 color: isCompleted
@@ -381,7 +379,6 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                                     : FontWeight.w500,
                                               ),
                                             ),
-                                          ),
                                         ],
                                       ),
                                     ),

@@ -359,7 +359,6 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
           ),
           const SizedBox(width: AppSpace.sm),
           SizedBox(
-            height: 50,
             child: ElevatedButton(
               onPressed: _isSearching ? null : _searchAddress,
               style: ElevatedButton.styleFrom(
@@ -465,7 +464,6 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
 
             SizedBox(
               width: double.infinity,
-              height: 54,
               child: ElevatedButton(
                 onPressed: point == null ? null : _confirm,
                 style: ElevatedButton.styleFrom(

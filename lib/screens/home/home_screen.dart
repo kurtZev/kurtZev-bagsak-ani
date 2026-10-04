@@ -575,7 +575,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
         // TOWN FILTER (4th District of Iloilo)
         SizedBox(
-          height: 46,
+          height: context.scaledByText(56),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: district4Filters.length,
@@ -634,7 +634,7 @@ class _HomeScreenState extends State<HomeScreen> {
         // CATEGORIES — a few on Home, swipeable; "More" opens the full
         // Categories page.
         SizedBox(
-          height: 46,
+          height: context.scaledByText(56),
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             itemCount: homeCategoryLabels.length + 1,
@@ -718,7 +718,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: AppSpace.md),
           SizedBox(
             key: const Key('featuredProductsSection'),
-            height: 104,
+            height: context.scaledByText(104),
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               itemCount: featuredProducts.length,
@@ -825,38 +825,54 @@ class _HomeScreenState extends State<HomeScreen> {
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: borderColor == null ? null : Border.all(color: borderColor),
       ),
-      child: Row(
-        children: [
-          Icon(icon, color: titleColor, size: 24),
-          const SizedBox(width: AppSpace.md),
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: titleColor,
-                fontWeight: FontWeight.w700,
-                fontSize: AppTextSize.body,
+      child: Builder(builder: (context) {
+        final label = Row(
+          children: [
+            Icon(icon, color: titleColor, size: 24),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: titleColor,
+                  fontWeight: FontWeight.w700,
+                  fontSize: AppTextSize.body,
+                ),
               ),
             ),
+          ],
+        );
+        final button = PressScale(child: ElevatedButton(
+          onPressed: onPressed,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: buttonBackground,
+            foregroundColor: buttonForeground,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+            minimumSize: const Size(48, 48),
           ),
-          const SizedBox(width: AppSpace.sm),
-          PressScale(child: ElevatedButton(
-            onPressed: onPressed,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: buttonBackground,
-              foregroundColor: buttonForeground,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-              minimumSize: const Size(48, 44),
-            ),
-            child: Text(
-              buttonLabel,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.body),
-            ),
-          )),
-        ],
-      ),
+          child: Text(
+            buttonLabel,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.body),
+          ),
+        ));
+        // With a large font the button moves under the text instead of
+        // squeezing it off the screen.
+        if (MediaQuery.textScalerOf(context).scale(1) > 1.35) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [label, const SizedBox(height: AppSpace.md), button],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: label),
+            const SizedBox(width: AppSpace.sm),
+            button,
+          ],
+        );
+      }),
     );
   }
 
@@ -946,7 +962,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: AppSpace.md),
         SizedBox(
-          height: 124,
+          height: context.scaledByText(124),
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             itemCount: deals.length,

@@ -194,7 +194,6 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                       const SizedBox(height: AppSpace.md),
                       SizedBox(
                         width: double.infinity,
-                        height: 54,
                         child: ElevatedButton(
                           onPressed: _isProcessing ? null : _confirmSubscriptionPayment,
                           child: _isProcessing
@@ -218,7 +217,6 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                     ] else ...[
                       SizedBox(
                         width: double.infinity,
-                        height: 45,
                         child: ElevatedButton(
                           onPressed: _addPaymentMethod,
                           child: Row(

@@ -102,7 +102,6 @@ class GCashAccountCard extends StatelessWidget {
           const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
-            height: 48,
             child: OutlinedButton.icon(
               onPressed: () => _copyNumber(context),
               icon: Icon(Icons.copy_rounded, color: AppColors.primaryGreen),
