@@ -42,6 +42,10 @@ class ProductDetailScreen extends StatefulWidget {
   /// Full Product object — used to display Bagsak Presyo banner and additional info.
   final Product? product;
 
+  /// Matches the [ProductCard.heroTag] this page was opened from, so the
+  /// card's photo flies into the first gallery photo.
+  final Object? heroTag;
+
   const ProductDetailScreen({
     super.key,
     this.productId,
@@ -57,6 +61,7 @@ class ProductDetailScreen extends StatefulWidget {
     this.productDescription = '',
     this.stock = '',
     this.product,
+    this.heroTag,
   });
 
   @override
@@ -337,7 +342,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 imageUrls: urls,
                 initialIndex: index,
               ),
-              child: _resolveProductImage(urls[index]),
+              child: index == 0 && widget.heroTag != null
+                  ? Hero(
+                      tag: widget.heroTag!,
+                      child: _resolveProductImage(urls[index]),
+                    )
+                  : _resolveProductImage(urls[index]),
             );
           },
         ),

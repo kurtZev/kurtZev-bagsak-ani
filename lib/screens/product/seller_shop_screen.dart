@@ -347,7 +347,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
   /// when the backend says this seller passed verification.
   bool get _isVerified => _sellerProducts.any((p) => p.sellerIsVerified);
 
-  void _openProduct(Product product) {
+  void _openProduct(Product product, {Object? heroTag}) {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -355,6 +355,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
           productId: product.id,
           sellerId: product.sellerId ?? widget.sellerId,
           product: product,
+          heroTag: heroTag,
           productName: product.name,
           productPrice: '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
           productUnit: product.unit ?? '',
@@ -658,9 +659,10 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                                 gridDelegate: _productGridDelegate(context),
                                 itemBuilder: (context, index) {
                                   final product = _sellerProducts[index];
+                                  final heroTag = 'shop-product-$index-${product.id}';
                                   return GestureDetector(
-                                    onTap: () => _openProduct(product),
-                                    child: ProductCard(product: product),
+                                    onTap: () => _openProduct(product, heroTag: heroTag),
+                                    child: ProductCard(product: product, heroTag: heroTag),
                                   );
                                 },
                               ),

@@ -15,6 +15,9 @@ class NotificationScreen extends StatefulWidget {
 }
 
 class _NotificationScreenState extends State<NotificationScreen> {
+  /// Rows animate in on the first load only, not each time they scroll back.
+  final _entranceGate = EntranceGate();
+
   bool _isLoading = true;
 
   @override
@@ -137,7 +140,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                             ),
                             itemBuilder: (context, index) {
                               final notif = notifications[index];
-                              return Entrance(stagger: true, child: _buildNotificationTile(notif));
+                              return Entrance(stagger: true, animate: _entranceGate.animate, child: _buildNotificationTile(notif));
                             },
                           ),
                         ),

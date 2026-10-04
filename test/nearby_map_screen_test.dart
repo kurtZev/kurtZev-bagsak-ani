@@ -254,6 +254,61 @@ void main() {
       expect(calls.single.$2, isNot(buyerPoint));
     });
 
+    testWidgets('a short, slow drag lets the preview card spring back',
+        (tester) async {
+      await pumpMap(tester,
+          backend: FakeBackend([green, coastal]),
+          locator: FakeLocator.at(buyerPoint));
+      await tester.tap(find.text('Green Harvest Farm'));
+      await settle(tester);
+      const greenAddress = 'Brgy. Poblacion, Barotac Nuevo, Iloilo';
+      expect(find.text(greenAddress), findsOneWidget);
+      final restingX = tester.getTopLeft(find.text(greenAddress)).dx;
+
+      // Mid-drag, the card sits under the finger.
+      final gesture =
+          await tester.startGesture(tester.getCenter(find.text('View Store')));
+      await gesture.moveBy(const Offset(-20, 0));
+      await gesture.moveBy(const Offset(-30, 0));
+      await tester.pump();
+      expect(tester.getTopLeft(find.text(greenAddress)).dx,
+          lessThan(restingX - 20));
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.up();
+      await settle(tester);
+      expect(tester.getTopLeft(find.text(greenAddress)).dx, restingX);
+
+      // 40px over 0.6s: under both the distance and the flick threshold.
+      await tester.timedDrag(find.text('View Store'), const Offset(-40, 0),
+          const Duration(milliseconds: 600));
+      await settle(tester);
+
+      expect(find.text(greenAddress), findsOneWidget);
+      expect(tester.getTopLeft(find.text(greenAddress)).dx, restingX,
+          reason: 'the card eases back to where it was');
+    });
+
+    testWidgets('dragging far enough or flicking moves to the next store',
+        (tester) async {
+      await pumpMap(tester,
+          backend: FakeBackend([green, coastal]),
+          locator: FakeLocator.at(buyerPoint));
+      await tester.tap(find.text('Green Harvest Farm'));
+      await settle(tester);
+      const greenAddress = 'Brgy. Poblacion, Barotac Nuevo, Iloilo';
+
+      // A slow drag past the distance threshold.
+      await tester.timedDrag(find.text('View Store'), const Offset(-100, 0),
+          const Duration(milliseconds: 1000));
+      await settle(tester);
+      expect(find.text(greenAddress), findsNothing);
+
+      // A quick flick the other way comes back, whatever the distance.
+      await tester.fling(find.text('View Store'), const Offset(60, 0), 1000);
+      await settle(tester);
+      expect(find.text(greenAddress), findsOneWidget);
+    });
+
     testWidgets('View Store opens the matching seller shop page', (tester) async {
       await pumpMap(tester,
           backend: FakeBackend([green, coastal]),

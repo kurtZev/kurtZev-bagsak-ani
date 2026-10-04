@@ -256,11 +256,19 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   void _scrollToBottom() {
     if (_scrollController.hasClients) {
       _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent + 80,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
+        _scrollController.position.maxScrollExtent,
+        duration: AppMotion.medium,
+        curve: AppMotion.ease,
       );
     }
+  }
+
+  /// Scrolls once the frame that shows the just-sent message is laid out, so
+  /// the target is the real bottom instead of a guess.
+  void _scrollToBottomAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scrollToBottom();
+    });
   }
 
   void _sendMessage() {
@@ -270,7 +278,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     final provider = context.read<ChatProvider>();
     provider.sendText(text);
     _textController.clear();
-    Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
+    _scrollToBottomAfterFrame();
   }
 
   Future<void> _pickAndSendImage(ImageSource source) async {
@@ -337,7 +345,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                 Navigator.pop(ctx);
                 final provider = context.read<ChatProvider>();
                 provider.sendImage(imagePath, caption: captionController.text.trim());
-                Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
+                _scrollToBottomAfterFrame();
               },
               icon: const Icon(Icons.send_rounded, size: 20),
               label: const Text('Send'),

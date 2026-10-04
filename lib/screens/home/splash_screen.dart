@@ -24,12 +24,14 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _checkSessionAndNavigate() async {
-    // Brief splash delay
-    await Future.delayed(const Duration(milliseconds: 1200));
-    if (!mounted) return;
-
+    // The session check starts straight away; the short minimum only keeps
+    // the logo from flashing past when the check returns almost instantly.
     final auth = context.read<AuthProvider>();
-    final isValid = await auth.initSession();
+    final results = await Future.wait<Object?>([
+      auth.initSession(),
+      Future<void>.delayed(const Duration(milliseconds: 400)),
+    ]);
+    final isValid = results.first as bool;
 
     if (!mounted) return;
 

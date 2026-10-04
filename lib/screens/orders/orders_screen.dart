@@ -20,6 +20,9 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
+  /// Rows animate in on the first load only, not each time they scroll back.
+  final _entranceGate = EntranceGate();
+
   // ORDER FILTERS
   final List<String> filters = [
     'All',
@@ -146,39 +149,47 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                         final selected = label == selectedFilter;
 
-                        return GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              selectedFilter = label;
-                            });
-                          },
+                        // Shrinks slightly under the finger; the selected
+                        // color eases in quickly rather than snapping.
+                        return PressScale(
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                selectedFilter = label;
+                              });
+                            },
 
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-
-                            decoration: BoxDecoration(
-                              color: selected ? AppColors.primaryGreen : AppColors.surface,
-
-                              borderRadius: BorderRadius.circular(20),
-
-                              border: Border.all(
-                                color: selected ? AppColors.primaryGreen : AppColors.border,
+                            child: AnimatedContainer(
+                              duration: AppMotion.fast,
+                              curve: AppMotion.ease,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
                               ),
-                            ),
 
-                            child: Center(
-                              child: Text(
-                                label,
+                              decoration: BoxDecoration(
+                                color: selected ? AppColors.primaryGreen : AppColors.surface,
 
-                                style: TextStyle(
-                                  color: selected ? AppColors.onPrimary : AppColors.primaryText,
+                                borderRadius: BorderRadius.circular(20),
 
-                                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                                border: Border.all(
+                                  color: selected ? AppColors.primaryGreen : AppColors.border,
+                                ),
+                              ),
 
-                                  fontSize: 14,
+                              child: Center(
+                                child: AnimatedDefaultTextStyle(
+                                  duration: AppMotion.fast,
+                                  curve: AppMotion.ease,
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    color: selected ? AppColors.onPrimary : AppColors.primaryText,
+
+                                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+
+                                    fontSize: 14,
+                                  ),
+                                  child: Text(label),
                                 ),
                               ),
                             ),
@@ -349,7 +360,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ? 'Buy Again'
             : 'Track Order';
 
-        return Entrance(stagger: true, child: InkWell(
+        return Entrance(stagger: true, animate: _entranceGate.animate, child: InkWell(
           onTap: () => _open(OrderDetailsScreen(order: order)),
 
           borderRadius: BorderRadius.circular(16),

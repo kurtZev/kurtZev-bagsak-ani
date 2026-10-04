@@ -16,6 +16,9 @@ class ConversationsScreen extends StatefulWidget {
 }
 
 class _ConversationsScreenState extends State<ConversationsScreen> {
+  /// Rows animate in on the first load only, not each time they scroll back.
+  final _entranceGate = EntranceGate();
+
   List<ChatConversation> _conversations = [];
   bool _isLoading = true;
   String? _errorMessage;
@@ -141,7 +144,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                             ),
                             itemBuilder: (context, index) {
                               final conv = _conversations[index];
-                              return Entrance(stagger: true, child: _buildConversationTile(conv));
+                              return Entrance(stagger: true, animate: _entranceGate.animate, child: _buildConversationTile(conv));
                             },
                           ),
                         ),

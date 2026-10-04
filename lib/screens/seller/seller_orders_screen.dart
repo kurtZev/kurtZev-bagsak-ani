@@ -77,6 +77,9 @@ class SellerOrdersScreen extends StatefulWidget {
 
 class _SellerOrdersScreenState extends State<SellerOrdersScreen>
     with SingleTickerProviderStateMixin {
+  /// Rows animate in on the first load only, not each time they scroll back.
+  final _entranceGate = EntranceGate();
+
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -490,7 +493,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       itemCount: _filteredOrders.length,
       itemBuilder: (context, index) {
         final order = _filteredOrders[index];
-        return Entrance(stagger: true, child: _OrderCard(
+        return Entrance(stagger: true, animate: _entranceGate.animate, child: _OrderCard(
           order: order,
           onTap: () => _openOrderDetail(order),
           onAccept: () => _acceptOrder(order),

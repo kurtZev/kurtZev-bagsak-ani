@@ -116,6 +116,14 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
   List<NearbyStore> _stores = [];
   int? _selectedStoreId;
 
+  /// Which way the preview card last changed: 1 = next (swiped left),
+  /// -1 = previous (swiped right), 0 = picked on the map (fade only).
+  int _cardDirection = 0;
+
+  /// How far the preview card is being dragged sideways, in pixels.
+  double _cardDragDx = 0;
+  bool _cardDragging = false;
+
   bool _isListView = false;
   bool _nearbyOnly = false;
   String? _category;
@@ -438,8 +446,15 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
     if (store is NearbyStore) _selectStore(store);
   }
 
-  void _selectStore(NearbyStore store, {bool moveMap = true}) {
-    setState(() => _selectedStoreId = store.id);
+  void _selectStore(
+    NearbyStore store, {
+    bool moveMap = true,
+    int direction = 0,
+  }) {
+    setState(() {
+      _selectedStoreId = store.id;
+      _cardDirection = direction;
+    });
     if (moveMap) _mapKey.currentState?.moveTo(store.point);
   }
 
@@ -449,7 +464,33 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
     final index = stores.indexWhere((s) => s.id == _selectedStoreId);
     if (index < 0) return;
     final next = stores[(index + delta + stores.length) % stores.length];
-    _selectStore(next);
+    _selectStore(next, direction: delta);
+  }
+
+  // The preview card follows the finger while dragged. On release, a quick
+  // flick or a long enough drag moves to the next/previous store; anything
+  // less eases the card back into place.
+  void _onCardDragUpdate(DragUpdateDetails details, int storeCount) {
+    // With nowhere to go, the card resists instead of hitting a wall.
+    final friction = storeCount > 1 ? 1.0 : 0.25;
+    setState(() {
+      _cardDragging = true;
+      _cardDragDx += details.delta.dx * friction;
+    });
+  }
+
+  void _onCardDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    final dx = _cardDragDx;
+    setState(() {
+      _cardDragging = false;
+      _cardDragDx = 0;
+    });
+    if (velocity.abs() >= 250) {
+      _stepSelection(velocity < 0 ? 1 : -1);
+    } else if (dx.abs() >= 72) {
+      _stepSelection(dx < 0 ? 1 : -1);
+    }
   }
 
   void _clearSelection() {
@@ -1188,78 +1229,101 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
   Widget _buildPreviewCard(NearbyStore store, int storeCount) {
     final hasRoute = _route != null && _routeStoreId == store.id;
 
+    final reduced = AppMotion.reduced(context);
+
     return GestureDetector(
       // Swipe the card to move between stores, like flicking through pins.
-      onHorizontalDragEnd: (details) {
-        final velocity = details.primaryVelocity ?? 0;
-        if (velocity.abs() < 250) return;
-        _stepSelection(velocity < 0 ? 1 : -1);
-      },
+      onHorizontalDragUpdate: (details) => _onCardDragUpdate(details, storeCount),
+      onHorizontalDragEnd: _onCardDragEnd,
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 180),
-        child: Material(
+        duration: reduced ? Duration.zero : AppMotion.medium,
+        // The next store comes in from the side the finger moved away from
+        // and the old one leaves the other way; a store picked on the map
+        // just fades in.
+        transitionBuilder: (child, animation) {
+          final incoming = child.key == ValueKey(store.id);
+          final shift = 0.12 * _cardDirection * (incoming ? 1 : -1);
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: AppMotion.ease,
+            reverseCurve: Curves.easeInCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: Offset(shift, 0),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+        child: AnimatedContainer(
           key: ValueKey(store.id),
-          color: AppColors.surface,
-          elevation: 4,
-          shadowColor: AppColors.shadow.withValues(alpha: 0.26),
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
+          // Tracks the finger 1:1 while dragging; eases back when let go.
+          duration: _cardDragging || reduced ? Duration.zero : AppMotion.medium,
+          curve: AppMotion.ease,
+          transform: Matrix4.translationValues(_cardDragDx, 0, 0),
+          child: Material(
+            color: AppColors.surface,
+            elevation: 4,
+            shadowColor: AppColors.shadow.withValues(alpha: 0.26),
             borderRadius: BorderRadius.circular(16),
-            onTap: () => _openStore(store),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _storeAvatar(store, radius: 28),
-                      const SizedBox(width: 12),
-                      Expanded(child: _buildStoreDetails(store, compact: false)),
-                      Column(
-                        children: [
-                          IconButton(
-                            tooltip: 'Close',
-                            onPressed: _clearSelection,
-                            icon: Icon(
-                              Icons.close_rounded,
-                              size: 24,
-                              color: AppColors.primaryText,
-                            ),
-                          ),
-                          if (storeCount > 1)
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _openStore(store),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _storeAvatar(store, radius: 28),
+                        const SizedBox(width: 12),
+                        Expanded(child: _buildStoreDetails(store, compact: false)),
+                        Column(
+                          children: [
                             IconButton(
-                              tooltip: 'Next store',
-                              onPressed: () => _stepSelection(1),
+                              tooltip: 'Close',
+                              onPressed: _clearSelection,
                               icon: Icon(
-                                Icons.chevron_right_rounded,
-                                size: 28,
+                                Icons.close_rounded,
+                                size: 24,
                                 color: AppColors.primaryText,
                               ),
                             ),
-                        ],
+                            if (storeCount > 1)
+                              IconButton(
+                                tooltip: 'Next store',
+                                onPressed: () => _stepSelection(1),
+                                icon: Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 28,
+                                  color: AppColors.primaryText,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    if (hasRoute) ...[
+                      const SizedBox(height: 10),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: _buildRouteStrip(_route!),
                       ),
                     ],
-                  ),
-                  if (hasRoute) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
-                      child: _buildRouteStrip(_route!),
+                      child: _buildStoreActions(store),
                     ),
                   ],
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: _buildStoreActions(store),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

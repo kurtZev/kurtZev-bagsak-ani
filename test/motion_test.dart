@@ -217,4 +217,45 @@ void main() {
     expect(find.text('Details'), findsNothing);
     expect(find.text('Open'), findsOneWidget);
   });
+
+  testWidgets('a lazy list animates its first rows, not rows scrolled back', (
+    tester,
+  ) async {
+    final gate = EntranceGate();
+    final controller = ScrollController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView.builder(
+            controller: controller,
+            itemCount: 60,
+            itemBuilder: (context, index) => Entrance(
+              animate: gate.animate,
+              child: SizedBox(height: 80, child: Text('Row $index')),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Finder fadeOf(String text) => find.descendant(
+      of: find.ancestor(of: find.text(text), matching: find.byType(Entrance)),
+      matching: find.byType(FadeTransition),
+    );
+
+    // First load: the visible rows fade in.
+    expect(fadeOf('Row 0'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    // Scroll far enough that Row 0 is thrown away, then come back.
+    controller.jumpTo(3000);
+    await tester.pumpAndSettle();
+    expect(find.text('Row 0'), findsNothing);
+    controller.jumpTo(0);
+    await tester.pump();
+
+    // Rebuilt rows show straight away instead of replaying the entrance.
+    expect(find.text('Row 0'), findsOneWidget);
+    expect(fadeOf('Row 0'), findsNothing);
+  });
 }

@@ -5,6 +5,7 @@ import '../../models/paginated.dart';
 import '../../models/product.dart';
 import '../../models/category.dart';
 import '../../services/product_service.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/search_bar.dart';
 import '../../widgets/top_nav_actions.dart';
@@ -177,7 +178,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     });
   }
 
-  void _openProductDetail(Product product) {
+  void _openProductDetail(Product product, {Object? heroTag}) {
     productService.recordProductView(product.id);
     Navigator.push(
       context,
@@ -187,6 +188,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           productId: product.id,
           sellerId: product.sellerId,
           product: product,
+          heroTag: heroTag,
           productName: product.name,
           productPrice: '₱${product.currentEffectivePrice.toStringAsFixed(0)}',
           productUnit: product.unit ?? '',
@@ -267,27 +269,36 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             final catId = category?.id;
             final selected = _selectedCategoryId == catId;
 
-            return GestureDetector(
-              onTap: () {
-                _onCategoryTapped(label, catId);
-              },
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.primaryGreen : AppColors.inputBackground,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: selected ? AppColors.primaryGreen : AppColors.border),
-                ),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: selected ? AppColors.onPrimary : AppColors.primaryText,
-                    fontSize: 14,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            // Shrinks slightly under the finger; the selected color eases in
+            // quickly rather than snapping.
+            return PressScale(
+              child: GestureDetector(
+                onTap: () {
+                  _onCategoryTapped(label, catId);
+                },
+                child: AnimatedContainer(
+                  duration: AppMotion.fast,
+                  curve: AppMotion.ease,
+                  constraints: const BoxConstraints(minHeight: 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected ? AppColors.primaryGreen : AppColors.inputBackground,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: selected ? AppColors.primaryGreen : AppColors.border),
+                  ),
+                  child: AnimatedDefaultTextStyle(
+                    duration: AppMotion.fast,
+                    curve: AppMotion.ease,
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      color: selected ? AppColors.onPrimary : AppColors.primaryText,
+                      fontSize: 14,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                    child: Text(label),
                   ),
                 ),
               ),
@@ -401,10 +412,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       gridDelegate: productGridDelegate(context),
       itemBuilder: (context, index) {
         final product = _products[index];
+        final heroTag = 'categories-product-$index-${product.id}';
 
         return GestureDetector(
-          onTap: () => _openProductDetail(product),
-          child: ProductCard(product: product),
+          onTap: () => _openProductDetail(product, heroTag: heroTag),
+          child: ProductCard(product: product, heroTag: heroTag),
         );
       },
     );

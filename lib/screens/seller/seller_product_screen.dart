@@ -25,6 +25,9 @@ class SellerProductScreen extends StatefulWidget {
 }
 
 class _SellerProductScreenState extends State<SellerProductScreen> {
+  /// Rows animate in on the first load only, not each time they scroll back.
+  final _entranceGate = EntranceGate();
+
 
   final TextEditingController _searchController = TextEditingController();
   final ProductRepository _repo = ProductRepository.instance;
@@ -374,7 +377,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                                       itemCount: products.length,
                                       itemBuilder: (context, index) {
                                         final Product product = products[index];
-                                        return Entrance(stagger: true, child: _ProductCard(
+                                        return Entrance(stagger: true, animate: _entranceGate.animate, child: _ProductCard(
                                           product: product,
                                           onEdit: () => _goToEditProduct(product),
                                           onDelete: () => _confirmDelete(product),
@@ -391,7 +394,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                                     itemBuilder: (context, index) {
                                       final Product product = products[index];
 
-                                      return Entrance(stagger: true, child: _ProductCard(
+                                      return Entrance(stagger: true, animate: _entranceGate.animate, child: _ProductCard(
                                         product: product,
                                         onEdit: () => _goToEditProduct(product),
                                         onDelete: () => _confirmDelete(product),

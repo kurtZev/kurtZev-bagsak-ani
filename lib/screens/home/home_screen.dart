@@ -325,7 +325,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // OPEN PRODUCT DETAILS
-  void _openProductDetail(Product product) {
+  void _openProductDetail(Product product, {Object? heroTag}) {
     productService.recordProductView(product.id);
     Navigator.push(
       context,
@@ -349,6 +349,7 @@ class _HomeScreenState extends State<HomeScreen> {
             productDescription: product.description,
             stock: product.stock,
             product: product,
+            heroTag: heroTag,
           );
         },
       ),
@@ -623,73 +624,100 @@ class _HomeScreenState extends State<HomeScreen> {
 
         const SizedBox(height: 16),
 
-        // PRODUCTS SECTION
-        if (_isLoading)
-          SkeletonProductGrid(gridDelegate: productGridDelegate(context))
-        else if (_errorMessage != null)
-          _buildErrorState()
-        else if (allProducts.isEmpty)
-          _buildEmptyProductsState()
-        else ...[
-          // FEATURED (Pro/Premium placements, ranked by the server)
-          if (featuredProducts.isNotEmpty) ...[
-            Row(
-              children: [
-                Icon(Icons.star_rounded, color: AppColors.warning, size: 22),
-                SizedBox(width: 4),
-                Text(
-                  'Featured',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText),
-                ),
-              ],
+        // PRODUCTS SECTION — cross-fades between loading, error, empty and
+        // the feed instead of cutting from the skeleton straight to cards.
+        FadeSwitcher(
+          child: SizedBox(
+            key: ValueKey(
+              _isLoading
+                  ? 'loading'
+                  : _errorMessage != null
+                      ? 'error'
+                      : allProducts.isEmpty
+                          ? 'empty'
+                          : 'feed',
             ),
-            const SizedBox(height: 10),
-            SizedBox(
-              key: const Key('featuredProductsSection'),
-              height: 104,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: featuredProducts.length,
-                itemBuilder: (context, index) {
-                  final product = featuredProducts[index];
-                  return GestureDetector(
-                    onTap: () => _openProductDetail(product),
-                    child: _buildPopularProductCard(product),
-                  );
-                },
-              ),
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: _buildProductsSection(),
             ),
-            const SizedBox(height: 16),
-          ],
-          if (allProducts.any((p) => p.hasActiveBagsakPresyo)) ...[
-            _buildBagsakPresyoSpotlight(),
-            const SizedBox(height: 16),
-          ],
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: allProducts.length,
-            gridDelegate: productGridDelegate(context),
-            itemBuilder: (context, index) {
-              final product = allProducts[index];
-
-              return GestureDetector(
-                onTap: () {
-                  _openProductDetail(product);
-                },
-                child: ProductCard(product: product),
-              );
-            },
           ),
-          _buildFeedFooter(),
-          // Below the product feed, inside the page's own scroll view, so it
-          // never covers products or the bottom navigation.
-          const BagsakAniBannerAd(),
-        ],
+        ),
 
         const SizedBox(height: 24),
       ],
     );
+  }
+
+  /// The products area under the category chips: the loading skeleton, an
+  /// error or empty state, or the featured row, spotlight and product grid.
+  List<Widget> _buildProductsSection() {
+    return [
+      if (_isLoading)
+        SkeletonProductGrid(gridDelegate: productGridDelegate(context))
+      else if (_errorMessage != null)
+        _buildErrorState()
+      else if (allProducts.isEmpty)
+        _buildEmptyProductsState()
+      else ...[
+        // FEATURED (Pro/Premium placements, ranked by the server)
+        if (featuredProducts.isNotEmpty) ...[
+          Row(
+            children: [
+              Icon(Icons.star_rounded, color: AppColors.warning, size: 22),
+              SizedBox(width: 4),
+              Text(
+                'Featured',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            key: const Key('featuredProductsSection'),
+            height: 104,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: featuredProducts.length,
+              itemBuilder: (context, index) {
+                final product = featuredProducts[index];
+                return GestureDetector(
+                  onTap: () => _openProductDetail(product),
+                  child: _buildPopularProductCard(product),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (allProducts.any((p) => p.hasActiveBagsakPresyo)) ...[
+          _buildBagsakPresyoSpotlight(),
+          const SizedBox(height: 16),
+        ],
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: allProducts.length,
+          gridDelegate: productGridDelegate(context),
+          itemBuilder: (context, index) {
+            final product = allProducts[index];
+            final heroTag = 'home-product-$index-${product.id}';
+
+            return GestureDetector(
+              onTap: () {
+                _openProductDetail(product, heroTag: heroTag);
+              },
+              child: ProductCard(product: product, heroTag: heroTag),
+            );
+          },
+        ),
+        _buildFeedFooter(),
+        // Below the product feed, inside the page's own scroll view, so it
+        // never covers products or the bottom navigation.
+        const BagsakAniBannerAd(),
+      ],
+    ];
   }
 
   /// What sits under the product grid: a spinner while the next page loads, a
@@ -1175,7 +1203,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   clipBehavior: Clip.none,
                   children: [
                     // The active destination sits in a soft green pill, so
-                    // it reads at a glance even on a small phone.
+                    // it reads at a glance even on a small phone. Only the
+                    // pill fades; the icon doesn't grow, since tabs are
+                    // switched many times a day.
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
                       padding: const EdgeInsets.symmetric(
@@ -1188,18 +1218,13 @@ class _HomeScreenState extends State<HomeScreen> {
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: AnimatedScale(
-                        scale: selected ? 1.08 : 1,
-                        duration: AppMotion.medium,
-                        curve: AppMotion.ease,
-                        child: AnimatedSwitcher(
-                          duration: AppMotion.fast,
-                          child: Icon(
-                            selected ? activeIcon : icon,
-                            key: ValueKey(selected),
-                            size: 26,
-                            color: selected ? AppColors.primaryGreen : AppColors.secondaryText,
-                          ),
+                      child: AnimatedSwitcher(
+                        duration: AppMotion.fast,
+                        child: Icon(
+                          selected ? activeIcon : icon,
+                          key: ValueKey(selected),
+                          size: 26,
+                          color: selected ? AppColors.primaryGreen : AppColors.secondaryText,
                         ),
                       ),
                     ),

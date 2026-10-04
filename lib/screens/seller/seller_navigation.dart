@@ -5,7 +5,6 @@ import 'seller_product_screen.dart';
 import 'seller_profile_screen.dart';
 import 'seller_shop_map_screen.dart';
 import '../../theme/app_colors.dart';
-import '../../widgets/motion.dart';
 
 /// Seller Mode destinations. This is the SELLER navigation only — the buyer's
 /// bottom bar (Home / Categories / Cart / Map / Profile) lives in HomeScreen
@@ -72,25 +71,15 @@ class SellerBottomNav extends StatelessWidget {
   }
 }
 
-/// The selected tab's icon settles in with a slight grow, so the active
-/// destination is noticed without anything moving around the bar.
+/// The selected tab's icon. The filled glyph and green color mark it; there
+/// is no grow animation, because tabs are switched many times a day.
 class _ActiveIcon extends StatelessWidget {
   final IconData icon;
 
   const _ActiveIcon(this.icon);
 
   @override
-  Widget build(BuildContext context) {
-    if (AppMotion.reduced(context)) return Icon(icon);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.85, end: 1.08),
-      duration: AppMotion.medium,
-      curve: AppMotion.ease,
-      builder: (context, scale, child) =>
-          Transform.scale(scale: scale, child: child),
-      child: Icon(icon),
-    );
-  }
+  Widget build(BuildContext context) => Icon(icon);
 }
 
 /// Opens a seller destination from any seller screen other than the
@@ -107,11 +96,25 @@ void openSellerTab(
     return;
   }
 
+  // Profile carries the same bottom bar as the dashboard, so it swaps in
+  // place like a tab instead of sliding the whole bar sideways. The other
+  // destinations are full screens with a back arrow and keep the slide.
+  if (tab == SellerNavTab.profile) {
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (_, _, _) => const SellerProfileScreen(),
+      ),
+    );
+    return;
+  }
+
   final Widget screen = switch (tab) {
     SellerNavTab.products => const SellerProductScreen(),
     SellerNavTab.orders => const SellerOrdersScreen(),
     SellerNavTab.map => const SellerShopMapScreen(),
-    SellerNavTab.profile => const SellerProfileScreen(),
+    SellerNavTab.profile ||
     SellerNavTab.dashboard => throw StateError('handled above'),
   };
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));

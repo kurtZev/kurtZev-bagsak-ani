@@ -260,6 +260,26 @@ class _EntranceState extends State<Entrance>
   }
 }
 
+/// Lets a lazy list (ListView.builder, GridView.builder) play [Entrance] for
+/// the rows of its first load only.
+///
+/// A lazy list throws away rows that scroll off screen and builds them again
+/// when they come back, which would replay their entrance on every scroll.
+/// Keep one gate in the screen's State and pass `animate: _gate.animate`:
+/// rows built in the first frame the list appears animate, later ones don't.
+class EntranceGate {
+  bool _closed = false;
+  bool _closeScheduled = false;
+
+  bool get animate {
+    if (!_closeScheduled) {
+      _closeScheduled = true;
+      SchedulerBinding.instance.addPostFrameCallback((_) => _closed = true);
+    }
+    return !_closed;
+  }
+}
+
 /// Gives its child a short 1.0 → [peak] → 1.0 pulse whenever [value] changes
 /// (a cart badge count, a quantity). It pops in from nothing the first time
 /// the child appears if [popIn] is set.

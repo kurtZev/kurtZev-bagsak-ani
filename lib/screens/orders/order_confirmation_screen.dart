@@ -92,7 +92,11 @@ class OrderConfirmationScreen extends StatelessWidget {
     );
   }
 
-  // SUCCESS ICON — scales and fades in once, with a slight settle.
+  // SUCCESS ICON — a one-time celebration: it's fully visible within the
+  // first ~150ms, and only the scale carries the slight overshoot as it
+  // settles.
+  static const Curve _successFade = Interval(0, 0.36, curve: Curves.easeOut);
+
   Widget _buildSuccessIcon() {
     return Center(
       child: Builder(
@@ -101,10 +105,13 @@ class OrderConfirmationScreen extends StatelessWidget {
           duration: AppMotion.reduced(context)
               ? Duration.zero
               : const Duration(milliseconds: 420),
-          curve: Curves.easeOutBack,
+          curve: Curves.linear,
           builder: (context, t, child) => Opacity(
-            opacity: t.clamp(0.0, 1.0),
-            child: Transform.scale(scale: 0.6 + 0.4 * t, child: child),
+            opacity: _successFade.transform(t),
+            child: Transform.scale(
+              scale: 0.8 + 0.2 * Curves.easeOutBack.transform(t),
+              child: child,
+            ),
           ),
           child: Container(
             width: 88,

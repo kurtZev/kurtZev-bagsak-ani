@@ -12,7 +12,12 @@ import 'skeleton/skeleton.dart';
 class ProductCard extends StatelessWidget {
   final Product product;
 
-  const ProductCard({super.key, required this.product});
+  /// When set, the photo flies into the product page's gallery on open. The
+  /// screen that opens the page passes the same tag to [ProductDetailScreen];
+  /// it must be unique on the screen (e.g. include the grid index).
+  final Object? heroTag;
+
+  const ProductCard({super.key, required this.product, this.heroTag});
 
   Widget _buildImage(String? imageSource) {
     if (imageSource == null || imageSource.trim().isEmpty) {
@@ -93,7 +98,10 @@ class ProductCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    _buildImage(product.image),
+                    if (heroTag != null && !AppMotion.reduced(context))
+                      Hero(tag: heroTag!, child: _buildImage(product.image))
+                    else
+                      _buildImage(product.image),
                     if (product.formattedDistance != null)
                       Positioned(
                         bottom: 6,
