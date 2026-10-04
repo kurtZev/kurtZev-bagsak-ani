@@ -835,23 +835,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.elevatedSurface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Text(
-                  'MOST POPULAR',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryGreen,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 6),
@@ -930,23 +913,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: AppColors.primaryGreen,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.warningSoft,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.warning),
-                ),
-                child: Text(
-                  'BEST VALUE',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.warning,
-                    letterSpacing: 0.3,
                   ),
                 ),
               ),

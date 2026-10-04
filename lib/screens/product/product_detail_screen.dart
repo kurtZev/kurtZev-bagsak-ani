@@ -22,6 +22,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
+import '../../utils/peso.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final int? productId;
@@ -100,11 +101,72 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       _resolvedProduct == null &&
       widget.productName.isEmpty;
 
+  /// Opened with nothing but an id and the record could not be fetched, so
+  /// there is nothing true to show yet.
+  bool get _showLoadError =>
+      _loadFailed && _resolvedProduct == null && widget.productName.isEmpty;
+
+  bool _loadFailed = false;
+
+  // Display values. A notification opens this page with only an id, so every
+  // field falls back to the fetched record; price, unit and stock prefer the
+  // fetched record because it is the live one.
+  String get _name => widget.productName.isNotEmpty
+      ? widget.productName
+      : (_resolvedProduct?.name ?? '');
+
+  String get _unit {
+    final live = _resolvedProduct?.unit?.trim() ?? '';
+    return live.isNotEmpty ? live : widget.productUnit.trim();
+  }
+
+  String get _price {
+    final resolved = _resolvedProduct;
+    if (resolved != null && resolved.id > 0) {
+      return formatPeso(resolved.currentEffectivePrice);
+    }
+    return widget.productPrice;
+  }
+
+  String get _stock {
+    final resolved = _resolvedProduct;
+    if (resolved != null && resolved.id > 0) {
+      final qty = formatQuantity(resolved.quantity);
+      return _unit.isEmpty ? '$qty in stock' : '$qty $_unit in stock';
+    }
+    return widget.stock;
+  }
+
+  int? get _sellerId => widget.sellerId ?? _resolvedProduct?.sellerId;
+
+  String get _sellerName => widget.sellerName.isNotEmpty
+      ? widget.sellerName
+      : (_resolvedProduct?.sellerName ?? '');
+
+  String get _sellerImage => widget.sellerImage.isNotEmpty
+      ? widget.sellerImage
+      : (_resolvedProduct?.sellerImage ?? '');
+
+  String get _sellerLocation => widget.sellerLocation.isNotEmpty
+      ? widget.sellerLocation
+      : (_resolvedProduct?.sellerLocation ?? '');
+
+  String get _sellerRatingText => widget.sellerRating.isNotEmpty
+      ? widget.sellerRating
+      : (_resolvedProduct?.sellerRating ?? '');
+
+  String get _description => widget.productDescription.trim().isNotEmpty
+      ? widget.productDescription
+      : (_resolvedProduct?.description ?? '');
+
   Future<void> _loadFullProduct() async {
     final id = widget.productId ?? widget.product?.id;
     if (id == null || id <= 0) return;
 
-    setState(() => _isLoadingProduct = true);
+    setState(() {
+      _isLoadingProduct = true;
+      _loadFailed = false;
+    });
     try {
       final fetched = await productService.getProductDetail(id);
       if (mounted) {
@@ -115,7 +177,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       }
     } catch (_) {
       // Keep whatever we were given; the options sheet still works offline.
-      if (mounted) setState(() => _isLoadingProduct = false);
+      if (mounted) {
+        setState(() {
+          _isLoadingProduct = false;
+          _loadFailed = true;
+        });
+      }
     }
   }
 
@@ -180,7 +247,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final candidates = [
       resolved?.sellerAddress ?? '',
       resolved?.sellerLocation ?? '',
-      widget.sellerLocation,
+      _sellerLocation,
     ];
     return candidates.firstWhere((value) => value.trim().isNotEmpty,
         orElse: () => '');
@@ -193,9 +260,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         builder: (_) => LocationMapViewScreen(
           title: 'Farm Location',
           sellerLocation: point,
-          sellerLabel: widget.sellerName.isNotEmpty
-              ? widget.sellerName
-              : (_resolvedProduct?.sellerName ?? 'Farm / Seller Location'),
+          sellerLabel:
+              _sellerName.isNotEmpty ? _sellerName : 'Farm / Seller Location',
           sellerAddress: address,
         ),
       ),
@@ -234,11 +300,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       context,
       MaterialPageRoute(
         builder: (context) => SellerShopScreen(
-          sellerId: widget.sellerId,
-          sellerName: widget.sellerName,
-          sellerLocation: widget.sellerLocation,
-          sellerRating: widget.sellerRating,
-          sellerImage: widget.sellerImage,
+          sellerId: _sellerId,
+          sellerName: _sellerName,
+          sellerLocation: _sellerLocation,
+          sellerRating: _sellerRatingText,
+          sellerImage: _sellerImage,
         ),
       ),
     );
@@ -250,13 +316,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       context,
       MaterialPageRoute(
         builder: (context) => ChatWithSellerScreen(
-          sellerId: widget.sellerId,
-          sellerName: widget.sellerName,
-          shopName: widget.sellerName,
-          sellerImage: widget.sellerImage,
-          productId: widget.productId,
-          productName: widget.productName,
-          productPrice: widget.productPrice,
+          sellerId: _sellerId,
+          sellerName: _sellerName,
+          shopName: _sellerName,
+          sellerImage: _sellerImage,
+          productId: widget.productId ?? _resolvedProduct?.id,
+          productName: _name,
+          productPrice: _price,
           productImage: widget.productImage,
         ),
       ),
@@ -407,7 +473,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   // SELLER IMAGE
   Widget _buildSellerImage() {
-    if (widget.sellerImage.isEmpty) {
+    if (_sellerImage.isEmpty) {
       return Icon(
         Icons.person_outline,
         size: 25,
@@ -415,7 +481,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       );
     }
 
-    final trimmed = widget.sellerImage.trim();
+    final trimmed = _sellerImage.trim();
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       return ClipOval(
         child: Image.network(
@@ -666,6 +732,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Widget _buildActionButtonsRow() {
     if (_showDetailSkeleton) return const SkeletonActionButtons();
+    if (_showLoadError) return const SizedBox.shrink();
     return Row(
       children: [
         // 💬 CHAT WITH SELLER — icon with a label so it is never a guess.
@@ -777,6 +844,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Widget _buildProductInfoSection() {
     if (_showDetailSkeleton) return const SkeletonProductDetailInfo();
+    if (_showLoadError) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Column(
+          children: [
+            Icon(Icons.wifi_off_rounded, color: AppColors.warning, size: 40),
+            const SizedBox(height: 8),
+            Text(
+              'Could not load this product.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, color: AppColors.primaryText),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Check your connection, then try again.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: AppColors.secondaryText),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton.icon(
+              onPressed: _loadFullProduct,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Try again'),
+            ),
+          ],
+        ),
+      );
+    }
     return Entrance(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -789,7 +884,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.productName.isEmpty ? 'Product' : widget.productName,
+                    _name,
                     style: TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.w700,
@@ -804,7 +899,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     children: [
                       Flexible(
                         child: Text(
-                          widget.productPrice.isEmpty ? '₱—' : widget.productPrice,
+                          _price,
                           style: TextStyle(
                             color: AppColors.primaryGreen,
                             fontSize: 22,
@@ -819,7 +914,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 2),
                           child: Text(
-                            widget.productUnit.isEmpty ? '' : '/ ${widget.productUnit}',
+                            _unit.isEmpty ? '' : '/ $_unit',
                             style: TextStyle(
                               color: AppColors.secondaryText,
                               fontSize: 14,
@@ -837,7 +932,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             // that only a real rating passed in, and nothing when there is none.
             if (_sellerRating != null && _sellerRating!.hasReviews)
               RatingChip(summary: _sellerRating!, fontSize: 14)
-            else if (_sellerRating == null && widget.sellerRating.isNotEmpty)
+            else if (_sellerRating == null && _sellerRatingText.isNotEmpty)
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 8,
@@ -856,7 +951,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                     const SizedBox(width: 3),
                     Text(
-                      widget.sellerRating,
+                      _sellerRatingText,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -889,8 +984,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         const SizedBox(height: 13),
 
         // 🔥 BAGSAK PRESYO BANNER (only shown when active)
-        if (widget.product != null && widget.product!.hasActiveBagsakPresyo)
-          _buildBagsakPresyoBanner(widget.product!),
+        if (_resolvedProduct != null && _resolvedProduct!.hasActiveBagsakPresyo)
+          _buildBagsakPresyoBanner(_resolvedProduct!),
 
         // PRE-ORDER, NEW HARVEST, SCHEDULED SALE AND BULK PRICING
         if (_resolvedProduct != null) ProductOffersPanel(product: _resolvedProduct!),
@@ -926,7 +1021,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       children: [
                         Flexible(
                           child: Text(
-                            widget.sellerName.isEmpty ? 'Seller' : widget.sellerName,
+                            _sellerName.isEmpty ? 'Seller' : _sellerName,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -971,8 +1066,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
         const SizedBox(height: 16),
 
-        // STOCK
-        Row(
+        // STOCK — only when the seller's real stock is known.
+        if (_stock.isNotEmpty) Row(
           children: [
             Icon(
               Icons.inventory_2_outlined,
@@ -982,7 +1077,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                widget.stock.isEmpty ? 'In stock' : widget.stock,
+                _stock,
                 style: TextStyle(
                   fontSize: 14,
                   color: AppColors.primaryText,
@@ -993,7 +1088,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ),
 
         // DESCRIPTION
-        if (widget.productDescription.trim().isNotEmpty) ...[
+        if (_description.trim().isNotEmpty) ...[
           const SizedBox(height: 18),
 
           Text(
@@ -1008,7 +1103,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           const SizedBox(height: 6),
 
           Text(
-            widget.productDescription,
+            _description,
             style: TextStyle(
               fontSize: 15,
               height: 1.5,
@@ -1018,13 +1113,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ],
 
         // BUYER REVIEWS
-        if (widget.sellerId != null && widget.sellerId! > 0) ...[
+        if (_sellerId != null && _sellerId! > 0) ...[
           const SizedBox(height: 22),
           Divider(height: 1, color: AppColors.border),
           const SizedBox(height: 18),
           SellerReviewsSection(
-            sellerId: widget.sellerId!,
-            shopName: widget.sellerName,
+            sellerId: _sellerId!,
+            shopName: _sellerName,
             onSummaryLoaded: (summary) {
               if (mounted) setState(() => _sellerRating = summary);
             },
@@ -1035,7 +1130,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Widget _buildBagsakPresyoBanner(Product product) {
-    final unit = widget.productUnit.isNotEmpty ? widget.productUnit : 'kg';
+    final unit = _unit;
     final origPrice = product.originalPrice ?? product.price;
     final bagsakPrice = product.bagsakPrice!;
     final discount = product.discountPercentString;
@@ -1088,14 +1183,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             children: [
               // Bagsak Price
               Text(
-                '₱${bagsakPrice.toStringAsFixed(0)}/$unit',
+                formatPesoPerUnit(bagsakPrice, unit),
                 style: TextStyle(color: AppColors.onStatus, fontSize: 24, fontWeight: FontWeight.w800),
               ),
               // Original Price (strikethrough)
               Padding(
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Text(
-                  '₱${origPrice.toStringAsFixed(0)}',
+                  formatPeso(origPrice),
                   style: TextStyle(
                     color: AppColors.onStatus,
                     fontSize: 15,

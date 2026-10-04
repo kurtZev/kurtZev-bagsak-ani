@@ -12,6 +12,7 @@ import '../../services/api_service.dart';
 import '../../services/product_service.dart';
 import '../../services/subscription_service.dart';
 import '../../services/location_service.dart';
+import '../../services/auth_provider.dart';
 import 'product_repository_screen.dart';
 import 'seller_subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
@@ -41,25 +42,25 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   final TextEditingController _stockController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
 
-  // Location Controllers & State (4th District of Iloilo Service Area)
-  final TextEditingController _locationNameController =
-      TextEditingController(text: 'Brgy. Tiwi, Barotac Nuevo, Iloilo');
-  final TextEditingController _barangayController =
-      TextEditingController(text: 'Tiwi');
-  final TextEditingController _cityController =
-      TextEditingController(text: 'Barotac Nuevo');
+  // Location Controllers & State (4th District of Iloilo Service Area).
+  // Starts empty: the seller's saved store pin fills it in when there is one,
+  // otherwise the seller sets it with GPS or by choosing their town. It is
+  // never pre-filled with a place the seller did not pick.
+  final TextEditingController _locationNameController = TextEditingController();
+  final TextEditingController _barangayController = TextEditingController();
+  final TextEditingController _cityController = TextEditingController();
   final TextEditingController _provinceController =
       TextEditingController(text: 'Iloilo');
-  String _selectedMunicipality = 'Barotac Nuevo';
-  double? _latitude = 10.894000;
-  double? _longitude = 122.703400;
+  String? _selectedMunicipality;
+  double? _latitude;
+  double? _longitude;
   bool _isUsingCurrentLocation = false;
   bool _isManualLocationExpanded = false;
 
   String? _selectedCategory;
   int? _selectedCategoryId;
   String? _selectedUnit = 'kg';
-  String? _selectedHarvestDate;
+  DateTime? _harvestDate;
   bool _availableForDelivery = true;
   bool _isSubmitting = false;
 
@@ -268,8 +269,42 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     // Explicitly blank: this screen must never inherit photos from a previous
     // product, a previous camera session, the profile picture or another screen.
     _pickedImages.clear();
+    _prefillFromStoreLocation();
     _loadCategories();
   }
+
+  /// Starts the product at the seller's own saved store pin, when they have
+  /// one. The town is only filled in when the saved address names one of the
+  /// 4th District towns; otherwise the seller picks it.
+  void _prefillFromStoreLocation() {
+    final pin = authProvider.sellerLocation;
+    if (pin == null) return;
+    _latitude = pin.latitude;
+    _longitude = pin.longitude;
+    final address = authProvider.sellerAddress.trim();
+    final barangay =
+        authProvider.sellerProfile?['barangay']?.toString().trim() ?? '';
+    if (barangay.isNotEmpty) _barangayController.text = barangay;
+    final lowerAddress = address.toLowerCase();
+    for (final town in LocationService.district4Municipalities) {
+      if (lowerAddress.contains(town.toLowerCase())) {
+        _selectedMunicipality = town;
+        _cityController.text = town;
+        break;
+      }
+    }
+    if (address.isNotEmpty) _locationNameController.text = address;
+  }
+
+  bool get _hasProductLocation =>
+      (_latitude != null && _longitude != null) || _selectedMunicipality != null;
+
+  /// "Brgy. Tiwi, Barotac Nuevo, Iloilo" from whatever parts the seller set.
+  String get _composedLocationName => [
+        _barangayController.text.trim(),
+        _selectedMunicipality ?? '',
+        _provinceController.text.trim(),
+      ].where((part) => part.isNotEmpty).join(', ');
 
   Future<void> _loadCategories() async {
     try {
@@ -382,6 +417,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
     final stock = double.tryParse(stockStr) ?? 0.0;
 
+    if (!_hasProductLocation) {
+      _showError(
+          'Set where your produce is: tap "Use Current Location" or choose your town.');
+      return;
+    }
+
     // Validate optional colour / size options before hitting the network.
     final variantPayload = _collectVariants();
     if (variantPayload == null) return;
@@ -401,11 +442,18 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         'quantity': stock.toStringAsFixed(2),
         'unit': _selectedUnit ?? 'kg',
         'is_available': true,
+        'available_for_delivery': _availableForDelivery,
         ...sellingPayload,
       };
 
       if (_selectedCategoryId != null) {
         payload['category_id'] = _selectedCategoryId;
+      }
+
+      final harvest = _harvestDate;
+      if (harvest != null) {
+        payload['harvest_date'] =
+            '${harvest.year.toString().padLeft(4, '0')}-${harvest.month.toString().padLeft(2, '0')}-${harvest.day.toString().padLeft(2, '0')}';
       }
 
       // Sent as a JSON string so it survives the multipart upload used when a
@@ -415,19 +463,27 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       }
 
       // Location fields (4th District of Iloilo)
+      // The town is sent only when the seller chose it; with GPS alone the
+      // server derives it from the coordinates.
       payload['district'] = '4th District';
-      payload['municipality'] = _selectedMunicipality;
+      final town = _selectedMunicipality;
+      if (town != null) {
+        payload['municipality'] = town;
+        payload['city'] = town;
+      }
       if (_latitude != null) payload['latitude'] = _latitude!.toStringAsFixed(6);
       if (_longitude != null) payload['longitude'] = _longitude!.toStringAsFixed(6);
       if (_barangayController.text.trim().isNotEmpty) {
         payload['barangay'] = _barangayController.text.trim();
       }
-      payload['city'] = _selectedMunicipality;
       if (_provinceController.text.trim().isNotEmpty) {
         payload['province'] = _provinceController.text.trim();
       }
-      if (_locationNameController.text.trim().isNotEmpty) {
-        payload['location_name'] = _locationNameController.text.trim();
+      final locationName = _locationNameController.text.trim().isNotEmpty
+          ? _locationNameController.text.trim()
+          : _composedLocationName;
+      if (locationName.isNotEmpty) {
+        payload['location_name'] = locationName;
       }
 
       // A FRESH scan of this exact cover photo. The backend re-checks the
@@ -1624,14 +1680,13 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       onTap: () async {
         final picked = await showDatePicker(
           context: context,
-          initialDate: DateTime.now(),
+          initialDate: _harvestDate ?? DateTime.now(),
           firstDate: DateTime(2020),
           lastDate: DateTime(2100),
         );
         if (picked != null) {
           setState(() {
-            _selectedHarvestDate =
-                '${_monthName(picked.month)} ${picked.day}, ${picked.year}';
+            _harvestDate = picked;
           });
         }
       },
@@ -1647,10 +1702,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           children: [
             Flexible(
               child: Text(
-                _selectedHarvestDate ?? 'e.g. August 1, 2025',
+                _harvestDate == null
+                    ? 'Choose the harvest date'
+                    : '${_monthName(_harvestDate!.month)} ${_harvestDate!.day}, ${_harvestDate!.year}',
                 style: TextStyle(
                   fontSize: 14,
-                  color: _selectedHarvestDate == null ? AppColors.secondaryText : AppColors.primaryText,
+                  color: _harvestDate == null ? AppColors.secondaryText : AppColors.primaryText,
                 ),
               ),
             ),
@@ -1697,7 +1754,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               ),
               SizedBox(height: 3),
               Text(
-                'Enable for doorstep and logistics partner pickups',
+                'Turn on if you can deliver this product',
                 style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
               ),
             ],
@@ -1812,10 +1869,20 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _locationNameController.text.isNotEmpty
-                          ? _locationNameController.text
-                          : '${_barangayController.text}, ${_cityController.text}, ${_provinceController.text}',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primaryGreen),
+                      !_hasProductLocation
+                          ? 'No location set yet. Use your current location or choose your town.'
+                          : _locationNameController.text.trim().isNotEmpty
+                              ? _locationNameController.text.trim()
+                              : (_composedLocationName.isNotEmpty
+                                  ? _composedLocationName
+                                  : "Your phone's current location"),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: _hasProductLocation
+                            ? AppColors.primaryGreen
+                            : AppColors.secondaryText,
+                      ),
                     ),
                     if (_latitude != null && _longitude != null)
                       Text(
@@ -1835,7 +1902,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           _buildLabel('Location Name / Farm Spot'),
           _buildTextField(
             controller: _locationNameController,
-            hint: 'e.g. Brgy. Tiwi, Barotac Nuevo, Iloilo',
+            hint: 'e.g. the name of your farm or purok',
           ),
           const SizedBox(height: 10),
           Row(
@@ -1847,7 +1914,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     _buildLabel('Barangay'),
                     _buildTextField(
                       controller: _barangayController,
-                      hint: 'Tiwi',
+                      hint: 'Your barangay',
                     ),
                   ],
                 ),
@@ -1869,6 +1936,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           value: _selectedMunicipality,
+                          hint: Text(
+                            'Choose town',
+                            style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                          ),
                           isExpanded: true,
                           icon: Icon(Icons.keyboard_arrow_down, color: AppColors.secondaryText, size: 20),
                           style: TextStyle(fontSize: 13, color: AppColors.primaryText),
@@ -1883,12 +1954,13 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                               setState(() {
                                 _selectedMunicipality = val;
                                 _cityController.text = val;
+                                // A GPS fix is more exact than the town centre;
+                                // keep it when the seller only names the town.
                                 final center = LocationService.district4Centers[val];
-                                if (center != null) {
+                                if (center != null && !_isUsingCurrentLocation) {
                                   _latitude = center['latitude'];
                                   _longitude = center['longitude'];
                                 }
-                                _locationNameController.text = '${_barangayController.text}, $val, Iloilo';
                               });
                             }
                           },
@@ -1923,7 +1995,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                     _locationNameController.text = preset['name'];
                     _barangayController.text = preset['barangay'];
                     _selectedMunicipality = preset['municipality'] ?? preset['city'];
-                    _cityController.text = _selectedMunicipality;
+                    _cityController.text = _selectedMunicipality ?? '';
                     _provinceController.text = preset['province'];
                     _latitude = preset['latitude'];
                     _longitude = preset['longitude'];
@@ -1947,23 +2019,29 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     try {
       // A product pin, not the buyer's location: never sync it as BuyerLocation.
       final coords = await locationService.getCurrentLocation(syncToBackend: false);
+      // The service falls back to a cached or default point when GPS is off;
+      // only a real fix may become the product's location.
+      if (coords.source != 'GPS') {
+        _showError(
+            'Could not get your GPS location. Turn on location, or choose your town below.');
+        if (mounted) setState(() => _isManualLocationExpanded = true);
+        return;
+      }
+      if (!mounted) return;
       setState(() {
         _latitude = coords.latitude;
         _longitude = coords.longitude;
         _isUsingCurrentLocation = true;
-        _isManualLocationExpanded = false;
-        _locationNameController.text = 'Current GPS Location';
-        _barangayController.text = 'Poblacion';
-        _cityController.text = _selectedMunicipality;
+        // The address of the previous location no longer applies; the
+        // seller can name the barangay and town in the form.
+        _locationNameController.clear();
         _provinceController.text = 'Iloilo';
       });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showAppSnackBar(
-          SnackBar(content: Text('Location updated: ${coords.latitude.toStringAsFixed(4)}, ${coords.longitude.toStringAsFixed(4)} (${coords.source})')),
-        );
-      }
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        const SnackBar(content: Text("Location set from your phone's GPS.")),
+      );
     } catch (e) {
-      _showError('Failed to get location: $e');
+      _showError('Could not get your location. Choose your town below instead.');
     }
   }
 

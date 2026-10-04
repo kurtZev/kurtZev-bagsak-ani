@@ -13,6 +13,7 @@ import 'buyer_subscription_screen.dart';
 import 'settings_screen.dart';
 import '../support/help_center_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
+import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import '../../utils/image_picking.dart';
 import '../../widgets/app_avatar.dart';
@@ -106,6 +107,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _saveProfile(ProfileData updated) async {
     if (!mounted) return;
 
+    try {
+      await context.read<AuthProvider>().updateAccountProfile(
+            name: updated.fullName,
+            phone: updated.phone,
+          );
+    } catch (e) {
+      if (!mounted) return;
+      // Stay on the form so nothing typed is lost.
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        SnackBar(
+          content: Text(
+            e is ApiException && e.message.trim().isNotEmpty
+                ? e.message
+                : 'Could not save your profile. Check your connection and try again.',
+          ),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    if (!mounted) return;
     setState(() {
       profileData = updated;
       isEditing = false;
@@ -614,10 +637,8 @@ class _EditProfileView extends StatefulWidget {
 
 class _EditProfileViewState extends State<_EditProfileView> {
   late final TextEditingController fullNameController;
-  late final TextEditingController usernameController;
   late final TextEditingController emailController;
   late final TextEditingController phoneController;
-  late final TextEditingController dobController;
 
   bool isSaving = false;
 
@@ -633,22 +654,16 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
     fullNameController = TextEditingController(text: widget.profile.fullName);
 
-    usernameController = TextEditingController(text: widget.profile.username);
-
     emailController = TextEditingController(text: widget.profile.email);
 
     phoneController = TextEditingController(text: widget.profile.phone);
-
-    dobController = TextEditingController(text: widget.profile.dob);
   }
 
   @override
   void dispose() {
     fullNameController.dispose();
-    usernameController.dispose();
     emailController.dispose();
     phoneController.dispose();
-    dobController.dispose();
 
     super.dispose();
   }
@@ -788,23 +803,22 @@ class _EditProfileViewState extends State<_EditProfileView> {
     final updated = ProfileData(
       fullName: fullNameController.text.trim(),
 
-      username: usernameController.text.trim(),
+      username: widget.profile.username,
 
-      email: emailController.text.trim(),
+      email: widget.profile.email,
 
       phone: phoneController.text.trim(),
 
-      dob: dobController.text.trim(),
+      dob: '',
     );
 
-    // VALIDATION
-    if (updated.fullName.isEmpty ||
-        updated.username.isEmpty ||
-        updated.email.isEmpty ||
-        updated.phone.isEmpty ||
-        updated.dob.isEmpty) {
+    // VALIDATION — the backend needs a name of at least 2 letters.
+    if (updated.fullName.length < 2) {
       ScaffoldMessenger.of(context).showAppSnackBar(
-        const SnackBar(content: Text('Please fill in every field.')),
+        SnackBar(
+          content: const Text('Please enter your full name.'),
+          backgroundColor: AppColors.error,
+        ),
       );
 
       return;
@@ -952,20 +966,14 @@ class _EditProfileViewState extends State<_EditProfileView> {
                   ),
 
                   // ==================================================
-                  // USERNAME
-                  // ==================================================
-                  _buildField(
-                    label: 'Username',
-                    controller: usernameController,
-                  ),
-
-                  // ==================================================
-                  // EMAIL
+                  // EMAIL — the sign-in address; it cannot be changed here.
                   // ==================================================
                   _buildField(
                     label: 'Email',
                     controller: emailController,
                     keyboardType: TextInputType.emailAddress,
+                    readOnly: true,
+                    helper: 'Your sign-in email. It cannot be changed here.',
                   ),
 
                   // ==================================================
@@ -975,41 +983,6 @@ class _EditProfileViewState extends State<_EditProfileView> {
                     label: 'Phone Number',
                     controller: phoneController,
                     keyboardType: TextInputType.phone,
-                  ),
-
-                  // ==================================================
-                  // DATE OF BIRTH
-                  // ==================================================
-                  GestureDetector(
-                    onTap: () async {
-                      final currentDate =
-                          DateTime.tryParse(dobController.text) ??
-                          DateTime(2000, 1, 1);
-
-                      final picked = await showDatePicker(
-                        context: context,
-
-                        initialDate: currentDate,
-
-                        firstDate: DateTime(1900),
-
-                        lastDate: DateTime.now(),
-                      );
-
-                      if (picked != null) {
-                        dobController.text = picked
-                            .toIso8601String()
-                            .split('T')
-                            .first;
-                      }
-                    },
-
-                    child: AbsorbPointer(
-                      child: _buildField(
-                        label: 'Date of Birth',
-                        controller: dobController,
-                      ),
-                    ),
                   ),
 
                   const SizedBox(height: 8),
@@ -1073,6 +1046,8 @@ class _EditProfileViewState extends State<_EditProfileView> {
     required String label,
     required TextEditingController controller,
     TextInputType keyboardType = TextInputType.text,
+    bool readOnly = false,
+    String? helper,
   }) {
 
     return Container(
@@ -1100,6 +1075,8 @@ class _EditProfileViewState extends State<_EditProfileView> {
             controller: controller,
 
             keyboardType: keyboardType,
+
+            readOnly: readOnly,
 
             style: TextStyle(color: AppColors.primaryText, fontSize: 16),
 
@@ -1134,6 +1111,12 @@ class _EditProfileViewState extends State<_EditProfileView> {
               hintText: label,
 
               hintStyle: TextStyle(color: AppColors.secondaryText),
+
+              helperText: helper,
+
+              helperMaxLines: 2,
+
+              helperStyle: TextStyle(color: AppColors.secondaryText, fontSize: 13),
             ),
           ),
         ],

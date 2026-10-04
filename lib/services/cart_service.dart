@@ -87,8 +87,9 @@ class CartService extends ChangeNotifier {
           if (itemData is Map<String, dynamic>) {
             final cartItem = CartItem.fromJson(itemData);
             final key = _itemKey(cartItem.product, cartItem.variant);
-            // Restore previous selection if present
-            cartItem.isSelected = selectedMap[key] ?? false;
+            // Restore previous selection; a line this phone has not seen
+            // yet starts selected, like a freshly added one.
+            cartItem.isSelected = selectedMap[key] ?? true;
             _items[key] = cartItem;
           }
         }
@@ -132,7 +133,9 @@ class CartService extends ChangeNotifier {
         product: product,
         variant: variant,
         quantity: quantity,
-        isSelected: false,
+        // Selected by default so the cart opens ready to check out with
+        // what the buyer just added, never at a confusing ₱0.00 total.
+        isSelected: true,
       );
     }
     notifyListeners();
@@ -151,7 +154,7 @@ class CartService extends ChangeNotifier {
         );
 
         if (response is Map<String, dynamic>) {
-          final isSelected = existingItem?.isSelected ?? false;
+          final isSelected = _items[key]?.isSelected ?? true;
           final updatedItem = CartItem.fromJson(response, isSelected: isSelected);
           _items.remove(key);
           _items[_itemKey(updatedItem.product, updatedItem.variant)] = updatedItem;

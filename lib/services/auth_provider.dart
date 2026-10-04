@@ -301,6 +301,24 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Saves the account's own name and phone (the fields the backend lets a
+  /// user change). Throws on failure so the screen never claims a save that
+  /// did not happen.
+  Future<void> updateAccountProfile({
+    required String name,
+    required String phone,
+  }) async {
+    final response = await apiService.patch(
+      '/api/users/me/',
+      body: {'name': name, 'phone': phone},
+    );
+    if (response is Map<String, dynamic>) {
+      _updateUserData(response);
+      await apiService.saveUser(response);
+      notifyListeners();
+    }
+  }
+
   // ============================================================
   // PROFILE PICTURE
   // ============================================================

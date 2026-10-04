@@ -1359,8 +1359,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
               const SizedBox(height: 2),
 
               Text(
-                'Enable for doorstep and '
-                'logistics partner pickups',
+                'Turn on if you can deliver this product',
                 style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText),
               ),
             ],

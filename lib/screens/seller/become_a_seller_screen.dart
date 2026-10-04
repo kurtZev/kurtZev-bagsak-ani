@@ -161,8 +161,8 @@ class BecomeASellerScreen extends StatelessWidget {
                                 // DESCRIPTION
                                 // ===========================================
                                 Text(
-                                  'Join 500+ local farmers on BagsakAni '
-                                  'and reach thousands of buyers in your area.',
+                                  'Sell your harvest straight to buyers in the '
+                                  '4th District of Iloilo.',
 
                                   style: TextStyle(
                                     color: AppColors.secondaryText,
@@ -198,11 +198,11 @@ class BecomeASellerScreen extends StatelessWidget {
                           _SellerBenefitCard(
                             icon: Icons.people_outline_rounded,
 
-                            title: 'Reach More Buyers',
+                            title: 'Buyers Near You',
 
                             description:
-                                'Instantly connect with thousands of local '
-                                'families, households, and wholesalers.',
+                                'Buyers in your district find your harvest, '
+                                'with the nearest farms shown first.',
                           ),
 
                           const SizedBox(height: 10),
@@ -216,8 +216,8 @@ class BecomeASellerScreen extends StatelessWidget {
                             title: 'Fair Pricing',
 
                             description:
-                                'No middlemen cuts. Set your own prices and '
-                                'keep 100% of your hard-earned profits.',
+                                'Set your own prices and sell directly to '
+                                'buyers, with no middleman in between.',
                           ),
 
                           const SizedBox(height: 10),
@@ -226,13 +226,13 @@ class BecomeASellerScreen extends StatelessWidget {
                           // BENEFIT 3
                           // =================================================
                           _SellerBenefitCard(
-                            icon: Icons.local_shipping_outlined,
+                            icon: Icons.local_offer_outlined,
 
-                            title: 'Easy Delivery',
+                            title: 'Sell Surplus Fast',
 
                             description:
-                                'Our logistics partners handle regional pickup '
-                                'and delivery directly from your farm.',
+                                'Lower the price with Bagsak Presyo and nearby '
+                                'buyers get an alert before your harvest spoils.',
                           ),
 
                           const SizedBox(height: 22),

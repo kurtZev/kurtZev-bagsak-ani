@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../models/seller.dart' show maxShopBioLength;
+import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import '../../utils/image_picking.dart';
 import '../../widgets/app_avatar.dart';
@@ -197,12 +198,20 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
       });
     } catch (e) {
       debugPrint('Failed to update seller profile on backend: $e');
-    } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-        Navigator.pop(context, updated); // saved
-      }
+      if (!mounted) return;
+      // Not saved: stay on the form so nothing typed is lost.
+      setState(() => _isSaving = false);
+      _showPhotoMessage(
+        e is ApiException && e.message.trim().isNotEmpty
+            ? e.message
+            : 'Could not save your shop profile. Check your connection and try again.',
+        isError: true,
+      );
+      return;
     }
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    Navigator.pop(context, updated); // saved
   }
 
   void _cancel() {
@@ -305,10 +314,10 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                       const SizedBox(height: 20),
 
                       _formField(
-                        label: 'Seller Name',
+                        label: 'Shop Name',
                         controller: _nameController,
                         validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter your name'
+                            ? 'Enter your shop name'
                             : null,
                       ),
                       const SizedBox(height: 14),
@@ -317,15 +326,9 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                         label: 'Email',
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) {
-                            return 'Enter your email';
-                          }
-                          if (!v.contains('@')) {
-                            return 'Enter a valid email';
-                          }
-                          return null;
-                        },
+                        readOnly: true,
+                        helperText:
+                            'Your sign-in email. It cannot be changed here.',
                       ),
                       const SizedBox(height: 14),
 
@@ -425,6 +428,8 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
     int maxLines = 1,
     int? maxLength,
     String? hintText,
+    String? helperText,
+    bool readOnly = false,
     String? Function(String?)? validator,
   }) {
     return Column(
@@ -440,11 +445,14 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
           keyboardType: keyboardType,
           maxLines: maxLines,
           maxLength: maxLength,
+          readOnly: readOnly,
           validator: validator,
           decoration: InputDecoration(
             filled: true,
             fillColor: AppColors.inputBackground,
             hintText: hintText,
+            helperText: helperText,
+            helperMaxLines: 2,
             hintStyle: TextStyle(color: AppColors.secondaryText, fontSize: 14),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,

@@ -468,6 +468,10 @@ class Product {
       unit: json['unit']?.toString() ?? 'kg',
       description: json['description']?.toString() ?? '',
       isAvailable: json['is_available'] as bool? ?? json['is_active'] as bool? ?? true,
+      harvestDate: json['harvest_date'] != null
+          ? DateTime.tryParse(json['harvest_date'].toString())
+          : null,
+      availableForDelivery: json['available_for_delivery'] as bool? ?? true,
       createdAt: parsedCreatedAt,
       updatedAt: parsedUpdatedAt,
       latitude: lat,
@@ -535,7 +539,11 @@ class Product {
       'quantity': quantity.toStringAsFixed(2),
       'unit': unit ?? 'kg',
       'is_available': isAvailable,
+      'available_for_delivery': availableForDelivery,
     };
+    if (harvestDate != null) {
+      map['harvest_date'] = _isoDate(harvestDate!);
+    }
 
     if (categoryId != null) {
       map['category_id'] = categoryId;
@@ -572,6 +580,10 @@ class Product {
 
     return map;
   }
+
+  /// A calendar date as the API's DateField expects it (yyyy-mm-dd).
+  static String _isoDate(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   Product copyWith({
     int? id,

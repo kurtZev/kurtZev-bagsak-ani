@@ -42,6 +42,10 @@ class SellerOrder {
   final String deliveryInstructions;
   final double? distanceKm;
 
+  /// Every line of the order, as the backend sent it. The list row shows a
+  /// summary; the detail screen shows all of these.
+  final List<Map<String, dynamic>> lines;
+
   SellerOrder({
     this.rawId,
     required this.id,
@@ -62,6 +66,7 @@ class SellerOrder {
     this.shippingFee = 0,
     this.paymentMethod = '',
     this.unit = '',
+    this.lines = const [],
   });
 }
 
@@ -174,6 +179,10 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
                         ?.toString() ??
                     '',
             distanceKm: GeoPoint.parseCoordinate(item['estimated_distance_km']),
+            lines: [
+              for (final line in itemsList ?? const [])
+                if (line is Map<String, dynamic>) line,
+            ],
           ));
         }
 
@@ -453,16 +462,22 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       sellerLocation: authProvider.sellerLocation,
       sellerAddress: authProvider.sellerAddress,
       distanceKm: order.distanceKm,
+      // Every line of the order, so the seller packs all of it.
       items: [
-        detail.OrderItem(
-          name: order.productName,
-          sellerName: authProvider.shopName,
-          location: authProvider.sellerAddress,
-          pricePerUnit: order.price,
-          unit: order.unit,
-          qty: order.quantity,
-          imageUrl: order.imageUrl ?? '',
-        ),
+        for (final line in order.lines)
+          detail.OrderItem(
+            name: (line['product_name'] ?? line['name'] ?? '').toString(),
+            sellerName: authProvider.shopName,
+            location: authProvider.sellerAddress,
+            pricePerUnit: double.tryParse(line['price']?.toString() ?? '') ?? 0.0,
+            unit: line['unit']?.toString() ?? '',
+            qty: (double.tryParse(line['quantity']?.toString() ?? '') ?? 0).toInt(),
+            // `image_url` is what OrderItemSerializer emits; the other two
+            // are only ever present on legacy payloads.
+            imageUrl: (line['image_url'] ?? line['product_image'] ?? line['image'])
+                    ?.toString() ??
+                '',
+          ),
       ],
       // The order's real fee and payment method, as stored.
       deliveryFee: order.shippingFee,

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:bagsak_ani/screens/seller/seller_add_product_screen.dart';
 import 'package:bagsak_ani/services/subscription_service.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -132,6 +133,8 @@ void main() {
     // Start from a fresh navigator every time (the size loop reopens the screen).
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(MaterialApp(
+      builder: (context, child) =>
+          AppToastHost(child: child ?? const SizedBox.shrink()),
       home: Builder(
         builder: (context) => Scaffold(
           body: Center(
@@ -610,13 +613,31 @@ void main() {
             }));
   });
   group('Publishing after a scan', () {
-    Future<void> fillAndPublish(WidgetTester tester) async {
+    /// Sets where the produce is the way a seller does: no place is ever
+    /// pre-filled, so the town is chosen by hand.
+    Future<void> chooseTown(WidgetTester tester, String town) async {
+      final manual = find.text('Select Manually');
+      await tester.ensureVisible(manual);
+      await tester.pumpAndSettle();
+      await tester.tap(manual);
+      await tester.pumpAndSettle();
+      final picker = find.text('Choose town');
+      await tester.ensureVisible(picker);
+      await tester.pumpAndSettle();
+      await tester.tap(picker);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(town).last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> fillAndPublish(WidgetTester tester, {bool setLocation = true}) async {
       await tester.enterText(find.byType(TextField).at(0), 'Native Tomatoes');
       await tester.enterText(find.byType(TextField).at(1), '55');
       await tester.enterText(find.byType(TextField).at(2), '10');
       // A focused field scrolls itself back on screen; release it first.
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
+      if (setLocation) await chooseTown(tester, 'Dingle');
       final publish = find.text('Publish Product');
       await tester.ensureVisible(publish);
       await tester.pumpAndSettle();
@@ -662,6 +683,29 @@ void main() {
               final body = latin1.decode(backend.createRequests.single.bodyBytes);
               expect(body, isNot(contains('freshness_scan_token')));
               expect(body, contains(latin1.decode(kGalleryBytes)));
+            }));
+
+    testWidgets('the product is sent with the town the seller chose, never a pre-filled place',
+        (tester) => withBackend(tester, () async {
+              await openAddProduct(tester);
+              await takePhoto(tester, kCameraBytes);
+              await fillAndPublish(tester);
+
+              final body = latin1.decode(backend.createRequests.single.bodyBytes);
+              expect(body, contains('Dingle'));
+              expect(body, isNot(contains('Tiwi')));
+              expect(body, isNot(contains('Barotac Nuevo')));
+              expect(body, isNot(contains('Poblacion')));
+            }));
+
+    testWidgets('publishing without a location is stopped before anything is sent',
+        (tester) => withBackend(tester, () async {
+              await openAddProduct(tester);
+              await takePhoto(tester, kCameraBytes);
+              await fillAndPublish(tester, setLocation: false);
+
+              expect(backend.createRequests, isEmpty);
+              expect(find.textContaining('Set where your produce is'), findsOneWidget);
             }));
   });
 }
