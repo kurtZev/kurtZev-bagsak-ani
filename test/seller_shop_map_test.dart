@@ -4,6 +4,7 @@ import 'package:bagsak_ani/screens/home/home_screen.dart';
 import 'package:bagsak_ani/screens/location/location_picker_screen.dart';
 import 'package:bagsak_ani/screens/seller/seller_dashboard_screen.dart';
 import 'package:bagsak_ani/screens/seller/seller_navigation.dart';
+import 'package:bagsak_ani/screens/seller/seller_product_screen.dart';
 import 'package:bagsak_ani/screens/seller/seller_profile_screen.dart';
 import 'package:bagsak_ani/screens/seller/seller_shop_map_screen.dart';
 import 'package:bagsak_ani/screens/stores/nearby_stores_screen.dart';
@@ -310,13 +311,15 @@ void main() {
 
         final nav = find.byKey(const ValueKey('seller-bottom-nav'));
         expect(nav, findsOneWidget, reason: '${width}px');
-        for (final label in ['Dashboard', 'Products', 'Orders', 'Map', 'Profile']) {
+        for (final label in ['Dashboard', 'Orders', 'Map', 'Profile']) {
           expect(
             find.descendant(of: nav, matching: find.text(label)),
             findsOneWidget,
             reason: '$label at ${width}px',
           );
         }
+        // Products moved to the dashboard's Products card.
+        expect(find.byKey(const ValueKey('seller-nav-Products')), findsNothing);
         // No buyer destinations in Seller Mode.
         for (final label in ['Cart', 'Categories', 'Home']) {
           expect(find.descendant(of: nav, matching: find.text(label)), findsNothing);
@@ -379,9 +382,51 @@ void main() {
       expect(find.byType(SellerShopMapScreen), findsNothing);
     });
 
+    testWidgets('Products card opens the product list; cards stay equal',
+        (tester) async {
+      for (final scale in const [1.0, 2.0]) {
+        for (final width in const [320.0, 360.0, 412.0]) {
+          setSize(tester, width, 800);
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await tester.pumpWidget(hostApp(const SellerDashboardScreen()));
+          await settle(tester);
+
+          final card = find.byKey(const Key('dashboardProductsCard'));
+          expect(card, findsOneWidget, reason: '${width}px @${scale}x');
+          // Sales, Active Orders and Products share one height.
+          final heights = ['Sales', 'Active Orders']
+              .map((label) => tester
+                  .getSize(find
+                      .ancestor(of: find.text(label), matching: find.byType(Material))
+                      .first)
+                  .height)
+              .toList();
+          final productsHeight = tester
+              .getSize(find
+                  .descendant(of: card, matching: find.byType(Material))
+                  .first)
+              .height;
+          for (final h in heights) {
+            expect(h, productsHeight, reason: '${width}px @${scale}x');
+          }
+          expect(tester.takeException(), isNull, reason: '${width}px @${scale}x');
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
+
+      setSize(tester, 412, 860);
+      await tester.pumpWidget(hostApp(const SellerDashboardScreen()));
+      await settle(tester);
+      await tester.ensureVisible(find.byKey(const Key('dashboardProductsCard')));
+      await tester.tap(find.byKey(const Key('dashboardProductsCard')));
+      await settle(tester);
+      expect(find.byType(SellerProductScreen), findsOneWidget);
+    });
+
     test('every seller tab has exactly one destination', () {
       expect(SellerNavTab.values.map((t) => t.name).toList(),
-          ['dashboard', 'products', 'orders', 'map', 'profile']);
+          ['dashboard', 'orders', 'map', 'profile']);
     });
   });
 }

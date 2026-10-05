@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'seller_orders_screen.dart';
-import 'seller_product_screen.dart';
 import 'seller_profile_screen.dart';
 import 'seller_shop_map_screen.dart';
 import '../../widgets/app_nav_bar.dart';
@@ -9,7 +8,12 @@ import '../../widgets/app_nav_bar.dart';
 /// Seller Mode destinations. This is the SELLER navigation only — the buyer's
 /// bottom bar (Home / Categories / Cart / Map / Profile) lives in HomeScreen
 /// and never routes here, so the two Map buttons can never be mixed up.
-enum SellerNavTab { dashboard, products, orders, map, profile }
+///
+/// Products is not a tab: the seller reaches the product list from the
+/// dashboard's Products card (and the desktop sidebar), as a pushed screen.
+/// The selected index always comes from this enum, so removing a tab can never
+/// leave a stale index pointing past the end of the bar.
+enum SellerNavTab { dashboard, orders, map, profile }
 
 /// The seller bottom navigation bar, shared by every seller screen that shows
 /// one so the destinations and their routes are defined exactly once.
@@ -37,11 +41,6 @@ class SellerBottomNav extends StatelessWidget {
           icon: Icons.dashboard_outlined,
           activeIcon: Icons.dashboard_rounded,
           label: 'Dashboard',
-        ),
-        AppNavItem(
-          icon: Icons.inventory_2_outlined,
-          activeIcon: Icons.inventory_2_rounded,
-          label: 'Products',
         ),
         AppNavItem(
           icon: Icons.receipt_long_outlined,
@@ -93,7 +92,6 @@ void openSellerTab(
   }
 
   final Widget screen = switch (tab) {
-    SellerNavTab.products => const SellerProductScreen(),
     SellerNavTab.orders => const SellerOrdersScreen(),
     SellerNavTab.map => const SellerShopMapScreen(),
     SellerNavTab.profile ||

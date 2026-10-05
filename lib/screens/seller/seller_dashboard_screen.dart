@@ -1,5 +1,6 @@
 import 'seller_tools_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/subscription_service.dart';
@@ -27,7 +28,6 @@ import '../../models/review.dart';
 import '../../services/product_service.dart';
 import '../../services/review_service.dart';
 import '../../widgets/responsive_layout.dart';
-import '../../widgets/review_card.dart';
 import '../../widgets/star_rating.dart';
 import '../reviews/seller_reviews_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
@@ -36,8 +36,8 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
-import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/utils/dates.dart';
 import 'package:bagsak_ani/widgets/confirm_dialog.dart';
 import 'package:bagsak_ani/widgets/section_header.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
@@ -86,7 +86,17 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   }
 
   void _onStateChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    // A screen pushed on top (e.g. the product list) can reload the shared
+    // repository from its initState, mid-build; rebuild after that frame.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+      return;
+    }
+    setState(() {});
   }
 
   Future<void> _fetchSellerOrders() async {
@@ -163,6 +173,26 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         _reviewsFailed = true;
       });
     }
+  }
+
+  /// Pull-to-refresh: orders, products and reviews reload side by side.
+  Future<void> _refreshAll() async {
+    await Future.wait([
+      _fetchSellerOrders(),
+      _productRepo.fetchProducts(),
+      _fetchShopReviews(),
+    ]);
+  }
+
+  /// The seller's product list (search, edit, delete, stock). Products is
+  /// not a bottom-nav tab, so this is how sellers reach it from here.
+  Future<void> _goToProducts(BuildContext context) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SellerProductScreen()),
+    );
+    // The product count may have changed while the list was open.
+    _productRepo.fetchProducts();
   }
 
   void _handleAddProduct(BuildContext context) async {
@@ -256,11 +286,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   Expanded(
                     child: RefreshIndicator(
                       color: AppColors.primaryGreen,
-                      onRefresh: () async {
-                        await _fetchSellerOrders();
-                        await _productRepo.fetchProducts();
-                        await _fetchShopReviews();
-                      },
+                      onRefresh: _refreshAll,
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.symmetric(horizontal: AppSpace.xxl, vertical: AppSpace.xl),
@@ -335,11 +361,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             Expanded(
               child: RefreshIndicator(
                 color: AppColors.primaryGreen,
-                onRefresh: () async {
-                  await _fetchSellerOrders();
-                  await _productRepo.fetchProducts();
-                  await _fetchShopReviews();
-                },
+                onRefresh: _refreshAll,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.xxl),
@@ -384,18 +406,20 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.primaryGreen,
-          onRefresh: () async {
-            await _fetchSellerOrders();
-            await _productRepo.fetchProducts();
-            await _fetchShopReviews();
-          },
+          onRefresh: _refreshAll,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
+            physics: const AlwaysScrollableScrollPhysics(),
+            // The Scaffold already lays the body out above the bottom bar;
+            // the extra bottom space lets the last section scroll clear of
+            // it instead of ending flush against the bar.
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.xxl,
+            ),
             children: [
               // Most-used first: who you are and your store, then numbers and
               // details further down.
               _buildHeader(context),
-              const SizedBox(height: AppSpace.lg),
+              const SizedBox(height: AppSpace.md),
               _buildWelcomeCard(context),
               const SizedBox(height: AppSpace.md),
               // Listing a harvest is the main job, so it is one tap away
@@ -408,14 +432,14 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   label: const Text('Add product'),
                 )),
               ),
-              const SizedBox(height: AppSpace.lg),
+              const SizedBox(height: AppSpace.md),
               _buildStatsRow(),
               const SizedBox(height: AppSpace.lg),
               _buildBagsakPresyoSection(context),
               _buildRecentOrdersHeader(context),
-              const SizedBox(height: AppSpace.md),
+              const SizedBox(height: AppSpace.xs),
               _buildRecentOrdersSection(context),
-              const SizedBox(height: AppSpace.xl),
+              const SizedBox(height: AppSpace.lg),
               _buildShopReviewsSection(context),
             ],
           ),
@@ -536,12 +560,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   icon: Icons.inventory_2_outlined,
                   label: 'My Products',
                   badge: '${_productRepo.count}',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SellerProductScreen()),
-                    );
-                  },
+                  onTap: () => _goToProducts(context),
                 ),
                 _sidebarItem(
                   icon: Icons.add_circle_outline_rounded,
@@ -712,23 +731,22 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       _statCard(
         title: 'Total Sales',
         value: _salesValue,
-        valueColor: AppColors.primaryText,
         icon: Icons.payments_outlined,
         loading: _ordersStatLoading,
       ),
       _statCard(
         title: 'Active Orders',
         value: _activeValue,
-        valueColor: AppColors.primaryGreen,
         icon: Icons.local_shipping_outlined,
         loading: _ordersStatLoading,
       ),
       _statCard(
+        key: const Key('dashboardProductsCard'),
         title: 'Total Products',
         value: _productsValue,
-        valueColor: AppColors.primaryText,
         icon: Icons.inventory_2_outlined,
         loading: _productsStatLoading,
+        onTap: () => _goToProducts(context),
       ),
       // The shop's real average — never a placeholder figure.
       _statCard(
@@ -736,7 +754,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         value: _ratingSummary.hasReviews
             ? '${_ratingSummary.averageLabel} / 5'
             : (_reviewsFailed ? '—' : 'No reviews'),
-        valueColor: AppColors.warning,
         icon: Icons.star_rounded,
         loading: _ratingStatLoading,
       ),
@@ -882,7 +899,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     final ownerName = auth.ownerName.isNotEmpty ? auth.ownerName : auth.displayName;
 
     return Container(
-      padding: const EdgeInsets.all(AppSpace.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.md,
+      ),
       decoration: BoxDecoration(
         color: AppColors.primaryGreen,
         borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -893,8 +912,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           Row(
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: AppColors.onPrimary.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
@@ -902,7 +921,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 child: Icon(
                   Icons.agriculture_rounded,
                   color: AppColors.onPrimary,
-                  size: 28,
+                  size: 24,
                 ),
               ),
               const SizedBox(width: AppSpace.md),
@@ -912,6 +931,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   children: [
                     Text(
                       ownerName.isNotEmpty ? 'Hello, $ownerName!' : 'Hello!',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: AppColors.onPrimary,
                         fontWeight: FontWeight.bold,
@@ -921,6 +942,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     if (shopName.isNotEmpty)
                     Text(
                       shopName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: AppColors.onPrimary,
                         fontSize: AppTextSize.body,
@@ -932,7 +955,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.md),
+          const SizedBox(height: AppSpace.sm),
           // My Store sits right under the seller's name and greeting.
           SizedBox(
             width: double.infinity,
@@ -958,50 +981,110 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   // ============================================================
 
   Widget _buildStatsRow() {
-
-    // Three across when there is room, otherwise two-up and finally stacked -
-    // decided from the measured width, so "Active Orders" is never clipped.
-    return ResponsiveWrapGrid(
-      minItemWidth: 104,
-      spacing: AppSpace.sm,
-      runSpacing: AppSpace.sm,
-      children: [
-        _statCard(
-          title: 'Total Sales',
-          value: _salesValue,
-          valueColor: AppColors.primaryText,
-          loading: _ordersStatLoading,
-        ),
-        _statCard(
-          title: 'Active Orders',
-          value: _activeValue,
-          valueColor: AppColors.primaryGreen,
-          loading: _ordersStatLoading,
-        ),
-        _statCard(
-          title: 'Products',
-          value: _productsValue,
-          valueColor: AppColors.primaryText,
-          loading: _productsStatLoading,
-        ),
-      ],
+    // Three equal cards in one row. IntrinsicHeight + stretch gives every
+    // card the height of the tallest, and each card pins its value to the
+    // bottom, so the figures line up even when one label wraps.
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _statCard(
+              title: 'Sales',
+              value: _salesValue,
+              loading: _ordersStatLoading,
+            ),
+          ),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: _statCard(
+              title: 'Active Orders',
+              value: _activeValue,
+              loading: _ordersStatLoading,
+            ),
+          ),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: _statCard(
+              key: const Key('dashboardProductsCard'),
+              title: 'Products',
+              value: _productsValue,
+              loading: _productsStatLoading,
+              onTap: () => _goToProducts(context),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
+  /// One figure on the dashboard. Every value uses the same dark text so no
+  /// number looks more important than the others. A card with [onTap] gets a
+  /// ripple and a chevron, so it reads as something to open.
   Widget _statCard({
+    Key? key,
     required String title,
     required String value,
-    required Color valueColor,
     IconData? icon,
     bool loading = false,
+    VoidCallback? onTap,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.lg, horizontal: AppSpace.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.border),
-      ),
+    final figures = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      // Label at the top, value at the bottom: in an equal-height row the
+      // values share one line whatever the labels do.
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                // Wrap onto a second line rather than clipping the label:
+                // "Active Orders" stays readable on a 320px screen.
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: AppTextSize.body,
+                  color: AppColors.secondaryText,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (onTap != null)
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: AppColors.secondaryText,
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.xs),
+        if (loading)
+          const SkeletonStatValue()
+        else
+          Entrance(
+            offsetY: 4,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: AppTextSize.title,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primaryText,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+
+    final content = Padding(
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Row(
         children: [
           if (icon != null) ...[
@@ -1015,45 +1098,29 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             ),
             const SizedBox(width: AppSpace.md),
           ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: icon != null ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  textAlign: icon != null ? TextAlign.start : TextAlign.center,
-                  // Wrap onto a second line rather than clipping the label:
-                  // "Active Orders" stays readable on a 320px screen.
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(height: AppSpace.xs),
-                if (loading)
-                  SkeletonStatValue(
-                    alignment: icon != null ? Alignment.centerLeft : Alignment.center,
-                  )
-                else
-                Entrance(offsetY: 4, child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: icon != null
-                      ? Alignment.centerLeft
-                      : Alignment.center,
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: AppTextSize.title,
-                      fontWeight: FontWeight.bold,
-                      color: valueColor,
-                    ),
-                  ),
-                )),
-              ],
-            ),
-          ),
+          Expanded(child: figures),
         ],
+      ),
+    );
+
+    // Labels grow with the phone's text size up to 1.3x - the most three
+    // cards fit side by side on a 360dp phone; values shrink to fit beyond.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Semantics(
+        key: key,
+        button: onTap != null,
+        child: Material(
+          color: AppColors.surface,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            side: BorderSide(color: AppColors.border),
+          ),
+          child: onTap == null
+              ? content
+              : InkWell(onTap: onTap, child: content),
+        ),
       ),
     );
   }
@@ -1292,8 +1359,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   // BUYER REVIEWS SECTION
   // ============================================================
 
-  /// Overall rating, star breakdown and the latest buyer reviews, so a seller
-  /// can see how buyers perceive their products and service.
+  /// Overall rating and the latest buyer reviews, so a seller can see how
+  /// buyers perceive their products and service. The full list, with the
+  /// star breakdown and photos, is one tap away on My Reviews.
   Widget _buildShopReviewsSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1308,25 +1376,18 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               ),
             ),
             const SizedBox(width: AppSpace.sm),
-            if (_ratingSummary.hasReviews && _myShopSellerId != null)
+            // Same "See all" as Recent orders; it needs the shop's seller id,
+            // which comes back with the first reviews load.
+            if (_myShopSellerId != null)
               TextButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => SellerReviewsScreen(
-                        sellerId: _myShopSellerId!,
-                        shopName: context.read<AuthProvider>().shopName,
-                      ),
-                    ),
-                  );
-                },
+                key: const Key('dashboardReviewsSeeAll'),
+                onPressed: () => _goToMyReviews(context),
                 child: const Text('See all'),
               ),
           ],
         ),
 
-        const SizedBox(height: AppSpace.md),
+        const SizedBox(height: AppSpace.xs),
 
         if (_isLoadingReviews && _recentReviews.isEmpty)
           SkeletonColumn(
@@ -1334,31 +1395,123 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             semanticLabel: 'Loading reviews',
             itemBuilder: (_, _) => const SkeletonReviewTile(),
           )
+        else if (_reviewsFailed && !_ratingSummary.hasReviews)
+          _DashboardEmptyRow(
+            icon: Icons.cloud_off_rounded,
+            title: 'Could not load your reviews',
+            actionLabel: 'Try again',
+            onAction: _fetchShopReviews,
+          )
         else if (!_ratingSummary.hasReviews)
-          const StateView.empty(
+          const _DashboardEmptyRow(
+            icon: Icons.rate_review_outlined,
             title: 'No reviews yet',
             message: 'Reviews from your buyers will show up here.',
-            icon: Icons.rate_review_outlined,
-            compact: true,
           )
-        else ...[
-          // OVERALL RATING + DISTRIBUTION
+        else
           Container(
-            padding: const EdgeInsets.all(AppSpace.lg),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: AppColors.border),
             ),
-            child: RatingBreakdown(summary: _ratingSummary),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // OVERALL RATING
+                Padding(
+                  padding: const EdgeInsets.all(AppSpace.md),
+                  child: Wrap(
+                    spacing: AppSpace.sm,
+                    runSpacing: AppSpace.xxs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        _ratingSummary.averageLabel,
+                        style: context.text.titleLarge,
+                      ),
+                      StarRatingDisplay(
+                        rating: _ratingSummary.averageRating,
+                        size: 18,
+                      ),
+                      Text(
+                        _ratingSummary.countLabel,
+                        style: context.text.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                // LATEST REVIEWS
+                for (final review in _recentReviews.take(3)) ...[
+                  Divider(height: 1, color: AppColors.border),
+                  _buildReviewRow(context, review),
+                ],
+              ],
+            ),
           ),
-
-          const SizedBox(height: AppSpace.lg),
-
-          // RECENT REVIEWS
-          ..._recentReviews.map((review) => ReviewCard(review: review)),
-        ],
       ],
+    );
+  }
+
+  /// One recent review: stars, buyer and a short excerpt of the comment.
+  Widget _buildReviewRow(BuildContext context, Review review) {
+    final comment = review.reviewText.trim();
+    return Padding(
+      padding: const EdgeInsets.all(AppSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              StarRatingDisplay(rating: review.rating.toDouble(), size: 16),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: Text(
+                  review.buyer.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: AppTextSize.body,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryText,
+                  ),
+                ),
+              ),
+              if (review.createdAt != null) ...[
+                const SizedBox(width: AppSpace.sm),
+                Text(review.formattedDate, style: context.text.bodySmall),
+              ],
+            ],
+          ),
+          if (comment.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.xxs),
+            Text(
+              comment,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: AppTextSize.body,
+                color: AppColors.secondaryText,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The seller's My Reviews page (the same one Profile opens).
+  void _goToMyReviews(BuildContext context) {
+    final sellerId = _myShopSellerId;
+    if (sellerId == null) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SellerReviewsScreen(
+          sellerId: sellerId,
+          shopName: context.read<AuthProvider>().shopName,
+        ),
+      ),
     );
   }
 
@@ -1377,35 +1530,48 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     }
 
     if (_recentOrders.isEmpty && _ordersFailed) {
-      return StateView.offline(
+      return _DashboardEmptyRow(
+        icon: Icons.cloud_off_rounded,
         title: 'Could not load your orders',
-        compact: true,
+        actionLabel: 'Try again',
         onAction: _fetchSellerOrders,
       );
     }
 
     if (_recentOrders.isEmpty) {
-      return const StateView.empty(
+      return const _DashboardEmptyRow(
+        icon: Icons.inbox_outlined,
         title: 'No orders yet',
         message: 'New orders from buyers will show up here.',
-        icon: Icons.inbox_outlined,
-        compact: true,
       );
     }
 
-    final displayOrders = _recentOrders.take(3).toList();
+    // Newest first, whatever order the server sent them in.
+    DateTime placed(Map<String, dynamic> o) =>
+        DateTime.tryParse(o['created_at']?.toString() ?? '') ??
+        DateTime.fromMillisecondsSinceEpoch(0);
+    final displayOrders = [..._recentOrders]
+      ..sort((a, b) => placed(b).compareTo(placed(a)));
     return Column(
-      children: displayOrders.map((orderMap) {
+      children: displayOrders.take(3).map((orderMap) {
         final orderNum = orderMap['order_number']?.toString() ?? '#${orderMap['id']}';
         final items = orderMap['items'] as List?;
         String prodName = '';
+        String quantity = '';
         if (items != null && items.isNotEmpty) {
           final firstItem = items.first;
           prodName = (firstItem['product_name'] ?? firstItem['name'] ?? '').toString();
           if (items.length > 1) {
             prodName = '$prodName (+${items.length - 1} more)';
+            quantity = '${items.length} items';
+          } else {
+            final qty = double.tryParse(firstItem['quantity']?.toString() ?? '');
+            if (qty != null) {
+              quantity = formatAmount(qty, firstItem['unit']?.toString());
+            }
           }
         }
+        final placedAt = DateTime.tryParse(orderMap['created_at']?.toString() ?? '');
 
         final buyerName = Order.buyerNameFromJson(orderMap);
         final total = double.tryParse(orderMap['total_amount']?.toString() ?? '') ?? 0.0;
@@ -1415,13 +1581,21 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         final statusTextColor = detail.SellerOrderStatus.badgeText(status);
 
         return Padding(
-          padding: const EdgeInsets.only(bottom: AppSpace.md),
+          padding: const EdgeInsets.only(bottom: AppSpace.sm),
           child: InkWell(
             onTap: () => _openOrderDetail(context, orderMap),
             borderRadius: BorderRadius.circular(AppRadius.md),
             child: _buildOrderCard(
               name: prodName.isNotEmpty ? prodName : '#$orderNum',
-              details: buyerName,
+              details: [
+                if (buyerName.isNotEmpty) buyerName,
+                if (quantity.isNotEmpty) quantity,
+              ].join(' · '),
+              date: placedAt == null
+                  ? ''
+                  : (placedAt.toLocal().year == DateTime.now().year
+                      ? formatShortDate(placedAt)
+                      : formatDate(placedAt)),
               price: formatPeso(total),
               // Words a seller understands instead of codes like "TO_SHIP".
               status: OrderProgress.sellerLabel(
@@ -1562,13 +1736,14 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   Widget _buildOrderCard({
     required String name,
     required String details,
+    required String date,
     required String price,
     required String status,
     required Color statusColor,
     required Color statusTextColor,
   }) {
     return Container(
-      padding: const EdgeInsets.all(AppSpace.lg),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1578,44 +1753,71 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
+            flex: 3,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: AppTextSize.body,
                     color: AppColors.primaryText,
                   ),
                 ),
-                const SizedBox(height: AppSpace.xxs),
-                Text(
-                  details,
-                  style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
-                ),
-                const SizedBox(height: AppSpace.xs),
-                Text(
-                  price,
-                  style: context.text.titleMedium,
-                ),
+                if (details.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.xxs),
+                  Text(
+                    details,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
+                  ),
+                ],
+                if (date.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.xxs),
+                  Text(date, style: context.text.bodySmall),
+                ],
               ],
             ),
           ),
           const SizedBox(width: AppSpace.sm),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
-            decoration: BoxDecoration(
-              color: statusColor,
-              borderRadius: BorderRadius.circular(AppRadius.xl),
-            ),
-            child: Text(
-              status,
-              style: TextStyle(
-                fontSize: AppTextSize.body,
-                fontWeight: FontWeight.w700,
-                color: statusTextColor,
-              ),
+          // Status and total on the right, the two things a seller scans for.
+          Flexible(
+            flex: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
+                  decoration: BoxDecoration(
+                    color: statusColor,
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                  ),
+                  child: Text(
+                    status,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: AppTextSize.small,
+                      fontWeight: FontWeight.w700,
+                      color: statusTextColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpace.xs),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    price,
+                    maxLines: 1,
+                    style: context.text.titleMedium,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1655,6 +1857,68 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const SellerOrdersScreen()),
+    );
+  }
+}
+
+/// A one-row empty or error note for a dashboard section: a small icon next
+/// to the text, so an empty section takes a row instead of half the screen.
+class _DashboardEmptyRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  const _DashboardEmptyRow({
+    required this.icon,
+    required this.title,
+    this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: onAction != null,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpace.md),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 24, color: AppColors.secondaryText),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: AppTextSize.body,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryText,
+                    ),
+                  ),
+                  if (message != null) ...[
+                    const SizedBox(height: AppSpace.xxs),
+                    Text(message!, style: context.text.bodySmall),
+                  ],
+                ],
+              ),
+            ),
+            if (onAction != null && actionLabel != null) ...[
+              const SizedBox(width: AppSpace.sm),
+              TextButton(onPressed: onAction, child: Text(actionLabel!)),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
