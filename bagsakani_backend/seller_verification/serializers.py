@@ -1,5 +1,3 @@
-from datetime import timedelta
-
 from django.conf import settings
 from rest_framework import serializers
 
@@ -7,7 +5,6 @@ from config.upload_validation import validate_image_upload
 
 from .documents import DOCUMENT_TYPE_CHOICES
 from .models import SellerVerification
-from .services.otp import CODE_LENGTH
 
 # Smallest acceptable side, in pixels. A UX gate like the app's own checks:
 # authenticity is decided by ID Analyzer, never by these.
@@ -71,17 +68,6 @@ class SelfieSubmitSerializer(serializers.Serializer):
         return frames
 
 
-class MobileSendSerializer(serializers.Serializer):
-    mobile_number = serializers.CharField(max_length=32, trim_whitespace=True)
-
-
-class MobileVerifySerializer(serializers.Serializer):
-    code = serializers.RegexField(
-        rf'^\d{{{CODE_LENGTH}}}$',
-        error_messages={'invalid': f'Enter the {CODE_LENGTH}-digit code from the text message.'},
-    )
-
-
 class SellerVerificationStatusSerializer(serializers.ModelSerializer):
     """The seller's own view of a verification: results, never extracted data."""
     document_type_label = serializers.CharField(read_only=True)
@@ -118,15 +104,9 @@ class SellerVerificationStatusSerializer(serializers.ModelSerializer):
         }
 
     def get_mobile(self, obj):
-        resend_at = None
-        if obj.otp_sent_at:
-            resend_at = obj.otp_sent_at + timedelta(seconds=settings.SELLER_OTP_RESEND_COOLDOWN)
         return {
             'verified': obj.mobile_verified,
             'number_masked': obj.mobile_number_masked,
-            'code_sent': bool(obj.otp_hash),
-            'code_expires_at': obj.otp_expires_at if obj.otp_hash else None,
-            'resend_available_at': resend_at,
         }
 
     def get_rejection_reason(self, obj):

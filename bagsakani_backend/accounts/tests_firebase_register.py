@@ -75,7 +75,8 @@ class FirebaseRegistrationTests(APITestCase):
         self.assertEqual(res.data['user']['id'], user.id)
         self.assertEqual(user.firebase_uid, 'ana-uid')
         self.assertEqual(user.name, 'Ana Reyes')
-        self.assertEqual(user.phone, '09171234567')
+        # Philippine mobile numbers are stored in one format.
+        self.assertEqual(user.phone, '+639171234567')
         self.assertEqual(user.role, User.Role.BUYER)
         self.assertTrue(user.is_verified)
         # Firebase holds the password; Django stores none.

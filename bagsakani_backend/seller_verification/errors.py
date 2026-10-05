@@ -94,46 +94,10 @@ class ProviderRejectedImage(VerificationError):
     message = 'We could not process this photo. Please retake it and try again.'
 
 
-class InvalidMobileNumber(VerificationError):
-    error_code = 'INVALID_MOBILE_NUMBER'
-    message = 'Please enter a valid Philippine mobile number, for example 0917 123 4567.'
-
-
-class SMSUnavailable(VerificationError):
-    status_code = 503
-    error_code = 'SMS_UNAVAILABLE'
-    message = 'We could not send a text message right now. Please try again in a few minutes.'
-
-
-class NoCode(VerificationError):
-    error_code = 'NO_CODE'
-    message = 'Please request a code first.'
-
-
-class InvalidCode(VerificationError):
-    error_code = 'INVALID_CODE'
-    message = 'That code is not correct. Please check it and try again.'
-
-
-class CodeExpired(VerificationError):
-    error_code = 'CODE_EXPIRED'
-    message = 'This code has expired. Please request a new one.'
-
-
-class TooManyAttempts(VerificationError):
-    status_code = 429
-    error_code = 'TOO_MANY_ATTEMPTS'
-    message = 'Too many incorrect codes. Please request a new code.'
-
-
-class ResendCooldown(VerificationError):
-    status_code = 429
-    error_code = 'RESEND_COOLDOWN'
-
-    def __init__(self, retry_after):
-        super().__init__(
-            f'Please wait {retry_after} seconds before requesting another code.', retry_after=retry_after,
-        )
+class PhoneNotVerified(VerificationError):
+    status_code = 409
+    error_code = 'PHONE_NOT_VERIFIED'
+    message = 'Please verify your mobile number with the code we text you first.'
 
 
 class ReviewError(Exception):

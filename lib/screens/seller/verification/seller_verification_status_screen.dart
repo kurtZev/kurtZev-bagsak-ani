@@ -73,8 +73,8 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
         backgroundColor: AppColors.surface,
         title: Text('Start over?', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold)),
         content: Text(
-          'Your ID photo, selfie and mobile number for this attempt will be cleared and you will begin again '
-          'from the ID step.',
+          'Your mobile number, ID photo and selfie for this attempt will be cleared and you will begin again '
+          'from the mobile number step.',
           style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.4),
         ),
         actions: [

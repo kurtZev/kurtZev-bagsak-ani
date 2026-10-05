@@ -378,13 +378,16 @@ REST_FRAMEWORK = {
         'subscription_change': '10/h',
         'subscription_credit': '30/h',
 
+        # Saving a Firebase-verified phone number. Firebase limits the SMS
+        # codes themselves; this bounds token checks per user.
+        'phone_verify': '20/h',
+
         # Seller identity verification. Document and selfie checks are paid
-        # ID Analyzer calls; mobile codes are paid SMS.
+        # ID Analyzer calls.
         'seller_verification_start': '20/d',
         'seller_verification_document': '10/d',
         'seller_verification_selfie': '10/d',
-        'seller_verification_mobile_send': '5/h',
-        'seller_verification_mobile_verify': '20/h',
+        'seller_verification_mobile_confirm': '20/h',
 
         # Chat (REST and WebSocket share chat_message)
         'chat_conversation': '30/h',
@@ -519,18 +522,8 @@ SELLER_VERIFICATION_TEMP_IMAGE_HOURS = int(os.getenv('SELLER_VERIFICATION_TEMP_I
 # rotation does not make stored values unreadable.
 IDENTITY_FIELD_ENCRYPTION_KEY = os.getenv('IDENTITY_FIELD_ENCRYPTION_KEY', '')
 
-# SMS for seller mobile-number codes: 'console' (development: printed to the
-# server console), 'semaphore' (https://semaphore.co, Philippine gateway) or
-# 'disabled'. Production defaults to disabled until a gateway is configured.
-SMS_BACKEND = os.getenv('SMS_BACKEND', 'console' if DEBUG else 'disabled')
-SEMAPHORE_API_KEY = os.getenv('SEMAPHORE_API_KEY', '')
-SEMAPHORE_SENDER_NAME = os.getenv('SEMAPHORE_SENDER_NAME', '')
-SMS_TIMEOUT_SECONDS = int(os.getenv('SMS_TIMEOUT_SECONDS', '15'))
-# Seller mobile codes: same rules as the email codes (hashed, expiring,
-# attempt-limited, resend cooldown).
-SELLER_OTP_LIFETIME = int(os.getenv('SELLER_OTP_LIFETIME', '300'))  # 5 minutes
-SELLER_OTP_MAX_ATTEMPTS = int(os.getenv('SELLER_OTP_MAX_ATTEMPTS', '5'))
-SELLER_OTP_RESEND_COOLDOWN = int(os.getenv('SELLER_OTP_RESEND_COOLDOWN', '60'))  # seconds
+# Seller mobile numbers are verified with Firebase Phone Authentication
+# (no SMS gateway here): see seller_verification.services.workflow.confirm_mobile.
 
 # Without this, Python only prints WARNING and above, so the scanner's step-by-
 # step diagnostics never reach the Render log. Scoped to the scanner's loggers;

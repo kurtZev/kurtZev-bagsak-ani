@@ -6,7 +6,7 @@ import 'id_capture_screen.dart';
 import 'verification_widgets.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
-/// Step 1a: which Philippine ID the seller will photograph. The list is the
+/// Step 2a: which Philippine ID the seller will photograph. The list is the
 /// backend's, so supported IDs change without an app update.
 class IdTypeSelectionScreen extends StatefulWidget {
   final VerificationFlow flow;
@@ -37,7 +37,7 @@ class _IdTypeSelectionScreenState extends State<IdTypeSelectionScreen> {
     final documents = widget.state.supportedDocuments;
     return VerificationScaffold(
       title: 'Choose your ID',
-      step: 1,
+      step: 2,
       bottom: VerificationPrimaryButton(
         key: const ValueKey('id_type_next'),
         label: 'Next',

@@ -11,8 +11,8 @@ from unittest import mock
 import requests
 from django.test import SimpleTestCase, override_settings
 
+from accounts.phone_numbers import mask_ph_mobile, normalize_ph_mobile
 from seller_verification.services import id_analyzer_service as provider
-from seller_verification.services import otp, sms
 
 FAKE_KEY = 'test-idanalyzer-key-not-real'
 
@@ -309,54 +309,15 @@ class ConfigurationTests(SimpleTestCase):
         self.assertTrue(provider.is_configured())
 
 
-class OtpHelperTests(SimpleTestCase):
+class PhoneNumberTests(SimpleTestCase):
 
     def test_ph_mobile_spellings(self):
-        for raw in ('09171234567', '0917 123 4567', '+639171234567', '639171234567', '9171234567'):
-            self.assertEqual(otp.normalize_ph_mobile(raw), '+639171234567')
-        for raw in ('', '12345', '+15551234567', '0817123456', '0917123456789'):
-            self.assertIsNone(otp.normalize_ph_mobile(raw))
+        for raw in ('09171234567', '0917 123 4567', '0917-123-4567', '+639171234567', '+63 917 123 4567',
+                    '639171234567', '9171234567'):
+            self.assertEqual(normalize_ph_mobile(raw), '+639171234567')
+        for raw in ('', None, '12345', '+15551234567', '0817123456', '0917123456789', '08171234567'):
+            self.assertIsNone(normalize_ph_mobile(raw))
 
-    def test_code_hash_is_bound_to_verification_and_number(self):
-        stored = otp.hash_code(1, '+639171234567', '123456')
-        self.assertNotIn('123456', stored)
-        self.assertTrue(otp.code_matches(stored, 1, '+639171234567', '123456'))
-        self.assertFalse(otp.code_matches(stored, 2, '+639171234567', '123456'))
-        self.assertFalse(otp.code_matches(stored, 1, '+639179999999', '123456'))
-        self.assertFalse(otp.code_matches(stored, 1, '+639171234567', '654321'))
-        self.assertFalse(otp.code_matches(stored, 1, '+639171234567', 'abcdef'))
-
-
-class SmsBackendTests(SimpleTestCase):
-
-    @override_settings(DEBUG=False, SMS_BACKEND='console')
-    def test_console_backend_refused_in_production(self):
-        self.assertFalse(sms.is_available())
-        with self.assertRaises(sms.SMSNotConfigured):
-            sms.send_verification_code('+639171234567', '123456', 5)
-
-    @override_settings(SMS_BACKEND='disabled')
-    def test_disabled(self):
-        self.assertFalse(sms.is_available())
-
-    @override_settings(SMS_BACKEND='semaphore', SEMAPHORE_API_KEY='sem-key', SEMAPHORE_SENDER_NAME='BAGSAKANI')
-    def test_semaphore_request(self):
-        with mock.patch('seller_verification.services.sms.requests.post') as post:
-            post.return_value = _http(200, [{'message_id': 1, 'status': 'Pending', 'code': '123456'}])
-            sms.send_verification_code('+639171234567', '123456', 5)
-        self.assertEqual(post.call_args.args[0], sms.SEMAPHORE_OTP_URL)
-        data = post.call_args.kwargs['data']
-        self.assertEqual(data['number'], '639171234567')
-        self.assertEqual(data['code'], '123456')
-        self.assertIn('{otp}', data['message'])
-        self.assertEqual(data['sendername'], 'BAGSAKANI')
-
-    @override_settings(SMS_BACKEND='semaphore', SEMAPHORE_API_KEY='sem-key')
-    def test_semaphore_failures(self):
-        for response in (_http(500, None), _http(200, []), _http(200, [{'status': 'Failed'}])):
-            with mock.patch('seller_verification.services.sms.requests.post', return_value=response):
-                with self.assertRaises(sms.SMSError):
-                    sms.send_verification_code('+639171234567', '123456', 5)
-        with mock.patch('seller_verification.services.sms.requests.post', side_effect=requests.Timeout()):
-            with self.assertRaises(sms.SMSError):
-                sms.send_verification_code('+639171234567', '123456', 5)
+    def test_mask(self):
+        self.assertEqual(mask_ph_mobile('09171234567'), '+63 9•• ••• 4567')
+        self.assertEqual(mask_ph_mobile('not a number'), '')

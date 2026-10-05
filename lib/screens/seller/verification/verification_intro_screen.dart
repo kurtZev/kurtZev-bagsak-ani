@@ -47,9 +47,9 @@ class _VerificationIntroScreenState extends State<VerificationIntroScreen> {
   @override
   Widget build(BuildContext context) {
     const steps = [
+      (Icons.sms_outlined, 'Enter the code we text to your mobile number'),
       (Icons.badge_outlined, 'Take a photo of your government ID'),
       (Icons.face_retouching_natural_rounded, 'Take a selfie so we can match it to your ID'),
-      (Icons.sms_outlined, 'Enter the code we text to your mobile number'),
       (Icons.verified_user_outlined, 'A BagsakAni admin reviews and approves'),
     ];
     return VerificationScaffold(
@@ -110,9 +110,9 @@ class _VerificationIntroScreenState extends State<VerificationIntroScreen> {
           const VerificationNotice(
             icon: Icons.checklist_rounded,
             title: 'Have these ready',
-            message: '• A valid Philippine government ID (not expired)\n'
-                '• A bright place to take photos\n'
-                '• Your phone that can receive text messages',
+            message: '• Your phone that can receive text messages\n'
+                '• A valid Philippine government ID (not expired)\n'
+                '• A bright place to take photos',
           ),
           const SizedBox(height: AppSpace.md),
           const VerificationNotice(

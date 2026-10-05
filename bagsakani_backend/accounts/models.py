@@ -68,6 +68,12 @@ class User(AbstractBaseUser, PermissionsMixin):
     name = models.CharField(max_length=255)
     email = models.EmailField(unique=True, db_index=True)
     phone = models.CharField(max_length=20, blank=True, null=True)
+    # True only after /api/auth/firebase/phone/verify/ read ``phone`` from a
+    # Firebase ID token whose UID is this user's firebase_uid, i.e. Firebase
+    # Phone Authentication confirmed the SMS code. Never set from app data.
+    # Changing ``phone`` to another number clears it (see save()).
+    phone_verified = models.BooleanField(default=False)
+    phone_verified_at = models.DateTimeField(null=True, blank=True)
     profile_image = models.ImageField(upload_to='profiles/', blank=True, null=True)
     role = models.CharField(
         max_length=20,
@@ -113,6 +119,9 @@ class User(AbstractBaseUser, PermissionsMixin):
         # The address whose ownership is_verified refers to.
         # __dict__, not self.email: a deferred field would cost a query here.
         self._loaded_email = self.__dict__.get('email') if self.pk else None
+        # The number and verification time phone_verified refers to.
+        self._loaded_phone = self.__dict__.get('phone') if self.pk else None
+        self._loaded_phone_verified_at = self.__dict__.get('phone_verified_at') if self.pk else None
 
     def save(self, *args, **kwargs):
         if self.email:
@@ -124,8 +133,27 @@ class User(AbstractBaseUser, PermissionsMixin):
             update_fields = kwargs.get('update_fields')
             if update_fields is not None and 'email' in update_fields:
                 kwargs['update_fields'] = set(update_fields) | {'is_verified'}
+        # Same for the phone: another number (not just another spelling of
+        # it) must be verified again -- unless this save is the verification.
+        if self.phone_verified and self.pk and self._phone_changed() \
+                and self.phone_verified_at == self._loaded_phone_verified_at:
+            self.phone_verified = False
+            self.phone_verified_at = None
+            update_fields = kwargs.get('update_fields')
+            if update_fields is not None and 'phone' in update_fields:
+                kwargs['update_fields'] = set(update_fields) | {'phone_verified', 'phone_verified_at'}
         super().save(*args, **kwargs)
         self._loaded_email = self.email
+        self._loaded_phone = self.phone
+        self._loaded_phone_verified_at = self.phone_verified_at
+
+    def _phone_changed(self):
+        from .phone_numbers import normalize_ph_mobile
+
+        old, new = self._loaded_phone or '', self.phone or ''
+        if old == new:
+            return False
+        return normalize_ph_mobile(old) is None or normalize_ph_mobile(old) != normalize_ph_mobile(new)
 
     def __str__(self):
         return f"{self.email} ({self.role})"

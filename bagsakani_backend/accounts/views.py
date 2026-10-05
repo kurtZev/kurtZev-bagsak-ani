@@ -31,6 +31,7 @@ from .serializers import (
     UserRegistrationSerializer,
     CustomTokenObtainPairSerializer,
     FirebaseLoginSerializer,
+    FirebasePhoneVerifySerializer,
     FirebaseRegistrationSerializer,
     ChangePasswordSerializer,
     VerifyEmailSerializer,
@@ -425,6 +426,35 @@ class FirebaseRegisterView(generics.CreateAPIView):
                 "user": UserSerializer(user, context=self.get_serializer_context()).data,
             },
             status=status.HTTP_201_CREATED,
+        )
+
+
+class FirebasePhoneVerifyView(generics.GenericAPIView):
+    """
+    POST /api/auth/firebase/phone/verify/
+    Body: { "id_token": "<Firebase ID token>" }
+
+    For the signed-in user (BagsakAni session required): saves the phone
+    number Firebase Phone Authentication verified, read from the ID token
+    -- see FirebasePhoneVerifySerializer. Answers
+    { "success": true, "phone_verified": true, "phone_number": "+639..." }.
+    """
+    serializer_class = FirebasePhoneVerifySerializer
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'phone_verify'
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response(
+            {
+                'success': True,
+                'phone_verified': user.phone_verified,
+                'phone_number': user.phone,
+                'phone_verified_at': user.phone_verified_at,
+            },
+            status=status.HTTP_200_OK,
         )
 
 

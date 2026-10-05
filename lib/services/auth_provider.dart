@@ -143,6 +143,32 @@ class AuthProvider extends ChangeNotifier {
     return '';
   }
 
+  /// True only when the backend says Firebase Phone Authentication verified
+  /// [phone]; the app never decides this itself.
+  bool get phoneVerified => _currentUser?['phone_verified'] == true;
+
+  /// Sends the Firebase ID token -- issued after the verified phone number
+  /// was linked to this account's Firebase sign-in -- to Django, which
+  /// checks it with the Firebase Admin SDK and saves the number it reads
+  /// from the token. Returns that number (`+639...`).
+  Future<String> confirmFirebasePhone(String idToken) async {
+    final response = await apiService.post(
+      '/api/auth/firebase/phone/verify/',
+      body: {'id_token': idToken},
+    );
+    final phone = response is Map ? response['phone_number']?.toString() : null;
+    if (response is! Map || response['phone_verified'] != true || phone == null || phone.isEmpty) {
+      throw ApiException('We could not verify your phone number. Please try again.');
+    }
+    if (_currentUser != null) {
+      _currentUser!['phone'] = phone;
+      _currentUser!['phone_verified'] = true;
+      await apiService.saveUser(_currentUser!);
+      notifyListeners();
+    }
+    return phone;
+  }
+
   /// The signed-in user's own profile picture, resolved to a loadable URL.
   ///
   /// Empty means "this account has no profile picture" — callers show the

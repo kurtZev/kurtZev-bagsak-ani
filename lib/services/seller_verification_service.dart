@@ -82,20 +82,10 @@ class SellerVerificationService extends ChangeNotifier {
     return (_apply(response), VerificationStepResult.fromJson(_result(response)));
   }
 
-  /// Texts a code; returns the state and the seconds until a resend is allowed.
-  Future<(SellerVerificationState, int)> sendCode(String mobileNumber) async {
-    final response = await _api.post(
-      '$_base/mobile/send/',
-      body: {'mobile_number': mobileNumber},
-      timeout: const Duration(seconds: 45),
-    );
-    final otp = response is Map && response['otp'] is Map ? response['otp'] as Map : const {};
-    final resendIn = otp['resend_in'] is int ? otp['resend_in'] as int : 60;
-    return (_apply(response), resendIn);
-  }
-
-  Future<SellerVerificationState> verifyCode(String code) async =>
-      _apply(await _api.post('$_base/mobile/verify/', body: {'code': code}));
+  /// Uses the account's phone number, already verified with Firebase Phone
+  /// Authentication and saved by the backend, for this verification. No
+  /// number is sent: the backend only trusts the one it verified itself.
+  Future<SellerVerificationState> confirmMobile() async => _apply(await _api.post('$_base/mobile/confirm/'));
 
   static Map<String, dynamic>? _result(dynamic response) =>
       response is Map && response['result'] is Map ? Map<String, dynamic>.from(response['result']) : null;

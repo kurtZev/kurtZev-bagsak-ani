@@ -1,15 +1,19 @@
 """
 The seller identity verification workflow.
 
-    start -> DOCUMENT -> SELFIE -> MOBILE -> PENDING_ADMIN_REVIEW
+    start -> MOBILE -> DOCUMENT -> SELFIE -> PENDING_ADMIN_REVIEW
           -> APPROVED | REJECTED | RESUBMISSION_REQUIRED (by an admin)
+
+The MOBILE step sends no SMS itself: Firebase Phone Authentication texts and
+checks the code, /api/auth/firebase/phone/verify/ records the number on the
+User from the verified Firebase ID token, and confirm_mobile() copies that
+number here. A phone number never comes from the app.
 
 This module is the only code that changes a SellerVerification or
 SellerProfile.identity_verified. Passing every automated check never
 approves anyone: it only puts the verification in front of an admin.
 """
 import logging
-import math
 import os
 import uuid
 from contextlib import contextmanager
@@ -18,16 +22,17 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
-from django.db.models import F, Q
+from django.db.models import Q
 from django.utils import timezone
 
+from accounts.phone_numbers import normalize_ph_mobile
 from sellers.models import SellerProfile
 
 from .. import errors
 from ..documents import EXPECTED_COUNTRY, get_document
 from ..models import SellerVerification, SellerVerificationEvent
 from . import id_analyzer_service as provider
-from . import otp, sms
+from . import otp
 
 logger = logging.getLogger('seller_verification')
 
@@ -56,9 +61,8 @@ DOCUMENT_DETAIL_MESSAGES = {
     'TYPE_MISMATCH': 'This does not look like the ID type you selected. Please check your choice and try again.',
 }
 SELFIE_MESSAGES = {
-    SelfieOutcome.PASSED: 'Your selfie matched your ID. Next, verify your mobile number.',
-    SelfieOutcome.REVIEW: 'Your selfie was received and our team will double-check it. '
-                          'Next, verify your mobile number.',
+    SelfieOutcome.PASSED: 'Your selfie matched your ID.',
+    SelfieOutcome.REVIEW: 'Your selfie was received and our team will double-check it.',
     SelfieOutcome.RETAKE_SELFIE: 'We could not see your face clearly. Face the camera in good light and '
                                  'take the selfie again.',
     SelfieOutcome.RETAKE_DOCUMENT: 'We could not read the photo on your ID. Please take a new photo of your ID.',
@@ -93,7 +97,7 @@ _SELFIE_FIELD_DEFAULTS = {
 }
 _MOBILE_FIELD_DEFAULTS = {
     'mobile_number': '', 'mobile_number_last4': '', 'mobile_number_hash': '', 'mobile_verified': False,
-    'mobile_verified_at': None, 'otp_hash': '', 'otp_sent_at': None, 'otp_expires_at': None, 'otp_attempts': 0,
+    'mobile_verified_at': None,
 }
 
 
@@ -274,7 +278,8 @@ def start(user, restart=False):
     """
     Returns the seller's in-progress verification, creating one when needed.
     A seller asked to resubmit gets a fresh row; the previous one stays as it
-    was. ``restart`` clears an unfinished attempt and begins from the ID again.
+    was. ``restart`` clears an unfinished attempt and begins again from the
+    mobile number.
     """
     profile = _seller_profile(user)
     if profile.identity_verified:
@@ -290,7 +295,7 @@ def start(user, restart=False):
                 raise errors.Busy()
             _discard_document_image(current)
             _reset(current, {**_DOCUMENT_FIELD_DEFAULTS, **_SELFIE_FIELD_DEFAULTS, **_MOBILE_FIELD_DEFAULTS})
-            current.current_step = Step.DOCUMENT
+            current.current_step = Step.MOBILE
             current.save()
             _log(current, Action.RESTARTED, actor=user)
         return current
@@ -304,7 +309,7 @@ def start(user, restart=False):
     try:
         with transaction.atomic():
             verification = SellerVerification.objects.create(
-                user=user, seller=profile, status=Status.IN_PROGRESS, current_step=Step.DOCUMENT,
+                user=user, seller=profile, status=Status.IN_PROGRESS, current_step=Step.MOBILE,
             )
     except IntegrityError:
         # A second request started one at the same moment.
@@ -431,7 +436,9 @@ def submit_selfie(user, frames):
         if passed:
             # Compared: the ID photo is no longer needed.
             _discard_document_image(verification)
-            verification.current_step = Step.MOBILE
+            if not verification.mobile_verified:
+                # An attempt started before the mobile step came first.
+                verification.current_step = Step.MOBILE
         elif result.outcome == SelfieOutcome.RETAKE_DOCUMENT:
             attempts = verification.document_attempts
             _discard_document_image(verification)
@@ -445,122 +452,61 @@ def submit_selfie(user, frames):
             outcome=result.outcome, decision=result.decision, warnings=result.warning_codes,
             face_match_passed=result.face_match_passed, liveness_passed=result.liveness_passed,
         )
+        if passed and verification.mobile_verified:
+            # The last automated check: on to the admin.
+            _submit_for_review(verification, user)
 
     message = SELFIE_DETAIL_MESSAGES.get(result.detail) or SELFIE_MESSAGES[result.outcome]
     return verification, {'outcome': result.outcome, 'message': message, 'can_continue': passed}
 
 
-def send_mobile_code(user, raw_number):
+def confirm_mobile(user):
+    """
+    Uses the account's Firebase-verified phone number for this verification.
+
+    The number is the one /api/auth/firebase/phone/verify/ saved from a
+    verified Firebase ID token; nothing the app sends is read here. Next
+    comes the ID, or -- for an attempt that already passed the ID and
+    selfie -- the admin review.
+    """
     verification = _require_step(user, (Step.MOBILE,))
-    number = otp.normalize_ph_mobile(raw_number)
+    user.refresh_from_db(fields=['phone', 'phone_verified', 'phone_verified_at'])
+    number = normalize_ph_mobile(user.phone) if user.phone_verified else None
     if number is None:
-        raise errors.InvalidMobileNumber()
-    if not sms.is_available():
-        logger.error('Seller verification SMS is not available (SMS_BACKEND=%s).', settings.SMS_BACKEND)
-        raise errors.SMSUnavailable()
-
-    now = timezone.now()
-    cooldown = settings.SELLER_OTP_RESEND_COOLDOWN
-    lifetime = settings.SELLER_OTP_LIFETIME
-    code = otp.generate_code()
-    # One atomic claim: the cooldown holds even for simultaneous requests.
-    claimed = (
-        SellerVerification.objects
-        .filter(pk=verification.pk, status=Status.IN_PROGRESS, current_step=Step.MOBILE)
-        .filter(Q(otp_sent_at__isnull=True) | Q(otp_sent_at__lte=now - timedelta(seconds=cooldown)))
-        .update(
-            mobile_number=number,
-            mobile_number_last4=number[-4:],
-            mobile_number_hash=otp.hash_mobile_number(number),
-            mobile_verified=False,
-            mobile_verified_at=None,
-            otp_hash=otp.hash_code(verification.pk, number, code),
-            otp_sent_at=now,
-            otp_expires_at=now + timedelta(seconds=lifetime),
-            otp_attempts=0,
-            otp_send_count=F('otp_send_count') + 1,
-        )
-    )
-    if not claimed:
-        verification.refresh_from_db()
-        if verification.otp_sent_at is not None:
-            wait = cooldown - (now - verification.otp_sent_at).total_seconds()
-            raise errors.ResendCooldown(max(1, math.ceil(wait)))
-        raise errors.WrongStep(current_step=verification.current_step)
-
-    try:
-        sms.send_verification_code(number, code, max(1, lifetime // 60))
-    except sms.SMSError:
-        # Not sent: drop the code and let the seller try again straight away.
-        SellerVerification.objects.filter(pk=verification.pk).update(
-            otp_hash='', otp_sent_at=None, otp_expires_at=None,
-        )
-        raise errors.SMSUnavailable()
-
-    verification.refresh_from_db()
-    _log(verification, Action.MOBILE_CODE_SENT, actor=user)
-    return verification, {
-        'sent': True,
-        'expires_in': lifetime,
-        'resend_in': cooldown,
-        'mobile_number_masked': verification.mobile_number_masked,
-    }
-
-
-def verify_mobile_code(user, code):
-    verification = _require_step(user, (Step.MOBILE,))
-    stored_hash = verification.otp_hash
-    if not stored_hash:
-        raise errors.NoCode()
-    if verification.otp_expires_at is None or timezone.now() >= verification.otp_expires_at:
-        raise errors.CodeExpired()
-
-    max_attempts = settings.SELLER_OTP_MAX_ATTEMPTS
-    # Counted before comparing, atomically, so parallel guesses cannot
-    # exceed the limit.
-    counted = (
-        SellerVerification.objects
-        .filter(pk=verification.pk, otp_hash=stored_hash, otp_attempts__lt=max_attempts)
-        .update(otp_attempts=F('otp_attempts') + 1)
-    )
-    if not counted:
-        verification.refresh_from_db()
-        if verification.otp_hash != stored_hash:
-            raise errors.NoCode()
-        raise errors.TooManyAttempts()
-
-    if not otp.code_matches(stored_hash, verification.pk, verification.mobile_number, code):
-        verification.refresh_from_db()
-        _log(verification, Action.MOBILE_CODE_FAILED, actor=user)
-        remaining = max(0, max_attempts - verification.otp_attempts)
-        if remaining == 0:
-            raise errors.TooManyAttempts()
-        raise errors.InvalidCode(attempts_remaining=remaining)
+        raise errors.PhoneNotVerified()
 
     with transaction.atomic():
         verification = SellerVerification.objects.select_for_update().get(pk=verification.pk)
-        if verification.otp_hash != stored_hash:
-            # Spent by a simultaneous request.
-            raise errors.NoCode()
-        verification.otp_hash = ''
-        verification.otp_expires_at = None
+        if verification.status != Status.IN_PROGRESS or verification.current_step != Step.MOBILE:
+            raise errors.WrongStep(current_step=verification.current_step)
+        verification.mobile_number = number
+        verification.mobile_number_last4 = number[-4:]
+        verification.mobile_number_hash = otp.hash_mobile_number(number)
         verification.mobile_verified = True
-        verification.mobile_verified_at = timezone.now()
+        verification.mobile_verified_at = user.phone_verified_at or timezone.now()
+        resumed = _checks_passed(verification)
+        if not resumed:
+            verification.current_step = Step.DOCUMENT
         verification.save()
-        _log(verification, Action.MOBILE_VERIFIED, actor=user)
-        _submit_for_review(verification, user)
+        _log(verification, Action.MOBILE_VERIFIED, actor=user, method='firebase_phone_auth')
+        if resumed:
+            # An attempt started before the mobile step came first: its ID
+            # and selfie are done, so it goes to the admin now.
+            _submit_for_review(verification, user)
     return verification
 
 
-def _submit_for_review(verification, user):
-    complete = (
+def _checks_passed(verification):
+    return (
         verification.document_outcome in (DocumentOutcome.PASSED, DocumentOutcome.REVIEW)
         and verification.selfie_outcome in (SelfieOutcome.PASSED, SelfieOutcome.REVIEW)
         and verification.face_match_verified
         and verification.liveness_verified
-        and verification.mobile_verified
     )
-    if not complete:
+
+
+def _submit_for_review(verification, user):
+    if not (_checks_passed(verification) and verification.mobile_verified):
         raise errors.WrongStep(current_step=verification.current_step)
 
     previous = verification.status
@@ -623,8 +569,6 @@ def _decide(verification, admin, *, new_status, allowed_from, action, reason='',
             verification.admin_notes = notes
         if new_status != Status.APPROVED:
             _discard_document_image(verification)
-            verification.otp_hash = ''
-            verification.otp_expires_at = None
         verification.save()
 
         seller = verification.seller

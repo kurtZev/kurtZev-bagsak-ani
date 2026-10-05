@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../services/phone_verification_controller.dart';
 import '../../../services/seller_verification_service.dart';
 import '../../../theme/app_colors.dart';
 import '../../../utils/image_picking.dart';
@@ -38,16 +39,20 @@ Future<PickedImage?> pickVerificationPhoto(
 }
 
 /// What every verification screen shares: the backend service, the photo
-/// picker and the photo checks. Tests pass fakes for all three.
+/// picker, the photo checks and the phone verification. Tests pass fakes.
 class VerificationFlow {
   final SellerVerificationService service;
   final VerificationPhotoPicker pickPhoto;
   final ImageQualityCheck checkQuality;
 
+  /// Null: the real Firebase Phone Authentication.
+  final PhoneVerificationController Function()? phoneController;
+
   const VerificationFlow({
     required this.service,
     this.pickPhoto = pickVerificationPhoto,
     this.checkQuality = ImageQualityChecker.check,
+    this.phoneController,
   });
 
   factory VerificationFlow.standard() => VerificationFlow(service: SellerVerificationService.instance);
@@ -56,12 +61,12 @@ class VerificationFlow {
 /// The screen for the step an in-progress verification is waiting on.
 Widget? screenForCurrentStep(SellerVerificationState state, VerificationFlow flow) {
   switch (state.currentStep) {
+    case SellerVerificationState.stepMobile:
+      return MobileVerificationScreen(flow: flow, state: state);
     case SellerVerificationState.stepDocument:
       return IdTypeSelectionScreen(flow: flow, state: state);
     case SellerVerificationState.stepSelfie:
       return SelfieCaptureScreen(flow: flow, state: state);
-    case SellerVerificationState.stepMobile:
-      return MobileVerificationScreen(flow: flow, state: state);
     default:
       return null;
   }
@@ -147,7 +152,7 @@ class VerificationStepIndicator extends StatelessWidget {
 
   const VerificationStepIndicator({super.key, required this.current});
 
-  static const _labels = ['ID', 'Selfie', 'Mobile', 'Review'];
+  static const _labels = ['Mobile', 'ID', 'Selfie', 'Review'];
 
   @override
   Widget build(BuildContext context) {
@@ -419,12 +424,12 @@ class VerificationChecklist extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Column(
         children: [
+          VerificationCheckRow(done: record?.mobileVerified == true, label: 'Mobile number verified', note: mobileNote),
           VerificationCheckRow(done: _documentDone(record), label: 'Government ID checked'),
           VerificationCheckRow(
             done: record?.faceMatchVerified == true && record?.livenessVerified == true,
             label: 'Selfie matches your ID',
           ),
-          VerificationCheckRow(done: record?.mobileVerified == true, label: 'Mobile number verified', note: mobileNote),
           VerificationCheckRow(
             done: state.isApproved,
             label: 'Government ID owner confirmed',

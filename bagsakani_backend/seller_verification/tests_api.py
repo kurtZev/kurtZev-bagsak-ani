@@ -3,10 +3,12 @@ Seller identity verification end to end, through the API and the admin.
 
 ID Analyzer is replaced by ``FakeIDAnalyzer``, which returns provider-shaped
 responses (tests_id_analyzer.scan_response / face_response) through the real
-normalization code, and SMS by a stub that records the code. No test calls a
+normalization code. The mobile number is marked verified on the User the way
+/api/auth/firebase/phone/verify/ does after Firebase Phone Authentication
+(that endpoint is tested in accounts.tests_firebase_phone). No test calls a
 real provider.
 
-    start -> document -> selfie -> mobile send/verify -> PENDING_ADMIN_REVIEW
+    start -> mobile confirm -> document -> selfie -> PENDING_ADMIN_REVIEW
           -> admin approve / reject / request resubmission
 """
 import io
@@ -40,14 +42,12 @@ Status = SellerVerification.Status
 
 BASE = '/api/seller-verification/'
 START, DOCUMENT, SELFIE = BASE + 'start/', BASE + 'document/', BASE + 'selfie/'
-SEND, VERIFY, STATUS = BASE + 'mobile/send/', BASE + 'mobile/verify/', BASE + 'status/'
+CONFIRM, STATUS = BASE + 'mobile/confirm/', BASE + 'status/'
 
 PROVIDER_SETTINGS = dict(
     ID_ANALYZER_API_KEY=FAKE_KEY,
     ID_ANALYZER_PROFILE_ID='test-profile',
     ID_ANALYZER_BASE_URL='https://api2.idanalyzer.com',
-    SMS_BACKEND='semaphore',
-    SEMAPHORE_API_KEY='test-sms-key',
 )
 
 
@@ -98,14 +98,6 @@ class VerificationTestBase(TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-        self.sent_codes = []
-        sms_patcher = mock.patch(
-            'seller_verification.services.sms.send_verification_code',
-            side_effect=lambda number, code, minutes: self.sent_codes.append((number, code)),
-        )
-        sms_patcher.start()
-        self.addCleanup(sms_patcher.stop)
-
         self.user, self.seller = self.make_seller('seller@example.com', 'Juan Santos Dela Cruz')
         self.client = APIClient()
         self.client.force_authenticate(self.user)
@@ -118,8 +110,25 @@ class VerificationTestBase(TestCase):
 
     # ── Flow helpers ─────────────────────────────────────────────────────
 
-    def start(self, **data):
-        return self.client.post(START, data, format='json')
+    def start(self, mobile=True, **data):
+        """Starts; with ``mobile`` also passes the first step (the phone)."""
+        response = self.client.post(START, data, format='json')
+        if mobile and response.status_code == 200 and response.data['verification']['current_step'] == 'MOBILE':
+            self.verify_phone()
+            response = self.confirm_mobile()
+            assert response.status_code == 200, response.data
+        return response
+
+    def verify_phone(self, user=None, number='+639171234567'):
+        """What /api/auth/firebase/phone/verify/ saves after Firebase confirmed the code."""
+        user = user or self.user
+        user.phone = number
+        user.phone_verified = True
+        user.phone_verified_at = timezone.now()
+        user.save()
+
+    def confirm_mobile(self, **data):
+        return self.client.post(CONFIRM, data, format='json')
 
     def upload_document(self, document_type='PH_NATIONAL_ID', back=True, **extra):
         data = {'document_type': document_type, 'document_front': image_file('front.jpg')}
@@ -132,19 +141,10 @@ class VerificationTestBase(TestCase):
         files = [image_file(f'selfie{i}.jpg', size=(480, 640)) for i in range(frames)]
         return self.client.post(SELFIE, {'selfie': files}, format='multipart')
 
-    def send_code(self, number='0917 123 4567'):
-        return self.client.post(SEND, {'mobile_number': number}, format='json')
-
-    def verify_code(self, code=None):
-        code = code if code is not None else self.sent_codes[-1][1]
-        return self.client.post(VERIFY, {'code': code}, format='json')
-
     def complete_flow(self):
         self.assertEqual(self.start().status_code, 200)
         self.assertEqual(self.upload_document().status_code, 200)
-        self.assertEqual(self.upload_selfie().status_code, 200)
-        self.assertEqual(self.send_code().status_code, 200)
-        response = self.verify_code()
+        response = self.upload_selfie()
         self.assertEqual(response.status_code, 200, response.data)
         return SellerVerification.objects.get(user=self.user, status=Status.PENDING_ADMIN_REVIEW)
 
@@ -156,7 +156,7 @@ class AuthenticationAndAuthorizationTests(VerificationTestBase):
 
     def test_every_endpoint_requires_sign_in(self):
         anonymous = APIClient()
-        for url in (START, DOCUMENT, SELFIE, SEND, VERIFY):
+        for url in (START, CONFIRM, DOCUMENT, SELFIE):
             self.assertEqual(anonymous.post(url, {}).status_code, 401, url)
         self.assertEqual(anonymous.get(STATUS).status_code, 401)
 
@@ -187,7 +187,7 @@ class AuthenticationAndAuthorizationTests(VerificationTestBase):
         self.assertEqual(status_response.data['status'], 'NOT_STARTED')
         self.assertIsNone(status_response.data['verification'])
         # Writes act on the caller's own (missing) verification, never another's.
-        response = client.post(SEND, {'mobile_number': '09171234567'}, format='json')
+        response = client.post(CONFIRM, {}, format='json')
         self.assertEqual(response.data['error_code'], 'NOT_STARTED')
         # There is no way to name another user's verification in a request.
         response = client.post(START, {'user': self.user.pk, 'verification': 1}, format='json')
@@ -205,18 +205,19 @@ class AuthenticationAndAuthorizationTests(VerificationTestBase):
 
 class FlowTests(VerificationTestBase):
 
-    def test_start_creates_in_progress_verification_at_document_step(self):
-        response = self.start()
+    def test_start_creates_in_progress_verification_at_mobile_step(self):
+        response = self.start(mobile=False)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data['status'], 'IN_PROGRESS')
-        self.assertEqual(response.data['verification']['current_step'], 'DOCUMENT')
+        self.assertEqual(response.data['verification']['current_step'], 'MOBILE')
+        self.assertNotIn('sms_available', response.data)
         self.assertTrue(response.data['service_available'])
         self.assertTrue(any(d['code'] == 'PH_NATIONAL_ID' for d in response.data['supported_documents']))
         self.assertEqual(SellerVerificationEvent.objects.filter(action='STARTED').count(), 1)
 
     def test_start_twice_resumes_the_same_verification(self):
-        first = self.start().data['verification']['id']
-        self.assertEqual(self.start().data['verification']['id'], first)
+        first = self.start(mobile=False).data['verification']['id']
+        self.assertEqual(self.start(mobile=False).data['verification']['id'], first)
         self.assertEqual(SellerVerification.objects.filter(user=self.user).count(), 1)
 
     def test_document_success_moves_to_selfie_and_stores_only_minimum_data(self):
@@ -354,11 +355,16 @@ class FlowTests(VerificationTestBase):
 
     def test_steps_must_be_taken_in_order(self):
         self.assertEqual(self.upload_document().data['error_code'], 'NOT_STARTED')
-        self.start()
+        self.start(mobile=False)
+        # The phone comes first.
+        self.assertEqual(self.upload_document().data['error_code'], 'WRONG_STEP')
         self.assertEqual(self.upload_selfie().data['error_code'], 'WRONG_STEP')
-        self.assertEqual(self.send_code().data['error_code'], 'WRONG_STEP')
+        self.verify_phone()
+        self.assertEqual(self.confirm_mobile().status_code, 200)
+        self.assertEqual(self.upload_selfie().data['error_code'], 'WRONG_STEP')
+        self.assertEqual(self.confirm_mobile().data['error_code'], 'WRONG_STEP')
 
-    def test_selfie_success_deletes_the_id_photo_and_moves_to_mobile(self):
+    def test_selfie_success_deletes_the_id_photo_and_submits_for_review(self):
         self.start()
         self.upload_document()
         stored_name = self.verification().document_image.name
@@ -371,7 +377,8 @@ class FlowTests(VerificationTestBase):
         self.assertTrue(call['reference'])
 
         v = self.verification()
-        self.assertEqual(v.current_step, 'MOBILE')
+        self.assertEqual(v.status, Status.PENDING_ADMIN_REVIEW)
+        self.assertEqual(v.current_step, 'REVIEW')
         self.assertTrue(v.face_match_verified)
         self.assertTrue(v.liveness_verified)
         self.assertEqual(v.selfie_reference, 'txn-face-1')
@@ -452,111 +459,93 @@ class FlowTests(VerificationTestBase):
         # Nothing can be resubmitted while under review.
         self.assertEqual(self.start().data['error_code'], 'UNDER_REVIEW')
         self.assertEqual(self.upload_document().data['error_code'], 'UNDER_REVIEW')
+        self.assertEqual(self.confirm_mobile().data['error_code'], 'UNDER_REVIEW')
 
     def test_restart_clears_an_unfinished_attempt(self):
         self.start()
         self.upload_document()
-        response = self.start(restart=True)
-        self.assertEqual(response.data['verification']['current_step'], 'DOCUMENT')
+        response = self.start(mobile=False, restart=True)
+        self.assertEqual(response.data['verification']['current_step'], 'MOBILE')
         v = self.verification()
         self.assertFalse(v.document_image)
         self.assertEqual(v.id_name, '')
+        self.assertFalse(v.mobile_verified)
+        self.assertEqual(v.mobile_number, '')
         self.assertTrue(v.events.filter(action='RESTARTED').exists())
 
 
-class MobileCodeTests(VerificationTestBase):
+class MobileStepTests(VerificationTestBase):
+    """The phone is verified by Firebase; this step only reads the User."""
 
     def setUp(self):
         super().setUp()
-        self.start()
-        self.upload_document()
-        self.upload_selfie()
+        self.start(mobile=False)
 
-    def test_otp_success(self):
-        response = self.send_code('0917-123-4567')
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data['otp']['mobile_number_masked'], '+63 9•• ••• 4567')
-        number, code = self.sent_codes[-1]
-        self.assertEqual(number, '+639171234567')
-
+    def test_confirm_uses_the_firebase_verified_account_number(self):
+        self.verify_phone(number='+639171234567')
+        response = self.confirm_mobile()
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data['verification']['current_step'], 'DOCUMENT')
+        self.assertEqual(response.data['verification']['mobile'], {
+            'verified': True, 'number_masked': '+63 9•• ••• 4567',
+        })
         v = self.verification()
-        self.assertNotEqual(v.otp_hash, code)
-        self.assertNotIn(code, v.otp_hash)
-        response = self.verify_code(code)
-        self.assertEqual(response.status_code, 200)
-        v.refresh_from_db()
         self.assertTrue(v.mobile_verified)
-        self.assertEqual(v.otp_hash, '')
+        self.assertIsNotNone(v.mobile_verified_at)
+        self.assertEqual(v.mobile_number, '+639171234567')
+        self.assertEqual(v.mobile_number_last4, '4567')
+        self.assertTrue(v.mobile_number_hash)
+        event = v.events.get(action='MOBILE_VERIFIED')
+        self.assertEqual(event.details, {'method': 'firebase_phone_auth'})
+        # Encrypted at rest.
+        with connection.cursor() as cursor:
+            cursor.execute(
+                'SELECT mobile_number FROM seller_verification_sellerverification WHERE id = %s', [v.pk],
+            )
+            self.assertNotIn('9171234567', cursor.fetchone()[0])
+
+    def test_an_unverified_phone_cannot_pass(self):
+        self.user.phone = '+639171234567'
+        self.user.save()
+        response = self.confirm_mobile()
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.data['error_code'], 'PHONE_NOT_VERIFIED')
+        v = self.verification()
+        self.assertEqual(v.current_step, 'MOBILE')
+        self.assertFalse(v.mobile_verified)
+
+    def test_a_number_or_flag_sent_by_the_app_is_ignored(self):
+        response = self.confirm_mobile(mobile_number='09170000000', mobile_verified=True, phone_verified=True)
+        self.assertEqual(response.data['error_code'], 'PHONE_NOT_VERIFIED')
+        self.verify_phone(number='+639171234567')
+        self.confirm_mobile(mobile_number='09170000000')
+        self.assertEqual(self.verification().mobile_number, '+639171234567')
+
+    def test_changing_the_account_number_requires_verifying_it_again(self):
+        self.verify_phone(number='+639171234567')
+        self.user.phone = '09181112222'
+        self.user.save()
+        self.assertFalse(self.user.phone_verified)
+        self.assertEqual(self.confirm_mobile().data['error_code'], 'PHONE_NOT_VERIFIED')
+
+    def test_an_older_attempt_at_the_mobile_step_goes_to_review(self):
+        # Started before the phone came first: ID and selfie already passed.
+        SellerVerification.objects.filter(user=self.user).update(current_step='DOCUMENT')
+        self.assertEqual(self.upload_document().status_code, 200)
+        self.assertEqual(self.upload_selfie().status_code, 200)
+        self.assertEqual(self.verification().current_step, 'MOBILE')
+
+        self.verify_phone()
+        response = self.confirm_mobile()
+        self.assertEqual(response.status_code, 200, response.data)
+        v = self.verification()
         self.assertEqual(v.status, Status.PENDING_ADMIN_REVIEW)
+        self.assertEqual(v.current_step, 'REVIEW')
+        self.assertTrue(v.mobile_verified)
 
-    def test_wrong_code_then_lockout(self):
-        self.send_code()
-        code = self.sent_codes[-1][1]
-        wrong = '000000' if code != '000000' else '111111'
-        for remaining in (4, 3, 2, 1):
-            response = self.verify_code(wrong)
-            self.assertEqual(response.status_code, 400)
-            self.assertEqual(response.data['error_code'], 'INVALID_CODE')
-            self.assertEqual(response.data['attempts_remaining'], remaining)
-        self.assertEqual(self.verify_code(wrong).data['error_code'], 'TOO_MANY_ATTEMPTS')
-        # Even the right code is refused once locked.
-        response = self.verify_code(code)
-        self.assertEqual(response.status_code, 429)
-        self.assertFalse(self.verification().mobile_verified)
-
-    def test_expired_code(self):
-        self.send_code()
-        SellerVerification.objects.filter(user=self.user).update(otp_expires_at=timezone.now() - timedelta(seconds=1))
-        response = self.verify_code()
-        self.assertEqual(response.data['error_code'], 'CODE_EXPIRED')
-
-    def test_code_is_single_use(self):
-        self.send_code()
-        code = self.sent_codes[-1][1]
-        self.assertEqual(self.verify_code(code).status_code, 200)
-        self.assertEqual(self.verify_code(code).data['error_code'], 'UNDER_REVIEW')
-
-    def test_resend_cooldown_and_new_code_replaces_old(self):
-        self.send_code()
-        first = self.sent_codes[-1][1]
-        response = self.send_code()
-        self.assertEqual(response.status_code, 429)
-        self.assertEqual(response.data['error_code'], 'RESEND_COOLDOWN')
-        self.assertGreater(response.data['retry_after'], 0)
-
-        SellerVerification.objects.filter(user=self.user).update(otp_sent_at=timezone.now() - timedelta(seconds=61))
-        self.assertEqual(self.send_code().status_code, 200)
-        second = self.sent_codes[-1][1]
-        if first != second:
-            self.assertEqual(self.verify_code(first).data['error_code'], 'INVALID_CODE')
-        self.assertEqual(self.verify_code(second).status_code, 200)
-
-    def test_invalid_number(self):
-        for number in ('12345', '+1 555 123 4567', ''):
-            response = self.send_code(number)
-            self.assertEqual(response.status_code, 400)
-        self.assertEqual(self.sent_codes, [])
-
-    def test_sms_failure_does_not_start_the_cooldown(self):
-        from seller_verification.services import sms
-        with mock.patch('seller_verification.services.sms.send_verification_code', side_effect=sms.SMSError('x')):
-            response = self.send_code()
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.data['error_code'], 'SMS_UNAVAILABLE')
-        self.assertEqual(self.send_code().status_code, 200)
-
-    @override_settings(SMS_BACKEND='disabled')
-    def test_sms_not_configured(self):
-        response = self.send_code()
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.data['error_code'], 'SMS_UNAVAILABLE')
-
-    def test_verify_without_requesting_a_code(self):
-        self.assertEqual(self.verify_code('123456').data['error_code'], 'NO_CODE')
-
-    def test_malformed_code_rejected_by_validation(self):
-        self.send_code()
-        self.assertEqual(self.verify_code('12ab').status_code, 400)
+    def test_the_old_sms_endpoints_are_gone(self):
+        for url in (BASE + 'mobile/send/', BASE + 'mobile/verify/'):
+            self.assertEqual(self.client.post(url, {}, format='json').status_code, 404)
 
 
 class ConcurrencyTests(VerificationTestBase):
@@ -616,16 +605,13 @@ class RateLimitTests(VerificationTestBase):
         self.assertEqual(len(self.fake.document_calls), 2)
 
     @THROTTLE_ON
-    @with_rates(seller_verification_mobile_verify='3/h')
-    def test_code_guessing_is_rate_limited(self):
+    @with_rates(seller_verification_mobile_confirm='3/h')
+    def test_mobile_confirm_is_rate_limited(self):
         caches['throttle'].clear()
-        self.start()
-        self.upload_document()
-        self.upload_selfie()
-        self.send_code()
+        self.start(mobile=False)
         for _ in range(3):
-            self.verify_code('000001')
-        self.assertEqual(self.verify_code('000001').status_code, 429)
+            self.confirm_mobile()
+        self.assertEqual(self.confirm_mobile().status_code, 429)
 
 
 class AdminReviewTests(VerificationTestBase):

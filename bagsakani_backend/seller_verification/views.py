@@ -18,13 +18,11 @@ from . import documents
 from .models import SellerVerification
 from .serializers import (
     DocumentSubmitSerializer,
-    MobileSendSerializer,
-    MobileVerifySerializer,
     SelfieSubmitSerializer,
     SellerVerificationStatusSerializer,
     StartSerializer,
 )
-from .services import id_analyzer_service, sms, workflow
+from .services import id_analyzer_service, workflow
 
 
 def status_payload(user, verification=None):
@@ -36,7 +34,6 @@ def status_payload(user, verification=None):
         'is_seller': profile is not None and profile.status != SellerProfile.Status.REJECTED,
         'identity_verified': bool(profile and profile.identity_verified),
         'service_available': not problems,
-        'sms_available': sms.is_available(),
         'supported_documents': documents.as_api_list(),
         'verification': SellerVerificationStatusSerializer(verification).data if verification else None,
     }
@@ -95,25 +92,15 @@ class SelfieView(_VerificationView):
         return Response({**status_payload(request.user, verification), 'result': feedback})
 
 
-class MobileSendView(_VerificationView):
-    """POST {mobile_number}: text a 6-digit code to the seller's phone."""
-    parser_classes = [JSONParser, FormParser]
-    throttle_scope = 'seller_verification_mobile_send'
+class MobileConfirmView(_VerificationView):
+    """
+    POST (no body): use the account's phone number, verified with Firebase
+    Phone Authentication through /api/auth/firebase/phone/verify/, for this
+    verification. Moves on to the ID (or, for an older attempt whose ID and
+    selfie are done, to admin review).
+    """
+    throttle_scope = 'seller_verification_mobile_confirm'
 
     def post(self, request):
-        serializer = MobileSendSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        verification, info = workflow.send_mobile_code(request.user, serializer.validated_data['mobile_number'])
-        return Response({**status_payload(request.user, verification), 'otp': info})
-
-
-class MobileVerifyView(_VerificationView):
-    """POST {code}: confirm the code; a complete verification goes to admin review."""
-    parser_classes = [JSONParser, FormParser]
-    throttle_scope = 'seller_verification_mobile_verify'
-
-    def post(self, request):
-        serializer = MobileVerifySerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        verification = workflow.verify_mobile_code(request.user, serializer.validated_data['code'])
+        verification = workflow.confirm_mobile(request.user)
         return Response(status_payload(request.user, verification))

@@ -12,7 +12,27 @@ from config import throttling
 from config.upload_validation import validate_image_upload
 from . import email_codes
 from .models import User
+from .phone_numbers import normalize_ph_mobile
 from .tokens import password_reset_token_generator, email_verification_token_generator
+
+
+def _clean_phone(value):
+    """
+    Philippine mobile numbers are stored in one format, +639XXXXXXXXX, so the
+    same number never appears in two spellings (and a verified number stays
+    verified when retyped differently). Other numbers keep the old rule.
+    """
+    if value:
+        cleaned = re.sub(r'[\s\-()]', '', value)
+        ph_mobile = normalize_ph_mobile(cleaned)
+        if ph_mobile:
+            return ph_mobile
+        if not re.match(r'^\+?\d{10,15}$', cleaned):
+            raise serializers.ValidationError(
+                "Invalid phone number format. Please provide a valid phone number (e.g., 09123456789 or +639123456789)."
+            )
+        return cleaned
+    return value
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -42,6 +62,8 @@ class UserSerializer(serializers.ModelSerializer):
             'name',
             'email',
             'phone',
+            'phone_verified',
+            'phone_verified_at',
             'profile_image',
             'role',
             'is_buyer',
@@ -59,6 +81,9 @@ class UserSerializer(serializers.ModelSerializer):
         read_only_fields = [
             'id',
             'email',
+            # Set only by /api/auth/firebase/phone/verify/.
+            'phone_verified',
+            'phone_verified_at',
             'role',
             'is_buyer',
             'is_seller',
@@ -115,14 +140,7 @@ class UserSerializer(serializers.ModelSerializer):
         return validate_image_upload(value, max_mb=5, field_label='Profile image')
 
     def validate_phone(self, value):
-        if value:
-            cleaned = re.sub(r'[\s\-()]', '', value)
-            if not re.match(r'^(\+?63|0)9\d{9}$', cleaned) and not re.match(r'^\+?\d{10,15}$', cleaned):
-                raise serializers.ValidationError(
-                    "Invalid phone number format. Please provide a valid phone number (e.g., 09123456789 or +639123456789)."
-                )
-            return cleaned
-        return value
+        return _clean_phone(value)
 
     def validate_name(self, value):
         if not value or not value.strip():
@@ -227,14 +245,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         return email
 
     def validate_phone(self, value):
-        if value:
-            cleaned = re.sub(r'[\s\-()]', '', value)
-            if not re.match(r'^(\+?63|0)9\d{9}$', cleaned) and not re.match(r'^\+?\d{10,15}$', cleaned):
-                raise serializers.ValidationError(
-                    "Invalid phone number format. Please provide a valid phone number (e.g., 09123456789 or +639123456789)."
-                )
-            return cleaned
-        return value
+        return _clean_phone(value)
 
     def validate_role(self, value):
         role = value.strip().upper()
@@ -340,6 +351,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
                 'name': user.name,
                 'email': user.email,
                 'phone': user.phone or '',
+                'phone_verified': user.phone_verified,
                 'role': user.role,
                 'is_buyer': user.is_buyer,
                 'is_seller': user.is_seller,
@@ -818,6 +830,7 @@ class FirebaseLoginSerializer(serializers.Serializer):
                 'name': user.name,
                 'email': user.email,
                 'phone': user.phone or '',
+                'phone_verified': user.phone_verified,
                 'role': user.role,
                 'is_buyer': user.is_buyer,
                 'is_seller': user.is_seller,
@@ -1034,3 +1047,85 @@ class FirebaseLoginUnavailable(APIException):
             'detail': 'Sign-in is temporarily unavailable. Please try again shortly.',
             'error_code': 'FIREBASE_AUTH_UNAVAILABLE',
         })
+
+
+class PhoneVerificationError(APIException):
+    """A Firebase phone verification Django cannot accept; ``error_code`` for the app."""
+    status_code = 400
+
+    def __init__(self, error_code, detail, status_code=None):
+        if status_code is not None:
+            self.status_code = status_code
+        super().__init__({'detail': detail, 'error_code': error_code})
+
+
+class FirebasePhoneVerifySerializer(serializers.Serializer):
+    """
+    Records the phone number Firebase Phone Authentication verified for the
+    signed-in user.
+
+    The app links the phone credential to the user's own Firebase account and
+    sends a fresh ID token. Everything saved comes from that token, checked
+    with the Firebase Admin SDK: the UID must be the one already linked to
+    this Django user, and the number is the token's ``phone_number`` claim,
+    which Firebase sets only after the SMS code was confirmed. A phone
+    number, UID or "verified" flag sent by the app is ignored.
+
+    Invalid tokens answer 400, not 401: a 401 would make the app treat its
+    own BagsakAni session as expired.
+    """
+    id_token = serializers.CharField(write_only=True, trim_whitespace=True)
+
+    def validate(self, attrs):
+        from .firebase_auth import FirebaseAuthUnavailable, InvalidFirebaseToken, verify_firebase_id_token
+
+        user = self.context['request'].user
+        try:
+            claims = verify_firebase_id_token(attrs['id_token'])
+        except InvalidFirebaseToken:
+            raise PhoneVerificationError(
+                'INVALID_FIREBASE_TOKEN', 'We could not confirm your phone number. Please request a new code.',
+            )
+        except FirebaseAuthUnavailable:
+            raise PhoneVerificationError(
+                'FIREBASE_AUTH_UNAVAILABLE',
+                'Phone verification is temporarily unavailable. Please try again shortly.',
+                status_code=503,
+            )
+
+        firebase_uid = claims.get('uid') or claims.get('sub')
+        if not user.firebase_uid:
+            raise PhoneVerificationError(
+                'FIREBASE_NOT_LINKED',
+                'Please log out and log in again, then verify your phone number.',
+                status_code=409,
+            )
+        if firebase_uid != user.firebase_uid:
+            raise PhoneVerificationError(
+                'FIREBASE_ACCOUNT_MISMATCH',
+                'This phone verification belongs to a different sign-in. Please log out and log in again.',
+                status_code=409,
+            )
+
+        phone_claim = claims.get('phone_number')
+        if not phone_claim:
+            raise PhoneVerificationError(
+                'PHONE_NOT_VERIFIED', 'Your phone number is not verified yet. Please enter the code we sent.',
+            )
+        phone = normalize_ph_mobile(phone_claim)
+        if phone is None:
+            raise PhoneVerificationError(
+                'INVALID_PHONE_NUMBER', 'Please enter a valid Philippine mobile number.',
+            )
+        attrs['phone'] = phone
+        return attrs
+
+    def save(self, **kwargs):
+        from django.utils import timezone
+
+        user = self.context['request'].user
+        user.phone = self.validated_data['phone']
+        user.phone_verified = True
+        user.phone_verified_at = timezone.now()
+        user.save(update_fields=['phone', 'phone_verified', 'phone_verified_at', 'updated_at'])
+        return user

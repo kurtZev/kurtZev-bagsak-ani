@@ -1,46 +1,19 @@
 """
-Mobile number helpers and one-time codes for the seller verification.
+Keyed hashes for the seller verification's duplicate check: the same ID
+number or verified mobile number on two accounts. The values themselves are
+never stored in these columns.
 
-Same rules as the email codes in accounts.email_codes: 6 random digits from
-`secrets`, only a keyed HMAC is stored (bound to the verification and the
-number), they expire, are spent after one correct entry, lock after
-SELLER_OTP_MAX_ATTEMPTS wrong entries, and a new one can be requested only
-after SELLER_OTP_RESEND_COOLDOWN.
+The mobile-number code itself is sent and checked by Firebase Phone
+Authentication (see workflow.confirm_mobile); nothing here handles codes.
 """
 import re
-import secrets
 
-from django.utils.crypto import constant_time_compare, salted_hmac
+from django.utils.crypto import salted_hmac
 
-CODE_LENGTH = 6
-_CODE_SALT = 'seller_verification.otp.code'
+from accounts.phone_numbers import normalize_ph_mobile  # noqa: F401 -- kept importable from here
+
 _NUMBER_SALT = 'seller_verification.mobile_number'
 _ID_NUMBER_SALT = 'seller_verification.id_number'
-
-# Philippine mobile numbers: 09XXXXXXXXX, 9XXXXXXXXX, 639XXXXXXXXX, +639XXXXXXXXX.
-_PH_MOBILE = re.compile(r'^(?:\+?63|0)?(9\d{9})$')
-
-
-def normalize_ph_mobile(value):
-    """'+639171234567' for any accepted spelling; None when it is not a PH mobile number."""
-    digits = re.sub(r'[\s\-().]', '', str(value or ''))
-    match = _PH_MOBILE.match(digits)
-    return f'+63{match.group(1)}' if match else None
-
-
-def generate_code():
-    return f'{secrets.randbelow(10 ** CODE_LENGTH):0{CODE_LENGTH}d}'
-
-
-def hash_code(verification_id, number, code):
-    return salted_hmac(_CODE_SALT, f'{verification_id}:{number}:{code}', algorithm='sha256').hexdigest()
-
-
-def code_matches(stored_hash, verification_id, number, code):
-    code = str(code or '').strip()
-    if not stored_hash or not re.fullmatch(rf'\d{{{CODE_LENGTH}}}', code):
-        return False
-    return constant_time_compare(stored_hash, hash_code(verification_id, number, code))
 
 
 def hash_mobile_number(number):

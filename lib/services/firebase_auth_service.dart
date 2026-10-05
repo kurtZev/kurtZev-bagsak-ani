@@ -14,7 +14,8 @@ class FirebaseAuthServiceException implements Exception {
   String toString() => message;
 }
 
-/// Thin wrapper around [FirebaseAuth] for email/password accounts.
+/// Thin wrapper around [FirebaseAuth] for email/password accounts, plus
+/// phone-number verification for the signed-in account.
 ///
 /// Firebase is already initialized in `main.dart` with the existing
 /// `firebase_options.dart`, so this service does not initialize anything and
@@ -158,6 +159,146 @@ class FirebaseAuthService {
     return _run('getIdToken', () => user.getIdToken(forceRefresh));
   }
 
+  // ── Phone number (Firebase Phone Authentication) ─────────────────────
+
+  /// Asks Firebase to text a verification code to [phoneNumber] (E.164,
+  /// `+639XXXXXXXXX`). Firebase sends and checks the code; BagsakAni never
+  /// sees or stores it. One of [onCodeSent], [onAutoVerified] or [onFailed]
+  /// reports the outcome, though Android may still call [onAutoVerified]
+  /// after [onCodeSent] when it reads the SMS by itself.
+  ///
+  /// Needs the signed-in Firebase account, since [linkPhoneCredential] adds
+  /// the number to it: no code is sent when nobody is signed in.
+  Future<void> verifyPhoneNumber({
+    required String phoneNumber,
+    int? forceResendingToken,
+    Duration timeout = const Duration(seconds: 60),
+    required void Function(String verificationId, int? resendToken) onCodeSent,
+    required void Function(PhoneAuthCredential credential) onAutoVerified,
+    required void Function(FirebaseAuthServiceException error) onFailed,
+  }) async {
+    FirebaseAuthServiceException failure(String code) {
+      // Code only: never the number, the verification ID or the SMS code.
+      debugPrint('[FirebaseAuthService] verifyPhoneNumber failed: $code');
+      return FirebaseAuthServiceException(phoneMessageForCode(code, sending: true), code: code);
+    }
+
+    if (_auth.currentUser == null) {
+      onFailed(failure('no-current-user'));
+      return;
+    }
+    try {
+      await _auth.verifyPhoneNumber(
+        phoneNumber: phoneNumber,
+        forceResendingToken: forceResendingToken,
+        timeout: timeout,
+        verificationCompleted: onAutoVerified,
+        verificationFailed: (e) => onFailed(failure(e.code)),
+        codeSent: onCodeSent,
+        // Nothing to do: typing the code by hand keeps working.
+        codeAutoRetrievalTimeout: (_) {},
+      );
+    } on FirebaseAuthException catch (e) {
+      onFailed(failure(e.code));
+    } catch (e) {
+      onFailed(failure('unknown'));
+    }
+  }
+
+  /// Adds the verified phone number to the signed-in Firebase account -- the
+  /// one already linked to the BagsakAni account -- and returns a fresh ID
+  /// token that now carries the `phone_number` claim for Django to check.
+  ///
+  /// Never signs in as another Firebase user: that would replace the email
+  /// session BagsakAni's login relies on. A number already on the account is
+  /// replaced. A wrong or expired SMS code is reported from here.
+  Future<String> linkPhoneCredential(PhoneAuthCredential credential) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthServiceException(phoneMessageForCode('no-current-user'), code: 'no-current-user');
+    }
+    final hasPhone = (user.phoneNumber ?? '').isNotEmpty;
+    await _run('linkPhone', () async {
+      try {
+        if (hasPhone) {
+          await user.updatePhoneNumber(credential);
+        } else {
+          await user.linkWithCredential(credential);
+        }
+      } on FirebaseAuthException catch (e) {
+        // A phone was linked meanwhile (e.g. on another device): replace it.
+        if (e.code != 'provider-already-linked') rethrow;
+        await user.updatePhoneNumber(credential);
+      }
+    }, messages: phoneMessageForCode);
+    return freshIdTokenForPhone();
+  }
+
+  /// A fresh ID token for the signed-in user, to send a phone number that
+  /// [linkPhoneCredential] already linked to Django (again).
+  Future<String> freshIdTokenForPhone() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthServiceException(phoneMessageForCode('no-current-user'), code: 'no-current-user');
+    }
+    final token = await _run('getIdToken', () => user.getIdToken(true), messages: phoneMessageForCode);
+    if (token == null || token.isEmpty) {
+      throw FirebaseAuthServiceException(phoneMessageForCode('unknown'));
+    }
+    return token;
+  }
+
+  /// User-facing text for a Firebase Phone Authentication error code.
+  /// [sending]: the code was being requested rather than checked.
+  @visibleForTesting
+  static String phoneMessageForCode(String code, {bool sending = false}) {
+    switch (code) {
+      case 'invalid-phone-number':
+      case 'missing-phone-number':
+        return 'Please enter a valid Philippine mobile number.';
+      case 'invalid-verification-code':
+        return 'The verification code is incorrect.';
+      case 'missing-verification-code':
+        return 'Please enter the 6-digit code.';
+      case 'session-expired':
+      case 'code-expired':
+        return 'The code has expired. Please request a new code.';
+      case 'invalid-verification-id':
+      case 'missing-verification-id':
+        return 'This code is no longer valid. Please request a new code.';
+      case 'too-many-requests':
+        return 'Too many attempts. Please wait before trying again.';
+      case 'quota-exceeded':
+        return 'We cannot send more codes right now. Please try again later.';
+      case 'network-request-failed':
+        return sending
+            ? 'Unable to send the code. Please check your internet connection.'
+            : 'Unable to check the code. Please check your internet connection.';
+      case 'credential-already-in-use':
+      case 'account-exists-with-different-credential':
+        return 'This mobile number is already verified on another BagsakAni account.';
+      case 'no-current-user':
+      case 'user-not-found':
+      case 'user-disabled':
+      case 'user-token-expired':
+      case 'requires-recent-login':
+        return 'Please log out and log in again, then verify your phone number.';
+      case 'operation-not-allowed':
+        return 'Phone verification is not available right now. Please try again later.';
+      case 'app-not-authorized':
+      case 'invalid-app-credential':
+      case 'missing-app-credential':
+      case 'missing-client-identifier':
+      case 'captcha-check-failed':
+      case 'web-context-cancelled':
+        return 'We could not check this device for phone verification. Please try again later.';
+      default:
+        return sending
+            ? 'Unable to send the code. Please try again.'
+            : 'We could not verify your phone number. Please try again.';
+    }
+  }
+
   /// User-facing text for a Firebase Auth error code.
   @visibleForTesting
   static String messageForCode(String code) {
@@ -194,18 +335,22 @@ class FirebaseAuthService {
     }
   }
 
-  Future<T> _run<T>(String action, Future<T> Function() body) async {
+  Future<T> _run<T>(
+    String action,
+    Future<T> Function() body, {
+    String Function(String code) messages = messageForCode,
+  }) async {
     try {
       return await body();
     } on FirebaseAuthException catch (e) {
-      // Code only: messages can echo the email address.
+      // Code only: messages can echo the email address or phone number.
       debugPrint('[FirebaseAuthService] $action failed: ${e.code}');
-      throw FirebaseAuthServiceException(messageForCode(e.code), code: e.code);
+      throw FirebaseAuthServiceException(messages(e.code), code: e.code);
     } on FirebaseAuthServiceException {
       rethrow;
     } catch (e) {
       debugPrint('[FirebaseAuthService] $action failed: ${e.runtimeType}');
-      throw FirebaseAuthServiceException(messageForCode('unknown'));
+      throw FirebaseAuthServiceException(messages('unknown'));
     }
   }
 

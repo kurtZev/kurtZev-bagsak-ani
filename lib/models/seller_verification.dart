@@ -20,7 +20,6 @@ class SellerVerificationState {
   final bool isSeller;
   final bool identityVerified;
   final bool serviceAvailable;
-  final bool smsAvailable;
   final List<SupportedIdDocument> supportedDocuments;
   final VerificationRecord? verification;
 
@@ -29,7 +28,6 @@ class SellerVerificationState {
     this.isSeller = false,
     this.identityVerified = false,
     this.serviceAvailable = false,
-    this.smsAvailable = false,
     this.supportedDocuments = const [],
     this.verification,
   });
@@ -42,7 +40,6 @@ class SellerVerificationState {
       isSeller: json['is_seller'] == true,
       identityVerified: json['identity_verified'] == true,
       serviceAvailable: json['service_available'] == true,
-      smsAvailable: json['sms_available'] == true,
       supportedDocuments: docs is List
           ? docs.whereType<Map>().map((d) => SupportedIdDocument.fromJson(Map<String, dynamic>.from(d))).toList()
           : const [],
@@ -94,9 +91,6 @@ class VerificationRecord {
   final String? documentOutcome;
   final String? selfieOutcome;
   final String mobileNumberMasked;
-  final bool codeSent;
-  final DateTime? codeExpiresAt;
-  final DateTime? resendAvailableAt;
   final String? rejectionReason;
   final DateTime? submittedAt;
   final DateTime? reviewedAt;
@@ -114,9 +108,6 @@ class VerificationRecord {
     this.documentOutcome,
     this.selfieOutcome,
     this.mobileNumberMasked = '',
-    this.codeSent = false,
-    this.codeExpiresAt,
-    this.resendAvailableAt,
     this.rejectionReason,
     this.submittedAt,
     this.reviewedAt,
@@ -130,7 +121,7 @@ class VerificationRecord {
     return VerificationRecord(
       id: json['id'] is int ? json['id'] as int : int.tryParse('${json['id']}') ?? 0,
       status: json['status']?.toString() ?? '',
-      currentStep: json['current_step']?.toString() ?? SellerVerificationState.stepDocument,
+      currentStep: json['current_step']?.toString() ?? SellerVerificationState.stepMobile,
       documentType: text(json['document_type']),
       documentTypeLabel: text(json['document_type_label']),
       documentVerified: json['document_verified'] == true,
@@ -140,9 +131,6 @@ class VerificationRecord {
       documentOutcome: text(document['outcome']),
       selfieOutcome: text(selfie['outcome']),
       mobileNumberMasked: mobile['number_masked']?.toString() ?? '',
-      codeSent: mobile['code_sent'] == true,
-      codeExpiresAt: _date(mobile['code_expires_at']),
-      resendAvailableAt: _date(mobile['resend_available_at']),
       rejectionReason: text(json['rejection_reason']),
       submittedAt: _date(json['submitted_at']),
       reviewedAt: _date(json['reviewed_at']),

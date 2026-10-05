@@ -9,7 +9,7 @@ from django.core.checks import Tags, Warning, register
 
 @register(Tags.security, deploy=True)
 def seller_verification_configuration(app_configs, **kwargs):
-    from .services import id_analyzer_service, sms
+    from .services import id_analyzer_service
 
     messages = []
     for problem in id_analyzer_service.configuration_problems():
@@ -17,12 +17,6 @@ def seller_verification_configuration(app_configs, **kwargs):
             f'Seller identity verification is unavailable: {problem}.',
             hint='Set it in the Render environment (never in Git or the app).',
             id='seller_verification.W001',
-        ))
-    if not sms.is_available():
-        messages.append(Warning(
-            f'Seller verification SMS is unavailable (SMS_BACKEND={settings.SMS_BACKEND!r}).',
-            hint="Set SMS_BACKEND='semaphore' and SEMAPHORE_API_KEY.",
-            id='seller_verification.W002',
         ))
     if not getattr(settings, 'IDENTITY_FIELD_ENCRYPTION_KEY', ''):
         messages.append(Warning(

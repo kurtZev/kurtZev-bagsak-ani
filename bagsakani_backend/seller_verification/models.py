@@ -1,6 +1,7 @@
 """
 Seller identity verification: government ID (ID Analyzer), selfie face match
-and liveness (ID Analyzer), mobile number (SMS code), then an admin decision.
+and liveness (ID Analyzer), mobile number (Firebase Phone Authentication), then
+an admin decision.
 
 One row per attempt. A seller who is asked to resubmit starts a new row; the
 old one keeps its status, results and review, and every change is also
@@ -70,7 +71,7 @@ class SellerVerification(models.Model):
         'sellers.SellerProfile', on_delete=models.CASCADE, related_name='identity_verifications',
     )
     status = models.CharField(max_length=24, choices=Status.choices, default=Status.IN_PROGRESS, db_index=True)
-    current_step = models.CharField(max_length=10, choices=Step.choices, default=Step.DOCUMENT)
+    current_step = models.CharField(max_length=10, choices=Step.choices, default=Step.MOBILE)
 
     # ── Government ID ─────────────────────────────────────────────────────
     document_type = models.CharField(max_length=32, choices=DOCUMENT_TYPE_CHOICES, blank=True, default='')
@@ -120,12 +121,8 @@ class SellerVerification(models.Model):
     mobile_number_hash = models.CharField(max_length=64, blank=True, default='', db_index=True)
     mobile_verified = models.BooleanField(default=False)
     mobile_verified_at = models.DateTimeField(null=True, blank=True)
-    # Keyed hash of the current code; the code itself is never stored.
-    otp_hash = models.CharField(max_length=128, blank=True, default='')
-    otp_sent_at = models.DateTimeField(null=True, blank=True)
-    otp_expires_at = models.DateTimeField(null=True, blank=True)
-    otp_attempts = models.PositiveSmallIntegerField(default=0)
-    otp_send_count = models.PositiveSmallIntegerField(default=0)
+    # No code is stored: Firebase Phone Authentication sends and checks it,
+    # and the number is copied from the User's Firebase-verified phone.
 
     # ── Review ────────────────────────────────────────────────────────────
     # Another account was verified (or is pending) with this ID or number.
@@ -186,6 +183,7 @@ class SellerVerificationEvent(models.Model):
         RESTARTED = 'RESTARTED', _('Restarted by the seller')
         DOCUMENT_CHECKED = 'DOCUMENT_CHECKED', _('ID checked')
         SELFIE_CHECKED = 'SELFIE_CHECKED', _('Selfie checked')
+        # Kept for the audit trail of attempts made with the earlier SMS codes.
         MOBILE_CODE_SENT = 'MOBILE_CODE_SENT', _('Mobile code sent')
         MOBILE_CODE_FAILED = 'MOBILE_CODE_FAILED', _('Wrong mobile code')
         MOBILE_VERIFIED = 'MOBILE_VERIFIED', _('Mobile number verified')

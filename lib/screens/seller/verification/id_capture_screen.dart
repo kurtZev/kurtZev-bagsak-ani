@@ -12,7 +12,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 /// backend refuses anything smaller too.
 const int kMinIdPhotoSide = 600;
 
-/// Step 1b: photograph the ID (front, and the back when the card has one),
+/// Step 2b: photograph the ID (front, and the back when the card has one),
 /// preview it, and send it to BagsakAni for checking.
 class IdCaptureScreen extends StatefulWidget {
   final VerificationFlow flow;
@@ -127,7 +127,7 @@ class _IdCaptureScreenState extends State<IdCaptureScreen> {
     final passed = result != null && result.canContinue;
     return VerificationScaffold(
       title: 'Photo of your ID',
-      step: 1,
+      step: 2,
       bottom: _submitting
           ? null
           : passed

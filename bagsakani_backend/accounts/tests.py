@@ -453,7 +453,8 @@ class ProfileTests(APITestCase):
         response = self.client.put(self.profile_url, payload, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['name'], "Maria Clara Santos")
-        self.assertEqual(response.data['phone'], "09198765432")
+        # Philippine mobile numbers are stored in one format.
+        self.assertEqual(response.data['phone'], "+639198765432")
 
     def test_patch_profile(self):
         payload = {"name": "Maria C. Santos"}

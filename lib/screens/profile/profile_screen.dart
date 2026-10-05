@@ -13,9 +13,11 @@ import 'buyer_subscription_screen.dart';
 import 'settings_screen.dart';
 import '../support/help_center_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
+import '../auth/phone_verification_screen.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import '../../utils/image_picking.dart';
+import '../../utils/ph_mobile.dart';
 import '../../widgets/app_avatar.dart';
 import '../../widgets/top_nav_actions.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
@@ -1009,6 +1011,8 @@ class _EditProfileViewState extends State<_EditProfileView> {
                     keyboardType: TextInputType.phone,
                   ),
 
+                  _PhoneVerificationStatus(controller: phoneController),
+
                   const SizedBox(height: AppSpace.sm),
 
                   // ==================================================
@@ -1129,6 +1133,75 @@ class _EditProfileViewState extends State<_EditProfileView> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Under the phone field: "Verified" when the backend says Firebase Phone
+/// Authentication verified this exact number, otherwise "Verify this number".
+class _PhoneVerificationStatus extends StatelessWidget {
+  final TextEditingController controller;
+
+  const _PhoneVerificationStatus({required this.controller});
+
+  Future<void> _verify(BuildContext context) async {
+    final verified = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PhoneVerificationScreen(
+          title: 'Verify phone',
+          initialNumber: controller.text,
+          onVerified: (screenContext, phone) async {
+            Navigator.pop(screenContext, phone);
+            return null;
+          },
+        ),
+      ),
+    );
+    if (verified == null || !context.mounted) return;
+    // Already saved by the backend; shown here so a later Save keeps it.
+    final local = '0${verified.substring(3)}';
+    controller.text = '${local.substring(0, 4)} ${local.substring(4, 7)} ${local.substring(7)}';
+    ScaffoldMessenger.of(context).showAppSnackBar(
+      SnackBar(content: const Text('Your phone number is verified.'), backgroundColor: AppColors.success),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final typed = normalizePhMobile(value.text);
+        final verified = typed != null && auth.phoneVerified && normalizePhMobile(auth.phone) == typed;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSpace.md),
+          child: verified
+              ? Row(
+                  key: const ValueKey('phone_verified_badge'),
+                  children: [
+                    Icon(Icons.verified_rounded, color: AppColors.success, size: 20),
+                    const SizedBox(width: AppSpace.xs),
+                    Expanded(
+                      child: Text(
+                        'Verified mobile number',
+                        style: TextStyle(color: AppColors.success, fontWeight: FontWeight.w600, fontSize: AppTextSize.body),
+                      ),
+                    ),
+                  ],
+                )
+              : Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const ValueKey('verify_phone_button'),
+                    onPressed: () => _verify(context),
+                    icon: const Icon(Icons.sms_outlined, size: 20),
+                    label: const Text('Verify this number', style: TextStyle(fontSize: AppTextSize.body)),
+                  ),
+                ),
+        );
+      },
     );
   }
 }

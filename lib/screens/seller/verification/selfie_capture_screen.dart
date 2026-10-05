@@ -4,14 +4,14 @@ import 'package:image_picker/image_picker.dart';
 import '../../../services/seller_verification_service.dart';
 import '../../../theme/app_colors.dart';
 import '../../../utils/image_picking.dart';
-import 'mobile_verification_screen.dart';
+import 'verification_result_screen.dart';
 import 'verification_widgets.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Shortest side, in pixels, the backend accepts for a selfie.
 const int kMinSelfieSide = 320;
 
-/// Step 2: a live selfie, compared with the ID photo (face match) and
+/// Step 3: a live selfie, compared with the ID photo (face match) and
 /// checked for liveness by ID Analyzer through the backend.
 ///
 /// Camera only: there is deliberately no gallery button. The liveness check
@@ -112,11 +112,15 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> {
     Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => idStepFor(state, widget.flow)));
   }
 
-  void _continueToMobile() {
+  /// The selfie is the last automated check, so a passed one has sent the
+  /// verification for review. An attempt started before the mobile number
+  /// came first verifies the number now instead.
+  void _continueAfterSelfie() {
+    final state = _latest ?? widget.state;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => MobileVerificationScreen(flow: widget.flow, state: _latest ?? widget.state),
+        builder: (_) => screenForCurrentStep(state, widget.flow) ?? VerificationResultScreen(state: state),
       ),
     );
   }
@@ -132,10 +136,10 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> {
       bottom = null;
     } else if (passed) {
       bottom = VerificationPrimaryButton(
-        key: const ValueKey('continue_to_mobile'),
-        label: 'Continue to mobile number',
+        key: const ValueKey('continue_after_selfie'),
+        label: 'Continue',
         icon: Icons.arrow_forward_rounded,
-        onPressed: _continueToMobile,
+        onPressed: _continueAfterSelfie,
       );
     } else if (_needsNewIdPhoto) {
       bottom = VerificationPrimaryButton(
@@ -155,7 +159,7 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> {
 
     return VerificationScaffold(
       title: 'Take a selfie',
-      step: 2,
+      step: 3,
       bottom: bottom,
       child: _submitting
           ? VerificationProcessingView(
