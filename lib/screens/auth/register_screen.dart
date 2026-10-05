@@ -11,6 +11,7 @@ import '../../services/auth_provider.dart';
 import '../../services/cart_service.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/age_gate.dart';
 import '../../utils/password_rules.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/password_requirements.dart';
@@ -33,6 +34,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _confirmPasswordController =
       TextEditingController();
 
+  final TextEditingController _birthDateController = TextEditingController();
+
+  /// Typed or picked on the form; never prefilled, and the cutoff is not
+  /// shown.
+  DateTime? get _birthDate => AgeGate.parseApiDate(_birthDateController.text);
+
+  /// An under-age birth date was entered on this device (see [AgeGate]).
+  bool _ageBlocked = false;
+
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _isLoading = false;
@@ -46,10 +56,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   final FocusNode _emailFocus = FocusNode();
 
-  // Brand colors
+  @override
+  void initState() {
+    super.initState();
+    AgeGate.isBlocked().then((blocked) {
+      if (blocked && mounted) setState(() => _ageBlocked = true);
+    });
+  }
 
   @override
   void dispose() {
+    _birthDateController.dispose();
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -82,6 +99,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
+  String? _validateBirthDate(String? value) {
+    if (value == null || value.trim().isEmpty) return 'Please enter your date of birth';
+    final date = _birthDate;
+    if (date == null || date.isAfter(DateTime.now()) || date.year < 1900) {
+      return 'Enter a valid date as YYYY-MM-DD';
+    }
+    return null;
+  }
+
+  Future<void> _pickBirthDate() async {
+    final today = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _birthDate ?? DateTime(today.year - 25),
+      firstDate: DateTime(1900),
+      lastDate: today,
+      initialDatePickerMode: DatePickerMode.year,
+      helpText: 'Date of birth',
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _birthDateController.text = AgeGate.apiDate(picked));
+  }
+
+  Future<void> _blockForAge() async {
+    await AgeGate.block();
+    if (mounted) setState(() => _ageBlocked = true);
+  }
+
   String? _validatePassword(String? value) =>
       PasswordRules.validate(value, email: _emailController.text);
 
@@ -92,10 +137,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
   /// unverified; Firebase then emails a verification link for the
   /// verification screen. Later logins do not depend on it.
   Future<void> _submitForm() async {
-    if (_isLoading) return;
+    if (_isLoading || _ageBlocked) return;
     final isValid = _formKey.currentState?.validate() ?? false;
     if (!isValid) {
       setState(() => _shakeCount++);
+      return;
+    }
+    final birthDate = _birthDate!;
+    if (!AgeGate.isOldEnough(birthDate, DateTime.now())) {
+      await _blockForAge();
       return;
     }
 
@@ -118,8 +168,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
           password: password,
           passwordConfirm: passwordConfirm,
           role: _role,
+          birthDate: AgeGate.apiDate(birthDate),
         );
       } on ApiException catch (e) {
+        if (e.errorCode == 'UNDERAGE') {
+          await _blockForAge();
+          return;
+        }
         if (_isEmailTaken(e)) {
           if (mounted) _showEmailTakenDialog(email);
           return;
@@ -270,7 +325,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xxl, AppSpace.xl, AppSpace.xl),
-              child: Shake(trigger: _shakeCount, child: Form(
+              child: _ageBlocked ? _ageBlockedView() : Shake(trigger: _shakeCount, child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -369,6 +424,65 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         hintStyle: TextStyle(color: AppColors.secondaryText),
                       ),
                       validator: _validateName,
+                    ),
+                    const SizedBox(height: AppSpace.lg),
+
+                    // Date of birth
+                    TextFormField(
+                      key: const ValueKey('register-birth-date'),
+                      controller: _birthDateController,
+                      keyboardType: TextInputType.datetime,
+                      style: TextStyle(color: AppColors.primaryText),
+                      decoration: InputDecoration(
+                        labelText: 'Date of birth',
+                        hintText: 'YYYY-MM-DD',
+                        prefixIcon: Icon(
+                          Icons.cake_outlined,
+                          color: AppColors.primaryGreen,
+                        ),
+                        suffixIcon: IconButton(
+                          tooltip: 'Pick date of birth',
+                          onPressed: _isLoading ? null : _pickBirthDate,
+                          icon: Icon(
+                            Icons.calendar_month_outlined,
+                            color: AppColors.primaryGreen,
+                          ),
+                        ),
+                        filled: true,
+                        fillColor: AppColors.inputBackground,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.lg,
+                          vertical: AppSpace.lg,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(
+                            color: AppColors.primaryGreen,
+                            width: 2,
+                          ),
+                        ),
+                        errorBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.error),
+                        ),
+                        focusedErrorBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(
+                            color: AppColors.error,
+                            width: 2,
+                          ),
+                        ),
+                        hintStyle: TextStyle(color: AppColors.secondaryText),
+                      ),
+                      validator: _validateBirthDate,
                     ),
                     const SizedBox(height: AppSpace.lg),
 
@@ -617,6 +731,45 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+// Shown instead of the form once an under-age birth date was entered here.
+extension on _RegisterScreenState {
+  Widget _ageBlockedView() {
+    return Column(
+      key: const ValueKey('register-age-blocked'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppSpace.xl),
+        Icon(Icons.no_accounts_outlined, size: 56, color: AppColors.primaryGreen),
+        const SizedBox(height: AppSpace.lg),
+        Text(
+          "You can't create an account",
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: AppTextSize.headline,
+            fontWeight: FontWeight.w700,
+            color: AppColors.primaryText,
+          ),
+        ),
+        const SizedBox(height: AppSpace.md),
+        Text(
+          'BagsakAni accounts are only available to people who meet the age '
+          'requirement in our Terms & Conditions.',
+          textAlign: TextAlign.center,
+          style: context.text.bodyLarge,
+        ),
+        const SizedBox(height: AppSpace.xl),
+        OutlinedButton(
+          onPressed: () => Navigator.pushReplacement(
+            context,
+            FadeScalePageRoute(builder: (_) => const LoginScreen()),
+          ),
+          child: const Text('Back to Log in'),
+        ),
+      ],
     );
   }
 }

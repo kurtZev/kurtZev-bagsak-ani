@@ -310,6 +310,7 @@ void main() {
             password: password,
             passwordConfirm: confirm ?? password,
             role: role,
+            birthDate: '1990-05-17',
             emailVerificationToken: proof,
           ));
 

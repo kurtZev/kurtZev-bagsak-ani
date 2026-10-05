@@ -45,7 +45,7 @@ VERIFY_EMAIL = '/api/auth/verify-email/'
 def form(email, **extra):
     return {
         'name': 'Ana Reyes', 'email': email, 'password': PASSWORD,
-        'password_confirm': PASSWORD, 'role': 'BUYER', **extra,
+        'password_confirm': PASSWORD, 'role': 'BUYER', 'birth_date': '1990-05-17', **extra,
     }
 
 

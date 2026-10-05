@@ -262,7 +262,8 @@ class AccountEndpointRateLimitTests(RateLimitTestMixin, APITestCase):
         return self.client.post('/api/auth/register/', {
             'name': f'Farmer {n}', 'email': f'new{n}@example.com',
             'password': 'Harvest#2026season', 'password_confirm': 'Harvest#2026season',
-            'role': 'BUYER', 'email_verification_token': direct_registration_proof(f'new{n}@example.com'),
+            'role': 'BUYER', 'birth_date': '1990-05-17',
+            'email_verification_token': direct_registration_proof(f'new{n}@example.com'),
         }, format='json', REMOTE_ADDR=ip)
 
     def test_registration_abuse(self):

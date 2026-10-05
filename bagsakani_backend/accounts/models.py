@@ -75,6 +75,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     phone_verified = models.BooleanField(default=False)
     phone_verified_at = models.DateTimeField(null=True, blank=True)
     profile_image = models.ImageField(upload_to='profiles/', blank=True, null=True)
+    # Given at sign-up, which requires 18+ (accounts.age). NULL for accounts
+    # created before the rule.
+    birth_date = models.DateField(null=True, blank=True)
     role = models.CharField(
         max_length=20,
         choices=Role.choices,

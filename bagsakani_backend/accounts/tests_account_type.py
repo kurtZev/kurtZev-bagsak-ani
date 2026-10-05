@@ -43,6 +43,7 @@ class AccountTypeRegistrationFlowTests(APITestCase):
             'password': PASSWORD,
             'password_confirm': PASSWORD,
             'role': role,
+            'birth_date': '1990-05-17',
             'email_verification_token': direct_registration_proof(email),
         }, format='json')
 

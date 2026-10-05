@@ -149,7 +149,7 @@ class FirebaseUidLinkTests(APITestCase):
 
     def test_new_account_is_created_linked(self):
         self.verify.return_value = claims(email='maria@example.com', uid='maria-uid', name='Maria Santos')
-        res = self.post()
+        res = self.client.post(URL, {'id_token': 'tok', 'birth_date': '1990-05-17'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
         self.assertEqual(User.objects.get(pk=res.data['user']['id']).firebase_uid, 'maria-uid')
 

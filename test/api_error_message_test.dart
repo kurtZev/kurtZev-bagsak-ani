@@ -19,7 +19,7 @@ void main() {
       await http.runWithClient(
           () => apiService.registerWithFirebase(
             name: 'Ana', email: 'new@example.com', password: 'Harvest2026x',
-            passwordConfirm: 'Harvest2026x', role: 'BUYER'),
+            passwordConfirm: 'Harvest2026x', role: 'BUYER', birthDate: '1990-05-17'),
           () => client);
     } catch (e) {
       return e;

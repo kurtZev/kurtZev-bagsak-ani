@@ -4,6 +4,8 @@ Firebase login exchange: POST /api/auth/firebase/.
 Firebase itself is never contacted: the helper tests patch the Admin SDK, and
 the endpoint tests patch the helper. Runs on the in-memory SQLite test DB.
 """
+from datetime import date
+
 from unittest import mock
 
 from django.test import SimpleTestCase
@@ -206,7 +208,7 @@ class FirebaseLoginEndpointTests(APITestCase):
 
     def test_new_verified_email_creates_a_buyer_account(self):
         self.verify.return_value = claims(email='maria@example.com')
-        res = self.post({'id_token': 'tok', 'name': '  Maria Santos '})
+        res = self.post({'id_token': 'tok', 'name': '  Maria Santos ', 'birth_date': '1990-05-17'})
         self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
 
         user = User.objects.get(email='maria@example.com')
@@ -218,9 +220,21 @@ class FirebaseLoginEndpointTests(APITestCase):
 
     def test_new_account_can_take_the_name_from_the_token(self):
         self.verify.return_value = claims(email='maria@example.com', name='Maria Santos')
-        res = self.post()
+        res = self.post({'id_token': 'tok', 'birth_date': '1990-05-17'})
         self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
         self.assertEqual(res.data['user']['name'], 'Maria Santos')
+
+    def test_new_account_needs_an_adult_birth_date(self):
+        self.verify.return_value = claims(email='maria@example.com', name='Maria Santos')
+        missing = self.post()
+        self.assertEqual(missing.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(missing.data['error_code'], 'BIRTH_DATE_REQUIRED')
+
+        minor = date.today().replace(year=date.today().year - 17).isoformat()
+        res = self.post({'id_token': 'tok', 'birth_date': minor})
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(res.data['error_code'], 'UNDERAGE')
+        self.assertFalse(User.objects.filter(email='maria@example.com').exists())
 
     def test_new_account_needs_a_name(self):
         self.verify.return_value = claims(email='maria@example.com')

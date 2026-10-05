@@ -29,6 +29,7 @@ def payload(**overrides):
         'password': PASSWORD,
         'password_confirm': PASSWORD,
         'role': 'BUYER',
+        'birth_date': '1990-05-17',
         **overrides,
     }
 

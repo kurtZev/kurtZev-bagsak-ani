@@ -289,6 +289,7 @@ class ApiService {
     required String passwordConfirm,
     String? phone,
     required String role,
+    required String birthDate,
     required String emailVerificationToken,
   }) async {
     final response = await post(
@@ -300,6 +301,7 @@ class ApiService {
         'password_confirm': passwordConfirm,
         if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
         'role': role,
+        'birth_date': birthDate,
         'email_verification_token': emailVerificationToken,
       },
       timeout: _authTimeout,
@@ -323,6 +325,7 @@ class ApiService {
     required String password,
     required String passwordConfirm,
     required String role,
+    required String birthDate,
     String? emailVerificationToken,
   }) async {
     final response = await post(
@@ -333,6 +336,7 @@ class ApiService {
         'password': password,
         'password_confirm': passwordConfirm,
         'role': role,
+        'birth_date': birthDate,
         'email_verification_token': ?emailVerificationToken,
       },
       timeout: _authTimeout,

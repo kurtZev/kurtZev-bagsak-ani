@@ -11,6 +11,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from config import throttling
 from config.upload_validation import validate_image_upload
 from . import email_codes
+from .age import BirthDateRequired, check_birth_date
 from .models import User
 from .phone_numbers import normalize_ph_mobile
 from .tokens import password_reset_token_generator, email_verification_token_generator
@@ -211,6 +212,16 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         },
     )
 
+    # 18+ only; see accounts.age.
+    birth_date = serializers.DateField(
+        required=True,
+        error_messages={
+            'required': 'Please enter your date of birth.',
+            'null': 'Please enter your date of birth.',
+            'invalid': 'Please enter a valid date of birth.',
+        },
+    )
+
     class Meta:
         model = User
         fields = [
@@ -221,6 +232,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             'password_confirm',
             'phone',
             'role',
+            'birth_date',
             'email_verification_token',
         ]
         # No model UniqueValidator: it runs before validate_email and would
@@ -246,6 +258,9 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
     def validate_phone(self, value):
         return _clean_phone(value)
+
+    def validate_birth_date(self, value):
+        return check_birth_date(value)
 
     def validate_role(self, value):
         role = value.strip().upper()
@@ -720,6 +735,7 @@ class FirebaseLoginSerializer(serializers.Serializer):
     id_token = serializers.CharField(write_only=True, trim_whitespace=True)
     # Only used when this login creates the Django account.
     name = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=255)
+    birth_date = serializers.DateField(write_only=True, required=False, allow_null=True)
     # Only used to link an existing account whose Firebase email is not
     # verified. Checked, never stored, logged or echoed back.
     password = serializers.CharField(
@@ -768,6 +784,12 @@ class FirebaseLoginSerializer(serializers.Serializer):
                 name = (attrs.get('name') or claims.get('name') or '').strip()
                 if len(name) < 2:
                     raise serializers.ValidationError({'name': 'Name is required.'})
+                if not attrs.get('birth_date'):
+                    raise BirthDateRequired()
+                try:
+                    birth_date = check_birth_date(attrs['birth_date'])
+                except serializers.ValidationError as err:
+                    raise serializers.ValidationError({'birth_date': err.detail})
                 try:
                     with transaction.atomic():
                         user = User.objects.create_user(
@@ -776,6 +798,7 @@ class FirebaseLoginSerializer(serializers.Serializer):
                             password=None,  # Firebase holds the password.
                             is_verified=True,
                             firebase_uid=firebase_uid,
+                            birth_date=birth_date,
                         )
                 except IntegrityError:
                     # The same person finishing sign-up on two devices at once.

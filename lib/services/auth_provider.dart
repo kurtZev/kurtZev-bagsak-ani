@@ -957,6 +957,9 @@ class AuthProvider extends ChangeNotifier {
   /// ([AccountRole.buyer] or [AccountRole.seller]); it is stored by the
   /// backend and read back from the server's user payload afterwards.
   ///
+  /// [birthDate] is `YYYY-MM-DD`; the backend refuses anyone under 18 with
+  /// error code `UNDERAGE`.
+  ///
   /// [RegistrationOutcome.logInToContinue] means the account exists but the
   /// user should log in (the automatic sign-in failed, or the server could
   /// not use Firebase and the account was created the previous way).
@@ -966,6 +969,7 @@ class AuthProvider extends ChangeNotifier {
     required String password,
     required String passwordConfirm,
     required String role,
+    required String birthDate,
     String? emailVerificationToken,
   }) async {
     final accountRole = role.trim().toUpperCase();
@@ -986,6 +990,7 @@ class AuthProvider extends ChangeNotifier {
         password: password,
         passwordConfirm: passwordConfirm,
         role: accountRole,
+        birthDate: birthDate,
         emailVerificationToken: emailVerificationToken,
       );
       _checkRegisteredRole(created, accountRole);
@@ -1007,6 +1012,7 @@ class AuthProvider extends ChangeNotifier {
           password: password,
           passwordConfirm: passwordConfirm,
           role: accountRole,
+          birthDate: birthDate,
           emailVerificationToken: emailVerificationToken,
         );
         _checkRegisteredRole(created, accountRole);

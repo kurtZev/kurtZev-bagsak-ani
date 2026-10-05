@@ -45,6 +45,7 @@ class RegistrationTests(APITestCase):
             "password_confirm": "StrongPassword123!",
             "phone": "09123456789",
             "role": "BUYER",
+            "birth_date": "1990-05-17",
             "email_verification_token": registration_proof(self.client, "juan@example.com"),
         }
 
@@ -151,6 +152,38 @@ class RegistrationTests(APITestCase):
         self.assertIn("email", response.data)
         self.assertIn("password", response.data)
         self.assertIn("role", response.data)
+
+    def test_under_18_cannot_register(self):
+        from datetime import date, timedelta
+        today = date.today()
+        # One day short of 18.
+        minor = (today.replace(year=today.year - 18) + timedelta(days=1)).isoformat()
+        payload = {**self.valid_payload, 'birth_date': minor}
+        response = self.client.post(self.register_url, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.data['error_code'], 'UNDERAGE')
+        self.assertFalse(User.objects.filter(email='juan@example.com').exists())
+
+    def test_turning_18_today_can_register(self):
+        from datetime import date
+        today = date.today()
+        try:
+            birthday = today.replace(year=today.year - 18)
+        except ValueError:  # 29 February
+            birthday = today.replace(year=today.year - 18, day=28)
+        payload = {**self.valid_payload, 'birth_date': birthday.isoformat()}
+        response = self.client.post(self.register_url, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(User.objects.get(email='juan@example.com').birth_date, birthday)
+
+    def test_birth_date_is_required_and_must_be_real(self):
+        for value in (None, '', 'not-a-date', '2999-01-01', '1800-01-01'):
+            payload = {k: v for k, v in self.valid_payload.items() if k != 'birth_date'}
+            if value is not None:
+                payload['birth_date'] = value
+            response = self.client.post(self.register_url, payload, format='json')
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, value)
+            self.assertIn('birth_date', response.data, value)
 
     def test_mismatched_password_confirmation_fails(self):
         payload = self.valid_payload.copy()

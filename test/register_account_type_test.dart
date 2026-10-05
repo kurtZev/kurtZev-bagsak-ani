@@ -3,6 +3,7 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:bagsak_ani/screens/auth/login_screen.dart';
 import 'package:bagsak_ani/screens/auth/register_screen.dart';
@@ -14,6 +15,7 @@ import 'package:bagsak_ani/services/auth_provider.dart';
 import 'package:bagsak_ani/services/cart_service.dart';
 import 'package:bagsak_ani/services/notification_service.dart';
 import 'package:bagsak_ani/theme/app_theme.dart';
+import 'package:bagsak_ani/utils/age_gate.dart';
 
 import 'responsive_overflow_test.dart' show installFakeImageHttp, kTestWidths, pumpAtWidth;
 
@@ -28,6 +30,7 @@ class _RecordingAuth extends AuthProvider {
   final Set<String> registeredEmails;
   final List<String> roles = [];
   final List<String?> proofs = [];
+  final List<String> birthDates = [];
   String? _pendingEmail;
   String? _pendingRole;
   String? _pendingName;
@@ -59,8 +62,10 @@ class _RecordingAuth extends AuthProvider {
     required String password,
     required String passwordConfirm,
     required String role,
+    required String birthDate,
     String? emailVerificationToken,
   }) async {
+    birthDates.add(birthDate);
     final key = email.trim().toLowerCase();
     if (registeredEmails.contains(key)) {
       throw ApiException(
@@ -99,6 +104,26 @@ class _RecordingAuth extends AuthProvider {
   }
 }
 
+/// The backend refusing the birth date as under 18.
+class _UnderageAuth extends _RecordingAuth {
+  @override
+  Future<RegistrationOutcome> registerAccount({
+    required String name,
+    required String email,
+    required String password,
+    required String passwordConfirm,
+    required String role,
+    required String birthDate,
+    String? emailVerificationToken,
+  }) async {
+    throw ApiException(
+      'You must be at least 18 years old to create a BagsakAni account.',
+      statusCode: 403,
+      data: {'error_code': 'UNDERAGE'},
+    );
+  }
+}
+
 Widget _app(AuthProvider auth) => MultiProvider(
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: auth),
@@ -118,12 +143,17 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Future<void> _fillAndSubmit(WidgetTester tester, {String email = 'juan@example.com'}) async {
+Future<void> _fillAndSubmit(
+  WidgetTester tester, {
+  String email = 'juan@example.com',
+  String birthDate = '1990-05-17',
+}) async {
   final fields = find.byType(TextFormField);
   await tester.enterText(fields.at(0), 'Juan Dela Cruz');
-  await tester.enterText(fields.at(1), email);
-  await tester.enterText(fields.at(2), 'Harvest#2026x');
+  await tester.enterText(fields.at(1), birthDate);
+  await tester.enterText(fields.at(2), email);
   await tester.enterText(fields.at(3), 'Harvest#2026x');
+  await tester.enterText(fields.at(4), 'Harvest#2026x');
   final submit = find.widgetWithText(ElevatedButton, 'Create account');
   await tester.ensureVisible(submit);
   await tester.tap(submit);
@@ -160,6 +190,57 @@ bool _selected(WidgetTester tester, String type) => _on(
 
 void main() {
   installFakeImageHttp();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  group('18+ age gate', () {
+    String yearsAgo(int years, {int plusDays = 0}) {
+      final now = DateTime.now();
+      return AgeGate.apiDate(DateTime(now.year - years, now.month, now.day + plusDays));
+    }
+
+    testWidgets('an adult birth date is sent with the sign-up', (tester) async {
+      final auth = _RecordingAuth();
+      await pumpAtWidth(tester, _app(auth), width: 390);
+      await _fillAndSubmit(tester, birthDate: yearsAgo(18));
+      expect(auth.birthDates, [yearsAgo(18)]);
+    });
+
+    testWidgets('under 18 creates nothing and stays blocked on this device', (tester) async {
+      final auth = _RecordingAuth();
+      await pumpAtWidth(tester, _app(auth), width: 390);
+      await _fillAndSubmit(tester, birthDate: yearsAgo(18, plusDays: 1));
+
+      expect(auth.birthDates, isEmpty);
+      expect(find.byKey(const ValueKey('register-age-blocked')), findsOneWidget);
+      // The cutoff is never shown on the form itself.
+      expect(find.textContaining('18'), findsNothing);
+      expect(await AgeGate.isBlocked(), isTrue);
+
+      // Opening sign-up again (another date would be the next try) stays blocked.
+      await tester.pumpWidget(const SizedBox());
+      await pumpAtWidth(tester, _app(_RecordingAuth()), width: 390);
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('register-age-blocked')), findsOneWidget);
+      expect(find.byType(TextFormField), findsNothing);
+    });
+
+    testWidgets('a server UNDERAGE refusal also blocks the device', (tester) async {
+      final auth = _UnderageAuth();
+      await pumpAtWidth(tester, _app(auth), width: 390);
+      await _fillAndSubmit(tester);
+      expect(find.byKey(const ValueKey('register-age-blocked')), findsOneWidget);
+      expect(await AgeGate.isBlocked(), isTrue);
+    });
+
+    testWidgets('an empty or impossible birth date is refused by the form', (tester) async {
+      final auth = _RecordingAuth();
+      await pumpAtWidth(tester, _app(auth), width: 390);
+      await _fillAndSubmit(tester, birthDate: '2001-02-30');
+      expect(find.text('Enter a valid date as YYYY-MM-DD'), findsOneWidget);
+      expect(auth.birthDates, isEmpty);
+      expect(await AgeGate.isBlocked(), isFalse);
+    });
+  });
 
   testWidgets('shows both account types with Buyer selected by default', (tester) async {
     await pumpAtWidth(tester, _app(_RecordingAuth()), width: 390);
