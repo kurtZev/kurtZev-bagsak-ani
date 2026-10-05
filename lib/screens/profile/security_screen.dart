@@ -18,8 +18,8 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 /// account are shown.
 ///
 /// Not offered (see the project notes): signing out of all devices (Django
-/// session tokens cannot be revoked yet) and deleting the account (needs a
-/// data-retention decision for orders, reviews, chats and payments).
+/// session tokens cannot be revoked yet). Deleting the account is under
+/// Settings -> Account & data.
 class SecurityScreen extends StatefulWidget {
   const SecurityScreen({super.key});
 

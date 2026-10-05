@@ -2,6 +2,7 @@ from django.conf import settings
 from rest_framework import generics, status, permissions
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from config import throttling
@@ -491,6 +492,57 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class AccountDeleteView(APIView):
+    """
+    GET  /api/users/me/delete/
+        Whether the account can be deleted now:
+        { "can_delete": bool, "active_orders": n, "reason": str|null,
+          "error_code": str|null, "requires": "firebase"|"password" }
+    POST /api/users/me/delete/
+        Body: { "confirm": "DELETE", "id_token": "<fresh Firebase ID token>" }
+        or, for an account not linked to Firebase, { "confirm": "DELETE",
+        "password": "..." }. Deletes the account (see accounts.deletion) and
+        answers { "deleted": true }; the app then signs out.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'account_delete'
+
+    def get(self, request):
+        from .deletion import AccountDeletionRefused, active_order_count, check_can_delete
+
+        user = request.user
+        reason = code = None
+        try:
+            check_can_delete(user)
+        except AccountDeletionRefused as e:
+            reason, code = e.detail['detail'], e.detail['error_code']
+        return Response({
+            'can_delete': reason is None,
+            'active_orders': active_order_count(user),
+            'reason': reason,
+            'error_code': code,
+            'requires': 'firebase' if user.firebase_uid else 'password',
+        })
+
+    def post(self, request):
+        from .deletion import CONFIRM_WORD, check_can_delete, check_reauthentication, delete_account
+
+        user = request.user
+        if str(request.data.get('confirm', '')).strip().upper() != CONFIRM_WORD:
+            return Response(
+                {'detail': f'Type {CONFIRM_WORD} to confirm.', 'error_code': 'CONFIRMATION_REQUIRED'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        check_can_delete(user)
+        check_reauthentication(
+            user,
+            id_token=request.data.get('id_token'),
+            password=request.data.get('password'),
+        )
+        delete_account(user)
+        return Response({'deleted': True}, status=status.HTTP_200_OK)
 
 
 class ChangePasswordView(generics.GenericAPIView):

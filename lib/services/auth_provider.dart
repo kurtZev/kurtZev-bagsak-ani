@@ -1157,6 +1157,51 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// What deleting the account would need right now; see
+  /// [ApiService.accountDeletionStatus].
+  Future<Map<String, dynamic>> accountDeletionStatus() => apiService.accountDeletionStatus();
+
+  /// Permanently deletes the account after proving the user knows
+  /// [password]: Firebase signs in again (the backend only accepts an ID
+  /// token from a sign-in in the last few minutes), or, for an account not
+  /// linked to Firebase, the backend checks the password itself. Then the
+  /// session on this device is cleared like [logout].
+  Future<void> deleteAccount({required String password}) async {
+    final status = await apiService.accountDeletionStatus();
+    if (status['can_delete'] != true) {
+      throw ApiException(
+        status['reason']?.toString() ?? 'Your account cannot be deleted right now.',
+        statusCode: 409,
+        data: status,
+      );
+    }
+
+    if (status['requires'] == 'password') {
+      await apiService.deleteAccount(password: password);
+    } else {
+      try {
+        if (_firebaseAuth.isSignedIn) {
+          await _firebaseAuth.reauthenticateWithPassword(password);
+        } else {
+          final email = _currentUser?['email']?.toString() ?? '';
+          await _firebaseAuth.loginWithEmailAndPassword(email: email, password: password);
+        }
+      } on FirebaseAuthServiceException catch (e) {
+        throw _securityError(e, wrongPassword: 'That password is not correct.');
+      }
+      final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
+      if (idToken == null) {
+        throw ApiException('Could not confirm your password. Please try again.');
+      }
+      await apiService.deleteAccount(idToken: idToken);
+    }
+
+    // The server already removed the account, its device tokens and its
+    // Firebase sign-in; only this device's session is left to clear.
+    await apiService.clearTokens();
+    await logout();
+  }
+
   static ApiException _securityError(FirebaseAuthServiceException e, {String? wrongPassword}) {
     switch (e.code) {
       case 'wrong-password':

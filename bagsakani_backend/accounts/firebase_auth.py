@@ -170,13 +170,13 @@ def sync_unlinked_firebase_password(email, password, linked_uids):
 
 
 def delete_firebase_user(uid):
-    """Best-effort removal of an account created moments ago; never raises."""
+    """Best-effort removal of a Firebase account (a failed sign-up or a deleted account); never raises."""
     try:
         _ensure_firebase_app()
         from firebase_admin import auth
         auth.delete_user(uid)
     except Exception as e:  # noqa: BLE001 -- cleanup must not mask the original error
-        logger.error('Could not remove Firebase account after a failed sign-up: %s', type(e).__name__)
+        logger.error('Could not remove Firebase account: %s', type(e).__name__)
 
 
 def verify_firebase_id_token(id_token):

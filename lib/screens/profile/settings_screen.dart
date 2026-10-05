@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../home/notification_screen.dart';
+import '../../services/auth_provider.dart';
 import '../../widgets/dark_mode_toggle.dart';
 import '../../theme/app_colors.dart';
+import 'delete_account_screen.dart';
 import 'policies_screen.dart';
 import 'security_screen.dart';
 
@@ -93,6 +96,21 @@ class SettingsScreen extends StatelessWidget {
                             MaterialPageRoute(builder: (_) => const SecurityScreen()),
                           ),
                         ),
+
+                        if (context.select<AuthProvider, bool>((a) => a.isLoggedIn)) ...[
+                          const SizedBox(height: AppSpace.xl),
+
+                          _sectionTitle('Account & data'),
+
+                          _settingsItem(
+                            icon: Icons.person_remove_outlined,
+                            title: 'Delete account',
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const DeleteAccountScreen()),
+                            ),
+                          ),
+                        ],
 
                         const SizedBox(height: AppSpace.xl),
 

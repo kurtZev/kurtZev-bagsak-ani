@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../config/app_info.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/contact_row.dart';
+import 'delete_account_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 /// Policy dates live in [AppInfo].
@@ -612,7 +613,9 @@ final List<_PolicySection> _sections = [
           '(Republic Act No. 10173), including the right to be informed, to '
           'access, to correct, to object and to request deletion of your '
           'personal data. You can update your name, phone, photo and '
-          'addresses in the app at any time. See "Account & Data Rights" for '
+          'addresses in the app at any time, and delete your account in the '
+          'app under Settings → Account & data → Delete account. See '
+          '"Account & Data Rights" for '
           'deletion requests.'),
       _H('Privacy contact'),
       _Contact.email(AppInfo.privacyContactTitle, _privacyEmail),
@@ -1140,26 +1143,30 @@ final List<_PolicySection> _sections = [
     id: PolicySectionId.accountData,
     icon: Icons.manage_accounts_outlined,
     title: 'Account & Data Rights',
-    summary: 'Correcting your data and requesting deletion.',
+    summary: 'Correcting your data and deleting your account.',
     blocks: [
-      _Note('Account deletion is not yet available inside the app. For now, '
-          'deletion is handled by request.'),
-      _H('How to request account deletion'),
+      _H('How to delete your account'),
       _B([
-        'Send a request from your registered email address to '
-            '$_privacyEmail.',
-        'We may ask you to confirm your identity before acting on it.',
+        'In the app, open Profile → Settings → Account & data → Delete '
+            'account.',
+        'Enter your password, confirm that you understand the deletion is '
+            'permanent, and tap Delete my account.',
+        'Orders in progress must be completed or cancelled first. Admin '
+            'accounts are closed by the BagsakAni team instead.',
+        'Deletion is permanent and cannot be undone.',
+        'If you cannot use the app, send a request from your registered email '
+            'address to $_privacyEmail. We may ask you to confirm your '
+            'identity.',
       ]),
       _Contact.email(AppInfo.privacyContactTitle, _privacyEmail),
-      _H('What happens next'),
-      _B([
-        'Your account will be closed and you will no longer be able to sign '
-            'in.',
-        'Active orders should be completed or cancelled first.',
-        'Seller listings and your shop will be removed from the marketplace.',
-        'Order, subscription and payment records may be kept where needed for '
-            'transaction history, disputes or legal obligations.',
-      ]),
+      _H('What is deleted'),
+      _B(DeleteAccountScreen.deleted),
+      _H('What is kept'),
+      _B(DeleteAccountScreen.kept),
+      _P('These records are kept only for legal, financial, security, '
+          'fraud-prevention and dispute-resolution purposes. Deleting your '
+          'account does not by itself entitle you to a refund of an active '
+          'subscription.'),
       _H('Correcting your information'),
       _B([
         'Edit your name, phone number and photo with Edit profile.',

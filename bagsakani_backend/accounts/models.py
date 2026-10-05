@@ -99,6 +99,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     # Sessions (JWTs) issued before this moment are refused, e.g. after a
     # password reset. NULL: nothing revoked. See config.authentication.
     sessions_revoked_at = models.DateTimeField(null=True, blank=True)
+    # Set when the user deleted the account (accounts.deletion): the row is
+    # kept for orders, reviews and payments, emptied of personal data.
+    deleted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -354,6 +354,26 @@ class ApiService {
     await clearTokens();
   }
 
+  /// Whether the signed-in account can be deleted now
+  /// (`GET /api/users/me/delete/`): `can_delete`, `active_orders`, `reason`,
+  /// `error_code` and `requires` (`firebase` or `password`).
+  Future<Map<String, dynamic>> accountDeletionStatus() async {
+    final response = await get('/api/users/me/delete/');
+    if (response is Map<String, dynamic>) return response;
+    throw ApiException('Invalid response received from server.');
+  }
+
+  /// Permanently deletes the signed-in account (`POST /api/users/me/delete/`).
+  /// [idToken] is a Firebase ID token from a sign-in moments ago; [password]
+  /// is used instead for an account not linked to Firebase.
+  Future<void> deleteAccount({String? idToken, String? password}) async {
+    await post('/api/users/me/delete/', body: {
+      'confirm': 'DELETE',
+      'id_token': ?idToken,
+      'password': ?password,
+    });
+  }
+
   // ==========================================
   // HEADERS & URL HELPERS
   // ==========================================

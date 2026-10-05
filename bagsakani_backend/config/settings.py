@@ -381,6 +381,7 @@ REST_FRAMEWORK = {
         # Saving a Firebase-verified phone number. Firebase limits the SMS
         # codes themselves; this bounds token checks per user.
         'phone_verify': '20/h',
+        'account_delete': '20/h',
 
         # Seller identity verification. Document and selfie checks are paid
         # ID Analyzer calls.

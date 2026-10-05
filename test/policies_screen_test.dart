@@ -167,6 +167,12 @@ void main() {
       PolicySectionId.marketplace: ['Illegal drugs, controlled substances', 'agricultural goods'],
       PolicySectionId.subscription: ['generally non-refundable', 'no cash value'],
       PolicySectionId.payment: ['Premium (₱199 for 90 days)', 'amount paid'],
+      PolicySectionId.accountData: [
+        'Account & data → Delete account',
+        'cannot be undone',
+        'shown as "Deleted user"',
+        'GCash payment records',
+      ],
     };
     for (final entry in expected.entries) {
       await open(entry.key);
@@ -222,7 +228,7 @@ void main() {
     );
 
     await tester.scrollUntilVisible(find.textContaining('registered email address to'), 300);
-    expect(find.textContaining('to ${AppInfo.privacyEmail}.'), findsOneWidget);
+    expect(find.textContaining('to ${AppInfo.privacyEmail}. We may ask'), findsOneWidget);
   });
 
   testWidgets('Help Center contact dialog uses the same AppInfo values', (tester) async {

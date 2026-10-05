@@ -19,6 +19,8 @@ class SellerProfile(models.Model):
         PENDING = 'PENDING', _('Pending')
         APPROVED = 'APPROVED', _('Approved')
         REJECTED = 'REJECTED', _('Rejected')
+        # The owner deleted their account; the shop left the marketplace.
+        CLOSED = 'CLOSED', _('Closed (account deleted)')
 
     class SellerType(models.TextChoices):
         FARMER = 'FARMER', _('Individual Local Farmer')
