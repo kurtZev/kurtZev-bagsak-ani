@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../services/api_service.dart';
-import '../../utils/image_picking.dart';
-
+import '../../services/auth_provider.dart';
 import '../../services/seller_tools_service.dart';
 import '../../services/subscription_service.dart';
 import '../../utils/subscription_errors.dart';
 import '../../widgets/subscription_widgets.dart';
 import 'product_repository_screen.dart';
+import 'shop_banner_editor.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
 
@@ -635,29 +633,16 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
-  Future<void> _uploadBanner() async {
-    final picked = await AppImagePicker.pick(
-      source: ImageSource.gallery,
-      maxWidth: 1600,
-      maxHeight: 900,
-      onError: (m) => ScaffoldMessenger.of(context).showAppSnackBar(
-          SnackBar(content: Text(m), backgroundColor: AppColors.error)),
+  /// The same add / change / remove flow as the Shop Profile banner, so the
+  /// seller's cached profile (and that screen) update together.
+  Future<void> _editBanner() async {
+    await showShopBannerOptions(
+      context,
+      onBusy: (busy) {
+        if (mounted) setState(() => _saving = busy);
+      },
     );
-    if (picked == null) return;
-    setState(() => _saving = true);
-    try {
-      final response = await ApiService().multipartRequest(
-        method: 'PATCH',
-        endpoint: '/api/sellers/me/',
-        fileField: 'banner_image',
-        fileBytes: picked.bytes,
-        fileName: picked.filename,
-      );
-      if (response is Map) _bannerUrl = response['banner_image']?.toString();
-    } catch (e) {
-      if (mounted) await showSubscriptionErrorDialog(context, e, title: 'Cannot upload banner');
-    }
-    if (mounted) setState(() => _saving = false);
+    if (mounted) setState(() => _bannerUrl = authProvider.shopBannerUrl);
   }
 
   Future<void> _save() async {
@@ -722,9 +707,11 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                       Text('No banner yet.', style: TextStyle(color: AppColors.secondaryText)),
                     const SizedBox(height: AppSpace.sm),
                     OutlinedButton.icon(
-                      onPressed: _saving ? null : _uploadBanner,
+                      onPressed: _saving ? null : _editBanner,
                       icon: const Icon(Icons.image_outlined, size: 16),
-                      label: const Text('Upload banner'),
+                      label: Text(
+                        _bannerUrl != null && _bannerUrl!.isNotEmpty ? 'Change banner' : 'Upload banner',
+                      ),
                     ),
                   ]),
                 ),

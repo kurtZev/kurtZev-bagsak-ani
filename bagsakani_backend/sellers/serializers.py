@@ -4,7 +4,7 @@ from accounts.serializers import UserSummarySerializer
 from config.geo import InvalidCoordinates, clean_coordinate_pair
 from config.upload_validation import validate_image_upload, validate_verification_upload
 from .models import MAX_SHOP_DESCRIPTION_LENGTH, SellerLocation, SellerProfile
-from .services import followed_seller_ids, follower_count, is_store_open
+from .services import followed_seller_ids, follower_count, following_count, is_store_open
 
 
 class ShopImageValidationMixin:
@@ -89,6 +89,28 @@ class SellerFollowMixin:
         if '_followed_seller_ids' not in self.context:
             self.context['_followed_seller_ids'] = followed_seller_ids(user)
         return obj.pk in self.context['_followed_seller_ids']
+
+    def get_following_count(self, obj):
+        """Shops the owner's account follows — a count only, never the list."""
+        annotated = getattr(obj, 'following_count', None)
+        if annotated is not None:
+            return annotated
+        return following_count(obj.user_id)
+
+
+class PaidPlanMixin:
+    """
+    ``paid_plan``: ``'premium'`` or ``'pro'`` while the seller holds that
+    approved, active, unexpired plan, otherwise null. It drives the public
+    "Premium Seller" / "Pro Seller" badge, so trial and free sellers never
+    get one. Serializers declare the field.
+    """
+
+    def get_paid_plan(self, obj):
+        from subscriptions.services import has_active_subscription
+
+        subscription = has_active_subscription(obj.user)
+        return str(subscription.plan_id) if subscription else None
 
 
 class StoreOpenStatusMixin:
@@ -204,6 +226,7 @@ class SellerProfileSerializer(
     VerificationDocumentValidationMixin,
     StoreOpenStatusMixin,
     SellerFollowMixin,
+    PaidPlanMixin,
     SellerRatingMixin,
     serializers.ModelSerializer,
 ):
@@ -220,6 +243,8 @@ class SellerProfileSerializer(
     is_following = serializers.SerializerMethodField()
     is_open = serializers.SerializerMethodField()
     is_verified = serializers.SerializerMethodField()
+    following_count = serializers.SerializerMethodField()
+    paid_plan = serializers.SerializerMethodField()
     # The owner always sees their stored banner, even while it is hidden
     # from buyers because the plan lapsed.
     banner_image = serializers.ImageField(required=False, allow_null=True)
@@ -268,6 +293,8 @@ class SellerProfileSerializer(
             'rating_distribution',
             'followers_count',
             'is_following',
+            'following_count',
+            'paid_plan',
             'verification_doc_type',
             'id_or_permit_number',
             'verification_document',
@@ -288,7 +315,8 @@ class SellerProfileSerializer(
 
 
 class SellerPublicSerializer(
-    StoreTrustMixin, StoreOpenStatusMixin, SellerFollowMixin, SellerRatingMixin, serializers.ModelSerializer
+    StoreTrustMixin, StoreOpenStatusMixin, SellerFollowMixin, PaidPlanMixin, SellerRatingMixin,
+    serializers.ModelSerializer,
 ):
     """
     Public shop serializer for viewing approved seller shops.
@@ -302,6 +330,8 @@ class SellerPublicSerializer(
     is_following = serializers.SerializerMethodField()
     is_open = serializers.SerializerMethodField()
     is_verified = serializers.SerializerMethodField()
+    following_count = serializers.SerializerMethodField()
+    paid_plan = serializers.SerializerMethodField()
     banner_image = serializers.SerializerMethodField()
 
     class Meta:
@@ -336,6 +366,8 @@ class SellerPublicSerializer(
             'rating_distribution',
             'followers_count',
             'is_following',
+            'following_count',
+            'paid_plan',
             'created_at',
         ]
 

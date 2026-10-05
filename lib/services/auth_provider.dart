@@ -160,6 +160,13 @@ class AuthProvider extends ChangeNotifier {
     return resolveMediaUrl(_sellerProfile!['shop_image']?.toString());
   }
 
+  /// The seller's own stored banner, resolved the same way. Empty when unset.
+  /// The owner always gets it back, even while buyers cannot see it.
+  String get shopBannerUrl {
+    if (_sellerProfile == null) return '';
+    return resolveMediaUrl(_sellerProfile!['banner_image']?.toString());
+  }
+
   String get shopName {
     if (_sellerProfile != null && _sellerProfile!['shop_name'] != null && _sellerProfile!['shop_name'].toString().isNotEmpty) {
       return _sellerProfile!['shop_name'].toString();
@@ -398,6 +405,47 @@ class AuthProvider extends ChangeNotifier {
     final response = await apiService.patch(
       '/api/sellers/me/',
       body: {'shop_image': null},
+    );
+    await _applySellerProfileResponse(response);
+  }
+
+  // ============================================================
+  // STORE BANNER (seller side, Pro / Premium)
+  // ============================================================
+
+  /// Re-reads the seller's own profile (GET /api/sellers/me/) so the banner,
+  /// follower figures and plan shown on the shop profile are the server's.
+  Future<void> refreshSellerProfile() async {
+    final response = await apiService.get('/api/sellers/me/');
+    await _applySellerProfileResponse(response);
+  }
+
+  /// Uploads a new store banner, replacing any existing one. The backend
+  /// validates the file and refuses it without the store customization
+  /// feature; either error is rethrown for the caller to show.
+  Future<void> updateShopBanner({
+    required Uint8List bytes,
+    String? filename,
+  }) async {
+    if (bytes.isEmpty) {
+      throw ArgumentError('updateShopBanner requires real image bytes.');
+    }
+
+    final response = await apiService.multipartRequest(
+      method: 'PATCH',
+      endpoint: '/api/sellers/me/',
+      fileField: 'banner_image',
+      fileBytes: bytes,
+      fileName: (filename != null && filename.isNotEmpty) ? filename : 'banner.jpg',
+    );
+    await _applySellerProfileResponse(response);
+  }
+
+  /// Clears the store banner, on an explicit "remove banner" action only.
+  Future<void> removeShopBanner() async {
+    final response = await apiService.patch(
+      '/api/sellers/me/',
+      body: {'banner_image': null},
     );
     await _applySellerProfileResponse(response);
   }

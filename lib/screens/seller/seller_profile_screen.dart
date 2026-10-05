@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../widgets/app_avatar.dart';
-
+import '../../models/review.dart';
+import '../../models/seller.dart' show paidPlanBadgeLabel, parseFollowersCount;
 import '../../services/subscription_service.dart';
 import '../../services/auth_provider.dart';
 import '../../services/review_service.dart';
+import '../../widgets/shop_profile_header.dart';
 import '../home/home_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
+import '../product/seller_shop_screen.dart';
 import '../profile/settings_screen.dart';
 import '../reviews/seller_reviews_screen.dart';
 import '../support/help_center_screen.dart';
@@ -15,6 +17,7 @@ import 'seller_edit_profile_screen.dart';
 import 'seller_navigation.dart';
 import 'seller_subscription_screen.dart';
 import 'seller_tools_screen.dart';
+import 'shop_banner_editor.dart';
 import 'verification/seller_verification_card.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
@@ -96,13 +99,36 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
   /// This shop's seller id, from GET /api/reviews/my-shop/; opens its reviews.
   int? _shopSellerId;
 
+  /// The shop's rating from its stored buyer reviews. Null until it loads
+  /// (or if it fails), and the rating line is then left out.
+  SellerRatingSummary? _ratingSummary;
+
+  /// True while a banner upload or removal is in flight.
+  bool _bannerBusy = false;
+
   @override
   void initState() {
     super.initState();
     _subService.addListener(_onServiceChanged);
     _initProfileFromAuth();
     _loadShopRating();
+    _refreshShop();
   }
+
+  /// Re-reads this seller's profile from the server, so the banner, follower
+  /// figures and store details are current rather than the copy saved at
+  /// sign-in. A failure keeps what is already shown.
+  Future<void> _refreshShop() async {
+    try {
+      await context.read<AuthProvider>().refreshSellerProfile();
+      if (!mounted) return;
+      setState(_initProfileFromAuth);
+    } catch (_) {
+      // Offline or server error: the saved copy stays on screen.
+    }
+  }
+
+  Future<void> _refreshAll() => Future.wait([_refreshShop(), _loadShopRating()]);
 
   /// The shop's real rating, from its stored buyer reviews.
   Future<void> _loadShopRating() async {
@@ -110,13 +136,54 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
       final result = await reviewService.getMyShopReviews(limit: 1);
       if (!mounted) return;
       setState(() {
+        _ratingSummary = result.summary;
         _profile.rating = result.summary.averageRating;
         _profile.reviewCount = result.summary.reviewCount;
         if (result.sellerId > 0) _shopSellerId = result.sellerId;
       });
     } catch (_) {
-      // Leaves "No reviews yet" rather than a guessed score.
+      // No rating line rather than a guessed score.
     }
+  }
+
+  /// Add / change / remove the store banner (Pro and Premium).
+  Future<void> _editBanner() => showShopBannerOptions(
+        context,
+        onBusy: (busy) {
+          if (mounted) setState(() => _bannerBusy = busy);
+        },
+      );
+
+  /// This seller's shop id, from their own seller profile.
+  int? get _ownSellerId {
+    final raw = context.read<AuthProvider>().sellerProfile?['id'];
+    final id = raw is int ? raw : int.tryParse(raw?.toString() ?? '');
+    return id ?? _shopSellerId;
+  }
+
+  /// The shop page exactly as buyers get it, products and reviews included.
+  void _viewAsBuyer() {
+    final id = _ownSellerId;
+    if (id == null || id <= 0) {
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        SnackBar(
+          content: const Text('Could not open your shop. Please try again.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SellerShopScreen(
+          sellerId: id,
+          sellerName: _profile.name,
+          sellerLocation: _profile.location,
+          sellerImage: _profile.photoUrl,
+        ),
+      ),
+    );
   }
 
   void _initProfileFromAuth() {
@@ -180,9 +247,10 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
 
     if (result != null) {
       if (!mounted) return;
-      // The photo lives on the account, not on this local copy — re-read it so
-      // an upload or removal made on the edit screen is reflected here.
-      result.photoUrl = context.read<AuthProvider>().profileImageUrl;
+      // The store photo lives on the seller profile, not on this local copy —
+      // re-read it so an upload or removal made on the edit screen shows here
+      // (and never the account's personal photo).
+      result.photoUrl = context.read<AuthProvider>().shopImageUrl;
       setState(() => _profile = result);
       ScaffoldMessenger.of(
         context,
@@ -259,49 +327,56 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final store = auth.sellerProfile;
+    final bannerUrl = auth.shopBannerUrl;
+    final plan = _subService.effectivePlan;
+    final paidPlanLabel = plan.isPaid ? paidPlanBadgeLabel(plan.id) : null;
 
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 800),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.lg, AppSpace.sm),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Back',
-                        icon: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.primaryGreen,
-                          size: 26,
-                        ),
-                        onPressed: () => Navigator.maybePop(context),
-                      ),
-                      Expanded(
-                        child: Text(
-                          'Shop Profile',
-                          textAlign: TextAlign.center,
-                          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
-                        ),
-                      ),
-                      const SizedBox(width: 48),
-                    ],
-                  ),
+      body: RefreshIndicator(
+        color: AppColors.primaryGreen,
+        edgeOffset: MediaQuery.paddingOf(context).top,
+        onRefresh: _refreshAll,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            children: [
+              ShopProfileHeader(
+                // The owner always gets their stored banner back, even while
+                // buyers cannot see it (see the notice below).
+                bannerUrl: bannerUrl,
+                bannerBusy: _bannerBusy,
+                bannerAction: EditBannerButton(
+                  hasBanner: bannerUrl.isNotEmpty,
+                  onPressed: _bannerBusy ? null : _editBanner,
                 ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+                avatarUrl: _profile.photoUrl,
+                shopName: _profile.name,
+                isVerified: _profile.isVerified,
+                paidPlanLabel: paidPlanLabel,
+                // Free or trial: the seller still sees which plan they are on.
+                planNote: paidPlanLabel == null ? _subService.getSellerBadge() : null,
+                rating: _ratingSummary,
+                onRatingTap: _goToMyReviews,
+                followingCount: parseFollowersCount(store?['following_count']),
+                followersCount: parseFollowersCount(store?['followers_count']),
+                location: _profile.location,
+                phone: _profile.phone,
+                showMissingInfo: true,
+                notice: bannerUrl.isNotEmpty && !canEditShopBanner
+                    ? const _BannerHiddenNotice()
+                    : null,
+                onBack: () => Navigator.maybePop(context),
+              ),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.lg),
                     child: Column(
                       children: [
-                        _ProfileCard(
-                          profile: _profile,
-                          badge: _subService.getSellerBadge(),
-                        ),
-                        const SizedBox(height: AppSpace.md),
                         _AboutCard(about: _profile.about),
                         const SizedBox(height: AppSpace.md),
                         const DeliveryCapabilityCard(),
@@ -312,6 +387,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                         // are not repeated in this list.
                         _ActionsCard(
                           onSwitchToBuyer: _switchToBuyer,
+                          onViewAsBuyer: _viewAsBuyer,
                           onEditProfile: _goToEditProfile,
                           onSubscription: _goToSubscription,
                           onSellerTools: _goToSellerTools,
@@ -320,13 +396,12 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                           onSettings: _goToSettings,
                           onLogout: _goToLogout,
                         ),
-                        const SizedBox(height: AppSpace.lg),
                       ],
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -466,160 +541,39 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
   }
 }
 
-class _ProfileCard extends StatelessWidget {
-  final SellerProfile profile;
-  final String badge;
-
-  const _ProfileCard({required this.profile, required this.badge});
+/// The seller has a banner saved but no Pro / Premium plan, so the backend
+/// is not showing it to buyers. Said plainly so the seller is not misled.
+class _BannerHiddenNotice extends StatelessWidget {
+  const _BannerHiddenNotice();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.xl, horizontal: AppSpace.lg),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        color: AppColors.warningSoft,
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: Column(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpace.xs),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.brightAccent, width: 2),
-            ),
-            child: UserAvatar(
-              imageUrl: profile.photoUrl,
-              radius: 36,
-            ),
-          ),
-          const SizedBox(height: AppSpace.md),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  profile.name,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: AppTextSize.title,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              if (profile.isVerified) ...[
-                const SizedBox(width: AppSpace.sm),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.sm,
-                    vertical: AppSpace.xs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.elevatedSurface,
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.verified, size: 16, color: AppColors.primaryGreen),
-                      SizedBox(width: AppSpace.xs),
-                      Flexible(
-                        child: Text(
-                          'Verified',
-                          style: TextStyle(
-                            fontSize: AppTextSize.body,
-                            color: AppColors.primaryGreen,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: AppSpace.sm),
-          // Seller Plan Badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.xs),
-            decoration: BoxDecoration(
-              color: AppColors.elevatedSurface,
-              borderRadius: BorderRadius.circular(AppRadius.xl),
-              border: Border.all(color: AppColors.border),
-            ),
+          Icon(Icons.visibility_off_outlined, size: 22, color: AppColors.warning),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
             child: Text(
-              badge,
+              'Buyers cannot see your banner right now. It shows again when '
+              'you are on the Pro or Premium plan.',
               style: TextStyle(
                 fontSize: AppTextSize.body,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primaryGreen,
+                color: AppColors.primaryText,
+                height: 1.35,
               ),
             ),
-          ),
-          const SizedBox(height: AppSpace.sm),
-          if (profile.reviewCount > 0)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.star, size: 20, color: AppColors.warning),
-                const SizedBox(width: AppSpace.xs),
-                Flexible(
-                  child: Text(
-                    profile.rating.toStringAsFixed(1),
-                    style: const TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(width: AppSpace.xs),
-                Flexible(
-                  child: Text(
-                    '(${profile.reviewCount} ${profile.reviewCount == 1 ? 'review' : 'reviews'})',
-                    style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
-                  ),
-                ),
-              ],
-            )
-          else
-            Text(
-              'No reviews yet',
-              style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
-            ),
-          const Divider(height: 24),
-          _infoLine(
-            Icons.place_outlined,
-            profile.location.isNotEmpty ? profile.location : 'Shop location not set',
-            muted: profile.location.isEmpty,
-          ),
-          const SizedBox(height: AppSpace.sm),
-          _infoLine(
-            Icons.phone_outlined,
-            profile.phone.isNotEmpty ? profile.phone : 'Phone not set',
-            muted: profile.phone.isEmpty,
           ),
         ],
       ),
     );
   }
-}
-
-Widget _infoLine(IconData icon, String text, {bool muted = false}) {
-  return Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Icon(icon, size: 22, color: AppColors.primaryGreen),
-      const SizedBox(width: AppSpace.sm),
-      Expanded(
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: AppTextSize.body,
-            color: muted ? AppColors.secondaryText : AppColors.primaryText,
-          ),
-        ),
-      ),
-    ],
-  );
 }
 
 class _AboutCard extends StatelessWidget {
@@ -639,24 +593,18 @@ class _AboutCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'About my shop',
-            style: TextStyle(
-              fontSize: AppTextSize.bodyLarge,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primaryGreen,
-            ),
-          ),
+          Text('About my shop', style: context.text.titleMedium),
           const SizedBox(height: AppSpace.sm),
           Text(
             isEmpty ? 'Add a short description of your shop.' : bio,
             style: TextStyle(
-              fontSize: AppTextSize.body,
+              fontSize: AppTextSize.bodyLarge,
               color: isEmpty ? AppColors.secondaryText : AppColors.primaryText,
               fontStyle: isEmpty ? FontStyle.italic : FontStyle.normal,
               height: 1.4,
@@ -670,6 +618,7 @@ class _AboutCard extends StatelessWidget {
 
 class _ActionsCard extends StatelessWidget {
   final VoidCallback onSwitchToBuyer;
+  final VoidCallback onViewAsBuyer;
   final VoidCallback onEditProfile;
   final VoidCallback onSubscription;
   final VoidCallback onSellerTools;
@@ -680,6 +629,7 @@ class _ActionsCard extends StatelessWidget {
 
   const _ActionsCard({
     required this.onSwitchToBuyer,
+    required this.onViewAsBuyer,
     required this.onEditProfile,
     required this.onSubscription,
     required this.onSellerTools,
@@ -695,7 +645,10 @@ class _ActionsCard extends StatelessWidget {
     // visible on top of the card background.
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        side: BorderSide(color: AppColors.border),
+      ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -705,6 +658,12 @@ class _ActionsCard extends StatelessWidget {
             labelColor: AppColors.primaryGreen,
             iconColor: AppColors.primaryGreen,
             onTap: onSwitchToBuyer,
+          ),
+          const Divider(height: 1, indent: 16, endIndent: 16),
+          _ActionTile(
+            icon: Icons.storefront_outlined,
+            label: 'See my shop as buyers do',
+            onTap: onViewAsBuyer,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(

@@ -1,21 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../models/product.dart';
 import '../../models/review.dart';
 import '../../models/seller.dart';
-import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import '../../services/directions_service.dart';
 import '../../services/product_service.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/seller_reviews_section.dart';
-import '../../widgets/star_rating.dart';
-import '../../widgets/subscription_widgets.dart';
+import '../../widgets/shop_profile_header.dart';
 import '../chat/chat_with_seller_screen.dart';
 import '../location/location_map_view_screen.dart';
 import 'product_detail_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
-import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
@@ -251,17 +249,22 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
     final hours = _formatHours(seller.openingTime, seller.closingTime);
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.circle, size: 10, color: color),
-        const SizedBox(width: AppSpace.sm),
-        Flexible(
+        // Same column as the contact icons above it.
+        SizedBox(
+          width: 24,
+          height: 22,
+          child: Center(child: Icon(Icons.circle, size: 12, color: color)),
+        ),
+        const SizedBox(width: AppSpace.md),
+        Expanded(
           child: Text(
             hours.isEmpty
                 ? (open ? 'Open now' : 'Closed now')
                 : '${open ? 'Open now' : 'Closed now'}, $hours',
             style: TextStyle(
-              fontSize: AppTextSize.body,
+              fontSize: AppTextSize.bodyLarge,
               fontWeight: FontWeight.w600,
               color: color,
             ),
@@ -286,69 +289,24 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
     return '${format(opening)} - ${format(closing)}';
   }
 
-  Widget _buildSellerImage() {
-    if (displayImage == null || displayImage!.isEmpty) {
-      return Icon(
-        Icons.person_outline,
-        size: 34,
-        color: AppColors.primaryGreen,
-      );
-    }
+  /// The badge is only shown when the backend says this seller passed
+  /// verification: the shop's own `is_verified`, or — for an older payload
+  /// without it — the flag that comes with each of its products.
+  bool get _isVerified =>
+      _sellerDetail?.isVerified ?? _sellerProducts.any((p) => p.sellerIsVerified);
 
-    final trimmed = displayImage!.trim();
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return ClipOval(
-        child: Image.network(
-          trimmed,
-          frameBuilder: skeletonImageFrameBuilder,
-          width: 64,
-          height: 64,
-          fit: BoxFit.cover,
-          errorBuilder: (c, e, s) => Icon(
-            Icons.person_outline,
-            size: 34,
-            color: AppColors.primaryGreen,
-          ),
-        ),
-      );
+  /// Opens the phone's dialer on the shop's public contact number.
+  Future<void> _callShop() async {
+    final phone = _sellerDetail?.phone.trim() ?? '';
+    if (phone.isEmpty) return;
+    var opened = false;
+    try {
+      opened = await launchUrl(Uri(scheme: 'tel', path: phone));
+    } catch (_) {
+      opened = false;
     }
-    if (trimmed.startsWith('/media/') || trimmed.startsWith('media/')) {
-      final url = trimmed.startsWith('/') ? '${ApiService.baseUrl}$trimmed' : '${ApiService.baseUrl}/$trimmed';
-      return ClipOval(
-        child: Image.network(
-          url,
-          frameBuilder: skeletonImageFrameBuilder,
-          width: 64,
-          height: 64,
-          fit: BoxFit.cover,
-          errorBuilder: (c, e, s) => Icon(
-            Icons.person_outline,
-            size: 34,
-            color: AppColors.primaryGreen,
-          ),
-        ),
-      );
-    }
-
-    return ClipOval(
-      child: Image.asset(
-        trimmed,
-        width: 64,
-        height: 64,
-        fit: BoxFit.cover,
-        errorBuilder: (c, e, s) => Icon(
-          Icons.person_outline,
-          size: 34,
-          color: AppColors.primaryGreen,
-        ),
-      ),
-    );
+    if (!opened && mounted) _showFollowMessage('Could not open the phone app.');
   }
-
-
-  /// Verification comes with the shop's products; the badge is only shown
-  /// when the backend says this seller passed verification.
-  bool get _isVerified => _sellerProducts.any((p) => p.sellerIsVerified);
 
   void _openProduct(Product product, {Object? heroTag}) {
     Navigator.push(
@@ -393,281 +351,238 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final seller = _sellerDetail;
 
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // TOP APP BAR
-            Container(
-              height: 60,
-              width: double.infinity,
-              color: AppColors.surface,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Back',
-                    icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
-                    onPressed: () => Navigator.maybePop(context),
-                  ),
-                  const SizedBox(width: AppSpace.xs),
-                  Expanded(
-                    child: Text(
-                      'Shop',
-                      style: context.text.titleLarge!.copyWith(
-                        color: AppColors.primaryGreen,
-                      ),
-                    ),
-                  ),
-                ],
+      body: RefreshIndicator(
+        color: AppColors.primaryGreen,
+        edgeOffset: MediaQuery.paddingOf(context).top,
+        onRefresh: _loadSellerData,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            children: [
+              // BANNER + SHOP CARD — every value from the shop's own payload.
+              ShopProfileHeader(
+                // Sent by the backend only while the seller's Pro / Premium
+                // plan is active; otherwise the plain BagsakAni banner.
+                bannerUrl: seller?.bannerImage ?? '',
+                avatarUrl: displayImage ?? '',
+                shopName: displayName,
+                isVerified: _isVerified,
+                paidPlanLabel: paidPlanBadgeLabel(seller?.paidPlan),
+                // Left out until the real figure arrives — never "No reviews
+                // yet" while it is still loading.
+                rating: seller == null && _ratingSummary == null ? null : ratingSummary,
+                followingCount: seller?.followingCount,
+                followersCount: _followerCount,
+                location: displayLocation,
+                phone: seller?.phone.trim() ?? '',
+                onPhoneTap: _callShop,
+                statusLine: seller?.isOpen != null ? _buildOpenStatus(seller!) : null,
+                loading: _showHeaderSkeleton,
+                onBack: () => Navigator.maybePop(context),
               ),
-            ),
-
-            // MAIN CONTENT
-            Expanded(
-              child: RefreshIndicator(
-                color: AppColors.primaryGreen,
-                onRefresh: _loadSellerData,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 900),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            // Nothing to show for the shop yet (opened by id
-                            // only): skeleton header until its details land.
-                            if (_showHeaderSkeleton)
-                              const SkeletonShopHeader()
-                            else ...[
-                              // SELLER IMAGE
-                              Container(
-                                width: 80,
-                                height: 80,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppColors.elevatedSurface,
-                                  border: Border.all(color: AppColors.brightAccent, width: 2),
-                                ),
-                                child: _buildSellerImage(),
-                              ),
-
-                              const SizedBox(height: AppSpace.md),
-
-                              // SHOP NAME (+ verified tick when real)
-                              Wrap(
-                                alignment: WrapAlignment.center,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: AppSpace.sm,
-                                children: [
-                                  Text(
-                                    displayName,
-                                    textAlign: TextAlign.center,
-                                    style: context.text.titleLarge,
-                                  ),
-                                  if (_isVerified) const VerifiedSellerBadge(),
-                                ],
-                              ),
-
-                              const SizedBox(height: AppSpace.sm),
-
-                              // RATING
-                              RatingChip(summary: ratingSummary, fontSize: AppTextSize.body),
-
-                              // LOCATION
-                              if (displayLocation.isNotEmpty) ...[
-                                const SizedBox(height: AppSpace.sm),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(Icons.location_on_outlined, size: 20, color: AppColors.primaryGreen),
-                                    const SizedBox(width: AppSpace.xs),
-                                    Flexible(
-                                      child: Text(
-                                        displayLocation,
-                                        textAlign: TextAlign.center,
-                                        style: context.text.bodyMedium,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-
-                              // OPEN / CLOSED — from the seller's saved hours.
-                              if (_sellerDetail?.isOpen != null) ...[
-                                const SizedBox(height: AppSpace.sm),
-                                _buildOpenStatus(_sellerDetail!),
-                              ],
-
-                              // FOLLOWERS
-                              const SizedBox(height: AppSpace.sm),
-                              Text(
-                                followersLabel(_followerCount),
-                                style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
-                              ),
-
-                              // SHOP BIO — only ever the text this seller wrote.
-                              if (shopBio.isNotEmpty) ...[
-                                const SizedBox(height: AppSpace.md),
-                                Text(
-                                  shopBio,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: AppTextSize.body, height: 1.45, color: AppColors.primaryText),
-                                ),
-                              ],
-
+              SafeArea(
+                top: false,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 900),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (!_showHeaderSkeleton) ...[
+                            _buildActions(),
+                            // SHOP BIO — only ever the text this seller wrote.
+                            if (shopBio.isNotEmpty) ...[
                               const SizedBox(height: AppSpace.lg),
-
-                              // 💬 CHAT (main) + FOLLOW
-                              Row(
-                                children: [
-                                  // A seller cannot follow their own shop.
-                                  if (_canFollow) ...[
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        onPressed: _isFollowRequestInFlight ? null : _toggleFollow,
-                                        style: OutlinedButton.styleFrom(
-                                          backgroundColor:
-                                              _isFollowing ? AppColors.elevatedSurface : AppColors.surface,
-                                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
-                                        ),
-                                        icon: Icon(
-                                          _isFollowing ? Icons.check_rounded : Icons.add_rounded,
-                                          size: 22,
-                                        ),
-                                        label: Text(_isFollowing ? 'Following' : 'Follow'),
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpace.md),
-                                  ],
-                                  Expanded(
-                                    child: ElevatedButton.icon(
-                                      onPressed: _openChat,
-                                      style: ElevatedButton.styleFrom(
-                                        minimumSize: const Size(48, 48),
-                                        padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
-                                      ),
-                                      icon: const Icon(Icons.chat_bubble_outline, size: 22),
-                                      label: const Text('Chat'),
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              // 🗺️ MAP + DIRECTIONS — once the store is pinned.
-                              if (_sellerDetail?.location != null) ...[
-                                const SizedBox(height: AppSpace.md),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        onPressed: _viewStoreLocationOnMap,
-                                        style: OutlinedButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
-                                        ),
-                                        icon: const Icon(Icons.map_outlined, size: 22),
-                                        label: const Text('Map'),
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpace.md),
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        onPressed: _openDirections,
-                                        style: OutlinedButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
-                                        ),
-                                        icon: const Icon(Icons.directions_rounded, size: 22),
-                                        label: const FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text('Directions'),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                              _AboutShopCard(bio: shopBio),
                             ],
+                          ],
 
+                          const SizedBox(height: AppSpace.xl),
+
+                          // PRODUCTS
+                          Text(
+                            _sellerProducts.isEmpty
+                                ? 'Products'
+                                : 'Products (${_sellerProducts.length})',
+                            style: context.text.titleMedium,
+                          ),
+
+                          const SizedBox(height: AppSpace.md),
+
+                          if (_isLoading)
+                            SkeletonProductGrid(
+                              itemCount: 4,
+                              gridDelegate: _productGridDelegate(context),
+                            )
+                          else if (_errorMessage != null)
+                            StateView.offline(
+                              title: 'Could not load this shop',
+                              compact: true,
+                              onAction: _loadSellerData,
+                            )
+                          else if (_sellerProducts.isEmpty)
+                            const StateView.empty(
+                              title: 'No products yet',
+                              message: 'This shop has nothing for sale right now.',
+                              icon: Icons.storefront_outlined,
+                              compact: true,
+                            )
+                          else
+                            GridView.builder(
+                              shrinkWrap: true,
+                              padding: EdgeInsets.zero,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: _sellerProducts.length,
+                              gridDelegate: _productGridDelegate(context),
+                              itemBuilder: (context, index) {
+                                final product = _sellerProducts[index];
+                                final heroTag = 'shop-product-$index-${product.id}';
+                                return GestureDetector(
+                                  onTap: () => _openProduct(product, heroTag: heroTag),
+                                  child: ProductCard(product: product, heroTag: heroTag),
+                                );
+                              },
+                            ),
+
+                          // BUYER REVIEWS
+                          if (widget.sellerId != null && widget.sellerId! > 0) ...[
                             const SizedBox(height: AppSpace.xl),
                             const Divider(height: 1),
                             const SizedBox(height: AppSpace.lg),
-
-                            // PRODUCTS
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                _sellerProducts.isEmpty
-                                    ? 'Products'
-                                    : 'Products (${_sellerProducts.length})',
-                                style: context.text.titleMedium,
-                              ),
+                            SellerReviewsSection(
+                              sellerId: widget.sellerId!,
+                              shopName: displayName,
+                              onSummaryLoaded: (summary) {
+                                if (mounted) setState(() => _ratingSummary = summary);
+                              },
                             ),
-
-                            const SizedBox(height: AppSpace.md),
-
-                            if (_isLoading)
-                              SkeletonProductGrid(
-                                itemCount: 4,
-                                gridDelegate: _productGridDelegate(context),
-                              )
-                            else if (_errorMessage != null)
-                              StateView.offline(
-                                title: 'Could not load this shop',
-                                compact: true,
-                                onAction: _loadSellerData,
-                              )
-                            else if (_sellerProducts.isEmpty)
-                              const StateView.empty(
-                                title: 'No products yet',
-                                message: 'This shop has nothing for sale right now.',
-                                icon: Icons.storefront_outlined,
-                                compact: true,
-                              )
-                            else
-                              GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: _sellerProducts.length,
-                                gridDelegate: _productGridDelegate(context),
-                                itemBuilder: (context, index) {
-                                  final product = _sellerProducts[index];
-                                  final heroTag = 'shop-product-$index-${product.id}';
-                                  return GestureDetector(
-                                    onTap: () => _openProduct(product, heroTag: heroTag),
-                                    child: ProductCard(product: product, heroTag: heroTag),
-                                  );
-                                },
-                              ),
-
-                            // BUYER REVIEWS
-                            if (widget.sellerId != null && widget.sellerId! > 0) ...[
-                              const SizedBox(height: AppSpace.xl),
-                              const Divider(height: 1),
-                              const SizedBox(height: AppSpace.lg),
-                              SellerReviewsSection(
-                                sellerId: widget.sellerId!,
-                                shopName: displayName,
-                                onSummaryLoaded: (summary) {
-                                  if (mounted) setState(() => _ratingSummary = summary);
-                                },
-                              ),
-                            ],
                           ],
-                        ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Follow + Chat, then Map + Directions once the store is pinned.
+  Widget _buildActions() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            // A seller cannot follow their own shop.
+            if (_canFollow) ...[
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _isFollowRequestInFlight ? null : _toggleFollow,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 52),
+                    backgroundColor:
+                        _isFollowing ? AppColors.elevatedSurface : AppColors.surface,
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
+                  ),
+                  icon: Icon(
+                    _isFollowing ? Icons.check_rounded : Icons.add_rounded,
+                    size: 22,
+                  ),
+                  label: Text(_isFollowing ? 'Following' : 'Follow'),
+                ),
+              ),
+              const SizedBox(width: AppSpace.md),
+            ],
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: _openChat,
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(48, 52),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
+                ),
+                icon: const Icon(Icons.chat_bubble_outline, size: 22),
+                label: const Text('Chat'),
+              ),
             ),
           ],
         ),
+        if (_sellerDetail?.location != null) ...[
+          const SizedBox(height: AppSpace.md),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _viewStoreLocationOnMap,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 52),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
+                  ),
+                  icon: const Icon(Icons.map_outlined, size: 22),
+                  label: const Text('Map'),
+                ),
+              ),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _openDirections,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 52),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
+                  ),
+                  icon: const Icon(Icons.directions_rounded, size: 22),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Directions'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The seller's own words about their shop. Only built when there are some.
+class _AboutShopCard extends StatelessWidget {
+  final String bio;
+
+  const _AboutShopCard({required this.bio});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpace.lg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('About this shop', style: context.text.titleMedium),
+          const SizedBox(height: AppSpace.sm),
+          Text(
+            bio,
+            style: TextStyle(
+              fontSize: AppTextSize.bodyLarge,
+              height: 1.45,
+              color: AppColors.primaryText,
+            ),
+          ),
+        ],
       ),
     );
   }

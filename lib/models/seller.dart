@@ -35,6 +35,21 @@ String formatFollowerCount(int count) {
   return buffer.toString();
 }
 
+/// The seller's active paid plan as the backend reports it: `'premium'`,
+/// `'pro'`, or null for anything else (trial, free, missing).
+String? parsePaidPlan(dynamic raw) {
+  final value = raw?.toString().trim().toLowerCase();
+  return value == 'premium' || value == 'pro' ? value : null;
+}
+
+/// The public badge for a paid plan: "Premium Seller" or "Pro Seller". Null
+/// for every other plan, so no badge is ever shown without a real plan.
+String? paidPlanBadgeLabel(String? paidPlan) => switch (paidPlan) {
+      'premium' => 'Premium Seller',
+      'pro' => 'Pro Seller',
+      _ => null,
+    };
+
 class Seller {
   final int id;
   final String shopName;
@@ -74,6 +89,23 @@ class Seller {
   /// signed-out buyer.
   final bool isFollowing;
 
+  /// Shops the owner's account follows, counted by the backend. Null when the
+  /// payload did not carry it.
+  final int? followingCount;
+
+  /// The store banner, resolved to a loadable URL. Empty when the seller has
+  /// none, or when buyers may not see it (the backend only sends it while the
+  /// seller holds an active Pro or Premium plan).
+  final String bannerImage;
+
+  /// The seller passed the admin review of their application, as reported by
+  /// the backend's `is_verified`. Null when the payload did not carry it.
+  final bool? isVerified;
+
+  /// `'premium'` or `'pro'` while the seller holds that active plan, else
+  /// null. Drives the paid-plan badge; trial and free sellers get none.
+  final String? paidPlan;
+
   Seller({
     required this.id,
     required this.shopName,
@@ -90,6 +122,10 @@ class Seller {
     this.ratingSummary = const SellerRatingSummary(),
     this.followersCount,
     this.isFollowing = false,
+    this.followingCount,
+    this.bannerImage = '',
+    this.isVerified,
+    this.paidPlan,
   });
 
   /// The shop bio exactly as the seller saved it, with surrounding whitespace
@@ -119,6 +155,10 @@ class Seller {
       ratingSummary: ratingSummary,
       followersCount: followersCount ?? this.followersCount,
       isFollowing: isFollowing ?? this.isFollowing,
+      followingCount: followingCount,
+      bannerImage: bannerImage,
+      isVerified: isVerified,
+      paidPlan: paidPlan,
     );
   }
 
@@ -147,6 +187,10 @@ class Seller {
       ratingSummary: SellerRatingSummary.fromJson(json),
       followersCount: parseFollowersCount(json['followers_count']),
       isFollowing: json['is_following'] == true,
+      followingCount: parseFollowersCount(json['following_count']),
+      bannerImage: resolveMediaUrl(json['banner_image']?.toString()),
+      isVerified: json['is_verified'] is bool ? json['is_verified'] as bool : null,
+      paidPlan: parsePaidPlan(json['paid_plan']),
     );
   }
 

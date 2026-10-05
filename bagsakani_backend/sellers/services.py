@@ -55,6 +55,11 @@ def follower_count(seller) -> int:
     return SellerFollow.objects.filter(seller=seller).count()
 
 
+def following_count(user) -> int:
+    """How many shops this account follows, counted from the same rows."""
+    return SellerFollow.objects.filter(follower=user).count()
+
+
 def followed_seller_ids(user) -> set:
     """
     Shop ids the given user currently follows, as one query.
