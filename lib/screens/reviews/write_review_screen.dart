@@ -13,6 +13,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+
 /// "How was your purchase?" — the buyer's post-transaction feedback form.
 ///
 /// Reachable only for a completed order that the buyer has not reviewed yet;
@@ -61,7 +62,9 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   bool get _isEditing => widget.existingReview != null;
 
   int? get _targetSellerId =>
-      widget.sellerId ?? widget.existingReview?.sellerId ?? widget.order.pendingReviewSellerId;
+      widget.sellerId ??
+      widget.existingReview?.sellerId ??
+      widget.order.pendingReviewSellerId;
 
   String get _shopName {
     if (widget.sellerName.isNotEmpty) return widget.sellerName;
@@ -72,7 +75,9 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
     if (pending.isNotEmpty && pending.first.shopName.isNotEmpty) {
       return pending.first.shopName;
     }
-    return widget.order.sellerName.isNotEmpty ? widget.order.sellerName : 'this seller';
+    return widget.order.sellerName.isNotEmpty
+        ? widget.order.sellerName
+        : 'this seller';
   }
 
   @override
@@ -97,7 +102,8 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   void _onTextChanged() => setState(() {});
 
   int get _photoCount =>
-      _photos.length + _existingPhotos.where((p) => !_removedPhotoIds.contains(p.id)).length;
+      _photos.length +
+      _existingPhotos.where((p) => !_removedPhotoIds.contains(p.id)).length;
 
   // ==========================================
   // PHOTO SELECTION
@@ -124,15 +130,17 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       ),
       builder: (sheetContext) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.sm),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.lg,
+            AppSpace.lg,
+            AppSpace.lg,
+            AppSpace.sm,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Add a photo',
-                style: context.text.titleLarge,
-              ),
+              Text('Add a photo', style: context.text.titleLarge),
               const SizedBox(height: AppSpace.md),
               ListTile(
                 leading: _sheetIcon(Icons.camera_alt_outlined),
@@ -224,7 +232,9 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       setState(() => _photos.addAll(accepted));
 
       if (picked.length > remaining) {
-        _showMessage('Only $kMaxReviewPhotos photos can be attached to a review.');
+        _showMessage(
+          'Only $kMaxReviewPhotos photos can be attached to a review.',
+        );
       } else if (rejected.isNotEmpty) {
         _showMessage(rejected.first);
       }
@@ -293,21 +303,23 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
         SnackBar(
           backgroundColor: AppColors.primaryGreen,
           content: Text(
-            _isEditing
-                ? 'Review saved'
-                : 'Thank you! Review posted',
+            _isEditing ? 'Review saved' : 'Thank you! Review posted',
           ),
         ),
       );
       Navigator.pop(context, saved);
     } on UnauthorizedException {
-      _failWith('Your session has expired. Please log in again to post your review.');
+      _failWith(
+        'Your session has expired. Please log in again to post your review.',
+      );
     } on NetworkException catch (e) {
       _failWith(e.message);
     } on ApiException catch (e) {
       _failWith(e.message);
     } catch (_) {
-      _failWith('Something went wrong while submitting your review. Please try again.');
+      _failWith(
+        'Something went wrong while submitting your review. Please try again.',
+      );
     }
   }
 
@@ -326,7 +338,9 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showAppSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showAppSnackBar(SnackBar(content: Text(message)));
   }
 
   // ==========================================
@@ -340,13 +354,22 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: ResponsiveBreakpoints.formMaxWidth),
+            constraints: const BoxConstraints(
+              maxWidth: ResponsiveBreakpoints.formMaxWidth,
+            ),
             child: Column(
               children: [
                 _buildHeader(),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.xl),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.lg,
+                      AppSpace.lg,
+                      AppSpace.lg,
+                      AppSpace.xl,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -376,19 +399,31 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   Widget _buildHeader() {
     return Container(
       color: AppColors.surface,
-      padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xs,
+        AppSpace.sm,
+        AppSpace.lg,
+        AppSpace.sm,
+      ),
       child: Row(
         children: [
           IconButton(
             onPressed: _isSubmitting ? null : () => Navigator.pop(context),
             tooltip: 'Back',
-            icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
+            icon: Icon(
+              Icons.arrow_back_rounded,
+              color: AppColors.brightAccent,
+              size: 28,
+            ),
           ),
-          const SizedBox(width: AppSpace.xxs),
+          const SizedBox(width: AppSpace.sm),
           Flexible(
             child: Text(
               _isEditing ? 'Edit review' : 'Write a review',
-              style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
+              style: context.text.titleLarge!.copyWith(
+                color: AppColors.primaryText,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -399,7 +434,10 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   Widget _buildPromptCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.xl),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.xl,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -410,24 +448,38 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           Text(
             'How was your order?',
             textAlign: TextAlign.center,
-            style: context.text.titleLarge,
+            style: context.text.titleLarge!.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: AppSpace.xs),
           Text(
             _shopName,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
+            style: TextStyle(
+              fontSize: AppTextSize.bodyLarge,
+              color: AppColors.secondaryText,
+            ),
           ),
           const SizedBox(height: AppSpace.lg),
-          StarRatingSelector(
-            rating: _rating,
-            onChanged: _isSubmitting
-                ? (_) {}
-                : (value) => setState(() {
+          // Each star takes its size plus 12% padding; shrink on very narrow
+          // phones instead of overflowing the card.
+          LayoutBuilder(
+            builder: (context, constraints) => StarRatingSelector(
+              rating: _rating,
+              size: (constraints.maxWidth / (5 * 1.12)).clamp(32.0, 46.0).floorToDouble(),
+              activeColor: AppColors.brightAccent,
+              inactiveColor: AppColors.brightAccent,
+              onChanged: _isSubmitting
+                  ? (_) {}
+                  : (value) => setState(() {
                       _rating = value;
                       _ratingError = false;
                     }),
-            errorText: _ratingError ? 'Please select a star rating before submitting.' : null,
+              errorText: _ratingError
+                  ? 'Please select a star rating before submitting.'
+                  : null,
+            ),
           ),
         ],
       ),
@@ -440,10 +492,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Your review (optional)',
-          style: context.text.titleMedium,
-        ),
+        Text('Your review (optional)', style: context.text.titleMedium),
         const SizedBox(height: AppSpace.sm),
         TextField(
           controller: _reviewController,
@@ -451,10 +500,22 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           maxLines: 5,
           maxLength: kMaxReviewTextLength,
           // The counter is rendered below so the field keeps the app's styling.
-          buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+          buildCounter:
+              (_, {required currentLength, required isFocused, maxLength}) =>
+                  null,
+          textCapitalization: TextCapitalization.sentences,
+          // Keeps the counter below the field in view above the keyboard.
+          scrollPadding: const EdgeInsets.only(bottom: 96),
           style: const TextStyle(fontSize: AppTextSize.bodyLarge, height: 1.5),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'e.g. Very fresh, and the seller was kind.',
+            hintStyle: TextStyle(
+              fontSize: AppTextSize.bodyLarge,
+              color: AppColors.secondaryText,
+            ),
+            enabledBorder: _fieldBorder(AppColors.inputBorder),
+            disabledBorder: _fieldBorder(AppColors.border),
+            focusedBorder: _fieldBorder(AppColors.primaryGreen, width: 2),
           ),
         ),
         const SizedBox(height: AppSpace.sm),
@@ -464,7 +525,9 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
             '$length / $kMaxReviewTextLength',
             style: TextStyle(
               fontSize: AppTextSize.caption,
-              color: length >= kMaxReviewTextLength ? AppColors.error : AppColors.secondaryText,
+              color: length >= kMaxReviewTextLength
+                  ? AppColors.error
+                  : AppColors.secondaryText,
             ),
           ),
         ),
@@ -473,75 +536,109 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   }
 
   Widget _buildPhotoSection() {
-    final keptExisting =
-        _existingPhotos.where((photo) => !_removedPhotoIds.contains(photo.id)).toList();
+    final keptExisting = _existingPhotos
+        .where((photo) => !_removedPhotoIds.contains(photo.id))
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Flexible(
+            Expanded(
               child: Text(
-                'Photos (optional)',
+                'Add photos (optional)',
                 style: context.text.titleMedium,
               ),
             ),
-            const Spacer(),
-            Flexible(
-              child: Text(
+            if (_photoCount > 0)
+              Text(
                 '$_photoCount / $kMaxReviewPhotos',
                 style: context.text.bodySmall,
               ),
-            ),
           ],
         ),
         const SizedBox(height: AppSpace.md),
 
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            // ALREADY UPLOADED (edit mode)
-            for (final photo in keptExisting)
-              _buildThumbnail(
-                child: Image.network(
-                  photo.imageUrl,
-                  frameBuilder: skeletonImageFrameBuilder,
-                  width: 84,
-                  height: 84,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
+        // Nothing picked yet: the large add tile with the tip beside it.
+        if (_photoCount == 0)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // Tip text width left beside the 128dp tile, gap and bulb.
+              final besideWidth = constraints.maxWidth - 128 - AppSpace.lg - 52;
+              final fitsBeside = besideWidth >= MediaQuery.textScalerOf(context).scale(120);
+              if (fitsBeside) {
+                return Row(
+                  children: [
+                    _buildAddPhotoTile(large: true),
+                    const SizedBox(width: AppSpace.lg),
+                    Expanded(child: _buildPhotoTip()),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildAddPhotoTile(large: true),
+                  const SizedBox(height: AppSpace.md),
+                  _buildPhotoTip(),
+                ],
+              );
+            },
+          )
+        else
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              // ALREADY UPLOADED (edit mode)
+              for (final photo in keptExisting)
+                _buildThumbnail(
+                  child: Image.network(
+                    photo.imageUrl,
+                    frameBuilder: skeletonImageFrameBuilder,
                     width: 84,
                     height: 84,
-                    color: AppColors.inputBackground,
-                    child: Icon(Icons.broken_image_outlined, color: AppColors.secondaryText),
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      width: 84,
+                      height: 84,
+                      color: AppColors.inputBackground,
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
                   ),
+                  onRemove: _isSubmitting
+                      ? null
+                      : () => _removeExistingPhoto(photo),
                 ),
-                onRemove: _isSubmitting ? null : () => _removeExistingPhoto(photo),
-              ),
 
-            // NEWLY PICKED — Image.memory keeps this identical on web and mobile
-            for (var i = 0; i < _photos.length; i++)
-              _buildThumbnail(
-                child: Image.memory(
-                  _photos[i].bytes,
-                  width: 84,
-                  height: 84,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
+              // NEWLY PICKED — Image.memory keeps this identical on web and mobile
+              for (var i = 0; i < _photos.length; i++)
+                _buildThumbnail(
+                  child: Image.memory(
+                    _photos[i].bytes,
                     width: 84,
                     height: 84,
-                    color: AppColors.inputBackground,
-                    child: Icon(Icons.broken_image_outlined, color: AppColors.secondaryText),
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      width: 84,
+                      height: 84,
+                      color: AppColors.inputBackground,
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
                   ),
+                  onRemove: _isSubmitting ? null : () => _removePickedPhoto(i),
                 ),
-                onRemove: _isSubmitting ? null : () => _removePickedPhoto(i),
-              ),
 
-            if (_photoCount < kMaxReviewPhotos) _buildAddPhotoTile(),
-          ],
-        ),
+              if (_photoCount < kMaxReviewPhotos) _buildAddPhotoTile(),
+            ],
+          ),
       ],
     );
   }
@@ -555,7 +652,10 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           Positioned(
             left: 0,
             top: 16,
-            child: ClipRRect(borderRadius: BorderRadius.circular(AppRadius.md), child: child),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              child: child,
+            ),
           ),
           if (onRemove != null)
             Positioned(
@@ -572,15 +672,19 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpace.sm),
                     child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: AppColors.error,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.surface, width: 2),
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: AppColors.error,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.surface, width: 2),
+                      ),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: AppColors.onPrimary,
+                      ),
                     ),
-                    child: Icon(Icons.close_rounded, size: 18, color: AppColors.onPrimary),
-                  ),
                   ),
                 ),
               ),
@@ -590,44 +694,114 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
     );
   }
 
-  Widget _buildAddPhotoTile() {
+  /// Dashed "Add photo" tile. [large] is the roomy first-photo version; the
+  /// compact one sits in the thumbnail row at the same size as a photo.
+  Widget _buildAddPhotoTile({bool large = false}) {
+    final double side = large ? 128 : 84;
+    final radius = BorderRadius.circular(AppRadius.lg);
+
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpace.lg),
-      child: GestureDetector(
-        onTap: (_isSubmitting || _isPickingImage) ? null : _showPhotoSourceSheet,
-        child: Container(
-          width: 84,
-          // Grows taller rather than clipping its label at large text sizes.
-          constraints: const BoxConstraints(minHeight: 84),
-          padding: const EdgeInsets.symmetric(vertical: AppSpace.sm, horizontal: AppSpace.xs),
-          decoration: BoxDecoration(
-            color: AppColors.inputBackground,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.border),
+      padding: EdgeInsets.only(top: large ? 0 : AppSpace.lg),
+      child: Semantics(
+        button: true,
+        label: 'Add photo',
+        excludeSemantics: true,
+        child: CustomPaint(
+          foregroundPainter: _DashedBorderPainter(
+            color: AppColors.primaryGreen,
+            radius: AppRadius.lg,
           ),
-          child: _isPickingImage
-              ? Center(
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryGreen),
-                  ),
-                )
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.add_a_photo_outlined, size: 26, color: AppColors.primaryGreen),
-                    SizedBox(height: AppSpace.xs),
-                    Text(
-                      'Add photo',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText),
-                    ),
-                  ],
+          child: Material(
+            color: AppColors.surface,
+            borderRadius: radius,
+            child: InkWell(
+              borderRadius: radius,
+              onTap: (_isSubmitting || _isPickingImage)
+                  ? null
+                  : _showPhotoSourceSheet,
+              child: Container(
+                width: side,
+                // Grows taller rather than clipping its label at large text sizes.
+                constraints: BoxConstraints(minHeight: large ? 104 : side),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppSpace.md,
+                  horizontal: AppSpace.xs,
                 ),
+                child: _isPickingImage
+                    ? SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: AppColors.brightAccent,
+                        ),
+                      )
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.add_a_photo_outlined,
+                            size: large ? 36 : 28,
+                            color: AppColors.brightAccent,
+                          ),
+                          const SizedBox(height: AppSpace.sm),
+                          Text(
+                            'Add photo',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: large
+                                  ? AppTextSize.body
+                                  : AppTextSize.small,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primaryText,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _buildPhotoTip() {
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.elevatedSurface,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            Icons.lightbulb_outline_rounded,
+            size: 22,
+            color: AppColors.brightAccent,
+          ),
+        ),
+        const SizedBox(width: AppSpace.md),
+        Expanded(
+          child: Text(
+            'Tip: Add a photo to help others see your experience!',
+            style: TextStyle(
+              fontSize: AppTextSize.body,
+              height: 1.4,
+              color: AppColors.secondaryText,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  OutlineInputBorder _fieldBorder(Color color, {double width = 1}) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      borderSide: BorderSide(color: color, width: width),
     );
   }
 
@@ -648,7 +822,11 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           Expanded(
             child: Text(
               _errorMessage!,
-              style: TextStyle(fontSize: AppTextSize.body, height: 1.4, color: AppColors.error),
+              style: TextStyle(
+                fontSize: AppTextSize.body,
+                height: 1.4,
+                color: AppColors.error,
+              ),
             ),
           ),
         ],
@@ -672,7 +850,10 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           const SizedBox(height: AppSpace.sm),
           Text(
             'Uploading ${_photos.length} photo${_photos.length == 1 ? '' : 's'}…',
-            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
+            style: TextStyle(
+              fontSize: AppTextSize.body,
+              color: AppColors.secondaryText,
+            ),
           ),
           const SizedBox(height: AppSpace.md),
         ],
@@ -682,18 +863,48 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           child: ElevatedButton(
             onPressed: _isSubmitting ? null : _submit,
             style: ElevatedButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+              backgroundColor: AppColors.primaryGreen,
+              foregroundColor: AppColors.onPrimary,
+              // Stays green while posting so the spinner reads as progress,
+              // not as a disabled button.
+              disabledBackgroundColor: AppColors.primaryGreen.withValues(
+                alpha: 0.7,
+              ),
+              disabledForegroundColor: AppColors.onPrimary,
+              minimumSize: const Size.fromHeight(58),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.xl,
+                vertical: AppSpace.md,
+              ),
+              shape: const StadiumBorder(),
             ),
             child: _isSubmitting
                 ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: AppColors.onPrimary,
+                    ),
                   )
-                : Text(
-                    _isEditing ? 'Save' : 'Post review',
-                    style: const TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700),
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          _isEditing ? 'Save' : 'Post review',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: AppTextSize.bodyLarge,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (!_isEditing) ...[
+                        const SizedBox(width: AppSpace.sm),
+                        const Icon(Icons.arrow_forward_rounded, size: 24),
+                      ],
+                    ],
                   ),
           ),
         ),
@@ -708,10 +919,50 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           ),
           child: Text(
             _isEditing ? 'Cancel' : 'Not now',
-            style: const TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: AppTextSize.body,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
     );
   }
+}
+
+/// Dashed rounded outline for the "Add photo" tile.
+class _DashedBorderPainter extends CustomPainter {
+  _DashedBorderPainter({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  static const double _dash = 6;
+  static const double _gap = 5;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+
+    final rrect = RRect.fromRectAndRadius(
+      (Offset.zero & size).deflate(0.75),
+      Radius.circular(radius),
+    );
+
+    for (final metric in (Path()..addRRect(rrect)).computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final end = (distance + _dash).clamp(0.0, metric.length);
+        canvas.drawPath(metric.extractPath(distance, end), paint);
+        distance = end + _gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
 }

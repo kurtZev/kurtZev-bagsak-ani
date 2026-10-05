@@ -4,6 +4,7 @@ import '../models/review.dart';
 import '../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+
 /// Shared palette for every rating surface, taken from the BagsakAni theme.
 
 /// Read-only row of stars, used wherever a rating is displayed.
@@ -36,7 +37,9 @@ class StarRatingDisplay extends StatelessWidget {
         return Icon(
           icon,
           size: size,
-          color: rating >= position - 0.5 ? AppColors.warning : AppColors.border,
+          color: rating >= position - 0.5
+              ? AppColors.warning
+              : AppColors.border,
         );
       }),
     );
@@ -52,6 +55,11 @@ class StarRatingSelector extends StatelessWidget {
   final bool showLabel;
   final String? errorText;
 
+  /// Star colors. Default to the gold used by [StarRatingDisplay]; the review
+  /// form passes the brand green instead.
+  final Color? activeColor;
+  final Color? inactiveColor;
+
   const StarRatingSelector({
     super.key,
     required this.rating,
@@ -59,6 +67,8 @@ class StarRatingSelector extends StatelessWidget {
     this.size = 42,
     this.showLabel = true,
     this.errorText,
+    this.activeColor,
+    this.inactiveColor,
   });
 
   @override
@@ -74,7 +84,8 @@ class StarRatingSelector extends StatelessWidget {
             return Semantics(
               button: true,
               selected: selected,
-              label: '$star star${star == 1 ? '' : 's'} — ${kRatingLabels[star]}',
+              label:
+                  '$star star${star == 1 ? '' : 's'} — ${kRatingLabels[star]}',
               child: InkResponse(
                 onTap: () => onChanged(star),
                 radius: size * 0.6,
@@ -86,7 +97,9 @@ class StarRatingSelector extends StatelessWidget {
                     child: Icon(
                       selected ? Icons.star_rounded : Icons.star_border_rounded,
                       size: size,
-                      color: selected ? AppColors.warning : AppColors.border,
+                      color: selected
+                          ? (activeColor ?? AppColors.warning)
+                          : (inactiveColor ?? AppColors.border),
                     ),
                   ),
                 ),
@@ -102,7 +115,9 @@ class StarRatingSelector extends StatelessWidget {
             style: TextStyle(
               fontSize: AppTextSize.bodyLarge,
               fontWeight: rating == 0 ? FontWeight.w500 : FontWeight.w700,
-              color: rating == 0 ? AppColors.secondaryText : AppColors.primaryGreen,
+              color: rating == 0
+                  ? AppColors.secondaryText
+                  : AppColors.primaryGreen,
             ),
           ),
         ],
@@ -112,7 +127,10 @@ class StarRatingSelector extends StatelessWidget {
           Text(
             errorText!,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.error),
+            style: TextStyle(
+              fontSize: AppTextSize.body,
+              color: AppColors.error,
+            ),
           ),
         ],
       ],
@@ -132,7 +150,10 @@ class RatingChip extends StatelessWidget {
     required this.summary,
     this.fontSize = 11,
     this.showCount = true,
-    this.padding = const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: AppSpace.sm,
+      vertical: AppSpace.xs,
+    ),
   });
 
   @override
@@ -146,7 +167,11 @@ class RatingChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.star_rounded, size: fontSize + 3, color: AppColors.warning),
+          Icon(
+            Icons.star_rounded,
+            size: fontSize + 3,
+            color: AppColors.warning,
+          ),
           const SizedBox(width: AppSpace.xs),
           Text(
             summary.averageLabel,
@@ -202,7 +227,10 @@ class RatingBreakdown extends StatelessWidget {
               const SizedBox(height: AppSpace.xs),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: StarRatingDisplay(rating: summary.averageRating, size: 18),
+                child: StarRatingDisplay(
+                  rating: summary.averageRating,
+                  size: 18,
+                ),
               ),
               const SizedBox(height: AppSpace.xs),
               Text(
@@ -238,7 +266,11 @@ class RatingBreakdown extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Icon(Icons.star_rounded, size: 15, color: AppColors.warning),
+                      Icon(
+                        Icons.star_rounded,
+                        size: 15,
+                        color: AppColors.warning,
+                      ),
                       const SizedBox(width: AppSpace.sm),
                       Expanded(
                         child: ClipRRect(
@@ -247,7 +279,9 @@ class RatingBreakdown extends StatelessWidget {
                             value: summary.fractionFor(star),
                             minHeight: 9,
                             backgroundColor: AppColors.inputBackground,
-                            valueColor: AlwaysStoppedAnimation(AppColors.warning),
+                            valueColor: AlwaysStoppedAnimation(
+                              AppColors.warning,
+                            ),
                           ),
                         ),
                       ),
