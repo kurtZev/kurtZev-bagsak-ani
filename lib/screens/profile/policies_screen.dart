@@ -5,8 +5,8 @@ import '../../theme/app_colors.dart';
 import '../../widgets/contact_row.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
-/// Policy dates live in [AppInfo]; a missing one shows its pending marker.
-final String _effectiveDate = AppInfo.policiesEffectiveDate ?? AppInfo.pending('EFFECTIVE DATE');
+/// Policy dates live in [AppInfo].
+const String _effectiveDate = AppInfo.policiesEffectiveDate;
 const String _lastUpdated = AppInfo.policiesLastUpdated;
 
 /// Ids of the policy sections, used to open the page on a given section.
@@ -605,11 +605,8 @@ final List<_PolicySection> _sections = [
       ]),
       _P('BagsakAni does not sell your personal information.'),
       _H('Data retention'),
-      _P('We keep your information while your account is active and as long '
-          'as needed for orders, disputes and legal obligations. Order, '
-          'subscription and AI-scan records are kept as transaction history.'),
-      _Note('Retention period: '
-          '${_orPending(AppInfo.dataRetentionPeriod, 'DATA RETENTION PERIOD')}'),
+      _P(AppInfo.dataRetention),
+      _P(AppInfo.transactionRecordRetention),
       _H('Your rights'),
       _P('You may have rights under the Philippine Data Privacy Act of 2012 '
           '(Republic Act No. 10173), including the right to be informed, to '
@@ -633,9 +630,8 @@ final List<_PolicySection> _sections = [
           'Terms and to the other policies on this page.'),
       _H('Eligibility'),
       _B([
-        'You must be at least ${_orPending(AppInfo.minimumAge, 'MINIMUM AGE')} '
-            'years old, or use '
-            'BagsakAni with the consent of a parent or guardian.',
+        'You must be at least ${AppInfo.minimumAge} years old to create and '
+            'use a BagsakAni account.',
         'You must give accurate information and verify your email address.',
         'Selling requires an approved seller application.',
       ]),
@@ -702,6 +698,10 @@ final List<_PolicySection> _sections = [
           'products sold by sellers, for arrangements made between users, or '
           'for losses caused by relying on AI assessments. Nothing in these '
           'Terms limits rights you have under Philippine consumer law.'),
+      _H('Governing law'),
+      _P('These policies and the use of BagsakAni are governed by the laws of '
+          'the ${AppInfo.governingLaw}, without prejudice to any rights that '
+          'users may have under applicable Philippine laws and regulations.'),
       _H('Changes to these Terms'),
       _P('We may update these Terms. The "Last updated" date at the top of '
           'this page shows the latest version. Continuing to use BagsakAni '
@@ -739,6 +739,17 @@ final List<_PolicySection> _sections = [
             'the price after an order is placed.',
         'Misuse buyer contact or address details for anything other than the '
             'order.',
+      ]),
+      _H('Fees'),
+      _B([
+        'BagsakAni does not currently charge sellers a percentage commission '
+            '(${AppInfo.sellerCommissionPercent}%) on individual product sales.',
+        'Sellers are responsible for any applicable payment, delivery or '
+            'third-party charges that may apply to a transaction.',
+        "BagsakAni's current monetization comes from its subscription plans "
+            'rather than a commission on each sale.',
+        'If a commission is introduced in the future, this policy will be '
+            'updated before it is charged.',
       ]),
       _H('Enforcement'),
       _P('Violations may lead to listing removal, feature restrictions, or '
@@ -799,8 +810,48 @@ final List<_PolicySection> _sections = [
         'Listings with misleading descriptions, photos, weights or prices.',
         'Items unrelated to the listing\'s category or unit.',
       ]),
-      _Note('Detailed prohibited items list: '
-          '${_orPending(AppInfo.prohibitedItemsList, 'PROHIBITED ITEMS LIST')}'),
+      _H('Prohibited items'),
+      _P('BagsakAni prohibits listings involving:'),
+      _B([
+        'Illegal drugs, controlled substances, and drug paraphernalia.',
+        'Firearms, ammunition, explosives, and other prohibited weapons.',
+        'Stolen goods or goods that the seller does not have the legal right '
+            'to sell.',
+        'Counterfeit, fake, or unauthorized branded products.',
+        'Products that infringe copyrights, trademarks, patents, or other '
+            'intellectual-property rights.',
+        'Human organs, human remains, or products involving human '
+            'exploitation.',
+        'Child sexual abuse material or any sexual exploitation involving '
+            'minors.',
+        'Pornographic or sexually explicit products or services.',
+        'Adult sexual services.',
+        'Products or services that facilitate prostitution or human '
+            'trafficking.',
+        'Hazardous, toxic, radioactive, or otherwise dangerously regulated '
+            'materials.',
+        'Illegal pesticides, chemicals, or agricultural substances.',
+        'Products prohibited from sale under applicable Philippine laws or '
+            'regulations.',
+        'Wildlife, endangered species, or products made from protected '
+            'wildlife.',
+        'Items obtained through fraud, theft, or other unlawful activity.',
+        'Gambling-related goods or illegal gambling services.',
+        'Personal information, stolen accounts, passwords, or credentials.',
+        'Malware, hacking tools, or services intended to facilitate '
+            'unauthorized access.',
+        'Fake government documents, IDs, licenses, certificates, or other '
+            'fraudulent documents.',
+        'Products making fraudulent, deceptive, or medically unsupported '
+            'claims.',
+        'Recalled or dangerously defective products when the seller is aware '
+            'of the recall or defect.',
+        'Any other product or service that BagsakAni determines is illegal, '
+            'unsafe, fraudulent, or inappropriate for the marketplace.',
+      ]),
+      _P('For agricultural products, sellers must comply with applicable '
+          'Philippine laws and regulations concerning the sale, handling, '
+          'labeling, and distribution of agricultural goods.'),
       _H('Seller responsibility'),
       _P('Sellers are responsible for making sure their products are legal, '
           'safe and accurately described, and for any permits their products '
@@ -1010,8 +1061,27 @@ final List<_PolicySection> _sections = [
             'Buyer plans do not renew automatically and end when the term '
             'expires.',
       ]),
-      _Note('Subscription refunds: '
-          '${_orPending(AppInfo.subscriptionRefundPolicy, 'SUBSCRIPTION REFUND POLICY')}'),
+      _H('Refunds'),
+      _P('Subscription payments are generally non-refundable once a '
+          'subscription has been activated.'),
+      _B([
+        'A subscription provides access for its purchased period and does not '
+            'automatically qualify for a prorated refund when you stop using '
+            'the service.',
+        'Refunds may be considered for duplicate payments, incorrect charges, '
+            'failed activation where payment was successfully received, or '
+            'other verified technical or payment errors.',
+        'Refund requests must be sent to ${AppInfo.supportEmail}. BagsakAni '
+            'may ask for the GCash reference number and other payment details '
+            'needed to verify the transaction.',
+        'Approved refunds are handled by BagsakAni administrators using the '
+            'applicable payment process.',
+        'Account deletion or cancellation does not by itself create a refund '
+            'entitlement for an already activated subscription.',
+        'Promotional and trial access has no cash value and is not '
+            'refundable.',
+      ]),
+      _Contact.email('Refund requests', AppInfo.supportEmail),
     ],
   ),
 
@@ -1039,8 +1109,12 @@ final List<_PolicySection> _sections = [
             'shown on the payment screen when you request a plan. They are '
             'set by BagsakAni and may change, so always use the details shown '
             'there.',
-        'Seller plans: submit the GCash reference number, the amount paid and '
-            'the GCash receipt. Buyer plans: upload the GCash receipt.',
+        'Seller plans: choose Pro (₱99 for 30 days) or Premium (₱199 for 90 '
+            'days), view the GCash details, pay, then enter the GCash '
+            'reference number and the amount paid, attach the receipt and '
+            'submit.',
+        'Buyer plans: choose a plan, pay through GCash, upload the receipt '
+            'and submit.',
         'An administrator checks the payment. The plan starts only when the '
             'request is Approved. If the payment cannot be confirmed, or the '
             'amount paid does not match the plan price, the request may be '

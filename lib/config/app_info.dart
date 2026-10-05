@@ -66,14 +66,30 @@ class AppInfo {
 
   // POLICY DETAILS
 
-  /// Update whenever the policy text changes.
-  static const String policiesLastUpdated = 'September 23, 2026';
+  /// Update both whenever the policy text changes.
+  static const String policiesEffectiveDate = 'October 6, 2026';
+  static const String policiesLastUpdated = 'October 6, 2026';
 
-  static const String? policiesEffectiveDate = null;
-  static const String? minimumAge = null;
-  static const String? dataRetentionPeriod = null;
-  static const String? subscriptionRefundPolicy = null;
-  static const String? prohibitedItemsList = null;
+  /// Accounts are for adults only; sign-up checks the birth date.
+  static const int minimumAge = 18;
+
+  static const String dataRetention =
+      'We retain account and personal information for as long as necessary '
+      'to provide the service and maintain your account. After account '
+      'deletion, personal information will generally be deleted or anonymized '
+      'within 30 days, unless retention is required for legal, financial, '
+      'security, fraud-prevention, dispute-resolution, or legitimate '
+      'business-record purposes.';
+
+  static const String transactionRecordRetention =
+      'Order, subscription and payment records are kept separately and are '
+      'not automatically deleted after 30 days. They may be retained for '
+      'accounting, dispute, fraud-prevention or legal purposes.';
+
+  /// BagsakAni charges no percentage commission on product sales.
+  static const int sellerCommissionPercent = 0;
+
+  static const String governingLaw = 'Republic of the Philippines';
 
   /// The marker shown in place of a value that has not been supplied yet.
   static String pending(String what) => '[INSERT $what]';

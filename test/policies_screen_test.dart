@@ -151,6 +151,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('policy details show the supplied values, not markers', (tester) async {
+    await pumpAtWidth(tester, hostApp(const PoliciesScreen()), width: 360);
+    expect(find.text('Effective date: ${AppInfo.policiesEffectiveDate}'), findsOneWidget);
+    expect(find.text('Last updated: ${AppInfo.policiesLastUpdated}'), findsOneWidget);
+
+    // A tall window builds a whole open section at once.
+    Future<void> open(String id) =>
+        pumpAtWidth(tester, hostApp(PoliciesScreen(key: ValueKey(id), initialSectionId: id)), width: 360, height: 20000);
+
+    const expected = {
+      PolicySectionId.privacy: ['within 30 days', 'not automatically deleted after 30 days'],
+      PolicySectionId.terms: ['at least 18 years old', 'Republic of the Philippines'],
+      PolicySectionId.seller: ['percentage commission'],
+      PolicySectionId.marketplace: ['Illegal drugs, controlled substances', 'agricultural goods'],
+      PolicySectionId.subscription: ['generally non-refundable', 'no cash value'],
+      PolicySectionId.payment: ['Premium (₱199 for 90 days)', 'amount paid'],
+    };
+    for (final entry in expected.entries) {
+      await open(entry.key);
+      for (final text in entry.value) {
+        expect(find.textContaining(text), findsWidgets, reason: '${entry.key}: $text');
+      }
+    }
+
+    // Only the business-identity items the owner has not supplied stay flagged.
+    for (final id in _allSections.where((id) => id != PolicySectionId.contact)) {
+      await open(id);
+      expect(find.textContaining('[INSERT'), findsNothing, reason: id);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('email rows copy the address', (tester) async {
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
