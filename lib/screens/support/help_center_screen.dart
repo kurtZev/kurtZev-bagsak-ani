@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../config/app_info.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/contact_row.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 class HelpCenterScreen extends StatefulWidget {
@@ -173,7 +175,8 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                               const SizedBox(height: AppSpace.xs),
 
                               Text(
-                                'We reply every day, 8:00 AM to 6:00 PM.',
+                                'Support hours: ${AppInfo.supportHours}. '
+                                'We usually reply ${AppInfo.responseTime.toLowerCase()}.',
                                 style: TextStyle(
                                   color: AppColors.secondaryText,
                                   fontSize: AppTextSize.body,
@@ -242,34 +245,20 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
         return AlertDialog(
           title: const Text('Contact support'),
 
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-
-            crossAxisAlignment: CrossAxisAlignment.start,
-
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.email_outlined, color: AppColors.primaryGreen),
-
-                  SizedBox(width: AppSpace.md),
-
-                  Expanded(child: Text('support@bagsakani.com')),
-                ],
-              ),
-
-              SizedBox(height: AppSpace.md),
-
-              Row(
-                children: [
-                  Icon(Icons.access_time, color: AppColors.primaryGreen),
-
-                  SizedBox(width: AppSpace.md),
-
-                  Expanded(child: Text('Every day, 8:00 AM to 6:00 PM')),
-                ],
-              ),
-            ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ContactRow.email(label: 'Support email', email: AppInfo.supportEmail),
+                ContactRow(icon: Icons.access_time, label: 'Support hours', value: AppInfo.supportHours),
+                ContactRow(
+                  icon: Icons.schedule_send_outlined,
+                  label: 'Response time',
+                  value: AppInfo.responseTime,
+                ),
+              ],
+            ),
           ),
 
           actions: [

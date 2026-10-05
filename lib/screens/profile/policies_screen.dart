@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../config/app_info.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/contact_row.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
-/// Date shown under the page title. Update it whenever the policy text changes.
-const String kPoliciesLastUpdated = 'September 23, 2026';
+/// Policy dates live in [AppInfo]; a missing one shows its pending marker.
+final String _effectiveDate = AppInfo.policiesEffectiveDate ?? AppInfo.pending('EFFECTIVE DATE');
+const String _lastUpdated = AppInfo.policiesLastUpdated;
 
 /// Ids of the policy sections, used to open the page on a given section.
 class PolicySectionId {
@@ -28,9 +31,9 @@ class PolicySectionId {
 /// Profile → Settings → Policies & Legal.
 ///
 /// Every statement below describes what the app and the Django backend do
-/// today. Anything the owner still has to supply (contact details, retention
-/// periods, minimum age, payment instructions) is a bracketed placeholder —
-/// never a made-up value.
+/// today. Business, contact and legal values come from [AppInfo]; anything the
+/// owner has not supplied yet shows a bracketed marker — never a made-up
+/// value.
 class PoliciesScreen extends StatefulWidget {
   /// Section to show expanded when the page opens, e.g. [PolicySectionId.terms].
   final String? initialSectionId;
@@ -173,18 +176,9 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
 
           const SizedBox(height: AppSpace.md),
 
-          Row(
-            children: [
-              Icon(Icons.update_rounded, color: AppColors.secondaryText, size: 18),
-              const SizedBox(width: AppSpace.sm),
-              Expanded(
-                child: Text(
-                  'Last updated: $kPoliciesLastUpdated',
-                  style: context.text.bodySmall,
-                ),
-              ),
-            ],
-          ),
+          _DateLine(icon: Icons.event_available_outlined, text: 'Effective date: $_effectiveDate'),
+          const SizedBox(height: AppSpace.xs),
+          _DateLine(icon: Icons.update_rounded, text: 'Last updated: $_lastUpdated'),
         ],
       ),
     );
@@ -220,6 +214,25 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DateLine extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _DateLine({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: AppColors.secondaryText, size: 18),
+        const SizedBox(width: AppSpace.sm),
+        Expanded(child: Text(text, style: context.text.bodySmall)),
+      ],
     );
   }
 }
@@ -323,6 +336,11 @@ class _PolicyCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Text(
+                          'Effective date: $_effectiveDate  ·  Last updated: $_lastUpdated',
+                          style: context.text.bodySmall,
+                        ),
+                        const SizedBox(height: AppSpace.xs),
                         for (final block in section.blocks) block.build(),
                       ],
                     ),
@@ -473,6 +491,27 @@ class _Note extends _Block {
   }
 }
 
+/// A contact detail row (see [ContactRow]); emails open the mail app.
+class _Contact extends _Block {
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool isEmail;
+
+  const _Contact(this.label, this.value, {this.icon = Icons.info_outline}) : isEmail = false;
+
+  const _Contact.email(this.label, this.value)
+      : icon = Icons.email_outlined,
+        isEmail = true;
+
+  @override
+  Widget build() {
+    return isEmail
+        ? ContactRow.email(label: label, email: value)
+        : ContactRow(icon: icon, label: label, value: value);
+  }
+}
+
 // SECTION MODEL
 
 class _PolicySection {
@@ -493,10 +532,11 @@ class _PolicySection {
 
 // POLICY CONTENT
 
-const String _supportEmail = '[INSERT OFFICIAL BAGSAKANI SUPPORT EMAIL]';
-const String _privacyContact = '[INSERT PRIVACY CONTACT]';
+const String _privacyEmail = AppInfo.privacyEmail;
 
-const List<_PolicySection> _sections = [
+String _orPending(String? value, String what) => value ?? AppInfo.pending(what);
+
+final List<_PolicySection> _sections = [
   // 1. PRIVACY POLICY
   _PolicySection(
     id: PolicySectionId.privacy,
@@ -568,7 +608,8 @@ const List<_PolicySection> _sections = [
       _P('We keep your information while your account is active and as long '
           'as needed for orders, disputes and legal obligations. Order, '
           'subscription and AI-scan records are kept as transaction history.'),
-      _Note('Retention period: [INSERT DATA RETENTION PERIOD]'),
+      _Note('Retention period: '
+          '${_orPending(AppInfo.dataRetentionPeriod, 'DATA RETENTION PERIOD')}'),
       _H('Your rights'),
       _P('You may have rights under the Philippine Data Privacy Act of 2012 '
           '(Republic Act No. 10173), including the right to be informed, to '
@@ -577,7 +618,7 @@ const List<_PolicySection> _sections = [
           'addresses in the app at any time. See "Account & Data Rights" for '
           'deletion requests.'),
       _H('Privacy contact'),
-      _Note('Privacy concerns: $_privacyContact'),
+      _Contact.email(AppInfo.privacyContactTitle, _privacyEmail),
     ],
   ),
 
@@ -592,7 +633,8 @@ const List<_PolicySection> _sections = [
           'Terms and to the other policies on this page.'),
       _H('Eligibility'),
       _B([
-        'You must be at least [INSERT MINIMUM AGE] years old, or use '
+        'You must be at least ${_orPending(AppInfo.minimumAge, 'MINIMUM AGE')} '
+            'years old, or use '
             'BagsakAni with the consent of a parent or guardian.',
         'You must give accurate information and verify your email address.',
         'Selling requires an approved seller application.',
@@ -757,7 +799,8 @@ const List<_PolicySection> _sections = [
         'Listings with misleading descriptions, photos, weights or prices.',
         'Items unrelated to the listing\'s category or unit.',
       ]),
-      _Note('Detailed prohibited items list: [INSERT PROHIBITED ITEMS LIST]'),
+      _Note('Detailed prohibited items list: '
+          '${_orPending(AppInfo.prohibitedItemsList, 'PROHIBITED ITEMS LIST')}'),
       _H('Seller responsibility'),
       _P('Sellers are responsible for making sure their products are legal, '
           'safe and accurately described, and for any permits their products '
@@ -898,8 +941,9 @@ const List<_PolicySection> _sections = [
     title: 'Subscription Policy',
     summary: 'Seller plans, limits, approval and expiry.',
     blocks: [
-      _P('Subscription plans apply to sellers. Buying, browsing and chatting '
-          'are free for everyone.'),
+      _P('Browsing, ordering and chatting do not require a paid plan. '
+          'Sellers choose one of the seller plans below, and buyers may '
+          'choose an optional paid buyer plan (see "Buyer plans").'),
       _H('Free Trial'),
       _B([
         '14 days, given once per account (and per email address) to new '
@@ -935,8 +979,9 @@ const List<_PolicySection> _sections = [
           'pre-orders, and showing your shop on the map.'),
       _H('Requesting, approval and activation'),
       _B([
-        'Choose Pro or Premium, pick a payment method and submit. This '
-            'creates a Pending request.',
+        'Choose Pro or Premium, pay through GCash, then submit the GCash '
+            'reference number, the amount paid and the receipt. This creates '
+            'a Pending request.',
         'An administrator reviews the request and marks it Approved or '
             'Rejected (with a reason).',
         'Benefits start only when the request is approved, and the term is '
@@ -954,7 +999,19 @@ const List<_PolicySection> _sections = [
         'AI scans that fail with an error are not counted against your '
             'allowance.',
       ]),
-      _Note('Subscription refunds: [INSERT SUBSCRIPTION REFUND POLICY]'),
+      _H('Buyer plans'),
+      _B([
+        'Buyer plans, their prices, terms and benefits are set by BagsakAni '
+            'and shown in the app under Profile → Plan.',
+        'The Free buyer plan needs no subscription.',
+        'To subscribe to a paid buyer plan, pay through GCash and upload the '
+            'receipt. This creates a Pending request.',
+        'Benefits start only when an administrator approves the request. '
+            'Buyer plans do not renew automatically and end when the term '
+            'expires.',
+      ]),
+      _Note('Subscription refunds: '
+          '${_orPending(AppInfo.subscriptionRefundPolicy, 'SUBSCRIPTION REFUND POLICY')}'),
     ],
   ),
 
@@ -974,18 +1031,21 @@ const List<_PolicySection> _sections = [
         'Inspect the items and count your change before completing the '
             'payment.',
       ]),
-      _H('Seller subscriptions'),
+      _H('Subscriptions'),
       _B([
-        'When requesting Pro or Premium, you choose Cash or GCash and may '
-            'enter a payment reference number.',
-        'The app does not charge cards or e-wallets directly. The choice is '
-            'recorded with your request so an administrator can confirm '
-            'payment.',
-        'Payment is confirmed when your request is Approved. If payment '
-            'cannot be confirmed, the request may be Rejected.',
+        'Seller plans (Pro and Premium) and paid buyer plans are paid through '
+            'GCash. The app does not charge cards or e-wallets directly.',
+        'The GCash account name, number, QR code and payment instructions are '
+            'shown on the payment screen when you request a plan. They are '
+            'set by BagsakAni and may change, so always use the details shown '
+            'there.',
+        'Seller plans: submit the GCash reference number, the amount paid and '
+            'the GCash receipt. Buyer plans: upload the GCash receipt.',
+        'An administrator checks the payment. The plan starts only when the '
+            'request is Approved. If the payment cannot be confirmed, or the '
+            'amount paid does not match the plan price, the request may be '
+            'Rejected.',
       ]),
-      _Note('Subscription payment instructions: [INSERT OFFICIAL PAYMENT '
-          'INSTRUCTIONS AND ACCOUNT DETAILS]'),
       _H('Refunds'),
       _P('Order refunds are arranged between buyer and seller because '
           'payment is made directly to the seller. Subscription refunds follow '
@@ -1013,9 +1073,10 @@ const List<_PolicySection> _sections = [
       _H('How to request account deletion'),
       _B([
         'Send a request from your registered email address to '
-            '$_privacyContact.',
+            '$_privacyEmail.',
         'We may ask you to confirm your identity before acting on it.',
       ]),
+      _Contact.email(AppInfo.privacyContactTitle, _privacyEmail),
       _H('What happens next'),
       _B([
         'Your account will be closed and you will no longer be able to sign '
@@ -1030,7 +1091,7 @@ const List<_PolicySection> _sections = [
         'Edit your name, phone number and photo with Edit profile.',
         'Manage your addresses during checkout.',
         'Sellers can edit shop details in their seller profile.',
-        'For anything you cannot change yourself, contact $_privacyContact.',
+        'For anything you cannot change yourself, contact $_privacyEmail.',
       ]),
     ],
   ),
@@ -1042,12 +1103,39 @@ const List<_PolicySection> _sections = [
     title: 'Contact & Support',
     summary: 'How to reach BagsakAni.',
     blocks: [
-      _H('Support email'),
-      _Note(_supportEmail),
+      _H('Support'),
+      _Contact.email('Support email', AppInfo.supportEmail),
+      _Contact('Support hours', AppInfo.supportHours, icon: Icons.access_time),
+      _Contact('Response time', AppInfo.responseTime, icon: Icons.schedule_send_outlined),
       _H('Privacy concerns'),
-      _Note(_privacyContact),
+      _Contact.email(AppInfo.privacyContactTitle, _privacyEmail),
       _H('Business information'),
-      _Note('[INSERT OFFICIAL INFORMATION]'),
+      _Contact('App name', AppInfo.appName, icon: Icons.eco_outlined),
+      _Contact(
+        'Project team',
+        '${AppInfo.operatorName}: ${AppInfo.teamMembers.join(', ')}',
+        icon: Icons.groups_outlined,
+      ),
+      _Contact(
+        'Registered business name',
+        _orPending(AppInfo.registeredBusinessName, 'REGISTERED BUSINESS NAME'),
+        icon: Icons.badge_outlined,
+      ),
+      _Contact(
+        'DTI / SEC registration',
+        _orPending(AppInfo.businessRegistration, 'DTI / SEC REGISTRATION NUMBER'),
+        icon: Icons.verified_outlined,
+      ),
+      _Contact(
+        'NPC registration',
+        _orPending(AppInfo.npcRegistration, 'NPC REGISTRATION NUMBER'),
+        icon: Icons.privacy_tip_outlined,
+      ),
+      _Contact(
+        'Business address',
+        _orPending(AppInfo.businessAddress, 'BUSINESS ADDRESS'),
+        icon: Icons.location_on_outlined,
+      ),
       _P('You can also find answers in Help from your Profile.'),
     ],
   ),

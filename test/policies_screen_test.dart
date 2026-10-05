@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:bagsak_ani/config/app_info.dart';
 import 'package:bagsak_ani/screens/profile/policies_screen.dart';
+import 'package:bagsak_ani/screens/support/help_center_screen.dart';
+import 'package:bagsak_ani/widgets/contact_row.dart';
 import 'package:bagsak_ani/screens/profile/settings_screen.dart';
 import 'package:bagsak_ani/theme/app_colors.dart';
 import 'package:bagsak_ani/theme/theme_controller.dart';
@@ -123,16 +127,85 @@ void main() {
     expect(find.text('Information we collect'), findsNothing);
   });
 
-  testWidgets('placeholders are shown instead of invented contact details', (tester) async {
+  testWidgets('Contact & Support shows the AppInfo values and flags missing ones',
+      (tester) async {
+    await pumpAtWidth(
+      tester,
+      hostApp(const PoliciesScreen(initialSectionId: PolicySectionId.contact)),
+      width: 320,
+      height: 568,
+    );
+
+    await tester.scrollUntilVisible(find.text(AppInfo.pending('BUSINESS ADDRESS')), 300);
+    expect(find.text(AppInfo.supportEmail), findsNWidgets(2)); // support + privacy
+    expect(find.text(AppInfo.privacyContactTitle), findsOneWidget);
+    expect(find.text(AppInfo.supportHours), findsOneWidget);
+    expect(find.text(AppInfo.responseTime), findsOneWidget);
+    expect(find.textContaining(AppInfo.operatorName), findsOneWidget);
+    // Not supplied yet: shown as a marker, never invented.
+    expect(find.text(AppInfo.pending('DTI / SEC REGISTRATION NUMBER')), findsOneWidget);
+    expect(find.text(AppInfo.pending('NPC REGISTRATION NUMBER')), findsOneWidget);
+    // The old catch-all placeholders are gone.
+    expect(find.textContaining('[INSERT OFFICIAL'), findsNothing);
+    expect(find.textContaining('[INSERT PRIVACY CONTACT]'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('email rows copy the address', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+
     await pumpAtWidth(
       tester,
       hostApp(const PoliciesScreen(initialSectionId: PolicySectionId.contact)),
       width: 360,
     );
 
-    await tester.scrollUntilVisible(find.text('[INSERT OFFICIAL INFORMATION]'), 300);
-    expect(find.text('[INSERT OFFICIAL BAGSAKANI SUPPORT EMAIL]'), findsOneWidget);
-    expect(find.text('[INSERT PRIVACY CONTACT]'), findsOneWidget);
+    final copy = find.byTooltip('Copy Support email');
+    await tester.scrollUntilVisible(find.text('Support hours'), 200);
+    await tester.ensureVisible(copy);
+    await tester.pumpAndSettle();
+    await tester.tap(copy);
+    await tester.pump();
+    expect(copied, AppInfo.supportEmail);
+  });
+
+  test('email rows open the mail app with the support subject', () {
+    final row = ContactRow.email(label: 'Support email', email: AppInfo.supportEmail);
+    expect(row.uri.toString(),
+        'mailto:${AppInfo.supportEmail}?subject=BagsakAni%20Support%20Request');
+    expect(ContactRow.phone(label: 'Phone', phone: '+639000000000').uri!.scheme, 'tel');
+  });
+
+  testWidgets('account deletion names the privacy contact', (tester) async {
+    await pumpAtWidth(
+      tester,
+      hostApp(const PoliciesScreen(initialSectionId: PolicySectionId.accountData)),
+      width: 360,
+    );
+
+    await tester.scrollUntilVisible(find.textContaining('registered email address to'), 300);
+    expect(find.textContaining('to ${AppInfo.privacyEmail}.'), findsOneWidget);
+  });
+
+  testWidgets('Help Center contact dialog uses the same AppInfo values', (tester) async {
+    await pumpAtWidth(tester, hostApp(const HelpCenterScreen()), width: 320, height: 568);
+
+    expect(find.textContaining(AppInfo.supportHours), findsOneWidget);
+    await tester.ensureVisible(find.text('Contact support'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Contact support'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppInfo.supportEmail), findsOneWidget);
+    expect(find.text(AppInfo.responseTime), findsOneWidget);
+    expect(find.byTooltip('Copy Support email'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Settings opens Policies & Legal and Back returns', (tester) async {
@@ -152,6 +225,28 @@ void main() {
     await tester.tap(find.text('Terms and Conditions'));
     await tester.pumpAndSettle();
     expect(find.text('Eligibility'), findsOneWidget);
+  });
+
+  testWidgets('large text in dark mode: every section and the help dialog fit a small phone',
+      (tester) async {
+    await themeController.setDark(true);
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await pumpAtWidth(tester, hostApp(const PoliciesScreen()), width: 320, height: 568);
+    for (final id in _allSections) {
+      await _tapHeader(tester, id);
+      expect(tester.takeException(), isNull, reason: '$id overflowed at 2x text');
+      await _tapHeader(tester, id);
+    }
+
+    await pumpAtWidth(tester, hostApp(const HelpCenterScreen()), width: 320, height: 568);
+    await tester.ensureVisible(find.text('Contact support'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Contact support'));
+    await tester.pumpAndSettle();
+    expect(find.text(AppInfo.supportEmail), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('follows the dark palette', (tester) async {
