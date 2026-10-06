@@ -15,6 +15,7 @@ Both are only ever instantiated when settings.USE_SUPABASE_STORAGE is True
 path uses Django's own FileSystemStorage and never imports this module's
 storage classes.
 """
+import mimetypes
 from urllib.parse import urlparse
 
 from django.conf import settings
@@ -45,6 +46,21 @@ class _SupabaseS3Storage(S3Storage):
     # A collision gets a random suffix (matches FileSystemStorage's own
     # behaviour), rather than silently overwriting another upload.
     file_overwrite = False
+
+    def get_object_parameters(self, name):
+        """
+        Stores the Content-Type implied by the file's extension instead of the
+        one the client sent. Flutter's multipart upload labels every file
+        application/octet-stream, which the seller-verifications bucket's
+        allowed-MIME-type list rejects with HTTP 415. The extension is safe to
+        rely on here: config.upload_validation has already allow-listed it and
+        confirmed the bytes match it before anything is saved.
+        """
+        params = super().get_object_parameters(name)
+        content_type, _ = mimetypes.guess_type(name)
+        if content_type and 'ContentType' not in params:
+            params['ContentType'] = content_type
+        return params
 
 
 class SupabasePublicStorage(_SupabaseS3Storage):
