@@ -7,8 +7,9 @@ import '../../auth/phone_verification_screen.dart';
 import 'verification_result_screen.dart';
 import 'verification_widgets.dart';
 
-/// Step 1: the seller's mobile number, confirmed with Firebase Phone
-/// Authentication (Firebase texts and checks the code).
+/// The seller's mobile number, confirmed with Firebase Phone Authentication
+/// (Firebase texts and checks the code). Off for now: the backend only asks
+/// for it when SELLER_VERIFICATION_MOBILE_STEP is on, so it has no step number.
 ///
 /// Django saves the number it reads from the verified Firebase ID token;
 /// this step then uses that saved number. A correct code shows the seller
@@ -56,7 +57,6 @@ class MobileVerificationScreen extends StatelessWidget {
     final auth = _auth(context);
     return PhoneVerificationScreen(
       title: 'Mobile number',
-      step: 1,
       initialNumber: auth?.phone,
       verifiedNumber: auth != null && auth.phoneVerified ? auth.phone : null,
       createController: flow.phoneController,

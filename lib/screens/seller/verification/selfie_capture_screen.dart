@@ -159,7 +159,7 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> {
 
     return VerificationScaffold(
       title: 'Take a selfie',
-      step: 3,
+      step: 2,
       bottom: bottom,
       child: _submitting
           ? VerificationProcessingView(

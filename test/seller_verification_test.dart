@@ -317,7 +317,7 @@ void main() {
       expect(api.calls, contains('/api/seller-verification/start/'));
       // Step 1: the phone, through Firebase.
       expect(find.byType(MobileVerificationScreen), findsOneWidget);
-      expect(find.text('Step 1 of 4'), findsOneWidget);
+      // An older backend with the mobile step on: it has no step number.
       await tester.enterText(find.byKey(const ValueKey('mobile_number_field')), '0917 123 4567');
       await tapKey(tester, 'send_code');
       expect(firebase.requestedNumbers, ['+639171234567']);
@@ -330,7 +330,7 @@ void main() {
       expect(api.bodies.last, isNull);
 
       expect(find.byType(IdTypeSelectionScreen), findsOneWidget);
-      expect(find.text('Step 2 of 4'), findsOneWidget);
+      expect(find.text('Step 1 of 3'), findsOneWidget);
       expect(enabled(tester, 'id_type_next'), isFalse);
 
       await tapKey(tester, 'id_type_PH_NATIONAL_ID');
@@ -493,7 +493,7 @@ void main() {
       final camera = _Camera();
       await pumpScreen(tester, SelfieCaptureScreen(flow: _flowFor(api, camera), state: stateFrom(atSelfie)));
 
-      expect(find.text('Step 3 of 4'), findsOneWidget);
+      expect(find.text('Step 2 of 3'), findsOneWidget);
       expect(find.textContaining('gallery'), findsNothing);
       await tapKey(tester, 'take_selfie');
       expect(camera.requests.single, (ImageSource.camera, true));
@@ -505,7 +505,7 @@ void main() {
       await tapKey(tester, 'continue_after_selfie');
       expect(find.byType(VerificationResultScreen), findsOneWidget);
       expect(find.text('Thank you! Your verification is under review.'), findsOneWidget);
-      expect(find.text('Step 4 of 4'), findsOneWidget);
+      expect(find.text('Step 3 of 3'), findsOneWidget);
     });
 
     testWidgets('an attempt started before the phone came first verifies it after the selfie', (tester) async {

@@ -145,14 +145,15 @@ class VerificationScaffold extends StatelessWidget {
   }
 }
 
-/// "Step 2 of 4" with the four step names, so older users always know how
-/// much is left.
+/// "Step 2 of 3" with the step names, so older users always know how much
+/// is left. The mobile number step is off for now (Firebase SMS needs the
+/// paid plan), so it is not listed.
 class VerificationStepIndicator extends StatelessWidget {
   final int current;
 
   const VerificationStepIndicator({super.key, required this.current});
 
-  static const _labels = ['Mobile', 'ID', 'Selfie', 'Review'];
+  static const _labels = ['ID', 'Selfie', 'Review'];
 
   @override
   Widget build(BuildContext context) {
@@ -424,7 +425,9 @@ class VerificationChecklist extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Column(
         children: [
-          VerificationCheckRow(done: record?.mobileVerified == true, label: 'Mobile number verified', note: mobileNote),
+          // Only attempts made while the mobile step was on have one.
+          if (record?.mobileVerified == true)
+            VerificationCheckRow(done: true, label: 'Mobile number verified', note: mobileNote),
           VerificationCheckRow(done: _documentDone(record), label: 'Government ID checked'),
           VerificationCheckRow(
             done: record?.faceMatchVerified == true && record?.livenessVerified == true,

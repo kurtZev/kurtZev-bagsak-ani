@@ -525,6 +525,10 @@ IDENTITY_FIELD_ENCRYPTION_KEY = os.getenv('IDENTITY_FIELD_ENCRYPTION_KEY', '')
 
 # Seller mobile numbers are verified with Firebase Phone Authentication
 # (no SMS gateway here): see seller_verification.services.workflow.confirm_mobile.
+# Off by default: Firebase only sends real SMS on the paid Blaze plan, so the
+# seller verification goes ID -> selfie -> admin review. Set to true once SMS
+# is available to put the mobile step back first.
+SELLER_VERIFICATION_MOBILE_STEP = os.getenv('SELLER_VERIFICATION_MOBILE_STEP', 'false').lower() in ('1', 'true', 'yes')
 
 # Without this, Python only prints WARNING and above, so the scanner's step-by-
 # step diagnostics never reach the Render log. Scoped to the scanner's loggers;

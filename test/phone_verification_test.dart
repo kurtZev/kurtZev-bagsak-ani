@@ -411,7 +411,7 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull);
         expect(find.text('Verify your phone number'), findsOneWidget);
-        expect(find.text('Step 1 of 4'), findsOneWidget);
+        expect(find.text('Step 1 of 3'), findsOneWidget);
 
         await tester.pumpWidget(MaterialApp(
           theme: AppTheme.light(),

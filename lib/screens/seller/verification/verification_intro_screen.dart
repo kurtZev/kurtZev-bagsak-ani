@@ -47,7 +47,6 @@ class _VerificationIntroScreenState extends State<VerificationIntroScreen> {
   @override
   Widget build(BuildContext context) {
     const steps = [
-      (Icons.sms_outlined, 'Enter the code we text to your mobile number'),
       (Icons.badge_outlined, 'Take a photo of your government ID'),
       (Icons.face_retouching_natural_rounded, 'Take a selfie so we can match it to your ID'),
       (Icons.verified_user_outlined, 'A BagsakAni admin reviews and approves'),

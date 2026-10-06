@@ -1,8 +1,12 @@
 """
 The seller identity verification workflow.
 
-    start -> MOBILE -> DOCUMENT -> SELFIE -> PENDING_ADMIN_REVIEW
+    start -> [MOBILE] -> DOCUMENT -> SELFIE -> PENDING_ADMIN_REVIEW
           -> APPROVED | REJECTED | RESUBMISSION_REQUIRED (by an admin)
+
+The MOBILE step only runs when settings.SELLER_VERIFICATION_MOBILE_STEP is on
+(off while Firebase SMS needs the paid plan); otherwise a verification starts
+at the ID and goes to the admin without a mobile number.
 
 The MOBILE step sends no SMS itself: Firebase Phone Authentication texts and
 checks the code, /api/auth/firebase/phone/verify/ records the number on the
@@ -104,6 +108,18 @@ _MOBILE_FIELD_DEFAULTS = {
 # ---------------------------------------------------------------------------
 # Lookups
 # ---------------------------------------------------------------------------
+
+def mobile_step_enabled():
+    return settings.SELLER_VERIFICATION_MOBILE_STEP
+
+
+def _first_step():
+    return Step.MOBILE if mobile_step_enabled() else Step.DOCUMENT
+
+
+def _mobile_done(verification):
+    return verification.mobile_verified or not mobile_step_enabled()
+
 
 def latest_for(user):
     return SellerVerification.objects.filter(user=user).order_by('-created_at', '-id').first()
@@ -279,7 +295,7 @@ def start(user, restart=False):
     Returns the seller's in-progress verification, creating one when needed.
     A seller asked to resubmit gets a fresh row; the previous one stays as it
     was. ``restart`` clears an unfinished attempt and begins again from the
-    mobile number.
+    first step.
     """
     profile = _seller_profile(user)
     if profile.identity_verified:
@@ -295,9 +311,16 @@ def start(user, restart=False):
                 raise errors.Busy()
             _discard_document_image(current)
             _reset(current, {**_DOCUMENT_FIELD_DEFAULTS, **_SELFIE_FIELD_DEFAULTS, **_MOBILE_FIELD_DEFAULTS})
-            current.current_step = Step.MOBILE
+            current.current_step = _first_step()
             current.save()
             _log(current, Action.RESTARTED, actor=user)
+        elif current.current_step == Step.MOBILE and not mobile_step_enabled():
+            # Started while the mobile step was on: carry on without it.
+            if _checks_passed(current):
+                _submit_for_review(current, user)
+            else:
+                current.current_step = Step.DOCUMENT
+                current.save(update_fields=['current_step', 'updated_at'])
         return current
 
     latest = latest_for(user)
@@ -309,7 +332,7 @@ def start(user, restart=False):
     try:
         with transaction.atomic():
             verification = SellerVerification.objects.create(
-                user=user, seller=profile, status=Status.IN_PROGRESS, current_step=Step.MOBILE,
+                user=user, seller=profile, status=Status.IN_PROGRESS, current_step=_first_step(),
             )
     except IntegrityError:
         # A second request started one at the same moment.
@@ -436,7 +459,7 @@ def submit_selfie(user, frames):
         if passed:
             # Compared: the ID photo is no longer needed.
             _discard_document_image(verification)
-            if not verification.mobile_verified:
+            if not _mobile_done(verification):
                 # An attempt started before the mobile step came first.
                 verification.current_step = Step.MOBILE
         elif result.outcome == SelfieOutcome.RETAKE_DOCUMENT:
@@ -452,7 +475,7 @@ def submit_selfie(user, frames):
             outcome=result.outcome, decision=result.decision, warnings=result.warning_codes,
             face_match_passed=result.face_match_passed, liveness_passed=result.liveness_passed,
         )
-        if passed and verification.mobile_verified:
+        if passed and _mobile_done(verification):
             # The last automated check: on to the admin.
             _submit_for_review(verification, user)
 
@@ -506,7 +529,7 @@ def _checks_passed(verification):
 
 
 def _submit_for_review(verification, user):
-    if not (_checks_passed(verification) and verification.mobile_verified):
+    if not (_checks_passed(verification) and _mobile_done(verification)):
         raise errors.WrongStep(current_step=verification.current_step)
 
     previous = verification.status
@@ -596,8 +619,10 @@ def _decide(verification, admin, *, new_status, allowed_from, action, reason='',
 
 def approve(verification, admin, notes=''):
     """Marks the seller identity verified. Only from PENDING_ADMIN_REVIEW."""
-    if not (verification.face_match_verified and verification.liveness_verified and verification.mobile_verified):
-        raise errors.ReviewError('The selfie and mobile checks are not complete, so this cannot be approved.')
+    if not (verification.face_match_verified and verification.liveness_verified):
+        raise errors.ReviewError('The selfie checks are not complete, so this cannot be approved.')
+    if not _mobile_done(verification):
+        raise errors.ReviewError('The mobile number is not verified, so this cannot be approved.')
     return _decide(
         verification, admin, new_status=Status.APPROVED, allowed_from=(Status.PENDING_ADMIN_REVIEW,),
         action=Action.APPROVED, notes=notes,

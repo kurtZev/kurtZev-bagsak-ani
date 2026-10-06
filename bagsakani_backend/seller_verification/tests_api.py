@@ -48,6 +48,8 @@ PROVIDER_SETTINGS = dict(
     ID_ANALYZER_API_KEY=FAKE_KEY,
     ID_ANALYZER_PROFILE_ID='test-profile',
     ID_ANALYZER_BASE_URL='https://api2.idanalyzer.com',
+    # Most tests cover the full flow; MobileStepOffTests covers the default.
+    SELLER_VERIFICATION_MOBILE_STEP=True,
 )
 
 
@@ -612,6 +614,55 @@ class RateLimitTests(VerificationTestBase):
         for _ in range(3):
             self.confirm_mobile()
         self.assertEqual(self.confirm_mobile().status_code, 429)
+
+
+@override_settings(SELLER_VERIFICATION_MOBILE_STEP=False)
+class MobileStepOffTests(VerificationTestBase):
+    """The default while Firebase SMS needs the paid plan: ID -> selfie -> review."""
+
+    def setUp(self):
+        super().setUp()
+        self.admin = User.objects.create_superuser(email='admin@example.com', name='Admin', password='x')
+
+    def test_start_begins_at_the_id(self):
+        response = self.start(mobile=False)
+        self.assertEqual(response.data['verification']['current_step'], 'DOCUMENT')
+        self.assertFalse(response.data['mobile_step'])
+        self.assertFalse(self.client.get(STATUS).data['mobile_step'])
+
+    def test_selfie_goes_to_review_and_can_be_approved_without_a_mobile_number(self):
+        v = self.complete_flow()
+        self.assertFalse(v.mobile_verified)
+        self.assertEqual(v.current_step, 'REVIEW')
+        workflow.approve(v, self.admin)
+        self.seller.refresh_from_db()
+        self.assertTrue(self.seller.identity_verified)
+
+    def test_restart_begins_again_at_the_id(self):
+        self.start()
+        self.upload_document()
+        response = self.start(mobile=False, restart=True)
+        self.assertEqual(response.data['verification']['current_step'], 'DOCUMENT')
+
+    def test_an_attempt_left_at_the_mobile_step_moves_on_to_the_id(self):
+        with self.settings(SELLER_VERIFICATION_MOBILE_STEP=True):
+            self.start(mobile=False)
+        self.assertEqual(self.verification().current_step, 'MOBILE')
+        response = self.start(mobile=False)
+        self.assertEqual(response.data['verification']['current_step'], 'DOCUMENT')
+        self.assertEqual(self.upload_document().status_code, 200)
+
+    def test_an_attempt_left_at_the_mobile_step_after_its_checks_goes_to_review(self):
+        with self.settings(SELLER_VERIFICATION_MOBILE_STEP=True):
+            self.start(mobile=False)
+            v = self.verification()
+            v.current_step = 'DOCUMENT'
+            v.save()
+            self.upload_document()
+            self.upload_selfie()
+        self.assertEqual(self.verification().current_step, 'MOBILE')
+        response = self.start(mobile=False)
+        self.assertEqual(response.data['status'], 'PENDING_ADMIN_REVIEW')
 
 
 class AdminReviewTests(VerificationTestBase):

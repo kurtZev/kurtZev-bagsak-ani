@@ -37,7 +37,7 @@ class _IdTypeSelectionScreenState extends State<IdTypeSelectionScreen> {
     final documents = widget.state.supportedDocuments;
     return VerificationScaffold(
       title: 'Choose your ID',
-      step: 2,
+      step: 1,
       bottom: VerificationPrimaryButton(
         key: const ValueKey('id_type_next'),
         label: 'Next',

@@ -17,7 +17,7 @@ class VerificationResultScreen extends StatelessWidget {
     final pending = state.isPending;
     return VerificationScaffold(
       title: 'Verification submitted',
-      step: 4,
+      step: 3,
       bottom: VerificationPrimaryButton(
         key: const ValueKey('verification_done'),
         label: 'Done',

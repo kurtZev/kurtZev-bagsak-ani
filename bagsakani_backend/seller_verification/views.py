@@ -34,6 +34,7 @@ def status_payload(user, verification=None):
         'is_seller': profile is not None and profile.status != SellerProfile.Status.REJECTED,
         'identity_verified': bool(profile and profile.identity_verified),
         'service_available': not problems,
+        'mobile_step': workflow.mobile_step_enabled(),
         'supported_documents': documents.as_api_list(),
         'verification': SellerVerificationStatusSerializer(verification).data if verification else None,
     }

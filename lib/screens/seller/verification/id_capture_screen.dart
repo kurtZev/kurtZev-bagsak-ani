@@ -127,7 +127,7 @@ class _IdCaptureScreenState extends State<IdCaptureScreen> {
     final passed = result != null && result.canContinue;
     return VerificationScaffold(
       title: 'Photo of your ID',
-      step: 2,
+      step: 1,
       bottom: _submitting
           ? null
           : passed

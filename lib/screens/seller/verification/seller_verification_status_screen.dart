@@ -60,8 +60,19 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
   }
 
   Future<void> _continue() async {
-    final state = _state;
-    if (state == null) return;
+    final current = _state;
+    if (current == null) return;
+    var state = current;
+    if (state.verification?.currentStep == SellerVerificationState.stepMobile) {
+      // Started while the mobile step was on: the backend moves it on.
+      try {
+        state = await _flow.service.start();
+      } catch (_) {
+        // Fall through to the screen for the step we already know.
+      }
+      if (!mounted) return;
+      setState(() => _state = state);
+    }
     final screen = screenForCurrentStep(state, _flow);
     if (screen != null) await _open(screen);
   }
@@ -73,8 +84,8 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
         backgroundColor: AppColors.surface,
         title: Text('Start over?', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold)),
         content: Text(
-          'Your mobile number, ID photo and selfie for this attempt will be cleared and you will begin again '
-          'from the mobile number step.',
+          'Your ID photo and selfie for this attempt will be cleared and you will begin again '
+          'from the ID step.',
           style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.4),
         ),
         actions: [
