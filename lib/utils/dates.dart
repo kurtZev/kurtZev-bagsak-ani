@@ -16,3 +16,11 @@ String formatShortDate(DateTime date) {
   final d = date.toLocal();
   return '${_months[d.month - 1]} ${d.day}';
 }
+
+/// "Oct 7, 2026 • 12:45 AM", in the phone's local time.
+String formatDateTime(DateTime date) {
+  final d = date.toLocal();
+  final hour = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  final minute = d.minute.toString().padLeft(2, '0');
+  return '${formatDate(d)} • $hour:$minute ${d.hour >= 12 ? 'PM' : 'AM'}';
+}

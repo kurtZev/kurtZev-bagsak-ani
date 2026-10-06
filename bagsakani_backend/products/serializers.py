@@ -20,6 +20,7 @@ from config.district4_boundaries import (
     ILOILO_4TH_DISTRICT_NAMES,
 )
 from config.upload_validation import validate_image_upload
+from .freshness_levels import percentage_payload
 
 
 def validate_image_file(image_file, max_size_mb=5):
@@ -185,7 +186,17 @@ class ProductSerializer(serializers.ModelSerializer):
     freshness_status = serializers.SerializerMethodField()
     ai_verified = serializers.SerializerMethodField()
     ai_verification_active = serializers.SerializerMethodField()
-    # Signed result of a FRESH scan made on Add Product (POST
+    # The freshness percentage buyers see ("75% Fresh"). Present only while
+    # the latest confident scan is current (see
+    # Product.has_current_freshness_scan); a product never scanned reports
+    # freshness_scanned=false and nulls -- never 0%.
+    freshness_scanned = serializers.SerializerMethodField()
+    freshness_percentage = serializers.SerializerMethodField()
+    freshness_label = serializers.SerializerMethodField()
+    freshness_level = serializers.SerializerMethodField()
+    freshness_scanned_at = serializers.SerializerMethodField()
+    freshness_scan_expires_at = serializers.SerializerMethodField()
+    # Signed result of a scan made on Add Product (POST
     # /api/products/freshness-scan/). Only a token issued to this seller for
     # the exact cover photo being uploaded is applied; anything else is ignored.
     freshness_scan_token = serializers.CharField(
@@ -265,6 +276,12 @@ class ProductSerializer(serializers.ModelSerializer):
             'ai_confidence',
             'ai_verified_at',
             'ai_verification_expires_at',
+            'freshness_scanned',
+            'freshness_percentage',
+            'freshness_label',
+            'freshness_level',
+            'freshness_scanned_at',
+            'freshness_scan_expires_at',
             # Subscription-era marketplace fields
             'bulk_prices',
             'is_new_harvest',
@@ -296,6 +313,12 @@ class ProductSerializer(serializers.ModelSerializer):
             'ai_confidence',
             'ai_verified_at',
             'ai_verification_expires_at',
+            'freshness_scanned',
+            'freshness_percentage',
+            'freshness_label',
+            'freshness_level',
+            'freshness_scanned_at',
+            'freshness_scan_expires_at',
             'id',
             'seller',
             'category',
@@ -455,6 +478,38 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_ai_verification_active(self, obj):
         return obj.is_ai_verification_active
+
+    def _current_freshness(self, obj):
+        # One check per product per response; it may look up the cover photo.
+        cache = self.context.setdefault('_freshness_scan_cache', {})
+        if obj.pk not in cache:
+            current = obj.has_current_freshness_scan
+            cache[obj.pk] = percentage_payload(obj.freshness_score if current else None) | {
+                'scanned': current,
+            }
+        return cache[obj.pk]
+
+    def get_freshness_scanned(self, obj):
+        return self._current_freshness(obj)['scanned']
+
+    def get_freshness_percentage(self, obj):
+        return self._current_freshness(obj)['freshness_percentage']
+
+    def get_freshness_label(self, obj):
+        return self._current_freshness(obj)['freshness_label']
+
+    def get_freshness_level(self, obj):
+        return self._current_freshness(obj)['freshness_level']
+
+    def get_freshness_scanned_at(self, obj):
+        if not self._current_freshness(obj)['scanned']:
+            return None
+        return serializers.DateTimeField().to_representation(obj.freshness_scanned_at)
+
+    def get_freshness_scan_expires_at(self, obj):
+        if not self._current_freshness(obj)['scanned']:
+            return None
+        return serializers.DateTimeField().to_representation(obj.freshness_scan_expires_at)
 
     def validate_name(self, value):
         if not value or not value.strip():

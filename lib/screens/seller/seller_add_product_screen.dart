@@ -568,7 +568,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                   content: Text(
                     createdProduct.hasActiveFreshVerification
                         ? '"${createdProduct.name}" is published and Fresh & Verified for 24 hours.'
-                        : '"${createdProduct.name}" is published.',
+                        : createdProduct.hasFreshnessBadge
+                            ? '"${createdProduct.name}" is published as '
+                                '${createdProduct.freshnessPercentage}% ${createdProduct.freshnessLabel}.'
+                            : '"${createdProduct.name}" is published.',
                   ),
                   backgroundColor: AppColors.primaryGreen,
                 ),

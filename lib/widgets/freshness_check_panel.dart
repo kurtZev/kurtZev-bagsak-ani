@@ -9,6 +9,7 @@ import '../services/subscription_service.dart';
 import '../utils/freshness_errors.dart';
 import '../theme/app_colors.dart';
 import 'skeleton/skeleton_layouts.dart';
+import 'freshness_badge.dart';
 import 'motion.dart';
 
 
@@ -110,6 +111,12 @@ class FreshnessResultView extends StatelessWidget {
   final String result;
   final String detectedProduct;
 
+  /// The backend's percentage and label ("75%", "Fresh") when the result is
+  /// confident enough to show buyers; shown as the freshness badge on top.
+  final int? percentage;
+  final String? label;
+  final String? level;
+
   const FreshnessResultView({
     super.key,
     required this.status,
@@ -120,11 +127,40 @@ class FreshnessResultView extends StatelessWidget {
     this.justChecked = false,
     this.result = '',
     this.detectedProduct = '',
+    this.percentage,
+    this.label,
+    this.level,
   });
+
+  bool get _hasPercentage => percentage != null && (label ?? '').isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
+    final details = _details(context);
+    if (!_hasPercentage) return details;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FreshnessBadge(
+          key: const Key('freshnessResultBadge'),
+          percentage: percentage!,
+          label: label!,
+          level: level,
+          verified: verifiedNow,
+          size: FreshnessBadgeSize.large,
+          // Pops in once right after a scan; the stored state shows static.
+          animate: justChecked,
+        ),
+        const SizedBox(height: AppSpace.sm),
+        details,
+      ],
+    );
+  }
+
+  Widget _details(BuildContext context) {
     final detected = [if (detectedProduct.isNotEmpty) 'Detected product: $detectedProduct'];
+    // The badge above already shows the percentage.
+    final scoreLine = [if (score != null && !_hasPercentage) 'Freshness Score: $score%'];
     if (verifiedNow) {
       return _block(
         color: AppColors.primaryGreen,
@@ -132,7 +168,7 @@ class FreshnessResultView extends StatelessWidget {
         title: 'Fresh & Verified',
         lines: [
           ...detected,
-          if (score != null) 'Freshness Score: $score%',
+          ...scoreLine,
           if (confidence != null) 'Confidence: ${(confidence! * 100).round()}%',
           justChecked || expiresAt == null
               ? 'Verified for 24 hours'
@@ -145,12 +181,14 @@ class FreshnessResultView extends StatelessWidget {
       return _block(
         color: AppColors.warning,
         icon: Icons.eco_outlined,
-        title: 'Moderately Fresh',
+        title: _hasPercentage ? label! : 'Moderately Fresh',
         lines: [
           ...detected,
-          if (score != null) 'Freshness Score: $score%',
+          ...scoreLine,
           if (confidence != null) 'Confidence: ${(confidence! * 100).round()}%',
-          'Some visible loss of freshness — not enough for the "Fresh & Verified" badge.',
+          _hasPercentage
+              ? 'Shown to buyers as "$percentage% $label". Not enough for the "Fresh & Verified" badge.'
+              : 'Some visible loss of freshness — not enough for the "Fresh & Verified" badge.',
         ],
       );
     }
@@ -171,7 +209,7 @@ class FreshnessResultView extends StatelessWidget {
         return _block(
           color: AppColors.warning,
           icon: Icons.warning_amber_rounded,
-          title: 'Freshness Assessment',
+          title: _hasPercentage ? label! : 'Freshness Assessment',
           lines: [...detected, 'Visible signs of reduced freshness were detected.'],
         );
       case 'INVALID_IMAGE':
@@ -196,7 +234,7 @@ class FreshnessResultView extends StatelessWidget {
           icon: Icons.eco_outlined,
           title: 'Not yet analyzed',
           lines: const [
-            'Analyze your cover photo to earn a "Fresh & Verified" badge for 24 hours.',
+            'Analyze your cover photo to show buyers its freshness percentage for 24 hours.',
           ],
         );
     }
@@ -315,6 +353,13 @@ class FreshnessScanResultView extends StatelessWidget {
     final observations = result.visibleIndicators.take(3).toList();
     final confidence = result.displayConfidence;
     final harvest = result.estimatedHarvestAge;
+    final percentage = result.freshnessPercentage;
+    final percentLabel = result.freshnessLabel;
+    final hasPercentage = percentage != null && percentLabel != null;
+    // With a percentage, the badge's label and color lead, so the screen
+    // never says "Moderately Fresh" next to "85% Fresh".
+    final statusLabel = hasPercentage ? percentLabel : label;
+    final statusColor = hasPercentage ? freshnessTone(result.freshnessLevel).background : color;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -324,21 +369,34 @@ class FreshnessScanResultView extends StatelessWidget {
           style: TextStyle(fontSize: AppTextSize.caption, fontWeight: FontWeight.w700, color: AppColors.secondaryText),
         ),
         const SizedBox(height: AppSpace.sm),
+        if (hasPercentage) ...[
+          // "75%" then "Fresh" pop in once the scan animation has finished.
+          FreshnessBadge(
+            key: const Key('freshnessScanBadge'),
+            percentage: percentage,
+            label: percentLabel,
+            level: result.freshnessLevel,
+            verified: result.freshnessStatus == 'FRESH',
+            size: FreshnessBadgeSize.large,
+            animate: true,
+          ),
+          const SizedBox(height: AppSpace.sm),
+        ],
         Row(
           children: [
-            Icon(icon, color: color, size: 20),
+            Icon(icon, color: statusColor, size: 20),
             const SizedBox(width: AppSpace.sm),
             Flexible(
               child: Text(
-                'Status: $label',
-                style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: AppTextSize.small),
+                'Status: $statusLabel',
+                style: TextStyle(color: statusColor, fontWeight: FontWeight.w700, fontSize: AppTextSize.small),
               ),
             ),
           ],
         ),
         const SizedBox(height: AppSpace.xs),
         if (result.detectedProduct.isNotEmpty) _line('Detected product: ${result.detectedProduct}'),
-        if (result.freshnessScore != null) _line('Freshness Score: ${result.freshnessScore}%'),
+        if (result.freshnessScore != null && !hasPercentage) _line('Freshness Score: ${result.freshnessScore}%'),
         if (confidence != null) _line('Confidence: $confidence%'),
         if (harvest != null) _line('Estimated harvest age (AI estimate): $harvest'),
         _line('Analysis: $analysis'),
@@ -353,7 +411,13 @@ class FreshnessScanResultView extends StatelessWidget {
         ] else if (result.scanToken != null) ...[
           const SizedBox(height: AppSpace.sm),
           Text(
-            'Publish with this cover photo to show "Fresh & Verified" to buyers for 24 hours.',
+            !hasPercentage
+                // An older backend only issued tokens for FRESH.
+                ? 'Publish with this cover photo to show "Fresh & Verified" to buyers for 24 hours.'
+                : result.freshnessStatus == 'FRESH'
+                    ? 'Publish with this cover photo to show "$percentage% $percentLabel" and '
+                        '"Fresh & Verified" to buyers for 24 hours.'
+                    : 'Publish with this cover photo to show "$percentage% $percentLabel" to buyers for 24 hours.',
             style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.primaryGreen, fontWeight: FontWeight.w600),
           ),
         ],
@@ -532,6 +596,9 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
               justChecked: true,
               result: result.freshnessResult,
               detectedProduct: result.detectedProduct,
+              percentage: result.freshnessPercentage,
+              label: result.freshnessLabel,
+              level: result.freshnessLevel,
             ))
           else
             Entrance(key: const ValueKey('stored-freshness'), child: FreshnessResultView(
@@ -540,6 +607,9 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
               score: widget.product.freshnessScore,
               confidence: widget.product.aiConfidence,
               expiresAt: widget.product.aiVerificationExpiresAt,
+              percentage: widget.product.hasFreshnessBadge ? widget.product.freshnessPercentage : null,
+              label: widget.product.hasFreshnessBadge ? widget.product.freshnessLabel : null,
+              level: widget.product.freshnessLevel,
             )),
           if (_error != null) ...[
             const SizedBox(height: AppSpace.sm),
@@ -648,6 +718,9 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
               justChecked: true,
               result: result.freshnessResult,
               detectedProduct: result.detectedProduct,
+              percentage: result.freshnessPercentage,
+              label: result.freshnessLabel,
+              level: result.freshnessLevel,
             ))
           else
             Text(

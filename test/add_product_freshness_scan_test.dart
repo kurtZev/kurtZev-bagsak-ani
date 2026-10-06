@@ -479,6 +479,45 @@ void main() {
               expect(find.textContaining('not a laboratory test'), findsOneWidget);
             }));
 
+    testWidgets('a confident scan pops in the backend percentage badge', (tester) => withBackend(tester, () async {
+              backend.scanResponse = (200, {
+                ...scanJson(status: 'REVIEW', score: 75, confidence: 0.9),
+                'product_detected': true,
+                'freshness_result': 'moderately_fresh',
+                'freshness_percentage': 75,
+                'freshness_label': 'Fresh',
+                'freshness_level': 'fresh',
+                'scan_token': 'signed-scan-token-75',
+              });
+              await openAddProduct(tester);
+              await takePhoto(tester, kCameraBytes);
+              await tapScan(tester);
+
+              final badge = find.byKey(const Key('freshnessScanBadge'));
+              expect(badge, findsOneWidget);
+              expect(find.descendant(of: badge, matching: find.text('75%')), findsOneWidget);
+              expect(find.descendant(of: badge, matching: find.text('Fresh')), findsOneWidget);
+              // The badge's label leads; never "Moderately Fresh" beside "75% Fresh".
+              expect(find.text('Status: Fresh'), findsOneWidget);
+              expect(find.text('Status: Moderately Fresh'), findsNothing);
+              expect(find.textContaining('to show "75% Fresh" to buyers'), findsOneWidget);
+            }));
+
+    testWidgets('an uncertain scan shows no percentage badge', (tester) => withBackend(tester, () async {
+              backend.scanResponse = (200, {
+                ...scanJson(status: 'REVIEW', score: 60, confidence: 0.4),
+                'freshness_result': 'uncertain',
+                'freshness_percentage': null,
+                'freshness_label': null,
+              });
+              await openAddProduct(tester);
+              await takePhoto(tester, kCameraBytes);
+              await tapScan(tester);
+
+              expect(find.byKey(const Key('freshnessScanBadge')), findsNothing);
+              expect(find.text('60%'), findsNothing);
+            }));
+
     testWidgets('AI uncertainty asks for a clearer photo', (tester) => withBackend(tester, () async {
           backend.scanResponse = (200, {
             ...scanJson(status: 'REVIEW', score: 55, confidence: 0.4),

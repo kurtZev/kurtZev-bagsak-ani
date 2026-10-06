@@ -104,27 +104,55 @@ class ProductCard extends StatelessWidget {
                       Hero(tag: heroTag!, child: _buildImage(product.image))
                     else
                       _buildImage(product.image),
-                    if (product.formattedDistance != null)
+                    // Distance (bottom-left) and the freshness badge
+                    // (bottom-right) share one row, so on a narrow card they
+                    // shrink instead of overlapping.
+                    if (product.formattedDistance != null || product.hasFreshnessBadge)
                       Positioned(
                         bottom: 6,
                         left: 6,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
-                          decoration: BoxDecoration(
-                            color: AppColors.shadow.withAlpha(165),
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.location_on, size: 13, color: AppColors.onPrimary),
-                              const SizedBox(width: AppSpace.xxs),
-                              Text(
-                                product.formattedDistance!,
-                                style: TextStyle(color: AppColors.onPrimary, fontSize: AppTextSize.caption, fontWeight: FontWeight.w600),
+                        right: 6,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisAlignment: product.formattedDistance != null
+                              ? MainAxisAlignment.spaceBetween
+                              : MainAxisAlignment.end,
+                          children: [
+                            if (product.formattedDistance != null)
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.bottomLeft,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.shadow.withAlpha(165),
+                                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.location_on, size: 13, color: AppColors.onPrimary),
+                                        const SizedBox(width: AppSpace.xxs),
+                                        Text(
+                                          product.formattedDistance!,
+                                          style: TextStyle(color: AppColors.onPrimary, fontSize: AppTextSize.caption, fontWeight: FontWeight.w600),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ],
-                          ),
+                            // "75% Fresh" from the latest AI scan; nothing when unscanned.
+                            if (product.hasFreshnessBadge)
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.bottomRight,
+                                  child: FreshnessBadge.forProduct(product, size: FreshnessBadgeSize.compact),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     // 🔥 Bagsak Presyo flame badge (top-left)
@@ -154,13 +182,6 @@ class ProductCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                      ),
-                    // AI freshness badge — only while the verification is active.
-                    if (product.hasActiveFreshVerification)
-                      Positioned(
-                        bottom: 6,
-                        right: 6,
-                        child: FreshnessBadge(product: product, compact: true),
                       ),
                     // Featured by a Pro/Premium seller (the server also ranks it first).
                     if (product.isFeatured)

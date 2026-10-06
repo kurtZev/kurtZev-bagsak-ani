@@ -8,7 +8,7 @@ import io
 import json
 import shutil
 import tempfile
-from datetime import timedelta
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 from unittest import mock
 
@@ -1059,6 +1059,124 @@ class FreshnessCheckEndpointTests(APITestCase):
 # ---------------------------------------------------------------------------
 # Scan before publishing (Add Product): POST /api/products/freshness-scan/
 # ---------------------------------------------------------------------------
+    # -- freshness percentage badge ("75% Fresh") --------------------------------
+
+    def _api_product(self, user=None):
+        self.client.force_authenticate(user=user or self.buyer)
+        response = self.client.get(f'/api/products/{self.product.id}/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        return response.data
+
+    def assertBadge(self, data, percentage, label, level):
+        self.assertTrue(data['freshness_scanned'])
+        self.assertEqual(data['freshness_percentage'], percentage)
+        self.assertEqual(data['freshness_label'], label)
+        self.assertEqual(data['freshness_level'], level)
+        self.assertIsNotNone(data['freshness_scanned_at'])
+
+    def assertNoBadge(self, data):
+        self.assertFalse(data['freshness_scanned'])
+        self.assertIsNone(data['freshness_percentage'])
+        self.assertIsNone(data['freshness_label'])
+        self.assertIsNone(data['freshness_level'])
+        self.assertIsNone(data['freshness_scanned_at'])
+
+    def test_unscanned_product_has_no_percentage_never_zero(self):
+        self.assertNoBadge(self._api_product())
+
+    def test_scan_result_percentage_reaches_the_product_api(self):
+        cases = [
+            # (Gemini answer, percentage, label, level, verified)
+            (gemini_json(freshness_score=94, confidence=0.93), 94, 'Very Fresh', 'very_fresh', True),
+            (gemini_json(freshness_score=75, confidence=0.9), 75, 'Fresh', 'fresh', False),
+            (gemini_json(status='MODERATELY_FRESH', freshness_score=65, confidence=0.88),
+             65, 'Moderately Fresh', 'moderately_fresh', False),
+            (gemini_json(status='NOT_FRESH', freshness_score=40, confidence=0.9), 40, 'Less Fresh', 'less_fresh', False),
+            (gemini_json(status='NOT_FRESH', freshness_score=20, confidence=0.9), 20, 'Not Fresh', 'not_fresh', False),
+        ]
+        for text, percentage, label, level, verified in cases:
+            with self.subTest(percentage=percentage):
+                scanned_at = timezone.now()
+                with mock.patch('products.services.freshness_verification.timezone.now', return_value=scanned_at):
+                    response, _ = self._check(text=text)
+                self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+                # The scanner answer itself carries the same clean values.
+                self.assertEqual(response.data['freshness_percentage'], percentage)
+                self.assertEqual(response.data['freshness_label'], label)
+                self.assertBadge(response.data['product'], percentage, label, level)
+                self.assertEqual(response.data['ai_verified'], verified)
+
+                data = self._api_product()
+                self.assertBadge(data, percentage, label, level)
+                self.assertEqual(datetime.fromisoformat(data['freshness_scanned_at']), scanned_at)
+                # The percentage is the freshness score, never the AI confidence.
+                self.assertNotEqual(data['freshness_percentage'], round(data['ai_confidence'] * 100))
+
+    def test_uncertain_or_unusable_scan_saves_no_percentage(self):
+        self._check(text=gemini_json(freshness_score=94, confidence=0.93))
+        self.assertBadge(self._api_product(), 94, 'Very Fresh', 'very_fresh')
+        cases = (
+            gemini_json(status='REVIEW', freshness_score=71, confidence=0.62),
+            gemini_json(status='FRESH', freshness_score=88, confidence=0.4),
+            gemini_json(status='INVALID_IMAGE', image_quality='POOR', freshness_score=0, confidence=0.2),
+        )
+        for text in cases:
+            with self.subTest(text=text):
+                response, _ = self._check(text=text)
+                self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+                self.assertIsNone(response.data['freshness_percentage'])
+                # The older percentage does not survive a newer uncertain scan.
+                self.assertNoBadge(self._api_product())
+
+    def test_failed_scan_saves_no_percentage(self):
+        from google.genai import errors as genai_errors
+        error = genai_errors.ServerError(503, {'error': {'message': 'busy', 'status': 'UNAVAILABLE'}})
+        response, _ = self._check(error=error)
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertNoBadge(self._api_product())
+        response, _ = self._check(text=undetected_json())
+        self.assertEqual(response.status_code, status.HTTP_422_UNPROCESSABLE_ENTITY)
+        self.assertNoBadge(self._api_product())
+
+    def test_replacing_the_photo_removes_the_percentage(self):
+        self._check(text=gemini_json(freshness_score=75, confidence=0.9))
+        self.assertBadge(self._api_product(), 75, 'Fresh', 'fresh')
+        self.client.force_authenticate(user=self.seller_user)
+        response = self.client.patch(f'/api/products/{self.product.id}/', {
+            'image': SimpleUploadedFile('new.jpg', image_bytes(color=(10, 10, 200)), content_type='image/jpeg'),
+        }, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertNoBadge(response.data)
+        self.assertNoBadge(self._api_product())
+
+    def test_price_quantity_and_description_edits_keep_the_percentage(self):
+        self._check(text=gemini_json(freshness_score=75, confidence=0.9))
+        self.client.force_authenticate(user=self.seller_user)
+        response = self.client.patch(f'/api/products/{self.product.id}/', {
+            'name': self.product.name, 'category_id': self.category.id,
+            'price': '60.00', 'quantity': '4.00', 'description': 'Picked this morning',
+            'available_for_delivery': False,
+        }, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertBadge(response.data, 75, 'Fresh', 'fresh')
+
+    def test_percentage_ends_with_the_verification_window(self):
+        self._check(text=gemini_json(freshness_score=75, confidence=0.9))
+        later = timezone.now() + timedelta(hours=24, seconds=1)
+        with mock.patch('django.utils.timezone.now', return_value=later):
+            self.assertNoBadge(self._api_product())
+
+    def test_feed_and_seller_list_show_the_percentage(self):
+        self._check(text=gemini_json(freshness_score=75, confidence=0.9))
+        unscanned = self._product_with_photo(name='Okra')
+        self.client.force_authenticate(user=self.buyer)
+        response = self.client.get('/api/products/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        rows = response.data['results'] if isinstance(response.data, dict) else response.data
+        by_id = {row['id']: row for row in rows}
+        self.assertBadge(by_id[self.product.id], 75, 'Fresh', 'fresh')
+        self.assertNoBadge(by_id[unscanned.id])
+
 
 @override_settings(
     MEDIA_ROOT=tempfile.mkdtemp(prefix='bagsakani-test-freshness-scan-'),
@@ -1156,14 +1274,11 @@ class FreshnessScanBeforePublishTests(APITestCase):
         self.assertIn('too large', response.data['message'])
         self.assertEqual(client.calls, [])
 
-    def test_non_fresh_outcomes_return_no_scan_token(self):
+    def test_uncertain_outcomes_return_no_scan_token(self):
         cases = [
             (gemini_json(status='REVIEW', freshness_score=71, confidence=0.62), 'REVIEW', True),
-            (gemini_json(status='NOT_FRESH', freshness_score=30, confidence=0.9), 'NOT_FRESH', True),
             (gemini_json(status='INVALID_IMAGE', image_quality='POOR', freshness_score=0, confidence=0.1),
              'INVALID_IMAGE', False),
-            # AI says FRESH but below Django's threshold: not verified.
-            (gemini_json(status='FRESH', freshness_score=85, confidence=0.95), 'REVIEW', True),
         ]
         for text, expected, success in cases:
             with self.subTest(expected=expected):
@@ -1172,6 +1287,23 @@ class FreshnessScanBeforePublishTests(APITestCase):
                 self.assertEqual(response.data['freshness_status'], expected)
                 self.assertEqual(response.data['success'], success)
                 self.assertIsNone(response.data['scan_token'])
+                self.assertIsNone(response.data['freshness_percentage'])
+                self.assertFalse(response.data['ai_verified'])
+
+    def test_confident_unverified_outcomes_return_a_percentage_token(self):
+        cases = [
+            (gemini_json(status='NOT_FRESH', freshness_score=30, confidence=0.9), 'NOT_FRESH', 30, 'Less Fresh'),
+            # AI says FRESH but below Django's threshold: a percentage, not verified.
+            (gemini_json(status='FRESH', freshness_score=85, confidence=0.95), 'REVIEW', 85, 'Fresh'),
+        ]
+        for text, expected, percentage, label in cases:
+            with self.subTest(expected=expected):
+                response, _ = self._scan(text=text)
+                self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+                self.assertEqual(response.data['freshness_status'], expected)
+                self.assertTrue(response.data['scan_token'])
+                self.assertEqual(response.data['freshness_percentage'], percentage)
+                self.assertEqual(response.data['freshness_label'], label)
                 self.assertFalse(response.data['ai_verified'])
 
     def test_gemini_failure_returns_clean_error_and_no_token(self):
@@ -1362,3 +1494,70 @@ class FreshnessScanBeforePublishTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         product.refresh_from_db()
         self.assertFalse(product.ai_verified)
+
+    # -- freshness percentage carried from the scan to the feed ------------------
+
+    def test_publishing_a_scanned_photo_shows_its_percentage_in_the_feed(self):
+        scan, _ = self._scan(text=gemini_json(freshness_score=75, confidence=0.9))
+        self.assertEqual(scan.data['freshness_percentage'], 75)
+        self.assertEqual(scan.data['freshness_label'], 'Fresh')
+        response, product = self._publish(scan.data['scan_token'])
+
+        self.assertTrue(response.data['freshness_scanned'])
+        self.assertEqual(response.data['freshness_percentage'], 75)
+        self.assertEqual(response.data['freshness_label'], 'Fresh')
+        # 75 is a percentage for buyers, not the "Fresh & Verified" badge.
+        self.assertFalse(response.data['ai_verified'])
+        self.assertEqual(product.freshness_status, 'REVIEW')
+        self.assertIsNotNone(product.freshness_scanned_at)
+
+        # A multipart form without is_available saves the listing hidden; list it.
+        Product.objects.filter(pk=product.pk).update(is_available=True)
+        buyer = User.objects.create_user(email='feed_buyer@example.com', name='Buyer', password=PASSWORD)
+        self.client.force_authenticate(user=buyer)
+        feed = self.client.get('/api/products/')
+        rows = feed.data['results'] if isinstance(feed.data, dict) else feed.data
+        row = next(r for r in rows if r['id'] == product.id)
+        self.assertEqual((row['freshness_percentage'], row['freshness_label']), (75, 'Fresh'))
+
+    def test_publishing_a_verified_scan_shows_very_fresh(self):
+        scan, _ = self._scan(text=gemini_json(freshness_score=91, confidence=0.93))
+        response, _ = self._publish(scan.data['scan_token'])
+        self.assertTrue(response.data['ai_verified'])
+        self.assertEqual(response.data['freshness_percentage'], 91)
+        self.assertEqual(response.data['freshness_label'], 'Very Fresh')
+
+    def test_publishing_without_a_scan_has_no_percentage(self):
+        response, product = self._publish(None)
+        self.assertFalse(response.data['freshness_scanned'])
+        self.assertIsNone(response.data['freshness_percentage'])
+        self.assertIsNone(response.data['freshness_label'])
+        self.assertIsNone(product.freshness_scanned_at)
+
+    def test_token_for_a_different_photo_gives_no_percentage(self):
+        scan, _ = self._scan(text=gemini_json(freshness_score=75, confidence=0.9))
+        response, _ = self._publish(scan.data['scan_token'], photo=image_bytes(color=(10, 10, 200)))
+        self.assertFalse(response.data['freshness_scanned'])
+        self.assertIsNone(response.data['freshness_percentage'])
+
+
+class FreshnessLevelTests(SimpleTestCase):
+
+    def test_bands(self):
+        from products.freshness_levels import freshness_level
+        cases = {
+            100: 'Very Fresh', 95: 'Very Fresh', 90: 'Very Fresh',
+            89: 'Fresh', 75: 'Fresh',
+            74: 'Moderately Fresh', 50: 'Moderately Fresh',
+            49: 'Less Fresh', 25: 'Less Fresh',
+            24: 'Not Fresh', 0: 'Not Fresh',
+        }
+        for score, label in cases.items():
+            with self.subTest(score=score):
+                self.assertEqual(freshness_level(score).label, label)
+
+    def test_no_score_has_no_label_or_percentage(self):
+        from products.freshness_levels import percentage_payload
+        self.assertEqual(percentage_payload(None), {
+            'freshness_percentage': None, 'freshness_label': None, 'freshness_level': None,
+        })

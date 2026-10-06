@@ -930,21 +930,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ],
         ),
 
-        // ✓ AI FRESHNESS BADGE (only while the 24-hour verification is active)
-        if (_resolvedProduct != null && _resolvedProduct!.hasActiveFreshVerification) ...[
+        // AI FRESHNESS: "75% Fresh" and the assessment, only with a current scan.
+        if (_resolvedProduct != null && _resolvedProduct!.hasFreshnessBadge) ...[
           const SizedBox(height: AppSpace.md),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              FreshnessBadge(product: _resolvedProduct!),
-              Text(
-                'AI photo check, not a safety guarantee',
-                style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.caption),
-              ),
-            ],
-          ),
+          FreshnessBadge.forProduct(_resolvedProduct!, size: FreshnessBadgeSize.large),
+          const SizedBox(height: AppSpace.md),
+          FreshnessAssessmentCard(product: _resolvedProduct!),
         ],
 
         const SizedBox(height: AppSpace.md),

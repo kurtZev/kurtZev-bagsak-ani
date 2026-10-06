@@ -18,10 +18,15 @@ A photo with no recognizable product never reaches these rules: the AI
 service raises FreshnessProductUndetectedError, so nothing is saved and no
 score or confidence exists.
 
+Separately from verification, every confident result (fresh, moderately
+fresh or not fresh) gives the product a freshness percentage for buyers --
+the AI's freshness_score, labelled by products.freshness_levels. Uncertain
+and unusable-photo results give none, so "no scan" never reads as 0%.
+
 A photo can also be scanned before its product exists (Add Product). That
-scan stores nothing; a FRESH result instead returns a signed scan token bound
-to the seller and to the exact photo bytes. Publishing the product with that
-same cover photo applies the verification, dated from the scan itself.
+scan stores nothing; a confident result instead returns a signed scan token
+bound to the seller and to the exact photo bytes. Publishing the product with
+that same cover photo applies the result, dated from the scan itself.
 """
 import hashlib
 import logging
@@ -42,6 +47,7 @@ from ai_services.freshness_service import (
     PRODUCT_UNDETECTED_MESSAGE,
     assess_freshness,
 )
+from products.freshness_levels import percentage_payload
 from products.models import Product
 
 logger = logging.getLogger(__name__)
@@ -122,10 +128,16 @@ def public_result(assessment: FreshnessAssessment, decision: FreshnessDecision) 
     return RESULT_UNCERTAIN
 
 
+def has_displayable_percentage(assessment: FreshnessAssessment, decision: FreshnessDecision) -> bool:
+    """Whether buyers may see this result as "75% Fresh": only a confident result."""
+    return public_result(assessment, decision) != RESULT_UNCERTAIN
+
+
 def result_payload(assessment: FreshnessAssessment, decision: FreshnessDecision) -> dict:
     """The structured AI result both freshness endpoints return."""
     result = public_result(assessment, decision)
     uncertain = result == RESULT_UNCERTAIN
+    shown = has_displayable_percentage(assessment, decision)
     poor_photo = decision.status == Status.INVALID_IMAGE
     message = MESSAGES[Status.INVALID_IMAGE] if poor_photo else RESULT_MESSAGES[result]
     return {
@@ -137,6 +149,7 @@ def result_payload(assessment: FreshnessAssessment, decision: FreshnessDecision)
         'estimated_harvest_age': (assessment.estimated_harvest or None) if not uncertain else None,
         'assessment': assessment.summary or message,
         'message': message,
+        **percentage_payload(assessment.freshness_score if shown else None),
     }
 
 
@@ -152,6 +165,7 @@ def undetected_payload() -> dict:
         'estimated_harvest_age': None,
         'assessment': PRODUCT_UNDETECTED_MESSAGE,
         'visible_indicators': [],
+        **percentage_payload(None),
     }
 
 
@@ -214,6 +228,9 @@ def apply_decision(product, assessment, decision, image_reference, now=None):
             locked.freshness_score = assessment.freshness_score
             locked.ai_confidence = assessment.confidence
 
+        # The freshness percentage buyers see: only for a confident result.
+        locked.freshness_scanned_at = now if has_displayable_percentage(assessment, decision) else None
+
         if decision.verified:
             locked.ai_verified_at = now
             locked.ai_verification_expires_at = now + timedelta(hours=settings.AI_VERIFICATION_DURATION_HOURS)
@@ -224,7 +241,7 @@ def apply_decision(product, assessment, decision, image_reference, now=None):
         locked.save(update_fields=[
             'freshness_status', 'ai_verified', 'freshness_score', 'ai_confidence',
             'ai_verified_at', 'ai_verification_expires_at', 'ai_model_version',
-            'ai_image_reference', 'updated_at',
+            'ai_image_reference', 'freshness_scanned_at', 'updated_at',
         ])
     return locked
 
@@ -253,17 +270,19 @@ def photo_fingerprint(image_bytes):
 def scan_photo(image_bytes, user, client=None):
     """
     Assesses a photo that is not saved to any product yet. Stores nothing.
-    Returns (assessment, decision, scan_token); the token is only issued for a
-    verified (FRESH) decision and is None otherwise.
+    Returns (assessment, decision, scan_token); the token is issued for any
+    result with a displayable freshness percentage (verified or not) and is
+    None for an uncertain or unusable-photo result.
     """
     assessment = assess_freshness(image_bytes, client=client)
     decision = decide(assessment)
     token = None
-    if decision.verified:
+    if has_displayable_percentage(assessment, decision):
         token = signing.dumps(
             {
                 'u': user.pk,
                 'h': photo_fingerprint(image_bytes),
+                'a': assessment.status.value,
                 's': assessment.freshness_score,
                 'c': assessment.confidence,
                 'q': assessment.image_quality.value,
@@ -277,15 +296,16 @@ def scan_photo(image_bytes, user, client=None):
 
 def apply_scan_token(product, token, cover_bytes, user):
     """
-    Applies a pre-publish FRESH scan to a just-created product. Returns True
-    when the verification was applied.
+    Applies a pre-publish scan to a just-created product: its freshness
+    percentage, and the verification when the result is FRESH. Returns True
+    when the result was applied.
 
-    Every condition is re-checked here, so a token can never verify anything
+    Every condition is re-checked here, so a token can never apply anything
     it was not issued for: a valid signature, issued to this user within
-    FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES, for these exact photo bytes, still
-    passing today's thresholds, and the seller's current plan still including
-    AI freshness. Applying a token is not charged again: the scan that issued
-    it already was.
+    FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES, for these exact photo bytes, decided
+    again under today's thresholds, and the seller's current plan still
+    including AI freshness. Applying a token is not charged again: the scan
+    that issued it already was.
     """
     from subscriptions import plans
     from subscriptions.entitlements import has_feature
@@ -309,11 +329,11 @@ def apply_scan_token(product, token, cover_bytes, user):
         confidence = float(payload['c'])
         scanned_at = datetime.fromtimestamp(float(payload['t']), tz=dt_timezone.utc)
         quality = ImageQuality(payload.get('q', ImageQuality.GOOD.value))
+        # Tokens issued before 'a' existed were only ever issued for FRESH.
+        ai_status = AssessmentStatus(payload.get('a', AssessmentStatus.FRESH.value))
     except (KeyError, TypeError, ValueError):
         return False
 
-    if score < settings.FRESHNESS_MIN_SCORE or confidence < settings.FRESHNESS_MIN_CONFIDENCE:
-        return False
     if not has_feature(user, plans.AI_FRESHNESS):
         return False
 
@@ -325,13 +345,16 @@ def apply_scan_token(product, token, cover_bytes, user):
         detected_product='',
         freshness_score=score,
         confidence=confidence,
-        status=AssessmentStatus.FRESH,
+        status=ai_status,
         image_quality=quality,
         model_version=payload.get('m', ''),
     )
+    decision = decide(assessment)
+    if not has_displayable_percentage(assessment, decision):
+        return False
     try:
         # The 24 hours run from the moment the photo was actually assessed.
-        apply_decision(product, assessment, FreshnessDecision(Status.FRESH, True), reference, now=scanned_at)
+        apply_decision(product, assessment, decision, reference, now=scanned_at)
     except PhotoChangedDuringCheck:
         return False
     return True

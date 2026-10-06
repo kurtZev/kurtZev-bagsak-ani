@@ -7,6 +7,7 @@ import 'seller_add_product_screen.dart';
 import 'seller_edit_product_screen.dart';
 import 'seller_subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../widgets/freshness_badge.dart';
 import '../../widgets/subscription_widgets.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
@@ -547,13 +548,19 @@ class _ProductCard extends StatelessWidget {
                       'In stock: ${formatAmount(product.quantity, product.unit)}',
                       style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                     ),
-                    if (product.isFeatured || product.isPromoted || product.isOverPlanLimit ||
-                        product.isPreorder || product.isNewHarvest) ...[
+                    // Freshness from the latest AI scan, or "Not scanned" —
+                    // always shown so the seller knows when to (re)scan.
+                    ...[
                       const SizedBox(height: AppSpace.xs),
                       Wrap(
                         spacing: 5,
                         runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
+                          if (product.hasFreshnessBadge)
+                            FreshnessBadge.forProduct(product)
+                          else
+                            const FreshnessNotScannedChip(),
                           if (product.isOverPlanLimit) const ListingChip.overLimit(),
                           if (product.isFeatured) const ListingChip.featured(),
                           if (product.isPromoted) const ListingChip.promoted(),

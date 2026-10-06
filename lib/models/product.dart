@@ -102,6 +102,19 @@ class Product {
   final DateTime? aiVerifiedAt;
   final DateTime? aiVerificationExpiresAt;
 
+  // The freshness percentage buyers see ("75% Fresh"), exactly as the
+  // backend computed and labelled it from the latest confident scan. Null
+  // (and [freshnessScanned] false) for a product without a current scan —
+  // never read that as 0%.
+  final bool freshnessScanned;
+  final int? freshnessPercentage;
+  final String? freshnessLabel;
+
+  /// `very_fresh`, `fresh`, `moderately_fresh`, `less_fresh` or `not_fresh`.
+  final String? freshnessLevel;
+  final DateTime? freshnessScannedAt;
+  final DateTime? freshnessScanExpiresAt;
+
   // ── Subscription-era marketplace fields (all computed by the server) ─────
   final bool isNewHarvest;
   final bool isPreorder;
@@ -182,6 +195,12 @@ class Product {
     this.aiConfidence,
     this.aiVerifiedAt,
     this.aiVerificationExpiresAt,
+    this.freshnessScanned = false,
+    this.freshnessPercentage,
+    this.freshnessLabel,
+    this.freshnessLevel,
+    this.freshnessScannedAt,
+    this.freshnessScanExpiresAt,
     this.isNewHarvest = false,
     this.isPreorder = false,
     this.expectedHarvestDate,
@@ -271,6 +290,17 @@ class Product {
         freshnessStatus == 'FRESH' &&
         expires != null &&
         DateTime.now().isBefore(expires);
+  }
+
+  /// Whether the freshness badge ("75% Fresh") may be shown right now: the
+  /// backend reported a current scan, and its window is still open by this
+  /// device's clock so a list loaded earlier stops showing it on time.
+  bool get hasFreshnessBadge {
+    final expires = freshnessScanExpiresAt;
+    return freshnessScanned &&
+        freshnessPercentage != null &&
+        (freshnessLabel ?? '').isNotEmpty &&
+        (expires == null || DateTime.now().isBefore(expires));
   }
 
   // Formatted distance helper (e.g. "1.2 km away")
@@ -515,6 +545,18 @@ class Product {
       aiVerificationExpiresAt: json['ai_verification_expires_at'] != null
           ? DateTime.tryParse(json['ai_verification_expires_at'].toString())
           : null,
+      freshnessScanned: json['freshness_scanned'] as bool? ?? false,
+      freshnessPercentage: json['freshness_percentage'] != null
+          ? num.tryParse(json['freshness_percentage'].toString())?.round()
+          : null,
+      freshnessLabel: json['freshness_label']?.toString(),
+      freshnessLevel: json['freshness_level']?.toString(),
+      freshnessScannedAt: json['freshness_scanned_at'] != null
+          ? DateTime.tryParse(json['freshness_scanned_at'].toString())
+          : null,
+      freshnessScanExpiresAt: json['freshness_scan_expires_at'] != null
+          ? DateTime.tryParse(json['freshness_scan_expires_at'].toString())
+          : null,
       isNewHarvest: json['is_new_harvest'] as bool? ?? false,
       isPreorder: json['is_preorder'] as bool? ?? false,
       expectedHarvestDate: json['expected_harvest_date'] != null
@@ -649,6 +691,12 @@ class Product {
     double? aiConfidence,
     DateTime? aiVerifiedAt,
     DateTime? aiVerificationExpiresAt,
+    bool? freshnessScanned,
+    int? freshnessPercentage,
+    String? freshnessLabel,
+    String? freshnessLevel,
+    DateTime? freshnessScannedAt,
+    DateTime? freshnessScanExpiresAt,
   }) {
     return Product(
       id: id ?? this.id,
@@ -709,6 +757,12 @@ class Product {
       aiConfidence: aiConfidence ?? this.aiConfidence,
       aiVerifiedAt: aiVerifiedAt ?? this.aiVerifiedAt,
       aiVerificationExpiresAt: aiVerificationExpiresAt ?? this.aiVerificationExpiresAt,
+      freshnessScanned: freshnessScanned ?? this.freshnessScanned,
+      freshnessPercentage: freshnessPercentage ?? this.freshnessPercentage,
+      freshnessLabel: freshnessLabel ?? this.freshnessLabel,
+      freshnessLevel: freshnessLevel ?? this.freshnessLevel,
+      freshnessScannedAt: freshnessScannedAt ?? this.freshnessScannedAt,
+      freshnessScanExpiresAt: freshnessScanExpiresAt ?? this.freshnessScanExpiresAt,
       isNewHarvest: isNewHarvest,
       isPreorder: isPreorder,
       expectedHarvestDate: expectedHarvestDate,

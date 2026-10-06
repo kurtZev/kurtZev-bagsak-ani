@@ -55,7 +55,7 @@ class ProductAdmin(admin.ModelAdmin):
         'created_at', 'updated_at', 'bagsak_discount_percentage', 'bagsak_started_at',
         # AI freshness verification is only ever set by the freshness-check flow.
         'freshness_status', 'ai_verified', 'freshness_score', 'ai_confidence', 'ai_verified_at',
-        'ai_verification_expires_at', 'ai_model_version', 'ai_image_reference',
+        'ai_verification_expires_at', 'ai_model_version', 'ai_image_reference', 'freshness_scanned_at',
     )
     inlines = [ProductImageInline, ProductVariantInline]
 
@@ -112,6 +112,7 @@ class ProductAdmin(admin.ModelAdmin):
                 'ai_verification_expires_at',
                 'ai_model_version',
                 'ai_image_reference',
+                'freshness_scanned_at',
             )
         }),
         (_('Timestamps'), {

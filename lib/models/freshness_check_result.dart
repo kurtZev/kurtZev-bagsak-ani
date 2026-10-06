@@ -35,12 +35,18 @@ class FreshnessCheckResult {
   /// Rough AI estimate such as "1-2 days"; never a verified harvest date.
   final String? estimatedHarvestAge;
 
+  /// The backend's freshness percentage and its label ("75%", "Fresh") for a
+  /// confident result. Null for an uncertain or unusable-photo result.
+  final int? freshnessPercentage;
+  final String? freshnessLabel;
+  final String? freshnessLevel;
+
   /// The refreshed product, when the server returned it.
   final Product? product;
 
-  /// Signed proof of a FRESH scan of a photo that is not saved yet (Add
+  /// Signed proof of a confident scan of a photo that is not saved yet (Add
   /// Product). Sent back when publishing with that same cover photo; the
-  /// backend alone decides whether it applies. Null for every other result.
+  /// backend alone decides whether it applies. Null for an uncertain result.
   final String? scanToken;
 
   const FreshnessCheckResult({
@@ -61,6 +67,9 @@ class FreshnessCheckResult {
     this.confidencePercent,
     this.assessment = '',
     this.estimatedHarvestAge,
+    this.freshnessPercentage,
+    this.freshnessLabel,
+    this.freshnessLevel,
     this.product,
     this.scanToken,
   });
@@ -117,6 +126,13 @@ class FreshnessCheckResult {
       estimatedHarvestAge: (json['estimated_harvest_age']?.toString().trim().isNotEmpty ?? false)
           ? json['estimated_harvest_age'].toString().trim()
           : null,
+      freshnessPercentage: json['freshness_percentage'] != null
+          ? num.tryParse(json['freshness_percentage'].toString())?.round()
+          : null,
+      freshnessLabel: (json['freshness_label']?.toString().isNotEmpty ?? false)
+          ? json['freshness_label'].toString()
+          : null,
+      freshnessLevel: json['freshness_level']?.toString(),
       product: json['product'] is Map<String, dynamic>
           ? Product.fromJson(json['product'] as Map<String, dynamic>)
           : null,

@@ -5,6 +5,7 @@ import 'package:bagsak_ani/services/api_service.dart';
 import 'package:bagsak_ani/services/subscription_service.dart';
 import 'package:bagsak_ani/utils/freshness_errors.dart';
 import 'package:bagsak_ani/widgets/freshness_check_panel.dart';
+import 'package:bagsak_ani/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,8 +32,35 @@ Map<String, dynamic> _productJson({
 
 Future<void> _pumpBadge(WidgetTester tester, Product product) {
   return tester.pumpWidget(
-    MaterialApp(home: Scaffold(body: Center(child: FreshnessBadge(product: product)))),
+    MaterialApp(home: Scaffold(body: Center(child: FreshnessBadge.forProduct(product)))),
   );
+}
+
+/// A product whose latest confident scan the backend reported as [percentage]%.
+Map<String, dynamic> _scannedJson({
+  int percentage = 75,
+  String label = 'Fresh',
+  String level = 'fresh',
+  bool verified = false,
+  DateTime? scanExpires,
+}) {
+  final now = DateTime.now();
+  return {
+    ..._productJson(status: verified ? 'FRESH' : 'REVIEW', verified: verified, expires: now.add(const Duration(hours: 20))),
+    'freshness_score': percentage,
+    'freshness_scanned': true,
+    'freshness_percentage': percentage,
+    'freshness_label': label,
+    'freshness_level': level,
+    'freshness_scanned_at': now.subtract(const Duration(hours: 4)).toUtc().toIso8601String(),
+    'freshness_scan_expires_at': (scanExpires ?? now.add(const Duration(hours: 20))).toUtc().toIso8601String(),
+  };
+}
+
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  final hi = la > lb ? la : lb, lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
 }
 
 void main() {
@@ -88,20 +116,109 @@ void main() {
     });
   });
 
+  group('Product freshness percentage', () {
+    test('reads the backend percentage and label as given', () {
+      final product = Product.fromJson(_scannedJson(percentage: 75, label: 'Fresh'));
+      expect(product.hasFreshnessBadge, isTrue);
+      expect(product.freshnessPercentage, 75);
+      expect(product.freshnessLabel, 'Fresh');
+      expect(product.freshnessLevel, 'fresh');
+      expect(product.freshnessScannedAt, isNotNull);
+    });
+
+    test('an unscanned or older product has no badge, never 0%', () {
+      for (final json in [
+        {'id': 1, 'name': 'Okra', 'price': '30'},
+        {..._productJson(status: 'REVIEW', verified: false, expires: future), 'freshness_scanned': false,
+          'freshness_percentage': null, 'freshness_label': null},
+      ]) {
+        final product = Product.fromJson(json);
+        expect(product.hasFreshnessBadge, isFalse);
+        expect(product.freshnessPercentage, isNull);
+        expect(product.freshnessLabel, isNull);
+      }
+    });
+
+    test('a scan past its window stops showing without a refresh', () {
+      expect(Product.fromJson(_scannedJson(scanExpires: past)).hasFreshnessBadge, isFalse);
+    });
+
+    test('freshness values are never sent back to the server', () {
+      final json = Product.fromJson(_scannedJson()).toJson();
+      for (final key in ['freshness_scanned', 'freshness_percentage', 'freshness_label', 'freshness_scanned_at']) {
+        expect(json.containsKey(key), isFalse, reason: key);
+      }
+    });
+  });
+
   group('FreshnessBadge', () {
-    testWidgets('shows for an active verification', (tester) async {
-      await _pumpBadge(tester, Product.fromJson(_productJson(expires: future)));
-      expect(find.text('Fresh & Verified'), findsOneWidget);
+    testWidgets('shows the scan percentage and label', (tester) async {
+      await _pumpBadge(tester, Product.fromJson(_scannedJson(percentage: 75, label: 'Fresh')));
+      expect(find.text('75%'), findsOneWidget);
+      expect(find.text('Fresh'), findsOneWidget);
+      expect(find.byIcon(Icons.document_scanner_outlined), findsOneWidget);
     });
 
-    testWidgets('hidden after expiry', (tester) async {
-      await _pumpBadge(tester, Product.fromJson(_productJson(expires: past)));
-      expect(find.text('Fresh & Verified'), findsNothing);
+    testWidgets('a verified scan shows the verified check', (tester) async {
+      await _pumpBadge(tester, Product.fromJson(
+          _scannedJson(percentage: 91, label: 'Very Fresh', level: 'very_fresh', verified: true)));
+      expect(find.text('91%'), findsOneWidget);
+      expect(find.text('Very Fresh'), findsOneWidget);
+      expect(find.byIcon(Icons.verified), findsOneWidget);
     });
 
-    testWidgets('hidden for REVIEW', (tester) async {
-      await _pumpBadge(tester, Product.fromJson(_productJson(status: 'REVIEW', verified: false, expires: future)));
-      expect(find.text('Fresh & Verified'), findsNothing);
+    testWidgets('renders nothing for an unscanned product', (tester) async {
+      await _pumpBadge(tester, Product.fromJson(_productJson(status: 'PENDING', verified: false)));
+      expect(find.textContaining('%'), findsNothing);
+      expect(find.text('Not Fresh'), findsNothing);
+    });
+
+    testWidgets('hidden after the scan window', (tester) async {
+      await _pumpBadge(tester, Product.fromJson(_scannedJson(scanExpires: past)));
+      expect(find.text('75%'), findsNothing);
+    });
+
+    testWidgets('animated badge settles on the same text', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: Scaffold(body: Center(
+        child: FreshnessBadge(percentage: 65, label: 'Moderately Fresh', level: 'moderately_fresh', animate: true),
+      ))));
+      await tester.pumpAndSettle();
+      expect(find.text('65%'), findsOneWidget);
+      expect(find.text('Moderately Fresh'), findsOneWidget);
+    });
+
+    test('every level stays readable in light and dark mode', () {
+      for (final palette in [AppPalette.light, AppPalette.dark]) {
+        AppColors.usePalette(palette);
+        for (final level in ['very_fresh', 'fresh', 'moderately_fresh', 'less_fresh', 'not_fresh']) {
+          final tone = freshnessTone(level);
+          expect(_contrast(tone.background, tone.foreground), greaterThanOrEqualTo(4.5),
+              reason: '$level in ${palette.brightness}');
+        }
+      }
+      AppColors.usePalette(AppPalette.light);
+    });
+  });
+
+  group('FreshnessAssessmentCard', () {
+    testWidgets('shows the percentage, plain sentence and scan time', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: FreshnessAssessmentCard(
+        product: Product.fromJson(_scannedJson(percentage: 75, label: 'Fresh')),
+      ))));
+      expect(find.text('Freshness Assessment'), findsOneWidget);
+      expect(find.text('75%'), findsOneWidget);
+      expect(find.textContaining('assessed as Fresh'), findsOneWidget);
+      expect(find.textContaining('Scanned on: '), findsOneWidget);
+      expect(find.textContaining('guarantee'), findsOneWidget);
+      // No AI internals for buyers.
+      expect(find.textContaining('Confidence'), findsNothing);
+    });
+
+    testWidgets('renders nothing without a scan', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: FreshnessAssessmentCard(
+        product: Product.fromJson({'id': 1, 'name': 'Okra', 'price': '30'}),
+      ))));
+      expect(find.text('Freshness Assessment'), findsNothing);
     });
   });
 

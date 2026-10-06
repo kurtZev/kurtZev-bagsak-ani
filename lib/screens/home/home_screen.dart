@@ -12,6 +12,7 @@ import '../../services/location_service.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/bagsakani_banner_ad.dart';
 import '../../widgets/category_chip.dart';
+import '../../widgets/freshness_badge.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/search_bar.dart';
 import '../../widgets/responsive_layout.dart';
@@ -929,15 +930,33 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 const SizedBox(height: AppSpace.xxs),
 
-                Text(
-                  formatPesoPerUnit(product.currentEffectivePrice, product.unit),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: AppTextSize.body,
-                    color: AppColors.primaryGreen,
-                  ),
+                // Price, and the freshness badge beside it when the product
+                // has a current AI scan (the card has no room for another line).
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        formatPesoPerUnit(product.currentEffectivePrice, product.unit),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: AppTextSize.body,
+                          color: AppColors.primaryGreen,
+                        ),
+                      ),
+                    ),
+                    if (product.hasFreshnessBadge) ...[
+                      const SizedBox(width: AppSpace.xs),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: FreshnessBadge.forProduct(product),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ],
             ),

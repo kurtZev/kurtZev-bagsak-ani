@@ -1,6 +1,8 @@
 import os
 import uuid
+from datetime import timedelta
 from decimal import Decimal
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -173,6 +175,11 @@ class Product(models.Model):
         db_default='',
         help_text=_('Storage path of the exact photo that was assessed'),
     )
+    # When the photo was assessed with a result buyers may see as a
+    # percentage (fresh / moderately fresh / not fresh). Null for a product
+    # never scanned, an uncertain or unusable-photo scan, and after an edit
+    # that invalidates the scan. See `has_current_freshness_scan`.
+    freshness_scanned_at = models.DateTimeField(null=True, blank=True)
 
     # New Harvest Alert: the seller marks a freshly harvested listing, and
     # nearby buyers are notified when it is published.
@@ -218,6 +225,27 @@ class Product(models.Model):
         return bool(self.ai_image_reference) and self.ai_image_reference == self.current_ai_image_reference()
 
     @property
+    def has_current_freshness_scan(self) -> bool:
+        """
+        True while the freshness percentage may be shown: a displayable scan
+        result exists, it is for the current cover photo, and it is still
+        inside the same AI_VERIFICATION_DURATION_HOURS window as the
+        "Fresh & Verified" badge. A product never scanned is False -- never 0%.
+        """
+        if self.freshness_scanned_at is None or self.freshness_score is None:
+            return False
+        window = timedelta(hours=settings.AI_VERIFICATION_DURATION_HOURS)
+        if timezone.now() >= self.freshness_scanned_at + window:
+            return False
+        return bool(self.ai_image_reference) and self.ai_image_reference == self.current_ai_image_reference()
+
+    @property
+    def freshness_scan_expires_at(self):
+        if self.freshness_scanned_at is None:
+            return None
+        return self.freshness_scanned_at + timedelta(hours=settings.AI_VERIFICATION_DURATION_HOURS)
+
+    @property
     def effective_freshness_status(self) -> str:
         """The status a client should see, even if the row has not been expired yet."""
         if self.freshness_status != self.FreshnessStatus.FRESH:
@@ -258,21 +286,23 @@ class Product(models.Model):
 
     def invalidate_ai_verification(self, save=True) -> bool:
         """
-        Drops any verification after an edit that changes what was assessed
-        (photo, name, category). Score, confidence, model and image reference
+        Drops any verification and freshness percentage after an edit that
+        changes what was assessed (photo, name, category). Score, confidence, model and image reference
         are kept as history. Returns True if anything changed.
         """
         if (self.freshness_status == self.FreshnessStatus.PENDING and not self.ai_verified
-                and self.ai_verified_at is None and self.ai_verification_expires_at is None):
+                and self.ai_verified_at is None and self.ai_verification_expires_at is None
+                and self.freshness_scanned_at is None):
             return False
         self.freshness_status = self.FreshnessStatus.PENDING
         self.ai_verified = False
         self.ai_verified_at = None
         self.ai_verification_expires_at = None
+        self.freshness_scanned_at = None
         if save and self.pk:
             self.save(update_fields=[
                 'freshness_status', 'ai_verified', 'ai_verified_at',
-                'ai_verification_expires_at', 'updated_at',
+                'ai_verification_expires_at', 'freshness_scanned_at', 'updated_at',
             ])
         return True
 
