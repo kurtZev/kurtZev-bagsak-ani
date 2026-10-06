@@ -33,6 +33,9 @@ class Command(BaseCommand):
 
         steps['buyer_subscriptions_expired'] = expire_lapsed_buyer_subscriptions()
         steps['freshness_expired'] = Product.expire_due_ai_verifications()
+        from subscriptions.entitlements import sweep_stale_ai_reservations
+
+        steps['ai_scan_reservations_released'] = sweep_stale_ai_reservations()
 
         try:
             steps['scheduled_sales'] = alerts.notify_scheduled_sales()

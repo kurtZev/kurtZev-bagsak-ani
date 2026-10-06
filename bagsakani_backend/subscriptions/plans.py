@@ -7,10 +7,22 @@ name or a number. It imports no models, so any app can use it.
 
 Effective plans (what applies *right now*, computed on the server):
 
-    trial    14-day trial every new seller receives once
+    trial    14-day Pro Trial every new seller receives once (Pro limits;
+             the paid-only extras stay with paying subscribers)
     free     basic seller plan after the trial, or after a paid plan lapses
     pro      admin-approved, ₱99 for 30 days
-    premium  admin-approved, ₱199 for 90 days
+    premium  admin-approved, ₱399 for 90 days
+
+AI freshness scans are the headline difference between plans:
+
+    free     5 per calendar month
+    trial    30 for the 14-day trial
+    pro      30 per 30-day cycle of the term (one cycle = one month)
+    premium  150 per 90-day term — NOT 150 every month
+
+A request priced before a price change keeps the price and term it was
+submitted with (SubscriptionRequest.price / duration_days), so changing a
+number here never invalidates a payment already made.
 """
 
 TRIAL = 'trial'
@@ -19,6 +31,11 @@ PRO = 'pro'
 PREMIUM = 'premium'
 
 TRIAL_DAYS = 14
+
+# How an AI scan allowance renews (``ai_scan_period``).
+AI_PERIOD_MONTH = 'month'   # calendar month in settings.TIME_ZONE
+AI_PERIOD_TRIAL = 'trial'   # the whole trial, once
+AI_PERIOD_TERM = 'term'     # each ``ai_scan_period_days`` of the paid term
 
 # Features. Marketplace features (browse, search, order, chat), bulk pricing,
 # pre-orders and new-harvest alerts are open to everyone and so are not gated
@@ -48,19 +65,22 @@ _PRO_FEATURES = frozenset({
 PLANS = {
     TRIAL: {
         'id': TRIAL,
-        'name': 'Free Trial',
+        'name': 'Pro Trial',
         'price': '0.00',
         'duration_days': TRIAL_DAYS,
-        'max_products': 10,
+        # Pro limits. Promote/Feature credits, priority listing, the store
+        # banner and the Nearby Stores map stay with paying subscribers.
+        'max_products': 50,
         'max_images_per_product': 3,
-        # One scan for the whole trial.
-        'ai_scan_limit': 1,
+        'ai_scan_limit': 30,
+        'ai_scan_period': AI_PERIOD_TRIAL,
         'ai_scan_period_days': None,
+        'ai_scan_period_label': 'during the trial',
         'max_locations': 0,
         'promo_limit': 0,
         'featured_limit': 0,
         'features': _OPEN_TO_ALL | {AI_FRESHNESS},
-        'badge': 'Free Trial',
+        'badge': 'Pro Trial',
     },
     FREE: {
         'id': FREE,
@@ -69,12 +89,14 @@ PLANS = {
         'duration_days': None,
         'max_products': 10,
         'max_images_per_product': 3,
-        'ai_scan_limit': 0,
+        'ai_scan_limit': 5,
+        'ai_scan_period': AI_PERIOD_MONTH,
         'ai_scan_period_days': None,
+        'ai_scan_period_label': 'per month',
         'max_locations': 0,
         'promo_limit': 0,
         'featured_limit': 0,
-        'features': _OPEN_TO_ALL,
+        'features': _OPEN_TO_ALL | {AI_FRESHNESS},
         'badge': 'Free Seller',
     },
     PRO: {
@@ -84,9 +106,11 @@ PLANS = {
         'duration_days': 30,
         'max_products': 50,
         'max_images_per_product': 10,
-        # 3 scans per 30-day cycle of the subscription term.
-        'ai_scan_limit': 3,
+        # 30 scans per 30-day cycle of the subscription term.
+        'ai_scan_limit': 30,
+        'ai_scan_period': AI_PERIOD_TERM,
         'ai_scan_period_days': 30,
+        'ai_scan_period_label': 'per month',
         'max_locations': 0,
         'promo_limit': 1,
         'featured_limit': 1,
@@ -96,13 +120,15 @@ PLANS = {
     PREMIUM: {
         'id': PREMIUM,
         'name': 'Premium',
-        'price': '199.00',
+        'price': '399.00',
         'duration_days': 90,
         'max_products': 100,
         'max_images_per_product': 20,
-        # "Unlimited" scans, capped at 100 analysed photos per 90-day term.
-        'ai_scan_limit': 100,
+        # 150 scans for the whole 90-day term (about 50 a month), not per month.
+        'ai_scan_limit': 150,
+        'ai_scan_period': AI_PERIOD_TERM,
         'ai_scan_period_days': 90,
+        'ai_scan_period_label': 'per 3 months',
         'max_locations': 10,
         'promo_limit': 3,
         'featured_limit': 3,
@@ -124,6 +150,18 @@ PROMOTION_DAYS = 7
 FEATURED_DAYS = 7
 # Credits (promotions, featured placements) renew every 30 days of the term.
 CREDIT_PERIOD_DAYS = 30
+
+# Future add-on AI scan packs. NOT on sale: no screen offers them and no
+# payment flow accepts them (AI_SCAN_PACKS_ENABLED stays False until one
+# does). Credits from a pack — or granted by an admin today — are stored in
+# SellerSubscription.bonus_ai_scans and are used only after the plan's own
+# allowance runs out.
+AI_SCAN_PACKS_ENABLED = False
+AI_SCAN_PACKS = (
+    {'id': 'ai_scans_10', 'scans': 10, 'price': '19.00'},
+    {'id': 'ai_scans_30', 'scans': 30, 'price': '49.00'},
+    {'id': 'ai_scans_100', 'scans': 100, 'price': '129.00'},
+)
 
 
 def plan(plan_id):

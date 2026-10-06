@@ -1281,9 +1281,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     });
   }
 
-  /// AI freshness is included (Trial 1, Pro 3/month, Premium 100) and scans remain.
+  /// AI freshness is included (Free 5/month, Trial 30, Pro 30/month,
+  /// Premium 150 per 3 months) and scans remain.
   bool get _canScan =>
-      subscriptionService.hasFeature(PlanFeature.aiFreshness) && subscriptionService.aiScansRemaining > 0;
+      subscriptionService.hasFeature(PlanFeature.aiFreshness) && subscriptionService.aiScansAvailable > 0;
 
   void _showPremiumRequired() {
     final pending = subscriptionService.isPending || subscriptionService.pendingPlan != null;
@@ -1299,13 +1300,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         ),
         content: Text(
           outOfScans
-              ? 'AI Freshness Scan: 0 remaining. You have used all scans included in your '
-                  '${subscriptionService.effectivePlan.name} plan${subscriptionService.isPro ? ' for this period' : ''}.'
+              ? subscriptionService.aiScansExhaustedMessage
               : pending
                   ? 'Your subscription is awaiting admin approval. '
                       'Freshness Scan unlocks once your plan is approved.'
-                  : 'AI Freshness Scan is included with Pro (3 scans per month) and '
-                      'Premium (100 photos). Upgrade to use it.',
+                  : 'AI Freshness Scans are included in every seller plan. '
+                      'Pro gives ${SubscriptionPlan.pro.aiScans} ${SubscriptionPlan.pro.aiScanPeriod}.',
           style: context.text.bodyMedium,
         ),
         actions: [
@@ -1332,7 +1332,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   Widget _buildFreshnessScanSection() {
     final result = _scanResult;
     final bool hasAiFreshness = subscriptionService.hasFeature(PlanFeature.aiFreshness);
-    final int remaining = subscriptionService.aiScansRemaining;
+    final int remaining = subscriptionService.aiScansAvailable;
 
     return Container(
       width: double.infinity,
@@ -1376,7 +1376,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           if (hasAiFreshness) ...[
             const SizedBox(height: AppSpace.xxs),
             Text(
-              'AI Freshness Scan: $remaining remaining',
+              subscriptionService.aiScanUsageLabel,
               key: const Key('aiScansRemaining'),
               style: TextStyle(
                 fontSize: AppTextSize.small,

@@ -138,6 +138,15 @@ class SubscriptionApprovalTestCase(APITestCase):
         return response.status_code == status.HTTP_201_CREATED
 
     def can_exceed_free_product_limit(self):
+        # The 14-day trial has Pro's product limit, so end it: only an
+        # approved paid plan may lift the Free limit here.
+        from subscriptions.entitlements import get_subscription
+        from subscriptions.models import TrialRedemption
+
+        get_subscription(self.fresh(self.seller_user))
+        past = timezone.now() - timedelta(days=20), timezone.now() - timedelta(days=6)
+        SellerSubscription.objects.filter(user=self.seller_user).update(trial_started_at=past[0], trial_ends_at=past[1])
+        TrialRedemption.objects.filter(user=self.seller_user).update(started_at=past[0], ends_at=past[1])
         existing = Product.objects.filter(seller=self.seller).count()
         for i in range(existing, 10):
             Product.objects.create(

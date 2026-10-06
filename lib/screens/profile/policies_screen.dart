@@ -998,32 +998,33 @@ final List<_PolicySection> _sections = [
       _P('Browsing, ordering and chatting do not require a paid plan. '
           'Sellers choose one of the seller plans below, and buyers may '
           'choose an optional paid buyer plan (see "Buyer plans").'),
-      _H('Free Trial'),
+      _H('Pro Trial'),
       _B([
         '14 days, given once per account (and per email address) to new '
             'sellers.',
-        'Up to 10 products and 3 photos per product.',
-        '1 AI freshness scan for the whole trial.',
+        'Up to 50 products and 3 photos per product.',
+        '30 AI Freshness Scans for the whole trial.',
       ]),
       _H('Free'),
       _B([
         'Applies after the trial, or when a paid plan ends.',
         'Up to 10 products and 3 photos per product.',
-        'No AI freshness scans.',
+        '5 AI Freshness Scans per calendar month.',
       ]),
       _H('Pro — ₱99 for 30 days'),
       _B([
         'Up to 50 products and 10 photos per product.',
-        '3 AI freshness scans per 30 days.',
+        '30 AI Freshness Scans per 30 days.',
         '1 product promotion and 1 featured product every 30 days (each runs '
             'for 7 days).',
         'Advanced analytics, priority listing, priority support, scheduled '
             'sales and store customization.',
       ]),
-      _H('Premium — ₱199 for 90 days'),
+      _H('Premium — ₱399 for 90 days'),
       _B([
         'Up to 100 products and 20 photos per product.',
-        'Up to 100 AI freshness scans per 90-day term.',
+        '150 AI Freshness Scans per 90-day term (they do not refill '
+            'monthly; renewing starts a new term with a new 150).',
         '3 product promotions and 3 featured products every 30 days.',
         'Up to 10 additional store locations and a sales report.',
         'Premium seller badge, plus everything in Pro.',
@@ -1050,8 +1051,10 @@ final List<_PolicySection> _sections = [
         'Cancelling withdraws any pending request and returns the store to '
             'Free right away.',
         'On Free, you cannot add products or photos beyond the Free limits.',
-        'AI scans that fail with an error are not counted against your '
-            'allowance.',
+        'AI scans that fail with an error, or whose photo the AI cannot '
+            'use, are not counted against your allowance.',
+        'A request submitted before a price change keeps the price it was '
+            'submitted with.',
       ]),
       _H('Buyer plans'),
       _B([
@@ -1112,7 +1115,7 @@ final List<_PolicySection> _sections = [
             'shown on the payment screen when you request a plan. They are '
             'set by BagsakAni and may change, so always use the details shown '
             'there.',
-        'Seller plans: choose Pro (₱99 for 30 days) or Premium (₱199 for 90 '
+        'Seller plans: choose Pro (₱99 for 30 days) or Premium (₱399 for 90 '
             'days), view the GCash details, pay, then enter the GCash '
             'reference number and the amount paid, attach the receipt and '
             'submit.',

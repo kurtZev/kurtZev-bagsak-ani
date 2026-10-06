@@ -68,7 +68,7 @@ class AppInfo {
 
   /// Update both whenever the policy text changes.
   static const String policiesEffectiveDate = 'October 6, 2026';
-  static const String policiesLastUpdated = 'October 6, 2026';
+  static const String policiesLastUpdated = 'October 7, 2026';
 
   /// Accounts are for adults only; sign-up checks the birth date.
   static const int minimumAge = 18;

@@ -587,32 +587,33 @@ void main() {
       await expectScanButtonVisible(tester);
     }
 
-    testWidgets('free seller (trial over) sees the upgrade message', (tester) => withBackend(tester, () async {
-          subscriptionService.applyBackendState(backendState(trialStatus: 'EXPIRED'));
-          backend.subscription = backendState(trialStatus: 'EXPIRED');
-          await expectBlocked(tester, 'AI Freshness Scan is included with Pro');
+    testWidgets('free seller who used all 5 monthly scans sees the upgrade hint', (tester) => withBackend(tester, () async {
+          final usedUp = backendState(trialStatus: 'EXPIRED', aiScansUsed: 5);
+          subscriptionService.applyBackendState(usedUp);
+          backend.subscription = usedUp;
+          await expectBlocked(tester, 'Pro includes 30 scans per month', lockBadge: false);
           expect(find.text('View Plans'), findsNothing); // dialog closed
         }));
 
-    testWidgets('pending request cannot scan', (tester) => withBackend(tester, () async {
-          final pending = backendState(status: 'PENDING', plan: 'premium', pendingPlan: 'premium');
+    testWidgets('pending request scans on the Free allowance until approved', (tester) => withBackend(tester, () async {
+          final pending = backendState(status: 'PENDING', plan: 'premium', pendingPlan: 'premium', aiScansUsed: 5);
           subscriptionService.applyBackendState(pending);
           backend.subscription = pending;
-          await expectBlocked(tester, 'awaiting admin approval');
+          await expectBlocked(tester, 'You have used all 5 AI Freshness Scans', lockBadge: false);
         }));
 
-    testWidgets('Pro seller who used all 3 monthly scans cannot scan', (tester) => withBackend(tester, () async {
+    testWidgets('Pro seller who used all 30 monthly scans cannot scan', (tester) => withBackend(tester, () async {
           final usedUp = backendState(
             status: 'ACTIVE',
             plan: 'pro',
             isActive: true,
             activePlan: 'pro',
             expiresAt: DateTime.now().add(const Duration(days: 20)),
-            aiScansUsed: 3,
+            aiScansUsed: 30,
           );
           subscriptionService.applyBackendState(usedUp);
           backend.subscription = usedUp;
-          await expectBlocked(tester, 'AI Freshness Scan: 0 remaining', lockBadge: false);
+          await expectBlocked(tester, 'You have used all 30 AI Freshness Scans', lockBadge: false);
         }));
 
     testWidgets('trial seller sees the remaining scan count', (tester) => withBackend(tester, () async {
@@ -620,7 +621,7 @@ void main() {
           subscriptionService.applyBackendState(trial);
           backend.subscription = trial;
           await openAddProduct(tester);
-          expect(find.text('AI Freshness Scan: 1 remaining'), findsOneWidget);
+          expect(find.text('AI Freshness: 30 / 30 scans remaining'), findsOneWidget);
         }));
 
     testWidgets('an approval made since the app loaded is picked up before refusing',

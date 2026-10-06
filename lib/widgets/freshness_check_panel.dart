@@ -524,10 +524,11 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    // Included on Trial (1 scan), Pro (3 / month) and Premium (100 photos);
-    // the server counts every analysis and refuses past the allowance.
+    // Included on every plan (Free 5 / month, Trial 30, Pro 30 / month,
+    // Premium 150 per 3 months); the server counts every analysis and
+    // refuses past the allowance.
     final hasFeature = _subscription.hasFeature(PlanFeature.aiFreshness);
-    final remaining = _subscription.aiScansRemaining;
+    final remaining = _subscription.aiScansAvailable;
     final isPremium = hasFeature && remaining > 0;
     final canAnalyze =
         isPremium && widget.hasSavedCoverPhoto && !widget.hasUnsavedPhotoChanges && !_analyzing;
@@ -536,9 +537,9 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
     if (!hasFeature) {
       hint = _subscription.isPending
           ? 'Your subscription is awaiting admin approval. AI Freshness Check unlocks once it is approved.'
-          : 'AI Freshness Check is available with BagsakAni Pro and Premium.';
+          : 'AI Freshness Scans are not available on this account.';
     } else if (remaining <= 0) {
-      hint = 'AI Freshness Scan: 0 remaining. You have used all scans included in your plan.';
+      hint = _subscription.aiScansExhaustedMessage;
     } else if (!widget.hasSavedCoverPhoto) {
       hint = 'Add a cover photo and save the product to analyze freshness.';
     } else if (widget.hasUnsavedPhotoChanges) {
@@ -570,9 +571,7 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
             Padding(
               padding: const EdgeInsets.only(top: AppSpace.xs),
               child: Text(
-                _subscription.effectivePlan.id == SubscriptionPlan.premium.id
-                    ? 'Freshness scans: ${_subscription.aiScansUsed} / ${_subscription.aiScanLimit} used'
-                    : 'AI Freshness Scan: $remaining remaining',
+                _subscription.aiScanUsageLabel,
                 style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
               ),
             ),

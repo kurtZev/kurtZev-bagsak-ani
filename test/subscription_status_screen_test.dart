@@ -82,7 +82,8 @@ void main() {
     expect(find.text('Premium Active'), findsOneWidget);
     expect(find.text('Pro Active'), findsNothing);
     // The banner lists what the approved plan unlocks.
-    expect(find.text('• AI freshness: 100 photos this term'), findsOneWidget);
+    expect(find.text('• 150 AI Freshness Scans per 3 months'), findsOneWidget);
+    expect(find.text('150 / 150 scans remaining'), findsOneWidget);
     expect(find.text('• Up to 100 active products'), findsOneWidget);
     // Server-counted usage is shown.
     expect(find.text('0 / 100'), findsWidgets);
@@ -130,9 +131,10 @@ testWidgets('trial shows the trial banner and server usage, not a paid plan', (t
       backendState(status: 'TRIAL', plan: 'trial', effectivePlan: 'trial', trialStatus: 'ACTIVE', productsUsed: 7),
     );
 
-    expect(find.text('Free Trial Active'), findsOneWidget);
-    expect(find.text('FREE TRIAL'), findsOneWidget);
-    expect(find.text('7 / 10'), findsOneWidget);
+    expect(find.text('Pro Trial Active'), findsOneWidget);
+    expect(find.text('PRO TRIAL'), findsOneWidget);
+    expect(find.text('7 / 50'), findsOneWidget);
+    expect(find.text('30 / 30 scans remaining'), findsOneWidget);
     expect(find.text('Pro Active'), findsNothing);
     expect(find.text('Upgrade to Pro'), findsWidgets); // locked Pro features listed
     expect(tester.takeException(), isNull);

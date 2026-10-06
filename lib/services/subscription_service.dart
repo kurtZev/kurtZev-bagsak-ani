@@ -170,6 +170,38 @@ class SubscriptionService extends ChangeNotifier {
   int get aiScansUsed => _parseInt(_usage['ai_scans_used']);
   int get aiScansRemaining => _parseInt(_usage['ai_scans_remaining']);
   DateTime? get aiScanPeriodEnd => _parseDate(_usage['ai_scan_period_end']);
+
+  /// Extra scans beyond the plan allowance (granted by an admin), used once
+  /// the plan's scans run out.
+  int get aiScansBonus => _parseInt(_usage['ai_scans_bonus']);
+
+  /// Scans the seller can still run: the plan's remaining scans plus bonus.
+  int get aiScansAvailable => aiScansRemaining + aiScansBonus;
+
+  /// "AI Freshness: 23 / 30 scans remaining".
+  String get aiScanUsageLabel => 'AI Freshness: $aiScansRemaining / $aiScanLimit scans remaining'
+      '${aiScansBonus > 0 ? ' (+$aiScansBonus bonus)' : ''}';
+
+  /// What to say when the scans run out: when they renew, or which plan has more.
+  String get aiScansExhaustedMessage {
+    final used = 'You have used all $aiScanLimit AI Freshness Scans included in your '
+        '${_effectivePlan.name} plan $aiScanPeriodLabel.';
+    final renews = aiScanPeriodEnd;
+    if (_effectivePlan.id == SubscriptionPlan.premium.id) {
+      return renews == null ? used : '$used They renew with your next Premium term.';
+    }
+    if (_effectivePlan.id == SubscriptionPlan.pro.id) {
+      return '$used Premium includes ${SubscriptionPlan.premium.aiScans} scans '
+          '${SubscriptionPlan.premium.aiScanPeriod}.';
+    }
+    return '$used Pro includes ${SubscriptionPlan.pro.aiScans} scans ${SubscriptionPlan.pro.aiScanPeriod}.';
+  }
+
+  /// "per month", "per 3 months" or "during the trial", as the server says.
+  String get aiScanPeriodLabel {
+    final label = _limits['ai_scan_period_label'];
+    return label is String && label.isNotEmpty ? label : _effectivePlan.aiScanPeriod;
+  }
   int get locationLimit => _parseInt(_limits['max_locations'], fallback: _effectivePlan.maxLocations);
   int get locationsUsed => _parseInt(_usage['locations']);
   int get promotionLimit => _parseInt(_limits['promotions'], fallback: _effectivePlan.productPromotionLimit);

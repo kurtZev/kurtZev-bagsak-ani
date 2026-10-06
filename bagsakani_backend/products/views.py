@@ -1,5 +1,6 @@
 from decimal import Decimal
 import logging
+import re
 from django.conf import settings
 from django.db.models import Q, F
 from django.utils import timezone
@@ -42,6 +43,7 @@ from products.services.recommendation_engine import (
 from products.services.freshness_verification import (
     DISCLAIMER,
     PhotoChangedDuringCheck,
+    photo_fingerprint,
     result_payload,
     run_freshness_check,
     scan_photo,
@@ -647,8 +649,36 @@ def _scan_allowance(user):
         'limit': usage['limit'],
         'used': usage['used'],
         'remaining': usage['remaining'],
+        'bonus': usage['bonus'],
+        'period': usage['period'],
+        'period_label': usage['period_label'],
         'period_end': usage['period_end'].isoformat() if usage['period_end'] else None,
     }
+
+
+_SCAN_KEY_RE = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
+
+
+def _scan_request_key(request):
+    """
+    The client's idempotency key for this scan (``Idempotency-Key`` header or
+    ``scan_request_id`` field). A retry with the same key never charges twice.
+    Anything malformed is ignored, as for older apps that send none.
+    """
+    key = request.headers.get('Idempotency-Key') or request.data.get('scan_request_id') or ''
+    key = str(key).strip()
+    return key if _SCAN_KEY_RE.match(key) else ''
+
+
+def _replayed_scan(request, usage):
+    """The stored response of a scan already completed under this key, or None."""
+    if usage.status != AIScanUsage.Status.COMPLETED or not usage.response_payload:
+        return None
+    scan_logger.info('Freshness scan replayed: user=%s usage=%s (not charged again).', request.user.id, usage.id)
+    return Response(
+        {**usage.response_payload, 'replayed': True, 'scan_allowance': _scan_allowance(request.user)},
+        status=status.HTTP_200_OK,
+    )
 
 
 def _assessment_extras(assessment):
@@ -690,9 +720,11 @@ class ProductFreshnessScanView(APIView):
     exists. Same Gemini service, same Django rules and the same plan
     allowance as the saved-product check; the product itself is not changed.
 
-    Every analysis is charged to the account's AI scan allowance (Trial 1,
-    Pro 3 per month, Premium 100 photos per term) *before* Gemini is called;
-    a request that fails without a result is not charged.
+    Every analysis is charged to the account's AI scan allowance (Free 5 a
+    month, Trial 30, Pro 30 a month, Premium 150 per 3-month term) *before*
+    Gemini is called; a request that fails without a result, or a photo the AI
+    finds unusable, is not charged. A retry with the same idempotency key
+    gets the first result back without a second charge.
 
     A FRESH result returns a signed ``scan_token`` bound to this seller and to
     these exact photo bytes. Sending it as ``freshness_scan_token`` when
@@ -727,11 +759,20 @@ class ProductFreshnessScanView(APIView):
             return failure(FreshnessImageError(
                 f'The product photo is too large. Please use a photo under {settings.FRESHNESS_MAX_IMAGE_MB}MB.'))
 
+        image_bytes = upload.read(max_bytes + 1)
+        request_key = _scan_request_key(request)
+        if request_key:
+            # Bound to these photo bytes, so a reused key never replays the
+            # result of a different photo.
+            request_key = f'{request_key[:40]}:{photo_fingerprint(image_bytes)[:16]}'
+
         # Charges one scan, or refuses with AI_SCAN_LIMIT_REACHED.
-        usage = reserve_ai_scan(request.user, AIScanUsage.Kind.PHOTO_SCAN)
+        usage = reserve_ai_scan(request.user, AIScanUsage.Kind.PHOTO_SCAN, request_key=request_key)
+        replay = _replayed_scan(request, usage)
+        if replay is not None:
+            return replay
         scan_logger.info('Scan reserved: user=%s usage=%s', request.user.id, usage.id)
         try:
-            image_bytes = upload.read(max_bytes + 1)
             assessment, decision, token = scan_photo(image_bytes, request.user)
         except FreshnessServiceError as exc:
             # Invalid photo, product undetected or an AI failure: not a
@@ -742,7 +783,6 @@ class ProductFreshnessScanView(APIView):
             release_ai_scan(usage)
             scan_logger.exception('Freshness scan crashed: user=%s usage=%s', request.user.id, usage.id)
             raise
-        complete_ai_scan(usage, assessment, decision.status)
 
         is_invalid = decision.status == Product.FreshnessStatus.INVALID_IMAGE
         body = {
@@ -761,8 +801,10 @@ class ProductFreshnessScanView(APIView):
             'disclaimer': DISCLAIMER,
             'scan_token': token,
             'scan_id': usage.id,
-            'scan_allowance': _scan_allowance(request.user),
+            'charged': not is_invalid,
         }
+        complete_ai_scan(usage, assessment, decision.status, response=body)
+        body['scan_allowance'] = _scan_allowance(request.user)
         scan_logger.info(
             'Freshness scan completed: user=%s usage=%s product="%s" AI=%s score=%s conf=%s -> %s (%s)',
             request.user.id, usage.id, assessment.detected_product, assessment.status.value,
@@ -822,7 +864,15 @@ class ProductFreshnessCheckView(APIView):
         if not product.current_ai_image_reference():
             return service_failure(FreshnessMissingImageError())
 
-        usage = reserve_ai_scan(request.user, AIScanUsage.Kind.PRODUCT_CHECK, product=product)
+        request_key = _scan_request_key(request)
+        if request_key:
+            request_key = f'{request_key[:40]}:p{product.id}'
+        usage = reserve_ai_scan(
+            request.user, AIScanUsage.Kind.PRODUCT_CHECK, product=product, request_key=request_key,
+        )
+        replay = _replayed_scan(request, usage)
+        if replay is not None:
+            return replay
         scan_logger.info('Scan reserved: user=%s usage=%s', request.user.id, usage.id)
         try:
             saved, assessment, decision = run_freshness_check(product)
@@ -842,8 +892,6 @@ class ProductFreshnessCheckView(APIView):
             release_ai_scan(usage)
             scan_logger.exception('Freshness check crashed: user=%s usage=%s', request.user.id, usage.id)
             raise
-        complete_ai_scan(usage, assessment, decision.status)
-
         scan_logger.info(
             'Freshness check completed: product=%s user=%s usage=%s detected="%s" AI=%s score=%s conf=%s -> %s',
             saved.id, request.user.id, usage.id, assessment.detected_product, assessment.status.value,
@@ -867,12 +915,14 @@ class ProductFreshnessCheckView(APIView):
             **result_payload(assessment, decision),
             'disclaimer': DISCLAIMER,
             'scan_id': usage.id,
-            'scan_allowance': _scan_allowance(request.user),
+            'charged': not is_invalid,
             'product': ProductSerializer(saved, context={'request': request}).data,
         }
         if is_invalid:
             for key in ('freshness_score', 'ai_confidence', 'ai_verified_at', 'ai_verification_expires_at'):
                 body.pop(key)
+        complete_ai_scan(usage, assessment, decision.status, response=body)
+        body['scan_allowance'] = _scan_allowance(request.user)
         return Response(body, status=status.HTTP_200_OK)
 
 

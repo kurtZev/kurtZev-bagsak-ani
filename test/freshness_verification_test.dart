@@ -358,13 +358,13 @@ void main() {
       'pending premium': backendState(status: 'PENDING', plan: 'premium', pendingPlan: 'premium'),
       'rejected premium': backendState(status: 'REJECTED', plan: 'premium'),
     }.entries) {
-      testWidgets('${entry.key} is locked', (tester) async {
+      testWidgets('${entry.key} analyzes on the Free allowance', (tester) async {
         final subscription = SubscriptionService.withApi(FakeSubscriptionApi())
           ..applyBackendState(entry.value);
         await pumpPanel(tester, subscription);
 
-        expect(find.text('Upgrade to Pro'), findsOneWidget);
-        expect(find.text('Analyze Freshness'), findsNothing);
+        expect(find.text('Analyze Freshness'), findsOneWidget);
+        expect(find.text('AI Freshness: 5 / 5 scans remaining'), findsOneWidget);
       });
     }
 
@@ -374,7 +374,7 @@ void main() {
       await pumpPanel(tester, subscription);
 
       expect(find.text('Analyze Freshness'), findsOneWidget);
-      expect(find.text('AI Freshness Scan: 3 remaining'), findsOneWidget);
+      expect(find.text('AI Freshness: 30 / 30 scans remaining'), findsOneWidget);
     });
 
     testWidgets('a plan with no scans left cannot analyze', (tester) async {
@@ -384,26 +384,25 @@ void main() {
           plan: 'trial',
           effectivePlan: 'trial',
           trialStatus: 'ACTIVE',
-          aiScansUsed: 1,
+          aiScansUsed: 30,
         ));
       await pumpPanel(tester, subscription);
 
-      expect(find.text('AI Freshness Scan: 0 remaining'), findsOneWidget);
+      expect(find.text('AI Freshness: 0 / 30 scans remaining'), findsOneWidget);
       final button = tester.widget<OutlinedButton>(find.byType(OutlinedButton));
       expect(button.onPressed, isNull);
     });
 
-    testWidgets('approval unlocks live', (tester) async {
+    testWidgets('approval raises the allowance live', (tester) async {
       final subscription = SubscriptionService.withApi(FakeSubscriptionApi())
         ..applyBackendState(backendState(status: 'PENDING', plan: 'premium', pendingPlan: 'premium'));
       await pumpPanel(tester, subscription);
-      expect(find.text('Upgrade to Pro'), findsOneWidget);
+      expect(find.text('AI Freshness: 5 / 5 scans remaining'), findsOneWidget);
 
       subscription.applyBackendState(activeState('premium'));
       await tester.pump();
 
       expect(find.text('Analyze Freshness'), findsOneWidget);
-      expect(find.text('Freshness scans: 0 / 100 used'), findsOneWidget);
-      expect(find.text('Upgrade to Pro'), findsNothing);
+      expect(find.text('AI Freshness: 150 / 150 scans remaining'), findsOneWidget);
     });  });
 }

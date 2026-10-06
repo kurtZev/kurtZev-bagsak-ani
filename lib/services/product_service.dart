@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 // `Category` here is this app's model, not foundation's diagnostics annotation.
 import 'package:flutter/foundation.dart' hide Category;
@@ -23,6 +24,40 @@ class ProductService {
   ProductService.withApi(ApiService api) : _api = api;
 
   final ApiService _api;
+
+  // Idempotency keys of freshness scans that were sent but never answered
+  // (timeout, dropped connection). Retrying the same photo or product reuses
+  // its key, so a scan the server already finished is returned again instead
+  // of being charged twice. Any answer from the server clears the key.
+  final Map<String, String> _unansweredScanKeys = {};
+  static final Random _keyRandom = Random.secure();
+
+  String _scanKey(String identity) => _unansweredScanKeys.putIfAbsent(
+        identity,
+        () => List.generate(16, (_) => _keyRandom.nextInt(256).toRadixString(16).padLeft(2, '0')).join(),
+      );
+
+  /// Cheap identity for a picked photo (the server binds keys to the exact bytes).
+  static String _photoIdentity(Uint8List bytes) {
+    var sample = 0;
+    for (var i = 0; i < bytes.length; i += 509) {
+      sample = (sample * 31 + bytes[i]) & 0x3fffffff;
+    }
+    return 'photo:${bytes.length}:$sample';
+  }
+
+  /// Runs a scan request, keeping its key only while no answer arrived.
+  Future<dynamic> _keyedScan(String identity, Future<dynamic> Function(String key) send) async {
+    final key = _scanKey(identity);
+    try {
+      final response = await send(key);
+      _unansweredScanKeys.remove(identity);
+      return response;
+    } on ApiException catch (e) {
+      if (e.statusCode != null) _unansweredScanKeys.remove(identity);
+      rethrow;
+    }
+  }
 
   /// GET /api/products/
   /// Retrieves one page of products with optional search, category, seller,
@@ -404,12 +439,17 @@ class ProductService {
   /// Asks the backend to assess the product's *saved* cover photo. No body is
   /// sent: the server reads the photo itself and alone decides the status,
   /// score and 24-hour verification window. Gemini is never called from the
-  /// app. Throws [ApiException] (with a seller-friendly message) on failure.
+  /// app. A retry after an unanswered attempt is never charged twice.
+  /// Throws [ApiException] (with a seller-friendly message) on failure.
   Future<FreshnessCheckResult> checkFreshness(int productId) async {
-    final response = await _api.post(
-      '/api/products/$productId/freshness-check/',
-      // Photo download + AI call can take a while on a slow connection.
-      timeout: kFreshnessScanTimeout,
+    final response = await _keyedScan(
+      'product:$productId',
+      (key) => _api.post(
+        '/api/products/$productId/freshness-check/',
+        body: {'scan_request_id': key},
+        // Photo download + AI call can take a while on a slow connection.
+        timeout: kFreshnessScanTimeout,
+      ),
     );
     if (response is Map<String, dynamic>) {
       return FreshnessCheckResult.fromJson(response);
@@ -431,11 +471,15 @@ class ProductService {
         '(field "image", ${imageTypeOf(image.bytes)}, ${image.bytes.length} bytes)');
     final dynamic response;
     try {
-      response = await _api.multipartRequestMulti(
-        method: 'POST',
-        endpoint: endpoint,
-        files: [MultipartFileData(field: 'image', bytes: image.bytes, fileName: image.filename)],
-        timeout: kFreshnessScanTimeout,
+      response = await _keyedScan(
+        _photoIdentity(image.bytes),
+        (key) => _api.multipartRequestMulti(
+          method: 'POST',
+          endpoint: endpoint,
+          fields: {'scan_request_id': key},
+          files: [MultipartFileData(field: 'image', bytes: image.bytes, fileName: image.filename)],
+          timeout: kFreshnessScanTimeout,
+        ),
       );
     } on ApiException catch (e) {
       scanLog('Request failed after ${watch.elapsed.inSeconds}s: ${e.runtimeType} '

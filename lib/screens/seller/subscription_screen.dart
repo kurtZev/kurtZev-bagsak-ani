@@ -333,10 +333,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         icon = Icons.celebration_outlined;
         accent = AppColors.primaryGreen;
         background = AppColors.elevatedSurface;
-        title = 'Free Trial Active';
+        title = 'Pro Trial Active';
         final ends = _service.trialEndsAt;
         if (ends != null) lines.add('Your 14-day trial ends on ${_formatDate(ends)}.');
-        lines.add('Up to 10 active products and 1 AI freshness scan during the trial.');
+        lines.add('Up to ${SubscriptionPlan.trial.maximumProducts} active products and '
+            '${SubscriptionPlan.trial.aiScans} AI Freshness Scans during the trial.');
         break;
       case SubscriptionService.statusPending:
         icon = Icons.hourglass_top_rounded;
@@ -387,7 +388,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         icon = Icons.event_busy_rounded;
         accent = AppColors.secondaryText;
         background = AppColors.elevatedSurface;
-        title = _service.statusPlan.id == SubscriptionPlan.trial.id ? 'Free Trial Ended' : 'Subscription Expired';
+        title = _service.statusPlan.id == SubscriptionPlan.trial.id ? 'Pro Trial Ended' : 'Subscription Expired';
         lines.add(_service.statusPlan.id == SubscriptionPlan.trial.id
             ? 'Your 14-day trial has ended. Your store is on the Free plan; your products and data are kept.'
             : 'Your $planName plan has expired. Your products and data are kept — subscribe again to restore its benefits.');
@@ -469,8 +470,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     final isPremium = plan.id == SubscriptionPlan.premium.id;
     return [
       if (isPremium) 'Everything in Pro' else 'Add your store to the Nearby Stores map',
+      '${plan.aiScans} AI Freshness Scans ${plan.aiScanPeriod}',
       'Up to ${plan.maximumProducts} active products',
-      isPremium ? 'AI freshness: 100 photos this term' : 'AI freshness: 3 scans per month',
       'Promote & feature products, advanced analytics, scheduled sales',
       if (isPremium) 'Up to 10 store locations and downloadable sales reports',
     ];
@@ -543,6 +544,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText)),
             ),
           const SizedBox(height: AppSpace.md),
+          _buildAiUsageCard(),
+          const SizedBox(height: AppSpace.sm),
           UsageMeter(label: 'Products', used: _service.productsUsed, limit: _service.productLimit),
           if (_service.productsOverLimit > 0)
             Text(
@@ -550,11 +553,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               'They are kept and come back when you upgrade.',
               style: TextStyle(fontSize: AppTextSize.small, color: AppColors.error),
             ),
-          UsageMeter(
-            label: plan.id == SubscriptionPlan.premium.id ? 'AI Freshness Photos' : 'AI Freshness scans',
-            used: _service.aiScansUsed,
-            limit: _service.aiScanLimit,
-          ),
           if (_service.locationLimit > 0)
             UsageMeter(label: 'Locations', used: _service.locationsUsed, limit: _service.locationLimit),
           if (_service.promotionLimit > 0) ...[
@@ -590,6 +588,70 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 ],
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  /// "AI Freshness — 23 / 30 scans remaining", from the server's counts.
+  Widget _buildAiUsageCard() {
+    final limit = _service.aiScanLimit;
+    final remaining = _service.aiScansRemaining;
+    final bonus = _service.aiScansBonus;
+    final resets = _service.aiScanPeriodEnd;
+    final empty = limit > 0 && remaining <= 0 && bonus <= 0;
+    return Container(
+      key: const Key('aiFreshnessUsage'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpace.md),
+      decoration: BoxDecoration(
+        color: AppColors.elevatedSurface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: (empty ? AppColors.error : AppColors.primaryGreen).withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.auto_awesome_rounded, size: 20, color: AppColors.primaryGreen),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: Text('AI Freshness',
+                    style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.bold, color: AppColors.primaryGreen)),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.xs),
+          Text(
+            '$remaining / $limit scans remaining',
+            style: TextStyle(
+              fontSize: AppTextSize.title,
+              fontWeight: FontWeight.w800,
+              color: empty ? AppColors.error : AppColors.primaryText,
+            ),
+          ),
+          if (limit > 0) ...[
+            const SizedBox(height: AppSpace.xs),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.xs),
+              child: LinearProgressIndicator(
+                value: (remaining / limit).clamp(0.0, 1.0),
+                minHeight: 6,
+                backgroundColor: AppColors.border,
+                color: empty ? AppColors.error : AppColors.primaryGreen,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpace.xs),
+          Text(
+            [
+              '$limit scans ${_service.aiScanPeriodLabel}',
+              if (resets != null) 'renews ${_formatDate(resets)}',
+              if (bonus > 0) '+$bonus bonus',
+            ].join(' · '),
+            style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
+          ),
         ],
       ),
     );
@@ -766,14 +828,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
             ],
           ),
+          const SizedBox(height: AppSpace.md),
+          _buildAiHighlight(SubscriptionPlan.free),
           const SizedBox(height: AppSpace.lg),
           Divider(height: 1, color: AppColors.border),
           const SizedBox(height: AppSpace.lg),
 
-          _buildFeatureRow('New sellers start with a 14-day Free Trial', isIncluded: true),
-          _buildFeatureRow('Browse, search, order & chat', isIncluded: true),
           _buildFeatureRow('Maximum active products: 10', isIncluded: true),
-          _buildFeatureRow('AI freshness: 1 scan during the trial', isIncluded: true),
+          _buildFeatureRow('New sellers start with a 14-day Pro Trial', isIncluded: true),
+          _buildFeatureRow('Browse, search, order & chat', isIncluded: true),
           _buildFeatureRow('Basic sales summary & reminders', isIncluded: true),
           _buildFeatureRow('Bulk pricing, pre-orders, new harvest alerts', isIncluded: true),
           _buildFeatureRow('Promote / Feature products', isIncluded: false),
@@ -847,13 +910,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
             ],
           ),
+          const SizedBox(height: AppSpace.md),
+          _buildAiHighlight(SubscriptionPlan.pro),
           const SizedBox(height: AppSpace.lg),
           Divider(height: 1, color: AppColors.border),
           const SizedBox(height: AppSpace.lg),
 
           _buildFeatureRow('Everything in Free, plus:', isIncluded: true),
           _buildFeatureRow('Maximum active products: 50', isIncluded: true),
-          _buildFeatureRow('AI freshness: 3 scans per month', isIncluded: true),
           _buildFeatureRow('Promote & Feature (1 each per month)', isIncluded: true),
           _buildFeatureRow('Priority listing & priority support', isIncluded: true),
           _buildFeatureRow('Advanced store analytics', isIncluded: true),
@@ -904,7 +968,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             children: [
               Flexible(
                 child: Text(
-                  '₱199',
+                  '₱399',
                   style: TextStyle(
                     fontSize: AppTextSize.display,
                     fontWeight: FontWeight.bold,
@@ -924,13 +988,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
             ],
           ),
+          const SizedBox(height: AppSpace.md),
+          _buildAiHighlight(SubscriptionPlan.premium),
           const SizedBox(height: AppSpace.lg),
           Divider(height: 1, color: AppColors.border),
           const SizedBox(height: AppSpace.lg),
 
           _buildFeatureRow('Everything in Pro, plus:', isIncluded: true),
           _buildFeatureRow('Maximum active products: 100', isIncluded: true),
-          _buildFeatureRow('AI freshness: up to 100 photos per term', isIncluded: true),
           _buildFeatureRow('Promote & Feature (3 each per month)', isIncluded: true),
           _buildFeatureRow('Up to 10 store locations', isIncluded: true),
           _buildFeatureRow('Downloadable sales reports', isIncluded: true),
@@ -941,6 +1006,41 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         ],
       ),
     ));
+  }
+
+  /// The plan's AI Freshness allowance, shown big right under the price:
+  /// it is the headline difference between the plans.
+  Widget _buildAiHighlight(SubscriptionPlan plan) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
+      decoration: BoxDecoration(
+        color: AppColors.elevatedSurface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.auto_awesome_rounded, size: 22, color: AppColors.primaryGreen),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${plan.aiScans} AI Freshness Scans',
+                  style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w800, color: AppColors.primaryGreen),
+                ),
+                Text(
+                  plan.aiScanPeriod,
+                  style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildFeatureRow(String featureText, {required bool isIncluded}) {

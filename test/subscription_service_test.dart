@@ -34,16 +34,16 @@ class FakeSubscriptionApi implements ApiService {
 
 /// Limits and features exactly as `subscriptions/plans.py` reports them.
 const Map<String, Map<String, dynamic>> serverPlans = {
-  'trial': {'max_products': 10, 'max_images_per_product': 3, 'ai_scans': 1, 'max_locations': 0, 'promotions': 0, 'featured': 0},
-  'free': {'max_products': 10, 'max_images_per_product': 3, 'ai_scans': 0, 'max_locations': 0, 'promotions': 0, 'featured': 0},
-  'pro': {'max_products': 50, 'max_images_per_product': 10, 'ai_scans': 3, 'max_locations': 0, 'promotions': 1, 'featured': 1},
-  'premium': {'max_products': 100, 'max_images_per_product': 20, 'ai_scans': 100, 'max_locations': 10, 'promotions': 3, 'featured': 3},
+  'trial': {'max_products': 50, 'max_images_per_product': 3, 'ai_scans': 30, 'ai_scan_period_label': 'during the trial', 'max_locations': 0, 'promotions': 0, 'featured': 0},
+  'free': {'max_products': 10, 'max_images_per_product': 3, 'ai_scans': 5, 'ai_scan_period_label': 'per month', 'max_locations': 0, 'promotions': 0, 'featured': 0},
+  'pro': {'max_products': 50, 'max_images_per_product': 10, 'ai_scans': 30, 'ai_scan_period_label': 'per month', 'max_locations': 0, 'promotions': 1, 'featured': 1},
+  'premium': {'max_products': 100, 'max_images_per_product': 20, 'ai_scans': 150, 'ai_scan_period_label': 'per 3 months', 'max_locations': 10, 'promotions': 3, 'featured': 3},
 };
 
 Map<String, bool> serverFeatures(String plan) {
   final paid = plan == 'pro' || plan == 'premium';
   return {
-    'ai_freshness': plan != 'free',
+    'ai_freshness': true, // every plan includes AI Freshness Scans
     'basic_sales_summary': true,
     'promote': paid,
     'featured': paid,
@@ -170,10 +170,11 @@ void main() {
       final premium = SubscriptionPlan.premium;
       expect(premium.id, equals('premium'));
       expect(premium.name, equals('Premium'));
-      expect(premium.price, equals(199));
+      expect(premium.price, equals(399));
       expect(premium.maximumProducts, equals(100));
       expect(premium.durationDays, equals(90));
-      expect(premium.aiScans, equals(100));
+      expect(premium.aiScans, equals(150));
+      expect(premium.aiScanPeriod, equals('per 3 months'));
       expect(premium.maxLocations, equals(10));
       expect(premium.productPromotionLimit, equals(3));
       expect(premium.featuredProducts, equals(3));
@@ -184,7 +185,7 @@ void main() {
       expect(premium.display, equals('PREMIUM'));
       expect(premium.label, equals('Best for Growing Sellers'));
       expect(premium.sellerBadge, equals('Premium Seller'));
-      expect(premium.formattedPrice, equals('₱199 / 3 months'));
+      expect(premium.formattedPrice, equals('₱399 / 3 months'));
       expect(premium.isUnlimitedProducts, isFalse);
     });
   });
@@ -407,9 +408,9 @@ void main() {
       expect(service.isTrialActive, isTrue);
       expect(service.isPro, isFalse);
       expect(service.effectivePlan.id, 'trial');
-      expect(service.productLimit, 10);
+      expect(service.productLimit, 50);
       expect(service.productsUsed, 4);
-      expect(service.aiScansRemaining, 1);
+      expect(service.aiScansRemaining, 30);
       expect(service.hasFeature(PlanFeature.aiFreshness), isTrue);
       expect(service.hasFeature(PlanFeature.promote), isFalse);
     });

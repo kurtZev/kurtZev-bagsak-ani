@@ -1196,7 +1196,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
   /// AI freshness is on the plan and scans remain (the server counts them).
   bool get _canScan =>
-      subscriptionService.hasFeature(PlanFeature.aiFreshness) && subscriptionService.aiScansRemaining > 0;
+      subscriptionService.hasFeature(PlanFeature.aiFreshness) && subscriptionService.aiScansAvailable > 0;
 
   Widget _buildFreshnessAfterSaveOption() {
     return Container(
@@ -1209,10 +1209,10 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           Expanded(
             child: Text(
               _canScan
-                  ? 'Analyze freshness after saving (${subscriptionService.aiScansRemaining} scans remaining)'
+                  ? 'Analyze freshness after saving (${subscriptionService.aiScanUsageLabel})'
                   : subscriptionService.hasFeature(PlanFeature.aiFreshness)
-                      ? 'AI Freshness Scan: 0 remaining'
-                      : 'AI freshness check is available with BagsakAni Pro and Premium',
+                      ? subscriptionService.aiScansExhaustedMessage
+                      : 'AI Freshness Scans are not available on this account',
               style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
             ),
           ),

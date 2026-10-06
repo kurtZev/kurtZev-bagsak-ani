@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.db import IntegrityError, transaction
-from django.db.models import Case, IntegerField, Q, Value, When
+from django.db.models import Case, F, IntegerField, Q, Value, When
 from django.utils import timezone
 
 from . import errors, plans
@@ -241,14 +241,16 @@ def check_product_limit(user, seller_profile, exclude_pk=None):
 def product_limit_expression(prefix='seller__user__subscription'):
     """
     SQL expression for each row's active-product limit, from its seller's
-    subscription — mirrors SellerSubscription.current_plan_id. Trial and Free
-    share the same limit, so only paid plans need a branch.
+    subscription — mirrors SellerSubscription.current_plan_id: an active paid
+    plan wins, then an unexpired trial, otherwise Free.
     """
     now = timezone.now()
     paid = Q(**{f'{prefix}__status': SellerSubscription.Status.ACTIVE, f'{prefix}__end_date__gt': now})
+    trial = Q(**{f'{prefix}__trial_started_at__lte': now, f'{prefix}__trial_ends_at__gt': now})
     return Case(
         When(paid & Q(**{f'{prefix}__plan_id': plans.PREMIUM}), then=Value(plans.PLANS[plans.PREMIUM]['max_products'])),
         When(paid & Q(**{f'{prefix}__plan_id': plans.PRO}), then=Value(plans.PLANS[plans.PRO]['max_products'])),
+        When(trial, then=Value(plans.PLANS[plans.TRIAL]['max_products'])),
         default=Value(plans.PLANS[plans.FREE]['max_products']),
         output_field=IntegerField(),
     )
@@ -258,21 +260,45 @@ def product_limit_expression(prefix='seller__user__subscription'):
 # AI freshness scans
 # ---------------------------------------------------------------------------
 
+# A reservation older than this belongs to a request that died without
+# finishing (worker killed, timeout); it stops counting and is swept to
+# FAILED. Comfortably above the Gemini budget (GEMINI_TOTAL_TIMEOUT_SECONDS).
+RESERVATION_TTL = timedelta(minutes=10)
+# Scans one account may have running at once. Normal use is one at a time.
+MAX_CONCURRENT_SCANS = 2
+
+
+def _month_window(now):
+    local = timezone.localtime(now)
+    start = local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    if start.month == 12:
+        end = start.replace(year=start.year + 1, month=1)
+    else:
+        end = start.replace(month=start.month + 1)
+    return start, end
+
+
 def ai_scan_window(ent, now=None):
     """
     ``(start, end)`` of the period the allowance applies to:
 
+    free     the current calendar month (settings.TIME_ZONE)
     trial    the whole 14-day trial
     pro      the current 30-day cycle of the subscription term
-    premium  the current 90-day cycle of the subscription term
-    free     none
+    premium  the whole 90-day term - so a Premium term's 150 scans are
+             never refilled monthly; a renewal starts the next term
     """
     now = now or timezone.now()
     cfg = ent.config
     sub = ent.subscription
-    if cfg['ai_scan_limit'] <= 0 or sub is None:
+    if cfg['ai_scan_limit'] <= 0:
         return None, None
-    if ent.plan_id == plans.TRIAL:
+    period_kind = cfg.get('ai_scan_period')
+    if period_kind == plans.AI_PERIOD_MONTH:
+        return _month_window(now)
+    if sub is None:
+        return None, None
+    if period_kind == plans.AI_PERIOD_TRIAL:
         return sub.trial_started_at, sub.trial_ends_at
 
     period = timedelta(days=cfg['ai_scan_period_days'])
@@ -283,63 +309,139 @@ def ai_scan_window(ent, now=None):
     return start, end
 
 
+def _live_reservation_q(now=None):
+    now = now or timezone.now()
+    return Q(status=AIScanUsage.Status.RESERVED, created_at__gte=now - RESERVATION_TTL)
+
+
+def _charged_q(now=None):
+    """Scans that count: completed, or reserved and still in flight."""
+    return Q(status=AIScanUsage.Status.COMPLETED) | _live_reservation_q(now)
+
+
 def ai_scan_usage(user, ent=None):
     ent = ent or get_entitlement(user)
     limit = ent.config['ai_scan_limit']
     start, end = ai_scan_window(ent)
     used = 0
+    not_charged = 0
+    bonus = ent.subscription.bonus_ai_scans if ent.subscription is not None else 0
     if start is not None and _is_authenticated(user):
-        used = AIScanUsage.objects.filter(
-            user=user,
-            status__in=AIScanUsage.COUNTED_STATUSES,
-            created_at__gte=start,
-            created_at__lt=end,
-        ).count()
+        period = AIScanUsage.objects.filter(user=user, created_at__gte=start, created_at__lt=end)
+        if ent.plan_id == plans.FREE:
+            # The Free allowance is its own: trial or paid scans earlier in
+            # the same month do not eat into it.
+            period = period.filter(plan_id=plans.FREE)
+        used = period.filter(_charged_q(), source=AIScanUsage.Source.PLAN).count()
+        not_charged = period.filter(status__in=AIScanUsage.NOT_CHARGED_STATUSES).count()
     return {
         'limit': limit,
         'used': min(used, limit) if limit else used,
         'remaining': max(0, limit - used),
+        'bonus': bonus,
+        'period': ent.config.get('ai_scan_period'),
+        'period_label': ent.config.get('ai_scan_period_label', ''),
         'period_start': start,
         'period_end': end,
+        'not_charged': not_charged,
     }
 
 
-def reserve_ai_scan(user, kind, product=None):
+def reserve_ai_scan(user, kind, product=None, request_key=''):
     """
     Charges one scan against the account's allowance *before* Gemini is
     called, or raises SubscriptionDenied. The subscription row is locked so
     concurrent requests cannot both take the last scan.
+
+    The plan's allowance is used first, then bonus credits. With a
+    ``request_key`` (the client's idempotency key), a retry of a scan that
+    already COMPLETED returns that same usage row - the caller replays its
+    stored response and nothing is charged again.
     """
     require_approved_seller(user)
     get_subscription(user)  # make sure the row (and trial) exists before locking
+    now = timezone.now()
     with transaction.atomic():
-        SellerSubscription.objects.select_for_update().get(user=user)
+        sub = SellerSubscription.objects.select_for_update().get(user=user)
+        mine = AIScanUsage.objects.filter(user=user)
+
+        if request_key:
+            previous = mine.filter(
+                request_key=request_key, status__in=AIScanUsage.COUNTED_STATUSES,
+            ).first()
+            if previous is not None:
+                if previous.status == AIScanUsage.Status.COMPLETED:
+                    return previous
+                if previous.created_at >= now - RESERVATION_TTL:
+                    raise SubscriptionDenied(errors.AI_SCAN_IN_PROGRESS, http_status=409)
+                _fail_reservation(previous.pk)  # a dead attempt; let this one run
+
+        if mine.filter(_live_reservation_q(now)).count() >= MAX_CONCURRENT_SCANS:
+            raise SubscriptionDenied(errors.AI_SCAN_IN_PROGRESS, http_status=429)
+
         ent = get_entitlement(user)
         if not ent.has(plans.AI_FRESHNESS):
             raise denial(user, plans.AI_FRESHNESS, ent)
         usage = ai_scan_usage(user, ent)
+        source = AIScanUsage.Source.PLAN
         if usage['remaining'] <= 0:
-            raise SubscriptionDenied(
-                errors.AI_SCAN_LIMIT_REACHED,
-                f"You have used all {usage['limit']} AI freshness scan"
-                f"{'' if usage['limit'] == 1 else 's'} included in your {ent.config['name']} plan"
-                f"{' for this period' if ent.plan_id in plans.PAID_PLANS else ''}.",
-                limit=usage['limit'],
-                used=usage['used'],
-                remaining=0,
-                current_plan=ent.plan_id,
-                period_end=usage['period_end'].isoformat() if usage['period_end'] else None,
-            )
+            if sub.bonus_ai_scans > 0:
+                SellerSubscription.objects.filter(pk=sub.pk).update(bonus_ai_scans=F('bonus_ai_scans') - 1)
+                source = AIScanUsage.Source.BONUS
+            else:
+                limit = usage['limit']
+                period = f" {usage['period_label']}" if usage['period_label'] else ''
+                raise SubscriptionDenied(
+                    errors.AI_SCAN_LIMIT_REACHED,
+                    f"You have used all {limit} AI freshness scan{'' if limit == 1 else 's'} "
+                    f"included in your {ent.config['name']} plan{period}.",
+                    limit=limit,
+                    used=usage['used'],
+                    remaining=0,
+                    current_plan=ent.plan_id,
+                    period_end=usage['period_end'].isoformat() if usage['period_end'] else None,
+                )
         return AIScanUsage.objects.create(
             user=user,
             plan_id=ent.plan_id,
             kind=kind,
             product=product,
+            source=source,
+            request_key=request_key or '',
         )
 
 
-def complete_ai_scan(usage, assessment, decision_status):
-    usage.status = AIScanUsage.Status.COMPLETED
+def _refund_bonus(user_id):
+    SellerSubscription.objects.filter(user_id=user_id).update(bonus_ai_scans=F('bonus_ai_scans') + 1)
+
+
+def _fail_reservation(pk, status=AIScanUsage.Status.FAILED):
+    """Marks a still-RESERVED scan as not charged; refunds a bonus credit once."""
+    row = AIScanUsage.objects.filter(pk=pk).values('user_id', 'source').first()
+    changed = AIScanUsage.objects.filter(pk=pk, status=AIScanUsage.Status.RESERVED).update(
+        status=status, completed_at=timezone.now(),
+    )
+    if changed and row and row['source'] == AIScanUsage.Source.BONUS:
+        _refund_bonus(row['user_id'])
+    return bool(changed)
+
+
+_RESULT_FIELDS = (
+    'status', 'completed_at', 'freshness_status', 'freshness_score', 'confidence', 'detected_product',
+    'visible_indicators', 'quality_concerns', 'ai_estimated_harvest', 'model_version', 'response_payload',
+)
+
+
+def complete_ai_scan(usage, assessment, decision_status, response=None):
+    """
+    Records the result. A photo the AI judged unusable (INVALID_IMAGE) is
+    kept for history but marked REJECTED, so it is not charged.
+    ``response`` is the body returned to the app, replayed on a retry.
+    """
+    from products.models import Product
+
+    charged = str(decision_status) != Product.FreshnessStatus.INVALID_IMAGE
+    usage.status = AIScanUsage.Status.COMPLETED if charged else AIScanUsage.Status.REJECTED
     usage.completed_at = timezone.now()
     usage.freshness_status = str(decision_status)
     usage.freshness_score = assessment.freshness_score
@@ -349,13 +451,29 @@ def complete_ai_scan(usage, assessment, decision_status):
     usage.quality_concerns = list(getattr(assessment, 'quality_concerns', []) or [])
     usage.ai_estimated_harvest = (getattr(assessment, 'estimated_harvest', '') or '')[:120]
     usage.model_version = (assessment.model_version or '')[:100]
-    usage.save()
+    if response is not None:
+        usage.response_payload = {k: v for k, v in response.items() if k != 'scan_allowance'}
+    with transaction.atomic():
+        # Only a scan still RESERVED is finished here, so a sweep that already
+        # failed it (or a duplicate call) cannot double-refund or re-charge.
+        updated = AIScanUsage.objects.filter(pk=usage.pk, status=AIScanUsage.Status.RESERVED).update(
+            **{field: getattr(usage, field) for field in _RESULT_FIELDS}
+        )
+        if updated and not charged and usage.source == AIScanUsage.Source.BONUS:
+            _refund_bonus(usage.user_id)
     return usage
 
 
 def release_ai_scan(usage):
     """The analysis produced no result (service error), so it is not charged."""
-    AIScanUsage.objects.filter(pk=usage.pk).update(status=AIScanUsage.Status.FAILED, completed_at=timezone.now())
+    _fail_reservation(usage.pk)
+
+
+def sweep_stale_ai_reservations():
+    """Fails reservations whose request never finished. Returns how many."""
+    cutoff = timezone.now() - RESERVATION_TTL
+    stale = AIScanUsage.objects.filter(status=AIScanUsage.Status.RESERVED, created_at__lt=cutoff)
+    return sum(1 for pk in stale.values_list('pk', flat=True) if _fail_reservation(pk))
 
 
 # ---------------------------------------------------------------------------
@@ -462,6 +580,8 @@ def usage_summary(user):
             'max_products': cfg['max_products'],
             'max_images_per_product': cfg['max_images_per_product'],
             'ai_scans': cfg['ai_scan_limit'],
+            'ai_scan_period': cfg.get('ai_scan_period'),
+            'ai_scan_period_label': cfg.get('ai_scan_period_label', ''),
             'max_locations': cfg['max_locations'],
             'promotions': cfg['promo_limit'],
             'featured': cfg['featured_limit'],
@@ -473,6 +593,8 @@ def usage_summary(user):
             'ai_scans_remaining': scans['remaining'],
             'ai_scan_period_start': iso(scans['period_start']),
             'ai_scan_period_end': iso(scans['period_end']),
+            'ai_scans_bonus': scans['bonus'],
+            'ai_scans_not_charged': scans['not_charged'],
             'locations': locations_used,
             'promotions_used': promotions['used'],
             'featured_used': featured['used'],

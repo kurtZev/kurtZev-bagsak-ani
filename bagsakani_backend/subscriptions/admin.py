@@ -3,7 +3,7 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
 
 from admin_ui.display import ACCEPT, REJECT, action_buttons, model_status_badge
@@ -14,6 +14,7 @@ from .buyer_services import (
     cancel_buyer_subscription,
     reject_buyer_request,
 )
+from . import plans
 from .models import (
     AIScanUsage,
     BuyerPlan,
@@ -38,7 +39,8 @@ class SellerSubscriptionAdmin(admin.ModelAdmin):
     """
     The entitlement each user currently holds. Plan, term, trial and usage are
     read-only here: paid plans are granted only by approving a Subscription
-    Request, so every activation has a reviewer and a timestamp.
+    Request, so every activation has a reviewer and a timestamp. The one
+    editable value is ``bonus_ai_scans`` (extra scans an admin grants).
     """
     list_display = (
         'get_user_email',
@@ -50,8 +52,13 @@ class SellerSubscriptionAdmin(admin.ModelAdmin):
         'end_date',
         'trial_ends_at',
         'products_usage',
-        'ai_scan_usage',
+        'ai_scans_allowed',
+        'ai_scans_used',
+        'ai_scans_remaining',
+        'bonus_ai_scans',
+        'credits_usage',
         'locations_usage',
+        'latest_payment',
     )
     list_filter = ('plan_id', 'status', 'start_date')
     search_fields = ('user__email', 'user__name', 'plan_name')
@@ -68,7 +75,12 @@ class SellerSubscriptionAdmin(admin.ModelAdmin):
             'fields': ('trial_started_at', 'trial_ends_at')
         }),
         (_('Usage (live, from the ledgers)'), {
-            'fields': ('products_usage', 'ai_scan_usage', 'locations_usage', 'credits_usage')
+            'fields': ('products_usage', 'ai_scan_usage', 'ai_scan_period', 'bonus_ai_scans',
+                       'locations_usage', 'credits_usage', 'latest_payment')
+        }),
+        (_('Plan configuration (subscriptions/plans.py)'), {
+            'classes': ('collapse',),
+            'fields': ('plan_matrix',)
         }),
         (_('Timestamps'), {
             'fields': ('created_at', 'updated_at')
@@ -77,8 +89,8 @@ class SellerSubscriptionAdmin(admin.ModelAdmin):
     readonly_fields = (
         'user', 'plan_id', 'plan_name', 'current_plan', 'price', 'status', 'start_date', 'end_date',
         'usage_period_start', 'trial_started_at', 'trial_ends_at',
-        'products_usage', 'ai_scan_usage', 'locations_usage', 'credits_usage',
-        'created_at', 'updated_at',
+        'products_usage', 'ai_scan_usage', 'ai_scan_period', 'locations_usage', 'credits_usage',
+        'latest_payment', 'plan_matrix', 'created_at', 'updated_at',
     )
     exclude = ('promotions_used', 'featured_products_used')
 
@@ -100,11 +112,11 @@ class SellerSubscriptionAdmin(admin.ModelAdmin):
     def _summary(self, obj):
         from .entitlements import usage_summary
 
-        cache = getattr(self, '_summary_cache', {})
-        if obj.pk not in cache:
-            cache[obj.pk] = usage_summary(obj.user)
-            self._summary_cache = cache
-        return cache[obj.pk]
+        # Cached on the row, not on this admin (which lives as long as the
+        # process), so every page load shows live numbers.
+        if not hasattr(obj, '_usage_summary'):
+            obj._usage_summary = usage_summary(obj.user)
+        return obj._usage_summary
 
     @admin.display(description='Products')
     def products_usage(self, obj):
@@ -114,7 +126,59 @@ class SellerSubscriptionAdmin(admin.ModelAdmin):
     @admin.display(description='AI scans')
     def ai_scan_usage(self, obj):
         s = self._summary(obj)
-        return f"{s['usage']['ai_scans_used']} / {s['limits']['ai_scans']}"
+        u = s['usage']
+        return (
+            f"{u['ai_scans_used']} / {s['limits']['ai_scans']} used, {u['ai_scans_remaining']} remaining "
+            f"(+{u['ai_scans_bonus']} bonus; {u['ai_scans_not_charged']} failed/unusable, not charged)"
+        )
+
+    @admin.display(description='AI scans allowed')
+    def ai_scans_allowed(self, obj):
+        s = self._summary(obj)
+        return f"{s['limits']['ai_scans']} {s['limits']['ai_scan_period_label']}".strip()
+
+    @admin.display(description='AI used')
+    def ai_scans_used(self, obj):
+        return self._summary(obj)['usage']['ai_scans_used']
+
+    @admin.display(description='AI left')
+    def ai_scans_remaining(self, obj):
+        return self._summary(obj)['usage']['ai_scans_remaining']
+
+    @admin.display(description='AI scan period')
+    def ai_scan_period(self, obj):
+        u = self._summary(obj)['usage']
+        start, end = u['ai_scan_period_start'], u['ai_scan_period_end']
+        if not start:
+            return '-'
+        return f"{start[:10]} to {end[:10] if end else '-'}"
+
+    @admin.display(description='Latest payment')
+    def latest_payment(self, obj):
+        req = obj.user.subscription_requests.order_by('-submitted_at', '-id').first()
+        if req is None:
+            return '-'
+        return (
+            f"{req.get_plan_id_display()} PHP {req.price}, ref {req.payment_reference or '-'}, "
+            f"{req.get_status_display()} / payment {req.get_payment_status_display()}"
+        )
+
+    @admin.display(description='All plans')
+    def plan_matrix(self, obj):
+        header = ('Plan', 'Price', 'Term (days)', 'Active products', 'AI scans', 'Promote', 'Feature', 'Locations')
+        rows = [
+            (
+                cfg['name'], cfg['price'], cfg['duration_days'] or '-', cfg['max_products'],
+                f"{cfg['ai_scan_limit']} {cfg.get('ai_scan_period_label', '')}".strip(),
+                cfg['promo_limit'], cfg['featured_limit'], cfg['max_locations'],
+            )
+            for cfg in plans.PLANS.values()
+        ]
+        return format_html(
+            '<table><thead><tr>{}</tr></thead><tbody>{}</tbody></table>',
+            format_html_join('', '<th>{}</th>', ((h,) for h in header)),
+            format_html_join('', '<tr>' + '<td>{}</td>' * len(header) + '</tr>', rows),
+        )
 
     @admin.display(description='Locations')
     def locations_usage(self, obj):
@@ -344,6 +408,7 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
         'get_user_email',
         'plan_id',
         'price',
+        'current_price',
         'amount_paid_flag',
         'payment_reference',
         'receipt_thumbnail',
@@ -367,7 +432,7 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
 
     fieldsets = (
         (_('Request'), {
-            'fields': ('user', 'plan_id', 'price', 'duration_days', 'status', 'submitted_at')
+            'fields': ('user', 'plan_id', 'price', 'current_price', 'duration_days', 'status', 'submitted_at')
         }),
         (_('Payment'), {
             'fields': (
@@ -390,7 +455,7 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
     )
     # Status only changes through the approve / reject actions below.
     readonly_fields = (
-        'user', 'plan_id', 'price', 'duration_days', 'status', 'submitted_at',
+        'user', 'plan_id', 'price', 'current_price', 'duration_days', 'status', 'submitted_at',
         'payment_status', 'payment_method', 'payment_reference', 'amount_paid_flag', 'payment_date',
         'receipt_preview', 'paid_to_account_name', 'paid_to_account_number',
         'reviewed_by', 'reviewed_at', 'rejection_reason', 'receipt_override', 'receipt_override_reason',
@@ -409,6 +474,22 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
     @admin.display(description='User Email', ordering='user__email')
     def get_user_email(self, obj):
         return obj.user.email
+
+    @admin.display(description='Current plan price')
+    def current_price(self, obj):
+        """
+        Today's price for the plan. A request submitted before a price change
+        keeps, and is approved at, the price it was submitted with
+        (``price``); this flags it so the admin can decide.
+        """
+        from .services import expected_price
+
+        today = expected_price(obj.plan_id)
+        if today == obj.price:
+            return f'PHP {today}'
+        return format_html(
+            'PHP {} <strong>(submitted at older price PHP {})</strong>', today, obj.price,
+        )
 
     @admin.display(description='Payment status', ordering='payment_status')
     def payment_status_badge(self, obj):

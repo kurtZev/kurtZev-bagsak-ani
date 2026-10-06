@@ -184,7 +184,7 @@ class PaymentSettingsTests(GCashPaymentTestCase):
         self.assertEqual(response.data['payment_instructions'], self.account.instructions)
         self.assertIsNone(response.data['gcash_qr_url'])
         self.assertEqual(response.data['pro_price'], '99.00')
-        self.assertEqual(response.data['premium_price'], '199.00')
+        self.assertEqual(response.data['premium_price'], '399.00')
 
     def test_settings_expose_only_subscriber_safe_fields(self):
         data = self.client_for(self.seller).get(SETTINGS_URL).data
@@ -405,7 +405,7 @@ class SubmissionTests(GCashPaymentTestCase):
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         req = SubscriptionRequest.objects.get()
-        self.assertEqual((req.price, req.status, req.payment_status), (Decimal('199.00'), 'PENDING', 'PENDING'))
+        self.assertEqual((req.price, req.status, req.payment_status), (Decimal('399.00'), 'PENDING', 'PENDING'))
         self.assertIsNone(req.reviewed_by)
         self.assertIsNone(req.reviewed_at)
         self.assertIsNone(req.activated_at)

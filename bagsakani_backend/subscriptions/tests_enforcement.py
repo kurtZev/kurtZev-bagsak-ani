@@ -5,10 +5,10 @@ Every test drives the real HTTP API (or the real service a background job
 uses), the way a client — or an attacker calling the API directly — would.
 Paid plans are always granted through the real admin approval path.
 
-    Feature                 Trial   Pro         Premium
-    Active products         10      50          100
-    AI freshness scans      1       3 / month   100 photos / term
-    Locations               -       -           10
+    Feature                 Free        Trial   Pro          Premium
+    Active products         10          50      50           100
+    AI freshness scans      5 / month   30      30 / month   150 / 3-month term
+    Locations               -           -       -            10
     Promote / Feature       -       yes         yes
     Advanced analytics      -       yes         yes
     Scheduled sale          -       yes         yes
@@ -196,9 +196,9 @@ class SubscriptionStateTests(EnforcementTestCase):
         self.assertFalse(data['is_active'])  # a trial is never a paid plan
         sub = SellerSubscription.objects.get(user=seller)
         self.assertAlmostEqual(sub.trial_ends_at - sub.trial_started_at, timedelta(days=14), delta=timedelta(seconds=1))
-        self.assertEqual(data['limits']['max_products'], 10)
-        self.assertEqual(data['limits']['ai_scans'], 1)
-        self.assertFalse(data['features']['promote'])
+        self.assertEqual(data['limits']['max_products'], 50)
+        self.assertEqual(data['limits']['ai_scans'], 30)
+        self.assertFalse(data['features']['promote'])  # paid-only extras stay paid
         self.assertTrue(data['features']['ai_freshness'])
 
     def test_expired_trial_falls_back_to_free(self):
@@ -206,7 +206,8 @@ class SubscriptionStateTests(EnforcementTestCase):
         self.end_trial(seller)
         data = self.state(seller)
         self.assertEqual((data['status'], data['effective_plan']), ('EXPIRED', 'free'))
-        self.assertEqual(data['limits']['ai_scans'], 0)
+        self.assertEqual(data['limits']['max_products'], 10)
+        self.assertEqual(data['limits']['ai_scans'], 5)
 
     def test_all_paid_states(self):
         cases = []
@@ -255,7 +256,7 @@ class SubscriptionStateTests(EnforcementTestCase):
         ])
         data = self.state(seller)
         self.assertEqual(data['usage']['products'], 42)
-        self.assertEqual((data['usage']['ai_scans_used'], data['limits']['ai_scans']), (72, 100))
+        self.assertEqual((data['usage']['ai_scans_used'], data['limits']['ai_scans']), (72, 150))
         self.assertEqual(data['usage']['locations'], 0)
         self.assertEqual(data['limits']['max_locations'], 10)
 
@@ -315,8 +316,13 @@ class ProductLimitTests(EnforcementTestCase):
         self.assertEqual(response.data['limit'], limit)
         self.assertEqual(Product.objects.filter(seller__user=user, is_available=True).count(), limit)
 
-    def test_trial_10_of_10_then_11_refused(self):
-        self.assert_limit(self.make_seller('t10@enf.test'), 10)
+    def test_trial_50_of_50_then_51_refused(self):
+        self.assert_limit(self.make_seller('t50@enf.test'), 50)
+
+    def test_free_10_of_10_then_11_refused(self):
+        seller = self.make_seller('f10@enf.test')
+        self.end_trial(seller)
+        self.assert_limit(seller, 10)
 
     def test_pro_50_of_50_then_51_refused(self):
         self.assert_limit(self.make_seller('p50@enf.test', plan='pro'), 50)
@@ -326,14 +332,15 @@ class ProductLimitTests(EnforcementTestCase):
 
     def test_the_mine_endpoint_enforces_the_same_limit(self):
         seller = self.make_seller('mine@enf.test')
-        self.bulk_products(seller, 10)
+        self.bulk_products(seller, 50)
         response = self.api(seller).post('/api/products/mine/', {
-            'name': 'Eleventh', 'price': '10.00', 'quantity': '1', 'unit': 'kg', 'category_id': self.category.id,
+            'name': 'Fifty-first', 'price': '10.00', 'quantity': '1', 'unit': 'kg', 'category_id': self.category.id,
         }, format='json')
         self.assert_denied(response, 'PRODUCT_LIMIT_REACHED')
 
     def test_archived_products_do_not_count_but_relisting_does(self):
         seller = self.make_seller('archive@enf.test')
+        self.end_trial(seller)
         products = self.bulk_products(seller, 10)
         api = self.api(seller)
         self.assertEqual(api.patch(f'/api/products/{products[0].id}/', {'is_available': False}, format='json').status_code, 200)
@@ -345,7 +352,7 @@ class ProductLimitTests(EnforcementTestCase):
     def test_pending_pro_keeps_trial_limits(self):
         seller = self.make_seller('pendinglimit@enf.test')
         submit_subscription_request(seller, 'pro', **gcash_payment('pro'))
-        self.bulk_products(seller, 10)
+        self.bulk_products(seller, 50)
         self.assert_denied(self.create_product(seller), 'PRODUCT_LIMIT_REACHED')
 
     def test_expired_pro_falls_back_to_the_free_limit(self):
@@ -353,6 +360,7 @@ class ProductLimitTests(EnforcementTestCase):
         self.bulk_products(seller, 20)
         self.assertEqual(self.create_product(seller).status_code, 201)
         self.expire_paid(seller)
+        self.end_trial(seller)
         self.assert_denied(self.create_product(seller), 'PRODUCT_LIMIT_REACHED')
 
 
@@ -401,6 +409,7 @@ class DowngradeSafetyTests(EnforcementTestCase):
 
     def test_archiving_lets_the_seller_choose_which_listings_stay_public(self):
         seller = self.make_seller('choose@enf.test')
+        self.end_trial(seller)
         products = self.bulk_products(seller, 12)
         self.assertNotIn(products[11].id, self.public_ids(seller))
         Product.objects.filter(pk=products[0].pk).update(is_available=False)
@@ -430,30 +439,80 @@ class DowngradeSafetyTests(EnforcementTestCase):
 # ─────────────────────────────────────────────────────────────────────────
 
 class AIScanLimitTests(EnforcementTestCase):
+    """
+    Free 5 / calendar month, Trial 30, Pro 30 / monthly cycle, Premium 150 per
+    90-day term. Only completed analyses count; the backend is authoritative.
+    """
 
-    def test_trial_gets_one_scan(self):
-        seller = self.make_seller('ai1@enf.test')
-        response, client = self.scan(seller)
-        self.assertEqual(response.status_code, 200, response.data)
-        self.assertEqual(response.data['scan_allowance']['remaining'], 0)
-        response, client = self.scan(seller)
+    def used(self, user, n, plan_id, status_='COMPLETED'):
+        AIScanUsage.objects.bulk_create([
+            AIScanUsage(user=user, plan_id=plan_id, kind='PHOTO_SCAN', status=status_) for _ in range(n)
+        ])
+
+    def free_seller(self, email):
+        seller = self.make_seller(email)
+        self.end_trial(seller)
+        return seller
+
+    def assert_exhausted(self, user):
+        response, client = self.scan(user)
         self.assert_denied(response, 'AI_SCAN_LIMIT_REACHED')
-        self.assertEqual(client.calls, [])
+        self.assertEqual(client.calls, [])  # refused before Gemini
+        return response
 
-    def test_pro_gets_three_scans_per_month(self):
-        seller = self.make_seller('ai3@enf.test', plan='pro')
-        for remaining in (2, 1, 0):
+    # ── allowances ───────────────────────────────────────────────────────
+
+    def test_free_gets_five_scans_per_month(self):
+        seller = self.free_seller('ai5@enf.test')
+        for remaining in (4, 3, 2, 1, 0):
             response, _ = self.scan(seller)
             self.assertEqual(response.status_code, 200, response.data)
-            self.assertEqual(response.data['scan_allowance']['remaining'], remaining)
-        response, client = self.scan(seller)
-        self.assert_denied(response, 'AI_SCAN_LIMIT_REACHED')
-        self.assertEqual(client.calls, [])
+            allowance = response.data['scan_allowance']
+            self.assertEqual((allowance['plan'], allowance['limit'], allowance['remaining']), ('free', 5, remaining))
+            self.assertEqual(allowance['period'], 'month')
+        self.assert_exhausted(seller)
+
+    def test_free_allowance_resets_with_the_calendar_month(self):
+        seller = self.free_seller('aimonth@enf.test')
+        self.used(seller, 5, 'free')
+        self.assert_exhausted(seller)
+        local = timezone.localtime(timezone.now())
+        next_month = (local.replace(day=28) + timedelta(days=5)).replace(day=2)
+        with mock.patch('django.utils.timezone.now', return_value=next_month):
+            response, _ = self.scan(seller)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data['scan_allowance']['period_end'][:7],
+                         (next_month.replace(day=28) + timedelta(days=5)).strftime('%Y-%m'))
+
+    def test_trial_gets_thirty_scans(self):
+        seller = self.make_seller('ai30trial@enf.test')
+        self.used(seller, 29, 'trial')
+        response, _ = self.scan(seller)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data['scan_allowance']['limit'], 30)
+        self.assertEqual(response.data['scan_allowance']['remaining'], 0)
+        self.assert_exhausted(seller)
+
+    def test_trial_scans_do_not_eat_into_the_free_allowance(self):
+        seller = self.make_seller('aitrialfree@enf.test')
+        self.used(seller, 30, 'trial')
+        self.end_trial(seller)
+        data = self.api(seller).get('/api/subscriptions/current/').data
+        self.assertEqual((data['effective_plan'], data['usage']['ai_scans_remaining']), ('free', 5))
+
+    def test_pro_gets_thirty_scans_per_month(self):
+        seller = self.make_seller('ai30@enf.test', plan='pro')
+        self.used(seller, 29, 'pro')
+        response, _ = self.scan(seller)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual((response.data['scan_allowance']['used'], response.data['scan_allowance']['remaining']),
+                         (30, 0))
+        self.assert_exhausted(seller)
 
     def test_pro_allowance_renews_with_the_next_monthly_cycle(self):
         seller = self.make_seller('cycle@enf.test', plan='pro')
-        for _ in range(3):
-            self.scan(seller)
+        self.used(seller, 30, 'pro')
+        self.assert_exhausted(seller)
         sub = SellerSubscription.objects.get(user=seller)
         # Renewal approved: the term is extended; the next 30-day cycle starts.
         self.grant(seller, 'pro')
@@ -462,20 +521,46 @@ class AIScanLimitTests(EnforcementTestCase):
             response, _ = self.scan(seller)
         self.assertEqual(response.status_code, 200, response.data)
 
-    def test_premium_100_photos_then_101_refused(self):
-        seller = self.make_seller('ai100@enf.test', plan='premium')
-        AIScanUsage.objects.bulk_create([
-            AIScanUsage(user=seller, plan_id='premium', kind='PHOTO_SCAN', status='COMPLETED') for _ in range(99)
-        ])
+    def test_premium_150_per_term_then_151_refused(self):
+        seller = self.make_seller('ai150@enf.test', plan='premium')
+        self.used(seller, 149, 'premium')
         response, _ = self.scan(seller)
         self.assertEqual(response.status_code, 200, response.data)
-        self.assertEqual(response.data['scan_allowance']['used'], 100)
-        response, client = self.scan(seller)
-        self.assert_denied(response, 'AI_SCAN_LIMIT_REACHED')
-        self.assertEqual(client.calls, [])
+        self.assertEqual(response.data['scan_allowance']['used'], 150)
+        self.assertEqual(response.data['scan_allowance']['period'], 'term')
+        self.assert_exhausted(seller)
+
+    def test_premium_does_not_refill_every_month(self):
+        seller = self.make_seller('aiterm@enf.test', plan='premium')
+        self.used(seller, 150, 'premium')
+        sub = SellerSubscription.objects.get(user=seller)
+        for day in (31, 61, 89):
+            with self.subTest(day=day), mock.patch('django.utils.timezone.now',
+                                                   return_value=sub.start_date + timedelta(days=day)):
+                self.assert_exhausted(seller)
+
+    def test_premium_renewal_grants_a_new_150_for_the_next_term_only(self):
+        seller = self.make_seller('airenew@enf.test', plan='premium')
+        self.used(seller, 150, 'premium')
+        sub = SellerSubscription.objects.get(user=seller)
+        self.grant(seller, 'premium')  # early renewal: extends the term by 90 days
+        self.assert_exhausted(seller)  # no double grant inside the current term
+        with mock.patch('django.utils.timezone.now', return_value=sub.start_date + timedelta(days=91)):
+            response, _ = self.scan(seller)
+        self.assertEqual(response.status_code, 200, response.data)
+
+    def test_premium_expiry_ends_the_premium_allowance(self):
+        seller = self.make_seller('aiexp@enf.test', plan='premium')
+        self.used(seller, 10, 'premium')
+        self.expire_paid(seller)
+        self.end_trial(seller)
+        data = self.api(seller).get('/api/subscriptions/current/').data
+        self.assertEqual((data['effective_plan'], data['limits']['ai_scans']), ('free', 5))
+        self.assertEqual(data['usage']['ai_scans_remaining'], 5)
 
     def test_saved_product_check_draws_from_the_same_allowance(self):
-        seller = self.make_seller('aicheck@enf.test')
+        seller = self.free_seller('aicheck@enf.test')
+        self.used(seller, 4, 'free')
         product = self.product_with_photo(seller)
         client = FakeGeminiClient(text=gemini_json())
         with mock.patch('ai_services.freshness_service._build_client', return_value=client):
@@ -485,28 +570,130 @@ class AIScanLimitTests(EnforcementTestCase):
         self.assert_denied(second, 'AI_SCAN_LIMIT_REACHED')
         self.assertEqual(len(client.calls), 1)
 
-    def test_failed_ai_call_is_not_charged(self):
-        import httpx
-        seller = self.make_seller('aifail@enf.test')
-        response, _ = self.scan(seller, error=httpx.ConnectError('down'))
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.data['scan_allowance']['remaining'], 1)
-        self.assertEqual(self.scan(seller)[0].status_code, 200)
-
-    def test_free_pending_and_expired_accounts_are_refused(self):
-        free = self.make_seller('aifree@enf.test')
-        self.end_trial(free)
-        self.assert_denied(self.scan(free)[0], 'SUBSCRIPTION_REQUIRED')
-
-        pending = self.make_seller('aipending@enf.test')
-        self.end_trial(pending)
+    def test_pending_and_expired_accounts_use_the_free_allowance(self):
+        pending = self.free_seller('aipending@enf.test')
         submit_subscription_request(pending, 'pro', **gcash_payment('pro'))
-        self.assert_denied(self.scan(pending)[0], 'SUBSCRIPTION_PENDING_APPROVAL')
-
         expired = self.make_seller('aiexpired@enf.test', plan='pro')
         self.expire_paid(expired)
         self.end_trial(expired)
-        self.assert_denied(self.scan(expired)[0], 'SUBSCRIPTION_EXPIRED')
+        for user in (pending, expired):
+            with self.subTest(user=user.email):
+                response, _ = self.scan(user)
+                self.assertEqual(response.status_code, 200, response.data)
+                self.assertEqual(response.data['scan_allowance']['limit'], 5)
+
+    # ── not charged ──────────────────────────────────────────────────────
+
+    def test_failed_ai_call_is_not_charged(self):
+        import httpx
+        seller = self.free_seller('aifail@enf.test')
+        response, _ = self.scan(seller, error=httpx.ConnectError('down'))
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.data['scan_allowance']['remaining'], 5)
+        self.assertEqual(AIScanUsage.objects.get(user=seller).status, 'FAILED')
+        self.assertEqual(self.scan(seller)[0].status_code, 200)
+
+    def test_unusable_photo_is_not_charged(self):
+        seller = self.free_seller('aiinvalid@enf.test')
+        text = gemini_json(status='INVALID_IMAGE', image_quality='POOR', freshness_score=0, confidence=0.2)
+        response, _ = self.scan(seller, text=text)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertFalse(response.data['charged'])
+        self.assertEqual(response.data['scan_allowance']['remaining'], 5)
+        self.assertEqual(AIScanUsage.objects.get(user=seller).status, 'REJECTED')
+
+    def test_abandoned_reservation_stops_counting_and_is_swept(self):
+        from subscriptions.entitlements import RESERVATION_TTL, sweep_stale_ai_reservations
+        seller = self.free_seller('aistale@enf.test')
+        self.used(seller, 4, 'free')
+        self.used(seller, 1, 'free', status_='RESERVED')
+        self.assert_exhausted(seller)  # in flight: still counted
+        AIScanUsage.objects.filter(user=seller, status='RESERVED').update(
+            created_at=timezone.now() - RESERVATION_TTL - timedelta(seconds=1))
+        self.assertEqual(self.api(seller).get('/api/subscriptions/current/').data['usage']['ai_scans_remaining'], 1)
+        self.assertEqual(sweep_stale_ai_reservations(), 1)
+        self.assertEqual(AIScanUsage.objects.filter(user=seller, status='FAILED').count(), 1)
+
+    # ── retries, races and abuse ─────────────────────────────────────────
+
+    def scan_with_key(self, user, key):
+        client = FakeGeminiClient(text=gemini_json())
+        upload = SimpleUploadedFile('c.jpg', image_bytes(), content_type='image/jpeg')
+        with mock.patch('ai_services.freshness_service._build_client', return_value=client):
+            response = self.api(user).post('/api/products/freshness-scan/', {'image': upload},
+                                           format='multipart', HTTP_IDEMPOTENCY_KEY=key)
+        return response, client
+
+    def test_retry_with_the_same_key_is_not_charged_twice(self):
+        seller = self.free_seller('aikey@enf.test')
+        first, _ = self.scan_with_key(seller, 'scan-attempt-0001')
+        retry, client = self.scan_with_key(seller, 'scan-attempt-0001')
+        self.assertEqual((first.status_code, retry.status_code), (200, 200))
+        self.assertTrue(retry.data['replayed'])
+        self.assertEqual(retry.data['scan_token'], first.data['scan_token'])
+        self.assertEqual(client.calls, [])
+        self.assertEqual(retry.data['scan_allowance']['remaining'], 4)
+        other, _ = self.scan_with_key(seller, 'scan-attempt-0002')
+        self.assertEqual(other.data['scan_allowance']['remaining'], 3)
+
+    def test_retry_while_the_first_attempt_runs_is_refused(self):
+        from subscriptions.entitlements import reserve_ai_scan
+        from subscriptions.errors import SubscriptionDenied
+        seller = self.free_seller('aiinflight@enf.test')
+        reserve_ai_scan(self.fresh(seller), 'PHOTO_SCAN', request_key='same-key-123')
+        with self.assertRaises(SubscriptionDenied) as ctx:
+            reserve_ai_scan(self.fresh(seller), 'PHOTO_SCAN', request_key='same-key-123')
+        self.assertEqual((ctx.exception.error_code, ctx.exception.status_code), ('AI_SCAN_IN_PROGRESS', 409))
+
+    def test_the_last_scan_cannot_be_reserved_twice(self):
+        from subscriptions.entitlements import reserve_ai_scan
+        from subscriptions.errors import SubscriptionDenied
+        seller = self.free_seller('ailast@enf.test')
+        self.used(seller, 4, 'free')
+        reserve_ai_scan(self.fresh(seller), 'PHOTO_SCAN')  # takes the last one, still running
+        with self.assertRaises(SubscriptionDenied) as ctx:
+            reserve_ai_scan(self.fresh(seller), 'PHOTO_SCAN')
+        self.assertEqual(ctx.exception.error_code, 'AI_SCAN_LIMIT_REACHED')
+
+    def test_too_many_simultaneous_scans_are_refused(self):
+        seller = self.make_seller('aiflood@enf.test', plan='premium')
+        self.used(seller, 2, 'premium', status_='RESERVED')
+        response, client = self.scan(seller)
+        self.assertEqual(response.status_code, 429, response.data)
+        self.assertEqual(response.data['error_code'], 'AI_SCAN_IN_PROGRESS')
+        self.assertEqual(client.calls, [])
+
+    def test_client_supplied_usage_values_are_ignored(self):
+        seller = self.free_seller('aiclient@enf.test')
+        self.used(seller, 5, 'free')
+        client = FakeGeminiClient(text=gemini_json())
+        upload = SimpleUploadedFile('c.jpg', image_bytes(), content_type='image/jpeg')
+        with mock.patch('ai_services.freshness_service._build_client', return_value=client):
+            response = self.api(seller).post('/api/products/freshness-scan/', {
+                'image': upload, 'remaining': 99, 'ai_scans_used': 0, 'plan': 'premium',
+            }, format='multipart')
+        self.assert_denied(response, 'AI_SCAN_LIMIT_REACHED')
+
+    # ── bonus credits (future scan packs) ────────────────────────────────
+
+    def test_bonus_credits_are_used_after_the_allowance_and_refunded_on_failure(self):
+        import httpx
+        seller = self.free_seller('aibonus@enf.test')
+        self.used(seller, 5, 'free')
+        SellerSubscription.objects.filter(user=seller).update(bonus_ai_scans=2)
+
+        failed, _ = self.scan(seller, error=httpx.ConnectError('down'))
+        self.assertEqual(failed.status_code, 503)
+        self.assertEqual(SellerSubscription.objects.get(user=seller).bonus_ai_scans, 2)
+
+        response, _ = self.scan(seller)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data['scan_allowance']['bonus'], 1)
+        self.assertEqual(AIScanUsage.objects.filter(user=seller, source='BONUS', status='COMPLETED').count(), 1)
+        self.scan(seller)
+        self.assert_exhausted(seller)
+
+    # ── history and identity ─────────────────────────────────────────────
 
     def test_scan_result_is_saved_with_ai_estimate_labels(self):
         seller = self.make_seller('aiestimate@enf.test', plan='pro')
@@ -519,14 +706,14 @@ class AIScanLimitTests(EnforcementTestCase):
 
     def test_mode_switching_and_relogin_do_not_reset_usage(self):
         seller = self.make_seller('aimode@enf.test')
-        self.scan(seller)
+        self.used(seller, 30, 'trial')
         # A "mode switch" is client-side; the account, and so the usage, is the same.
         for _ in range(2):
             self.api(seller).get('/api/users/me/')
-            self.assert_denied(self.scan(seller)[0], 'AI_SCAN_LIMIT_REACHED')
+            self.assert_exhausted(seller)
         SellerProfile.objects.filter(user=seller).update(status=SellerProfile.Status.PENDING)
         SellerProfile.objects.get(user=seller).approve()
-        self.assert_denied(self.scan(seller)[0], 'AI_SCAN_LIMIT_REACHED')
+        self.assert_exhausted(seller)
         self.assertEqual(SellerSubscription.objects.filter(user=seller).count(), 1)
 
 
@@ -896,6 +1083,6 @@ class DirectApiBypassTests(EnforcementTestCase):
         self.client.force_login(self.admin)
         response = self.client.get('/admin/subscriptions/sellersubscription/')
         self.assertContains(response, 'admin-usage@enf.test')
-        self.assertContains(response, '0 / 100')
+        self.assertContains(response, '150 per 3 months')
         sub = SellerSubscription.objects.get(user=seller)
         self.assertEqual(self.client.get(f'/admin/subscriptions/sellersubscription/{sub.pk}/change/').status_code, 200)

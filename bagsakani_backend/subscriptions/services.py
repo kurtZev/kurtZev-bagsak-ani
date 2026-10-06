@@ -405,6 +405,11 @@ def approve_subscription_request(subscription_request, admin_user, *, without_re
             sub.extend_by(req.duration_days)
         else:
             sub.upgrade_to(req.plan_id, days=req.duration_days)
+        if sub.price != req.price:
+            # What this seller actually agreed to pay, e.g. an older Premium
+            # request submitted before a price change — never re-priced.
+            sub.price = req.price
+            sub.save(update_fields=['price', 'updated_at'])
 
         now = timezone.now()
         req.status = SubscriptionRequest.Status.APPROVED

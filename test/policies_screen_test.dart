@@ -166,7 +166,7 @@ void main() {
       PolicySectionId.seller: ['percentage commission'],
       PolicySectionId.marketplace: ['Illegal drugs, controlled substances', 'agricultural goods'],
       PolicySectionId.subscription: ['generally non-refundable', 'no cash value'],
-      PolicySectionId.payment: ['Premium (₱199 for 90 days)', 'amount paid'],
+      PolicySectionId.payment: ['Premium (₱399 for 90 days)', 'amount paid'],
       PolicySectionId.accountData: [
         'Account & data → Delete account',
         'cannot be undone',

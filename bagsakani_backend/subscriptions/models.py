@@ -3,6 +3,7 @@ import uuid
 from datetime import timedelta
 from decimal import Decimal
 
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
@@ -104,6 +105,14 @@ class SellerSubscription(models.Model):
     # first becomes an approved seller; never cleared (see TrialRedemption).
     trial_started_at = models.DateTimeField(null=True, blank=True)
     trial_ends_at = models.DateTimeField(null=True, blank=True)
+
+    # Extra AI freshness scans on top of the plan's allowance, used only once
+    # that allowance is spent. They do not expire with the plan. Granted by an
+    # admin today; future AI scan packs (plans.AI_SCAN_PACKS) would add here.
+    bonus_ai_scans = models.PositiveIntegerField(
+        default=0,
+        help_text='Extra AI freshness scans, used after the plan allowance runs out. Never expire.',
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -423,8 +432,14 @@ class AIScanUsage(models.Model):
 
     A scan is RESERVED under a row lock before Gemini is called, so parallel
     requests cannot exceed the allowance, then COMPLETED with the result. A
-    call that fails before producing a result is marked FAILED and does not
-    count. Rows are never deleted when a plan changes — the history is kept.
+    call that fails before producing a result is marked FAILED, and a photo
+    the AI found unusable is marked REJECTED; neither counts. A reservation
+    whose request died without finishing stops counting after
+    ``entitlements.RESERVATION_TTL`` and is swept to FAILED. Rows are never
+    deleted when a plan changes — the history is kept.
+
+    ``request_key`` is the client's idempotency key: a retried request with
+    the same key gets the stored result back instead of a second charge.
     """
     class Kind(models.TextChoices):
         PHOTO_SCAN = 'PHOTO_SCAN', _('Photo scan (before publishing)')
@@ -434,8 +449,14 @@ class AIScanUsage(models.Model):
         RESERVED = 'RESERVED', _('Reserved')
         COMPLETED = 'COMPLETED', _('Completed')
         FAILED = 'FAILED', _('Failed (not counted)')
+        REJECTED = 'REJECTED', _('Unusable photo (not counted)')
+
+    class Source(models.TextChoices):
+        PLAN = 'PLAN', _('Plan allowance')
+        BONUS = 'BONUS', _('Bonus credit')
 
     COUNTED_STATUSES = (Status.RESERVED, Status.COMPLETED)
+    NOT_CHARGED_STATUSES = (Status.FAILED, Status.REJECTED)
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -445,6 +466,8 @@ class AIScanUsage(models.Model):
     plan_id = models.CharField(max_length=20)
     kind = models.CharField(max_length=20, choices=Kind.choices)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.RESERVED, db_index=True)
+    source = models.CharField(max_length=10, choices=Source.choices, default=Source.PLAN)
+    request_key = models.CharField(max_length=64, blank=True, default='')
     product = models.ForeignKey(
         'products.Product',
         on_delete=models.SET_NULL,
@@ -452,6 +475,9 @@ class AIScanUsage(models.Model):
         blank=True,
         related_name='ai_scan_usages',
     )
+    # The response the completed scan returned, replayed to a retry with the
+    # same request_key.
+    response_payload = models.JSONField(null=True, blank=True, encoder=DjangoJSONEncoder)
 
     freshness_status = models.CharField(max_length=20, blank=True, default='')
     freshness_score = models.PositiveSmallIntegerField(null=True, blank=True)
@@ -471,6 +497,14 @@ class AIScanUsage(models.Model):
         verbose_name = _('AI Scan Usage')
         verbose_name_plural = _('AI Scan Usage')
         indexes = [models.Index(fields=['user', 'status', 'created_at'])]
+        constraints = [
+            # One live (reserved or completed) scan per idempotency key.
+            models.UniqueConstraint(
+                fields=['user', 'request_key'],
+                condition=models.Q(status__in=['RESERVED', 'COMPLETED']) & ~models.Q(request_key=''),
+                name='uniq_live_ai_scan_request_key',
+            ),
+        ]
 
     def __str__(self):
         return f"{self.user.email} {self.kind} [{self.status}] {self.created_at:%Y-%m-%d %H:%M}"
