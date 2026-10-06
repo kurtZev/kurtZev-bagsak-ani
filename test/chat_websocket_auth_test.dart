@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:bagsak_ani/services/api_service.dart';
 import 'package:bagsak_ani/services/chat_websocket_service.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -100,6 +101,8 @@ void main() {
   tearDown(() => debugPrint = originalDebugPrint!);
 
   Future<void> savedSession(String access) async {
+    // Saved by a build that predates secure storage; moved over on first read.
+    FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({
       'auth_access_token': access,
       'auth_refresh_token': 'django-refresh',
@@ -280,6 +283,7 @@ void main() {
   });
 
   test('logged out: no connection attempt at all', () async {
+    FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
     final ws = service();
     await withBackend(ws.connect);

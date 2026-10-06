@@ -22,7 +22,8 @@ def _send_in_background(**mail_kwargs) -> bool:
         try:
             send_mail(fail_silently=False, **mail_kwargs)
         except Exception as e:
-            logger.error(f"Failed to send email to {mail_kwargs.get('recipient_list')}: {e}")
+            # Never the address or the message: it can hold codes or links.
+            logger.error('Failed to send email: %s', type(e).__name__)
 
     if settings.EMAIL_BACKEND.endswith('locmem.EmailBackend'):
         _send()

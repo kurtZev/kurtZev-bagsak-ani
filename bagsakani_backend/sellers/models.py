@@ -3,6 +3,7 @@ from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 
 from config.storage_backends import get_verification_storage
+from seller_verification.fields import EncryptedTextField
 
 # The shop bio a seller writes about their own store. Kept short so it stays
 # readable in the shop header; the app shows the same counter while typing.
@@ -110,7 +111,10 @@ class SellerProfile(models.Model):
         default='',
         help_text='e.g. RSBSA Farmer ID, Gov Valid ID, Barangay Cert, DTI/SEC, Business Permit, BIR 2303'
     )
-    id_or_permit_number = models.CharField(max_length=100, blank=True, default='')
+    # Government ID / permit number, encrypted at rest (Fernet, see
+    # seller_verification.fields). Shown only to its owner and to admins,
+    # never filtered or searched on. max_length bounds the plain value.
+    id_or_permit_number = EncryptedTextField(max_length=100, blank=True, default='')
     # A FileField (not ImageField) because the private seller-verifications
     # bucket also accepts PDFs (business permits, BIR forms, etc.) alongside
     # photos of a Gov/RSBSA ID. Content is still verified in

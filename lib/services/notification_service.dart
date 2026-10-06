@@ -81,7 +81,8 @@ class NotificationService extends ChangeNotifier {
       // Fetch FCM device token
       try {
         _fcmToken = await FirebaseMessaging.instance.getToken();
-        debugPrint('[NotificationService] FCM Device Token: $_fcmToken');
+        // Never log the token itself: debugPrint also reaches release logcat.
+        debugPrint('[NotificationService] FCM device token obtained: ${_fcmToken != null}');
       } catch (e) {
         debugPrint('[NotificationService] Error getting FCM token: $e');
       }
@@ -95,7 +96,7 @@ class NotificationService extends ChangeNotifier {
       // Listen for token refreshes
       FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
         _fcmToken = newToken;
-        debugPrint('[NotificationService] FCM Token refreshed: $newToken');
+        debugPrint('[NotificationService] FCM token refreshed.');
         final authed = await _api.isAuthenticated();
         if (authed) {
           await registerDeviceToken();

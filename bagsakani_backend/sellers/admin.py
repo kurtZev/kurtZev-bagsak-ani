@@ -42,7 +42,7 @@ class SellerProfileAdmin(admin.ModelAdmin):
     search_fields = (
         'shop_name',
         'owner_name',
-        'id_or_permit_number',
+        # id_or_permit_number is encrypted at rest, so it cannot be searched.
         'user__email',
         'user__name',
         'phone',

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -84,11 +85,57 @@ class ApiService {
   // TOKEN & USER STORAGE
   // ==========================================
 
-  Future<void> saveTokens({required String accessToken, String? refreshToken}) async {
+  // The Django tokens live in secure storage (Android Keystore, iOS
+  // Keychain). Builds before this kept them in SharedPreferences; a token
+  // found there is moved over on first read, so nobody is signed out by the
+  // update. Where secure storage is unavailable (or fails), the token stays
+  // in SharedPreferences exactly as before rather than being lost.
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
+
+  Future<bool> _secureWrite(String key, String value) async {
+    try {
+      await _secureStorage.write(key: key, value: value);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _secureDelete(String key) async {
+    try {
+      await _secureStorage.delete(key: key);
+    } catch (_) {}
+  }
+
+  Future<void> _storeToken(String key, String value) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyAccessToken, accessToken);
+    if (await _secureWrite(key, value)) {
+      await prefs.remove(key);
+    } else {
+      // Never leave an older secure copy that would shadow this one.
+      await _secureDelete(key);
+      await prefs.setString(key, value);
+    }
+  }
+
+  Future<String?> _readToken(String key) async {
+    try {
+      final secure = await _secureStorage.read(key: key);
+      if (secure != null && secure.isNotEmpty) return secure;
+    } catch (_) {}
+
+    final prefs = await SharedPreferences.getInstance();
+    final legacy = prefs.getString(key);
+    if (legacy != null && legacy.isNotEmpty && await _secureWrite(key, legacy)) {
+      await prefs.remove(key);
+    }
+    return legacy;
+  }
+
+  Future<void> saveTokens({required String accessToken, String? refreshToken}) async {
+    await _storeToken(_keyAccessToken, accessToken);
     if (refreshToken != null) {
-      await prefs.setString(_keyRefreshToken, refreshToken);
+      await _storeToken(_keyRefreshToken, refreshToken);
     }
   }
 
@@ -108,17 +155,13 @@ class ApiService {
     return null;
   }
 
-  Future<String?> getAccessToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_keyAccessToken);
-  }
+  Future<String?> getAccessToken() => _readToken(_keyAccessToken);
 
-  Future<String?> getRefreshToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_keyRefreshToken);
-  }
+  Future<String?> getRefreshToken() => _readToken(_keyRefreshToken);
 
   Future<void> clearTokens() async {
+    await _secureDelete(_keyAccessToken);
+    await _secureDelete(_keyRefreshToken);
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyAccessToken);
     await prefs.remove(_keyRefreshToken);
