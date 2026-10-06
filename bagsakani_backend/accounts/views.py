@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from config import throttling
+from config.pagination import StandardResultsPagination
 from config.authentication import RevocationAwareTokenRefreshSerializer
 from config.throttling import (
     AuthTokenSubmitThrottle,
@@ -630,3 +631,114 @@ class BuyerLocationUpdateView(APIView):
             'is_within_service_area': is_within,
             'municipality': final_mun,
         })
+
+
+# ==========================================
+# FOLLOWERS & FOLLOWING
+# ==========================================
+
+def _follow_target(user_id):
+    """An account that can be followed or whose lists can be read. Deleted,
+    deactivated and staff accounts answer 404, like a missing one."""
+    from django.shortcuts import get_object_or_404
+    from .follows import public_accounts
+
+    return get_object_or_404(public_accounts(), pk=user_id)
+
+
+class FollowView(APIView):
+    """
+    POST   /api/users/{id}/follow/   follow this account
+    DELETE /api/users/{id}/follow/   unfollow it
+
+    Both answer with the account's authoritative figures:
+        {"user_id": 40, "is_following": true,
+         "followers_count": 125, "following_count": 48}
+
+    Following is idempotent (a second POST changes nothing and notifies
+    nobody); unfollowing an account not followed is not an error. Nobody can
+    follow themselves. Following a seller's account is following their shop —
+    /api/sellers/{id}/follow/ writes the same rows.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'follow'
+
+    def post(self, request, user_id):
+        from .follows import FollowError, follow, follow_state
+
+        target = _follow_target(user_id)
+        try:
+            follow(request.user, target)
+        except FollowError as e:
+            return Response(
+                {'detail': e.message, 'error_code': e.code},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(follow_state(request.user, target), status=status.HTTP_200_OK)
+
+    def delete(self, request, user_id):
+        from django.shortcuts import get_object_or_404
+        from .follows import follow_state, unfollow
+
+        # Any existing account, so a follow of an account that was since
+        # deactivated can still be removed.
+        target = get_object_or_404(User, pk=user_id, deleted_at__isnull=True)
+        unfollow(request.user, target)
+        return Response(follow_state(request.user, target), status=status.HTTP_200_OK)
+
+
+class FollowStatusView(APIView):
+    """
+    GET /api/users/{id}/follow-status/
+        {"user_id", "is_following", "followers_count", "following_count"}
+    Signed-out viewers get the counts with is_following false.
+    """
+    permission_classes = [permissions.AllowAny]
+    read_throttle_scope = 'browse'
+
+    def get(self, request, user_id):
+        from .follows import follow_state
+
+        return Response(follow_state(request.user, _follow_target(user_id)))
+
+
+class _FollowListView(generics.ListAPIView):
+    """
+    Paginated with the shared page envelope (20 per page,
+    ``?page=``/``?page_size=``) and narrowed by ``?search=`` on the name or
+    shop name. Each row says whether the viewer follows that account, from one
+    EXISTS subquery for the whole page.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = StandardResultsPagination
+    read_throttle_scope = 'browse'
+
+    def accounts(self, target):
+        raise NotImplementedError
+
+    def get_serializer_class(self):
+        from .serializers import FollowAccountSerializer
+        return FollowAccountSerializer
+
+    def get_queryset(self):
+        from .follows import annotate_viewer_follows, search_accounts
+
+        target = _follow_target(self.kwargs['user_id'])
+        queryset = search_accounts(self.accounts(target), self.request.query_params.get('search'))
+        return annotate_viewer_follows(queryset, self.request.user)
+
+
+class FollowersListView(_FollowListView):
+    """GET /api/users/{id}/followers/ — accounts following this one, newest first."""
+
+    def accounts(self, target):
+        from .follows import followers_of
+        return followers_of(target)
+
+
+class FollowingListView(_FollowListView):
+    """GET /api/users/{id}/following/ — accounts this one follows, newest first."""
+
+    def accounts(self, target):
+        from .follows import followed_by
+        return followed_by(target)

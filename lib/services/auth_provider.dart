@@ -122,6 +122,13 @@ class AuthProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
+  /// The signed-in account's id, or null when signed out.
+  int? get userId {
+    final raw = _currentUser?['id'];
+    if (raw is int) return raw;
+    return int.tryParse(raw?.toString() ?? '');
+  }
+
   String get displayName {
     if (_currentUser != null && _currentUser!['name'] != null) {
       return _currentUser!['name'].toString();

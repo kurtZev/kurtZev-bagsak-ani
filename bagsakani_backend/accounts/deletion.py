@@ -34,7 +34,7 @@ from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import APIException
 
-from .models import BuyerLocation, EmailVerificationCode, User
+from .models import BuyerLocation, EmailVerificationCode, Follow, User
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +101,7 @@ def delete_account(user):
     from notifications.models import DeviceToken, Notification, NotificationPreference
     from orders.models import Order
     from payments.models import PaymentMethod
-    from sellers.models import SellerFollow, SellerProfile
+    from sellers.models import SellerProfile
     from addresses.models import Address
     from subscriptions.buyer_services import cancel_buyer_request
     from subscriptions.services import cancel_pending_requests
@@ -124,7 +124,6 @@ def delete_account(user):
         if seller is not None:
             seller.products.update(is_available=False)
             seller.locations.all().delete()
-            SellerFollow.objects.filter(seller=seller).delete()
             for field in (seller.shop_image, seller.banner_image, seller.verification_document):
                 _delete_file(field)
             seller.shop_name = DELETED_SHOP_NAME
@@ -156,7 +155,8 @@ def delete_account(user):
         Notification.objects.filter(recipient=user).delete()
         DeviceToken.objects.filter(user=user).delete()
         NotificationPreference.objects.filter(user=user).delete()
-        SellerFollow.objects.filter(follower=user).delete()
+        # Both directions: nobody follows a deleted account, and it follows nobody.
+        Follow.objects.filter(Q(follower=user) | Q(following=user)).delete()
         EmailVerificationCode.objects.filter(email__iexact=old_email).delete()
         cancel_pending_requests(user)
         cancel_buyer_request(user)

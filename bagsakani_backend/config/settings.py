@@ -382,6 +382,9 @@ REST_FRAMEWORK = {
         # codes themselves; this bounds token checks per user.
         'phone_verify': '20/h',
         'account_delete': '20/h',
+        # Follow / unfollow (users and shops share it). Also caps how often a
+        # follow-unfollow loop can reach the other person as notifications.
+        'follow': '60/h',
 
         # Seller identity verification. Document and selfie checks are paid
         # ID Analyzer calls.

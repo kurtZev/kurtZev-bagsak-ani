@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/follow.dart';
 import '../../models/review.dart';
 import '../../models/seller.dart' show paidPlanBadgeLabel, parseFollowersCount;
 import '../../services/subscription_service.dart';
@@ -12,6 +13,7 @@ import '../auth/logout_confirmation_screen.dart';
 import '../product/seller_shop_screen.dart';
 import '../profile/settings_screen.dart';
 import '../reviews/seller_reviews_screen.dart';
+import '../social/follow_list_screen.dart';
 import '../support/help_center_screen.dart';
 import 'seller_edit_profile_screen.dart';
 import 'seller_navigation.dart';
@@ -126,6 +128,20 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     } catch (_) {
       // Offline or server error: the saved copy stays on screen.
     }
+  }
+
+  /// The seller's own Followers / Following lists; the counts are re-read
+  /// on the way back, since following or unfollowing there changes them.
+  Future<void> _openFollowList(FollowListKind kind) async {
+    final ownId = context.read<AuthProvider>().userId;
+    if (ownId == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FollowListScreen(userId: ownId, kind: kind, ownerName: _profile.name),
+      ),
+    );
+    if (mounted) await _refreshShop();
   }
 
   Future<void> _refreshAll() => Future.wait([_refreshShop(), _loadShopRating()]);
@@ -362,6 +378,8 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                 onRatingTap: _goToMyReviews,
                 followingCount: parseFollowersCount(store?['following_count']),
                 followersCount: parseFollowersCount(store?['followers_count']),
+                onFollowingTap: () => _openFollowList(FollowListKind.following),
+                onFollowersTap: () => _openFollowList(FollowListKind.followers),
                 location: _profile.location,
                 phone: _profile.phone,
                 showMissingInfo: true,

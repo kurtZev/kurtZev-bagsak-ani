@@ -14,11 +14,15 @@ import 'settings_screen.dart';
 import '../support/help_center_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
 import '../auth/phone_verification_screen.dart';
+import '../social/follow_list_screen.dart';
+import '../../models/follow.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
+import '../../services/follow_service.dart';
 import '../../utils/image_picking.dart';
 import '../../utils/ph_mobile.dart';
 import '../../widgets/app_avatar.dart';
+import '../../widgets/follow_widgets.dart';
 import '../../widgets/top_nav_actions.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
@@ -77,10 +81,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
     dob: '',
   );
 
+  /// This account's follow figures, as the backend counted them. Null until
+  /// they arrive (or when they could not be loaded) — shown as an em dash.
+  int? _followersCount;
+  int? _followingCount;
+
   @override
   void initState() {
     super.initState();
     _loadProfile();
+    _loadFollowCounts();
+  }
+
+  Future<void> _loadFollowCounts() async {
+    final userId = context.read<AuthProvider>().userId;
+    if (userId == null) return;
+    try {
+      final state = await followService.status(userId);
+      if (!mounted) return;
+      setState(() {
+        _followersCount = state.followersCount;
+        _followingCount = state.followingCount;
+      });
+    } catch (_) {
+      // Offline or server error: the figures stay unknown rather than 0.
+    }
+  }
+
+  Future<void> _openFollowList(FollowListKind kind) async {
+    final auth = context.read<AuthProvider>();
+    final userId = auth.userId;
+    if (userId == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FollowListScreen(userId: userId, kind: kind),
+      ),
+    );
+    if (mounted) await _loadFollowCounts();
   }
 
   // ============================================================
@@ -310,6 +348,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
                           ),
                         ],
+
+                        const SizedBox(height: AppSpace.lg),
+
+                        // =================================================
+                        // FOLLOWERS / FOLLOWING
+                        // =================================================
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 360),
+                          child: FollowStats(
+                            following: _followingCount,
+                            followers: _followersCount,
+                            onFollowingTap: () => _openFollowList(FollowListKind.following),
+                            onFollowersTap: () => _openFollowList(FollowListKind.followers),
+                          ),
+                        ),
 
                         const SizedBox(height: AppSpace.lg),
 

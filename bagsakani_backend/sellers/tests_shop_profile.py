@@ -9,7 +9,8 @@ granted through the real admin approval path (see subscriptions tests).
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from products.tests_freshness import image_bytes
-from sellers.models import SellerFollow, SellerProfile
+from accounts.models import Follow
+from sellers.models import SellerProfile
 from subscriptions.tests_enforcement import EnforcementTestCase
 
 
@@ -105,8 +106,8 @@ class ShopFollowCountTests(EnforcementTestCase):
 
         # Shop A's owner follows two other shops; the buyer follows shop A.
         for target in (shop_b, shop_c):
-            SellerFollow.objects.create(follower=shop_a, seller=SellerProfile.objects.get(user=target))
-        SellerFollow.objects.create(follower=self.buyer, seller=profile_a)
+            Follow.objects.create(follower=shop_a, following=target)
+        Follow.objects.create(follower=self.buyer, following=profile_a.user)
 
         data = self.api(self.buyer).get(f'/api/sellers/{profile_a.id}/').data
         self.assertEqual(data['followers_count'], 1)
@@ -120,7 +121,7 @@ class ShopFollowCountTests(EnforcementTestCase):
     def test_public_payload_never_lists_who_follows(self):
         shop = self.make_seller('follow-private@shop.test')
         profile = SellerProfile.objects.get(user=shop)
-        SellerFollow.objects.create(follower=self.buyer, seller=profile)
+        Follow.objects.create(follower=self.buyer, following=profile.user)
 
         data = self.api(None).get(f'/api/sellers/{profile.id}/').data
         self.assertNotIn('followers', data)

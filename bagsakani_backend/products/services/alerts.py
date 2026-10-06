@@ -57,7 +57,7 @@ def notify_new_harvest(product):
     """
     from products.services.recommendation_engine import check_anti_spam_and_quotas, rank_buyers_for_product
     from products.services.visibility import is_publicly_listed
-    from sellers.models import SellerFollow
+    from accounts.follows import followers_of
 
     if not product.is_new_harvest or not is_publicly_listed(product):
         return 0
@@ -66,9 +66,8 @@ def notify_new_harvest(product):
     for item in rank_buyers_for_product(product):
         if item['distance_km'] <= NEW_HARVEST_RADIUS_KM:
             candidates.setdefault(item['buyer'].pk, (item['buyer'], item['distance_km']))
-    for follow in SellerFollow.objects.filter(seller=product.seller).select_related('follower'):
-        if follow.follower.is_active:
-            candidates.setdefault(follow.follower.pk, (follow.follower, None))
+    for follower in followers_of(product.seller.user_id):
+        candidates.setdefault(follower.pk, (follower, None))
 
     shop = product.seller.shop_name
     sent = 0
@@ -191,7 +190,7 @@ def notify_scheduled_sales(now=None):
     from products.services.pricing import seller_has_paid_feature
     from products.services.recommendation_engine import check_anti_spam_and_quotas, rank_buyers_for_product
     from products.services.visibility import is_publicly_listed
-    from sellers.models import SellerFollow
+    from accounts.follows import followers_of
     from subscriptions import plans
 
     now = now or timezone.now()
@@ -230,8 +229,8 @@ def notify_scheduled_sales(now=None):
         if not seller_has_paid_feature(sale.seller, plans.SCHEDULED_SALE) or not is_publicly_listed(product):
             continue
         recipients = {}
-        for follow in SellerFollow.objects.filter(seller=sale.seller).select_related('follower'):
-            recipients.setdefault(follow.follower.pk, follow.follower)
+        for follower in followers_of(sale.seller.user_id):
+            recipients.setdefault(follower.pk, follower)
         for item in rank_buyers_for_product(product):
             if item['distance_km'] <= NEW_HARVEST_RADIUS_KM:
                 recipients.setdefault(item['buyer'].pk, item['buyer'])

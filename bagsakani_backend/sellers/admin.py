@@ -8,7 +8,7 @@ from django.utils.translation import gettext_lazy as _
 
 from admin_ui.display import ACCEPT, REJECT, action_buttons, model_status_badge
 
-from .models import SellerFollow, SellerProfile
+from .models import SellerProfile
 
 # What the bulk "Reject" action has always saved; the review page starts
 # with it so a quick rejection reads the same as before.
@@ -229,31 +229,6 @@ class SellerProfileAdmin(admin.ModelAdmin):
             'default_reason': DEFAULT_REJECTION_REASON,
         }
         return TemplateResponse(request, 'admin/sellers/sellerprofile/review.html', context)
-
-
-@admin.register(SellerFollow)
-class SellerFollowAdmin(admin.ModelAdmin):
-    """
-    Read-only view of who follows which shop. The follower count shown to
-    buyers is always COUNT of these rows, so there is nothing else to edit.
-    """
-    list_display = ('id', 'get_shop_name', 'get_follower_email', 'created_at')
-    list_filter = ('created_at',)
-    search_fields = ('seller__shop_name', 'follower__email')
-    ordering = ('-created_at',)
-    readonly_fields = ('created_at',)
-    autocomplete_fields = ()
-
-    def get_queryset(self, request):
-        return super().get_queryset(request).select_related('seller', 'follower')
-
-    @admin.display(description=_('Shop'), ordering='seller__shop_name')
-    def get_shop_name(self, obj):
-        return obj.seller.shop_name
-
-    @admin.display(description=_('Follower'), ordering='follower__email')
-    def get_follower_email(self, obj):
-        return obj.follower.email
 
 
 from .models import SellerLocation  # noqa: E402

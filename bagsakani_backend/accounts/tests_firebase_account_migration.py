@@ -24,7 +24,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from accounts.models import BuyerLocation, User
+from accounts.models import BuyerLocation, User, Follow
 from accounts.tests_firebase_auth import PASSWORD, URL, claims
 from addresses.models import Address
 from cart.models import Cart
@@ -35,7 +35,7 @@ from payments.models import PaymentMethod
 from products.models import Product, ProductInteraction
 from reviews.models import Review
 from seller_verification.models import SellerVerification, SellerVerificationEvent
-from sellers.models import SellerFollow, SellerProfile
+from sellers.models import SellerProfile
 from subscriptions.models import (
     AIScanUsage,
     BuyerPlan,
@@ -102,7 +102,8 @@ class ExistingAccountMigrationTests(APITestCase):
         )
 
         BuyerLocation.objects.create(user=juan, latitude=Decimal('10.894'), longitude=Decimal('122.703'))
-        SellerFollow.objects.create(follower=juan, seller=maria_shop)
+        Follow.objects.create(follower=juan, following=maria_shop.user)
+        Follow.objects.create(follower=maria, following=juan)
         ProductInteraction.objects.create(
             user=juan, product=maria_product,
             interaction_type=first_choice(ProductInteraction, 'interaction_type'),

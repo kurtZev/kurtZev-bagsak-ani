@@ -1152,3 +1152,55 @@ class FirebasePhoneVerifySerializer(serializers.Serializer):
         user.phone_verified_at = timezone.now()
         user.save(update_fields=['phone', 'phone_verified', 'phone_verified_at', 'updated_at'])
         return user
+
+
+class FollowAccountSerializer(serializers.Serializer):
+    """
+    One row of a followers / following list. Public, so deliberately narrow
+    (the same projection reviews use): display name, avatar and the shop link,
+    never email, phone, role details or anything else on the account.
+
+    Expects the queryset from accounts.follows (seller_profile selected, the
+    viewer's own follow state annotated as ``viewer_follows``).
+    """
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.SerializerMethodField()
+    profile_image = serializers.SerializerMethodField()
+    seller_id = serializers.SerializerMethodField()
+    is_verified_seller = serializers.SerializerMethodField()
+    is_following = serializers.SerializerMethodField()
+    is_self = serializers.SerializerMethodField()
+
+    def _shop(self, obj):
+        from .follows import approved_shop
+        return approved_shop(obj)
+
+    def get_name(self, obj):
+        from .follows import display_name
+        return display_name(obj)
+
+    def get_profile_image(self, obj):
+        # A shop is recognised by its shop photo; anyone else by their own.
+        shop = self._shop(obj)
+        image = shop.shop_image if shop is not None and shop.shop_image else obj.profile_image
+        if not image:
+            return None
+        request = self.context.get('request')
+        url = image.url
+        return request.build_absolute_uri(url) if request and url.startswith('/') else url
+
+    def get_seller_id(self, obj):
+        shop = self._shop(obj)
+        return shop.pk if shop is not None else None
+
+    def get_is_verified_seller(self, obj):
+        # Same rule as the shop page's Verified badge (StoreTrustMixin).
+        return self._shop(obj) is not None and obj.is_active
+
+    def get_is_following(self, obj):
+        return bool(getattr(obj, 'viewer_follows', False))
+
+    def get_is_self(self, obj):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        return bool(user and user.is_authenticated and user.pk == obj.pk)

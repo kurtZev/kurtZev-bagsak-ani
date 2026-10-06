@@ -72,6 +72,7 @@ class Notification(models.Model):
         LISTING_EXPIRATION_REMINDER = 'LISTING_EXPIRATION_REMINDER', _('Listing Expiration Reminder')
         SCHEDULED_SALE = 'SCHEDULED_SALE', _('Scheduled Sale')
         PREORDER_AVAILABLE = 'PREORDER_AVAILABLE', _('Pre-order Harvest Available')
+        NEW_FOLLOWER = 'NEW_FOLLOWER', _('New Follower')
         SYSTEM = 'SYSTEM', _('System Alert')
 
     class PushStatus(models.TextChoices):

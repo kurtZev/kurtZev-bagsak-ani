@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/review.dart';
-import '../models/seller.dart' show formatFollowerCount;
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
 import 'app_avatar.dart';
+import 'follow_widgets.dart';
 import 'skeleton/skeleton.dart';
 import 'skeleton/skeleton_layouts.dart';
 
@@ -40,6 +40,11 @@ class ShopProfileHeader extends StatelessWidget {
 
   final int? followingCount;
   final int? followersCount;
+
+  /// Open the Following / Followers lists. Left null, the figures are plain
+  /// text (e.g. before the shop's owner is known).
+  final VoidCallback? onFollowingTap;
+  final VoidCallback? onFollowersTap;
 
   final String location;
   final String phone;
@@ -78,6 +83,8 @@ class ShopProfileHeader extends StatelessWidget {
     this.onRatingTap,
     this.followingCount,
     this.followersCount,
+    this.onFollowingTap,
+    this.onFollowersTap,
     this.location = '',
     this.phone = '',
     this.onPhoneTap,
@@ -235,7 +242,12 @@ class ShopProfileHeader extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpace.lg),
-        _FollowStats(following: followingCount, followers: followersCount),
+        FollowStats(
+          following: followingCount,
+          followers: followersCount,
+          onFollowingTap: onFollowingTap,
+          onFollowersTap: onFollowersTap,
+        ),
         const SizedBox(height: AppSpace.md),
         Divider(height: 1, color: AppColors.border),
         if (location.isNotEmpty || showMissingInfo) ...[
@@ -566,66 +578,6 @@ class _RatingLine extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 40),
         child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: line),
-      ),
-    );
-  }
-}
-
-class _FollowStats extends StatelessWidget {
-  final int? following;
-  final int? followers;
-
-  const _FollowStats({required this.following, required this.followers});
-
-  @override
-  Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        children: [
-          Expanded(child: _Stat(value: following, label: 'Following')),
-          VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
-          Expanded(
-            child: _Stat(
-              value: followers,
-              label: followers == 1 ? 'Follower' : 'Followers',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  final int? value;
-  final String label;
-
-  const _Stat({required this.value, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    // Unknown (still loading, or the request failed) is an em dash — never 0.
-    final number = value == null ? '—' : formatFollowerCount(value!);
-    return Semantics(
-      label: '$number $label',
-      excludeSemantics: true,
-      child: Column(
-        children: [
-          Text(
-            number,
-            style: TextStyle(
-              fontSize: AppTextSize.headline,
-              fontWeight: FontWeight.w800,
-              color: AppColors.primaryText,
-            ),
-          ),
-          const SizedBox(height: AppSpace.xxs),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
-          ),
-        ],
       ),
     );
   }

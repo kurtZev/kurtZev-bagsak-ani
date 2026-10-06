@@ -294,3 +294,47 @@ class BuyerLocation(models.Model):
 
     def __str__(self):
         return f"{self.user.email} Location ({self.updated_at})"
+
+
+class Follow(models.Model):
+    """
+    One BagsakAni account following another: ``follower`` -> ``following``.
+
+    Following a shop is following the account that owns it (SellerProfile is
+    one-to-one with User), so buyers and sellers share this one relationship.
+    The rows *are* the counts: followers and following figures are always
+    counted from here, never stored, so they cannot drift. The constraints
+    make a duplicate follow or a self-follow impossible in the database too.
+    """
+
+    follower = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='following_links',
+    )
+    following = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='follower_links',
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = 'Follow'
+        verbose_name_plural = 'Follows'
+        ordering = ['-created_at', '-id']
+        constraints = [
+            models.UniqueConstraint(fields=['follower', 'following'], name='accounts_follow_unique_pair'),
+            models.CheckConstraint(
+                condition=~models.Q(follower=models.F('following')),
+                name='accounts_follow_not_self',
+            ),
+        ]
+        indexes = [
+            # The two list screens: newest first within one account.
+            models.Index(fields=['following', '-created_at'], name='accounts_follow_followers_idx'),
+            models.Index(fields=['follower', '-created_at'], name='accounts_follow_following_idx'),
+        ]
+
+    def __str__(self):
+        return f"{self.follower_id} follows {self.following_id}"

@@ -50,8 +50,22 @@ String? paidPlanBadgeLabel(String? paidPlan) => switch (paidPlan) {
       _ => null,
     };
 
+/// The owning account's id: `user_id`, or the nested `user` object the public
+/// shop payload carries.
+int? _parseOwnerId(Map<String, dynamic> json) {
+  final user = json['user'];
+  final raw = json['user_id'] ?? (user is Map ? user['id'] : user);
+  if (raw is int) return raw;
+  return int.tryParse(raw?.toString() ?? '');
+}
+
 class Seller {
   final int id;
+
+  /// The account that owns this shop. Following the shop is following this
+  /// account, and its followers / following lists are read by this id. Null
+  /// when the payload did not carry the owner.
+  final int? userId;
   final String shopName;
   final String description;
   final String phone;
@@ -108,6 +122,7 @@ class Seller {
 
   Seller({
     required this.id,
+    this.userId,
     required this.shopName,
     this.description = '',
     this.phone = '',
@@ -138,9 +153,10 @@ class Seller {
   /// "0 followers", "1 follower", "1,204 followers", or "— followers".
   String get followersLabelText => followersLabel(followersCount);
 
-  Seller copyWith({int? followersCount, bool? isFollowing}) {
+  Seller copyWith({int? followersCount, bool? isFollowing, int? followingCount}) {
     return Seller(
       id: id,
+      userId: userId,
       shopName: shopName,
       description: description,
       phone: phone,
@@ -155,7 +171,7 @@ class Seller {
       ratingSummary: ratingSummary,
       followersCount: followersCount ?? this.followersCount,
       isFollowing: isFollowing ?? this.isFollowing,
-      followingCount: followingCount,
+      followingCount: followingCount ?? this.followingCount,
       bannerImage: bannerImage,
       isVerified: isVerified,
       paidPlan: paidPlan,
@@ -173,6 +189,7 @@ class Seller {
   factory Seller.fromJson(Map<String, dynamic> json) {
     return Seller(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
+      userId: _parseOwnerId(json),
       shopName: json['shop_name']?.toString() ?? json['name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       phone: json['phone']?.toString() ?? '',
@@ -197,6 +214,7 @@ class Seller {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      if (userId != null) 'user_id': userId,
       'shop_name': shopName,
       'description': description,
       'phone': phone,

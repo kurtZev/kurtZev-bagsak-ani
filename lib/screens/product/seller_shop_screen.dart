@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../models/product.dart';
 import '../../models/review.dart';
+import '../../models/follow.dart';
 import '../../models/seller.dart';
 import '../../services/auth_provider.dart';
 import '../../services/directions_service.dart';
+import '../../services/follow_service.dart';
 import '../../services/product_service.dart';
+import '../../widgets/follow_widgets.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/seller_reviews_section.dart';
 import '../../widgets/shop_profile_header.dart';
 import '../chat/chat_with_seller_screen.dart';
 import '../location/location_map_view_screen.dart';
+import '../social/follow_list_screen.dart';
 import 'product_detail_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
@@ -133,6 +137,11 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
     final previousIsFollowing = _isFollowing;
     final willFollow = !previousIsFollowing;
 
+    if (!willFollow) {
+      final confirmed = await confirmUnfollow(context, displayName);
+      if (!confirmed || !mounted) return;
+    }
+
     setState(() {
       _isFollowRequestInFlight = true;
       _isFollowing = willFollow;
@@ -165,11 +174,37 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
         _isFollowing = previousIsFollowing;
         _isFollowRequestInFlight = false;
       });
-      _showFollowMessage(
-        willFollow
-            ? 'Could not follow. Please try again.'
-            : 'Could not unfollow. Please try again.',
-      );
+      _showFollowMessage(followErrorMessage(e, following: willFollow));
+    }
+  }
+
+  /// Opens this shop's Followers or Following list. Following or unfollowing
+  /// someone there can change the figures here, so they are re-read from the
+  /// server on the way back.
+  Future<void> _openFollowList(FollowListKind kind) async {
+    final ownerId = _sellerDetail?.userId;
+    if (ownerId == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FollowListScreen(userId: ownerId, kind: kind, ownerName: displayName),
+      ),
+    );
+    if (!mounted) return;
+    try {
+      final state = await followService.status(ownerId);
+      if (!mounted) return;
+      setState(() {
+        _followerCount = state.followersCount;
+        _isFollowing = state.isFollowing;
+        _sellerDetail = _sellerDetail?.copyWith(
+          followersCount: state.followersCount,
+          isFollowing: state.isFollowing,
+          followingCount: state.followingCount,
+        );
+      });
+    } catch (_) {
+      // The figures already shown stay; pull-to-refresh re-reads them.
     }
   }
 
@@ -377,6 +412,12 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                 rating: seller == null && _ratingSummary == null ? null : ratingSummary,
                 followingCount: seller?.followingCount,
                 followersCount: _followerCount,
+                onFollowingTap: seller?.userId == null
+                    ? null
+                    : () => _openFollowList(FollowListKind.following),
+                onFollowersTap: seller?.userId == null
+                    ? null
+                    : () => _openFollowList(FollowListKind.followers),
                 location: displayLocation,
                 phone: seller?.phone.trim() ?? '',
                 onPhoneTap: _callShop,

@@ -6,7 +6,15 @@ class AppSearchBar extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String>? onChanged;
 
-  const AppSearchBar({super.key, required this.controller, this.onChanged});
+  /// Placeholder text; product search unless a screen says otherwise.
+  final String hintText;
+
+  const AppSearchBar({
+    super.key,
+    required this.controller,
+    this.onChanged,
+    this.hintText = 'Search products',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +34,7 @@ class AppSearchBar extends StatelessWidget {
       style: const TextStyle(fontSize: AppTextSize.bodyLarge),
       decoration: InputDecoration(
         prefixIcon: Icon(Icons.search, size: 26, color: AppColors.primaryGreen),
-        hintText: 'Search products',
+        hintText: hintText,
         filled: true,
         fillColor: AppColors.inputBackground,
         border: OutlineInputBorder(

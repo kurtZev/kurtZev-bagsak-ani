@@ -215,6 +215,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
         iconColor = AppColors.primaryGreen;
         iconBg = AppColors.elevatedSurface;
         break;
+      case 'NEW_FOLLOWER':
+        iconData = Icons.person_add_alt_1_rounded;
+        iconColor = AppColors.primaryGreen;
+        iconBg = AppColors.elevatedSurface;
+        break;
       case 'SUBSCRIPTION_RENEWAL_REMINDER':
       case 'SUBSCRIPTION_RENEWED':
       case 'SUBSCRIPTION_EXPIRED':

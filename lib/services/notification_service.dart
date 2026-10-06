@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
+import '../models/follow.dart';
 import '../models/notification_item.dart';
 import 'api_service.dart';
 
@@ -15,6 +16,7 @@ import '../screens/chat/chat_with_seller_screen.dart';
 import '../screens/chat/conversations_screen.dart';
 import '../screens/product/product_detail_screen.dart';
 import '../screens/reviews/seller_reviews_screen.dart';
+import '../screens/social/follow_list_screen.dart';
 import '../screens/profile/buyer_subscription_screen.dart';
 import '../screens/seller/subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
@@ -418,6 +420,21 @@ class NotificationService extends ChangeNotifier {
           navContext,
           MaterialPageRoute(
             builder: (_) => SellerReviewsScreen(sellerId: sellerId),
+          ),
+        );
+      }
+      return;
+    }
+
+    // 3b. New follower: the recipient's own Followers list, newest first, so
+    // the new follower is at the top with a Follow-back button.
+    if (screen == 'followers' || notifType == 'NEW_FOLLOWER') {
+      final userId = int.tryParse(data['user_id']?.toString() ?? '');
+      if (userId != null) {
+        Navigator.push(
+          navContext,
+          MaterialPageRoute(
+            builder: (_) => FollowListScreen(userId: userId, kind: FollowListKind.followers),
           ),
         );
       }

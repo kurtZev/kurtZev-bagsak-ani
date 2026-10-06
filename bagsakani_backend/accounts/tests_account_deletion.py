@@ -12,7 +12,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from accounts.models import BuyerLocation, User
+from accounts.models import BuyerLocation, User, Follow
 from addresses.models import Address
 from cart.models import Cart
 from chat.models import Conversation, Message
@@ -20,7 +20,7 @@ from notifications.models import Notification
 from orders.models import Order, OrderItem
 from products.models import Product
 from reviews.models import Review
-from sellers.models import SellerFollow, SellerLocation, SellerProfile
+from sellers.models import SellerLocation, SellerProfile
 from subscriptions.models import SubscriptionRequest
 
 URL = '/api/users/me/delete/'
@@ -89,7 +89,7 @@ class AccountDeletionTests(APITestCase):
         Cart.objects.create(user=self.buyer)
         BuyerLocation.objects.create(user=self.buyer, latitude=Decimal('10.7'), longitude=Decimal('122.5'))
         Notification.objects.create(recipient=self.buyer, title='Hi', message='Hello')
-        SellerFollow.objects.create(follower=self.buyer, seller=self.shop)
+        Follow.objects.create(follower=self.buyer, following=self.shop.user)
         self.verify.return_value = fresh_claims('ana-uid')
 
         res = self._delete(self.buyer)
@@ -107,7 +107,7 @@ class AccountDeletionTests(APITestCase):
         self.remove_firebase.assert_called_once_with('ana-uid')
 
         for model, field in ((Address, 'user'), (Cart, 'user'), (BuyerLocation, 'user'),
-                             (Notification, 'recipient'), (SellerFollow, 'follower')):
+                             (Notification, 'recipient'), (Follow, 'follower')):
             self.assertFalse(model.objects.filter(**{field: user}).exists(), model.__name__)
 
         # Transaction and shared records stay, without extra contact details.

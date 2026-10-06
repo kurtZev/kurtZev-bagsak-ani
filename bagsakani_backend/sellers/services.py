@@ -1,26 +1,50 @@
 """
 Read-side helpers for shop followers.
 
-Every follower figure in the app resolves through here so the count a buyer
-sees is always ``COUNT(seller_follows WHERE seller = <this shop>)`` and never a
-stored integer that could drift.
+Following a shop is following the account that owns it, so every figure here
+is read from the same ``accounts.Follow`` rows as the account follow endpoints
+(see accounts.follows). Nothing is stored as an integer that could drift.
 """
-from django.db.models import Count
+from django.db.models import Count, IntegerField, OuterRef, Subquery
+from django.db.models.functions import Coalesce
 
-from .models import SellerFollow
+from accounts import follows
+from accounts.models import Follow
+
+
+def _count_subquery(links, group_field):
+    return Coalesce(
+        Subquery(
+            links.order_by().values(group_field).annotate(n=Count('pk')).values('n')[:1],
+            output_field=IntegerField(),
+        ),
+        0,
+    )
 
 
 def with_follower_counts(queryset):
     """
-    Annotates ``followers_count`` onto a SellerProfile queryset.
+    Annotates ``followers_count`` and ``following_count`` onto a
+    SellerProfile queryset.
 
     Used by the list, detail and map endpoints so serializing many shops costs
-    one grouped query instead of one COUNT per shop. ``distinct=True`` keeps
-    the figure exact even when the caller has already joined another relation
-    (the Nearby Stores query joins the seller's subscription, for example).
+    two correlated subqueries instead of a COUNT per shop. Subqueries rather
+    than joins keep the figures exact when the caller has already joined
+    another relation (the Nearby Stores query joins the subscription).
     """
+    followers = Follow.objects.filter(
+        following_id=OuterRef('user_id'),
+        follower__is_active=True,
+        follower__deleted_at__isnull=True,
+    )
+    following = Follow.objects.filter(
+        follower_id=OuterRef('user_id'),
+        following__is_active=True,
+        following__deleted_at__isnull=True,
+    )
     return queryset.annotate(
-        followers_count=Count('followers', distinct=True)
+        followers_count=_count_subquery(followers, 'following_id'),
+        following_count=_count_subquery(following, 'follower_id'),
     )
 
 
@@ -52,12 +76,12 @@ def is_store_open(opening_time, closing_time, now=None):
 
 def follower_count(seller) -> int:
     """The authoritative follower count for one shop."""
-    return SellerFollow.objects.filter(seller=seller).count()
+    return follows.followers_count(seller.user_id)
 
 
 def following_count(user) -> int:
-    """How many shops this account follows, counted from the same rows."""
-    return SellerFollow.objects.filter(follower=user).count()
+    """How many accounts this one follows (a user or a user id)."""
+    return follows.following_count(user)
 
 
 def followed_seller_ids(user) -> set:
@@ -67,17 +91,17 @@ def followed_seller_ids(user) -> set:
     Anonymous users follow nothing, which is what makes ``is_following`` false
     for a signed-out buyer without a per-shop lookup.
     """
+    from .models import SellerProfile
+
     if not user or not getattr(user, 'is_authenticated', False):
         return set()
     return set(
-        SellerFollow.objects
-        .filter(follower=user)
-        .values_list('seller_id', flat=True)
+        SellerProfile.objects
+        .filter(user_id__in=Follow.objects.filter(follower=user).values('following_id'))
+        .values_list('id', flat=True)
     )
 
 
 def is_following(user, seller) -> bool:
     """Whether this viewer follows this shop."""
-    if not user or not getattr(user, 'is_authenticated', False):
-        return False
-    return SellerFollow.objects.filter(follower=user, seller=seller).exists()
+    return follows.is_following(user, seller.user_id)

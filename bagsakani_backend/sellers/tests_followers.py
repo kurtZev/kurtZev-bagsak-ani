@@ -10,7 +10,8 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from accounts.models import User
-from .models import MAX_SHOP_DESCRIPTION_LENGTH, SellerFollow, SellerProfile
+from accounts.models import Follow
+from .models import MAX_SHOP_DESCRIPTION_LENGTH, SellerProfile
 
 UserModel = get_user_model()
 
@@ -82,18 +83,18 @@ class SellerFollowerAPITests(APITestCase):
                 name=f"Follower {index}",
                 password="StrongPassword123!",
             )
-            SellerFollow.objects.create(follower=follower, seller=self.seller)
+            Follow.objects.create(follower=follower, following=self.seller.user)
 
         response = self.client.get(self.detail_url)
 
         self.assertEqual(response.data['followers_count'], 3)
         self.assertEqual(
             response.data['followers_count'],
-            SellerFollow.objects.filter(seller=self.seller).count(),
+            Follow.objects.filter(following=self.seller.user).count(),
         )
 
     def test_each_shop_reports_its_own_count(self):
-        SellerFollow.objects.create(follower=self.buyer, seller=self.seller)
+        Follow.objects.create(follower=self.buyer, following=self.seller.user)
 
         mine = self.client.get(self.detail_url)
         theirs = self.client.get(f'/api/sellers/{self.other_seller.id}/')
@@ -102,7 +103,7 @@ class SellerFollowerAPITests(APITestCase):
         self.assertEqual(theirs.data['followers_count'], 0)
 
     def test_seller_list_reports_per_shop_counts(self):
-        SellerFollow.objects.create(follower=self.buyer, seller=self.other_seller)
+        Follow.objects.create(follower=self.buyer, following=self.other_seller.user)
 
         response = self.client.get('/api/sellers/')
 
@@ -111,7 +112,7 @@ class SellerFollowerAPITests(APITestCase):
         self.assertEqual(counts[self.other_seller.id], 1)
 
     def test_follower_list_is_not_exposed(self):
-        SellerFollow.objects.create(follower=self.buyer, seller=self.seller)
+        Follow.objects.create(follower=self.buyer, following=self.seller.user)
 
         response = self.client.get(self.detail_url)
 
@@ -141,7 +142,7 @@ class SellerFollowerAPITests(APITestCase):
         response = self.client.post(self.follow_url)
 
         self.assertEqual(response.data['followers_count'], 1)
-        self.assertEqual(SellerFollow.objects.filter(seller=self.seller).count(), 1)
+        self.assertEqual(Follow.objects.filter(following=self.seller.user).count(), 1)
 
     def test_unfollow_decreases_the_count_by_one(self):
         self._authenticate(self.buyer.email)
@@ -167,7 +168,7 @@ class SellerFollowerAPITests(APITestCase):
         response = self.client.post(self.follow_url)
 
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(SellerFollow.objects.filter(seller=self.seller).count(), 0)
+        self.assertEqual(Follow.objects.filter(following=self.seller.user).count(), 0)
 
     def test_anonymous_viewer_cannot_follow(self):
         response = self.client.post(self.follow_url)
@@ -178,7 +179,7 @@ class SellerFollowerAPITests(APITestCase):
         )
 
     def test_is_following_is_per_viewer(self):
-        SellerFollow.objects.create(follower=self.buyer, seller=self.seller)
+        Follow.objects.create(follower=self.buyer, following=self.seller.user)
 
         self._authenticate(self.buyer.email)
         follower_view = self.client.get(self.detail_url)

@@ -6,7 +6,8 @@ from django.shortcuts import get_object_or_404
 
 from accounts.permissions import IsAdminRole
 from config.geo import InvalidCoordinates, clean_coordinate_pair, straight_line_distance_km
-from .models import SellerFollow, SellerProfile
+from accounts import follows
+from .models import SellerProfile
 from .services import follower_count, is_following, with_follower_counts
 from .serializers import (
     SellerProfileSerializer,
@@ -486,30 +487,34 @@ class SellerFollowView(APIView):
     POST   /api/sellers/{id}/follow/   — follow this shop
     DELETE /api/sellers/{id}/follow/   — unfollow this shop
 
-    Both verbs answer with the shop's authoritative figures, so the app can
-    reconcile its optimistic update against the server rather than keeping its
-    own running total:
+    Following a shop is following the account that owns it, through the same
+    accounts.follows service as /api/users/{id}/follow/ — one relationship,
+    one notification. Both verbs answer with the shop's authoritative figures,
+    so the app can reconcile its optimistic update against the server:
 
-        {"seller_id": 12, "followers_count": 3, "is_following": true}
-
-    Only the count and the viewer's own state are ever exposed — the follower
-    list itself stays private.
+        {"seller_id": 12, "user_id": 40, "followers_count": 3, "is_following": true}
 
     Following is idempotent: a repeated POST leaves the count unchanged, and
     unfollowing a shop the viewer never followed is not an error. A seller can
     never follow their own shop.
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'follow'
 
     def _followable_seller(self, id):
-        """Only approved shops can be followed — the same shops buyers browse."""
+        """Only approved shops of active accounts can be followed — the same
+        shops buyers browse."""
         return get_object_or_404(
-            SellerProfile, id=id, status=SellerProfile.Status.APPROVED
+            SellerProfile.objects.select_related('user'),
+            id=id,
+            status=SellerProfile.Status.APPROVED,
+            user__is_active=True,
         )
 
     def _state(self, seller, request):
         return {
             "seller_id": seller.id,
+            "user_id": seller.user_id,
             "followers_count": follower_count(seller),
             "is_following": is_following(request.user, seller),
         }
@@ -519,19 +524,16 @@ class SellerFollowView(APIView):
 
         if seller.user_id == request.user.id:
             return Response(
-                {"detail": "You cannot follow your own shop."},
+                {"detail": "You cannot follow your own shop.", "error_code": "CANNOT_FOLLOW_SELF"},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        # get_or_create + the unique constraint make a duplicate follow a no-op
-        # rather than a second row, so the count can never be inflated.
-        SellerFollow.objects.get_or_create(follower=request.user, seller=seller)
-
+        follows.follow(request.user, seller.user)
         return Response(self._state(seller, request), status=status.HTTP_200_OK)
 
     def delete(self, request, id):
         seller = self._followable_seller(id)
-        SellerFollow.objects.filter(follower=request.user, seller=seller).delete()
+        follows.unfollow(request.user, seller.user)
         return Response(self._state(seller, request), status=status.HTTP_200_OK)
 
 
