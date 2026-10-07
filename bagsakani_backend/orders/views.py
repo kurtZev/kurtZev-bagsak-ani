@@ -3,8 +3,13 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.db import transaction
 from django.shortcuts import get_object_or_404
-from .models import Order, OrderItem
+from django.utils import timezone
+from .models import MeetupLocation, Order, OrderItem
 from .serializers import (
+    MeetupConfirmInputSerializer,
+    MeetupCoordinatesInputSerializer,
+    MeetupSharingInputSerializer,
+    meetup_location_payload,
     OrderSerializer,
     OrderCreateSerializer,
     OrderStatusUpdateSerializer,
@@ -312,6 +317,232 @@ class OrderMeetupView(APIView):
 
 
 # ==========================================
+# MEET-UP LOCATION
+# ==========================================
+#
+# Location is sensitive, so every endpoint resolves the caller's role from the
+# database, never from the request:
+#   * buyer  -- request.user placed the order. Only the buyer can write.
+#   * seller -- request.user's shop has items in the order. Read-only, and the
+#               live location only while the buyer is sharing it.
+# Anyone else gets 404, exactly as if the order did not exist, so order ids
+# cannot be probed. Staff get no special access to live locations.
+
+FINAL_ORDER_STATUSES = (Order.Status.COMPLETED, Order.Status.CANCELLED)
+
+
+def _meetup_order_and_role(user, order_id):
+    """(order, role, seller_profile) for a party to a meet-up order, else Nones."""
+    order = Order.objects.filter(
+        id=order_id, transaction_method=Order.TransactionMethod.MEET_UP
+    ).first()
+    if order is None:
+        return None, None, None
+    if order.user_id == user.id:
+        return order, 'buyer', None
+    seller = getattr(user, 'seller_profile', None)
+    if seller is not None and order.items.filter(seller=seller).exists():
+        return order, 'seller', seller
+    return None, None, None
+
+
+def _meetup_not_found():
+    return Response(
+        {"detail": "Meet-up location not found."}, status=status.HTTP_404_NOT_FOUND
+    )
+
+
+def _locked_buyer_meetup_order(request, id):
+    """The caller's own meet-up order, row-locked for a location write."""
+    return (
+        Order.objects.select_for_update()
+        .filter(
+            id=id,
+            user=request.user,
+            transaction_method=Order.TransactionMethod.MEET_UP,
+        )
+        .first()
+    )
+
+
+def _meetup_order_ended(order, location):
+    return Response(
+        {
+            "error": (
+                f"This order is already {order.get_status_display().lower()}, "
+                f"so your location is no longer shared."
+            ),
+            "meetup_location": meetup_location_payload(order, location, 'buyer'),
+        },
+        status=status.HTTP_409_CONFLICT,
+    )
+
+
+class OrderMeetupLocationView(APIView):
+    """
+    GET /api/orders/{id}/meetup-location/
+
+    The buyer sees their own confirmed pin and live location. A seller of the
+    order sees the confirmed pin while the order is active, and the live
+    location only while the buyer is sharing it.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    read_throttle_scope = 'meetup_location_read'
+
+    def get(self, request, id):
+        order, role, seller = _meetup_order_and_role(request.user, id)
+        if order is None:
+            return _meetup_not_found()
+        location = MeetupLocation.objects.filter(order=order).first()
+        if location is not None:
+            location.expire_if_due()
+        return Response(meetup_location_payload(order, location, role, seller=seller))
+
+
+class OrderMeetupConfirmView(APIView):
+    """
+    POST /api/orders/{id}/meetup-location/confirm/
+    {latitude, longitude, accuracy?, share_live_location?}
+
+    The buyer is ready for meet-up and confirms where. Buyer only.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'meetup_location'
+
+    def post(self, request, id):
+        serializer = MeetupConfirmInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            order = _locked_buyer_meetup_order(request, id)
+            if order is None:
+                return _meetup_not_found()
+            location = MeetupLocation.objects.filter(order=order).first()
+            if order.status in FINAL_ORDER_STATUSES:
+                return _meetup_order_ended(order, location)
+            if location is None:
+                location = MeetupLocation(order=order, buyer=order.user)
+
+            now = timezone.now()
+            location.meetup_location_confirmed = True
+            location.meetup_latitude = data['latitude']
+            location.meetup_longitude = data['longitude']
+            location.meetup_accuracy = data.get('accuracy')
+            location.meetup_confirmed_at = now
+            location.expire_if_due(save=False)
+            if data.get('share_live_location') and not location.location_sharing_enabled:
+                location.location_sharing_enabled = True
+                location.sharing_started_at = now
+            location.save()
+
+        return Response(
+            {
+                "message": "Meet-up location confirmed.",
+                "meetup_location": meetup_location_payload(order, location, 'buyer'),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class OrderMeetupSharingView(APIView):
+    """
+    POST /api/orders/{id}/meetup-location/sharing/  {enabled: bool}
+
+    Starts or stops live location sharing. Stopping wipes the live fix
+    immediately; the confirmed meet-up point is kept. Buyer only.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'meetup_location'
+
+    def post(self, request, id):
+        serializer = MeetupSharingInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        enabled = serializer.validated_data['enabled']
+
+        with transaction.atomic():
+            order = _locked_buyer_meetup_order(request, id)
+            if order is None:
+                return _meetup_not_found()
+            location = MeetupLocation.objects.filter(order=order).first()
+
+            if not enabled:
+                # Stopping is always allowed, even on an order that has ended.
+                if location is not None:
+                    location.stop_sharing()
+                message = "Location sharing stopped."
+            else:
+                if order.status in FINAL_ORDER_STATUSES:
+                    return _meetup_order_ended(order, location)
+                if location is None:
+                    location = MeetupLocation(order=order, buyer=order.user)
+                location.expire_if_due(save=False)
+                if not location.location_sharing_enabled:
+                    location.location_sharing_enabled = True
+                    location.sharing_started_at = timezone.now()
+                location.save()
+                message = "Location sharing started."
+
+        return Response(
+            {
+                "message": message,
+                "meetup_location": meetup_location_payload(order, location, 'buyer'),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class OrderMeetupLiveLocationView(APIView):
+    """
+    POST /api/orders/{id}/meetup-location/live/  {latitude, longitude, accuracy?}
+
+    The buyer's latest GPS fix while sharing. Only the latest fix is kept.
+    Refused with 409 once sharing is off, has expired, or the order has
+    ended -- the app stops sending when it sees that.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'meetup_location_live'
+
+    def post(self, request, id):
+        serializer = MeetupCoordinatesInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            order = _locked_buyer_meetup_order(request, id)
+            if order is None:
+                return _meetup_not_found()
+            location = MeetupLocation.objects.filter(order=order).first()
+            if order.status in FINAL_ORDER_STATUSES:
+                if location is not None:
+                    location.stop_sharing()
+                return _meetup_order_ended(order, location)
+            if location is not None:
+                location.expire_if_due()
+            if location is None or not location.location_sharing_enabled:
+                return Response(
+                    {
+                        "error": "Location sharing is off. Turn it on to share your location.",
+                        "meetup_location": meetup_location_payload(order, location, 'buyer'),
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            location.latitude = data['latitude']
+            location.longitude = data['longitude']
+            location.accuracy = data.get('accuracy')
+            location.location_updated_at = timezone.now()
+            location.save(update_fields=[
+                'latitude', 'longitude', 'accuracy', 'location_updated_at', 'updated_at',
+            ])
+
+        return Response(
+            {"meetup_location": meetup_location_payload(order, location, 'buyer')},
+            status=status.HTTP_200_OK,
+        )
+
+
+# ==========================================
 # SELLER FULFILLMENT ENDPOINTS
 # ==========================================
 
@@ -354,7 +585,9 @@ class SellerOrderStatusUpdateView(APIView):
             return Response({"error": "Only registered sellers can update order fulfillment."}, status=status.HTTP_403_FORBIDDEN)
 
         seller = user.seller_profile
-        order = get_object_or_404(Order, id=id, items__seller=seller)
+        # distinct(): the items join repeats the order once per matching item,
+        # which would make get() fail for a seller with two lines in one order.
+        order = get_object_or_404(Order.objects.filter(items__seller=seller).distinct(), id=id)
 
         serializer = OrderStatusUpdateSerializer(order, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
@@ -372,7 +605,7 @@ class SellerOrderStatusUpdateView(APIView):
 
             {
                 "message": f"Order #{updated_order.order_number} status updated to {updated_order.get_status_display()}.",
-                "order": OrderSerializer(updated_order).data
+                "order": OrderSerializer(updated_order, context={'request': request}).data
             },
             status=status.HTTP_200_OK
         )

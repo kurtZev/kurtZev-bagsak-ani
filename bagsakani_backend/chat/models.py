@@ -74,6 +74,18 @@ class Conversation(models.Model):
         return self.messages.order_by('-created_at').first()
 
 
+def chat_image_upload_to(instance, filename):
+    """
+    A random name for every chat photo. The media bucket is public, so the
+    object name is what keeps a private conversation's photo unguessable;
+    the uploader's own file name (often a timestamp) never reaches the path.
+    """
+    import os
+    import uuid
+    ext = os.path.splitext(filename)[1].lower()[:10]
+    return f'chat_images/{uuid.uuid4().hex}{ext}'
+
+
 class Message(models.Model):
     """
     A persistent chat message within a Conversation.
@@ -102,7 +114,7 @@ class Message(models.Model):
     )
     content = models.TextField(blank=True, default='')
     image = models.ImageField(
-        upload_to='chat_images/',
+        upload_to=chat_image_upload_to,
         blank=True,
         null=True
     )

@@ -14,11 +14,12 @@ def validate_chat_image(image_file, max_size_mb=5):
 
 
 class ParticipantUserSerializer(serializers.ModelSerializer):
+    """The other side of a chat as the app shows it: never their email or phone."""
     shop_name = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ['id', 'name', 'email', 'role', 'profile_image', 'shop_name']
+        fields = ['id', 'name', 'role', 'profile_image', 'shop_name']
 
     def get_shop_name(self, obj):
         if hasattr(obj, 'seller_profile') and obj.seller_profile:

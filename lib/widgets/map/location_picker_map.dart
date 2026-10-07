@@ -62,6 +62,21 @@ class MapMarkerData {
   });
 }
 
+/// A GPS accuracy radius drawn as a soft circle around a point.
+class MapAccuracyCircle {
+  final GeoPoint center;
+
+  /// Radius in metres, as reported by the phone's GPS.
+  final double radiusMeters;
+  final Color? color;
+
+  const MapAccuracyCircle({
+    required this.center,
+    required this.radiusMeters,
+    this.color,
+  });
+}
+
 /// The one place in BagsakAni that talks to a map package.
 ///
 /// Every location screen — the seller's farm pin, the buyer's drop-off picker,
@@ -149,7 +164,11 @@ class LocationPickerMap extends StatefulWidget {
     this.routePoints = const [],
     this.routeIsApproximate = false,
     this.bottomInset = 0,
+    this.accuracyCircles = const [],
   });
+
+  /// GPS accuracy radii to shade under the pins. Empty draws nothing.
+  final List<MapAccuracyCircle> accuracyCircles;
 
   /// A route to draw, e.g. from the buyer to a store. Empty draws nothing.
   final List<GeoPoint> routePoints;
@@ -389,6 +408,21 @@ class LocationPickerMapState extends State<LocationPickerMap> {
                         ? const StrokePattern.dotted(spacingFactor: 2)
                         : const StrokePattern.solid(),
                   ),
+                ],
+              ),
+            if (widget.accuracyCircles.isNotEmpty)
+              CircleLayer(
+                circles: [
+                  for (final c in widget.accuracyCircles)
+                    if (c.radiusMeters > 0)
+                      CircleMarker(
+                        point: _toLatLng(c.center),
+                        radius: c.radiusMeters,
+                        useRadiusInMeter: true,
+                        color: (c.color ?? AppColors.primaryGreen).withValues(alpha: 0.14),
+                        borderColor: (c.color ?? AppColors.primaryGreen).withValues(alpha: 0.5),
+                        borderStrokeWidth: 1.5,
+                      ),
                 ],
               ),
             MarkerLayer(markers: _buildMarkers()),

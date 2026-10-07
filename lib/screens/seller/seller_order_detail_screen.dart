@@ -5,6 +5,7 @@ import '../../models/order.dart' show OrderProgress;
 import '../../services/order_service.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/meeting_place_dialog.dart';
+import '../../widgets/meetup_location_section.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/safe_network_image.dart';
 import '../location/location_map_view_screen.dart';
@@ -305,6 +306,18 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                                 ],
                               ],
                             ),
+                          ),
+                        ],
+                        // The buyer's shared meet-up / live location. The
+                        // server only returns it to this order's seller.
+                        if (canEditMeetup) ...[
+                          const SizedBox(height: AppSpace.md),
+                          MeetupLocationSection(
+                            key: ValueKey('meetup-location-${order.rawId}'),
+                            orderId: order.rawId!,
+                            isSeller: true,
+                            buyerName: order.buyerName,
+                            storeLocation: order.sellerLocation,
                           ),
                         ],
                         const SizedBox(height: AppSpace.md),

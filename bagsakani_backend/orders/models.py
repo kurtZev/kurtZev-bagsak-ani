@@ -175,3 +175,96 @@ class OrderItem(models.Model):
     @property
     def total_price(self):
         return self.quantity * self.price
+
+
+class MeetupLocation(models.Model):
+    """
+    The buyer's location for one meet-up order.
+
+    Two locations live here and are kept apart on purpose:
+
+    * the *meet-up point* — a pin the buyer confirmed when tapping "Ready for
+      Meet-Up". It is the agreed place, like the delivery pin of a delivery
+      order, and stays until the order ends.
+    * the *live location* — where the buyer is right now, sent only while
+      ``location_sharing_enabled`` is on. Only the latest fix is stored (no
+      history), and it is wiped as soon as sharing stops, expires, or the
+      order is completed or cancelled.
+
+    Order statuses are unchanged: being ready for meet-up is a buyer-side flag
+    alongside the seller's TO_SHIP / TO_RECEIVE workflow.
+    """
+    # A live session ends on its own after this long; the buyer can start a
+    # new one. The app must never track a buyer indefinitely.
+    MAX_SHARING_DURATION_SECONDS = 3 * 60 * 60
+    # A live fix older than this is shown to the seller as out of date.
+    STALE_AFTER_SECONDS = 5 * 60
+
+    order = models.OneToOneField(
+        Order,
+        on_delete=models.CASCADE,
+        related_name='meetup_location',
+    )
+    buyer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='meetup_locations',
+    )
+
+    # Confirmed meet-up point.
+    meetup_location_confirmed = models.BooleanField(default=False)
+    meetup_latitude = models.DecimalField(max_digits=10, decimal_places=6, null=True, blank=True)
+    meetup_longitude = models.DecimalField(max_digits=10, decimal_places=6, null=True, blank=True)
+    meetup_accuracy = models.FloatField(null=True, blank=True, help_text=_('GPS accuracy in metres'))
+    meetup_confirmed_at = models.DateTimeField(null=True, blank=True)
+
+    # Live location (latest fix only).
+    location_sharing_enabled = models.BooleanField(default=False)
+    sharing_started_at = models.DateTimeField(null=True, blank=True)
+    latitude = models.DecimalField(max_digits=10, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=10, decimal_places=6, null=True, blank=True)
+    accuracy = models.FloatField(null=True, blank=True, help_text=_('GPS accuracy in metres'))
+    location_updated_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _('Meet-up Location')
+        verbose_name_plural = _('Meet-up Locations')
+
+    def __str__(self):
+        return f"Meet-up location for Order #{self.order.order_number}"
+
+    @property
+    def has_live_location(self):
+        return self.latitude is not None and self.longitude is not None
+
+    def sharing_expires_at(self):
+        if not self.location_sharing_enabled or self.sharing_started_at is None:
+            return None
+        from datetime import timedelta
+        return self.sharing_started_at + timedelta(seconds=self.MAX_SHARING_DURATION_SECONDS)
+
+    def stop_sharing(self, save=True):
+        """Turns live sharing off and forgets the live fix."""
+        self.location_sharing_enabled = False
+        self.sharing_started_at = None
+        self.latitude = None
+        self.longitude = None
+        self.accuracy = None
+        self.location_updated_at = None
+        if save:
+            self.save(update_fields=[
+                'location_sharing_enabled', 'sharing_started_at', 'latitude',
+                'longitude', 'accuracy', 'location_updated_at', 'updated_at',
+            ])
+
+    def expire_if_due(self, now=None, save=True):
+        """Ends a live session that has outlived MAX_SHARING_DURATION_SECONDS."""
+        from django.utils import timezone
+        expires_at = self.sharing_expires_at()
+        if expires_at is not None and (now or timezone.now()) >= expires_at:
+            self.stop_sharing(save=save and self.pk is not None)
+            return True
+        return False

@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../../models/address.dart';
 import '../../models/order.dart';
 import '../../models/review.dart';
+import '../../services/meetup_location_service.dart';
 import '../../services/order_service.dart';
 import '../../services/review_service.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/meeting_place_dialog.dart';
+import '../../widgets/meetup_location_section.dart';
 import '../../widgets/review_card.dart';
 import '../../widgets/safe_network_image.dart';
 import '../location/location_map_view_screen.dart';
@@ -55,6 +57,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       final fresh = await orderService.fetchOrder(order.id);
       if (!mounted) return;
       setState(() => _order = fresh);
+      _stopLiveSharingIfEnded();
       if (fresh.status == OrderStatus.completed) await _loadReviewStatus();
     } catch (_) {
       // Keeps the last known order rather than guessing a status.
@@ -102,6 +105,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       final updated = await orderService.cancelOrder(order.id);
       if (!mounted) return;
       setState(() => _order = updated);
+      _stopLiveSharingIfEnded();
       messenger.showAppSnackBar(const SnackBar(content: Text('Order cancelled')));
     } on OrderActionException catch (e) {
       // e.g. the seller shipped while the dialog was open.
@@ -142,6 +146,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         _isLoadingReview = false;
         _busy = false;
       });
+      _stopLiveSharingIfEnded();
       if (updated.canReview) await _openReviewScreen();
     } on OrderActionException catch (e) {
       if (!mounted) return;
@@ -156,6 +161,18 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       );
     } finally {
       if (mounted && _busy) setState(() => _busy = false);
+    }
+  }
+
+  bool get _isActive =>
+      order.status != OrderStatus.completed && order.status != OrderStatus.cancelled;
+
+  /// A completed or cancelled order never keeps sending the buyer's location
+  /// (the server refuses it too).
+  void _stopLiveSharingIfEnded() {
+    final id = int.tryParse(order.id);
+    if (!_isActive && id != null && meetupLiveSharing.isSharing(id)) {
+      meetupLiveSharing.stopAll();
     }
   }
 
@@ -410,6 +427,18 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                               ? _buildDeliveryInfo(order, address)
                               : _buildHandoverInfo(order),
                         ),
+                        // MEET-UP LOCATION — "Ready for Meet-Up" and live
+                        // location sharing, for active meet-up orders.
+                        if (order.isMeetUp &&
+                            _isActive &&
+                            int.tryParse(order.id) != null) ...[
+                          const SizedBox(height: AppSpace.lg),
+                          MeetupLocationSection(
+                            key: ValueKey('meetup-location-${order.id}'),
+                            orderId: int.parse(order.id),
+                            isSeller: false,
+                          ),
+                        ],
                         const SizedBox(height: AppSpace.lg),
                         Text(
                           'Items',

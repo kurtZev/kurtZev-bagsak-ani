@@ -5,8 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/notification_item.dart';
 import 'api_service.dart';
 import 'firebase_auth_service.dart';
+import 'meetup_location_service.dart';
 import 'notification_service.dart';
 import 'buyer_subscription_service.dart';
+import 'cart_service.dart';
+import 'order_service.dart';
+import 'product_service.dart';
 import 'subscription_service.dart';
 
 /// * [signedIn] -- the user is logged in.
@@ -1361,6 +1365,9 @@ class AuthProvider extends ChangeNotifier {
     _sessionChanging = true;
     notifyListeners();
 
+    // Never keep sending a meet-up location for an account that signed out.
+    meetupLiveSharing.stopAll();
+
     try {
       // Unregister FCM device token before logging out to prevent push leakage
       await notificationService.unregisterDeviceToken().catchError((e) {
@@ -1371,6 +1378,8 @@ class AuthProvider extends ChangeNotifier {
       await apiService.logout();
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_keyCurrentMode);
+      await prefs.remove('seller_application_submitted');
+      await prefs.remove('seller_application_status');
     } catch (e) {
       debugPrint('Error during logout: $e');
     } finally {
@@ -1385,6 +1394,12 @@ class AuthProvider extends ChangeNotifier {
       _errorMessage = null;
       subscriptionService.reset();
       buyerSubscriptionService.reset();
+      // Account-specific data held by app-wide singletons: the next account
+      // to sign in on this device must start from nothing, not from ours.
+      cartService.resetForSignOut();
+      notificationService.resetForSignOut();
+      orderService.clearOrders();
+      productService.resetForSignOut();
       notifyListeners();
     }
   }

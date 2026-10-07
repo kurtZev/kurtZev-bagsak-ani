@@ -340,6 +340,16 @@ class CartService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Forgets the signed-out account's cart in memory only (the server cart is
+  /// untouched), so the next account never sees it, even briefly.
+  void resetForSignOut() {
+    _items.clear();
+    _serverSubtotal = 0.0;
+    _error = null;
+    _isLoading = false;
+    notifyListeners();
+  }
+
   // ============================================================
   // CLEAR ENTIRE CART (DELETE /api/cart/clear/)
   // ============================================================

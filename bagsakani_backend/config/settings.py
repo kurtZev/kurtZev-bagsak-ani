@@ -374,6 +374,12 @@ REST_FRAMEWORK = {
         'order_create': '20/h',
         'order_modify': '30/h',
         'order_status': '200/h',
+        # Meet-up location: confirm / start / stop sharing, the buyer's live
+        # GPS fixes (the app sends at most one per 15 s), and the seller's
+        # map polling (one per 15 s while the map is open).
+        'meetup_location': '60/h',
+        'meetup_location_live': '300/h',
+        'meetup_location_read': '600/h',
         'payment_method': '20/h',
         'subscription_change': '10/h',
         'subscription_credit': '30/h',

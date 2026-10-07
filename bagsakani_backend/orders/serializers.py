@@ -8,7 +8,7 @@ from config.geo import (
     straight_line_distance_km,
 )
 from products.models import Product
-from .models import Order, OrderItem
+from .models import MeetupLocation, Order, OrderItem
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -171,6 +171,31 @@ class OrderSerializer(serializers.ModelSerializer):
                 distances.append(distance)
 
         return max(distances) if distances else None
+
+    def _viewing_seller(self, obj):
+        """
+        The viewer's shop when they read this order as one of its sellers
+        (not the buyer, not staff), else None. One checkout can hold several
+        shops' items, and each shop may only see its own lines.
+        """
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if user is None or not user.is_authenticated:
+            return None
+        if obj.user_id == user.id or getattr(user, 'is_admin_user', False):
+            return None
+        return getattr(user, 'seller_profile', None)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        seller = self._viewing_seller(instance)
+        if seller is not None:
+            data['items'] = [item for item in data.get('items', []) if item.get('seller_id') == seller.id]
+            # The buyer's name and the checkout recipient/phone are what a
+            # seller needs to fulfil; the account email is not theirs to see.
+            if isinstance(data.get('user'), dict):
+                data['user'].pop('email', None)
+        return data
 
     def get_review_status(self, obj):
         """
@@ -582,3 +607,114 @@ class OrderDeliveryLocationSerializer(DeliveryLocationMixin, serializers.ModelSe
             })
 
         return attrs
+
+
+# ==========================================
+# MEET-UP LOCATION
+# ==========================================
+
+class MeetupCoordinatesInputSerializer(serializers.Serializer):
+    """A single GPS fix or confirmed pin sent by the buyer's app."""
+    latitude = serializers.DecimalField(max_digits=12, decimal_places=8, coerce_to_string=False)
+    longitude = serializers.DecimalField(max_digits=12, decimal_places=8, coerce_to_string=False)
+    # Metres. Phones report a few metres to a few kilometres; anything beyond
+    # 50 km is not a usable location at all.
+    accuracy = serializers.FloatField(required=False, allow_null=True, min_value=0, max_value=50000)
+
+    def validate(self, attrs):
+        try:
+            latitude, longitude = clean_coordinate_pair(
+                attrs.get('latitude'), attrs.get('longitude'), allow_empty=False
+            )
+        except InvalidCoordinates as error:
+            raise serializers.ValidationError({'latitude': str(error)})
+        attrs['latitude'] = latitude
+        attrs['longitude'] = longitude
+        return attrs
+
+
+class MeetupConfirmInputSerializer(MeetupCoordinatesInputSerializer):
+    # Optional: start live sharing in the same tap as confirming the pin.
+    share_live_location = serializers.BooleanField(required=False, default=False)
+
+
+class MeetupSharingInputSerializer(serializers.Serializer):
+    enabled = serializers.BooleanField()
+
+
+def _iso(value):
+    return value.isoformat() if value else None
+
+
+def _coordinate(value):
+    return None if value is None else str(value)
+
+
+def meetup_location_payload(order, location, viewer_role, seller=None, now=None):
+    """
+    What one viewer may see of an order's meet-up location.
+
+    The live location is included only while the buyer is sharing it and the
+    order is still active. A seller never sees anything once the order has
+    ended. Built by hand rather than with a ModelSerializer so no new model
+    field can ever leak to a seller by default.
+    """
+    from django.utils import timezone
+
+    now = now or timezone.now()
+    order_active = order.status not in (Order.Status.COMPLETED, Order.Status.CANCELLED)
+    visible = viewer_role == 'buyer' or order_active
+
+    meetup_point = None
+    live_location = None
+    sharing = False
+    expires_at = None
+
+    if location is not None and visible:
+        if location.meetup_location_confirmed and location.meetup_latitude is not None:
+            meetup_point = {
+                'latitude': _coordinate(location.meetup_latitude),
+                'longitude': _coordinate(location.meetup_longitude),
+                'accuracy': location.meetup_accuracy,
+                'confirmed_at': _iso(location.meetup_confirmed_at),
+            }
+        sharing = bool(location.location_sharing_enabled and order_active)
+        if sharing:
+            expires_at = location.sharing_expires_at()
+            if location.has_live_location:
+                age = (now - location.location_updated_at).total_seconds() \
+                    if location.location_updated_at else None
+                live_location = {
+                    'latitude': _coordinate(location.latitude),
+                    'longitude': _coordinate(location.longitude),
+                    'accuracy': location.accuracy,
+                    'updated_at': _iso(location.location_updated_at),
+                    'age_seconds': None if age is None else max(0, int(age)),
+                    'is_stale': age is None or age > MeetupLocation.STALE_AFTER_SECONDS,
+                }
+
+    payload = {
+        'order_id': order.id,
+        'order_number': order.order_number,
+        'order_status': order.status,
+        'order_active': order_active,
+        'viewer_role': viewer_role,
+        'buyer_ready': bool(meetup_point),
+        'meetup_location_confirmed': bool(meetup_point),
+        'meetup_point': meetup_point,
+        'location_sharing_enabled': sharing,
+        'sharing_expires_at': _iso(expires_at),
+        'live_location': live_location,
+        'distance_from_store_km': None,
+    }
+
+    if viewer_role == 'seller' and seller is not None:
+        target = live_location or meetup_point
+        if target:
+            payload['distance_from_store_km'] = straight_line_distance_km(
+                seller.latitude,
+                seller.longitude,
+                Decimal(target['latitude']),
+                Decimal(target['longitude']),
+            )
+    return payload

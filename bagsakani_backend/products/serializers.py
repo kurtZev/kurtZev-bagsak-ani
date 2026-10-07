@@ -618,6 +618,14 @@ class ProductSerializer(serializers.ModelSerializer):
         # Creating an active product and re-listing an archived one both add
         # an active listing; archived products never count.
         request_user = getattr(self.context.get('request'), 'user', None)
+
+        # Ownership comes from the signed-in account, never the request body:
+        # only an administrator may assign a product to a shop via seller_id.
+        # The app sends its own seller_id, so a non-admin's value is dropped
+        # (create() then uses their own profile; an edit keeps the owner).
+        if 'seller' in attrs and not getattr(request_user, 'is_admin_user', False):
+            attrs.pop('seller')
+
         if (
             request_user is not None
             and getattr(request_user, 'is_authenticated', False)

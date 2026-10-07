@@ -45,6 +45,14 @@ class NotificationService extends ChangeNotifier {
   bool _isFirebaseInitialized = false;
 
   List<NotificationItem> get notifications => _notifications;
+
+  /// Drops the signed-out account's notifications and badge from memory.
+  void resetForSignOut() {
+    _notifications = [];
+    _unreadCount = 0;
+    _isLoading = false;
+    notifyListeners();
+  }
   int get unreadCount => _unreadCount;
   bool get isLoading => _isLoading;
   String? get fcmToken => _fcmToken;

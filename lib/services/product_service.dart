@@ -30,6 +30,9 @@ class ProductService {
   // its key, so a scan the server already finished is returned again instead
   // of being charged twice. Any answer from the server clears the key.
   final Map<String, String> _unansweredScanKeys = {};
+
+  /// Scan retry keys belong to the account that sent them.
+  void resetForSignOut() => _unansweredScanKeys.clear();
   static final Random _keyRandom = Random.secure();
 
   String _scanKey(String identity) => _unansweredScanKeys.putIfAbsent(
