@@ -24,3 +24,14 @@ String formatDateTime(DateTime date) {
   final minute = d.minute.toString().padLeft(2, '0');
   return '${formatDate(d)} • $hour:$minute ${d.hour >= 12 ? 'PM' : 'AM'}';
 }
+
+/// [date] moved inside [first]..[last], for a date picker's initialDate.
+///
+/// showDatePicker throws when initialDate falls outside its range, so a saved
+/// date that has since passed (an expired promo, last season's harvest) would
+/// otherwise stop the picker from opening at all.
+DateTime clampDate(DateTime date, DateTime first, DateTime last) {
+  if (date.isBefore(first)) return first;
+  if (date.isAfter(last)) return last;
+  return date;
+}

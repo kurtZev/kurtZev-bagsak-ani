@@ -561,9 +561,11 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
             children: [
               Icon(Icons.auto_awesome, color: AppColors.primaryGreen, size: 18),
               SizedBox(width: AppSpace.sm),
-              Text(
-                'AI Freshness Check',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.small, color: AppColors.primaryGreen),
+              Flexible(
+                child: Text(
+                  'AI Freshness Check',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.small, color: AppColors.primaryGreen),
+                ),
               ),
             ],
           ),

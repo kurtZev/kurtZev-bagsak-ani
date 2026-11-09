@@ -239,7 +239,9 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     );
 
     _stockController = TextEditingController(
-      text: product != null ? product.stockQty.toString() : '',
+      // Stock is a decimal on the backend ("2.5 kg"); keep the fraction so
+      // saving an untouched form never silently rounds the stock down.
+      text: product != null ? formatQuantity(product.quantity) : '',
     );
 
     _descriptionController = TextEditingController(
@@ -301,9 +303,19 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
             _category = match.name;
             _selectedCategoryId = match.id;
           }
+        } else if (_category != null && _category!.isNotEmpty) {
+          final match = categories.where((c) => c.name.toLowerCase() == _category!.toLowerCase()).firstOrNull;
+          if (match != null) {
+            _category = match.name;
+            _selectedCategoryId = match.id;
+          }
         }
       });
-    } catch (_) {}
+    } catch (e) {
+      // The saved category is already preloaded, so the form stays usable;
+      // only the list of other categories is missing.
+      debugPrint('Edit product: could not load categories: $e');
+    }
   }
 
   // DISPOSE
@@ -327,12 +339,15 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
   Future<void> _pickHarvestDate() async {
     final DateTime now = DateTime.now();
-
+    final DateTime firstDate = DateTime(now.year - 1);
+    final DateTime lastDate = DateTime(now.year + 1);
+    // A product saved with an older harvest date must still open the picker:
+    // showDatePicker throws when initialDate is outside [firstDate, lastDate].
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _harvestDate ?? now,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 1),
+      initialDate: clampDate(_harvestDate ?? now, firstDate, lastDate),
+      firstDate: firstDate,
+      lastDate: lastDate,
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -674,7 +689,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
     final double? price = double.tryParse(_priceController.text.trim());
 
-    final int? stock = int.tryParse(_stockController.text.trim());
+    final double? stock = double.tryParse(_stockController.text.trim());
 
     if (price == null || price < 0) {
       _showError('Please enter a valid price');
@@ -849,7 +864,11 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     _dropdownField(
                       value: _category,
                       hint: 'Select category',
-                      items: [..._categories, _addCategorySentinel],
+                      items: [
+                        if (_category != null && !_categories.contains(_category)) _category!,
+                        ..._categories,
+                        _addCategorySentinel,
+                      ],
                       specialLabels: const {
                         _addCategorySentinel: '+ Add New Category',
                       },
@@ -925,16 +944,18 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     _textField(
                       controller: _stockController,
                       hint: '0',
-                      keyboardType: TextInputType.number,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
                           return 'Stock quantity is required';
                         }
 
-                        final int? number = int.tryParse(value.trim());
+                        final double? number = double.tryParse(value.trim());
 
                         if (number == null || number < 0) {
-                          return 'Enter a valid whole number';
+                          return 'Enter a valid stock quantity';
                         }
 
                         return null;
@@ -993,9 +1014,15 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
             onPressed: _handleBack,
           ),
 
-          Text(
-            _isEditing ? 'Edit Product' : 'Add Product',
-            style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
+          // Flexible so the title shrinks/ellipsizes on narrow phones and with
+          // large accessibility text instead of overflowing the header row.
+          Flexible(
+            child: Text(
+              _isEditing ? 'Edit Product' : 'Add Product',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
+            ),
           ),
         ],
       ),
@@ -1016,13 +1043,21 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Product Photos',
-              style: context.text.titleSmall,
+            Flexible(
+              child: Text(
+                'Product Photos',
+                style: context.text.titleSmall,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            Text(
-              '$_totalImageCount / $_maxImages images  •  ${plan.name} Seller',
-              style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, fontWeight: FontWeight.w600),
+            const SizedBox(width: AppSpace.sm),
+            Flexible(
+              child: Text(
+                '$_totalImageCount / $_maxImages images  •  ${plan.name} Seller',
+                style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, fontWeight: FontWeight.w600),
+                textAlign: TextAlign.end,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
@@ -1323,6 +1358,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     Map<String, String>? specialLabels,
   }) {
     return DropdownButtonFormField<String>(
+      key: ValueKey('dropdown__'),
       initialValue: items.contains(value) ? value : null,
       decoration: _decoration(hint: hint),
       icon: const Icon(Icons.keyboard_arrow_down),
@@ -1647,7 +1683,11 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       final now = DateTime.now();
                       final picked = await showDatePicker(
                         context: context,
-                        initialDate: _bagsakExpiresAt ?? now.add(const Duration(days: 1)),
+                        initialDate: clampDate(
+                          _bagsakExpiresAt ?? now.add(const Duration(days: 1)),
+                          now,
+                          now.add(const Duration(days: 30)),
+                        ),
                         firstDate: now,
                         lastDate: now.add(const Duration(days: 30)),
                       );
@@ -1808,8 +1848,10 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
   Widget _buildSaveButton() {
     return SafeArea(
+      top: false,
       minimum: const EdgeInsets.fromLTRB(AppSpace.lg, 0, AppSpace.lg, AppSpace.lg),
       child: Center(
+        heightFactor: 1.0,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 800),
           child: SizedBox(

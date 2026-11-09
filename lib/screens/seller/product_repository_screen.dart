@@ -57,19 +57,15 @@ class ProductRepository extends ChangeNotifier {
     List<PickedImage> images = const [],
     Map<String, dynamic> extraFields = const {},
   }) async {
-    try {
-      final created = await productService.createProduct(
-        {...product.toJson(), ...extraFields},
-        images: images,
-      );
-      _products.insert(0, created);
-      notifyListeners();
-      return created;
-    } catch (e) {
-      _error = friendlyError(e, 'Could not load your products. Check your connection and try again.');
-      notifyListeners();
-      rethrow;
-    }
+    // Failures propagate to the caller, which reports them; a failed save
+    // must not mark the product list itself as failed to load.
+    final created = await productService.createProduct(
+      {...product.toJson(), ...extraFields},
+      images: images,
+    );
+    _products.insert(0, created);
+    notifyListeners();
+    return created;
   }
 
   /// Updates a product in API and local cache.
@@ -84,40 +80,30 @@ class ProductRepository extends ChangeNotifier {
     int? primaryImageId,
     Map<String, dynamic> extraFields = const {},
   }) async {
-    try {
-      final updated = await productService.updateProduct(
-        product.id,
-        {...product.toJson(), ...extraFields},
-        newImages: newImages,
-        removeImageIds: removeImageIds,
-        imageOrder: imageOrder,
-        primaryImageId: primaryImageId,
-      );
-      final index = _products.indexWhere((p) => p.id == product.id);
-      if (index != -1) {
-        _products[index] = updated;
-      }
-      notifyListeners();
-      return updated;
-    } catch (e) {
-      _error = friendlyError(e, 'Could not load your products. Check your connection and try again.');
-      notifyListeners();
-      rethrow;
+    // Failures propagate to the caller (see addProduct).
+    final updated = await productService.updateProduct(
+      product.id,
+      {...product.toJson(), ...extraFields},
+      newImages: newImages,
+      removeImageIds: removeImageIds,
+      imageOrder: imageOrder,
+      primaryImageId: primaryImageId,
+    );
+    final index = _products.indexWhere((p) => p.id == product.id);
+    if (index != -1) {
+      _products[index] = updated;
     }
+    notifyListeners();
+    return updated;
   }
 
   /// Deletes a product from API and local cache
   Future<bool> removeProduct(int id) async {
-    try {
-      await productService.deleteProduct(id);
-      _products.removeWhere((p) => p.id == id);
-      notifyListeners();
-      return true;
-    } catch (e) {
-      _error = friendlyError(e, 'Could not load your products. Check your connection and try again.');
-      notifyListeners();
-      rethrow;
-    }
+    // Failures propagate to the caller (see addProduct).
+    await productService.deleteProduct(id);
+    _products.removeWhere((p) => p.id == id);
+    notifyListeners();
+    return true;
   }
 
   /// Swaps in a product the server already returned (e.g. after a freshness

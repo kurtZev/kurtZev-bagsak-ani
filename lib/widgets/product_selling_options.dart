@@ -125,7 +125,11 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: c.expectedHarvestDate ?? now.add(const Duration(days: 7)),
+      initialDate: clampDate(
+        c.expectedHarvestDate ?? now.add(const Duration(days: 7)),
+        DateTime(now.year, now.month, now.day),
+        now.add(const Duration(days: 365)),
+      ),
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 365)),
     );

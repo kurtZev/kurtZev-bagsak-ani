@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/utils/dates.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/auth_provider.dart';
@@ -418,7 +419,11 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
     final now = DateTime.now();
     final day = await showDatePicker(
       context: context,
-      initialDate: current ?? now,
+      initialDate: clampDate(
+        current ?? now,
+        DateTime(now.year, now.month, now.day),
+        now.add(const Duration(days: 180)),
+      ),
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 180)),
     );
