@@ -552,7 +552,9 @@ AI_KB_MIN_SCORE = float(os.getenv('AI_KB_MIN_SCORE', '0.5'))
 # Hybrid re-rank: a wider vector pool reordered by keyword/heading/definition
 # bonuses (knowledge_base/retrieval.py). Reported scores stay cosine similarity.
 AI_KB_HYBRID_RERANK = os.getenv('AI_KB_HYBRID_RERANK', 'true').strip().lower() in ('1', 'true', 'yes')
-AI_KB_RERANK_POOL = int(os.getenv('AI_KB_RERANK_POOL', '20'))
+# Vector candidates the re-rank looks at. Policy chunks score within a narrow band,
+# so the right chunk can sit far down the vector order (37th of 78 in production).
+AI_KB_RERANK_POOL = int(os.getenv('AI_KB_RERANK_POOL', '60'))
 AI_KB_RERANK_HEADING_WEIGHT = float(os.getenv('AI_KB_RERANK_HEADING_WEIGHT', '0.2'))
 AI_KB_RERANK_CONTENT_WEIGHT = float(os.getenv('AI_KB_RERANK_CONTENT_WEIGHT', '0.05'))
 AI_KB_RERANK_DEFINITION_WEIGHT = float(os.getenv('AI_KB_RERANK_DEFINITION_WEIGHT', '0.1'))
