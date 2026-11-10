@@ -6,6 +6,7 @@ import '../../services/ai_chat_service.dart';
 import '../../services/order_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_tokens.dart';
+import '../../widgets/anita_avatar.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/motion.dart';
@@ -24,6 +25,16 @@ const List<String> kBuyerSuggestions = [
   'How do I store ripe tomatoes?',
 ];
 
+/// Big one-tap starters on the buyer welcome screen: a short label and the
+/// question sent to Anita AI when it is tapped.
+const List<({String label, IconData icon, String prompt})> kBuyerQuickActions = [
+  (label: 'Find Fresh Products', icon: Icons.eco_outlined, prompt: 'What fresh products are available today?'),
+  (label: 'Check Market Prices', icon: Icons.sell_outlined, prompt: 'What are the current prices of vegetables and fruits?'),
+  (label: 'Find Nearby Farmers', icon: Icons.storefront_outlined, prompt: 'Which farmers and sellers are near me?'),
+  (label: 'Track My Orders', icon: Icons.local_shipping_outlined, prompt: 'Where are my orders?'),
+  (label: 'Help Using BagsakAni', icon: Icons.help_outline_rounded, prompt: 'How do I use BagsakAni to buy products?'),
+];
+
 const List<String> kSellerSuggestions = [
   'What are my best-selling products this month?',
   'Which of my products are selling slowly?',
@@ -33,10 +44,11 @@ const List<String> kSellerSuggestions = [
   'How many freshness scans do I have left?',
 ];
 
-/// BagsakAni AI: answers about products, sellers, the user's own orders,
-/// marketplace statistics and how the app works, from BagsakAni's backend.
+/// Anita AI, BagsakAni's assistant: answers about products, sellers, the
+/// user's own orders, marketplace statistics and how the app works, from
+/// BagsakAni's backend.
 ///
-/// Opened from the "Ask AI" button on the buyer Home tab and the seller
+/// Opened from the "Ask Anita" button on the buyer Home tab and the seller
 /// dashboard. All AI work happens on the server (POST /api/ai/chat/); the app
 /// only sends the signed-in user's JWT.
 class AiAssistantScreen extends StatefulWidget {
@@ -69,6 +81,17 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     _chat.addListener(_onChatChanged);
     _input.addListener(() => setState(() {}));
     _scroll.addListener(_onScroll);
+  }
+
+  bool _precached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_precached) {
+      _precached = true;
+      AnitaAvatar.precacheAll(context);
+    }
   }
 
   @override
@@ -140,7 +163,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     final ok = await confirmAction(
       context,
       title: 'Clear this conversation?',
-      message: 'Your messages with BagsakAni AI in this conversation will be deleted.',
+      message: 'Your messages with ${AnitaBrand.name} in this conversation will be deleted.',
       confirmLabel: 'Clear',
       destructive: true,
     );
@@ -215,16 +238,16 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               tooltip: 'Back',
               icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
             ),
-            const _AiAvatar(size: 40),
+            const AnitaAvatar(circular: true, size: 44, semanticLabel: 'Anita'),
             const SizedBox(width: AppSpace.md),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('BagsakAni AI', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  Text(AnitaBrand.name, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: context.text.titleMedium),
-                  Text(_chat.title?.isNotEmpty == true ? _chat.title! : 'Answers from BagsakAni data',
+                  Text(_chat.title?.isNotEmpty == true ? _chat.title! : AnitaBrand.tagline,
                       key: const ValueKey('ai-subtitle'),
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
                 ],
@@ -273,16 +296,29 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     if (_chat.loadError != null) {
       return Center(
         child: SingleChildScrollView(
-          child: StateView.error(
-            title: "Couldn't open this conversation",
-            message: _chat.loadError,
-            actionLabel: 'Try again',
-            onAction: _chat.retryLoad,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AnitaAvatar(expression: AnitaExpression.error, size: 120),
+              StateView.error(
+                title: "Couldn't open this conversation",
+                message: _chat.loadError,
+                actionLabel: 'Try again',
+                onAction: _chat.retryLoad,
+              ),
+            ],
           ),
         ),
       );
     }
-    if (_chat.isEmpty) return _Welcome(suggestions: _suggestions, onSuggestion: _send, enabled: _chat.canSend);
+    if (_chat.isEmpty) {
+      return _Welcome(
+        suggestions: _suggestions,
+        quickActions: widget.sellerMode ? const [] : kBuyerQuickActions,
+        onSuggestion: _send,
+        enabled: _chat.canSend,
+      );
+    }
 
     final messages = _chat.messages;
     final header = _chat.hasEarlier ? 1 : 0;
@@ -380,7 +416,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               textCapitalization: TextCapitalization.sentences,
               style: const TextStyle(fontSize: AppTextSize.bodyLarge),
               decoration: InputDecoration(
-                hintText: 'Ask about products, sellers or orders',
+                hintText: 'Ask Anita about products, sellers or orders',
                 hintStyle: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                 errorText: tooLong ? 'Please keep it under ${AiChatController.maxMessageLength} characters' : null,
                 filled: true,
@@ -439,26 +475,16 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
 
 // ── Pieces ────────────────────────────────────────────────────────────────
 
-class _AiAvatar extends StatelessWidget {
-  const _AiAvatar({this.size = 32});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: AppColors.elevatedSurface, shape: BoxShape.circle),
-      child: Icon(Icons.auto_awesome_rounded, size: size * 0.55, color: AppColors.primaryGreen),
-    );
-  }
-}
-
 class _Welcome extends StatelessWidget {
-  const _Welcome({required this.suggestions, required this.onSuggestion, required this.enabled});
+  const _Welcome({
+    required this.suggestions,
+    required this.quickActions,
+    required this.onSuggestion,
+    required this.enabled,
+  });
 
   final List<String> suggestions;
+  final List<({String label, IconData icon, String prompt})> quickActions;
   final ValueChanged<String> onSuggestion;
   final bool enabled;
 
@@ -466,20 +492,39 @@ class _Welcome extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       key: const ValueKey('ai-welcome'),
-      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xl, AppSpace.lg, AppSpace.lg),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.lg),
       child: Entrance(
         child: Column(
           children: [
-            const _AiAvatar(size: 64),
-            const SizedBox(height: AppSpace.lg),
-            Text("Hi! I'm BagsakAni AI", textAlign: TextAlign.center, style: context.text.titleLarge),
+            const AnitaAvatar(expression: AnitaExpression.wave, size: 132, semanticLabel: 'Anita waving hello'),
+            const SizedBox(height: AppSpace.md),
+            Text("Hi! I'm ${AnitaBrand.shortName} 🌱", textAlign: TextAlign.center, style: context.text.titleLarge),
+            const SizedBox(height: AppSpace.xs),
+            Text('How can I help you today?', textAlign: TextAlign.center, style: context.text.titleMedium),
             const SizedBox(height: AppSpace.sm),
             Text(
-              'Ask me about products and prices, sellers near you, your orders, '
-              'marketplace trends, or how BagsakAni works.',
+              'Ask me about fresh products and prices, farmers near you, your orders, '
+              'or how BagsakAni works. Let\'s support our local farmers together!',
               textAlign: TextAlign.center,
               style: context.text.bodyMedium?.copyWith(color: AppColors.secondaryText),
             ),
+            if (quickActions.isNotEmpty) ...[
+              const SizedBox(height: AppSpace.xl),
+              Wrap(
+                key: const ValueKey('ai-quick-actions'),
+                alignment: WrapAlignment.center,
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.sm,
+                children: [
+                  for (final action in quickActions)
+                    _QuickAction(
+                      label: action.label,
+                      icon: action.icon,
+                      onTap: enabled ? () => onSuggestion(action.prompt) : null,
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: AppSpace.xl),
             Align(
               alignment: Alignment.centerLeft,
@@ -504,13 +549,63 @@ class _Welcome extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Prices, stock and statistics come from live BagsakAni data. '
-                    'The assistant can still make mistakes, so check important details.',
+                    'Anita can still make mistakes, so check important details.',
                     style: context.text.bodySmall,
                   ),
                 ),
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Large, high-contrast quick action ("Find Fresh Products"): an icon and a
+/// label in a pill, at least 48dp tall so it is easy to tap.
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({required this.label, required this.icon, this.onTap});
+
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    final color = enabled ? AppColors.primaryGreen : AppColors.secondaryText;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          side: BorderSide(color: enabled ? AppColors.primaryGreen : AppColors.border, width: 1.4),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 20, color: color),
+                const SizedBox(width: AppSpace.sm),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: color),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -659,102 +754,116 @@ class _AssistantBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final options = message.clarification?.options ?? const <String>[];
     final sources = message.sources.where((s) => !s.isGeneralKnowledge || message.generalInformation.isEmpty);
+    // Anita's pose follows the answer: asking back, a confirmed answer, or
+    // her everyday look. Her look never changes what the answer says.
+    final expression = options.isNotEmpty
+        ? AnitaExpression.question
+        : message.verified
+            ? AnitaExpression.happy
+            : AnitaExpression.normal;
     return Align(
       alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: AppSpace.md),
-        constraints: _bubbleConstraints(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(AppRadius.lg),
-                  topRight: Radius.circular(AppRadius.lg),
-                  bottomLeft: Radius.circular(3),
-                  bottomRight: Radius.circular(14),
-                ),
-                border: Border.all(color: AppColors.border),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpace.sm),
+            child: AnitaAvatar(key: ValueKey('anita-${expression.name}'), expression: expression, size: 40),
+          ),
+          Flexible(child: _buildBubble(context, options, sources)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBubble(BuildContext context, List<String> options, Iterable<AiSource> sources) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
+      constraints: _bubbleConstraints(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(AppRadius.lg),
+                topRight: Radius.circular(AppRadius.lg),
+                bottomLeft: Radius.circular(3),
+                bottomRight: Radius.circular(14),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(AnitaBrand.name,
+                    style: TextStyle(fontSize: AppTextSize.caption, fontWeight: FontWeight.w700,
+                        color: AppColors.primaryGreen)),
+                const SizedBox(height: AppSpace.xs),
+                SelectableText(
+                  message.text,
+                  style: TextStyle(fontSize: AppTextSize.body, height: 1.35, color: AppColors.primaryText),
+                ),
+                if (message.generalInformation.isNotEmpty && message.generalInformation != message.text) ...[
+                  const SizedBox(height: AppSpace.sm),
+                  _GeneralInfo(text: message.generalInformation),
+                ],
+                if (!message.verified) ...[
+                  const SizedBox(height: AppSpace.sm),
+                  Text('Some details could not be confirmed against BagsakAni data.',
+                      style: TextStyle(fontSize: AppTextSize.small, color: AppColors.warning)),
+                ],
+                if (message.cards.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.sm),
+                  Wrap(
+                    spacing: AppSpace.sm,
+                    runSpacing: AppSpace.xs,
                     children: [
-                      Icon(Icons.auto_awesome_rounded, size: 14, color: AppColors.primaryGreen),
-                      const SizedBox(width: AppSpace.xs),
-                      Text('BagsakAni AI',
-                          style: TextStyle(fontSize: AppTextSize.caption, fontWeight: FontWeight.w700,
-                              color: AppColors.primaryGreen)),
+                      for (final card in message.cards.take(6))
+                        OutlinedButton(
+                          key: ValueKey('ai-card-${card.type}-${card.id}'),
+                          onPressed: () => onCard(card),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primaryGreen,
+                            side: BorderSide(color: AppColors.primaryGreen),
+                            minimumSize: const Size(48, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
+                          ),
+                          child: Text(card.label),
+                        ),
                     ],
                   ),
-                  const SizedBox(height: AppSpace.xs),
-                  SelectableText(
-                    message.text,
-                    style: TextStyle(fontSize: AppTextSize.body, height: 1.35, color: AppColors.primaryText),
-                  ),
-                  if (message.generalInformation.isNotEmpty && message.generalInformation != message.text) ...[
-                    const SizedBox(height: AppSpace.sm),
-                    _GeneralInfo(text: message.generalInformation),
-                  ],
-                  if (!message.verified) ...[
-                    const SizedBox(height: AppSpace.sm),
-                    Text('Some details could not be confirmed against BagsakAni data.',
-                        style: TextStyle(fontSize: AppTextSize.small, color: AppColors.warning)),
-                  ],
-                  if (message.cards.isNotEmpty) ...[
-                    const SizedBox(height: AppSpace.sm),
-                    Wrap(
-                      spacing: AppSpace.sm,
-                      runSpacing: AppSpace.xs,
-                      children: [
-                        for (final card in message.cards.take(6))
-                          OutlinedButton(
-                            key: ValueKey('ai-card-${card.type}-${card.id}'),
-                            onPressed: () => onCard(card),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.primaryGreen,
-                              side: BorderSide(color: AppColors.primaryGreen),
-                              minimumSize: const Size(48, 40),
-                              padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
-                            ),
-                            child: Text(card.label),
-                          ),
-                      ],
-                    ),
-                  ],
                 ],
-              ),
+              ],
             ),
-            if (sources.isNotEmpty) ...[
-              const SizedBox(height: AppSpace.xs),
-              Wrap(
-                spacing: AppSpace.xs,
-                runSpacing: AppSpace.xs,
-                children: [for (final source in sources) _SourceChip(source: source)],
-              ),
-            ],
-            if (options.isNotEmpty) ...[
-              const SizedBox(height: AppSpace.sm),
-              Wrap(
-                spacing: AppSpace.sm,
-                runSpacing: AppSpace.sm,
-                children: [
-                  for (final option in options)
-                    _SuggestionChip(label: option, onTap: onOption == null ? null : () => onOption!(option)),
-                ],
-              ),
-            ],
+          ),
+          if (sources.isNotEmpty) ...[
             const SizedBox(height: AppSpace.xs),
-            Text(_time(message.createdAt),
-                style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText)),
+            Wrap(
+              spacing: AppSpace.xs,
+              runSpacing: AppSpace.xs,
+              children: [for (final source in sources) _SourceChip(source: source)],
+            ),
           ],
-        ),
+          if (options.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.sm),
+            Wrap(
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
+              children: [
+                for (final option in options)
+                  _SuggestionChip(label: option, onTap: onOption == null ? null : () => onOption!(option)),
+              ],
+            ),
+          ],
+          const SizedBox(height: AppSpace.xs),
+          Text(_time(message.createdAt),
+              style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText)),
+        ],
       ),
     );
   }
@@ -869,7 +978,7 @@ class _SourceChip extends StatelessWidget {
   }
 }
 
-/// "BagsakAni AI is thinking" with three pulsing dots (static when the
+/// "Anita is thinking": her thinking pose and three pulsing dots (static when the
 /// system asks for reduced motion).
 class _TypingBubble extends StatefulWidget {
   const _TypingBubble();
@@ -905,45 +1014,57 @@ class _TypingBubbleState extends State<_TypingBubble> with SingleTickerProviderS
       alignment: Alignment.centerLeft,
       child: Semantics(
         liveRegion: true,
-        label: 'BagsakAni AI is thinking',
+        label: '${AnitaBrand.shortName} is thinking',
         excludeSemantics: true,
-        child: Container(
-          key: const ValueKey('ai-typing'),
-          margin: const EdgeInsets.only(bottom: AppSpace.md),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Thinking', style: context.text.bodySmall),
-              const SizedBox(width: AppSpace.sm),
-              AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) => Row(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(right: AppSpace.sm, bottom: AppSpace.md),
+              child: AnitaAvatar(expression: AnitaExpression.thinking, size: 48),
+            ),
+            Flexible(
+              child: Container(
+                key: const ValueKey('ai-typing'),
+                margin: const EdgeInsets.only(bottom: AppSpace.md),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: List.generate(3, (i) {
-                    final phase = (_controller.value * 3 - i).clamp(0.0, 1.0);
-                    final opacity = 0.3 + 0.7 * (phase < 0.5 ? phase * 2 : (1 - phase) * 2);
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: Opacity(
-                        opacity: _controller.isAnimating ? opacity : 0.7,
-                        child: Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(color: AppColors.primaryGreen, shape: BoxShape.circle),
-                        ),
+                  children: [
+                    Flexible(child: Text('${AnitaBrand.shortName} is thinking', style: context.text.bodySmall)),
+                    const SizedBox(width: AppSpace.sm),
+                    AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, _) => Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(3, (i) {
+                          final phase = (_controller.value * 3 - i).clamp(0.0, 1.0);
+                          final opacity = 0.3 + 0.7 * (phase < 0.5 ? phase * 2 : (1 - phase) * 2);
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: Opacity(
+                              opacity: _controller.isAnimating ? opacity : 0.7,
+                              child: Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(color: AppColors.primaryGreen, shape: BoxShape.circle),
+                              ),
+                            ),
+                          );
+                        }),
                       ),
-                    );
-                  }),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1072,7 +1193,7 @@ class _HistorySheetState extends State<_HistorySheet> {
         child: StateView.empty(
           compact: true,
           title: 'No conversations yet',
-          message: 'Your questions to BagsakAni AI will appear here.',
+          message: 'Your questions to ${AnitaBrand.name} will appear here.',
           icon: Icons.forum_outlined,
         ),
       );

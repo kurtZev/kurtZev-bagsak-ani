@@ -416,7 +416,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             // the extra bottom space lets the last section scroll clear of
             // it instead of ending flush against the bar.
             padding: const EdgeInsets.fromLTRB(
-              AppSpace.lg, AppSpace.md, AppSpace.lg, 96, // room above "Ask AI"
+              AppSpace.lg, AppSpace.md, AppSpace.lg, 96, // room above "Ask Anita"
             ),
             children: [
               // Most-used first: who you are and your store, then numbers and

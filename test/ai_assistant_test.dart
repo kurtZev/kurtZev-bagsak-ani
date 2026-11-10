@@ -334,7 +334,7 @@ void main() {
       final service = FakeAiService()..reply(replyJson('Pay in cash when you receive your order.'));
       await pumpChat(tester, service);
       expect(find.byKey(const ValueKey('ai-welcome')), findsOneWidget);
-      expect(find.text("Hi! I'm BagsakAni AI"), findsOneWidget);
+      expect(find.text("Hi! I'm Anita 🌱"), findsOneWidget);
       expect(find.text(kBuyerSuggestions.first), findsOneWidget);
       await tester.ensureVisible(find.text('How do I pay for my order?'));
       await tester.pumpAndSettle();
@@ -655,7 +655,7 @@ void main() {
   // ── Entry points ────────────────────────────────────────────────────
 
   group('Entry point', () {
-    testWidgets('buyer Home shows "Ask AI" with the header and bottom nav unchanged', (tester) async {
+    testWidgets('buyer Home shows "Ask Anita" with the header and bottom nav unchanged', (tester) async {
       tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = const Size(320, 690);
       addTearDown(tester.view.reset);

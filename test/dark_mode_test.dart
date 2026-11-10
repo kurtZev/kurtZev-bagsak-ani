@@ -27,6 +27,7 @@ const Map<String, String> kRawColorAllowlist = {
   'lib/widgets/product_image_gallery_viewer.dart': 'full-screen photo viewer',
   'lib/screens/chat/chat_with_seller_screen.dart': 'full-screen photo viewer',
   'lib/widgets/gcash_account_card.dart': 'white backing so the GCash QR stays scannable',
+  'lib/widgets/anita_avatar.dart': 'BagsakAni logo leaf yellow and white backing for the Anita mascot artwork',
 };
 
 void main() {

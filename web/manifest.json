@@ -1,11 +1,11 @@
 {
-    "name": "bagsak_ani",
-    "short_name": "bagsak_ani",
+    "name": "BagsakAni",
+    "short_name": "BagsakAni",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFFFFF",
+    "theme_color": "#175B2A",
+    "description": "BagsakAni: fresh produce straight from local farmers, with Anita AI to help you shop.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

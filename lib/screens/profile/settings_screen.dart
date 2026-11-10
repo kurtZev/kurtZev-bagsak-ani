@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../home/notification_screen.dart';
 import '../../services/auth_provider.dart';
+import '../../widgets/anita_avatar.dart';
+import '../../widgets/bagsakani_logo.dart';
 import '../../widgets/dark_mode_toggle.dart';
 import '../../theme/app_colors.dart';
 import 'delete_account_screen.dart';
@@ -119,12 +121,7 @@ class SettingsScreen extends StatelessWidget {
                         _settingsItem(
                           icon: Icons.info_outline,
                           title: 'About BagsakAni',
-                          onTap: () => _showInfo(
-                            context,
-                            title: 'About BagsakAni',
-                            message: 'Buy fresh produce straight from local '
-                                'farmers and sellers.\n\nVersion 1.0.0',
-                          ),
+                          onTap: () => _showAbout(context),
                         ),
 
                         _settingsItem(
@@ -234,17 +231,43 @@ class SettingsScreen extends StatelessWidget {
 
   // INFO DIALOG
 
-  void _showInfo(
-    BuildContext context, {
-    required String title,
-    required String message,
-  }) {
+  void _showAbout(BuildContext context) {
     showDialog(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: Text(title),
-          content: SingleChildScrollView(child: Text(message)),
+          key: const ValueKey('about-bagsakani'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const BagsakAniLogo(height: 96),
+                const SizedBox(height: AppSpace.md),
+                Text('About BagsakAni', style: context.text.titleLarge, textAlign: TextAlign.center),
+                const SizedBox(height: AppSpace.sm),
+                const Text(
+                  'Buy fresh produce straight from local farmers and sellers.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpace.lg),
+                Row(
+                  children: [
+                    const AnitaAvatar(circular: true, size: 44),
+                    const SizedBox(width: AppSpace.md),
+                    Expanded(
+                      child: Text(
+                        '${AnitaBrand.name} is your BagsakAni assistant for products, '
+                        'prices, nearby farmers and your orders.',
+                        style: context.text.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.lg),
+                Text('Version 1.0.0', style: context.text.bodySmall),
+              ],
+            ),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),

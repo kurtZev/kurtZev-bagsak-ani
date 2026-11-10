@@ -11,6 +11,7 @@ import '../../services/address_service.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/dark_mode_toggle.dart';
+import '../../widgets/bagsakani_logo.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
@@ -219,15 +220,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   // Logo
                   Entrance(offsetY: 12, child: SizedBox(
                     height: 80,
-                    child: Image.asset(
-                      'assets/images/logo.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (c, e, s) => Icon(
-                        Icons.lock_outline,
-                        size: 60,
-                        color: AppColors.primaryGreen,
-                      ),
-                    ),
+                    child: const BagsakAniLogo(height: 80, fallbackIcon: Icons.lock_outline),
                   )),
                   const SizedBox(height: AppSpace.lg),
                   // Title

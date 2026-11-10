@@ -13,6 +13,7 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/age_gate.dart';
 import '../../utils/password_rules.dart';
+import '../../widgets/bagsakani_logo.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/password_requirements.dart';
 
@@ -334,15 +335,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Entrance(offsetY: 12, child: Center(
                       child: SizedBox(
                         height: 90,
-                        child: Image.asset(
-                          'assets/images/logo.png',
-                          fit: BoxFit.contain,
-                          errorBuilder: (c, e, s) => Icon(
-                            Icons.person_add,
-                            size: 64,
-                            color: AppColors.primaryGreen,
-                          ),
-                        ),
+                        child: const BagsakAniLogo(height: 90, fallbackIcon: Icons.person_add),
                       ),
                     )),
                     const SizedBox(height: AppSpace.md),

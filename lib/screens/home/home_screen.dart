@@ -479,7 +479,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Responsive.value(context: context, mobile: 16.0, tablet: 24.0, desktop: 32.0),
                                 16.0,
                                 Responsive.value(context: context, mobile: 16.0, tablet: 24.0, desktop: 32.0),
-                                // Room so the last row is never hidden behind "Ask AI".
+                                // Room so the last row is never hidden behind "Ask Anita".
                                 _selectedIndex == _homeTab ? 88.0 : 16.0,
                               ),
                               child: Entrance(
@@ -489,7 +489,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                         ),
-                        // BagsakAni AI. Above the content, inside the body so
+                        // Anita AI. Above the content, inside the body so
                         // it never covers the bottom navigation.
                         if (_selectedIndex == _homeTab)
                           const Positioned(

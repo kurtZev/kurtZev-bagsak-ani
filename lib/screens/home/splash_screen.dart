@@ -5,6 +5,7 @@ import '../auth/login_screen.dart';
 import '../auth/post_auth_navigation.dart';
 import '../../services/auth_provider.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/bagsakani_logo.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
@@ -72,23 +73,7 @@ class _SplashScreenState extends State<SplashScreen> {
                       const Spacer(flex: 30),
 
                       // Logo
-                      Image.asset(
-                        'assets/images/logo.png',
-                        width: 145,
-                        height: 145,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) {
-                          return SizedBox(
-                            width: 145,
-                            height: 145,
-                            child: Icon(
-                              Icons.eco_outlined,
-                              size: 90,
-                              color: AppColors.primaryGreen,
-                            ),
-                          );
-                        },
-                      ),
+                      const BagsakAniLogo(height: 145),
 
                       const SizedBox(height: AppSpace.xs),
 
