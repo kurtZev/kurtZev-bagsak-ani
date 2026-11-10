@@ -96,26 +96,26 @@ void main() {
     // Category shows 'Grains'
     expect(find.text('Grains'), findsWidgets);
 
+    // The rest of the form sits below the freshness panel (whose AI disclaimer
+    // makes it taller), so scroll each field into view instead of assuming
+    // fixed pixel positions.
+    Future<void> scrollTo(Finder finder) async {
+      await tester.scrollUntilVisible(finder, 150, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(finder, findsOneWidget);
+    }
+
     // Price controller has '50.00'
-    final priceField = find.widgetWithText(TextFormField, '50.00');
-    expect(priceField, findsOneWidget);
+    await scrollTo(find.widgetWithText(TextFormField, '50.00'));
 
-    // Scroll down to check stock, description, harvest date and delivery
-    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
-    await tester.pumpAndSettle();
+    // Stock, description, harvest date and delivery
+    await scrollTo(find.widgetWithText(TextFormField, '97'));
+    await scrollTo(find.widgetWithText(TextFormField, 'Fresh sweet corn from Iloilo'));
+    await scrollTo(find.text('Harvest Date'));
+    await scrollTo(find.text('Available for Delivery'));
 
-    final stockField = find.widgetWithText(TextFormField, '97');
-    expect(stockField, findsOneWidget);
-
-    final descField = find.widgetWithText(TextFormField, 'Fresh sweet corn from Iloilo');
-    expect(descField, findsOneWidget);
-
-    expect(find.text('Harvest Date'), findsOneWidget);
-
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Available for Delivery'), findsOneWidget);
+    // Save Changes stays pinned at the bottom after scrolling.
+    expect(tester.getRect(saveButtonFinder).top, greaterThan(1000.0));
   });
 
   testWidgets('Edit Product handles products without images safely', (tester) async {
@@ -178,8 +178,10 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // Clear price field
+    // Clear price field (scrolled into view: it sits below the freshness panel)
     final priceFinder = find.widgetWithText(TextFormField, '50.00');
+    await tester.scrollUntilVisible(priceFinder, 150, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.enterText(priceFinder, '');
     await tester.pumpAndSettle();
 
