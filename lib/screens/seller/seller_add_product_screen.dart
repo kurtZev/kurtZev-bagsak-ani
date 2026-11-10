@@ -16,6 +16,7 @@ import '../../services/auth_provider.dart';
 import 'product_repository_screen.dart';
 import 'seller_subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../widgets/ai_disclaimer.dart';
 import '../../widgets/freshness_check_panel.dart';
 import '../../utils/freshness_errors.dart';
 import '../../utils/scan_debug_log.dart';
@@ -1455,7 +1456,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
             FreshnessScanResultView(result: result, matchesCoverPhoto: _scanMatchesCover),
           ],
           const SizedBox(height: AppSpace.sm),
-          Text(kFreshnessDisclaimer, style: context.text.bodySmall),
+          AiDisclaimer(
+            showsPercentage: result != null && !_isScanningFreshness && result.freshnessPercentage != null,
+            detail: kFreshnessDisclaimer,
+          ),
         ],
       ),
     );

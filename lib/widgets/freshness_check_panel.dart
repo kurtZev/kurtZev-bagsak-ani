@@ -8,6 +8,7 @@ import '../services/product_service.dart';
 import '../services/subscription_service.dart';
 import '../utils/freshness_errors.dart';
 import '../theme/app_colors.dart';
+import 'ai_disclaimer.dart';
 import 'skeleton/skeleton_layouts.dart';
 import 'freshness_badge.dart';
 import 'motion.dart';
@@ -622,6 +623,14 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
                 style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
               ),
           ],
+          // Directly below the result, whatever the confidence.
+          const SizedBox(height: AppSpace.sm),
+          AiDisclaimer(
+            showsPercentage: result != null
+                ? result.freshnessPercentage != null
+                : widget.product.hasFreshnessBadge && widget.product.freshnessPercentage != null,
+            detail: kFreshnessDisclaimer,
+          ),
           if (hint != null) ...[
             const SizedBox(height: AppSpace.sm),
             Text(hint, style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText)),
@@ -644,8 +653,6 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
               ),
             )),
           ),
-          const SizedBox(height: AppSpace.sm),
-          Text(kFreshnessDisclaimer, style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText)),
         ],
       ),
     );
@@ -730,7 +737,7 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
               style: const TextStyle(fontSize: AppTextSize.small),
             ),
           const SizedBox(height: AppSpace.md),
-          Text(kFreshnessDisclaimer, style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText)),
+          AiDisclaimer(showsPercentage: result?.freshnessPercentage != null, detail: kFreshnessDisclaimer),
         ],
       ),
       actions: [
