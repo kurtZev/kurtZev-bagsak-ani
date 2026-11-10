@@ -67,6 +67,8 @@ INSTALLED_APPS = [
     'reviews',
     'analytics',
     'seller_verification',
+    'knowledge_base',
+    'assistant',
 ]
 
 MIDDLEWARE = [
@@ -403,6 +405,15 @@ REST_FRAMEWORK = {
         'chat_conversation': '30/h',
         'chat_message': '30/m',
 
+        # AI assistant questions: each one is a paid embedding + LLM call.
+        'knowledge_base_ask': os.getenv('AI_RAG_RATE', '30/h'),
+        # AI chat (POST /api/ai/chat/): each message costs 2-4 paid LLM /
+        # embedding calls, so it is bounded per minute, hour and day.
+        'ai_chat': os.getenv('AI_CHAT_RATE', '30/h'),
+        'ai_chat_burst': os.getenv('AI_CHAT_BURST_RATE', '5/m'),
+        'ai_chat_daily': os.getenv('AI_CHAT_DAILY_RATE', '100/d'),
+        'ai_history': '60/h',  # deleting conversations
+
         # Backstop for every other write, and expensive listings
         'write_default': '120/m',
         'browse': '120/m',
@@ -508,6 +519,129 @@ FRESHNESS_MAX_IMAGE_MB = int(os.getenv('FRESHNESS_MAX_IMAGE_MB', '5'))
 FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES = int(os.getenv('FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES', '60'))
 
 # ==============================================================================
+# AI knowledge base: embeddings + document ingestion -- see knowledge_base/
+# ==============================================================================
+# Embedding settings are separate from the LLM / freshness settings above, so
+# either model can change on its own. Changing the provider, model or
+# dimensions does not need a migration: re-run `manage.py ingest_knowledge_base`
+# and only chunks of the configured model are searched.
+#   gemini   production (google-genai)
+#   hashing  local, offline, no key -- tests and development only
+AI_EMBEDDING_PROVIDER = os.getenv('AI_EMBEDDING_PROVIDER', 'gemini').strip().lower()
+AI_EMBEDDING_MODEL = os.getenv('AI_EMBEDDING_MODEL', 'gemini-embedding-001').strip()
+AI_EMBEDDING_DIMENSIONS = int(os.getenv('AI_EMBEDDING_DIMENSIONS', '768'))
+# Server-side only. Falls back to GEMINI_API_KEY so one Google key can serve
+# both; set it separately to use a different key or project for embeddings.
+AI_EMBEDDING_API_KEY = os.getenv('AI_EMBEDDING_API_KEY', '') or GEMINI_API_KEY
+AI_EMBEDDING_BATCH_SIZE = int(os.getenv('AI_EMBEDDING_BATCH_SIZE', '50'))
+AI_EMBEDDING_TIMEOUT_SECONDS = int(os.getenv('AI_EMBEDDING_TIMEOUT_SECONDS', '30'))
+# Question embeddings are cached so a repeated question costs no embedding call (0 = off).
+AI_EMBEDDING_QUERY_CACHE_SECONDS = int(os.getenv('AI_EMBEDDING_QUERY_CACHE_SECONDS', '86400'))
+
+# Only files under this folder are ingested (public/, sellers/, admin/).
+AI_KB_DOCUMENTS_DIR = os.getenv('AI_KB_DOCUMENTS_DIR', '').strip() or str(BASE_DIR / 'knowledge_base' / 'documents')
+AI_KB_CHUNK_SIZE = int(os.getenv('AI_KB_CHUNK_SIZE', '1200'))        # characters
+AI_KB_CHUNK_OVERLAP = int(os.getenv('AI_KB_CHUNK_OVERLAP', '150'))   # characters
+AI_KB_MAX_FILE_MB = float(os.getenv('AI_KB_MAX_FILE_MB', '10'))
+AI_KB_MAX_PDF_PAGES = int(os.getenv('AI_KB_MAX_PDF_PAGES', '300'))
+AI_KB_MAX_CHUNKS_PER_DOCUMENT = int(os.getenv('AI_KB_MAX_CHUNKS_PER_DOCUMENT', '500'))
+AI_KB_TOP_K = int(os.getenv('AI_KB_TOP_K', '5'))
+# Cosine similarity below this is "not relevant". Tune per embedding model
+# with `manage.py search_knowledge_base`.
+AI_KB_MIN_SCORE = float(os.getenv('AI_KB_MIN_SCORE', '0.5'))
+# Hybrid re-rank: a wider vector pool reordered by keyword/heading/definition
+# bonuses (knowledge_base/retrieval.py). Reported scores stay cosine similarity.
+AI_KB_HYBRID_RERANK = os.getenv('AI_KB_HYBRID_RERANK', 'true').strip().lower() in ('1', 'true', 'yes')
+AI_KB_RERANK_POOL = int(os.getenv('AI_KB_RERANK_POOL', '20'))
+AI_KB_RERANK_HEADING_WEIGHT = float(os.getenv('AI_KB_RERANK_HEADING_WEIGHT', '0.2'))
+AI_KB_RERANK_CONTENT_WEIGHT = float(os.getenv('AI_KB_RERANK_CONTENT_WEIGHT', '0.05'))
+AI_KB_RERANK_DEFINITION_WEIGHT = float(os.getenv('AI_KB_RERANK_DEFINITION_WEIGHT', '0.1'))
+
+# ==============================================================================
+# AI assistant LLM (answer generation) -- see ai_services/llm.py
+# ==============================================================================
+# Separate from the embedding and freshness-scanner settings. The model
+# defaults match the ones this project already uses for the freshness scanner;
+# override them here without affecting the scanner.
+AI_LLM_PROVIDER = os.getenv('AI_LLM_PROVIDER', 'gemini').strip().lower()
+AI_LLM_MODEL = os.getenv('AI_LLM_MODEL', 'gemini-3.5-flash').strip()
+AI_LLM_FALLBACK_MODELS = [
+    name.strip()
+    for name in os.getenv('AI_LLM_FALLBACK_MODELS', 'gemini-3.5-flash-lite').split(',')
+    if name.strip()
+]
+# Server-side only. Blank = reuse GEMINI_API_KEY.
+AI_LLM_API_KEY = os.getenv('AI_LLM_API_KEY', '') or GEMINI_API_KEY
+# Optional dotted path to a custom ai_services.llm.LLMProvider subclass; overrides AI_LLM_PROVIDER.
+AI_LLM_PROVIDER_CLASS = os.getenv('AI_LLM_PROVIDER_CLASS', '').strip()
+
+
+def _env_optional(name, cast):
+    value = os.getenv(name, '').strip()
+    return cast(value) if value else None
+
+
+# Generation parameters. Per-purpose values (PLANNER / COMPOSER / RAG) override
+# the general ones; the planner runs colder so routing is stable.
+AI_LLM_TEMPERATURE = float(os.getenv('AI_LLM_TEMPERATURE', '0.2'))
+AI_LLM_MAX_OUTPUT_TOKENS = int(os.getenv('AI_LLM_MAX_OUTPUT_TOKENS', '1024'))
+AI_LLM_TOP_P = _env_optional('AI_LLM_TOP_P', float)
+AI_LLM_PLANNER_TEMPERATURE = _env_optional('AI_LLM_PLANNER_TEMPERATURE', float) or 0.0
+AI_LLM_PLANNER_MAX_OUTPUT_TOKENS = _env_optional('AI_LLM_PLANNER_MAX_OUTPUT_TOKENS', int)
+AI_LLM_COMPOSER_TEMPERATURE = _env_optional('AI_LLM_COMPOSER_TEMPERATURE', float)
+AI_LLM_COMPOSER_MAX_OUTPUT_TOKENS = _env_optional('AI_LLM_COMPOSER_MAX_OUTPUT_TOKENS', int)
+AI_LLM_RAG_TEMPERATURE = _env_optional('AI_LLM_RAG_TEMPERATURE', float)
+AI_LLM_RAG_MAX_OUTPUT_TOKENS = _env_optional('AI_LLM_RAG_MAX_OUTPUT_TOKENS', int)
+
+# Reliability. Only transient errors (429/5xx/timeouts) are retried, inside the
+# total budget; a rate-limited model is skipped for AI_LLM_COOLDOWN_SECONDS.
+AI_LLM_TIMEOUT_SECONDS = int(os.getenv('AI_LLM_TIMEOUT_SECONDS', '30'))
+AI_LLM_TOTAL_TIMEOUT_SECONDS = int(os.getenv('AI_LLM_TOTAL_TIMEOUT_SECONDS', '60'))
+AI_LLM_MAX_RETRIES = int(os.getenv('AI_LLM_MAX_RETRIES', '1'))
+AI_LLM_COOLDOWN_SECONDS = int(os.getenv('AI_LLM_COOLDOWN_SECONDS', '60'))
+# Identical requests are answered from the Django cache for this long (0 = off).
+AI_LLM_CACHE_SECONDS = int(os.getenv('AI_LLM_CACHE_SECONDS', '300'))
+# How the assistant chooses tools: "structured" (JSON plan, default) or
+# "native_tools" (the provider's function calling). Both are validated the same way.
+AI_ASSISTANT_PLANNER_MODE = os.getenv('AI_ASSISTANT_PLANNER_MODE', 'structured').strip().lower()
+
+# RAG answering (knowledge_base/answering.py). Retrieval defaults fall back to
+# the AI_KB_* values above.
+AI_RAG_TOP_K = int(os.getenv('AI_RAG_TOP_K', str(AI_KB_TOP_K)))
+AI_RAG_MIN_SCORE = float(os.getenv('AI_RAG_MIN_SCORE', str(AI_KB_MIN_SCORE)))
+AI_RAG_MAX_CHUNKS_PER_DOCUMENT = int(os.getenv('AI_RAG_MAX_CHUNKS_PER_DOCUMENT', '3'))
+AI_RAG_MAX_CONTEXT_CHARS = int(os.getenv('AI_RAG_MAX_CONTEXT_CHARS', '8000'))
+AI_RAG_MAX_QUESTION_CHARS = int(os.getenv('AI_RAG_MAX_QUESTION_CHARS', '1000'))
+
+# AI chat API (assistant/, mounted at /api/ai/).
+AI_ASSISTANT_MAX_MESSAGE_CHARS = int(os.getenv('AI_ASSISTANT_MAX_MESSAGE_CHARS', '1000'))
+# Total time all AI provider calls for one request may take (ai_services.budget).
+# Keep it below the app's request timeout (AiChatService.chatTimeout, 120 s) minus
+# a Render free-instance cold start (~50 s is common): 75 + 50 > 120 only in the
+# worst case, where the app shows its usual "server is starting up" message.
+AI_CHAT_TIME_BUDGET_SECONDS = int(os.getenv('AI_CHAT_TIME_BUDGET_SECONDS', '75'))
+AI_RAG_TIME_BUDGET_SECONDS = int(os.getenv('AI_RAG_TIME_BUDGET_SECONDS', '60'))
+AI_CHAT_MAX_BODY_BYTES = int(os.getenv('AI_CHAT_MAX_BODY_BYTES', '16384'))
+# Earlier turns sent to the model as context for follow-up questions.
+AI_CONVERSATION_HISTORY_TURNS = int(os.getenv('AI_CONVERSATION_HISTORY_TURNS', '6'))
+AI_CONVERSATION_MAX_MESSAGES = int(os.getenv('AI_CONVERSATION_MAX_MESSAGES', '200'))
+# Oldest conversations beyond this are removed when a new one is created.
+AI_MAX_CONVERSATIONS_PER_USER = int(os.getenv('AI_MAX_CONVERSATIONS_PER_USER', '100'))
+# Conversations untouched for longer are removed by `manage.py purge_ai_conversations`.
+AI_CONVERSATION_RETENTION_DAYS = int(os.getenv('AI_CONVERSATION_RETENTION_DAYS', '30'))
+
+# Marketplace analytics tools (analytics/ai_tools.py).
+# Aggregates about other sellers (category totals, trends, transaction prices,
+# order counts) are only shown when at least this many distinct sellers
+# contributed, so one store's sales cannot be read off a total.
+AI_ANALYTICS_MIN_SELLERS = int(os.getenv('AI_ANALYTICS_MIN_SELLERS', '3'))
+# Per-product sales figures of OTHER sellers' products in marketplace rankings:
+#   rank_only  rank, name, shop and unit only (default; see docs/AI_ASSISTANT_SPEC.md §10)
+#   full       also quantities, orders and revenue
+# Admins and a seller looking at their own products always get full figures.
+AI_ANALYTICS_PUBLIC_PRODUCT_FIGURES = os.getenv('AI_ANALYTICS_PUBLIC_PRODUCT_FIGURES', 'rank_only').strip().lower()
+
+# ==============================================================================
 # Seller identity verification (ID Analyzer) -- see seller_verification/
 # ==============================================================================
 # Server-side only, like GEMINI_API_KEY: never sent to Flutter, logged, stored
@@ -560,6 +694,18 @@ LOGGING = {
         'products.freshness': {
             'handlers': ['console'],
             'level': os.getenv('FRESHNESS_LOG_LEVEL', 'INFO'),
+            'propagate': False,
+        },
+        # Intents, tool names, statuses and a question hash: never message text or results.
+        'assistant': {
+            'handlers': ['console'],
+            'level': os.getenv('KNOWLEDGE_BASE_LOG_LEVEL', 'INFO'),
+            'propagate': False,
+        },
+        # File paths, counts and rule names only: never document text or keys.
+        'knowledge_base': {
+            'handlers': ['console'],
+            'level': os.getenv('KNOWLEDGE_BASE_LOG_LEVEL', 'INFO'),
             'propagate': False,
         },
         # Outcomes, status codes and provider references only: never images,

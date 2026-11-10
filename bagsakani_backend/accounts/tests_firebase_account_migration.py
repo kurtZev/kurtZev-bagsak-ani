@@ -162,6 +162,9 @@ class ExistingAccountMigrationTests(APITestCase):
         Message.objects.create(conversation=as_buyer, sender=juan, content='Is the rice fresh?')
         Message.objects.create(conversation=as_farmer, sender=maria, content='How many eggs left?')
 
+        from assistant.models import AIConversation
+        AIConversation.objects.create(user=juan, title='Who sells rice?')
+
         LogEntry.objects.create(user=juan, object_repr='Juan Farm', action_flag=ADDITION)
 
         identity = SellerVerification.objects.create(

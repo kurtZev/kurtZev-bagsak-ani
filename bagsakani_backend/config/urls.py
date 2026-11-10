@@ -37,6 +37,8 @@ urlpatterns = [
     path('api/chat/', include('chat.urls')),
     path('api/reviews/', include('reviews.urls')),
     path('api/analytics/', include('analytics.urls')),
+    path('api/knowledge-base/', include('knowledge_base.urls')),
+    path('api/ai/', include('assistant.urls')),
 ]
 
 # Serve media and static files during development
