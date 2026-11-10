@@ -38,6 +38,7 @@ import '../../widgets/motion.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/dates.dart';
+import 'package:bagsak_ani/widgets/ai_assistant_button.dart';
 import 'package:bagsak_ani/widgets/confirm_dialog.dart';
 import 'package:bagsak_ani/widgets/section_header.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
@@ -343,6 +344,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           ],
         ),
       ),
+      floatingActionButton: const AiAssistantButton(sellerMode: true),
     );
   }
 
@@ -364,7 +366,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 onRefresh: _refreshAll,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.xxl),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, 96),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 960),
@@ -392,6 +394,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           ],
         ),
       ),
+      floatingActionButton: const AiAssistantButton(sellerMode: true),
       bottomNavigationBar: _buildBottomNavBar(context),
     );
   }
@@ -413,7 +416,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             // the extra bottom space lets the last section scroll clear of
             // it instead of ending flush against the bar.
             padding: const EdgeInsets.fromLTRB(
-              AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.xxl,
+              AppSpace.lg, AppSpace.md, AppSpace.lg, 96, // room above "Ask AI"
             ),
             children: [
               // Most-used first: who you are and your store, then numbers and
@@ -445,6 +448,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           ),
         ),
       ),
+      floatingActionButton: const AiAssistantButton(sellerMode: true),
       bottomNavigationBar: _buildBottomNavBar(context),
     );
   }

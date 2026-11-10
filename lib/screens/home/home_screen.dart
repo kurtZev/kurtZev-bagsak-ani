@@ -32,6 +32,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/ai_assistant_button.dart';
 import 'package:bagsak_ani/widgets/app_nav_bar.dart';
 import 'package:bagsak_ani/widgets/section_header.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
@@ -465,26 +466,38 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 children: [
                   Expanded(
-                    child: RefreshIndicator(
-                      color: AppColors.primaryGreen,
-                      onRefresh: _loadInitialData,
-                      child: SingleChildScrollView(
-                        controller: _scrollController,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: Responsive.value(
-                            context: context,
-                            mobile: 16.0,
-                            tablet: 24.0,
-                            desktop: 32.0,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: RefreshIndicator(
+                            color: AppColors.primaryGreen,
+                            onRefresh: _loadInitialData,
+                            child: SingleChildScrollView(
+                              controller: _scrollController,
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: EdgeInsets.fromLTRB(
+                                Responsive.value(context: context, mobile: 16.0, tablet: 24.0, desktop: 32.0),
+                                16.0,
+                                Responsive.value(context: context, mobile: 16.0, tablet: 24.0, desktop: 32.0),
+                                // Room so the last row is never hidden behind "Ask AI".
+                                _selectedIndex == _homeTab ? 88.0 : 16.0,
+                              ),
+                              child: Entrance(
+                                key: ValueKey('buyer-tab-$_selectedIndex'),
+                                child: body,
+                              ),
+                            ),
                           ),
-                          vertical: 16.0,
                         ),
-                        child: Entrance(
-                          key: ValueKey('buyer-tab-$_selectedIndex'),
-                          child: body,
-                        ),
-                      ),
+                        // BagsakAni AI. Above the content, inside the body so
+                        // it never covers the bottom navigation.
+                        if (_selectedIndex == _homeTab)
+                          const Positioned(
+                            right: AppSpace.lg,
+                            bottom: AppSpace.lg,
+                            child: AiAssistantButton(),
+                          ),
+                      ],
                     ),
                   ),
                   _buildBottomNav(AppColors.primaryGreen),

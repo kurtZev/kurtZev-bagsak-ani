@@ -1224,3 +1224,50 @@ final List<_PolicySection> _sections = [
     ],
   ),
 ];
+
+// KNOWLEDGE-BASE EXPORT
+
+/// The official policies above as Markdown, one document per section, keyed
+/// by section id. BagsakAni AI answers policy questions from these exact
+/// words: test/policies_knowledge_base_test.dart writes them to
+/// bagsakani_backend/knowledge_base/documents/public/policies/ and fails when
+/// the committed files no longer match this screen. Not shown in the UI.
+///
+/// Placeholders for details that are not finalized yet ([INSERT ...]) become
+/// "not yet published", so the assistant never repeats a placeholder.
+Map<String, String> policiesAsMarkdown() {
+  String clean(String text) => text.replaceAll(RegExp(r'\[INSERT [^\]]*\]'), 'not yet published');
+  final docs = <String, String>{};
+  for (final section in _sections) {
+    final out = StringBuffer()
+      ..writeln('---')
+      ..writeln('title: ${section.title}')
+      ..writeln('category: policies')
+      ..writeln('# Generated from lib/screens/profile/policies_screen.dart. Do not edit by hand.')
+      ..writeln('---')
+      ..writeln()
+      ..writeln('# ${section.title}')
+      ..writeln()
+      ..writeln(clean(section.summary))
+      ..writeln()
+      ..writeln('Effective: $_effectiveDate. Last updated: $_lastUpdated.');
+    for (final block in section.blocks) {
+      out.writeln();
+      if (block is _H) {
+        out.writeln('## ${clean(block.text)}');
+      } else if (block is _P) {
+        out.writeln(clean(block.text));
+      } else if (block is _B) {
+        for (final item in block.items) {
+          out.writeln('- ${clean(item)}');
+        }
+      } else if (block is _Note) {
+        out.writeln('Note: ${clean(block.text)}');
+      } else if (block is _Contact) {
+        out.writeln('- ${clean(block.label)}: ${clean(block.value)}');
+      }
+    }
+    docs[section.id] = out.toString();
+  }
+  return docs;
+}
