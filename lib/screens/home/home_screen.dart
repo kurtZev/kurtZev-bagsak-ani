@@ -8,8 +8,10 @@ import '../../models/category.dart';
 import '../../services/api_service.dart';
 import '../../services/product_service.dart';
 import '../../services/cart_service.dart';
+import '../../services/home_feed_cache.dart';
 import '../../services/location_service.dart';
 import '../../services/notification_service.dart';
+import '../../widgets/app_snackbar.dart';
 import '../../widgets/bagsakani_banner_ad.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/freshness_badge.dart';
@@ -106,7 +108,36 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    _showSavedFeed();
     _loadInitialData();
+  }
+
+  /// True while no search, category or town filter is applied: the only
+  /// view that is saved to and shown from [HomeFeedCache].
+  bool get _isDefaultView =>
+      _searchController.text.trim().isEmpty &&
+      selectedCategoryId == null &&
+      selectedMunicipality == 'All 4th District';
+
+  /// Shows the feed saved on the last visit straight away, under the thin
+  /// refresh bar, while [_loadInitialData] fetches the live one. Does nothing
+  /// once fresh data (or a filter) has replaced the skeleton.
+  Future<void> _showSavedFeed() async {
+    final saved = await HomeFeedCache.load();
+    if (saved == null || !mounted || !_isLoading || allProducts.isNotEmpty || !_isDefaultView) {
+      return;
+    }
+    setState(() {
+      allProducts = saved.products.items;
+      apiCategories = saved.categories;
+      featuredProducts = saved.featured;
+      _productPage = 1;
+      // Paging continues from the live feed once it arrives, never from a
+      // saved page that the live ranking may have reordered.
+      _hasMoreProducts = false;
+      _isLoading = false;
+      _isFiltering = true;
+    });
   }
 
   @override
@@ -129,15 +160,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadInitialData() async {
+    // Products already on screen (the saved feed, or a pull-to-refresh)
+    // stay visible under the thin refresh bar instead of the skeleton.
+    final hasContent = allProducts.isNotEmpty;
     setState(() {
-      _isLoading = true;
+      _isLoading = !hasContent;
+      _isFiltering = hasContent;
       _errorMessage = null;
     });
+    final cacheForHome = _isDefaultView;
 
     try {
       // Categories and notifications do not depend on the buyer's location,
       // so they start now instead of after the GPS fix (up to 5 s).
-      final categoriesFuture = productService.getCategories();
+      final categoriesFuture = productService.getCategories(cacheForHome: cacheForHome);
       final notifFuture = notificationService.fetchNotifications();
       // They may fail while GPS is still pending; a listener now keeps that
       // from surfacing as an uncaught error. Future.wait below still gets it.
@@ -170,8 +206,13 @@ class _HomeScreenState extends State<HomeScreen> {
             ? null
             : selectedMunicipality,
         nearMe: isNear,
+        cacheForHome: cacheForHome,
       );
-      final featuredFuture = productService.getFeaturedProducts(lat: loc?.latitude, lon: loc?.longitude);
+      final featuredFuture = productService.getFeaturedProducts(
+        lat: loc?.latitude,
+        lon: loc?.longitude,
+        cacheForHome: cacheForHome,
+      );
 
       final results = await Future.wait([categoriesFuture, productsFuture, notifFuture, featuredFuture]);
       if (mounted) {
@@ -184,15 +225,24 @@ class _HomeScreenState extends State<HomeScreen> {
           _loadMoreFailed = false;
           featuredProducts = results[3] as List<Product>;
           _isLoading = false;
+          _isFiltering = false;
         });
       }
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = e.toString();
-          _isLoading = false;
-        });
+      if (!mounted) return;
+      if (allProducts.isNotEmpty) {
+        // Keep what the buyer is already looking at; say it is not live.
+        setState(() => _isFiltering = false);
+        ScaffoldMessenger.of(context).showAppSnackBar(const SnackBar(
+          content: Text("Couldn't refresh. Showing products from your last visit — pull down to try again."),
+        ));
+        return;
       }
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+        _isFiltering = false;
+      });
     }
   }
 
@@ -232,6 +282,8 @@ class _HomeScreenState extends State<HomeScreen> {
         lon: _buyerLocation?.longitude,
         municipality: targetMun,
         nearMe: isNear,
+        // Returning to the unfiltered feed refreshes the saved copy too.
+        cacheForHome: (search == null || search.isEmpty) && categoryId == null && targetMun == null && !isNear,
       );
       if (mounted) {
         setState(() {

@@ -13,6 +13,7 @@ import '../models/seller.dart';
 import '../utils/image_picking.dart';
 import '../utils/scan_debug_log.dart';
 import 'api_service.dart';
+import 'home_feed_cache.dart';
 
 class ProductService {
   static final ProductService _instance = ProductService._internal();
@@ -32,7 +33,11 @@ class ProductService {
   final Map<String, String> _unansweredScanKeys = {};
 
   /// Scan retry keys belong to the account that sent them.
-  void resetForSignOut() => _unansweredScanKeys.clear();
+  /// The saved home feed goes too: it may carry this account's follow state.
+  void resetForSignOut() {
+    _unansweredScanKeys.clear();
+    HomeFeedCache.clear();
+  }
   static final Random _keyRandom = Random.secure();
 
   String _scanKey(String identity) => _unansweredScanKeys.putIfAbsent(
@@ -86,6 +91,9 @@ class ProductService {
     bool nearMe = false,
     int page = 1,
     int? pageSize,
+    // Saves page 1 for HomeFeedCache. Only the home screen's unfiltered
+    // feed sets it.
+    bool cacheForHome = false,
   }) async {
     final queryParams = <String, dynamic>{};
     if (page > 1) {
@@ -129,7 +137,11 @@ class ProductService {
     }
 
     final response = await _api.get('/api/products/', queryParams: queryParams);
-    return PaginatedResult.fromResponse(response, Product.fromJson, page: page);
+    final result = PaginatedResult.fromResponse(response, Product.fromJson, page: page);
+    if (cacheForHome && page == 1 && result.items.isNotEmpty) {
+      HomeFeedCache.saveProducts(response);
+    }
+    return result;
   }
 
   /// GET /api/products/{id}/
@@ -139,8 +151,9 @@ class ProductService {
   }
 
   /// GET /api/categories/
-  Future<List<Category>> getCategories() async {
+  Future<List<Category>> getCategories({bool cacheForHome = false}) async {
     final response = await _api.get('/api/categories/');
+    if (cacheForHome) HomeFeedCache.saveCategories(response);
     if (response is List) {
       return response.map((item) => Category.fromJson(item as Map<String, dynamic>)).toList();
     } else if (response is Map && response['results'] is List) {
@@ -545,13 +558,14 @@ class ProductService {
   /// Returns all currently active Bagsak Presyo offers sorted by distance (nearest first).
   /// GET /api/products/featured/ — products Pro/Premium sellers are featuring
   /// right now (the server drops them the moment a plan lapses).
-  Future<List<Product>> getFeaturedProducts({double? lat, double? lon}) async {
+  Future<List<Product>> getFeaturedProducts({double? lat, double? lon, bool cacheForHome = false}) async {
     try {
       final response = await _api.get('/api/products/featured/', queryParams: {
         if (lat != null) 'lat': lat.toString(),
         if (lon != null) 'lon': lon.toString(),
       });
       if (response is List) {
+        if (cacheForHome) HomeFeedCache.saveFeatured(response);
         return response.map((item) => Product.fromJson(item as Map<String, dynamic>)).toList();
       }
     } catch (_) {}
