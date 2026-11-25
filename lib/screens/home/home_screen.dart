@@ -135,6 +135,16 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
+      // Categories and notifications do not depend on the buyer's location,
+      // so they start now instead of after the GPS fix (up to 5 s).
+      final categoriesFuture = productService.getCategories();
+      final notifFuture = notificationService.fetchNotifications();
+      // They may fail while GPS is still pending; a listener now keeps that
+      // from surfacing as an uncaught error. Future.wait below still gets it.
+      for (final early in <Future<Object?>>[categoriesFuture, notifFuture]) {
+        early.then<void>((_) {}, onError: (Object _) {});
+      }
+
       // 1. Acquire buyer location with GPS -> Saved Address -> Fallback
       LocationCoordinates? loc;
       try {
@@ -144,7 +154,6 @@ class _HomeScreenState extends State<HomeScreen> {
         debugPrint('[HomeScreen] Could not get location: $e');
       }
 
-      final categoriesFuture = productService.getCategories();
       // 2. Fetch Location-First Smart Newsfeed for 4th District, keeping
       // whatever search, town and category the buyer has chosen, so a
       // refresh or "Try again" never shows an unfiltered feed under
@@ -162,7 +171,6 @@ class _HomeScreenState extends State<HomeScreen> {
             : selectedMunicipality,
         nearMe: isNear,
       );
-      final notifFuture = notificationService.fetchNotifications();
       final featuredFuture = productService.getFeaturedProducts(lat: loc?.latitude, lon: loc?.longitude);
 
       final results = await Future.wait([categoriesFuture, productsFuture, notifFuture, featuredFuture]);
@@ -1114,6 +1122,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Product photos are uploaded at up to 1200 px; a grid card is ~180 dp
+  /// wide. Decoding at this width (3x density) instead of full size keeps
+  /// scrolling smooth and memory low on budget phones; it looks the same.
+  static const int _cardImageDecodeWidth = 600;
+
   Widget _buildImageWidget(String? imageSource) {
     if (imageSource == null || imageSource.trim().isEmpty) {
       return Icon(Icons.image_outlined, color: AppColors.secondaryText);
@@ -1123,6 +1136,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return Image.network(
         trimmed,
         frameBuilder: skeletonImageFrameBuilder,
+        cacheWidth: _cardImageDecodeWidth,
         fit: BoxFit.cover,
         errorBuilder: (c, e, s) => Icon(Icons.image_outlined, color: AppColors.secondaryText),
       );
@@ -1132,6 +1146,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return Image.network(
         url,
         frameBuilder: skeletonImageFrameBuilder,
+        cacheWidth: _cardImageDecodeWidth,
         fit: BoxFit.cover,
         errorBuilder: (c, e, s) => Icon(Icons.image_outlined, color: AppColors.secondaryText),
       );

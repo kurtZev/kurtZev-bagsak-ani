@@ -25,10 +25,18 @@ def _send_in_background(**mail_kwargs) -> bool:
             # Never the address or the message: it can hold codes or links.
             logger.error('Failed to send email: %s', type(e).__name__)
 
+    def _send_in_thread():
+        try:
+            _send()
+        finally:
+            # Return any DB connection the thread opened to the pool.
+            from django.db import connection
+            connection.close()
+
     if settings.EMAIL_BACKEND.endswith('locmem.EmailBackend'):
         _send()
     else:
-        threading.Thread(target=_send, daemon=True).start()
+        threading.Thread(target=_send_in_thread, daemon=True).start()
     return True
 
 

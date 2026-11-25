@@ -75,6 +75,40 @@ def following_count(user) -> int:
     ).count()
 
 
+def followers_counts(user_ids) -> dict:
+    """``{user_id: followers_count(user_id)}`` for many accounts in one query.
+    Accounts nobody follows are absent from the result."""
+    from django.db.models import Count
+
+    rows = (
+        Follow.objects.filter(
+            following_id__in=list(user_ids),
+            follower__is_active=True,
+            follower__deleted_at__isnull=True,
+        )
+        .values('following_id')
+        .annotate(n=Count('id'))
+    )
+    return {row['following_id']: row['n'] for row in rows}
+
+
+def following_counts(user_ids) -> dict:
+    """``{user_id: following_count(user_id)}`` for many accounts in one query.
+    Accounts that follow nobody are absent from the result."""
+    from django.db.models import Count
+
+    rows = (
+        Follow.objects.filter(
+            follower_id__in=list(user_ids),
+            following__is_active=True,
+            following__deleted_at__isnull=True,
+        )
+        .values('follower_id')
+        .annotate(n=Count('id'))
+    )
+    return {row['follower_id']: row['n'] for row in rows}
+
+
 def is_following(viewer, target) -> bool:
     if not _is_signed_in(viewer):
         return False

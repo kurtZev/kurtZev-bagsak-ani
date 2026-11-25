@@ -72,6 +72,18 @@ class ApiService {
 
   static String baseUrl = defaultBaseUrl;
 
+  /// One HTTP client reused for every request, so the TCP + TLS connection
+  /// to the backend stays open between calls (HTTP keep-alive). The
+  /// top-level `http.get`/`http.post` helpers open and close a fresh
+  /// connection each time, which on mobile data costs several round trips
+  /// before every request.
+  ///
+  /// Kept per [Zone] because tests substitute the client with
+  /// `http.runWithClient`, which only applies to clients created inside that
+  /// zone; the running app uses a single zone and therefore a single client.
+  static final Expando<http.Client> _clients = Expando<http.Client>();
+  http.Client get _client => _clients[Zone.current] ??= http.Client();
+
   /// Login/register are often the first request a user makes, so they may hit
   /// a sleeping Render instance that needs close to a minute to wake up.
   static const Duration _authTimeout = Duration(seconds: 60);
@@ -473,7 +485,7 @@ class ApiService {
     final http.Response response;
     try {
       final uri = _buildUri('/api/auth/token/refresh/');
-      response = await http
+      response = await _client
           .post(
             uri,
             headers: {'Content-Type': 'application/json'},
@@ -605,7 +617,7 @@ class ApiService {
     return _executeWithRetry(() async {
       final uri = _buildUri(endpoint, queryParams);
       final headers = await _getHeaders();
-      final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 15));
+      final response = await _client.get(uri, headers: headers).timeout(const Duration(seconds: 15));
       return _processResponse(response);
     });
   }
@@ -628,7 +640,7 @@ class ApiService {
     return _executeWithRetry(renew: renewOnUnauthorized, () async {
       final uri = _buildUri(endpoint);
       final headers = await _getHeaders();
-      final response = await http
+      final response = await _client
           .post(
             uri,
             headers: headers,
@@ -643,7 +655,7 @@ class ApiService {
     return _executeWithRetry(() async {
       final uri = _buildUri(endpoint);
       final headers = await _getHeaders();
-      final response = await http
+      final response = await _client
           .put(
             uri,
             headers: headers,
@@ -658,7 +670,7 @@ class ApiService {
     return _executeWithRetry(() async {
       final uri = _buildUri(endpoint);
       final headers = await _getHeaders();
-      final response = await http
+      final response = await _client
           .patch(
             uri,
             headers: headers,
@@ -673,7 +685,7 @@ class ApiService {
     return _executeWithRetry(() async {
       final uri = _buildUri(endpoint);
       final headers = await _getHeaders();
-      final response = await http
+      final response = await _client
           .delete(
             uri,
             headers: headers,
@@ -732,7 +744,7 @@ class ApiService {
         }
       }
 
-      final streamedResponse = await request.send().timeout(const Duration(seconds: 30));
+      final streamedResponse = await _client.send(request).timeout(const Duration(seconds: 30));
       final response = await http.Response.fromStream(streamedResponse);
       return _processResponse(response);
     });
@@ -778,7 +790,7 @@ class ApiService {
       }
 
       onProgress?.call(0.05);
-      final streamedResponse = await request.send().timeout(timeout);
+      final streamedResponse = await _client.send(request).timeout(timeout);
 
       // The request is on the wire; what remains is the server writing the
       // files and replying.

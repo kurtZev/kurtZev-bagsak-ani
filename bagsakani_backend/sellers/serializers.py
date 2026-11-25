@@ -95,7 +95,12 @@ class SellerFollowMixin:
         annotated = getattr(obj, 'following_count', None)
         if annotated is not None:
             return annotated
-        return following_count(obj.user_id)
+        # Cached per account so a product list with many cards from the same
+        # shop counts once (products.services.listing preloads it in bulk).
+        cache = self.context.setdefault('_user_following_count_cache', {})
+        if obj.user_id not in cache:
+            cache[obj.user_id] = following_count(obj.user_id)
+        return cache[obj.user_id]
 
 
 class PaidPlanMixin:

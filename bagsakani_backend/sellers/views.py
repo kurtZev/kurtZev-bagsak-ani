@@ -156,17 +156,19 @@ class SellerProductsView(APIView):
             id=id,
             status=SellerProfile.Status.APPROVED,
         )
+        from products.services.listing import with_card_relations
+        from products.services.promotions import with_placement_flags
         from products.services.visibility import publicly_listed
 
         # Listings beyond the seller's current plan limit stay hidden (not deleted).
-        products = publicly_listed(seller.products.all()).prefetch_related('bulk_prices')
+        products = list(with_placement_flags(publicly_listed(with_card_relations(seller.products.all()))))
         serializer = ProductSerializer(products, many=True, context={'request': request})
         return Response(
             {
                 "seller_id": seller.id,
                 "shop_name": seller.shop_name,
                 "products": serializer.data,
-                "count": products.count(),
+                "count": len(products),
             },
             status=status.HTTP_200_OK
         )

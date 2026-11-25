@@ -347,6 +347,163 @@ def calculate_buyer_interest_score(buyer, product) -> tuple[int, dict]:
     return final_score, breakdown
 
 
+class BuyerInterestProfile:
+    """
+    The buyer's history behind :func:`calculate_buyer_interest_score`, loaded
+    once (seven queries) so scoring many products costs no further queries.
+
+    The newsfeed ranks every product matching the buyer's filters, and the
+    per-product function runs about seven queries for each of them -- each a
+    network round trip to the database. ``score()`` applies exactly the same
+    rules and weights to the preloaded data; tests_recommendation pins the two
+    to the same results.
+    """
+
+    _RECENT_STATUSES = (Order.Status.COMPLETED, Order.Status.TO_RECEIVE, Order.Status.TO_SHIP)
+
+    def __init__(self, buyer, now=None):
+        from collections import Counter
+
+        now = now or timezone.now()
+        thirty_days_ago = now - timedelta(days=30)
+        fourteen_days_ago = now - timedelta(days=14)
+        seven_days_ago = now - timedelta(days=7)
+
+        recent_items = OrderItem.objects.filter(
+            order__user=buyer,
+            order__created_at__gte=thirty_days_ago,
+            order__status__in=self._RECENT_STATUSES,
+        ).values_list('product_id', 'product__category_id')
+        self.recent_product_ids = set()
+        self.recent_category_ids = set()
+        for product_id, category_id in recent_items:
+            self.recent_product_ids.add(product_id)
+            self.recent_category_ids.add(category_id)
+        self.has_any_recent_order = Order.objects.filter(
+            user=buyer,
+            created_at__gte=thirty_days_ago,
+            status__in=self._RECENT_STATUSES,
+        ).exists()
+
+        self.completed_by_category = Counter(dict(
+            OrderItem.objects.filter(order__user=buyer, order__status=Order.Status.COMPLETED)
+            .values('product__category_id')
+            .annotate(n=Count('id'))
+            .values_list('product__category_id', 'n')
+        ))
+
+        self.recent_searches = [
+            (query or '').lower()
+            for query in ProductInteraction.objects.filter(
+                user=buyer,
+                interaction_type=ProductInteraction.InteractionType.SEARCH,
+                created_at__gte=fourteen_days_ago,
+            ).values_list('search_query', flat=True)
+        ]
+
+        self.views_by_product = Counter()
+        self.views_by_category = Counter()
+        self.views_by_both = Counter()
+        for product_id, category_id in ProductInteraction.objects.filter(
+            user=buyer,
+            interaction_type=ProductInteraction.InteractionType.VIEW,
+            created_at__gte=seven_days_ago,
+        ).values_list('product_id', 'category_id'):
+            self.views_by_product[product_id] += 1
+            self.views_by_category[category_id] += 1
+            self.views_by_both[(product_id, category_id)] += 1
+
+        self.favorite_product_ids = set()
+        self.favorite_category_ids = set()
+        self.favorite_seller_ids = set()
+        for product_id, category_id, seller_id in ProductInteraction.objects.filter(
+            user=buyer,
+            interaction_type=ProductInteraction.InteractionType.FAVORITE,
+        ).values_list('product_id', 'category_id', 'seller_id'):
+            self.favorite_product_ids.add(product_id)
+            self.favorite_category_ids.add(category_id)
+            self.favorite_seller_ids.add(seller_id)
+
+        self.bought_from_seller_ids = set(
+            OrderItem.objects.filter(
+                order__user=buyer,
+                order__status__in=[Order.Status.COMPLETED, Order.Status.TO_RECEIVE],
+            ).values_list('seller_id', flat=True)
+        )
+
+    def score(self, product) -> tuple[int, dict]:
+        score = 0
+        breakdown = {}
+        category_id = product.category_id
+
+        # Factor 1: recent purchases
+        if product.pk in self.recent_product_ids:
+            pts = INTEREST_WEIGHTS['SAME_PRODUCT_RECENT_PURCHASE']
+            score += pts
+            breakdown['recent_product_purchase'] = pts
+        elif category_id:
+            if category_id in self.recent_category_ids:
+                pts = INTEREST_WEIGHTS['SAME_CATEGORY_RECENT_PURCHASE']
+                score += pts
+                breakdown['recent_category_purchase'] = pts
+            elif self.has_any_recent_order:
+                pts = INTEREST_WEIGHTS['RELATED_CATEGORY_PURCHASE']
+                score += pts
+                breakdown['recent_general_purchase'] = pts
+
+        # Factor 2: purchase frequency in this category
+        if category_id:
+            category_order_count = self.completed_by_category.get(category_id, 0)
+            if category_order_count >= 3:
+                pts = INTEREST_WEIGHTS['CATEGORY_PURCHASE_FREQUENCY']
+                score += pts
+                breakdown['category_frequency'] = pts
+            elif category_order_count >= 1:
+                pts = round(INTEREST_WEIGHTS['CATEGORY_PURCHASE_FREQUENCY'] * 0.5)
+                score += pts
+                breakdown['category_frequency'] = pts
+
+        # Factor 3: search history (case-insensitive substring, like icontains)
+        search_terms = []
+        if product.name:
+            search_terms.append(product.name.lower())
+            search_terms.extend(w.lower() for w in product.name.split() if len(w) > 2)
+        if product.category:
+            search_terms.append(product.category.name.lower())
+        if search_terms and any(term in query for query in self.recent_searches for term in search_terms):
+            pts = INTEREST_WEIGHTS['RECENT_SEARCH_MATCH']
+            score += pts
+            breakdown['search_history'] = pts
+
+        # Factor 4: views of this product or its category
+        recent_views = self.views_by_product.get(product.pk, 0)
+        if category_id:
+            recent_views += self.views_by_category.get(category_id, 0)
+            recent_views -= self.views_by_both.get((product.pk, category_id), 0)
+        if recent_views > 0:
+            pts = min(INTEREST_WEIGHTS['PRODUCT_VIEW_MATCH'], recent_views * 5)
+            score += pts
+            breakdown['product_views'] = pts
+
+        # Factor 5: favorites (product, category or seller)
+        if (
+            product.pk in self.favorite_product_ids
+            or (category_id and category_id in self.favorite_category_ids)
+            or (product.seller_id and product.seller_id in self.favorite_seller_ids)
+        ):
+            pts = INTEREST_WEIGHTS['FAVORITE_MATCH']
+            score += pts
+            breakdown['favorites'] = pts
+
+        # Factor 6: seller relationship
+        if product.seller_id and product.seller_id in self.bought_from_seller_ids:
+            pts = INTEREST_WEIGHTS['SELLER_RELATIONSHIP']
+            score += pts
+            breakdown['seller_relationship'] = pts
+
+        return min(score, INTEREST_WEIGHTS['MAX_SCORE']), breakdown
+
+
 # ==============================================================================
 # 4. TWO-STAGE RECOMMENDATION ALGORITHM
 # ==============================================================================
@@ -686,6 +843,11 @@ def rank_newsfeed_products(products_list, buyer_lat=None, buyer_lon=None, buyer=
             buyer_lat, buyer_lon = resolved_lat, resolved_lon
 
     has_buyer_location = (buyer_lat is not None and buyer_lon is not None)
+    products_list = list(products_list)
+    interest_profile = (
+        BuyerInterestProfile(buyer, now=now)
+        if buyer and buyer.is_authenticated and products_list else None
+    )
 
     for prod in products_list:
         # 1. Distance & Tier
@@ -706,8 +868,8 @@ def rank_newsfeed_products(products_list, buyer_lat=None, buyer_lon=None, buyer=
         bagsak_sort = 0 if is_bagsak else 1
 
         # 3. Interest Score
-        if buyer and buyer.is_authenticated:
-            interest_score, _ = calculate_buyer_interest_score(buyer, prod)
+        if interest_profile is not None:
+            interest_score, _ = interest_profile.score(prod)
         else:
             interest_score = 0
 

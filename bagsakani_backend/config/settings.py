@@ -176,6 +176,31 @@ if _db['ENGINE'].endswith('postgresql'):
     _db.setdefault('OPTIONS', {}).setdefault('sslmode', os.getenv('DB_SSLMODE', 'require'))
     _db['OPTIONS'].setdefault('connect_timeout', 10)
 
+    # Client-side connection pool (psycopg_pool, Django >= 5.1).
+    # Without it every request opened a brand-new TLS connection to the
+    # Supabase pooler and closed it again: measured at ~1.2 s per connection
+    # from the Philippines, i.e. several network round trips paid before the
+    # first query of *every* API call. The pool keeps a few authenticated
+    # connections open and hands one to each request.
+    #
+    # Safe with the transaction pooler (6543): Django already disables
+    # prepared statements for psycopg 3 (prepare_threshold=None), server-side
+    # cursors stay off above, and each connection is checked before reuse so
+    # one dropped while the instance slept is replaced instead of failing.
+    # DB_POOL=false restores the old connect-per-request behaviour.
+    if os.getenv('DB_POOL', 'true').lower() in ('true', '1', 't', 'yes'):
+        _db['CONN_MAX_AGE'] = 0  # required by Django when pooling
+        _db['CONN_HEALTH_CHECKS'] = True
+        _db['OPTIONS']['pool'] = {
+            'min_size': int(os.getenv('DB_POOL_MIN_SIZE', '1')),
+            'max_size': int(os.getenv('DB_POOL_MAX_SIZE', '8')),
+            # Wait at most this long for a free connection before erroring.
+            'timeout': float(os.getenv('DB_POOL_TIMEOUT', '15')),
+            # Close connections idle this long; Supavisor drops idle clients.
+            'max_idle': float(os.getenv('DB_POOL_MAX_IDLE', '240')),
+            'max_lifetime': float(os.getenv('DB_POOL_MAX_LIFETIME', '1800')),
+        }
+
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
@@ -584,9 +609,7 @@ AI_KB_MIN_SCORE = float(os.getenv('AI_KB_MIN_SCORE', '0.5'))
 # Hybrid re-rank: a wider vector pool reordered by keyword/heading/definition
 # bonuses (knowledge_base/retrieval.py). Reported scores stay cosine similarity.
 AI_KB_HYBRID_RERANK = os.getenv('AI_KB_HYBRID_RERANK', 'true').strip().lower() in ('1', 'true', 'yes')
-# Vector candidates the re-rank looks at. Policy chunks score within a narrow band,
-# so the right chunk can sit far down the vector order (37th of 78 in production).
-AI_KB_RERANK_POOL = int(os.getenv('AI_KB_RERANK_POOL', '60'))
+AI_KB_RERANK_POOL = int(os.getenv('AI_KB_RERANK_POOL', '20'))
 AI_KB_RERANK_HEADING_WEIGHT = float(os.getenv('AI_KB_RERANK_HEADING_WEIGHT', '0.2'))
 AI_KB_RERANK_CONTENT_WEIGHT = float(os.getenv('AI_KB_RERANK_CONTENT_WEIGHT', '0.05'))
 AI_KB_RERANK_DEFINITION_WEIGHT = float(os.getenv('AI_KB_RERANK_DEFINITION_WEIGHT', '0.1'))

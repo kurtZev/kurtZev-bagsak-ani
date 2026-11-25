@@ -32,6 +32,7 @@ from subscriptions.entitlements import (
 from subscriptions.models import AIScanUsage
 from .models import Category, Product, ProductInteraction
 from .serializers import CategorySerializer, ProductSerializer, ProductInteractionSerializer
+from .services.listing import with_card_relations
 from .services.promotions import with_placement_flags, with_placement_rank
 from .services.visibility import is_publicly_listed, publicly_listed
 from .permissions import IsAdminOrReadOnly, IsAdminOrApprovedSellerCreateOrReadOnly, IsProductSellerOrAdminOrReadOnly
@@ -108,10 +109,7 @@ class ProductListCreateView(generics.ListCreateAPIView):
     def get_queryset(self):
         # Only listings within each seller's plan limit are public; over-limit
         # products are kept and restored automatically on upgrade.
-        queryset = with_placement_flags(publicly_listed(
-            Product.objects.select_related('seller', 'category', 'seller__user', 'seller__user__subscription')
-            .prefetch_related('bulk_prices')
-        ))
+        queryset = with_placement_flags(publicly_listed(with_card_relations(Product.objects.all())))
 
         # Search parameter (?search=tomato)
         search = self.request.query_params.get('search')
@@ -293,6 +291,13 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
     lookup_field = 'id'
     throttle_scope = 'product_modify'
 
+    def get_queryset(self):
+        # Reads load every relation the card needs up front; writes keep the
+        # plain queryset so the update path never sees a stale prefetch.
+        if self.request.method in ('GET', 'HEAD'):
+            return with_placement_flags(with_card_relations(Product.objects.all()))
+        return super().get_queryset()
+
     def retrieve(self, request, *args, **kwargs):
         """Track product view for interest scoring (authenticated buyers)."""
         instance = self.get_object()
@@ -341,12 +346,9 @@ class SellerMyProductsView(generics.ListCreateAPIView):
         user = self.request.user
         if not hasattr(user, 'seller_profile'):
             return Product.objects.none()
-        return (
-            Product.objects.filter(seller=user.seller_profile)
-            .select_related('category', 'seller__user__subscription')
-            .prefetch_related('bulk_prices')
-            .order_by('-created_at')
-        )
+        return with_placement_flags(
+            with_card_relations(Product.objects.filter(seller=user.seller_profile))
+        ).order_by('-created_at')
 
     def perform_create(self, serializer):
         product = serializer.save()
@@ -427,7 +429,9 @@ class ProductFavoriteListView(generics.ListAPIView):
             interaction_type=ProductInteraction.InteractionType.FAVORITE,
             product__isnull=False,
         ).values_list('product_id', flat=True)
-        return publicly_listed(Product.objects.filter(id__in=fav_product_ids)).select_related('seller', 'category')
+        return with_placement_flags(publicly_listed(
+            with_card_relations(Product.objects.filter(id__in=fav_product_ids))
+        ))
  
  
 class ServiceAreaListView(APIView):
@@ -468,6 +472,11 @@ def _log_interaction_async(user, interaction_type, product=None, category=None, 
             )
         except Exception as e:
             logger.warning(f"ProductInteraction log failed: {e}")
+        finally:
+            # Hand the thread's connection back to the pool (settings DB_POOL);
+            # a finished thread never returns it on its own.
+            from django.db import connection
+            connection.close()
 
     threading.Thread(target=_do_log, daemon=True).start()
 
@@ -947,7 +956,7 @@ class BagsakPresyoListView(generics.ListAPIView):
             bagsak_is_active=True,
         )).exclude(
             bagsak_expires_at__lte=now
-        )).select_related('seller', 'category').order_by('-bagsak_started_at')
+        )).order_by('-bagsak_started_at')
 
         # Check and auto-deactivate expired/sold-out products on read
         live_ids = []
@@ -957,7 +966,7 @@ class BagsakPresyoListView(generics.ListAPIView):
             else:
                 p.check_and_update_bagsak_status()
 
-        return qs.filter(id__in=live_ids)
+        return with_card_relations(qs.filter(id__in=live_ids))
 
     def list(self, request, *args, **kwargs):
         queryset = self.get_queryset()
@@ -1059,9 +1068,7 @@ class FeaturedProductListView(generics.ListAPIView):
             starts_at__lte=now, ends_at__gt=now,
         ).values('product_id')
         queryset = with_placement_flags(publicly_listed(
-            Product.objects.filter(id__in=featured_ids)
-            .select_related('seller__user__subscription', 'category')
-            .prefetch_related('bulk_prices')
+            with_card_relations(Product.objects.filter(id__in=featured_ids))
         )).filter(is_priority_seller=True, has_featured_window=True)
 
         try:

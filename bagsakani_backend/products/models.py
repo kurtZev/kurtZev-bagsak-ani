@@ -208,7 +208,13 @@ class Product(models.Model):
             return self.image.name
         if not self.pk:
             return ''
-        primary = self.images.filter(is_primary=True).only('image').first()
+        # Listings prefetch the gallery (products.services.listing); reuse it
+        # instead of one query per product. Same ordering as Meta.ordering.
+        prefetched = getattr(self, '_prefetched_objects_cache', {}).get('images')
+        if prefetched is not None:
+            primary = next((img for img in prefetched if img.is_primary), None)
+        else:
+            primary = self.images.filter(is_primary=True).only('image').first()
         return primary.image.name if primary and primary.image else ''
 
     @property

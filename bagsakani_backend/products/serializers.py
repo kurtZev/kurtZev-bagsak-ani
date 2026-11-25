@@ -130,6 +130,22 @@ class ProductImageSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class ProductListSerializer(serializers.ListSerializer):
+    """
+    Serializes a list of products after loading the per-shop figures of all
+    their sellers in bulk (ratings, follower counts), so a page of cards costs
+    a fixed number of queries instead of a few per card.
+    """
+
+    def to_representation(self, data):
+        from django.db import models as dj_models
+        from products.services.listing import preload_seller_stats
+
+        items = list(data.all() if isinstance(data, dj_models.manager.BaseManager) else data)
+        preload_seller_stats(self.context, (getattr(p, 'seller', None) for p in items))
+        return super().to_representation(items)
+
+
 class ProductSerializer(serializers.ModelSerializer):
     seller = SellerPublicSerializer(read_only=True)
     category = CategorySummarySerializer(read_only=True)
@@ -220,6 +236,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
+        list_serializer_class = ProductListSerializer
         fields = [
             'id',
             'seller',
@@ -416,9 +433,15 @@ class ProductSerializer(serializers.ModelSerializer):
 
         if obj.pk is None or not seller_has_paid_feature(obj.seller, plans.SCHEDULED_SALE):
             return None
-        sale = obj.scheduled_sales.filter(
-            status=ScheduledSale.Status.SCHEDULED, ends_at__gt=tz.now(),
-        ).order_by('starts_at').first()
+        now = tz.now()
+        prefetched = getattr(obj, 'prefetched_sales', None)
+        if prefetched is not None:
+            # Already SCHEDULED and ordered by starts_at (services.listing).
+            sale = next((s for s in prefetched if s.status == ScheduledSale.Status.SCHEDULED and s.ends_at > now), None)
+        else:
+            sale = obj.scheduled_sales.filter(
+                status=ScheduledSale.Status.SCHEDULED, ends_at__gt=now,
+            ).order_by('starts_at').first()
         if sale is None:
             return None
         return {
