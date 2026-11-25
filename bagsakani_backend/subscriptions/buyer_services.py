@@ -36,6 +36,7 @@ DOWNGRADE_NOT_ALLOWED = 'DOWNGRADE_NOT_ALLOWED'
 SUBSCRIPTION_PENDING_APPROVAL = 'SUBSCRIPTION_PENDING_APPROVAL'
 PAYMENT_ACCOUNT_UNAVAILABLE = 'PAYMENT_ACCOUNT_UNAVAILABLE'
 NOT_PENDING = 'NOT_PENDING'
+REFERENCE_ALREADY_USED = 'REFERENCE_ALREADY_USED'
 
 # Per-plan action the app renders on each plan card.
 ACTION_CURRENT = 'CURRENT'
@@ -133,6 +134,18 @@ def submit_buyer_request(user, plan_id, receipt, payment_reference=''):
                     SUBSCRIPTION_PENDING_APPROVAL,
                     'You already have a subscription request awaiting admin approval.',
                 )
+
+            # One GCash payment backs one subscription: a reference already
+            # pending or approved (buyer or seller plan, any account) is
+            # refused, as for seller plans (services._reference_in_use).
+            reference = (payment_reference or '').strip()
+            if reference:
+                from .services import _reference_in_use, normalize_reference
+                if _reference_in_use(reference) or _reference_in_use(normalize_reference(reference)):
+                    raise BuyerSubscriptionError(
+                        REFERENCE_ALREADY_USED,
+                        'This GCash reference number was already used for another payment.',
+                    )
 
             active = active_buyer_subscription(user)
             if active is not None:

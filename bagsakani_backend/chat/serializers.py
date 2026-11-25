@@ -3,7 +3,7 @@ from rest_framework import serializers
 from sellers.models import SellerProfile
 from products.models import Product
 from config.upload_validation import validate_image_upload
-from .models import Conversation, Message
+from .models import MAX_MESSAGE_CHARS, Conversation, Message
 
 User = get_user_model()
 
@@ -113,6 +113,11 @@ class MessageCreateSerializer(serializers.ModelSerializer):
 
         if msg_type == Message.MessageType.TEXT and not content:
             raise serializers.ValidationError({'content': 'Text message cannot be empty.'})
+
+        if len(content) > MAX_MESSAGE_CHARS:
+            raise serializers.ValidationError(
+                {'content': f'Messages can be at most {MAX_MESSAGE_CHARS} characters.'}
+            )
 
         if msg_type == Message.MessageType.IMAGE and not image:
             raise serializers.ValidationError({'image': 'Image file is required for image messages.'})

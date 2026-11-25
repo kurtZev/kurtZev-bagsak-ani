@@ -30,7 +30,19 @@ if not DEBUG and SECRET_KEY.startswith('django-insecure-'):
     from django.core.exceptions import ImproperlyConfigured
     raise ImproperlyConfigured('SECRET_KEY must be set in the environment when DEBUG is False.')
 
+# DEBUG defaults to True for local runs, so a Render service missing the DEBUG
+# variable would serve stack traces, settings and SQL to anyone. Render sets
+# RENDER=true on every service: refuse to boot there with DEBUG on.
+if DEBUG and os.getenv('RENDER', '').lower() == 'true' and 'test' not in sys.argv:
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured('DEBUG must be False on Render. Set DEBUG=False in the environment.')
+
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', '*').split(',') if host.strip()]
+if not DEBUG and '*' in ALLOWED_HOSTS and 'test' not in sys.argv:
+    print(
+        'WARNING: ALLOWED_HOSTS is "*" with DEBUG off. Set ALLOWED_HOSTS to the '
+        'service hostname(s), e.g. bagsakani-backend.onrender.com.'
+    )
 
 
 # Application definition
@@ -247,6 +259,14 @@ SUPABASE_VERIFICATION_URL_EXPIRE_SECONDS = int(
     os.getenv('SUPABASE_VERIFICATION_URL_EXPIRE_SECONDS', 300)
 )
 
+# Chat photos are private to the two participants. They default to the
+# existing private bucket (under chat_images/), so no new bucket is needed;
+# set SUPABASE_CHAT_BUCKET to keep them in a bucket of their own. Signed URLs
+# last longer than verification ones because an open chat screen keeps
+# showing them; the message list re-signs them on every fetch.
+SUPABASE_CHAT_BUCKET = os.getenv('SUPABASE_CHAT_BUCKET', '') or SUPABASE_VERIFICATION_BUCKET
+SUPABASE_CHAT_URL_EXPIRE_SECONDS = int(os.getenv('SUPABASE_CHAT_URL_EXPIRE_SECONDS', 3600))
+
 SUPABASE_STORAGE_CONFIGURED = bool(
     SUPABASE_URL
     and SUPABASE_S3_ENDPOINT
@@ -404,6 +424,8 @@ REST_FRAMEWORK = {
         # Chat (REST and WebSocket share chat_message)
         'chat_conversation': '30/h',
         'chat_message': '30/m',
+        # Typing indicators over the WebSocket (dropped beyond this).
+        'chat_typing': '60/m',
 
         # AI assistant questions: each one is a paid embedding + LLM call.
         'knowledge_base_ask': os.getenv('AI_RAG_RATE', '30/h'),
@@ -440,14 +462,24 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '0'))
+    # onrender.com is served over HTTPS only, so browsers may pin it.
+    SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000'))
+    # Render already redirects HTTP to HTTPS at its edge; opt in to a second
+    # redirect here for hosts that do not.
+    SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'False').lower() in ('true', '1', 't', 'yes')
+    SECURE_REDIRECT_EXEMPT = [r'^healthz$']
+    SESSION_COOKIE_HTTPONLY = True
+    SECURE_REFERRER_POLICY = 'same-origin'
 
 
 # Simple JWT Configuration
 # https://django-rest-framework-simplejwt.readthedocs.io/
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
+    # Short-lived: a leaked access token cannot be revoked individually. The
+    # app renews it from the refresh token before it expires
+    # (ApiService.getValidAccessToken) and retries once on a 401.
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=int(os.getenv('JWT_ACCESS_TOKEN_MINUTES', '60'))),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'ROTATE_REFRESH_TOKENS': False,
     'BLACKLIST_AFTER_ROTATION': False,

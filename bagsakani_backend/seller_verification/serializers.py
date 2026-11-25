@@ -30,7 +30,9 @@ def _check_size(uploaded, min_side, label):
 
 
 def _document_image(value, label):
-    validate_image_upload(value, max_mb=settings.SELLER_VERIFICATION_MAX_DOCUMENT_MB, field_label=label)
+    # Private bucket; the original goes to the ID provider unchanged.
+    validate_image_upload(value, max_mb=settings.SELLER_VERIFICATION_MAX_DOCUMENT_MB, field_label=label,
+                          strip_metadata=False)
     return _check_size(value, MIN_DOCUMENT_SIDE, label)
 
 
@@ -63,7 +65,8 @@ class SelfieSubmitSerializer(serializers.Serializer):
 
     def validate_selfie(self, frames):
         for frame in frames:
-            validate_image_upload(frame, max_mb=settings.SELLER_VERIFICATION_MAX_SELFIE_MB, field_label='Selfie')
+            validate_image_upload(frame, max_mb=settings.SELLER_VERIFICATION_MAX_SELFIE_MB, field_label='Selfie',
+                                  strip_metadata=False)
             _check_size(frame, MIN_SELFIE_SIDE, 'The selfie')
         return frames
 

@@ -111,9 +111,8 @@ class ReviewCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 f'You can attach up to {MAX_PHOTOS_PER_REVIEW} photos.'
             )
-        for uploaded in value:
-            validate_photo_file(uploaded)
-        return value
+        # The cleaned copies (EXIF/GPS removed) are the ones saved.
+        return [validate_photo_file(uploaded) for uploaded in value]
 
     def validate(self, attrs):
         user = self.context['request'].user
@@ -191,9 +190,8 @@ class ReviewUpdateSerializer(serializers.Serializer):
     )
 
     def validate_photos(self, value):
-        for uploaded in value:
-            validate_photo_file(uploaded)
-        return value
+        # The cleaned copies (EXIF/GPS removed) are the ones saved.
+        return [validate_photo_file(uploaded) for uploaded in value]
 
     def validate(self, attrs):
         review = self.instance

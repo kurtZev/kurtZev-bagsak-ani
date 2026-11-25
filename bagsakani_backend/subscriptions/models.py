@@ -585,7 +585,8 @@ class SubscriptionPaymentAccount(models.Model):
         qr = self.qr_code
         if qr and not getattr(qr, '_committed', True):
             try:
-                validate_image_upload(qr.file, max_mb=self.QR_MAX_MB, field_label='GCash QR code')
+                validate_image_upload(qr.file, max_mb=self.QR_MAX_MB, field_label='GCash QR code',
+                                      strip_metadata=False)
             except DRFValidationError as exc:
                 raise ValidationError({'qr_code': [str(msg) for msg in exc.detail]})
 

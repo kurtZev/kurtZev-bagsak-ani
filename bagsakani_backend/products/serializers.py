@@ -537,9 +537,8 @@ class ProductSerializer(serializers.ModelSerializer):
         return validate_image_file(value)
 
     def validate_new_images(self, value):
-        for image_file in value:
-            validate_image_file(image_file)
-        return value
+        # The cleaned copies (EXIF/GPS removed) are the ones saved.
+        return [validate_image_file(image_file) for image_file in value]
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -715,11 +714,15 @@ class ProductSerializer(serializers.ModelSerializer):
         scan_token = validated_data.pop('freshness_scan_token', '')
         # Read before anything is saved: storage may move a large temporary upload.
         cover_bytes = None
+        cover_fingerprint = None
         cover_file = new_images[0] if new_images else validated_data.get('image')
         if scan_token and cover_file:
             cover_file.seek(0)
             cover_bytes = cover_file.read()
             cover_file.seek(0)
+            # The scan token is bound to the photo the app sent, before its
+            # metadata was stripped (config.upload_validation).
+            cover_fingerprint = getattr(cover_file, 'source_sha256', None)
 
         # Determine seller
         if 'seller' not in validated_data:
@@ -762,7 +765,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
         if cover_bytes:
             from products.services.freshness_verification import apply_scan_token
-            if apply_scan_token(product, scan_token, cover_bytes, user):
+            if apply_scan_token(product, scan_token, cover_bytes, user, fingerprint=cover_fingerprint):
                 product.refresh_from_db()
 
         return product

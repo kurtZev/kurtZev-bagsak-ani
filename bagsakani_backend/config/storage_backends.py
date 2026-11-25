@@ -77,6 +77,26 @@ class SupabaseVerificationStorage(_SupabaseS3Storage):
     querystring_expire = settings.SUPABASE_VERIFICATION_URL_EXPIRE_SECONDS
 
 
+class SupabaseChatStorage(_SupabaseS3Storage):
+    """
+    Private bucket for chat photos - signed URLs only.
+
+    Chat photos can show receipts, addresses or faces, so they are readable
+    only through a URL the API signs for a conversation participant
+    (chat.views / chat.consumers only serialize messages for members).
+    """
+    bucket_name = settings.SUPABASE_CHAT_BUCKET
+    querystring_auth = True
+    querystring_expire = settings.SUPABASE_CHAT_URL_EXPIRE_SECONDS
+
+
+def get_chat_storage():
+    """Storage for chat.Message.image (private in production)."""
+    if getattr(settings, 'USE_SUPABASE_STORAGE', False):
+        return SupabaseChatStorage()
+    return FileSystemStorage()
+
+
 def get_verification_storage():
     """
     Storage for SellerProfile.verification_document.

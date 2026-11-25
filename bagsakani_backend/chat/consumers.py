@@ -1,12 +1,13 @@
 import asyncio
 import logging
+import time
 from asgiref.sync import sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.utils import timezone
 from config import throttling
 from . import presence
-from .models import Conversation, Message
+from .models import MAX_MESSAGE_CHARS, Conversation, Message
 
 logger = logging.getLogger(__name__)
 
@@ -90,6 +91,16 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
         """
         Dispatch incoming events based on event 'type'.
         """
+        # A socket outlives the access token it was opened with. Once that
+        # token has expired, stop accepting frames on it: 4401 makes the app
+        # renew the session and reconnect.
+        token_exp = self.scope.get('token_exp')
+        if token_exp is not None and time.time() >= float(token_exp):
+            await self.close(code=4401)
+            return
+
+        if not isinstance(content, dict):
+            return
         event_type = content.get('type')
 
         if event_type == 'message':
@@ -105,7 +116,8 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
             })
 
     async def _handle_message_event(self, content):
-        text = content.get('content', '').strip()
+        text = content.get('content', '')
+        text = text.strip() if isinstance(text, str) else ''
         msg_type = content.get('message_type', 'text')
 
         # The socket carries JSON only, so an attachment can never arrive here.
@@ -121,6 +133,13 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
             await self.send_json({
                 'type': 'error',
                 'message': 'Message content cannot be empty.',
+            })
+            return
+
+        if len(text) > MAX_MESSAGE_CHARS:
+            await self.send_json({
+                'type': 'error',
+                'message': f'Messages can be at most {MAX_MESSAGE_CHARS} characters.',
             })
             return
 
@@ -158,6 +177,13 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
 
     async def _handle_typing_event(self, content):
         is_typing = bool(content.get('is_typing', False))
+
+        # Each typing frame is fanned out to the other participant; bound
+        # them so a client cannot flood the channel layer. Dropped silently:
+        # a missed indicator is harmless.
+        allowed, _ = await rate_limit_hit_async('chat_typing', f'user:{self.user.pk}')
+        if not allowed:
+            return
 
         # Broadcast typing status without touching database
         await self.channel_layer.group_send(

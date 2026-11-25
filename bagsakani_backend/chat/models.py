@@ -1,6 +1,8 @@
-from django.db import models
 from django.conf import settings
+from django.db import models
 from django.utils import timezone
+
+from config.storage_backends import get_chat_storage
 
 
 class Conversation(models.Model):
@@ -74,11 +76,17 @@ class Conversation(models.Model):
         return self.messages.order_by('-created_at').first()
 
 
+# Longest text message accepted over REST or the WebSocket. The column is an
+# unbounded TextField, so without this a single frame could store megabytes
+# and fan them out to the other participant.
+MAX_MESSAGE_CHARS = 2000
+
+
 def chat_image_upload_to(instance, filename):
     """
-    A random name for every chat photo. The media bucket is public, so the
-    object name is what keeps a private conversation's photo unguessable;
-    the uploader's own file name (often a timestamp) never reaches the path.
+    A random name for every chat photo. The bucket is private (signed URLs
+    only, see config.storage_backends.SupabaseChatStorage); the random name
+    also keeps the uploader's own file name (often a timestamp) out of it.
     """
     import os
     import uuid
@@ -115,6 +123,7 @@ class Message(models.Model):
     content = models.TextField(blank=True, default='')
     image = models.ImageField(
         upload_to=chat_image_upload_to,
+        storage=get_chat_storage,
         blank=True,
         null=True
     )

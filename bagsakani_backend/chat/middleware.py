@@ -17,20 +17,20 @@ def get_user_from_token(token_string):
     Validate the SimpleJWT access token and retrieve the active User object.
     """
     if not token_string:
-        return AnonymousUser()
+        return AnonymousUser(), None
     try:
         validated_token = AccessToken(token_string)
         user_id = validated_token.get('user_id')
         if not user_id:
-            return AnonymousUser()
+            return AnonymousUser(), None
         user = User.objects.get(id=user_id, is_active=True)
         if token_predates_revocation(user, validated_token):
-            return AnonymousUser()
-        return user
+            return AnonymousUser(), None
+        return user, validated_token.get('exp')
     except (InvalidToken, TokenError, User.DoesNotExist):
-        return AnonymousUser()
+        return AnonymousUser(), None
     except Exception:
-        return AnonymousUser()
+        return AnonymousUser(), None
 
 
 class JWTAuthMiddleware(BaseMiddleware):
@@ -59,10 +59,13 @@ class JWTAuthMiddleware(BaseMiddleware):
                 token = auth_header[7:].strip()
 
         # 3. Authenticate and attach user to scope
+        # token_exp (a Unix timestamp) lets the consumer close the socket once
+        # the token it was opened with expires; the app then reconnects with
+        # a renewed one.
         if token:
-            scope['user'] = await get_user_from_token(token)
+            scope['user'], scope['token_exp'] = await get_user_from_token(token)
         else:
-            scope['user'] = AnonymousUser()
+            scope['user'], scope['token_exp'] = AnonymousUser(), None
 
         return await super().__call__(scope, receive, send)
 

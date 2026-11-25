@@ -294,7 +294,7 @@ def scan_photo(image_bytes, user, client=None):
     return assessment, decision, token
 
 
-def apply_scan_token(product, token, cover_bytes, user):
+def apply_scan_token(product, token, cover_bytes, user, fingerprint=None):
     """
     Applies a pre-publish scan to a just-created product: its freshness
     percentage, and the verification when the result is FRESH. Returns True
@@ -323,7 +323,8 @@ def apply_scan_token(product, token, cover_bytes, user):
         return False
 
     try:
-        if payload.get('u') != user.pk or payload.get('h') != photo_fingerprint(cover_bytes):
+        expected = fingerprint or photo_fingerprint(cover_bytes)
+        if payload.get('u') != user.pk or payload.get('h') != expected:
             return False
         score = int(payload['s'])
         confidence = float(payload['c'])
