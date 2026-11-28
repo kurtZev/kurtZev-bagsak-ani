@@ -11,6 +11,7 @@ import 'password_reset_common.dart';
 import 'reset_password_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Forgot password, step 2: the 6-digit code from the email. The backend
 /// checks it (right, not expired, for this email, unused, not over-guessed)
 /// and answers with a one-time reset token for [ResetPasswordScreen].
@@ -123,7 +124,7 @@ class _VerifyResetCodeScreenState extends State<VerifyResetCodeScreen> {
       _startCooldown(cooldown is num ? cooldown.toInt() : widget.initialCooldown);
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: const Text('A new code is on its way. Check your inbox and spam folder.'),
+          content: Text(l10n.aNewCodeIsOnIts),
           backgroundColor: AppColors.primaryGreen,
           duration: const Duration(seconds: 3),
         ),
@@ -147,15 +148,15 @@ class _VerifyResetCodeScreenState extends State<VerifyResetCodeScreen> {
       children: [
         PasswordResetHeader(
           icon: Icons.mark_email_read_outlined,
-          title: 'Enter the code',
+          title: l10n.enterTheCode,
           message: neutralResetSentMessage,
           email: widget.email,
         ),
         const SizedBox(height: AppSpace.sm),
         Text(
           minutes == null
-              ? 'Check your spam folder if you don\'t see it.'
-              : 'The code expires in $minutes minutes. Check your spam folder if you don\'t see it.',
+              ? l10n.checkYourSpamFolderIfYou
+              : l10n.theCodeExpiresInMinutesCheck(minutes),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: AppTextSize.body, height: 1.4, color: AppColors.secondaryText),
         ),
@@ -179,10 +180,10 @@ class _VerifyResetCodeScreenState extends State<VerifyResetCodeScreen> {
             letterSpacing: 12,
             color: AppColors.primaryText,
           ),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: '······',
             counterText: '',
-            labelText: '6-digit code',
+            labelText: l10n.n6DigitCode,
             floatingLabelAlignment: FloatingLabelAlignment.center,
           ),
           onSubmitted: (_) => _verify(),
@@ -192,7 +193,7 @@ class _VerifyResetCodeScreenState extends State<VerifyResetCodeScreen> {
         PressScale(
           child: PasswordResetButton(
             key: const Key('verify_reset_code_button'),
-            label: 'Verify Code',
+            label: l10n.verifyCode,
             busy: _verifying,
             onPressed: _codeComplete ? _verify : null,
           ),
@@ -204,13 +205,13 @@ class _VerifyResetCodeScreenState extends State<VerifyResetCodeScreen> {
           icon: _resending
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.refresh_rounded, size: 22),
-          label: Text(_cooldown > 0 ? 'Resend Code (${_cooldown}s)' : 'Resend Code'),
+          label: Text(_cooldown > 0 ? l10n.resendCodeS(_cooldown) : l10n.resendCode),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
         ),
         const SizedBox(height: AppSpace.sm),
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Use a different email'),
+          child: Text(l10n.useADifferentEmail),
         ),
       ],
     );

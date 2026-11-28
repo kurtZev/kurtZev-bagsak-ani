@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/review.dart';
 import 'api_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// One photo the buyer picked but has not uploaded yet. Held as bytes so the
 /// preview renders with `Image.memory` on Flutter Web as well as on mobile.
@@ -75,7 +76,7 @@ class ReviewService {
     if (response is Map<String, dynamic> && response['review'] is Map<String, dynamic>) {
       return Review.fromJson(response['review'] as Map<String, dynamic>);
     }
-    throw ApiException('The server did not confirm your review. Please try again.');
+    throw ApiException(l10n.theServerDidNotConfirmYour4);
   }
 
   /// PATCH /api/reviews/{id}/
@@ -127,7 +128,7 @@ class ReviewService {
     if (response is Map<String, dynamic> && response['review'] is Map<String, dynamic>) {
       return Review.fromJson(response['review'] as Map<String, dynamic>);
     }
-    throw ApiException('The server did not confirm your update. Please try again.');
+    throw ApiException(l10n.theServerDidNotConfirmYour5);
   }
 
   /// DELETE /api/reviews/{id}/

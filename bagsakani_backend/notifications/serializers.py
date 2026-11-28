@@ -97,6 +97,7 @@ class NotificationPreferenceSerializer(serializers.ModelSerializer):
             'product_notifications_enabled',
             'subscription_reminders_enabled',
             'promotions_enabled',
+            'language',
             'max_hourly_notifications',
             'max_daily_notifications',
             'cooldown_minutes',

@@ -10,6 +10,7 @@ import '../../theme/app_colors.dart';
 import '../motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// How a [MapMarkerData] is drawn.
 enum MapMarkerStyle {
   /// A coloured icon pin with a label underneath (farm / order viewers).
@@ -131,8 +132,8 @@ class LocationPickerMap extends StatefulWidget {
   /// Shows the +/- zoom buttons.
   final bool showZoomControls;
 
-  final String sellerLabel;
-  final String deliveryLabel;
+  final String? sellerLabel;
+  final String? deliveryLabel;
 
   final double initialZoom;
 
@@ -157,8 +158,8 @@ class LocationPickerMap extends StatefulWidget {
     this.showDeliveryMarker = true,
     this.showZoomControls = true,
     this.showCentrePin = true,
-    this.sellerLabel = 'Farm / Seller',
-    this.deliveryLabel = 'Delivery Location',
+    this.sellerLabel,
+    this.deliveryLabel,
     this.initialZoom = MapProviderConfig.defaultZoom,
     this.onLocationError,
     this.routePoints = const [],
@@ -332,8 +333,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
     } catch (_) {
       if (mounted) {
         widget.onLocationError?.call(
-          'Could not get your current location. '
-          'Please select your location manually on the map.',
+          l10n.couldNotGetYourCurrentLocation,
         );
       }
     } finally {
@@ -530,7 +530,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
           height: 74,
           alignment: Alignment.topCenter,
           child: _labelledMarker(
-            label: widget.sellerLabel,
+            label: widget.sellerLabel ?? l10n.farmSeller,
             color: AppColors.primaryGreen,
             icon: Icons.storefront,
           ),
@@ -552,7 +552,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
           height: 74,
           alignment: Alignment.topCenter,
           child: _labelledMarker(
-            label: widget.deliveryLabel,
+            label: widget.deliveryLabel ?? l10n.deliveryLocation,
             color: AppColors.error,
             icon: Icons.location_on,
           ),
@@ -623,13 +623,13 @@ class LocationPickerMapState extends State<LocationPickerMap> {
           if (widget.showZoomControls) ...[
             _mapButton(
               icon: Icons.add,
-              tooltip: 'Zoom in',
+              tooltip: l10n.zoomIn,
               onPressed: () => _zoomBy(1),
             ),
             const SizedBox(height: AppSpace.sm),
             _mapButton(
               icon: Icons.remove,
-              tooltip: 'Zoom out',
+              tooltip: l10n.zoomOut,
               onPressed: () => _zoomBy(-1),
             ),
           ],
@@ -637,7 +637,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
             const SizedBox(height: AppSpace.sm),
             _mapButton(
               icon: Icons.my_location,
-              tooltip: 'Use my current location',
+              tooltip: l10n.useMyCurrentLocation,
               onPressed: _isLocating ? null : useCurrentLocation,
               busy: _isLocating,
             ),
@@ -701,7 +701,7 @@ class LocationPickerMapState extends State<LocationPickerMap> {
             const SizedBox(width: AppSpace.sm),
             Expanded(
               child: Text(
-                'The map could not load completely. Check your connection.',
+                l10n.theMapCouldNotLoadCompletely,
                 style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
               ),
             ),
@@ -711,8 +711,8 @@ class LocationPickerMapState extends State<LocationPickerMap> {
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                 minimumSize: const Size(48, 48),
               ),
-              child: const Text(
-                'Retry',
+              child: Text(
+                l10n.retry,
                 style: TextStyle(fontSize: AppTextSize.caption, fontWeight: FontWeight.w700),
               ),
             ),

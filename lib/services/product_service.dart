@@ -14,6 +14,7 @@ import '../utils/image_picking.dart';
 import '../utils/scan_debug_log.dart';
 import 'api_service.dart';
 import 'home_feed_cache.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 class ProductService {
   static final ProductService _instance = ProductService._internal();
@@ -239,7 +240,7 @@ class ProductService {
     }
 
     throw ApiException(
-      'The server did not confirm your farm location. Please try again.',
+      l10n.theServerDidNotConfirmYour3,
     );
   }
 
@@ -470,7 +471,7 @@ class ProductService {
     if (response is Map<String, dynamic>) {
       return FreshnessCheckResult.fromJson(response);
     }
-    throw ApiException('The freshness assessment returned an unexpected response. Please try again.');
+    throw ApiException(l10n.theFreshnessAssessmentReturnedAnUnexpected);
   }
 
   /// POST /api/products/freshness-scan/
@@ -498,19 +499,16 @@ class ProductService {
         ),
       );
     } on ApiException catch (e) {
-      scanLog('Request failed after ${watch.elapsed.inSeconds}s: ${e.runtimeType} '
-          'HTTP ${e.statusCode ?? '-'} code=${e.errorCode ?? '-'} message="${e.message}"');
+      scanLog('Request failed after ${watch.elapsed.inSeconds}s: ${e.runtimeType} HTTP ${e.statusCode ?? '-'} code=${e.errorCode ?? '-'} message="${e.message}"');
       rethrow;
     }
     if (response is Map<String, dynamic>) {
       final result = FreshnessCheckResult.fromJson(response);
-      scanLog('Response after ${watch.elapsed.inSeconds}s: HTTP 200 status=${result.freshnessStatus} '
-          'result=${result.freshnessResult} product="${result.detectedProduct}" '
-          'score=${result.freshnessScore} confidence=${result.displayConfidence}');
+      scanLog('Response after ${watch.elapsed.inSeconds}s: HTTP 200 status=${result.freshnessStatus} result=${result.freshnessResult} product="${result.detectedProduct}" score=${result.freshnessScore} confidence=${result.displayConfidence}');
       return result;
     }
     scanLog('Unexpected response body type: ${response.runtimeType}');
-    throw ApiException('The freshness scan returned an unexpected response. Please try again.');
+    throw ApiException(l10n.theFreshnessScanReturnedAnUnexpected);
   }
 
   // ── Bagsak Presyo (Overflowing Supply Alert) ─────────────────────────────

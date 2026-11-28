@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// The heading above a group of content ("Bagsak Presyo deals", "Recent
 /// orders"), with an optional "See all" action. One look for every section
@@ -17,7 +18,7 @@ class SectionHeader extends StatelessWidget {
   final VoidCallback? onSeeAll;
 
   /// Label for the action; "See all" by default.
-  final String actionLabel;
+  final String? actionLabel;
 
   const SectionHeader({
     super.key,
@@ -25,7 +26,7 @@ class SectionHeader extends StatelessWidget {
     this.icon,
     this.iconColor,
     this.onSeeAll,
-    this.actionLabel = 'See all',
+    this.actionLabel,
   });
 
   @override
@@ -52,7 +53,7 @@ class SectionHeader extends StatelessWidget {
         if (onSeeAll != null)
           TextButton(
             onPressed: onSeeAll,
-            child: Text(actionLabel),
+            child: Text(actionLabel ?? l10n.seeAll),
           ),
       ],
     );

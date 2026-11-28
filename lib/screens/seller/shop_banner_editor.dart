@@ -12,6 +12,7 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/shop_profile_header.dart';
 import '../../widgets/subscription_widgets.dart';
 import 'subscription_screen.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// The store banner is part of store customization (Pro and Premium). The
 /// backend enforces this on every write; the app only explains it up front.
@@ -46,22 +47,22 @@ Future<void> showShopBannerOptions(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpace.lg, 0, AppSpace.lg, AppSpace.sm),
-            child: Text('Store banner', style: sheetContext.text.titleLarge),
+            child: Text(l10n.storeBanner, style: sheetContext.text.titleLarge),
           ),
           _SheetTile(
             icon: Icons.photo_library_outlined,
-            label: hasBanner ? 'Choose a new banner' : 'Choose a banner photo',
+            label: hasBanner ? l10n.chooseANewBanner : l10n.chooseABannerPhoto,
             onTap: () => Navigator.pop(sheetContext, _BannerChoice.gallery),
           ),
           _SheetTile(
             icon: Icons.photo_camera_outlined,
-            label: 'Take a photo',
+            label: l10n.takeAPhoto,
             onTap: () => Navigator.pop(sheetContext, _BannerChoice.camera),
           ),
           if (hasBanner)
             _SheetTile(
               icon: Icons.delete_outline,
-              label: 'Remove banner',
+              label: l10n.removeBanner,
               color: AppColors.error,
               onTap: () => Navigator.pop(sheetContext, _BannerChoice.remove),
             ),
@@ -120,11 +121,11 @@ Future<void> _pickAndSaveBanner(
     await auth.updateShopBanner(bytes: picked.bytes, filename: picked.filename);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showAppSnackBar(
-      const SnackBar(content: Text('Banner saved. Buyers see it on your shop.')),
+      SnackBar(content: Text(l10n.bannerSavedBuyersSeeItOn)),
     );
   } catch (e) {
     if (context.mounted) {
-      await showSubscriptionErrorDialog(context, e, title: 'Could not save banner');
+      await showSubscriptionErrorDialog(context, e, title: l10n.couldNotSaveBanner);
     }
   } finally {
     onBusy(false);
@@ -138,9 +139,9 @@ Future<void> _removeBanner(
 ) async {
   final confirmed = await confirmAction(
     context,
-    title: 'Remove banner?',
-    message: 'Buyers will see the plain BagsakAni banner on your shop instead.',
-    confirmLabel: 'Remove',
+    title: l10n.removeBanner2,
+    message: l10n.buyersWillSeeThePlainBagsakani,
+    confirmLabel: l10n.remove,
     destructive: true,
   );
   if (!confirmed || !context.mounted) return;
@@ -150,11 +151,11 @@ Future<void> _removeBanner(
     await auth.removeShopBanner();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showAppSnackBar(
-      const SnackBar(content: Text('Banner removed.')),
+      SnackBar(content: Text(l10n.bannerRemoved)),
     );
   } catch (e) {
     if (context.mounted) {
-      await showSubscriptionErrorDialog(context, e, title: 'Could not remove banner');
+      await showSubscriptionErrorDialog(context, e, title: l10n.couldNotRemoveBanner);
     }
   } finally {
     onBusy(false);
@@ -168,20 +169,19 @@ Future<void> _showLockedBanner(BuildContext context, {required bool hasBanner}) 
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       title: Text(
-        'Store banner',
+        l10n.storeBanner,
         style: dialogContext.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
       ),
       content: Text(
         hasBanner
-            ? 'Your banner is saved, but buyers only see it while you are on '
-                'the Pro or Premium plan.'
-            : 'A store banner is part of the Pro and Premium plans.',
+            ? l10n.yourBannerIsSavedButBuyers
+            : l10n.aStoreBannerIsPartOf,
         style: dialogContext.text.bodyMedium,
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext),
-          child: Text('Close', style: TextStyle(color: AppColors.secondaryText)),
+          child: Text(l10n.close, style: TextStyle(color: AppColors.secondaryText)),
         ),
         ElevatedButton(
           onPressed: () {
@@ -192,7 +192,7 @@ Future<void> _showLockedBanner(BuildContext context, {required bool hasBanner}) 
             );
           },
           style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
-          child: const Text('View plans'),
+          child: Text(l10n.viewPlans),
         ),
       ],
     ),
@@ -212,7 +212,7 @@ class _BannerPreviewDialog extends StatelessWidget {
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       insetPadding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.xl),
-      title: Text('New banner', style: context.text.titleLarge),
+      title: Text(l10n.newBanner, style: context.text.titleLarge),
       content: SizedBox(
         width: 560,
         child: Column(
@@ -231,7 +231,7 @@ class _BannerPreviewDialog extends StatelessWidget {
                     color: AppColors.elevatedSurface,
                     child: Center(
                       child: Text(
-                        'This photo cannot be shown. Please choose another.',
+                        l10n.thisPhotoCannotBeShownPlease,
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppColors.error),
                       ),
@@ -242,8 +242,7 @@ class _BannerPreviewDialog extends StatelessWidget {
             ),
             const SizedBox(height: AppSpace.md),
             Text(
-              'Buyers see this at the top of your shop. The edges may be '
-              'trimmed to fit their screen.',
+              l10n.buyersSeeThisAtTheTop,
               style: context.text.bodyMedium!.copyWith(color: AppColors.secondaryText),
             ),
           ],
@@ -252,12 +251,12 @@ class _BannerPreviewDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+          child: Text(l10n.cancel, style: TextStyle(color: AppColors.secondaryText)),
         ),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, true),
           style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
-          child: const Text('Save banner'),
+          child: Text(l10n.saveBanner),
         ),
       ],
     );
@@ -302,7 +301,7 @@ class EditBannerButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return BannerActionButton(
       icon: canEditShopBanner ? Icons.photo_camera_outlined : Icons.lock_outline,
-      label: hasBanner ? 'Edit banner' : 'Add banner',
+      label: hasBanner ? l10n.editBanner : l10n.addBanner,
       onPressed: onPressed,
     );
   }

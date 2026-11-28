@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/geo_point.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Raised when a map/geocoding lookup cannot be completed. Always carries a
 /// message that is safe to show a buyer — raw exceptions never reach the UI.
@@ -110,19 +111,19 @@ class MapService {
 
     final data = await _getJson(
       uri,
-      failureMessage: 'Could not look up the address for this location.',
+      failureMessage: l10n.couldNotLookUpTheAddress,
     );
 
     if (data is! Map<String, dynamic>) {
-      throw const MapServiceException(
-        'Could not look up the address for this location.',
+      throw MapServiceException(
+        l10n.couldNotLookUpTheAddress,
       );
     }
 
     final address = _formatAddress(data);
     if (address.isEmpty) {
-      throw const MapServiceException(
-        'No address was found for this location.',
+      throw MapServiceException(
+        l10n.noAddressWasFoundForThis,
       );
     }
 
@@ -160,7 +161,7 @@ class MapService {
 
     final data = await _getJson(
       uri,
-      failureMessage: 'Could not search for that address right now.',
+      failureMessage: l10n.couldNotSearchForThatAddress,
     );
 
     if (data is! List) return const [];
@@ -193,8 +194,8 @@ class MapService {
       rethrow;
     } on http.ClientException {
       // Covers a dropped connection on mobile and a failed fetch on web.
-      throw const MapServiceException(
-        'No internet connection. Please check your network and try again.',
+      throw MapServiceException(
+        l10n.noInternetConnectionPleaseCheckYour,
       );
     } on FormatException {
       throw MapServiceException(failureMessage);
@@ -204,16 +205,16 @@ class MapService {
       debugPrint('[MapService] Request failed for $uri: $e');
       final message = e.toString();
       if (message.contains('TimeoutException')) {
-        throw const MapServiceException(
-          'The address lookup took too long. Please try again.',
+        throw MapServiceException(
+          l10n.theAddressLookupTookTooLong,
         );
       }
       if (message.contains('SocketException') ||
           message.contains('Failed host lookup') ||
           message.contains('Failed to fetch') ||
           message.contains('XMLHttpRequest')) {
-        throw const MapServiceException(
-          'No internet connection. Please check your network and try again.',
+        throw MapServiceException(
+          l10n.noInternetConnectionPleaseCheckYour,
         );
       }
       throw MapServiceException(failureMessage);

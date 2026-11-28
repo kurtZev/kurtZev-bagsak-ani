@@ -16,6 +16,7 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class ChatWithSellerScreen extends StatefulWidget {
   final int? conversationId;
   /// User id of the other participant. Works in both directions, so a seller
@@ -53,6 +54,9 @@ class ChatWithSellerScreen extends StatefulWidget {
 }
 
 class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
+  /// The seller's name, or "Seller" in the app language when none was given.
+  String get _sellerName => widget.sellerName == 'Seller' ? l10n.seller : widget.sellerName;
+
   int? _resolvedConversationId;
   int? _currentUserId;
   bool _isResolving = true;
@@ -112,11 +116,11 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
           backgroundColor: AppColors.surface,
           leading: IconButton(
             onPressed: () => Navigator.pop(context),
-            tooltip: 'Back',
+            tooltip: l10n.back,
             icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
           ),
           title: Text(
-            widget.sellerName,
+            _sellerName,
             style: context.text.titleLarge,
           ),
         ),
@@ -132,15 +136,15 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
           backgroundColor: AppColors.surface,
           leading: IconButton(
             onPressed: () => Navigator.pop(context),
-            tooltip: 'Back',
+            tooltip: l10n.back,
             icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
           ),
-          title: Text(widget.sellerName),
+          title: Text(_sellerName),
         ),
         body: Center(
           child: SingleChildScrollView(
             child: StateView.error(
-              title: 'Could not open the chat',
+              title: l10n.couldNotOpenTheChat,
               message: _resolveError,
               onAction: _resolveConversation,
             ),
@@ -155,7 +159,7 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
         currentUserId: _currentUserId,
       ),
       child: _ChatScreenContent(
-        sellerName: widget.sellerName,
+        sellerName: _sellerName,
         shopName: widget.shopName,
         sellerImage: widget.sellerImage,
         productName: widget.productName,
@@ -285,7 +289,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
       if (mounted) {
         ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
-          content: Text('Could not access selected image.'),
+          content: Text(l10n.couldNotAccessSelectedImage),
           backgroundColor: AppColors.error,
         ),
         );
@@ -301,7 +305,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         return AlertDialog(
           backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-          title: const Text('Send photo'),
+          title: Text(l10n.sendPhoto),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -319,8 +323,8 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                 TextField(
                   controller: captionController,
                   style: const TextStyle(fontSize: AppTextSize.body),
-                  decoration: const InputDecoration(
-                    hintText: 'Add a message (optional)',
+                  decoration: InputDecoration(
+                    hintText: l10n.addAMessageOptional,
                   ),
                 ),
               ],
@@ -329,7 +333,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+              child: Text(l10n.cancel, style: TextStyle(color: AppColors.secondaryText)),
             ),
             ElevatedButton.icon(
               onPressed: () {
@@ -339,7 +343,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                 _scrollToBottomAfterFrame();
               },
               icon: const Icon(Icons.send_rounded, size: 20),
-              label: const Text('Send'),
+              label: Text(l10n.send),
             ),
           ],
         );
@@ -366,7 +370,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                     backgroundColor: AppColors.elevatedSurface,
                     child: Icon(Icons.camera_alt, color: AppColors.primaryGreen),
                   ),
-                  title: const Text('Take a photo'),
+                  title: Text(l10n.takeAPhoto),
                   onTap: () {
                     Navigator.pop(ctx);
                     _pickAndSendImage(ImageSource.camera);
@@ -377,7 +381,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                     backgroundColor: AppColors.elevatedSurface,
                     child: Icon(Icons.photo_library, color: AppColors.primaryGreen),
                   ),
-                  title: const Text('Choose from gallery'),
+                  title: Text(l10n.chooseFromGallery),
                   onTap: () {
                     Navigator.pop(ctx);
                     _pickAndSendImage(ImageSource.gallery);
@@ -411,7 +415,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                 top: 40,
                 right: 16,
                 child: IconButton(
-                  tooltip: 'Close',
+                  tooltip: l10n.close,
                   icon: Icon(Icons.close, color: AppColors.onPrimary, size: 32),
                   onPressed: () => Navigator.pop(ctx),
                 ),
@@ -446,7 +450,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               onPressed: () {
                 Navigator.pop(context);
               },
-              tooltip: 'Back',
+              tooltip: l10n.back,
               icon: Icon(
                 Icons.arrow_back_rounded,
                 size: 26,
@@ -545,7 +549,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                 color: AppColors.warningSoft,
                 alignment: Alignment.center,
                 child: Text(
-                  'Connecting…',
+                  l10n.connecting,
                   style: TextStyle(fontSize: AppTextSize.body, color: AppColors.warning, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -595,7 +599,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                       children: [
                         Flexible(
                           child: Text(
-                            '${widget.sellerName} is typing',
+                            l10n.isTyping(widget.sellerName),
                             overflow: TextOverflow.ellipsis,
                             style: context.text.bodySmall,
                           ),
@@ -650,7 +654,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                   // reads clearer than a paper clip)
                   IconButton(
                     onPressed: _showAttachmentOptions,
-                    tooltip: 'Send a photo',
+                    tooltip: l10n.sendAPhoto,
                     icon: Icon(
                       Icons.photo_camera_outlined,
                       size: 28,
@@ -671,7 +675,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                       minLines: 1,
                       maxLines: 4,
                       decoration: InputDecoration(
-                        hintText: 'Type a message',
+                        hintText: l10n.typeAMessage,
                         hintStyle: TextStyle(
                           fontSize: AppTextSize.body,
                           color: AppColors.secondaryText,
@@ -703,7 +707,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                   // Send button
                   Semantics(
                     button: true,
-                    label: 'Send',
+                    label: l10n.send,
                     excludeSemantics: true,
                     child: Material(
                       color: AppColors.primaryGreen,
@@ -735,11 +739,11 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   }
 
   Widget _buildEmptyState() {
-    return const Center(
+    return Center(
       child: SingleChildScrollView(
         child: StateView.empty(
-          title: 'No messages yet',
-          message: 'Ask about price, stock or where to meet.',
+          title: l10n.noMessagesYet,
+          message: l10n.askAboutPriceStockOrWhere,
           icon: Icons.chat_bubble_outline_rounded,
         ),
       ),
@@ -853,7 +857,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                         padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                       ),
                       icon: const Icon(Icons.error_outline, size: 18),
-                      label: const Text('Not sent. Try again'),
+                      label: Text(l10n.notSentTryAgain),
                     )
                   else if (msg.isRead)
                     Icon(Icons.done_all, size: 16, color: AppColors.primaryGreen)
@@ -871,7 +875,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   String _formatTime(DateTime time) {
     final hour = time.hour > 12 ? time.hour - 12 : (time.hour == 0 ? 12 : time.hour);
     final minute = time.minute.toString().padLeft(2, '0');
-    final period = time.hour >= 12 ? 'PM' : 'AM';
+    final period = time.hour >= 12 ? l10n.timePm : l10n.timeAm;
     return '$hour:$minute $period';
   }
 }

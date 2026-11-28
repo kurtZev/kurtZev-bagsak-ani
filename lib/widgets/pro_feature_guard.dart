@@ -5,6 +5,7 @@ import '../services/subscription_service.dart';
 import '../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// The small `PRO` chip used beside locked navigation entries.
 ///
 /// Kept deliberately plain and used sparingly — one badge per locked entry,
@@ -165,7 +166,7 @@ class ProFeatureGuard extends StatelessWidget {
                         const SizedBox(height: AppSpace.lg),
 
                         Text(
-                          'This feature is available with BagsakAni Pro.',
+                          l10n.thisFeatureIsAvailableWithBagsakani,
                           style: TextStyle(
                             fontSize: AppTextSize.small,
                             fontWeight: FontWeight.w700,
@@ -230,8 +231,8 @@ class ProFeatureGuard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(AppRadius.lg),
                               ),
                             ),
-                            child: const Text(
-                              'Upgrade to Pro',
+                            child: Text(
+                              l10n.upgradeToPro,
                               style: TextStyle(
                                 fontSize: AppTextSize.body,
                                 fontWeight: FontWeight.w700,
@@ -249,8 +250,8 @@ class ProFeatureGuard extends StatelessWidget {
                             style: TextButton.styleFrom(
                               foregroundColor: AppColors.secondaryText,
                             ),
-                            child: const Text(
-                              'Maybe Later',
+                            child: Text(
+                              l10n.maybeLater,
                               style: TextStyle(
                                 fontSize: AppTextSize.body,
                                 fontWeight: FontWeight.w600,
@@ -281,7 +282,7 @@ class ProFeatureGuard extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Back',
+            tooltip: l10n.back,
             onPressed: () => Navigator.maybePop(context),
             splashRadius: 22,
             icon: Icon(
@@ -308,31 +309,29 @@ class ProFeatureGuard extends StatelessWidget {
 class ProFeatures {
   const ProFeatures._();
 
-  static const String nearbyStoresName = 'Nearby Stores';
-  static const String nearbyStoresDescription =
-      'Discover BagsakAni stores near your location and find sellers closer '
-      'to you.';
-  static const List<String> nearbyStoresBenefits = [
-    'Nearby store map',
-    'Find stores near you',
-    'Distance from stores',
-    'Interactive map',
-    'Faster store discovery',
+  static String get nearbyStoresName => l10n.nearbyStores;
+  static String get nearbyStoresDescription =>
+      l10n.discoverBagsakaniStoresNearYourLocation;
+  static List<String> get nearbyStoresBenefits => [
+    l10n.nearbyStoreMap,
+    l10n.findStoresNearYou,
+    l10n.distanceFromStores,
+    l10n.interactiveMap,
+    l10n.fasterStoreDiscovery,
   ];
 
-  static const String myStoreName = 'Add Your Store';
-  static const String myStoreDescription =
-      'Put your farm or store on the BagsakAni map so buyers can discover '
-      'your business.';
-  static const List<String> myStoreBenefits = [
-    'Add your store location',
-    'Appear on the Nearby Stores map',
-    'Help nearby buyers discover your store',
-    'Interactive store map',
+  static String get myStoreName => l10n.addYourStore;
+  static String get myStoreDescription =>
+      l10n.putYourFarmOrStoreOn;
+  static List<String> get myStoreBenefits => [
+    l10n.addYourStoreLocation,
+    l10n.appearOnTheNearbyStoresMap,
+    l10n.helpNearbyBuyersDiscoverYourStore,
+    l10n.interactiveStoreMap,
   ];
 
   /// Lock screen for the buyer's Nearby Stores map.
-  static ProFeatureGuard nearbyStoresGuard() => const ProFeatureGuard(
+  static ProFeatureGuard nearbyStoresGuard() => ProFeatureGuard(
         featureName: nearbyStoresName,
         description: nearbyStoresDescription,
         icon: Icons.map_outlined,
@@ -340,7 +339,7 @@ class ProFeatures {
       );
 
   /// Lock screen for the seller's store mapping.
-  static ProFeatureGuard myStoreGuard() => const ProFeatureGuard(
+  static ProFeatureGuard myStoreGuard() => ProFeatureGuard(
         featureName: myStoreName,
         description: myStoreDescription,
         icon: Icons.storefront_outlined,

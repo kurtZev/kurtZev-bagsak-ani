@@ -16,6 +16,7 @@ import '../../widgets/search_bar.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/state_view.dart';
 import '../product/seller_shop_screen.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// The people following an account, or the people it follows.
 ///
@@ -237,8 +238,8 @@ class _FollowListScreenState extends State<FollowListScreen> {
                     controller: _searchController,
                     onChanged: _onSearchChanged,
                     hintText: widget.kind == FollowListKind.followers
-                        ? 'Search followers'
-                        : 'Search following',
+                        ? l10n.searchFollowers
+                        : l10n.searchFollowing,
                   ),
                 ),
                 Expanded(
@@ -264,7 +265,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
         children: [
           IconButton(
             onPressed: () => Navigator.pop(context),
-            tooltip: 'Back',
+            tooltip: l10n.back,
             icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
           ),
           const SizedBox(width: AppSpace.xxs),
@@ -309,7 +310,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
       return SkeletonList(
         padding: const EdgeInsets.only(top: AppSpace.sm),
         itemCount: 6,
-        semanticLabel: 'Loading ${widget.kind.title.toLowerCase()}',
+        semanticLabel: l10n.loading2(widget.kind.title.toLowerCase()),
         itemBuilder: (_, _) => const SkeletonMessageTile(),
       );
     }
@@ -322,13 +323,13 @@ class _FollowListScreenState extends State<FollowListScreen> {
       final notFound = error is ApiException && error.statusCode == 404;
       return _scrollableState(StateView.error(
         title: notFound
-            ? 'This account is no longer available'
-            : 'Could not load ${widget.kind.title.toLowerCase()}',
+            ? l10n.thisAccountIsNoLongerAvailable2
+            : l10n.couldNotLoad(widget.kind.title.toLowerCase()),
         message: notFound
             ? null
             : error is UnauthorizedException
-                ? 'Please sign in again.'
-                : friendlyError(error, 'Please try again.'),
+                ? l10n.pleaseSignInAgain
+                : friendlyError(error, l10n.pleaseTryAgain),
         onAction: notFound ? null : _load,
       ));
     }
@@ -364,23 +365,23 @@ class _FollowListScreenState extends State<FollowListScreen> {
   Widget _buildEmpty() {
     if (_search.isNotEmpty) {
       return StateView.empty(
-        title: 'No matches',
-        message: 'Nobody here matches "$_search".',
+        title: l10n.noMatches,
+        message: l10n.nobodyHereMatches(_search),
         icon: Icons.search_off_rounded,
       );
     }
     if (widget.kind == FollowListKind.followers) {
-      return const StateView.empty(
-        title: 'No followers yet',
-        message: "When people follow this account, they'll appear here.",
+      return StateView.empty(
+        title: l10n.noFollowersYet,
+        message: l10n.whenPeopleFollowThisAccountThey,
         icon: Icons.people_outline_rounded,
       );
     }
     return StateView.empty(
-      title: 'Not following anyone yet',
+      title: l10n.notFollowingAnyoneYet,
       message: _isOwnList
-          ? 'People you follow will appear here.'
-          : 'Accounts they follow will appear here.',
+          ? l10n.peopleYouFollowWillAppearHere
+          : l10n.accountsTheyFollowWillAppearHere,
       icon: Icons.person_add_alt_outlined,
     );
   }
@@ -393,7 +394,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
           child: OutlinedButton.icon(
             onPressed: _loadMore,
             icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Could not load more. Try again'),
+            label: Text(l10n.couldNotLoadMoreTryAgain),
           ),
         ),
       );
@@ -458,7 +459,7 @@ class _FollowAccountRow extends StatelessWidget {
                           Icons.verified_rounded,
                           size: 18,
                           color: AppColors.brightAccent,
-                          semanticLabel: 'Verified',
+                          semanticLabel: l10n.verified,
                         ),
                       ],
                     ],
@@ -470,7 +471,7 @@ class _FollowAccountRow extends StatelessWidget {
                         Icon(Icons.storefront_outlined, size: 16, color: AppColors.secondaryText),
                         const SizedBox(width: AppSpace.xs),
                         Text(
-                          'Shop',
+                          l10n.shop,
                           style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                         ),
                       ],
@@ -482,7 +483,7 @@ class _FollowAccountRow extends StatelessWidget {
             const SizedBox(width: AppSpace.md),
             if (account.isSelf)
               Text(
-                'You',
+                l10n.you,
                 style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
               )
             else

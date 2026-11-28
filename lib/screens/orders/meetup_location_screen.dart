@@ -10,6 +10,7 @@ import '../../widgets/app_snackbar.dart';
 import '../../widgets/map/location_picker_map.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Buyer: "Ready for Meet-Up". Finds the buyer on the map, lets them nudge
 /// the pin to the exact meeting spot, and confirms it to the seller.
@@ -62,9 +63,8 @@ class _MeetupLocationScreenState extends State<MeetupLocationScreen> {
         setState(() {
           _locationIssue = state;
           _locationMessage = state == LocationPermissionState.serviceDisabled
-              ? 'Unable to get your current location. '
-                  'Please make sure GPS is enabled and try again.'
-              : 'Location access is required to share your meet-up location with the seller.';
+              ? l10n.unableToGetYourCurrentLocation
+              : l10n.locationAccessIsRequiredToShare;
         });
         return;
       }
@@ -90,8 +90,7 @@ class _MeetupLocationScreenState extends State<MeetupLocationScreen> {
       if (!mounted) return;
       setState(() {
         _locationIssue = LocationPermissionState.unavailable;
-        _locationMessage = 'Unable to get your current location. '
-            'Please make sure GPS is enabled and try again.';
+        _locationMessage = l10n.unableToGetYourCurrentLocation;
       });
     } finally {
       if (mounted) setState(() => _locating = false);
@@ -121,7 +120,7 @@ class _MeetupLocationScreenState extends State<MeetupLocationScreen> {
   Future<void> _confirm() async {
     final pin = _pin;
     if (pin == null) {
-      _show('Move the map to your meeting spot, or tap "Use My Current Location".');
+      _show(l10n.moveTheMapToYourMeeting);
       return;
     }
     if (_saving) return;
@@ -140,7 +139,7 @@ class _MeetupLocationScreenState extends State<MeetupLocationScreen> {
           // The pin is saved; only live updates are not possible. Turn the
           // server side off again so the seller is not shown "sharing".
           state = await meetupLocationService.setSharing(widget.orderId, false);
-          _show('Meet-up location saved. ${e.message}');
+          _show(l10n.meetUpLocationSaved(e.message));
         }
       }
       if (!mounted) return;
@@ -189,7 +188,7 @@ class _MeetupLocationScreenState extends State<MeetupLocationScreen> {
                         if (gps != null && _gpsAccuracy != null)
                           MapAccuracyCircle(center: gps, radiusMeters: _gpsAccuracy!),
                       ],
-                      deliveryLabel: 'Meet-up point',
+                      deliveryLabel: l10n.meetUpPoint,
                     ),
                   ),
                 ),
@@ -214,12 +213,12 @@ class _MeetupLocationScreenState extends State<MeetupLocationScreen> {
         children: [
           IconButton(
             onPressed: () => Navigator.maybePop(context),
-            tooltip: 'Back',
+            tooltip: l10n.back,
             icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
           ),
           Expanded(
             child: Text(
-              'Meet-Up Location',
+              l10n.meetUpLocation,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
@@ -252,7 +251,7 @@ class _MeetupLocationScreenState extends State<MeetupLocationScreen> {
               text: _locationMessage!,
               action: (_locationIssue == LocationPermissionState.deniedForever ||
                       _locationIssue == LocationPermissionState.serviceDisabled)
-                  ? TextButton(onPressed: _openSettings, child: const Text('Open Settings'))
+                  ? TextButton(onPressed: _openSettings, child: Text(l10n.openSettings))
                   : null,
             ),
             const SizedBox(height: AppSpace.sm),
@@ -261,14 +260,13 @@ class _MeetupLocationScreenState extends State<MeetupLocationScreen> {
               icon: poor ? Icons.gps_not_fixed : Icons.gps_fixed,
               color: poor ? AppColors.warning : AppColors.primaryGreen,
               text: poor
-                  ? 'GPS accuracy is low (about ${accuracy.round()} m). '
-                      'Drag the map so the pin sits on your meeting spot.'
-                  : 'GPS accuracy: about ${accuracy.round()} m',
+                  ? l10n.gpsAccuracyIsLowAboutM(accuracy.round())
+                  : l10n.gpsAccuracyAboutM(accuracy.round()),
             ),
             const SizedBox(height: AppSpace.sm),
           ],
           Text(
-            'Move the map so the pin sits exactly where you will meet the seller.',
+            l10n.moveTheMapSoThePin,
             style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body, height: 1.35),
           ),
           const SizedBox(height: AppSpace.sm),
@@ -277,7 +275,7 @@ class _MeetupLocationScreenState extends State<MeetupLocationScreen> {
             value: _shareLive,
             onChanged: _saving ? null : (v) => setState(() => _shareLive = v),
             title: Text(
-              'Share my live location while I travel',
+              l10n.shareMyLiveLocationWhileI,
               style: TextStyle(
                 color: AppColors.primaryText,
                 fontSize: AppTextSize.body,
@@ -285,7 +283,7 @@ class _MeetupLocationScreenState extends State<MeetupLocationScreen> {
               ),
             ),
             subtitle: Text(
-              'Your seller sees where you are until you stop sharing or the order ends.',
+              l10n.yourSellerSeesWhereYouAre,
               style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.small),
             ),
           ),
@@ -301,7 +299,7 @@ class _MeetupLocationScreenState extends State<MeetupLocationScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryGreen),
                     )
                   : const Icon(Icons.my_location),
-              label: const Text('Use My Current Location'),
+              label: Text(l10n.useMyCurrentLocation2),
             ),
           ),
           const SizedBox(height: AppSpace.sm),
@@ -316,7 +314,7 @@ class _MeetupLocationScreenState extends State<MeetupLocationScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
                     )
                   : const Icon(Icons.check_circle_outline),
-              label: const Text('Confirm Location'),
+              label: Text(l10n.confirmLocation),
             ),
           ),
         ],
@@ -474,7 +472,7 @@ class _BuyerLiveLocationScreenState extends State<BuyerLiveLocationScreen>
     final live = state?.liveLocation;
     final meetup = state?.meetupPoint;
     final focus = live?.point ?? meetup?.point ?? widget.storeLocation;
-    final buyerLabel = widget.buyerName.trim().isNotEmpty ? widget.buyerName.trim() : 'Buyer';
+    final buyerLabel = widget.buyerName.trim().isNotEmpty ? widget.buyerName.trim() : l10n.buyer;
 
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
@@ -494,18 +492,18 @@ class _BuyerLiveLocationScreenState extends State<BuyerLiveLocationScreen>
                     children: [
                       IconButton(
                         onPressed: () => Navigator.maybePop(context),
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                         icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
                       ),
                       Expanded(
                         child: Text(
-                          'Buyer Location',
+                          l10n.buyerLocation,
                           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
                       IconButton(
                         onPressed: _loading ? null : _refresh,
-                        tooltip: 'Refresh',
+                        tooltip: l10n.refresh,
                         icon: Icon(Icons.refresh, color: AppColors.primaryGreen),
                       ),
                     ],
@@ -523,7 +521,7 @@ class _BuyerLiveLocationScreenState extends State<BuyerLiveLocationScreen>
                       showCentrePin: false,
                       sellerLocation: widget.storeLocation,
                       showSellerMarker: widget.storeLocation != null,
-                      sellerLabel: 'Your store',
+                      sellerLabel: l10n.yourStore,
                       currentLocation: _sellerGps,
                       showCurrentLocation: _sellerGps != null,
                       accuracyCircles: [
@@ -535,7 +533,7 @@ class _BuyerLiveLocationScreenState extends State<BuyerLiveLocationScreen>
                           MapMarkerData(
                             id: 'meetup-point',
                             point: meetup.point,
-                            label: 'Meet-up point',
+                            label: l10n.meetUpPoint,
                             icon: Icons.location_on,
                             color: AppColors.error,
                           ),
@@ -571,26 +569,26 @@ class _BuyerLiveLocationScreenState extends State<BuyerLiveLocationScreen>
     String headline;
     Color tone = AppColors.primaryGreen;
     if (_unavailable) {
-      headline = 'Buyer location is temporarily unavailable.';
+      headline = l10n.buyerLocationIsTemporarilyUnavailable;
       tone = AppColors.warning;
     } else if (state == null) {
-      headline = 'Loading buyer location…';
+      headline = l10n.loadingBuyerLocation;
     } else if (!state.orderActive) {
-      headline = 'This order has ended. Location sharing has stopped.';
+      headline = l10n.thisOrderHasEndedLocationSharing;
       tone = AppColors.secondaryText;
     } else if (live != null && live.isStale) {
-      headline = 'Buyer location is temporarily unavailable. Showing their last known location.';
+      headline = l10n.buyerLocationIsTemporarilyUnavailableShowing;
       tone = AppColors.warning;
     } else if (live != null) {
-      headline = 'Buyer is currently sharing their location.';
+      headline = l10n.buyerIsCurrentlySharingTheirLocation;
     } else if (state.sharingEnabled) {
-      headline = 'Waiting for the buyer\'s phone to send a location…';
+      headline = l10n.waitingForTheBuyerSPhone;
       tone = AppColors.warning;
     } else if (state.buyerReady) {
-      headline = 'Live location is off. Showing the meet-up point the buyer chose.';
+      headline = l10n.liveLocationIsOffShowingThe;
       tone = AppColors.secondaryText;
     } else {
-      headline = 'The buyer has not shared a location yet.';
+      headline = l10n.theBuyerHasNotSharedA;
       tone = AppColors.secondaryText;
     }
 
@@ -598,10 +596,10 @@ class _BuyerLiveLocationScreenState extends State<BuyerLiveLocationScreen>
     String distanceSource = '';
     if (buyerFix != null && _sellerGps != null) {
       distanceKm = _sellerGps!.distanceKmTo(buyerFix.point);
-      distanceSource = 'from you';
+      distanceSource = l10n.fromYou;
     } else if (state?.distanceFromStoreKm != null) {
       distanceKm = state!.distanceFromStoreKm;
-      distanceSource = 'from your store';
+      distanceSource = l10n.fromYourStore2;
     }
 
     return Container(
@@ -635,19 +633,19 @@ class _BuyerLiveLocationScreenState extends State<BuyerLiveLocationScreen>
           ),
           if (distanceKm != null) ...[
             const SizedBox(height: AppSpace.sm),
-            _line(Icons.straighten, '${meetupDistanceLabel(distanceKm)} ($distanceSource, straight line)'),
+            _line(Icons.straighten, l10n.straightLine(meetupDistanceLabel(distanceKm), distanceSource)),
           ],
           if (live != null) ...[
             const SizedBox(height: AppSpace.xs),
-            _line(Icons.schedule, 'Last updated: ${meetupTimeAgo(live.time)}'),
+            _line(Icons.schedule, l10n.lastUpdated(meetupTimeAgo(live.time))),
             if (live.accuracy != null) ...[
               const SizedBox(height: AppSpace.xs),
-              _line(Icons.gps_fixed, 'Accuracy: about ${live.accuracy!.round()} m'),
+              _line(Icons.gps_fixed, l10n.accuracyAboutM(live.accuracy!.round())),
             ],
           ] else if (state?.meetupPoint != null) ...[
             const SizedBox(height: AppSpace.xs),
             _line(Icons.where_to_vote_outlined,
-                'Meet-up point confirmed ${meetupTimeAgo(state!.meetupPoint!.time).toLowerCase()}'),
+                l10n.meetUpPointConfirmed(meetupTimeAgo(state!.meetupPoint!.time).toLowerCase())),
           ],
           const SizedBox(height: AppSpace.md),
           SizedBox(
@@ -655,7 +653,7 @@ class _BuyerLiveLocationScreenState extends State<BuyerLiveLocationScreen>
             child: OutlinedButton.icon(
               onPressed: _locatingSeller ? null : _showMyLocation,
               icon: const Icon(Icons.my_location),
-              label: const Text('Show My Location'),
+              label: Text(l10n.showMyLocation),
             ),
           ),
         ],

@@ -232,6 +232,21 @@ class NotificationPreference(models.Model):
         help_text=_('Receive promotional notifications')
     )
 
+    class Language(models.TextChoices):
+        ENGLISH = 'en', _('English')
+        FILIPINO = 'fil', _('Filipino')
+        HILIGAYNON = 'hil', _('Hiligaynon')
+
+    # The app language chosen in Settings → Language. Push and in-app
+    # notification text is written in it; English when never set, so older
+    # app versions keep receiving exactly what they did before.
+    language = models.CharField(
+        max_length=8,
+        choices=Language.choices,
+        default=Language.ENGLISH,
+        help_text=_('Language used for notification text')
+    )
+
     # Rate limiting & Anti-spam
     max_hourly_notifications = models.PositiveIntegerField(
         default=NOTIFICATION_LIMITS['MAX_PER_HOUR'],

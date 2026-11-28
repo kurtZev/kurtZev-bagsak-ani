@@ -6,15 +6,16 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// The status lines shown while a freshness scan is running.
 ///
 /// The backend answers a scan in one response, so these steps pace the wait
 /// visually; "Assessment complete" is only ever shown once the real result
 /// has arrived ([FreshnessScanAnimation.complete]).
-const String kScanStepScanning = 'Scanning product...';
-const String kScanStepAnalyzing = 'Analyzing freshness...';
-const String kScanStepChecking = 'Checking product condition...';
-const String kScanStepComplete = 'Assessment complete';
+String get kScanStepScanning => l10n.scanningProduct;
+String get kScanStepAnalyzing => l10n.analyzingFreshness;
+String get kScanStepChecking => l10n.checkingProductCondition;
+String get kScanStepComplete => l10n.assessmentComplete;
 
 /// Scanning preview for the AI freshness scan: the photo being scanned in a
 /// rounded frame with a soft glow, a scan line sweeping top to bottom, a few
@@ -104,7 +105,7 @@ class _FreshnessScanAnimationState extends State<FreshnessScanAnimation> with Ti
 
     return Semantics(
       liveRegion: true,
-      label: 'Freshness scan in progress',
+      label: l10n.freshnessScanInProgress,
       child: AnimatedBuilder(
         animation: Listenable.merge([_sweep, _steps, _done]),
         builder: (context, _) {

@@ -3,6 +3,7 @@ import '../models/address.dart';
 import 'api_service.dart';
 
 import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class AddressService extends ChangeNotifier {
   final ApiService _api = ApiService();
   final List<Address> _addresses = [];
@@ -60,7 +61,7 @@ class AddressService extends ChangeNotifier {
         }
       }
     } catch (e) {
-      _error = friendlyError(e, 'Check your internet connection, then try again.');
+      _error = friendlyError(e, l10n.checkYourInternetConnectionThenTry);
       debugPrint('AddressService fetchAddresses error: $e');
     } finally {
       _isLoading = false;

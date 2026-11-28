@@ -14,6 +14,7 @@ import 'motion.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// What the buyer chose to do from the options sheet.
 enum ProductSheetAction { addToCart, buyNow }
 
@@ -52,7 +53,7 @@ Future<void> quickAddToCart(BuildContext context, Product product) async {
   if (product.hasVariants) {
     final result = await ProductOptionsSheet.show(context, product);
     if (result != null && result.action == ProductSheetAction.addToCart) {
-      notify('Added to cart');
+      notify(l10n.addedToCart);
     }
     return;
   }
@@ -61,11 +62,11 @@ Future<void> quickAddToCart(BuildContext context, Product product) async {
   if (!context.mounted) return;
 
   if (ok) {
-    notify('Added to cart');
+    notify(l10n.addedToCart);
   } else {
     notify(cartService.error?.replaceAll('Exception:', '').trim().isNotEmpty == true
         ? cartService.error!.replaceAll('Exception:', '').trim()
-        : 'Could not add to cart. Please try again.');
+        : l10n.couldNotAddToCartPlease);
   }
 }
 
@@ -193,7 +194,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
 
   void _increase() {
     if (_quantity >= _maxQuantity) {
-      _showMessage('Only ${_maxQuantity.toString()} available in stock.');
+      _showMessage(l10n.onlyAvailableInStock(_maxQuantity.toString()));
       return;
     }
     setState(() => _quantity++);
@@ -207,15 +208,15 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
   /// Shared guard for both actions.
   bool _validateSelection() {
     if (_needsSelection) {
-      _showMessage('Please select an option first.');
+      _showMessage(l10n.pleaseSelectAnOptionFirst);
       return false;
     }
     if (_isOutOfStock) {
-      _showMessage('This option is out of stock.');
+      _showMessage(l10n.thisOptionIsOutOfStock);
       return false;
     }
     if (_quantity < 1 || _quantity > _maxQuantity) {
-      _showMessage('Please choose a quantity between 1 and $_maxQuantity.');
+      _showMessage(l10n.pleaseChooseAQuantityBetween1(_maxQuantity));
       return false;
     }
     return true;
@@ -248,7 +249,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
       if (!ok) {
         setState(() => _isSubmitting = false);
         _showMessage(_friendlyError(cartService.error) ??
-            'Could not add this item to your cart.');
+            l10n.couldNotAddThisItemTo);
         return;
       }
 
@@ -264,7 +265,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      _showMessage(friendlyError(e, 'Could not add this item to your cart.'));
+      _showMessage(friendlyError(e, l10n.couldNotAddThisItemTo));
     }
   }
 
@@ -288,7 +289,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
     final cleaned = raw.replaceAll('Exception:', '').trim();
     if (cleaned.toLowerCase().contains('unauthor') ||
         cleaned.toLowerCase().contains('credential')) {
-      return 'Please log in to continue shopping.';
+      return l10n.pleaseLogInToContinueShopping;
     }
     return cleaned.isEmpty ? null : cleaned;
   }
@@ -338,7 +339,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                           Divider(color: AppColors.border, height: 1),
                           const SizedBox(height: AppSpace.md),
                           _buildOptionGroup(
-                            title: 'Color',
+                            title: l10n.color,
                             options: product.availableColors,
                             selected: _selectedColor,
                             onSelected: _onColorSelected,
@@ -347,7 +348,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                         if (product.availableSizes.isNotEmpty) ...[
                           const SizedBox(height: AppSpace.lg),
                           _buildOptionGroup(
-                            title: 'Size',
+                            title: l10n.size,
                             options: _sizesForSelectedColor(),
                             selected: _selectedSize,
                             onSelected: _onSizeSelected,
@@ -448,8 +449,8 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
 
               Text(
                 _isOutOfStock
-                    ? 'Out of stock'
-                    : 'Stock: ${formatAmount(_availableStock, product.unit)}',
+                    ? l10n.outOfStock
+                    : l10n.stock(formatAmount(_availableStock, product.unit)),
                 style: TextStyle(
                   fontSize: AppTextSize.small,
                   fontWeight: FontWeight.w600,
@@ -463,7 +464,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
         // Close
         IconButton(
           onPressed: _isSubmitting ? null : () => Navigator.pop(context),
-          tooltip: 'Close',
+          tooltip: l10n.close,
           icon: Icon(Icons.close_rounded, size: 26, color: AppColors.primaryText),
         ),
       ],
@@ -544,7 +545,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                   ),
                 ),
                 child: Text(
-                  isSoldOut ? '$option (sold out)' : option,
+                  isSoldOut ? l10n.soldOut(option) : option,
                   style: TextStyle(
                     fontSize: AppTextSize.body,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -564,7 +565,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
   /// An option is sold out when every variant offering it has no stock left.
   bool _isOptionSoldOut(String group, String option) {
     final matching = product.activeVariants.where(
-      (v) => group == 'Color' ? v.color == option : v.size == option,
+      (v) => group == l10n.color ? v.color == option : v.size == option,
     );
     if (matching.isEmpty) return false;
     return matching.every((v) => !v.inStock);
@@ -575,7 +576,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          'Quantity',
+          l10n.quantity,
           style: TextStyle(
             fontSize: AppTextSize.small,
             fontWeight: FontWeight.w700,
@@ -619,7 +620,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
     return Semantics(
       button: true,
       enabled: isEnabled,
-      label: icon == Icons.add_rounded ? 'Increase quantity' : 'Decrease quantity',
+      label: icon == Icons.add_rounded ? l10n.increaseQuantity : l10n.decreaseQuantity,
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -642,7 +643,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          'Subtotal',
+          l10n.subtotal,
           style: context.text.bodyMedium,
         ),
         const SizedBox(width: AppSpace.md),
@@ -700,7 +701,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                         ),
                       )
                     : Text(
-                        'Add to Cart',
+                        l10n.addToCart3,
                         style: TextStyle(
                           color: canSubmit ? AppColors.primaryGreen : AppColors.secondaryText,
                           fontSize: AppTextSize.bodyLarge,
@@ -724,7 +725,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                   ),
                 ),
                 child: Text(
-                  _isOutOfStock ? 'Out of Stock' : 'Buy Now',
+                  _isOutOfStock ? l10n.outOfStock2 : l10n.buyNow,
                   style: const TextStyle(
                     fontSize: AppTextSize.body,
                     fontWeight: FontWeight.w700,

@@ -27,6 +27,7 @@ Every failure surfaces as a FreshnessServiceError subclass with a message that
 is safe to show a seller. Server logs get the HTTP status and Google's error
 text with anything key-like redacted; the API key itself is never logged.
 """
+from ai_services.language import ENGLISH, NAMES as LANGUAGE_NAMES, current_language
 import io
 import json
 import logging
@@ -366,6 +367,20 @@ USER_PROMPT = (
 )
 
 
+def _language_note():
+    """Asks for the free-text fields in the app language (Settings → Language).
+
+    Only assessment, visible_indicators and quality_concerns are prose shown to
+    the seller; every enum, number and key stays as the schema defines it.
+    """
+    language = current_language()
+    if language == ENGLISH:
+        return ''
+    return (f' Write assessment, visible_indicators and quality_concerns in {LANGUAGE_NAMES[language]}. '
+            'Keep product_name, freshness_status, image_quality and all numbers exactly as the schema '
+            'requires. If no product is detected, write the product-undetected assessment in that language.')
+
+
 # ---------------------------------------------------------------------------
 # Image handling
 # ---------------------------------------------------------------------------
@@ -510,7 +525,7 @@ def _call_gemini(client, jpeg_bytes, model, timeout_seconds=None):
         model=model,
         contents=[
             types.Part.from_bytes(data=jpeg_bytes, mime_type='image/jpeg'),
-            USER_PROMPT,
+            USER_PROMPT + _language_note(),
         ],
         config=types.GenerateContentConfig(**config),
     )

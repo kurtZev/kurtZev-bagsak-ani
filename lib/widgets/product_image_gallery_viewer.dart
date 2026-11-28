@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Full-screen, swipeable, zoomable viewer for a product's photo gallery.
 ///
 /// Opened by tapping the product image or a thumbnail; starts on whichever
@@ -93,7 +94,7 @@ class _ProductImageGalleryViewerState extends State<ProductImageGalleryViewer> {
               top: 8,
               left: 8,
               child: IconButton(
-                tooltip: 'Close',
+                tooltip: l10n.close,
                 onPressed: () => Navigator.of(context).pop(),
                 icon: Icon(Icons.close, color: AppColors.onPrimary, size: 28),
               ),

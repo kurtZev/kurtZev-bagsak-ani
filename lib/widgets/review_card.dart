@@ -7,6 +7,7 @@ import 'skeleton/skeleton.dart';
 import 'motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// A single buyer review: name, stars, text, uploaded photos and date.
 ///
 /// Only the buyer's display name and avatar are ever shown — the API does not
@@ -224,7 +225,7 @@ class _ReviewPhotoViewerState extends State<_ReviewPhotoViewer> {
             alignment: Alignment.centerRight,
             child: IconButton(
               onPressed: () => Navigator.pop(context),
-              tooltip: 'Close',
+              tooltip: l10n.close,
               icon: Icon(Icons.close_rounded, color: AppColors.onPrimary, size: 30),
             ),
           ),
@@ -264,11 +265,11 @@ class _ReviewPhotoViewerState extends State<_ReviewPhotoViewer> {
 
 /// Placeholder shown wherever a shop or product has no reviews yet.
 class EmptyReviewsPlaceholder extends StatelessWidget {
-  final String message;
+  final String? message;
 
   const EmptyReviewsPlaceholder({
     super.key,
-    this.message = 'No reviews yet',
+    this.message,
   });
 
   @override
@@ -286,7 +287,7 @@ class EmptyReviewsPlaceholder extends StatelessWidget {
           Icon(Icons.rate_review_outlined, size: 30, color: AppColors.primaryGreen),
           const SizedBox(height: AppSpace.sm),
           Text(
-            message,
+            message ?? l10n.noReviewsYet,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.4),
           ),

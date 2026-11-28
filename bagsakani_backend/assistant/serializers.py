@@ -1,4 +1,5 @@
 from django.conf import settings
+from ai_services.messages import localize
 from rest_framework import serializers
 
 from .models import AIConversation, AIMessage
@@ -41,8 +42,8 @@ class ChatRequestSerializer(serializers.Serializer):
             if field in self.errors:
                 code = str(self.errors[field][0])
                 code = code if code in ERROR_MESSAGES else 'INVALID_REQUEST'
-                return code, ERROR_MESSAGES[code].format(limit=self.limit())
-        return 'INVALID_REQUEST', ERROR_MESSAGES['INVALID_REQUEST']
+                return code, localize(ERROR_MESSAGES[code]).format(limit=self.limit())
+        return 'INVALID_REQUEST', localize(ERROR_MESSAGES['INVALID_REQUEST'])
 
 
 class AIMessageSerializer(serializers.ModelSerializer):

@@ -5,10 +5,12 @@
 /// backend's `accounts.phone_numbers.normalize_ph_mobile`.
 library;
 
+import 'package:bagsak_ani/localization/l10n.dart';
+
 final RegExp _separators = RegExp(r'[\s\-().]');
 final RegExp _phMobile = RegExp(r'^(?:\+?63|0)?(9\d{9})$');
 
-const String invalidPhMobileMessage = 'Please enter a valid Philippine mobile number.';
+String get invalidPhMobileMessage => l10n.pleaseEnterAValidPhilippineMobile;
 
 /// `+639XXXXXXXXX`, or null when [input] is not a Philippine mobile number.
 String? normalizePhMobile(String? input) {

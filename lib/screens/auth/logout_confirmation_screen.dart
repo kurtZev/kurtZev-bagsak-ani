@@ -7,6 +7,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class LogoutConfirmationScreen extends StatelessWidget {
   const LogoutConfirmationScreen({super.key});
 
@@ -32,7 +33,7 @@ class LogoutConfirmationScreen extends StatelessWidget {
                   child: Row(
                     children: [
                       IconButton(
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                         onPressed: () {
                           Navigator.pop(context);
                         },
@@ -45,7 +46,7 @@ class LogoutConfirmationScreen extends StatelessWidget {
                       ),
 
                       Text(
-                        'Log Out',
+                        l10n.logOut,
                         style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                       ),
                     ],
@@ -102,7 +103,7 @@ class LogoutConfirmationScreen extends StatelessWidget {
 
                             // TITLE
                             Text(
-                              'Log Out?',
+                              l10n.logOut2,
                               style: context.text.titleLarge,
                             ),
 
@@ -110,7 +111,7 @@ class LogoutConfirmationScreen extends StatelessWidget {
 
                             // MESSAGE
                             Text(
-                              'Are you sure you want to log out of your BagsakAni account?',
+                              l10n.areYouSureYouWantTo,
                               textAlign: TextAlign.center,
 
                               style: TextStyle(
@@ -141,8 +142,8 @@ class LogoutConfirmationScreen extends StatelessWidget {
                                       ),
                                     ),
 
-                                    child: const Text(
-                                      'Cancel',
+                                    child: Text(
+                                      l10n.cancel,
                                       style: TextStyle(
                                         fontSize: AppTextSize.caption,
                                         fontWeight: FontWeight.w600,
@@ -176,8 +177,8 @@ class LogoutConfirmationScreen extends StatelessWidget {
                                       ),
                                     ),
 
-                                    child: const Text(
-                                      'Log Out',
+                                    child: Text(
+                                      l10n.logOut,
                                       style: TextStyle(
                                         fontSize: AppTextSize.caption,
                                         fontWeight: FontWeight.w600,

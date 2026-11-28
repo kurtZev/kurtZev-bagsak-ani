@@ -21,6 +21,7 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class CheckoutScreen extends StatefulWidget {
   /// Items to check out directly (Buy Now). When null the screen uses the
   /// buyer's currently selected cart items.
@@ -81,7 +82,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (!item.product.sellerDeliveryEnabled) {
         final name = item.product.sellerName.isNotEmpty
             ? item.product.sellerName
-            : 'This seller';
+            : l10n.thisSeller;
         if (!names.contains(name)) names.add(name);
       }
     }
@@ -243,7 +244,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 : () {
                     Navigator.maybePop(context);
                   },
-            tooltip: 'Back',
+            tooltip: l10n.back,
             icon: Icon(
               Icons.arrow_back_rounded,
               color: AppColors.primaryGreen,
@@ -254,7 +255,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           const SizedBox(width: AppSpace.xxs),
 
           Text(
-            'Checkout',
+            l10n.checkout,
             style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
           ),
         ],
@@ -280,7 +281,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'How will you get your order?',
+              l10n.howWillYouGetYourOrder,
               style: context.text.titleMedium,
             ),
             const SizedBox(height: AppSpace.xs),
@@ -288,26 +289,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             _transactionOption(
               value: TransactionMethod.meetUp,
               icon: Icons.handshake_outlined,
-              title: 'Meet up with seller',
-              subtitle: 'Agree on a place in chat',
+              title: l10n.meetUpWithSeller2,
+              subtitle: l10n.agreeOnAPlaceInChat,
               enabled: true,
             ),
 
             _transactionOption(
               value: TransactionMethod.pickup,
               icon: Icons.storefront_outlined,
-              title: 'Pick up at store',
-              subtitle: 'Get it at the seller\'s store',
+              title: l10n.pickUpAtStore,
+              subtitle: l10n.getItAtTheSellerS,
               enabled: true,
             ),
 
             _transactionOption(
               value: TransactionMethod.delivery,
               icon: Icons.local_shipping_outlined,
-              title: 'Delivery',
+              title: l10n.delivery,
               subtitle: canDeliver
-                  ? 'Fee: ${formatPeso(deliveryFee)}'
-                  : 'Not available from ${blockedSellers.join(', ')}',
+                  ? l10n.fee(formatPeso(deliveryFee))
+                  : l10n.notAvailableFrom(blockedSellers.join(', ')),
               enabled: canDeliver,
             ),
 
@@ -390,8 +391,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             enabled: !_isPlacingOrder,
             maxLines: 2,
             style: const TextStyle(fontSize: AppTextSize.body),
-            decoration: const InputDecoration(
-              hintText: 'Meeting place or time (optional)',
+            decoration: InputDecoration(
+              hintText: l10n.meetingPlaceOrTimeOptional,
             ),
           ),
           const SizedBox(height: AppSpace.md),
@@ -400,7 +401,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             child: PressScale(child: OutlinedButton.icon(
               onPressed: _isPlacingOrder ? null : () => _messageSeller(items),
               icon: const Icon(Icons.chat_bubble_outline, size: 22),
-              label: const Text('Chat with seller'),
+              label: Text(l10n.chatWithSeller),
             )),
           ),
         ],
@@ -525,12 +526,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Delivery address',
+                          l10n.deliveryAddress,
                           style: context.text.titleMedium,
                         ),
                         SizedBox(height: AppSpace.xs),
                         Text(
-                          'No address yet',
+                          l10n.noAddressYet,
                           style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                         ),
                       ],
@@ -539,7 +540,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Delivery address',
+                          l10n.deliveryAddress,
                           style: context.text.titleMedium,
                         ),
 
@@ -586,7 +587,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
               ),
               child: Text(
-                selected == null ? 'Add' : 'Change',
+                selected == null ? l10n.add : l10n.change,
                 style: const TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700),
               ),
             ),
@@ -617,7 +618,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Drop-off spot on the map',
+              l10n.dropOffSpotOnTheMap,
               style: context.text.titleMedium,
             ),
             const SizedBox(height: AppSpace.sm),
@@ -643,7 +644,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          location == null ? 'Not chosen yet' : location.displayLabel,
+                          location == null ? l10n.notChosenYet : location.displayLabel,
                           style: TextStyle(
                             fontSize: AppTextSize.body,
                             color: AppColors.primaryText,
@@ -655,7 +656,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         if (_deliveryNotesController.text.trim().isNotEmpty) ...[
                           const SizedBox(height: AppSpace.xs),
                           Text(
-                            'Note: ${_deliveryNotesController.text.trim()}',
+                            l10n.note(_deliveryNotesController.text.trim()),
                             style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                           ),
                         ],
@@ -674,7 +675,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 onPressed:
                     _isPlacingOrder ? null : () => _selectDeliveryLocation(addresses),
                 icon: const Icon(Icons.map_outlined, size: 22),
-                label: Text(location == null ? 'Choose on map' : 'Change on map'),
+                label: Text(location == null ? l10n.chooseOnMap : l10n.changeOnMap),
               )),
             ),
           ],
@@ -694,9 +695,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => LocationPickerScreen(
-          title: 'Select Delivery Location',
-          markerLabel: 'Delivery Location',
-          confirmLabel: 'Confirm Location',
+          title: l10n.selectDeliveryLocation,
+          markerLabel: l10n.deliveryLocation,
+          confirmLabel: l10n.confirmLocation,
           initialLocation: startingPoint,
           initialSelection: _deliveryLocation,
           // The picker collects the instructions so the buyer writes them
@@ -730,7 +731,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              items.length == 1 ? 'Item' : 'Items (${items.length})',
+              items.length == 1 ? l10n.item : l10n.items(items.length),
               style: context.text.titleMedium,
             ),
 
@@ -741,7 +742,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 padding: EdgeInsets.symmetric(vertical: AppSpace.md),
                 child: Center(
                   child: Text(
-                    'No items selected',
+                    l10n.noItemsSelected,
                     style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
                   ),
                 ),
@@ -878,17 +879,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ),
       child: Column(
         children: [
-          _summaryLine('Items', formatPeso(subtotal)),
+          _summaryLine(l10n.items2, formatPeso(subtotal)),
 
           if (_isDelivery) ...[
             const SizedBox(height: AppSpace.sm),
-            _summaryLine('Delivery fee', formatPeso(shipping)),
+            _summaryLine(l10n.deliveryFee, formatPeso(shipping)),
           ],
 
           const SizedBox(height: AppSpace.sm),
 
           // Cash on Delivery is the only payment method for now.
-          _summaryLine('Payment', 'Cash on delivery'),
+          _summaryLine(l10n.payment, l10n.cashOnDelivery),
 
           Padding(
             padding: EdgeInsets.symmetric(vertical: AppSpace.md),
@@ -900,7 +901,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             children: [
               Flexible(
                 child: Text(
-                  'Total',
+                  l10n.total,
                   style: context.text.titleLarge,
                 ),
               ),
@@ -966,7 +967,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   color: AppColors.onPrimary,
                 ),
               )
-            : const Text('Place Order'),
+            : Text(l10n.placeOrder),
       )),
     );
   }
@@ -985,14 +986,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     // Validate selection
     if (items.isEmpty) {
-      _showMessage('No items selected.');
+      _showMessage(l10n.noItemsSelected2);
       return;
     }
 
     // Validate quantities against the stock we know about
     for (final item in items) {
       if (item.quantity < 1) {
-        _showMessage('Please choose a valid quantity for ${item.product.name}.');
+        _showMessage(l10n.pleaseChooseAValidQuantityFor(item.product.name));
         return;
       }
     }
@@ -1000,21 +1001,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     // Delivery is only allowed when every seller supports it
     if (_isDelivery && !_allSellersDeliver(items)) {
       _showMessage(
-        'Delivery is not available from ${_nonDeliveringSellers(items).join(', ')}. '
-        'Please choose meet up or pick up.',
+        l10n.deliveryIsNotAvailableFromPlease(_nonDeliveringSellers(items).join(', ')),
       );
       return;
     }
 
     // Delivery orders need an address
     if (_isDelivery && addresses.selected == null) {
-      _showMessage('Please select a delivery address.');
+      _showMessage(l10n.pleaseSelectADeliveryAddress);
       return;
     }
 
     // ...and an exact drop-off pin. The backend enforces this too.
     if (_isDelivery && _deliveryLocation == null) {
-      _showMessage('Please choose your drop-off spot on the map.');
+      _showMessage(l10n.pleaseChooseYourDropOffSpot);
       return;
     }
 
@@ -1072,10 +1072,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// Turns backend/network failures into something a buyer can act on.
   String _friendlyError(Object error) {
     if (error is UnauthorizedException) {
-      return 'Your session expired. Please log in again to place this order.';
+      return l10n.yourSessionExpiredPleaseLogIn;
     }
     if (error is NetworkException) {
-      return 'No connection to the server. Please check your internet and try again.';
+      return l10n.noConnectionToTheServerPlease;
     }
     if (error is ApiException) {
       switch (error.statusCode) {
@@ -1083,16 +1083,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           // Validation messages from Django are already buyer-friendly.
           return error.message;
         case 403:
-          return 'You are not allowed to place this order.';
+          return l10n.youAreNotAllowedToPlace;
         case 404:
-          return 'One of the products is no longer available.';
+          return l10n.oneOfTheProductsIsNo;
         case 500:
-          return 'Something went wrong on our side. Please try again shortly.';
+          return l10n.somethingWentWrongOnOurSide;
         default:
           return error.message;
       }
     }
-    return 'Unable to place your order. Please try again.';
+    return l10n.unableToPlaceYourOrderPlease;
   }
 
   // MESSAGE

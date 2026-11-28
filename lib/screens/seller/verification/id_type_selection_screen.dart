@@ -6,6 +6,7 @@ import 'id_capture_screen.dart';
 import 'verification_widgets.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Step 2a: which Philippine ID the seller will photograph. The list is the
 /// backend's, so supported IDs change without an app update.
 class IdTypeSelectionScreen extends StatefulWidget {
@@ -36,11 +37,11 @@ class _IdTypeSelectionScreenState extends State<IdTypeSelectionScreen> {
   Widget build(BuildContext context) {
     final documents = widget.state.supportedDocuments;
     return VerificationScaffold(
-      title: 'Choose your ID',
+      title: l10n.chooseYourId,
       step: 1,
       bottom: VerificationPrimaryButton(
         key: const ValueKey('id_type_next'),
-        label: 'Next',
+        label: l10n.next,
         icon: Icons.arrow_forward_rounded,
         onPressed: _selected == null ? null : _next,
       ),
@@ -48,20 +49,20 @@ class _IdTypeSelectionScreenState extends State<IdTypeSelectionScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Which ID will you use?',
+            l10n.whichIdWillYouUse,
             style: context.text.titleLarge,
           ),
           const SizedBox(height: AppSpace.xs),
           Text(
-            'Choose a valid, unexpired ID with your photo.',
+            l10n.chooseAValidUnexpiredIdWith,
             style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
           ),
           const SizedBox(height: AppSpace.lg),
           if (documents.isEmpty)
-            const VerificationNotice(
+            VerificationNotice(
               icon: Icons.error_outline_rounded,
-              title: 'The ID list could not be loaded',
-              message: 'Go back and try again.',
+              title: l10n.theIdListCouldNotBe,
+              message: l10n.goBackAndTryAgain,
               tone: NoticeTone.error,
             ),
           RadioGroup<String>(

@@ -3,6 +3,8 @@
 /// the receiving account, the prices and every status come from the server.
 library;
 
+import 'package:bagsak_ani/localization/l10n.dart';
+
 String? _text(dynamic value) {
   final text = value?.toString().trim();
   return (text == null || text.isEmpty) ? null : text;
@@ -134,9 +136,9 @@ class SubscriptionPayment {
 
   /// The status line shown to the user.
   String get statusLabel {
-    if (status == 'APPROVED' || paymentStatus == paymentVerified) return 'Approved';
-    if (status == 'REJECTED' || paymentStatus == paymentRejected) return 'Rejected';
-    if (status == 'CANCELLED' || paymentStatus == paymentCancelled) return 'Withdrawn';
-    return 'Pending Verification';
+    if (status == 'APPROVED' || paymentStatus == paymentVerified) return l10n.approved;
+    if (status == 'REJECTED' || paymentStatus == paymentRejected) return l10n.rejected;
+    if (status == 'CANCELLED' || paymentStatus == paymentCancelled) return l10n.withdrawn;
+    return l10n.pendingVerification;
   }
 }

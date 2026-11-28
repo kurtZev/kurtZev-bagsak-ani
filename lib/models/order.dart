@@ -3,6 +3,7 @@ import 'address.dart';
 import 'geo_point.dart';
 import 'product.dart';
 import 'review.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 enum OrderStatus { toPay, toShip, toReceive, completed, cancelled }
 
@@ -12,15 +13,15 @@ extension OrderStatusLabel on OrderStatus {
       // Short names for the filter tabs, in words a buyer uses. Payment is
       // in person, so TO_PAY means the seller has not accepted yet.
       case OrderStatus.toPay:
-        return 'Waiting';
+        return l10n.waiting;
       case OrderStatus.toShip:
-        return 'Preparing';
+        return l10n.preparing;
       case OrderStatus.toReceive:
-        return 'Ready';
+        return l10n.ready;
       case OrderStatus.completed:
-        return 'Completed';
+        return l10n.completed;
       case OrderStatus.cancelled:
-        return 'Cancelled';
+        return l10n.cancelled;
     }
   }
 
@@ -57,24 +58,24 @@ extension OrderStatusLabel on OrderStatus {
 class OrderProgress {
   OrderProgress._();
 
-  static const List<String> steps = ['Ordered', 'Preparing', 'Ready', 'Received'];
+  static List<String> get steps => [l10n.ordered, l10n.preparing, l10n.ready, l10n.received];
 
   /// The steps for one order, with the third step worded for how the buyer
   /// gets it: most orders are a meet-up or a pickup, not a delivery.
   static List<String> stepsFor(String transactionMethod) =>
-      ['Ordered', 'Preparing', readyLabel(transactionMethod), 'Received'];
+      [l10n.ordered, l10n.preparing, readyLabel(transactionMethod), l10n.received];
 
   /// What TO_RECEIVE means for this order's method.
   static String readyLabel(String transactionMethod) {
     switch (transactionMethod.toUpperCase()) {
       case 'DELIVERY':
-        return 'On the way';
+        return l10n.onTheWay;
       case 'PICKUP':
-        return 'Ready for pickup';
+        return l10n.readyForPickup;
       case 'MEET_UP':
-        return 'Ready to meet';
+        return l10n.readyToMeet;
       default:
-        return 'Ready';
+        return l10n.ready;
     }
   }
 
@@ -82,13 +83,13 @@ class OrderProgress {
   static String readyAction(String transactionMethod) {
     switch (transactionMethod.toUpperCase()) {
       case 'DELIVERY':
-        return 'Send for delivery';
+        return l10n.sendForDelivery;
       case 'PICKUP':
-        return 'Ready for pickup';
+        return l10n.readyForPickup;
       case 'MEET_UP':
-        return 'Ready to meet';
+        return l10n.readyToMeet;
       default:
-        return 'Mark as ready';
+        return l10n.markAsReady;
     }
   }
 
@@ -127,17 +128,17 @@ class OrderProgress {
   static String sellerLabel(String? status, {String transactionMethod = ''}) {
     switch ((status ?? '').toUpperCase()) {
       case 'PREORDER':
-        return 'Pre-order';
+        return l10n.preOrder;
       case 'TO_SHIP':
-        return 'Preparing';
+        return l10n.preparing;
       case 'TO_RECEIVE':
         return readyLabel(transactionMethod);
       case 'COMPLETED':
-        return 'Completed';
+        return l10n.completed;
       case 'CANCELLED':
-        return 'Cancelled';
+        return l10n.cancelled;
       default:
-        return 'New';
+        return l10n.newLabel;
     }
   }
 
@@ -203,18 +204,18 @@ class Order {
   /// "Pre-order (awaiting harvest)" while waiting, otherwise the status label.
   /// The status in full, worded for how this order is handed over.
   String get statusLabel {
-    if (awaitingHarvest) return 'Pre-order (awaiting harvest)';
+    if (awaitingHarvest) return l10n.preOrderAwaitingHarvest;
     switch (status) {
       case OrderStatus.toPay:
-        return 'Waiting for the seller';
+        return l10n.waitingForTheSeller;
       case OrderStatus.toShip:
-        return 'Preparing';
+        return l10n.preparing;
       case OrderStatus.toReceive:
         return OrderProgress.readyLabel(transactionMethod);
       case OrderStatus.completed:
-        return 'Completed';
+        return l10n.completed;
       case OrderStatus.cancelled:
-        return 'Cancelled';
+        return l10n.cancelled;
     }
   }
 
@@ -250,11 +251,11 @@ class Order {
   static String _defaultTransactionLabel(String value) {
     switch (value) {
       case 'MEET_UP':
-        return 'Meet Up with Seller';
+        return l10n.meetUpWithSeller;
       case 'PICKUP':
-        return 'Store Pickup';
+        return l10n.storePickup;
       case 'DELIVERY':
-        return 'Delivery';
+        return l10n.delivery;
       default:
         return value;
     }

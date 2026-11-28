@@ -11,6 +11,7 @@ import 'skeleton/skeleton.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class ProductCard extends StatelessWidget {
   final Product product;
 
@@ -225,10 +226,10 @@ class ProductCard extends StatelessWidget {
             if (product.isPreorder || product.isNewHarvest || product.bulkPrices.isNotEmpty)
               Text(
                 product.isPreorder
-                    ? 'Pre-order'
+                    ? l10n.preOrder
                     : product.isNewHarvest
-                        ? 'New harvest'
-                        : 'Bulk discount',
+                        ? l10n.newHarvest
+                        : l10n.bulkDiscount,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: AppColors.warning, fontSize: AppTextSize.caption, fontWeight: FontWeight.w700),
@@ -299,10 +300,10 @@ class ProductCard extends StatelessWidget {
                 // leaves room for the price on a narrow two-column grid.
                 Semantics(
                   button: true,
-                  label: 'Add ${product.name} to cart',
+                  label: l10n.addToCart(product.name),
                   excludeSemantics: true,
                   child: Tooltip(
-                    message: 'Add to cart',
+                    message: l10n.addToCart2,
                     child: PressScale(
                       pressedScale: 0.9,
                       child: Material(

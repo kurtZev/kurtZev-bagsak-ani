@@ -5,13 +5,27 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
+import 'package:bagsak_ani/localization/error_codes.dart';
+
+/// The app language code sent as `Accept-Language` on every request.
+String get appLanguageCode => localeController.language.code;
 
 class ApiException implements Exception {
-  final String message;
+  /// The message as the server (or the app) wrote it, usually English.
+  final String rawMessage;
   final int? statusCode;
   final dynamic data;
 
-  ApiException(this.message, {this.statusCode, this.data});
+  ApiException(String message, {this.statusCode, this.data}) : rawMessage = message;
+
+  /// What to show the person. In English the server's own wording is kept
+  /// (it can be more specific); in Filipino or Hiligaynon a known backend
+  /// `error_code` is shown in that language instead.
+  String get message {
+    if (localeController.language.code == LocaleController.english.code) return rawMessage;
+    return localizedErrorCode(errorCode, data) ?? rawMessage;
+  }
 
   /// Machine-readable reason from the backend, e.g. `PRODUCT_LIMIT_REACHED`.
   String? get errorCode {
@@ -27,12 +41,24 @@ class ApiException implements Exception {
 }
 
 class UnauthorizedException extends ApiException {
-  UnauthorizedException([super.message = 'Session expired. Please log in again.'])
-      : super(statusCode: 401);
+  static const String _default = 'Session expired. Please log in again.';
+
+  UnauthorizedException([super.message = _default]) : super(statusCode: 401);
+
+  @override
+  String get message => rawMessage == _default ? l10n.errSessionExpired : super.message;
 }
 
 class NetworkException extends ApiException {
-  NetworkException([super.message = 'Network error. Please check your connection.']);
+  static const String _default = 'Network error. Please check your connection.';
+
+  NetworkException([super.message = _default, this.timedOut = false]);
+
+  /// The server was reached too slowly rather than not at all.
+  final bool timedOut;
+
+  @override
+  String get message => rawMessage == _default ? l10n.errNetwork : super.message;
 }
 
 /// One in-memory file destined for a multipart request. Bytes rather than a
@@ -217,7 +243,7 @@ class ApiService {
       return response;
     }
 
-    throw ApiException('Invalid response received from server during login.');
+    throw ApiException(l10n.invalidResponseReceivedFromServerDuring);
   }
 
   /// Exchanges a Firebase ID token for the usual Django JWT session.
@@ -261,7 +287,7 @@ class ApiService {
       return response;
     }
 
-    throw ApiException('Invalid response received from server during login.');
+    throw ApiException(l10n.invalidResponseReceivedFromServerDuring);
   }
 
   /// Sign-up pre-check: completes when [email] can register; throws
@@ -308,7 +334,7 @@ class ApiService {
     );
     final token = response is Map ? response['reset_token']?.toString() : null;
     if (token == null || token.isEmpty) {
-      throw ApiException('Invalid response received from server.');
+      throw ApiException(l10n.invalidResponseReceivedFromServer);
     }
     return token;
   }
@@ -366,7 +392,7 @@ class ApiService {
       return response;
     }
 
-    throw ApiException('Invalid response received from server during registration.');
+    throw ApiException(l10n.invalidResponseReceivedFromServerDuring2);
   }
 
   /// Sign-up through Firebase Authentication: same body and validation as
@@ -401,7 +427,7 @@ class ApiService {
       return response;
     }
 
-    throw ApiException('Invalid response received from server during registration.');
+    throw ApiException(l10n.invalidResponseReceivedFromServerDuring2);
   }
 
   /// Logout and clear stored session
@@ -415,7 +441,7 @@ class ApiService {
   Future<Map<String, dynamic>> accountDeletionStatus() async {
     final response = await get('/api/users/me/delete/');
     if (response is Map<String, dynamic>) return response;
-    throw ApiException('Invalid response received from server.');
+    throw ApiException(l10n.invalidResponseReceivedFromServer);
   }
 
   /// Permanently deletes the signed-in account (`POST /api/users/me/delete/`).
@@ -436,6 +462,9 @@ class ApiService {
   Future<Map<String, String>> _getHeaders({bool isJson = true}) async {
     final headers = <String, String>{
       'Accept': 'application/json',
+      // Settings → Language: the backend writes AI answers, help answers and
+      // freshness-scan text in this language (en / fil / hil).
+      'Accept-Language': appLanguageCode,
     };
     if (isJson) {
       headers['Content-Type'] = 'application/json; charset=UTF-8';
@@ -493,13 +522,11 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 10));
     } catch (_) {
-      throw NetworkException(
-          'Cannot connect to BagsakAni. Check your internet connection and try again.');
+      throw NetworkException(l10n.errCannotConnect);
     }
 
     if (response.statusCode >= 500) {
-      throw NetworkException(
-          'The server is taking too long to respond. It may be starting up — please try again in a moment.');
+      throw NetworkException(l10n.errServerSlow, true);
     }
 
     if (response.statusCode == 200) {
@@ -724,6 +751,7 @@ class ApiService {
         request.headers['Authorization'] = 'Bearer $token';
       }
       request.headers['Accept'] = 'application/json';
+      request.headers['Accept-Language'] = appLanguageCode;
 
       if (fields != null) {
         request.fields.addAll(fields);
@@ -773,6 +801,7 @@ class ApiService {
         request.headers['Authorization'] = 'Bearer $token';
       }
       request.headers['Accept'] = 'application/json';
+      request.headers['Accept-Language'] = appLanguageCode;
 
       if (fields != null) {
         request.fields.addAll(fields);
@@ -820,14 +849,11 @@ class ApiService {
       await onSessionLost?.call();
       rethrow;
     } on TimeoutException {
-      throw NetworkException(
-          'The server is taking too long to respond. It may be starting up — please try again in a moment.');
+      throw NetworkException(l10n.errServerSlow, true);
     } on SocketException {
-      throw NetworkException(
-          'Cannot connect to BagsakAni. Check your internet connection and try again.');
+      throw NetworkException(l10n.errCannotConnect);
     } on http.ClientException {
-      throw NetworkException(
-          'Cannot connect to BagsakAni. Check your internet connection and try again.');
+      throw NetworkException(l10n.errCannotConnect);
     } catch (e) {
       if (e is ApiException) rethrow;
       final msg = e.toString();
@@ -835,8 +861,7 @@ class ApiService {
           msg.contains('Failed to fetch') ||
           msg.contains('Connection refused') ||
           msg.contains('ERR_CONNECTION_REFUSED')) {
-        throw NetworkException(
-            'Cannot connect to BagsakAni. Check your internet connection and try again.');
+        throw NetworkException(l10n.errCannotConnect);
       }
       throw ApiException(e.toString());
     }
@@ -860,7 +885,7 @@ class ApiService {
       throw UnauthorizedException(
         responseData is Map && responseData['detail'] != null
             ? _stringifyErrorField(responseData['detail'])
-            : 'Authentication credentials were not provided or have expired.',
+            : l10n.authenticationCredentialsWereNotProvidedOr,
       );
     }
 
@@ -897,20 +922,20 @@ class ApiService {
   static String _fallbackErrorMessage(int statusCode) {
     switch (statusCode) {
       case 400:
-        return 'Some of the information entered is invalid. Please check and try again.';
+        return l10n.someOfTheInformationEnteredIs;
       case 403:
-        return 'You do not have permission to do that.';
+        return l10n.youDoNotHavePermissionTo;
       case 404:
-        return 'This service is currently unavailable. Please try again later.';
+        return l10n.thisServiceIsCurrentlyUnavailablePlease;
       case 409:
-        return 'This account or email is already registered.';
+        return l10n.thisAccountOrEmailIsAlready;
       case 429:
-        return 'Too many attempts. Please wait a moment and try again.';
+        return l10n.tooManyAttemptsPleaseWaitA;
       default:
         if (statusCode >= 500) {
-          return 'The server ran into a problem. Please try again later.';
+          return l10n.theServerRanIntoAProblem;
         }
-        return 'Something went wrong (error $statusCode). Please try again.';
+        return l10n.somethingWentWrongErrorPleaseTry(statusCode);
     }
   }
 

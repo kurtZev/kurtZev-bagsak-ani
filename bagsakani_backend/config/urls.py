@@ -39,6 +39,9 @@ urlpatterns = [
     path('api/analytics/', include('analytics.urls')),
     path('api/knowledge-base/', include('knowledge_base.urls')),
     path('api/ai/', include('assistant.urls')),
+    path('api/seller-agreement/', include('agreements.urls')),
+    path('api/statements/', include('statements.urls')),
+    path('api/admin/statements/', include('statements.urls_admin')),
 ]
 
 # Serve media and static files during development

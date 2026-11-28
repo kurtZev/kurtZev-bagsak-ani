@@ -13,6 +13,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// "How was your purchase?" — the buyer's post-transaction feedback form.
 ///
@@ -77,7 +78,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
     }
     return widget.order.sellerName.isNotEmpty
         ? widget.order.sellerName
-        : 'this seller';
+        : l10n.thisSeller2;
   }
 
   @override
@@ -111,7 +112,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
   Future<void> _showPhotoSourceSheet() async {
     if (_photoCount >= kMaxReviewPhotos) {
-      _showMessage('You can attach up to $kMaxReviewPhotos photos.');
+      _showMessage(l10n.youCanAttachUpToPhotos(kMaxReviewPhotos));
       return;
     }
 
@@ -140,11 +141,11 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Add a photo', style: context.text.titleLarge),
+              Text(l10n.addAPhoto, style: context.text.titleLarge),
               const SizedBox(height: AppSpace.md),
               ListTile(
                 leading: _sheetIcon(Icons.camera_alt_outlined),
-                title: const Text('Take a photo'),
+                title: Text(l10n.takeAPhoto),
                 onTap: () async {
                   Navigator.pop(sheetContext);
                   await _pickPhotos(ImageSource.camera);
@@ -152,7 +153,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
               ),
               ListTile(
                 leading: _sheetIcon(Icons.photo_library_outlined),
-                title: const Text('Choose from gallery'),
+                title: Text(l10n.chooseFromGallery),
                 onTap: () async {
                   Navigator.pop(sheetContext);
                   await _pickPhotos(ImageSource.gallery);
@@ -179,7 +180,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   Future<void> _pickPhotos(ImageSource source) async {
     final remaining = kMaxReviewPhotos - _photoCount;
     if (remaining <= 0) {
-      _showMessage('You can attach up to $kMaxReviewPhotos photos.');
+      _showMessage(l10n.youCanAttachUpToPhotos(kMaxReviewPhotos));
       return;
     }
 
@@ -214,15 +215,15 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
         final photo = PickedReviewPhoto(bytes: bytes, fileName: file.name);
 
         if (bytes.isEmpty) {
-          rejected.add('${file.name} could not be read.');
+          rejected.add(l10n.couldNotBeRead(file.name));
           continue;
         }
         if (!kAllowedPhotoExtensions.contains(photo.extension)) {
-          rejected.add('${file.name} is not a supported image format.');
+          rejected.add(l10n.isNotASupportedImageFormat(file.name));
           continue;
         }
         if (photo.sizeInBytes > kMaxReviewPhotoBytes) {
-          rejected.add('${file.name} is larger than 5MB.');
+          rejected.add(l10n.isLargerThan5mb(file.name));
           continue;
         }
         accepted.add(photo);
@@ -233,13 +234,13 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
       if (picked.length > remaining) {
         _showMessage(
-          'Only $kMaxReviewPhotos photos can be attached to a review.',
+          l10n.onlyPhotosCanBeAttachedTo(kMaxReviewPhotos),
         );
       } else if (rejected.isNotEmpty) {
         _showMessage(rejected.first);
       }
     } catch (e) {
-      _showMessage('Could not open your photos. Please try again.');
+      _showMessage(l10n.couldNotOpenYourPhotosPlease);
     } finally {
       if (mounted) setState(() => _isPickingImage = false);
     }
@@ -265,7 +266,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
     final sellerId = _targetSellerId;
     if (sellerId == null || sellerId <= 0) {
-      setState(() => _errorMessage = 'This order has no seller to review.');
+      setState(() => _errorMessage = l10n.thisOrderHasNoSellerTo);
       return;
     }
 
@@ -303,14 +304,14 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
         SnackBar(
           backgroundColor: AppColors.primaryGreen,
           content: Text(
-            _isEditing ? 'Review saved' : 'Thank you! Review posted',
+            _isEditing ? l10n.reviewSaved : l10n.thankYouReviewPosted,
           ),
         ),
       );
       Navigator.pop(context, saved);
     } on UnauthorizedException {
       _failWith(
-        'Your session has expired. Please log in again to post your review.',
+        l10n.yourSessionHasExpiredPleaseLog2,
       );
     } on NetworkException catch (e) {
       _failWith(e.message);
@@ -318,7 +319,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       _failWith(e.message);
     } catch (_) {
       _failWith(
-        'Something went wrong while submitting your review. Please try again.',
+        l10n.somethingWentWrongWhileSubmittingYour,
       );
     }
   }
@@ -409,7 +410,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
         children: [
           IconButton(
             onPressed: _isSubmitting ? null : () => Navigator.pop(context),
-            tooltip: 'Back',
+            tooltip: l10n.back,
             icon: Icon(
               Icons.arrow_back_rounded,
               color: AppColors.brightAccent,
@@ -419,7 +420,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           const SizedBox(width: AppSpace.sm),
           Flexible(
             child: Text(
-              _isEditing ? 'Edit review' : 'Write a review',
+              _isEditing ? l10n.editReview : l10n.writeAReview,
               style: context.text.titleLarge!.copyWith(
                 color: AppColors.primaryText,
                 fontWeight: FontWeight.w700,
@@ -446,7 +447,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       child: Column(
         children: [
           Text(
-            'How was your order?',
+            l10n.howWasYourOrder,
             textAlign: TextAlign.center,
             style: context.text.titleLarge!.copyWith(
               fontWeight: FontWeight.w700,
@@ -477,7 +478,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                       _ratingError = false;
                     }),
               errorText: _ratingError
-                  ? 'Please select a star rating before submitting.'
+                  ? l10n.pleaseSelectAStarRatingBefore
                   : null,
             ),
           ),
@@ -492,7 +493,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Your review (optional)', style: context.text.titleMedium),
+        Text(l10n.yourReviewOptional, style: context.text.titleMedium),
         const SizedBox(height: AppSpace.sm),
         TextField(
           controller: _reviewController,
@@ -508,7 +509,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           scrollPadding: const EdgeInsets.only(bottom: 96),
           style: const TextStyle(fontSize: AppTextSize.bodyLarge, height: 1.5),
           decoration: InputDecoration(
-            hintText: 'e.g. Very fresh, and the seller was kind.',
+            hintText: l10n.eGVeryFreshAndThe,
             hintStyle: TextStyle(
               fontSize: AppTextSize.bodyLarge,
               color: AppColors.secondaryText,
@@ -547,7 +548,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           children: [
             Expanded(
               child: Text(
-                'Add photos (optional)',
+                l10n.addPhotosOptional,
                 style: context.text.titleMedium,
               ),
             ),
@@ -663,7 +664,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
               top: 0,
               child: Semantics(
                 button: true,
-                label: 'Remove photo',
+                label: l10n.removePhoto,
                 excludeSemantics: true,
                 // A 48dp hit area around the 32dp badge.
                 child: GestureDetector(
@@ -704,7 +705,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       padding: EdgeInsets.only(top: large ? 0 : AppSpace.lg),
       child: Semantics(
         button: true,
-        label: 'Add photo',
+        label: l10n.addPhoto,
         excludeSemantics: true,
         child: CustomPaint(
           foregroundPainter: _DashedBorderPainter(
@@ -747,7 +748,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                           ),
                           const SizedBox(height: AppSpace.sm),
                           Text(
-                            'Add photo',
+                            l10n.addPhoto,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: large
@@ -786,7 +787,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
         const SizedBox(width: AppSpace.md),
         Expanded(
           child: Text(
-            'Tip: Add a photo to help others see your experience!',
+            l10n.tipAddAPhotoToHelp,
             style: TextStyle(
               fontSize: AppTextSize.body,
               height: 1.4,
@@ -849,7 +850,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           ),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'Uploading ${_photos.length} photo${_photos.length == 1 ? '' : 's'}…',
+            l10n.uploading(_photos.length),
             style: TextStyle(
               fontSize: AppTextSize.body,
               color: AppColors.secondaryText,
@@ -892,7 +893,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                     children: [
                       Flexible(
                         child: Text(
-                          _isEditing ? 'Save' : 'Post review',
+                          _isEditing ? l10n.save : l10n.postReview,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: AppTextSize.bodyLarge,
@@ -918,7 +919,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
             minimumSize: const Size.fromHeight(48),
           ),
           child: Text(
-            _isEditing ? 'Cancel' : 'Not now',
+            _isEditing ? l10n.cancel : l10n.notNow,
             style: const TextStyle(
               fontSize: AppTextSize.body,
               fontWeight: FontWeight.w600,

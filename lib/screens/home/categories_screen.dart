@@ -16,6 +16,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class CategoriesScreen extends StatefulWidget {
   final VoidCallback? onBack;
 
@@ -29,7 +30,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   List<Category> _apiCategories = [];
   List<Product> _products = [];
 
-  String _selectedCategory = 'All';
+  String _selectedCategory = l10n.all;
   int? _selectedCategoryId;
   final TextEditingController _searchController = TextEditingController();
   String _searchText = '';
@@ -226,7 +227,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     Navigator.maybePop(context);
                   }
                 },
-                tooltip: 'Back',
+                tooltip: l10n.back,
                 icon: Icon(
                   Icons.arrow_back_rounded,
                   color: AppColors.primaryGreen,
@@ -236,7 +237,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
               Expanded(
                 child: Text(
-                  'Categories',
+                  l10n.categories,
                   style: context.text.titleLarge!.copyWith(
                         color: AppColors.primaryGreen,
                       ),
@@ -262,7 +263,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           spacing: 8,
           runSpacing: 10,
           children: <Category?>[null, ..._apiCategories].map((category) {
-            final label = category?.name ?? 'All';
+            final label = category?.name ?? l10n.all;
             final catId = category?.id;
             final selected = _selectedCategoryId == catId;
 
@@ -329,7 +330,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   Widget _buildErrorState() {
     return StateView.offline(
-      title: 'Could not load products',
+      title: l10n.couldNotLoadProducts,
       onAction: _loadData,
     );
   }
@@ -338,8 +339,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   Widget _buildEmptyProductsState() {
     return StateView.empty(
       title: _selectedCategoryId == null
-          ? 'No products available yet'
-          : 'No products available in $_selectedCategory',
+          ? l10n.noProductsAvailableYet
+          : l10n.noProductsAvailableIn(_selectedCategory),
       icon: Icons.shopping_basket_outlined,
     );
   }
@@ -388,7 +389,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         children: [
           if (_loadMoreFailed) ...[
             Text(
-              'Could not load more products.',
+              l10n.couldNotLoadMoreProducts,
               style: context.text.bodySmall,
             ),
             const SizedBox(height: AppSpace.sm),
@@ -399,7 +400,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               _loadMoreFailed ? Icons.refresh : Icons.expand_more_rounded,
               size: 18,
             ),
-            label: Text(_loadMoreFailed ? 'Try again' : 'Show more'),
+            label: Text(_loadMoreFailed ? l10n.tryAgain2 : l10n.showMore),
           ),
         ],
       ),

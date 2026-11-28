@@ -8,6 +8,7 @@ import 'app_avatar.dart';
 import 'follow_widgets.dart';
 import 'skeleton/skeleton.dart';
 import 'skeleton/skeleton_layouts.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Text and icons drawn over the banner photo, on a dark scrim. The banner is
 /// a photo in both themes, so this is the dark palette's text color either way.
@@ -213,7 +214,7 @@ class ShopProfileHeader extends StatelessWidget {
                     const SizedBox(height: AppSpace.sm),
                     ShopBadge(
                       icon: Icons.verified_rounded,
-                      label: 'Verified',
+                      label: l10n.verified,
                       color: AppColors.brightAccent,
                     ),
                   ],
@@ -254,7 +255,7 @@ class ShopProfileHeader extends StatelessWidget {
           const SizedBox(height: AppSpace.md),
           _InfoLine(
             icon: Icons.location_on_outlined,
-            text: location.isNotEmpty ? location : 'Shop location not set',
+            text: location.isNotEmpty ? location : l10n.shopLocationNotSet,
             muted: location.isEmpty,
           ),
         ],
@@ -262,10 +263,10 @@ class ShopProfileHeader extends StatelessWidget {
           const SizedBox(height: AppSpace.sm),
           _InfoLine(
             icon: Icons.phone_outlined,
-            text: phone.isNotEmpty ? phone : 'Phone not set',
+            text: phone.isNotEmpty ? phone : l10n.phoneNotSet,
             muted: phone.isEmpty,
             onTap: phone.isNotEmpty ? onPhoneTap : null,
-            semanticsHint: 'Call this shop',
+            semanticsHint: l10n.callThisShop,
           ),
         ],
         if (statusLine != null) ...[
@@ -338,7 +339,7 @@ class ShopBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpace.sm),
                   Text(
-                    'Saving banner…',
+                    l10n.savingBanner,
                     style: TextStyle(
                       color: _onBanner,
                       fontSize: AppTextSize.body,
@@ -419,7 +420,7 @@ class _BannerBackButton extends StatelessWidget {
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: IconButton(
-        tooltip: 'Back',
+        tooltip: l10n.back,
         iconSize: 26,
         constraints: const BoxConstraints.tightFor(width: 48, height: 48),
         icon: Icon(Icons.arrow_back_rounded, color: _onBanner),
@@ -548,8 +549,8 @@ class _RatingLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = summary.hasReviews
-        ? '${summary.averageLabel} (${summary.reviewCount} ${summary.reviewCount == 1 ? 'review' : 'reviews'})'
-        : 'No reviews yet';
+        ? l10n.ratingWithReviewCount(summary.averageLabel, summary.reviewCount)
+        : l10n.noReviewsYet;
 
     final line = Row(
       mainAxisSize: MainAxisSize.min,

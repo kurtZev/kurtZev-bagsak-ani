@@ -22,6 +22,7 @@ import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Seller store management — "My Store".
 ///
 /// A BagsakAni store is the seller's own profile, so this screen reads and
@@ -149,10 +150,10 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
 
   String _friendlyError(Object error) {
     if (error is UnauthorizedException) {
-      return 'Your session expired. Please log in again to manage your store.';
+      return l10n.yourSessionExpiredPleaseLogIn3;
     }
     if (error is NetworkException) {
-      return 'No connection to the server. Please check your internet and try again.';
+      return l10n.noConnectionToTheServerPlease;
     }
     if (error is ApiException) {
       switch (error.statusCode) {
@@ -163,12 +164,12 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           // backend already words each one for the seller.
           return error.message;
         case 500:
-          return 'Something went wrong on our side. Please try again shortly.';
+          return l10n.somethingWentWrongOnOurSide;
         default:
           return error.message;
       }
     }
-    return 'Something went wrong. Please try again.';
+    return l10n.somethingWentWrongPleaseTryAgain;
   }
 
   void _showMessage(String message) {
@@ -187,11 +188,10 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => LocationPickerScreen(
-          title: 'Select Store Location',
-          markerLabel: 'Store Location',
-          confirmLabel: 'Confirm Location',
-          helperText: 'Tap the map to place your store, or drop a pin with '
-              '"Use My Location".',
+          title: l10n.selectStoreLocation,
+          markerLabel: l10n.storeLocation,
+          confirmLabel: l10n.confirmLocation,
+          helperText: l10n.tapTheMapToPlaceYour,
           useCentrePin: false,
           initialLocation: _location?.point,
           initialSelection: _location,
@@ -217,11 +217,11 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => LocationMapViewScreen(
-          title: 'Store Location',
+          title: l10n.storeLocation,
           sellerLocation: point,
           sellerLabel: _nameController.text.trim().isNotEmpty
               ? _nameController.text.trim()
-              : (_store?.shopName ?? 'My Store'),
+              : (_store?.shopName ?? l10n.myStore),
           sellerAddress: _addressController.text.trim(),
         ),
       ),
@@ -238,12 +238,12 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           children: [
             ListTile(
               leading: Icon(Icons.photo_camera_outlined, color: AppColors.primaryGreen),
-              title: const Text('Take Photo with Camera'),
+              title: Text(l10n.takePhotoWithCamera),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
               leading: Icon(Icons.photo_library_outlined, color: AppColors.primaryGreen),
-              title: const Text('Choose from Photo Gallery'),
+              title: Text(l10n.chooseFromPhotoGallery),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
           ],
@@ -272,7 +272,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     if (_location == null) {
-      _showMessage('Please select your store location on the map first.');
+      _showMessage(l10n.pleaseSelectYourStoreLocationOn);
       return;
     }
 
@@ -301,7 +301,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Confirm Store',
+                l10n.confirmStore,
                 style: TextStyle(
                   fontSize: AppTextSize.bodyLarge,
                   fontWeight: FontWeight.w700,
@@ -309,10 +309,10 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                 ),
               ),
               const SizedBox(height: AppSpace.lg),
-              _confirmRow('Store', _nameController.text.trim()),
+              _confirmRow(l10n.store, _nameController.text.trim()),
               const SizedBox(height: AppSpace.md),
               _confirmRow(
-                'Location',
+                l10n.location,
                 [
                   if (_barangayController.text.trim().isNotEmpty)
                     'Brgy. ${_barangayController.text.trim()}',
@@ -320,7 +320,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                 ].join(', '),
               ),
               const SizedBox(height: AppSpace.md),
-              _confirmRow('Coordinates', location.point.formattedCoordinates),
+              _confirmRow(l10n.coordinates, location.point.formattedCoordinates),
               const SizedBox(height: AppSpace.lg),
               Row(
                 children: [
@@ -331,7 +331,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                         style: OutlinedButton.styleFrom(
                           side: BorderSide(color: AppColors.primaryGreen),
                         ),
-                        child: const Text('Edit'),
+                        child: Text(l10n.edit),
                       ),
                     ),
                   ),
@@ -340,10 +340,10 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                     child: SizedBox(
                       child: ElevatedButton(
                         onPressed: () => Navigator.pop(ctx, true),
-                        child: const FittedBox(
+                        child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            'Save Store Location',
+                            l10n.saveStoreLocation,
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -409,7 +409,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
         _pickedImageName = null;
       });
       _fillFormFrom(saved);
-      _showMessage('Your store has been saved. Buyers can now find you on the map.');
+      _showMessage(l10n.yourStoreHasBeenSavedBuyers);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
@@ -478,7 +478,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Back',
+            tooltip: l10n.back,
             onPressed: _isSaving ? null : () => Navigator.maybePop(context),
             splashRadius: 22,
             icon: Icon(
@@ -490,7 +490,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Text(
-              'My Store',
+              l10n.myStore,
               style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
             ),
           ),
@@ -502,15 +502,15 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
   Widget _buildBody() {
     if (_isLoading) {
       // No map pin or address until the saved store record has loaded.
-      return const SingleChildScrollView(
+      return SingleChildScrollView(
         padding: EdgeInsets.all(AppSpace.lg),
         child: SkeletonShimmer(
-          semanticLabel: 'Loading store',
+          semanticLabel: l10n.loadingStore,
           child: Column(
             children: [
               SizedBox(
                 height: 180,
-                child: SkeletonMap(label: 'Loading store location'),
+                child: SkeletonMap(label: l10n.loadingStoreLocation),
               ),
               SkeletonMapPanel(),
             ],
@@ -552,7 +552,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             OutlinedButton.icon(
               onPressed: _loadStore,
               icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Try Again'),
+              label: Text(l10n.tryAgain),
               style: OutlinedButton.styleFrom(
                 side: BorderSide(color: AppColors.primaryGreen),
               ),
@@ -574,7 +574,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             Icon(Icons.storefront_outlined, size: 44, color: AppColors.secondaryText),
             SizedBox(height: AppSpace.md),
             Text(
-              'No seller profile yet',
+              l10n.noSellerProfileYet,
               style: TextStyle(
                 fontSize: AppTextSize.body,
                 fontWeight: FontWeight.w700,
@@ -583,8 +583,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             ),
             SizedBox(height: AppSpace.sm),
             Text(
-              'Register as a BagsakAni seller first, then add your store '
-              'location so buyers can find you.',
+              l10n.registerAsABagsakaniSellerFirst,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
             ),
@@ -605,7 +604,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                 size: 46, color: AppColors.secondaryText),
             const SizedBox(height: AppSpace.lg),
             Text(
-              "You don't have a store location yet.",
+              l10n.youDonTHaveAStore,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: AppTextSize.body,
@@ -615,7 +614,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             ),
             const SizedBox(height: AppSpace.sm),
             Text(
-              'Add your store so buyers can discover you on the BagsakAni map.',
+              l10n.addYourStoreSoBuyersCan,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
             ),
@@ -629,8 +628,8 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                 ),
-                child: const Text(
-                  'Add My Store',
+                child: Text(
+                  l10n.addMyStore,
                   style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700),
                 ),
               ),
@@ -678,7 +677,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                       ),
                       const SizedBox(width: AppSpace.xs),
                       Text(
-                        store.isOpen! ? 'Open now' : 'Closed now',
+                        store.isOpen! ? l10n.openNow : l10n.closedNow,
                         style: TextStyle(
                           fontSize: AppTextSize.small,
                           fontWeight: FontWeight.w700,
@@ -765,7 +764,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                           style: OutlinedButton.styleFrom(
                             side: BorderSide(color: AppColors.primaryGreen),
                           ),
-                          child: const Text('Edit Store'),
+                          child: Text(l10n.editStore),
                         ),
                       ),
                     ),
@@ -774,8 +773,8 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                       child: SizedBox(
                         child: ElevatedButton(
                           onPressed: _viewOnMap,
-                          child: const Text(
-                            'View on Map',
+                          child: Text(
+                            l10n.viewOnMap2,
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -795,7 +794,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.location_off_outlined, size: 17),
-                    label: const Text('Remove from Map'),
+                    label: Text(l10n.removeFromMap),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.error,
                     ),
@@ -806,9 +805,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           ),
           const SizedBox(height: AppSpace.md),
           Text(
-            'Your store is visible to buyers on the BagsakAni Map. Buyers can '
-            'tap your pin to see your store, get directions, and shop your '
-            'products.',
+            l10n.yourStoreIsVisibleToBuyers,
             style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
           ),
         ],
@@ -821,21 +818,19 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Remove from Map?'),
-        content: const Text(
-          'Your store will be hidden from the buyers\' Nearby Stores map. '
-          'Your store details are kept, and you can place your pin again '
-          'anytime to go live.',
+        title: Text(l10n.removeFromMap2),
+        content: Text(
+          l10n.yourStoreWillBeHiddenFrom,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Remove'),
+            child: Text(l10n.remove),
           ),
         ],
       ),
@@ -855,7 +850,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
         _location = null;
         _isRemoving = false;
       });
-      _showMessage('Your store has been removed from the map.');
+      _showMessage(l10n.yourStoreHasBeenRemovedFrom);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isRemoving = false);
@@ -867,7 +862,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
     final opening = _openingTime;
     final closing = _closingTime;
     if (opening == null || closing == null) return '';
-    if (opening == closing) return 'Open 24 hours';
+    if (opening == closing) return l10n.open24Hours;
     return '${opening.format(context)} - ${closing.format(context)}';
   }
 
@@ -896,7 +891,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Store Location',
+              l10n.storeLocation,
               style: TextStyle(
                 fontSize: AppTextSize.body,
                 fontWeight: FontWeight.w700,
@@ -908,7 +903,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
 
             const SizedBox(height: AppSpace.lg),
             Text(
-              'Store Information',
+              l10n.storeInformation,
               style: TextStyle(
                 fontSize: AppTextSize.body,
                 fontWeight: FontWeight.w700,
@@ -918,38 +913,38 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             const SizedBox(height: AppSpace.md),
 
             _field(
-              label: 'Store Name *',
+              label: l10n.storeName,
               controller: _nameController,
-              hint: 'e.g. Green Harvest Farm',
+              hint: l10n.eGGreenHarvestFarm,
               validator: (value) => (value == null || value.trim().length < 2)
-                  ? 'Enter your store name'
+                  ? l10n.enterYourStoreName
                   : null,
             ),
             const SizedBox(height: AppSpace.md),
 
             _field(
-              label: 'Address *',
+              label: l10n.address2,
               controller: _addressController,
-              hint: 'e.g. Barotac Nuevo, Iloilo',
+              hint: l10n.eGBarotacNuevoIloilo,
               validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'Enter your store address'
+                  ? l10n.enterYourStoreAddress
                   : null,
             ),
             const SizedBox(height: AppSpace.md),
 
             _field(
-              label: 'Barangay',
+              label: l10n.barangay,
               controller: _barangayController,
-              hint: 'e.g. Sohoton',
+              hint: l10n.eGSohoton,
             ),
             const SizedBox(height: AppSpace.md),
 
             // The shop bio buyers read on the shop page. Optional, saved
             // verbatim, and clearable — the hint is guidance, never content.
             _field(
-              label: 'Description',
+              label: l10n.description,
               controller: _descriptionController,
-              hint: 'Add a short description of your shop.',
+              hint: l10n.addAShortDescriptionOfYour,
               maxLines: 3,
               maxLength: maxShopBioLength,
             ),
@@ -959,7 +954,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             const SizedBox(height: AppSpace.md),
 
             _field(
-              label: 'Contact Number',
+              label: l10n.contactNumber2,
               controller: _contactController,
               hint: '09XXXXXXXXX',
               keyboardType: TextInputType.phone,
@@ -970,7 +965,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               children: [
                 Expanded(
                   child: _timeField(
-                    label: 'Opening Time',
+                    label: l10n.openingTime,
                     time: _openingTime,
                     onTap: _canSetHours ? () => _pickTime(isOpening: true) : null,
                   ),
@@ -978,7 +973,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                 const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: _timeField(
-                    label: 'Closing Time',
+                    label: l10n.closingTime,
                     time: _closingTime,
                     onTap: _canSetHours ? () => _pickTime(isOpening: false) : null,
                   ),
@@ -988,8 +983,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
             if (!_canSetHours) ...[
               const SizedBox(height: AppSpace.sm),
               Text(
-                'Store hours are a Pro feature. Your store and its map '
-                'location save on any plan.',
+                l10n.storeHoursAreAProFeature,
                 style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.35),
               ),
             ],
@@ -1017,14 +1011,14 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                           color: AppColors.onPrimary,
                         ),
                       )
-                    : const Row(
+                    : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.save_alt_rounded, size: 20),
                           SizedBox(width: AppSpace.sm),
                           Flexible(
                             child: Text(
-                              'Save Store Location',
+                              l10n.saveStoreLocation,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: AppTextSize.body,
@@ -1049,7 +1043,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(color: AppColors.primaryGreen),
                 ),
-                child: const Text('Cancel'),
+                child: Text(l10n.cancel),
               ),
             ),
           ],
@@ -1063,7 +1057,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
   Widget _buildPinPreview(GeoPoint point, {required VoidCallback onTap}) {
     final name = _nameController.text.trim().isNotEmpty
         ? _nameController.text.trim()
-        : (_store?.shopName ?? 'My Store');
+        : (_store?.shopName ?? l10n.myStore);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.md),
@@ -1140,7 +1134,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                 Expanded(
                   child: location == null
                       ? Text(
-                          'No store location selected yet.',
+                          l10n.noStoreLocationSelectedYet,
                           style: context.text.bodySmall,
                         )
                       : Column(
@@ -1173,8 +1167,8 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               icon: const Icon(Icons.map_outlined, size: 18),
               label: Text(
                 location == null
-                    ? 'Select Location on Map'
-                    : 'Change Location on Map',
+                    ? l10n.selectLocationOnMap
+                    : l10n.changeLocationOnMap,
                 style: const TextStyle(
                   fontSize: AppTextSize.small,
                   fontWeight: FontWeight.w700,
@@ -1201,9 +1195,9 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
 
     if (names.isEmpty) {
       return _field(
-        label: 'Store Category',
+        label: l10n.storeCategory,
         controller: TextEditingController(text: _category),
-        hint: 'e.g. Vegetables',
+        hint: l10n.eGVegetables,
         onChanged: (value) => _category = value,
       );
     }
@@ -1212,7 +1206,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Store Category',
+          l10n.storeCategory,
           style: TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: AppTextSize.small,
@@ -1224,7 +1218,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           initialValue: _category.isEmpty ? null : _category,
           isExpanded: true,
           hint: Text(
-            'Select a category',
+            l10n.selectACategory,
             style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
           ),
           items: names
@@ -1265,7 +1259,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Store Photo',
+          l10n.storePhoto,
           style: TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: AppTextSize.small,
@@ -1291,8 +1285,8 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
               child: OutlinedButton.icon(
                 onPressed: _isSaving ? null : _pickStorePhoto,
                 icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                label: const Text(
-                  'Add Store Photo',
+                label: Text(
+                  l10n.addStorePhoto,
                   style: TextStyle(fontSize: AppTextSize.body),
                 ),
                 style: OutlinedButton.styleFrom(
@@ -1417,7 +1411,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                 const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Text(
-                    time == null ? 'Not set' : time.format(context),
+                    time == null ? l10n.notSet : time.format(context),
                     style: TextStyle(
                       fontSize: AppTextSize.body,
                       color: time == null ? AppColors.secondaryText : AppColors.primaryText,

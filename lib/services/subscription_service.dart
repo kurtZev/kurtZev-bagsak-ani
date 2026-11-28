@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/subscription_payment.dart';
 import '../models/subscription_plan.dart';
 import 'api_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 export '../models/subscription_payment.dart';
 export '../models/subscription_plan.dart';
@@ -179,28 +180,27 @@ class SubscriptionService extends ChangeNotifier {
   int get aiScansAvailable => aiScansRemaining + aiScansBonus;
 
   /// "AI Freshness: 23 / 30 scans remaining".
-  String get aiScanUsageLabel => 'AI Freshness: $aiScansRemaining / $aiScanLimit scans remaining'
-      '${aiScansBonus > 0 ? ' (+$aiScansBonus bonus)' : ''}';
+  String get aiScanUsageLabel => aiScansBonus > 0
+      ? l10n.aiScanUsageLabelBonus(aiScansRemaining, aiScanLimit, aiScansBonus)
+      : l10n.aiScanUsageLabel(aiScansRemaining, aiScanLimit);
 
   /// What to say when the scans run out: when they renew, or which plan has more.
   String get aiScansExhaustedMessage {
-    final used = 'You have used all $aiScanLimit AI Freshness Scans included in your '
-        '${_effectivePlan.name} plan $aiScanPeriodLabel.';
+    final used = l10n.youHaveUsedAllAiFreshness(aiScanLimit, _effectivePlan.name, aiScanPeriodLabel);
     final renews = aiScanPeriodEnd;
     if (_effectivePlan.id == SubscriptionPlan.premium.id) {
-      return renews == null ? used : '$used They renew with your next Premium term.';
+      return renews == null ? used : l10n.theyRenewWithYourNextPremium(used);
     }
     if (_effectivePlan.id == SubscriptionPlan.pro.id) {
-      return '$used Premium includes ${SubscriptionPlan.premium.aiScans} scans '
-          '${SubscriptionPlan.premium.aiScanPeriod}.';
+      return l10n.premiumIncludesScans(used, SubscriptionPlan.premium.aiScans, SubscriptionPlan.premium.aiScanPeriodText);
     }
-    return '$used Pro includes ${SubscriptionPlan.pro.aiScans} scans ${SubscriptionPlan.pro.aiScanPeriod}.';
+    return l10n.proIncludesScans(used, SubscriptionPlan.pro.aiScans, SubscriptionPlan.pro.aiScanPeriodText);
   }
 
   /// "per month", "per 3 months" or "during the trial", as the server says.
   String get aiScanPeriodLabel {
     final label = _limits['ai_scan_period_label'];
-    return label is String && label.isNotEmpty ? label : _effectivePlan.aiScanPeriod;
+    return localizedScanPeriod(label is String && label.isNotEmpty ? label : _effectivePlan.aiScanPeriod);
   }
   int get locationLimit => _parseInt(_limits['max_locations'], fallback: _effectivePlan.maxLocations);
   int get locationsUsed => _parseInt(_usage['locations']);
@@ -454,10 +454,10 @@ class SubscriptionService extends ChangeNotifier {
         applyBackendState(response);
         return response['message']?.toString() ??
             (isFree
-                ? 'Switched to Free plan!'
-                : 'Subscription request submitted. Pending admin approval.');
+                ? l10n.switchedToFreePlan
+                : l10n.subscriptionRequestSubmittedPendingAdminApproval);
       }
-      return 'Subscription request submitted. Pending admin approval.';
+      return l10n.subscriptionRequestSubmittedPendingAdminApproval;
     } finally {
       await syncWithBackend();
     }
@@ -475,7 +475,7 @@ class SubscriptionService extends ChangeNotifier {
     if (response is Map<String, dynamic>) {
       return SubscriptionPaymentSettings.fromJson(response);
     }
-    throw ApiException('Could not load the GCash payment details. Please try again.');
+    throw ApiException(l10n.couldNotLoadTheGcashPayment);
   }
 
   /// Sends a GCash payment for [plan]: the GCash reference number and the
@@ -512,9 +512,9 @@ class SubscriptionService extends ChangeNotifier {
       );
       if (response is Map<String, dynamic>) {
         applyBackendState(response);
-        return response['message']?.toString() ?? 'Payment submitted. Waiting for admin verification.';
+        return response['message']?.toString() ?? l10n.paymentSubmittedWaitingForAdminVerification;
       }
-      return 'Payment submitted. Waiting for admin verification.';
+      return l10n.paymentSubmittedWaitingForAdminVerification;
     } finally {
       await syncWithBackend();
       await loadPaymentHistory();

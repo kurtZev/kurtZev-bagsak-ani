@@ -1,5 +1,6 @@
 import '../services/api_service.dart';
 import 'subscription_errors.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Why a freshness scan produced no result, phrased for the seller.
 ///
@@ -31,25 +32,25 @@ class FreshnessScanIssue {
   static const String timeout = 'AI_TIMEOUT';
 
   /// Title for any failure on the scanner's side (AI, server, unknown).
-  static const String analysisFailedTitle = 'Unable to analyze the product';
+  static String get analysisFailedTitle => l10n.unableToAnalyzeTheProduct;
 
-  static const String serverFailure = 'The freshness scanner could not process the image. Please try again.';
-  static const String networkFailure =
-      'Unable to connect to the freshness scanner. Check your internet connection.';
+  static String get serverFailure => l10n.theFreshnessScannerCouldNotProcess;
+  static String get networkFailure =>
+      l10n.unableToConnectToTheFreshness;
 
   static FreshnessScanIssue fromError(Object error) {
     if (error is UnauthorizedException) {
       return FreshnessScanIssue(message: error.message);
     }
     if (error is NetworkException) {
-      final slow = error.message.contains('too long');
+      final slow = error.timedOut;
       return FreshnessScanIssue(
-        title: slow ? 'Scan timed out' : 'No connection',
-        message: slow ? 'The freshness scan took too long. Please try again.' : networkFailure,
+        title: slow ? l10n.scanTimedOut : l10n.noConnection,
+        message: slow ? l10n.theFreshnessScanTookTooLong : networkFailure,
       );
     }
     if (error is! ApiException) {
-      return const FreshnessScanIssue(title: analysisFailedTitle, message: serverFailure);
+      return FreshnessScanIssue(title: analysisFailedTitle, message: serverFailure);
     }
 
     final code = error.errorCode;
@@ -59,23 +60,23 @@ class FreshnessScanIssue {
 
     switch (code) {
       case productUndetected:
-        return const FreshnessScanIssue(
-          title: 'Product undetected',
-          message: 'Please upload a clear photo of the product.',
+        return FreshnessScanIssue(
+          title: l10n.productUndetected,
+          message: l10n.pleaseUploadAClearPhotoOf,
           suggestNewPhoto: true,
         );
       case invalidImage:
         return FreshnessScanIssue(
-          title: 'Invalid image',
-          message: serverMessage.isNotEmpty ? serverMessage : 'Please choose a valid photo.',
+          title: l10n.invalidImage,
+          message: serverMessage.isNotEmpty ? serverMessage : l10n.pleaseChooseAValidPhoto,
           suggestNewPhoto: true,
         );
       case missingImage:
         return FreshnessScanIssue(message: serverMessage);
       case poorImage:
         return FreshnessScanIssue(
-          title: 'Photo not clear enough',
-          message: serverMessage.isNotEmpty ? serverMessage : 'Please take a clearer photo of the product.',
+          title: l10n.photoNotClearEnough,
+          message: serverMessage.isNotEmpty ? serverMessage : l10n.pleaseTakeAClearerPhotoOf,
           suggestNewPhoto: true,
         );
     }
@@ -84,7 +85,7 @@ class FreshnessScanIssue {
       final friendly = SubscriptionErrors.messageForCode(code, data);
       if (friendly != null) return FreshnessScanIssue(message: friendly);
       if (code == timeout) {
-        return FreshnessScanIssue(title: 'Scan timed out', message: serverMessage);
+        return FreshnessScanIssue(title: l10n.scanTimedOut, message: serverMessage);
       }
       // AI_* codes carry a safe message written by the backend.
       if (code.startsWith('AI_')) {
@@ -97,7 +98,7 @@ class FreshnessScanIssue {
     }
 
     if ((error.statusCode ?? 0) >= 500 || serverMessage.isEmpty) {
-      return const FreshnessScanIssue(title: analysisFailedTitle, message: serverFailure);
+      return FreshnessScanIssue(title: analysisFailedTitle, message: serverFailure);
     }
     return FreshnessScanIssue(message: serverMessage);
   }

@@ -14,6 +14,7 @@ def api_exception_handler(exc, context):
     Subscription refusals keep their machine-readable ``error_code`` so the
     app can explain them instead of showing a raw server message.
     """
+    from agreements.services import SellerAgreementRequired
     from subscriptions.errors import SubscriptionDenied
 
     response = drf_exception_handler(exc, context)
@@ -21,6 +22,6 @@ def api_exception_handler(exc, context):
         return None
     if isinstance(exc, Throttled):
         response.data = {'detail': RATE_LIMITED_MESSAGE}
-    elif isinstance(exc, SubscriptionDenied):
+    elif isinstance(exc, (SubscriptionDenied, SellerAgreementRequired)):
         response.data = exc.payload()
     return response

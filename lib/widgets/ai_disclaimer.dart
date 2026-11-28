@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// The general AI accuracy notice shown with every AI scanner result.
-const String kAiAccuracyDisclaimer =
-    'AI can make mistakes. Results are estimates and should be verified before making decisions.';
+String get kAiAccuracyDisclaimer =>
+    l10n.aiCanMakeMistakesResultsAre;
 
 /// Explains what a freshness percentage is (and is not), shown whenever the
 /// scanner displays one.
-const String kAiFreshnessPercentageNote =
-    'The freshness percentage is an AI-generated estimate, not a certified or '
-    'scientifically verified assessment, and not a guarantee of product freshness.';
+String get kAiFreshnessPercentageNote =>
+    l10n.theFreshnessPercentageIsAnAi;
 
 /// Subtle "AI can make mistakes" notice for the AI freshness scanner.
 ///
@@ -37,7 +37,7 @@ class AiDisclaimer extends StatelessWidget {
     ];
     return Semantics(
       container: true,
-      label: 'AI disclaimer',
+      label: l10n.aiDisclaimer,
       child: Container(
         key: const Key('aiDisclaimer'),
         width: double.infinity,

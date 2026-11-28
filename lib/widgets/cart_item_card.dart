@@ -10,6 +10,7 @@ import 'motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class CartItemCard extends StatelessWidget {
   final CartItem item;
 
@@ -134,7 +135,7 @@ class CartItemCard extends StatelessWidget {
                       const SizedBox(height: AppSpace.xxs),
 
                       Text(
-                        '${formatPeso(item.unitPrice)} each',
+                        l10n.each(formatPeso(item.unitPrice)),
                         style: context.text.bodySmall,
                       ),
 
@@ -179,14 +180,14 @@ class CartItemCard extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
                               ),
                               icon: const Icon(Icons.delete_outline_rounded, size: 22),
-                              label: const Text('Remove', maxLines: 1, softWrap: false),
+                              label: Text(l10n.remove, maxLines: 1, softWrap: false),
                             ),
                           ),
                         ),
                 ),
                 _stepButton(
                   icon: Icons.remove_rounded,
-                  label: 'Decrease quantity',
+                  label: l10n.decreaseQuantity,
                   onTap: () => cart.decreaseItem(item),
                 ),
                 SizedBox(
@@ -205,7 +206,7 @@ class CartItemCard extends StatelessWidget {
                 ),
                 _stepButton(
                   icon: Icons.add_rounded,
-                  label: 'Increase quantity',
+                  label: l10n.increaseQuantity,
                   onTap: () => cart.increaseItem(item),
                 ),
               ],

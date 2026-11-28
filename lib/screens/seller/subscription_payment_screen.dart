@@ -11,6 +11,7 @@ import '../../widgets/gcash_account_card.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// ============================================================================
 /// PRO / PREMIUM GCASH PAYMENT
 ///
@@ -49,9 +50,9 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
   bool _isSubmitting = false;
   double _progress = 0;
 
-  static const List<String> _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  static List<String> get _months => [
+    l10n.monthJan, l10n.monthFeb, l10n.monthMar, l10n.monthApr, l10n.monthMay, l10n.monthJun,
+    l10n.monthJul, l10n.monthAug, l10n.monthSep, l10n.monthOct, l10n.monthNov, l10n.monthDec,
   ];
 
   @override
@@ -88,13 +89,13 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
-        _loadError = _friendly(e, fallback: 'Could not load the GCash payment details. Please try again.');
+        _loadError = _friendly(e, fallback: l10n.couldNotLoadTheGcashPayment);
         _isLoading = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _loadError = 'Could not load the GCash payment details. Please try again.';
+        _loadError = l10n.couldNotLoadTheGcashPayment;
         _isLoading = false;
       });
     }
@@ -109,7 +110,8 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
 
   /// A message a user can act on: the server's own wording, never a field
   /// name, status code or stack trace.
-  static String _friendly(ApiException e, {String fallback = 'Could not send your payment. Please try again.'}) {
+  static String _friendly(ApiException e, {String? fallback}) {
+    fallback ??= l10n.couldNotSendYourPaymentPlease;
     if (e is NetworkException || e is UnauthorizedException) return e.message;
     final status = e.statusCode ?? 0;
     if (status >= 500 && e.errorCode == null) return fallback;
@@ -147,18 +149,18 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: AppSpace.lg, bottom: AppSpace.xs),
-              child: Text('GCash receipt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.title)),
+              child: Text(l10n.gcashReceipt, style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.title)),
             ),
             ListTile(
               leading: Icon(Icons.photo_library_outlined, color: AppColors.primaryGreen),
-              title: const Text('Choose screenshot from gallery'),
+              title: Text(l10n.chooseScreenshotFromGallery),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
             ListTile(
               leading: Icon(Icons.photo_camera_outlined, color: AppColors.primaryGreen),
-              title: const Text('Take a photo'),
+              title: Text(l10n.takeAPhoto),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             const SizedBox(height: AppSpace.sm),
@@ -186,7 +188,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
       initialDate: _paymentDate,
       firstDate: now.subtract(const Duration(days: 90)),
       lastDate: now,
-      helpText: 'When did you pay?',
+      helpText: l10n.whenDidYouPay,
     );
     if (picked != null && mounted) setState(() => _paymentDate = picked);
   }
@@ -197,13 +199,13 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
 
   /// The first thing still missing, or null when the form is complete.
   String? get _missing {
-    if (_reference.isEmpty) return 'Please enter the GCash reference number.';
+    if (_reference.isEmpty) return l10n.pleaseEnterTheGcashReferenceNumber;
     if (!RegExp(r'^\d{8,20}$').hasMatch(_reference)) {
-      return 'Enter the reference number exactly as GCash shows it (numbers only).';
+      return l10n.enterTheReferenceNumberExactlyAs;
     }
     final amount = _amount;
-    if (amount == null || amount <= 0) return 'Please enter the amount you paid.';
-    if (_receipt == null) return 'Please upload your GCash payment receipt before submitting.';
+    if (amount == null || amount <= 0) return l10n.pleaseEnterTheAmountYouPaid;
+    if (_receipt == null) return l10n.pleaseUploadYourGcashPaymentReceipt;
     return null;
   }
 
@@ -224,7 +226,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         title: Text(
-          'Submit payment?',
+          l10n.submitPayment,
           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
         ),
         content: Column(
@@ -232,24 +234,19 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Plan: ${widget.plan.name}\n'
-              'Amount paid: ${_peso(amount)}\n'
-              'GCash reference: $_reference\n'
-              'Receipt: Uploaded\n'
-              'Paid to: ${settings.accountName} · ${settings.accountNumber}',
+              l10n.planAmountPaidGcashReferenceReceipt(widget.plan.name, _peso(amount), _reference, settings.accountName, settings.accountNumber),
               style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.45),
             ),
             if (mismatch) ...[
               const SizedBox(height: AppSpace.md),
               Text(
-                'The ${widget.plan.name} price is ${_peso(expected)}. A payment for a different amount '
-                'cannot be approved.',
+                l10n.thePriceIsAPaymentFor(widget.plan.name, _peso(expected)),
                 style: TextStyle(color: AppColors.error, fontSize: AppTextSize.body, fontWeight: FontWeight.w600, height: 1.4),
               ),
             ],
             const SizedBox(height: AppSpace.md),
             Text(
-              'An admin will check your payment. Your plan becomes active only after it is approved.',
+              l10n.anAdminWillCheckYourPayment,
               style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.small, height: 1.4),
             ),
           ],
@@ -257,11 +254,11 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text('Go back', style: TextStyle(color: AppColors.secondaryText, fontWeight: FontWeight.w600)),
+            child: Text(l10n.goBack, style: TextStyle(color: AppColors.secondaryText, fontWeight: FontWeight.w600)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Submit', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(l10n.submit, style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -297,7 +294,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      _message('Could not send your payment. Please try again.', isError: true);
+      _message(l10n.couldNotSendYourPaymentPlease, isError: true);
     }
   }
 
@@ -329,13 +326,13 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
                         const SizedBox(width: AppSpace.xs),
                         IconButton(
                           onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-                          tooltip: 'Back',
+                          tooltip: l10n.back,
                           icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
                         ),
                         const SizedBox(width: AppSpace.xs),
                         Flexible(
                           child: Text(
-                            'Pay with GCash',
+                            l10n.payWithGcash,
                             style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                           ),
                         ),
@@ -360,16 +357,16 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
     if (_loadError != null || settings == null) {
       return _buildNotice(
         icon: Icons.wifi_off_rounded,
-        title: 'Payment details unavailable',
-        message: _loadError ?? 'Could not load the GCash payment details. Please try again.',
+        title: l10n.paymentDetailsUnavailable,
+        message: _loadError ?? l10n.couldNotLoadTheGcashPayment,
         showRetry: true,
       );
     }
     if (!settings.isAvailable) {
       return _buildNotice(
         icon: Icons.pause_circle_outline_rounded,
-        title: 'GCash payments are paused',
-        message: 'Subscription payments are not being accepted right now. Please try again later.',
+        title: l10n.gcashPaymentsArePaused,
+        message: l10n.subscriptionPaymentsPausedTryLater,
         showRetry: true,
       );
     }
@@ -377,8 +374,8 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
     if (expected == null) {
       return _buildNotice(
         icon: Icons.info_outline_rounded,
-        title: 'Plan unavailable',
-        message: 'This plan cannot be paid for right now. Please try again later.',
+        title: l10n.planUnavailable,
+        message: l10n.thisPlanCannotBePaidFor,
         showRetry: true,
       );
     }
@@ -397,7 +394,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Plan', style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600, color: AppColors.secondaryText)),
+                      Text(l10n.plan, style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600, color: AppColors.secondaryText)),
                       const SizedBox(height: AppSpace.xs),
                       Text('BagsakAni ${widget.plan.name}',
                           style: context.text.titleMedium),
@@ -417,7 +414,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
           const SizedBox(height: AppSpace.lg),
 
           // Step 1 — where to send it
-          _stepTitle('1', 'Send exactly ${_peso(expected)} to'),
+          _stepTitle('1', l10n.sendExactlyTo(_peso(expected))),
           const SizedBox(height: AppSpace.md),
           GCashAccountCard(
             accountName: settings.accountName!,
@@ -428,9 +425,9 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
           const SizedBox(height: AppSpace.xl),
 
           // Step 2 — payment details
-          _stepTitle('2', 'Enter your payment details'),
+          _stepTitle('2', l10n.enterYourPaymentDetails),
           const SizedBox(height: AppSpace.md),
-          _label('GCash reference number (required)'),
+          _label(l10n.gcashReferenceNumberRequired),
           TextField(
             key: const ValueKey('payment_reference'),
             controller: _referenceController,
@@ -442,11 +439,11 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
             decoration: _inputDecoration(hint: 'e.g. 1234 567 890123'),
           ),
           Text(
-            'Find it on the confirmation GCash shows after you pay ("Ref No.").',
+            l10n.findItOnTheConfirmationGcash,
             style: context.text.bodySmall,
           ),
           const SizedBox(height: AppSpace.xs),
-          _label('Amount paid (₱)'),
+          _label(l10n.amountPaid),
           TextField(
             key: const ValueKey('amount_paid'),
             controller: _amountController,
@@ -457,7 +454,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
             decoration: _inputDecoration(hint: 'e.g. ${expected.toStringAsFixed(2)}'),
           ),
           const SizedBox(height: AppSpace.lg),
-          _label('Payment date'),
+          _label(l10n.paymentDate),
           InkWell(
             onTap: _isSubmitting ? null : _pickDate,
             borderRadius: BorderRadius.circular(AppRadius.md),
@@ -477,7 +474,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
                     child: Text(_formatDate(_paymentDate),
                         style: context.text.bodyLarge),
                   ),
-                  Text('Change', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700)),
+                  Text(l10n.change, style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700)),
                 ],
               ),
             ),
@@ -485,10 +482,10 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
           const SizedBox(height: AppSpace.xl),
 
           // Step 3 — receipt (required)
-          _stepTitle('3', 'GCash Receipt *'),
+          _stepTitle('3', l10n.gcashReceipt2),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'Required. Upload a screenshot of the receipt GCash shows after you pay.',
+            l10n.requiredUploadAScreenshotOfThe,
             style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.35),
           ),
           const SizedBox(height: AppSpace.md),
@@ -517,10 +514,10 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
                           ),
                         ),
                         const SizedBox(width: AppSpace.md),
-                        const Text('Submitting…', style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold)),
+                        Text(l10n.submitting, style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold)),
                       ],
                     )
-                  : const Text('Submit Payment', style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold)),
+                  : Text(l10n.submitPayment2, style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold)),
             ),
           ),
           if (!_isSubmitting && _missing != null) ...[
@@ -529,7 +526,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
           ],
           const SizedBox(height: AppSpace.md),
           Text(
-            'Your plan becomes active only after an admin verifies your payment.',
+            l10n.yourPlanBecomesActiveOnlyAfter,
             style: context.text.bodySmall,
           ),
         ],
@@ -539,20 +536,20 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
 
   Widget _buildHowToPay(double expected) {
     final steps = [
-      'Open GCash.',
-      'Send exactly ${_peso(expected)} to the GCash account shown below.',
-      'Complete the transaction.',
-      'Save your GCash receipt.',
-      'Copy your GCash reference number.',
-      'Enter the reference number below.',
-      'Upload your GCash receipt.',
-      'Submit the payment for admin verification.',
+      l10n.openGcash,
+      l10n.sendExactlyToTheGcashAccount(_peso(expected)),
+      l10n.completeTheTransaction,
+      l10n.saveYourGcashReceipt,
+      l10n.copyYourGcashReferenceNumber,
+      l10n.enterTheReferenceNumberBelow,
+      l10n.uploadYourGcashReceipt,
+      l10n.submitThePaymentForAdminVerification,
     ];
     return _section(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('How to pay', style: context.text.titleMedium),
+          Text(l10n.howToPay, style: context.text.titleMedium),
           const SizedBox(height: AppSpace.sm),
           for (var i = 0; i < steps.length; i++)
             Padding(
@@ -603,7 +600,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
                 child: ElevatedButton.icon(
                   onPressed: _loadSettings,
                   icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Try again', style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold)),
+                  label: Text(l10n.tryAgain2, style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -684,10 +681,10 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
             children: [
               Icon(Icons.upload_file_rounded, size: 38, color: AppColors.primaryGreen),
               const SizedBox(height: AppSpace.sm),
-              Text('Upload Receipt',
+              Text(l10n.uploadReceipt,
                   style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700, color: AppColors.primaryGreen)),
               const SizedBox(height: AppSpace.xs),
-              Text('Screenshot of the GCash receipt (JPG, PNG or WEBP, under 5MB)',
+              Text(l10n.screenshotOfTheGcashReceiptJpg,
                   textAlign: TextAlign.center,
                   style: context.text.bodySmall),
             ],
@@ -720,17 +717,17 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
               Icon(Icons.check_circle_rounded, size: 18, color: AppColors.brightAccent),
               const SizedBox(width: AppSpace.sm),
               Expanded(
-                child: Text('Receipt added',
+                child: Text(l10n.receiptAdded,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.bodyMedium),
               ),
               TextButton(
                 onPressed: _isSubmitting ? null : _chooseReceipt,
-                child: Text('Change', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700)),
+                child: Text(l10n.change, style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700)),
               ),
               TextButton(
                 onPressed: _isSubmitting ? null : () => setState(() => _receipt = null),
-                child: Text('Remove', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
+                child: Text(l10n.remove, style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
               ),
             ],
           ),

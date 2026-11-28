@@ -14,34 +14,35 @@ import '../../widgets/state_view.dart';
 import '../orders/order_details_screen.dart';
 import '../product/product_detail_screen.dart';
 import '../product/seller_shop_screen.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Questions offered on the welcome screen. Seller Mode gets store questions.
-const List<String> kBuyerSuggestions = [
-  'Who sells mangoes near me?',
-  'What are the cheapest tomatoes right now?',
-  'Where is my order?',
-  'How do I pay for my order?',
-  'Any Bagsak Presyo deals today?',
-  'How do I store ripe tomatoes?',
+List<String> get kBuyerSuggestions => [
+  l10n.whoSellsMangoesNearMe,
+  l10n.whatAreTheCheapestTomatoesRight,
+  l10n.whereIsMyOrder,
+  l10n.howDoIPayForMy,
+  l10n.anyBagsakPresyoDealsToday,
+  l10n.howDoIStoreRipeTomatoes,
 ];
 
 /// Big one-tap starters on the buyer welcome screen: a short label and the
 /// question sent to Anita AI when it is tapped.
-const List<({String label, IconData icon, String prompt})> kBuyerQuickActions = [
-  (label: 'Find Fresh Products', icon: Icons.eco_outlined, prompt: 'What fresh products are available today?'),
-  (label: 'Check Market Prices', icon: Icons.sell_outlined, prompt: 'What are the current prices of vegetables and fruits?'),
-  (label: 'Find Nearby Farmers', icon: Icons.storefront_outlined, prompt: 'Which farmers and sellers are near me?'),
-  (label: 'Track My Orders', icon: Icons.local_shipping_outlined, prompt: 'Where are my orders?'),
-  (label: 'Help Using BagsakAni', icon: Icons.help_outline_rounded, prompt: 'How do I use BagsakAni to buy products?'),
+List<({String label, IconData icon, String prompt})> get kBuyerQuickActions => [
+  (label: l10n.findFreshProducts, icon: Icons.eco_outlined, prompt: l10n.whatFreshProductsAreAvailableToday),
+  (label: l10n.checkMarketPrices, icon: Icons.sell_outlined, prompt: l10n.whatAreTheCurrentPricesOf),
+  (label: l10n.findNearbyFarmers, icon: Icons.storefront_outlined, prompt: l10n.whichFarmersAndSellersAreNear),
+  (label: l10n.trackMyOrders, icon: Icons.local_shipping_outlined, prompt: l10n.whereAreMyOrders),
+  (label: l10n.helpUsingBagsakani, icon: Icons.help_outline_rounded, prompt: l10n.howDoIUseBagsakaniTo),
 ];
 
-const List<String> kSellerSuggestions = [
-  'What are my best-selling products this month?',
-  'Which of my products are selling slowly?',
-  'Which orders do I need to ship?',
-  'What were the most sold vegetables last month?',
-  'How does Bagsak Presyo work?',
-  'How many freshness scans do I have left?',
+List<String> get kSellerSuggestions => [
+  l10n.whatAreMyBestSellingProducts,
+  l10n.whichOfMyProductsAreSelling,
+  l10n.whichOrdersDoINeedTo,
+  l10n.whatWereTheMostSoldVegetables,
+  l10n.howDoesBagsakPresyoWork,
+  l10n.howManyFreshnessScansDoI,
 ];
 
 /// Anita AI, BagsakAni's assistant: answers about products, sellers, the
@@ -162,9 +163,9 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     if (_chat.isEmpty || _chat.isSending) return;
     final ok = await confirmAction(
       context,
-      title: 'Clear this conversation?',
-      message: 'Your messages with ${AnitaBrand.name} in this conversation will be deleted.',
-      confirmLabel: 'Clear',
+      title: l10n.clearThisConversation,
+      message: l10n.yourMessagesWithInThisConversation(AnitaBrand.name),
+      confirmLabel: l10n.clear,
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -213,7 +214,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         if (!mounted) return;
         Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetailsScreen(order: order)));
       } catch (_) {
-        if (mounted) _toast('Could not open this order. Please try again.', error: true);
+        if (mounted) _toast(l10n.couldNotOpenThisOrderPlease, error: true);
       }
     }
   }
@@ -235,7 +236,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           children: [
             IconButton(
               onPressed: () => Navigator.maybePop(context),
-              tooltip: 'Back',
+              tooltip: l10n.back,
               icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
             ),
             const AnitaAvatar(circular: true, size: 44, semanticLabel: 'Anita'),
@@ -258,13 +259,13 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         actions: [
           IconButton(
             key: const ValueKey('ai-history'),
-            tooltip: 'Conversation history',
+            tooltip: l10n.conversationHistory,
             onPressed: _chat.isSending ? null : _openHistory,
             icon: Icon(Icons.history_rounded, color: AppColors.primaryGreen),
           ),
           IconButton(
             key: const ValueKey('ai-clear'),
-            tooltip: 'Clear conversation',
+            tooltip: l10n.clearConversation,
             onPressed: _chat.isEmpty || _chat.isSending ? null : _confirmClear,
             icon: Icon(Icons.delete_sweep_outlined,
                 color: _chat.isEmpty || _chat.isSending ? AppColors.secondaryText : AppColors.primaryGreen),
@@ -301,9 +302,9 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             children: [
               const AnitaAvatar(expression: AnitaExpression.error, size: 120),
               StateView.error(
-                title: "Couldn't open this conversation",
+                title: l10n.couldnTOpenThisConversation,
                 message: _chat.loadError,
-                actionLabel: 'Try again',
+                actionLabel: l10n.tryAgain2,
                 onAction: _chat.retryLoad,
               ),
             ],
@@ -345,7 +346,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                           key: const ValueKey('ai-load-earlier'),
                           onPressed: _loadEarlier,
                           icon: const Icon(Icons.expand_less_rounded),
-                          label: const Text('Load earlier messages'),
+                          label: Text(l10n.loadEarlierMessages),
                         ),
                 ),
               );
@@ -381,7 +382,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               elevation: 2,
               child: IconButton(
                 key: const ValueKey('ai-jump-latest'),
-                tooltip: 'Go to latest message',
+                tooltip: l10n.goToLatestMessage,
                 onPressed: () => _scrollToLatest(),
                 icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primaryGreen),
               ),
@@ -416,9 +417,9 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               textCapitalization: TextCapitalization.sentences,
               style: const TextStyle(fontSize: AppTextSize.bodyLarge),
               decoration: InputDecoration(
-                hintText: 'Ask Anita about products, sellers or orders',
+                hintText: l10n.askAnitaAboutProductsSellersOr,
                 hintStyle: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
-                errorText: tooLong ? 'Please keep it under ${AiChatController.maxMessageLength} characters' : null,
+                errorText: tooLong ? l10n.pleaseKeepItUnderCharacters(AiChatController.maxMessageLength) : null,
                 filled: true,
                 fillColor: AppColors.inputBackground,
                 contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
@@ -441,7 +442,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           Semantics(
             button: true,
             enabled: canSend,
-            label: _chat.isSending ? 'Waiting for the answer' : 'Send',
+            label: _chat.isSending ? l10n.waitingForTheAnswer : l10n.send,
             excludeSemantics: true,
             child: Material(
               color: canSend ? AppColors.primaryGreen : AppColors.border,
@@ -496,15 +497,14 @@ class _Welcome extends StatelessWidget {
       child: Entrance(
         child: Column(
           children: [
-            const AnitaAvatar(expression: AnitaExpression.wave, size: 132, semanticLabel: 'Anita waving hello'),
+            AnitaAvatar(expression: AnitaExpression.wave, size: 132, semanticLabel: l10n.anitaWavingHello),
             const SizedBox(height: AppSpace.md),
-            Text("Hi! I'm ${AnitaBrand.shortName} 🌱", textAlign: TextAlign.center, style: context.text.titleLarge),
+            Text(l10n.hiIM(AnitaBrand.shortName), textAlign: TextAlign.center, style: context.text.titleLarge),
             const SizedBox(height: AppSpace.xs),
-            Text('How can I help you today?', textAlign: TextAlign.center, style: context.text.titleMedium),
+            Text(l10n.howCanIHelpYouToday, textAlign: TextAlign.center, style: context.text.titleMedium),
             const SizedBox(height: AppSpace.sm),
             Text(
-              'Ask me about fresh products and prices, farmers near you, your orders, '
-              'or how BagsakAni works. Let\'s support our local farmers together!',
+              l10n.askMeAboutFreshProductsAnd,
               textAlign: TextAlign.center,
               style: context.text.bodyMedium?.copyWith(color: AppColors.secondaryText),
             ),
@@ -528,7 +528,7 @@ class _Welcome extends StatelessWidget {
             const SizedBox(height: AppSpace.xl),
             Align(
               alignment: Alignment.centerLeft,
-              child: Text('Try asking', style: context.text.titleSmall),
+              child: Text(l10n.tryAsking, style: context.text.titleSmall),
             ),
             const SizedBox(height: AppSpace.sm),
             Wrap(
@@ -548,8 +548,7 @@ class _Welcome extends StatelessWidget {
                 const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Text(
-                    'Prices, stock and statistics come from live BagsakAni data. '
-                    'Anita can still make mistakes, so check important details.',
+                    l10n.pricesStockAndStatisticsComeFrom,
                     style: context.text.bodySmall,
                   ),
                 ),
@@ -706,7 +705,7 @@ class _UserBubble extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    message.errorMessage ?? 'Not sent.',
+                    message.errorMessage ?? l10n.notSent,
                     textAlign: TextAlign.right,
                     style: TextStyle(fontSize: AppTextSize.small, color: AppColors.error),
                   ),
@@ -720,7 +719,7 @@ class _UserBubble extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                     ),
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: const Text('Try again'),
+                    label: Text(l10n.tryAgain2),
                   ),
                 ],
               )
@@ -813,7 +812,7 @@ class _AssistantBubble extends StatelessWidget {
                 ],
                 if (!message.verified) ...[
                   const SizedBox(height: AppSpace.sm),
-                  Text('Some details could not be confirmed against BagsakAni data.',
+                  Text(l10n.someDetailsCouldNotBeConfirmed,
                       style: TextStyle(fontSize: AppTextSize.small, color: AppColors.warning)),
                 ],
                 if (message.cards.isNotEmpty) ...[
@@ -886,7 +885,7 @@ class _GeneralInfo extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('General information · not BagsakAni data',
+          Text(l10n.generalInformationNotBagsakaniData,
               style: TextStyle(fontSize: AppTextSize.caption, fontWeight: FontWeight.w700,
                   color: AppColors.secondaryText)),
           const SizedBox(height: AppSpace.xs),
@@ -933,8 +932,7 @@ class _SourceChip extends StatelessWidget {
               Text(source.description, style: context.text.bodyMedium),
               if (asOf != null) ...[
                 const SizedBox(height: AppSpace.sm),
-                Text('As of ${asOf.year}-${asOf.month.toString().padLeft(2, '0')}-'
-                    '${asOf.day.toString().padLeft(2, '0')} ${_time(asOf)}',
+                Text(l10n.asOf(asOf.year, asOf.month.toString().padLeft(2, '0'), asOf.day.toString().padLeft(2, '0'), _time(asOf)),
                     style: context.text.bodySmall),
               ],
             ],
@@ -948,7 +946,7 @@ class _SourceChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Source: ${source.label}',
+      label: l10n.source2(source.label),
       excludeSemantics: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -1014,7 +1012,7 @@ class _TypingBubbleState extends State<_TypingBubble> with SingleTickerProviderS
       alignment: Alignment.centerLeft,
       child: Semantics(
         liveRegion: true,
-        label: '${AnitaBrand.shortName} is thinking',
+        label: l10n.isThinking(AnitaBrand.shortName),
         excludeSemantics: true,
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1037,7 +1035,7 @@ class _TypingBubbleState extends State<_TypingBubble> with SingleTickerProviderS
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Flexible(child: Text('${AnitaBrand.shortName} is thinking', style: context.text.bodySmall)),
+                    Flexible(child: Text(l10n.isThinking(AnitaBrand.shortName), style: context.text.bodySmall)),
                     const SizedBox(width: AppSpace.sm),
                     AnimatedBuilder(
                       animation: _controller,
@@ -1149,9 +1147,9 @@ class _HistorySheetState extends State<_HistorySheet> {
   Future<void> _delete(AiConversationSummary item) async {
     final ok = await confirmAction(
       context,
-      title: 'Delete this conversation?',
-      message: '"${item.title.isEmpty ? 'Conversation' : item.title}" and its messages will be deleted.',
-      confirmLabel: 'Delete',
+      title: l10n.deleteThisConversation,
+      message: l10n.andItsMessagesWillBeDeleted(item.title.isEmpty ? l10n.conversation : item.title),
+      confirmLabel: l10n.delete,
       destructive: true,
     );
     if (!ok) return;
@@ -1165,8 +1163,8 @@ class _HistorySheetState extends State<_HistorySheet> {
 
   String _when(DateTime time) {
     final now = DateTime.now();
-    if (time.year == now.year && time.month == now.month && time.day == now.day) return 'Today, ${_time(time)}';
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    if (time.year == now.year && time.month == now.month && time.day == now.day) return l10n.today(_time(time));
+    final months = [l10n.monthJan, l10n.monthFeb, l10n.monthMar, l10n.monthApr, l10n.monthMay, l10n.monthJun, l10n.monthJul, l10n.monthAug, l10n.monthSep, l10n.monthOct, l10n.monthNov, l10n.monthDec];
     return '${months[time.month - 1]} ${time.day}, ${_time(time)}';
   }
 
@@ -1181,19 +1179,19 @@ class _HistorySheetState extends State<_HistorySheet> {
       return SingleChildScrollView(
         child: StateView.error(
           compact: true,
-          title: "Couldn't load your conversations",
+          title: l10n.couldnTLoadYourConversations,
           message: _error,
-          actionLabel: 'Try again',
+          actionLabel: l10n.tryAgain2,
           onAction: () => _loadMore(reset: true),
         ),
       );
     }
     if (_items.isEmpty) {
-      return const SingleChildScrollView(
+      return SingleChildScrollView(
         child: StateView.empty(
           compact: true,
-          title: 'No conversations yet',
-          message: 'Your questions to ${AnitaBrand.name} will appear here.',
+          title: l10n.noConversationsYet,
+          message: l10n.yourQuestionsToWillAppearHere(AnitaBrand.name),
           icon: Icons.forum_outlined,
         ),
       );
@@ -1214,7 +1212,7 @@ class _HistorySheetState extends State<_HistorySheet> {
                   : TextButton(
                       key: const ValueKey('ai-history-more'),
                       onPressed: _loadMore,
-                      child: Text(_error != null ? 'Try again' : 'Load more'),
+                      child: Text(_error != null ? l10n.tryAgain2 : l10n.loadMore),
                     ),
             ),
           );
@@ -1226,23 +1224,23 @@ class _HistorySheetState extends State<_HistorySheet> {
           selected: current,
           selectedTileColor: AppColors.elevatedSurface,
           leading: Icon(Icons.chat_outlined, color: AppColors.primaryGreen),
-          title: Text(item.title.isEmpty ? 'Conversation' : item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          title: Text(item.title.isEmpty ? l10n.conversation : item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(_when(item.updatedAt)),
           trailing: PopupMenuButton<String>(
             key: ValueKey('ai-history-menu-${item.id}'),
-            tooltip: 'Conversation options',
+            tooltip: l10n.conversationOptions,
             icon: Icon(Icons.more_vert_rounded, color: AppColors.secondaryText),
             onSelected: (action) => action == 'rename' ? _rename(item) : _delete(item),
             itemBuilder: (_) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'rename',
-                child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('Rename'), contentPadding: EdgeInsets.zero),
+                child: ListTile(leading: Icon(Icons.edit_outlined), title: Text(l10n.rename), contentPadding: EdgeInsets.zero),
               ),
               PopupMenuItem(
                 value: 'delete',
                 child: ListTile(
                   leading: Icon(Icons.delete_outline_rounded, color: AppColors.error),
-                  title: Text('Delete', style: TextStyle(color: AppColors.error)),
+                  title: Text(l10n.delete, style: TextStyle(color: AppColors.error)),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
@@ -1266,12 +1264,12 @@ class _HistorySheetState extends State<_HistorySheet> {
               padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.lg, AppSpace.md, AppSpace.sm),
               child: Row(
                 children: [
-                  Expanded(child: Text('Conversations', style: context.text.titleMedium)),
+                  Expanded(child: Text(l10n.conversations, style: context.text.titleMedium)),
                   TextButton.icon(
                     key: const ValueKey('ai-new-conversation'),
                     onPressed: () => Navigator.pop(context, _HistorySheet.newConversation),
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('New'),
+                    label: Text(l10n.newLabel),
                   ),
                 ],
               ),
@@ -1311,7 +1309,7 @@ class _RenameDialogState extends State<_RenameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Rename conversation'),
+      title: Text(l10n.renameConversation),
       content: TextField(
         key: const ValueKey('ai-rename-field'),
         controller: _controller,
@@ -1320,14 +1318,14 @@ class _RenameDialogState extends State<_RenameDialog> {
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _save(),
         onChanged: (_) => setState(() {}),
-        decoration: const InputDecoration(hintText: 'Conversation name'),
+        decoration: InputDecoration(hintText: l10n.conversationName),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
         TextButton(
           key: const ValueKey('ai-rename-save'),
           onPressed: _controller.text.trim().isEmpty ? null : _save,
-          child: const Text('Save'),
+          child: Text(l10n.save),
         ),
       ],
     );

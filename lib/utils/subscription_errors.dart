@@ -1,4 +1,5 @@
 import '../services/api_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Turns the backend's subscription error codes into messages a seller can
 /// act on, so a refused request never shows a raw server error.
@@ -43,7 +44,7 @@ class SubscriptionErrors {
       case 'pro':
         return 'Pro';
       case 'trial':
-        return 'Free Trial';
+        return l10n.freeTrial;
       default:
         return 'Free';
     }
@@ -55,37 +56,38 @@ class SubscriptionErrors {
     final required = _planName(data?['required_plan']);
     switch (code) {
       case subscriptionRequired:
-        return 'This feature is part of BagsakAni $required. Upgrade your plan to use it.';
+        return l10n.thisFeatureIsPartOfBagsakani(required);
       case pendingApproval:
-        return 'Your subscription is awaiting admin approval. You can use this feature once it is approved.';
+        return l10n.yourSubscriptionIsAwaitingAdminApproval2;
       case expired:
-        return 'Your subscription has expired. Renew it to use this feature again.';
+        return l10n.yourSubscriptionHasExpiredRenewIt;
       case notOnPlan:
-        return 'This feature is not included in your current plan. Upgrade to $required to unlock it.';
+        return l10n.thisFeatureIsNotIncludedIn(required);
       case productLimit:
         return limit != null
-            ? 'You have reached your plan limit of $limit active products. Archive a product or upgrade to add more.'
-            : 'You have reached your plan\'s product limit. Archive a product or upgrade to add more.';
+            ? l10n.youHaveReachedYourPlanLimit(limit)
+            : l10n.youHaveReachedYourPlanS;
       case aiScanLimit:
-        return 'AI Freshness Scan: 0 remaining. You have used all scans included in your plan.';
+        return l10n.aiFreshnessScan0RemainingYou;
       case locationLimit:
         return limit != null
-            ? 'You can add up to $limit store locations on your plan.'
-            : 'You have reached the maximum number of store locations.';
+            ? l10n.youCanAddUpToStore(limit)
+            : l10n.youHaveReachedTheMaximumNumber;
       case promotionLimit:
-        return 'You have used all product promotions for this period.';
+        return l10n.youHaveUsedAllProductPromotions;
       case featuredLimit:
-        return 'You have used all featured placements for this period.';
+        return l10n.youHaveUsedAllFeaturedPlacements;
       case reportNotAvailable:
-        return 'Downloadable sales reports are available on BagsakAni Premium.';
+        return l10n.downloadableSalesReportsAreAvailableOn;
       case sellerNotApproved:
-        return 'Only approved sellers can use this feature.';
+        return l10n.onlyApprovedSellersCanUseThis;
     }
     return null;
   }
 
   /// The best message to show for any error from a gated call.
-  static String describe(Object error, {String fallback = 'Something went wrong. Please try again.'}) {
+  static String describe(Object error, {String? fallback}) {
+    fallback ??= l10n.somethingWentWrongPleaseTryAgain;
     if (error is ApiException) {
       final code = error.errorCode;
       if (code != null) {

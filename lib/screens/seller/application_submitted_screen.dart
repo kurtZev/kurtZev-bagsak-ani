@@ -8,6 +8,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Shown right after a seller application is sent. It only confirms what just
 /// happened; the application's real status lives on
 /// [SellerApplicationStatusScreen].
@@ -37,9 +38,9 @@ class ApplicationSubmittedScreen extends StatelessWidget {
                     child: Icon(Icons.check_rounded, size: 56, color: AppColors.primaryGreen),
                   ),
                 ),
-                const SizedBox(height: AppSpace.xl),
+                SizedBox(height: AppSpace.xl),
                 Text(
-                  'Application sent!',
+                  l10n.applicationSent,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: AppTextSize.headline,
@@ -47,13 +48,13 @@ class ApplicationSubmittedScreen extends StatelessWidget {
                     color: AppColors.primaryGreen,
                   ),
                 ),
-                const SizedBox(height: AppSpace.sm),
+                SizedBox(height: AppSpace.sm),
                 Text(
-                  'We will notify you when it is reviewed.',
+                  l10n.weWillNotifyYouWhenIt,
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: AppTextSize.bodyLarge, height: 1.4, color: AppColors.primaryText),
                 ),
-                const SizedBox(height: AppSpace.xxl),
+                SizedBox(height: AppSpace.xxl),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
@@ -66,10 +67,10 @@ class ApplicationSubmittedScreen extends StatelessWidget {
                       );
                     },
                     icon: const Icon(Icons.hourglass_top_rounded),
-                    label: const Text('View status'),
+                    label: Text(l10n.viewStatus),
                   ),
                 ),
-                const SizedBox(height: AppSpace.md),
+                SizedBox(height: AppSpace.md),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -84,7 +85,7 @@ class ApplicationSubmittedScreen extends StatelessWidget {
                       }
                     },
                     icon: const Icon(Icons.home_outlined, size: 22),
-                    label: const Text('Back to Home'),
+                    label: Text(l10n.backToHome),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                     ),

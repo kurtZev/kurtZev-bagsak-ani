@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Which situation a [StateView] explains.
 enum StateKind {
@@ -63,15 +64,17 @@ class StateView extends StatelessWidget {
     this.compact = false,
   }) : kind = StateKind.error;
 
-  const StateView.offline({
+  StateView.offline({
     super.key,
-    this.title = 'You are offline',
-    this.message = 'Check your internet connection, then try again.',
+    String? title,
+    String? message,
     this.icon,
     this.actionLabel,
     this.onAction,
     this.compact = false,
-  }) : kind = StateKind.offline;
+  })  : title = title ?? l10n.youAreOffline,
+        message = message ?? l10n.checkYourInternetConnectionThenTry,
+        kind = StateKind.offline;
 
   IconData get _icon =>
       icon ??
@@ -89,7 +92,7 @@ class StateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = actionLabel ?? (kind == StateKind.empty ? null : 'Try again');
+    final label = actionLabel ?? (kind == StateKind.empty ? null : l10n.tryAgain2);
     final showAction = onAction != null && label != null;
 
     final action = !showAction

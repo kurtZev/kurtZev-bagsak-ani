@@ -1,3 +1,4 @@
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Business, contact and legal details shown in the app — the one place to
 /// change them. Policies & Legal and the Help Center both read from here.
 ///
@@ -47,8 +48,8 @@ class AppInfo {
   /// Not shown anywhere until an official page is confirmed.
   static const String? facebookUrl = null;
 
-  static const String supportHours = 'Every day, 8:00 AM to 6:00 PM';
-  static const String responseTime = 'Within 1–2 business days';
+  static String get supportHours => l10n.everyDay800AmTo;
+  static String get responseTime => l10n.within12BusinessDays;
 
   // PRIVACY (Data Privacy Act of 2012)
 
@@ -58,7 +59,7 @@ class AppInfo {
 
   /// No Data Protection Officer has been designated, so only the title is
   /// shown — never a person's name.
-  static const String privacyContactTitle = 'Data Protection Officer / Privacy Contact';
+  static String get privacyContactTitle => l10n.dataProtectionOfficerPrivacyContact;
   static const String? dpoName = null;
 
   /// National Privacy Commission registration. Not yet available.
@@ -67,29 +68,22 @@ class AppInfo {
   // POLICY DETAILS
 
   /// Update both whenever the policy text changes.
-  static const String policiesEffectiveDate = 'October 6, 2026';
-  static const String policiesLastUpdated = 'October 7, 2026';
+  static String get policiesEffectiveDate => l10n.october62026;
+  static String get policiesLastUpdated => l10n.october72026;
 
   /// Accounts are for adults only; sign-up checks the birth date.
   static const int minimumAge = 18;
 
-  static const String dataRetention =
-      'We retain account and personal information for as long as necessary '
-      'to provide the service and maintain your account. After account '
-      'deletion, personal information will generally be deleted or anonymized '
-      'within 30 days, unless retention is required for legal, financial, '
-      'security, fraud-prevention, dispute-resolution, or legitimate '
-      'business-record purposes.';
+  static String get dataRetention =>
+      l10n.weRetainAccountAndPersonalInformation;
 
-  static const String transactionRecordRetention =
-      'Order, subscription and payment records are kept separately and are '
-      'not automatically deleted after 30 days. They may be retained for '
-      'accounting, dispute, fraud-prevention or legal purposes.';
+  static String get transactionRecordRetention =>
+      l10n.orderSubscriptionAndPaymentRecordsAre;
 
   /// BagsakAni charges no percentage commission on product sales.
   static const int sellerCommissionPercent = 0;
 
-  static const String governingLaw = 'Republic of the Philippines';
+  static String get governingLaw => l10n.republicOfThePhilippines;
 
   /// The marker shown in place of a value that has not been supplied yet.
   static String pending(String what) => '[INSERT $what]';

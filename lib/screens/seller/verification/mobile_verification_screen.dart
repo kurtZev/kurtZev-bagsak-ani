@@ -6,6 +6,7 @@ import '../../../services/seller_verification_service.dart';
 import '../../auth/phone_verification_screen.dart';
 import 'verification_result_screen.dart';
 import 'verification_widgets.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// The seller's mobile number, confirmed with Firebase Phone Authentication
 /// (Firebase texts and checks the code). Off for now: the backend only asks
@@ -56,16 +57,15 @@ class MobileVerificationScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = _auth(context);
     return PhoneVerificationScreen(
-      title: 'Mobile number',
+      title: l10n.mobileNumber,
       initialNumber: auth?.phone,
       verifiedNumber: auth != null && auth.phoneVerified ? auth.phone : null,
       createController: flow.phoneController,
       onVerified: (context, _) => _useVerifiedNumber(context),
-      footer: const VerificationNotice(
+      footer: VerificationNotice(
         icon: Icons.info_outline_rounded,
-        title: 'What this confirms',
-        message: 'A correct code shows you can receive texts on this number. It does not prove who owns '
-            'the SIM or your ID. Your identity is confirmed by the ID and selfie checks and an admin review.',
+        title: l10n.whatThisConfirms,
+        message: l10n.aCorrectCodeShowsYouCan,
       ),
     );
   }

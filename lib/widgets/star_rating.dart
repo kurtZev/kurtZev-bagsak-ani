@@ -4,6 +4,7 @@ import '../models/review.dart';
 import '../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Shared palette for every rating surface, taken from the BagsakAni theme.
 
@@ -85,7 +86,7 @@ class StarRatingSelector extends StatelessWidget {
               button: true,
               selected: selected,
               label:
-                  '$star star${star == 1 ? '' : 's'} — ${kRatingLabels[star]}',
+                  l10n.text(star, kRatingLabels[star]),
               child: InkResponse(
                 onTap: () => onChanged(star),
                 radius: size * 0.6,
@@ -111,7 +112,7 @@ class StarRatingSelector extends StatelessWidget {
         if (showLabel) ...[
           const SizedBox(height: AppSpace.sm),
           Text(
-            rating == 0 ? 'Tap a star to rate' : kRatingLabels[rating]!,
+            rating == 0 ? l10n.tapAStarToRate : kRatingLabels[rating]!,
             style: TextStyle(
               fontSize: AppTextSize.bodyLarge,
               fontWeight: rating == 0 ? FontWeight.w500 : FontWeight.w700,

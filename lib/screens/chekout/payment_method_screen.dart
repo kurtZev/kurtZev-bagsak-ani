@@ -5,6 +5,7 @@ import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class PaymentMethodScreen extends StatefulWidget {
   final String? selectedPlan;
   final double? price;
@@ -56,7 +57,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                   // Back button
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    tooltip: 'Back',
+                    tooltip: l10n.back,
                     icon: Icon(
                       Icons.arrow_back_rounded,
                       size: 26,
@@ -68,7 +69,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
 
                   Flexible(
                     child: Text(
-                      widget.selectedPlan != null ? 'Pay for plan' : 'Payment Methods',
+                      widget.selectedPlan != null ? l10n.payForPlan : l10n.paymentMethods,
                       style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                     ),
                   ),
@@ -100,7 +101,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Plan',
+                              l10n.plan,
                               style: TextStyle(
                                 fontSize: AppTextSize.body,
                                 fontWeight: FontWeight.w600,
@@ -138,7 +139,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                     // SECTION TITLE
                     // ==================================================
                     Text(
-                      'How will you pay?',
+                      l10n.howWillYouPay,
                       style: context.text.titleMedium,
                     ),
 
@@ -151,8 +152,8 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                       icon: Icons.payments_outlined,
                       iconBackground: AppColors.elevatedSurface,
                       iconColor: AppColors.primaryGreen,
-                      title: 'Cash',
-                      subtitle: 'Pay in cash',
+                      title: l10n.cash,
+                      subtitle: l10n.payInCash,
                       selected: selectedMethod == 'cod',
                       onTap: () {
                         setState(() {
@@ -171,7 +172,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                       iconBackground: AppColors.elevatedSurface,
                       iconColor: const Color(0xFF1464FF),
                       title: 'GCash',
-                      subtitle: 'Pay with GCash',
+                      subtitle: l10n.payWithGcash,
                       selected: selectedMethod == 'gcash',
                       showDelete: widget.selectedPlan == null,
                       onTap: () {
@@ -205,7 +206,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                                   ),
                                 )
                               : Text(
-                                  'Pay ${formatPeso(widget.price ?? 0)}',
+                                  l10n.pay(formatPeso(widget.price ?? 0)),
                                   style: const TextStyle(
                                     fontSize: AppTextSize.bodyLarge,
                                     fontWeight: FontWeight.bold,
@@ -228,7 +229,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                               ),
                               SizedBox(width: AppSpace.sm),
                               Text(
-                                'Add Payment Method',
+                                l10n.addPaymentMethod,
                                 style: TextStyle(
                                   fontSize: AppTextSize.body,
                                   fontWeight: FontWeight.w600,
@@ -269,10 +270,10 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
         plan,
         paymentMethod: selectedMethod == 'gcash' ? 'GCASH' : 'COD',
       );
-      message = 'Request sent. Waiting for approval.';
+      message = l10n.requestSentWaitingForApproval;
       submitted = true;
     } catch (e) {
-      message = 'Could not send your plan request. Please try again.';
+      message = l10n.couldNotSendYourPlanRequest;
       submitted = false;
     }
 
@@ -302,8 +303,8 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
 
   void _addPaymentMethod() {
     ScaffoldMessenger.of(context).showAppSnackBar(
-      const SnackBar(
-        content: Text('Add Payment Method tapped'),
+      SnackBar(
+        content: Text(l10n.addPaymentMethodTapped),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -318,12 +319,12 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text(
-            'Remove GCash?',
+          title: Text(
+            l10n.removeGcash,
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
-          content: const Text(
-            'Are you sure you want to remove this payment method?',
+          content: Text(
+            l10n.areYouSureYouWantTo2,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -333,20 +334,20 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
               onPressed: () {
                 Navigator.pop(context);
               },
-              child: Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+              child: Text(l10n.cancel, style: TextStyle(color: AppColors.secondaryText)),
             ),
             TextButton(
               onPressed: () {
                 Navigator.pop(context);
 
                 ScaffoldMessenger.of(context).showAppSnackBar(
-                  const SnackBar(
-                    content: Text('GCash payment method removed'),
+                  SnackBar(
+                    content: Text(l10n.gcashPaymentMethodRemoved),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
               },
-              child: Text('Remove', style: TextStyle(color: AppColors.error)),
+              child: Text(l10n.remove, style: TextStyle(color: AppColors.error)),
             ),
           ],
         );

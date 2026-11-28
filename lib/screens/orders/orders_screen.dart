@@ -16,6 +16,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
 
@@ -28,16 +29,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
   final _entranceGate = EntranceGate();
 
   // ORDER FILTERS
-  final List<String> filters = [
-    'All',
-    'Waiting',
-    'Preparing',
-    'Ready',
-    'Completed',
-    'Cancelled',
+  // A getter, and the choice kept as an index, so the chips follow a
+  // language change without losing the selected filter.
+  List<String> get filters => [
+    l10n.all,
+    l10n.waiting,
+    l10n.preparing,
+    l10n.ready,
+    l10n.completed,
+    l10n.cancelled,
   ];
 
-  String selectedFilter = 'All';
+  int _filterIndex = 0;
+  String get selectedFilter => filters[_filterIndex];
 
   bool _loading = false;
 
@@ -81,7 +85,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
 
     // Show all orders
-    if (selectedFilter == 'All') {
+    if (_filterIndex == 0) {
       return items;
     }
 
@@ -118,7 +122,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             Navigator.pop(context);
                           }
                         },
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                         icon: Icon(
                           Icons.arrow_back_rounded,
                           color: AppColors.primaryGreen,
@@ -126,10 +130,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         ),
                       ),
 
-                      const SizedBox(width: AppSpace.xxs),
+                      SizedBox(width: AppSpace.xxs),
 
                       Text(
-                        'My Orders',
+                        l10n.myOrders,
                         style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                       ),
                     ],
@@ -158,7 +162,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           child: GestureDetector(
                             onTap: () {
                               setState(() {
-                                selectedFilter = label;
+                                _filterIndex = filters.indexOf(label);
                               });
                             },
 
@@ -211,7 +215,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       ? SkeletonList(
                           padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.lg),
                           itemCount: 4,
-                          semanticLabel: 'Loading orders',
+                          semanticLabel: l10n.loadingOrders,
                           itemBuilder: (_, _) => const SkeletonOrderCard(),
                         )
                       : RefreshIndicator(
@@ -263,9 +267,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
       return Center(
         child: SingleChildScrollView(
           child: StateView.offline(
-            title: 'Could not load your orders',
+            title: l10n.couldNotLoadYourOrders,
             message: friendlyError(orderService.lastFetchError,
-                'Check your internet connection, then try again.'),
+                l10n.checkYourInternetConnectionThenTry),
             onAction: _load,
           ),
         ),
@@ -273,15 +277,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
 
     // Orders exist, just none with this status.
-    if (selectedFilter != 'All' && orderService.orders.isNotEmpty) {
+    if (_filterIndex != 0 && orderService.orders.isNotEmpty) {
       return Center(
         child: SingleChildScrollView(
           child: StateView.empty(
-            title: 'No ${selectedFilter.toLowerCase()} orders',
-            message: 'Orders with this status will show up here.',
+            title: l10n.noOrders(selectedFilter.toLowerCase()),
+            message: l10n.ordersWithThisStatusWillShow,
             icon: Icons.filter_list_off_rounded,
-            actionLabel: 'Show all orders',
-            onAction: () => setState(() => selectedFilter = 'All'),
+            actionLabel: l10n.showAllOrders,
+            onAction: () => setState(() => _filterIndex = 0),
           ),
         ),
       );
@@ -290,10 +294,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return Center(
       child: SingleChildScrollView(
         child: StateView.empty(
-          title: 'No orders yet',
-          message: 'Orders you place will show up here.',
+          title: l10n.noOrdersYet,
+          message: l10n.ordersYouPlaceWillShowUp,
           icon: Icons.receipt_long_outlined,
-          actionLabel: 'Start shopping',
+          actionLabel: l10n.startShopping,
           onAction: Navigator.canPop(context) ? () => Navigator.pop(context) : null,
         ),
       ),
@@ -327,8 +331,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
         final statusColor = _statusColor(order.status);
 
         final actionText = order.status == OrderStatus.completed
-            ? 'Buy Again'
-            : 'Track Order';
+            ? l10n.buyAgain
+            : l10n.trackOrder;
 
         return Entrance(stagger: true, animate: _entranceGate.animate, child: InkWell(
           onTap: () => _open(OrderDetailsScreen(order: order)),
@@ -363,7 +367,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   placeholderIconSize: 32,
                 ),
 
-                const SizedBox(width: AppSpace.md),
+                SizedBox(width: AppSpace.md),
 
                 // ORDER INFORMATION
                 Expanded(
@@ -374,7 +378,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       // PRODUCT NAME (+ how many more items)
                       Text(
                         order.items.length > 1
-                            ? '${product.name} +${order.items.length - 1} more'
+                            ? l10n.more2(product.name, order.items.length - 1)
                             : product.name,
 
                         maxLines: 2,
@@ -400,7 +404,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           style: context.text.bodySmall,
                         ),
 
-                      const SizedBox(height: AppSpace.sm),
+                      SizedBox(height: AppSpace.sm),
 
                       // STATUS
                       Container(
@@ -428,7 +432,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         ),
                       ),
 
-                      const SizedBox(height: AppSpace.sm),
+                      SizedBox(height: AppSpace.sm),
 
                       // ORDER TOTAL
                       Row(
@@ -436,7 +440,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                         children: [
                           Text(
-                            'Total',
+                            l10n.total,
 
                             style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
                           ),
@@ -457,7 +461,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         ],
                       ),
 
-                      const SizedBox(height: AppSpace.sm),
+                      SizedBox(height: AppSpace.sm),
 
                       // ACTION BUTTON
                       Align(
@@ -487,15 +491,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               if (added == 0) {
                                 messenger.showAppSnackBar(SnackBar(
                                   content: Text(cartService.error ??
-                                      'Could not add these items to your cart. Please try again.'),
+                                      l10n.couldNotAddTheseItemsTo),
                                   backgroundColor: AppColors.error,
                                 ));
                                 return;
                               }
                               messenger.showAppSnackBar(SnackBar(
                                 content: Text(added == order.items.length
-                                    ? 'Added to cart'
-                                    : 'Added $added of ${order.items.length} items. Some are no longer available.'),
+                                    ? l10n.addedToCart
+                                    : l10n.addedOfItemsSomeAreNo(added, order.items.length)),
                                 backgroundColor: added == order.items.length
                                     ? AppColors.primaryGreen
                                     : AppColors.warning,

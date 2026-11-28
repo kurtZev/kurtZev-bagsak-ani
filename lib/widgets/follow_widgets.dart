@@ -6,6 +6,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
 import '../utils/error_text.dart';
 import 'confirm_dialog.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// "Following | Followers" figures, as the backend counted them. Each side
 /// opens its list when a tap handler is given.
@@ -29,13 +30,13 @@ class FollowStats extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _Stat(value: following, label: 'Following', onTap: onFollowingTap),
+            child: _Stat(value: following, label: l10n.following, onTap: onFollowingTap),
           ),
           VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
           Expanded(
             child: _Stat(
               value: followers,
-              label: followers == 1 ? 'Follower' : 'Followers',
+              label: followers == 1 ? l10n.follower : l10n.followers,
               onTap: onFollowersTap,
             ),
           ),
@@ -83,7 +84,7 @@ class _Stat extends StatelessWidget {
     return Semantics(
       label: '$number $label',
       button: onTap != null,
-      hint: onTap != null ? 'Show $label' : null,
+      hint: onTap != null ? l10n.showLabel(label) : null,
       excludeSemantics: true,
       child: onTap == null
           ? content
@@ -117,7 +118,7 @@ class FollowButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = Text(isFollowing ? 'Following' : 'Follow');
+    final label = Text(isFollowing ? l10n.following : l10n.follow);
     final icon = Icon(isFollowing ? Icons.check_rounded : Icons.add_rounded, size: compact ? 18 : 22);
     final size = compact ? const Size(112, 40) : const Size(48, 52);
     final padding = EdgeInsets.symmetric(horizontal: compact ? AppSpace.md : AppSpace.sm);
@@ -147,12 +148,12 @@ class FollowButton extends StatelessWidget {
 
 /// "Unfollow Juan Dela Cruz?" — true only when the person confirmed.
 Future<bool> confirmUnfollow(BuildContext context, String name) {
-  final who = name.trim().isEmpty ? 'this account' : name.trim();
+  final who = name.trim().isEmpty ? l10n.thisAccount : name.trim();
   return confirmAction(
     context,
-    title: 'Unfollow $who?',
-    message: 'You will stop getting updates from them. You can follow again anytime.',
-    confirmLabel: 'Unfollow',
+    title: l10n.unfollow(who),
+    message: l10n.youWillStopGettingUpdatesFrom,
+    confirmLabel: l10n.unfollow2,
     destructive: true,
   );
 }
@@ -160,21 +161,21 @@ Future<bool> confirmUnfollow(BuildContext context, String name) {
 /// What to tell the person when a follow or unfollow did not go through.
 String followErrorMessage(Object error, {required bool following}) {
   if (error is NetworkException) {
-    return 'No connection. Check your internet and try again.';
+    return l10n.noConnectionCheckYourInternetAnd;
   }
   if (error is UnauthorizedException) {
-    return 'Please sign in again to ${following ? 'follow' : 'unfollow'}.';
+    return following ? l10n.signInAgainToFollow : l10n.signInAgainToUnfollow;
   }
   if (error is ApiException) {
     switch (error.statusCode) {
       case 404:
-        return 'This account is no longer available.';
+        return l10n.thisAccountIsNoLongerAvailable;
       case 429:
-        return 'Too many follow changes. Please try again later.';
+        return l10n.tooManyFollowChangesPleaseTry;
     }
   }
   return friendlyError(
     error,
-    following ? 'Could not follow. Please try again.' : 'Could not unfollow. Please try again.',
+    following ? l10n.couldNotFollowPleaseTryAgain : l10n.couldNotUnfollowPleaseTryAgain,
   );
 }

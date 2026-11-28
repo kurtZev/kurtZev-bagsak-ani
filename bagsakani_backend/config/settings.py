@@ -81,6 +81,8 @@ INSTALLED_APPS = [
     'seller_verification',
     'knowledge_base',
     'assistant',
+    'agreements',
+    'statements',
 ]
 
 MIDDLEWARE = [
@@ -94,6 +96,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # The app's language (Accept-Language) for AI answers; see ai_services/language.py.
+    'ai_services.language.AppLanguageMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -461,12 +465,24 @@ REST_FRAMEWORK = {
         'ai_chat_daily': os.getenv('AI_CHAT_DAILY_RATE', '100/d'),
         'ai_history': '60/h',  # deleting conversations
 
+        # Seller Agreement acceptance and admin financial actions (payouts,
+        # adjustments, statement generation).
+        'seller_agreement': '20/h',
+        'statement_admin': '120/h',
+
         # Backstop for every other write, and expensive listings
         'write_default': '120/m',
         'browse': '120/m',
         'nearby_stores': '60/m',
     },
 }
+
+# Selling (listing products, Bagsak Presyo, scheduled sales, order fulfilment)
+# requires the current Seller Agreement to be accepted; see agreements.services.
+# The existing test suite predates the agreement and runs without it; the
+# agreement tests switch it on with override_settings.
+SELLER_AGREEMENT_ENFORCED = os.getenv('SELLER_AGREEMENT_ENFORCED', 'True').lower() in ('true', '1', 't', 'yes') \
+    and 'test' not in sys.argv
 
 # Client IP detection for rate limiting (config.throttling.get_client_ip).
 # X-Forwarded-For is only read through the last TRUSTED_PROXY_COUNT hops,

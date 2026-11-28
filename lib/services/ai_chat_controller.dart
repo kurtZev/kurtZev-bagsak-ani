@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/ai_chat.dart';
 import 'ai_chat_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// State of the AI chat screen: the current conversation, the request in
 /// flight and failures. One request at a time — repeated taps on Send while a
@@ -95,7 +96,7 @@ class AiChatController extends ChangeNotifier {
       _replace(pending.localId, pending.copyWith(delivery: AiDeliveryState.failed, errorMessage: error.message));
     } catch (_) {
       _replace(pending.localId, pending.copyWith(
-          delivery: AiDeliveryState.failed, errorMessage: 'Something went wrong. Please try again.'));
+          delivery: AiDeliveryState.failed, errorMessage: l10n.somethingWentWrongPleaseTryAgain));
     } finally {
       _isSending = false;
       _notify();

@@ -1,5 +1,6 @@
 import 'product.dart';
 import 'product_variant.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 class CartItem {
   final int id;
@@ -46,7 +47,7 @@ class CartItem {
         id: json['product_id'] is int
             ? json['product_id']
             : int.tryParse(json['product_id']?.toString() ?? '') ?? 0,
-        name: json['product_name']?.toString() ?? 'Product',
+        name: json['product_name']?.toString() ?? l10n.product,
         category: '',
         price: double.tryParse(json['unit_price']?.toString() ?? '') ?? 0.0,
       );

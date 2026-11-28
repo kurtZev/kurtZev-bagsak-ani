@@ -1,4 +1,5 @@
 import 'geo_point.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// One location fix as returned by `/api/orders/{id}/meetup-location/`.
 class MeetupFix {
@@ -99,19 +100,19 @@ class MeetupLocationState {
 /// "Just now", "3 minutes ago", "1 hour ago" — short and plain for the
 /// seller's "last updated" line.
 String meetupTimeAgo(DateTime? time, {DateTime? now}) {
-  if (time == null) return 'Unknown';
+  if (time == null) return l10n.unknown;
   final diff = (now ?? DateTime.now()).difference(time);
-  if (diff.inSeconds < 45) return 'Just now';
+  if (diff.inSeconds < 45) return l10n.justNow;
   if (diff.inMinutes < 60) {
     final m = diff.inMinutes < 1 ? 1 : diff.inMinutes;
-    return m == 1 ? '1 minute ago' : '$m minutes ago';
+    return m == 1 ? l10n.n1MinuteAgo : l10n.minutesAgo(m);
   }
   final h = diff.inHours;
-  return h == 1 ? '1 hour ago' : '$h hours ago';
+  return h == 1 ? l10n.n1HourAgo : l10n.hoursAgo(h);
 }
 
 /// "250 m away" / "1.4 km away".
 String meetupDistanceLabel(double km) {
-  if (km < 1) return '${(km * 1000).round()} m away';
-  return '${km.toStringAsFixed(km < 10 ? 1 : 0)} km away';
+  if (km < 1) return l10n.mAway((km * 1000).round());
+  return l10n.kmAway(km.toStringAsFixed(km < 10 ? 1 : 0));
 }

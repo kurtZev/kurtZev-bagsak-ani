@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// An image the user actually picked or captured.
 ///
@@ -50,8 +51,8 @@ class AppImagePicker {
     } catch (_) {
       onError?.call(
         source == ImageSource.camera
-            ? 'Could not open the camera. Please try again.'
-            : 'Could not open your photo gallery. Please try again.',
+            ? l10n.couldNotOpenTheCameraPlease
+            : l10n.couldNotOpenYourPhotoGallery,
       );
       return null;
     }
@@ -64,22 +65,22 @@ class AppImagePicker {
     try {
       bytes = await picked.readAsBytes();
     } catch (_) {
-      onError?.call('That photo could not be read. Please choose another.');
+      onError?.call(l10n.thatPhotoCouldNotBeRead);
       return null;
     }
 
     if (bytes.isEmpty) {
       onError?.call(
         source == ImageSource.camera
-            ? 'No photo was captured. Please try again.'
-            : 'That photo could not be read. Please choose another.',
+            ? l10n.noPhotoWasCapturedPleaseTry
+            : l10n.thatPhotoCouldNotBeRead,
       );
       return null;
     }
 
     if (bytes.lengthInBytes > maxBytes) {
       final mb = (maxBytes / (1024 * 1024)).round();
-      onError?.call('Image is too large. Please choose an image under ${mb}MB.');
+      onError?.call(l10n.imageIsTooLargePleaseChoose(mb));
       return null;
     }
 
@@ -104,7 +105,7 @@ class AppImagePicker {
     int maxBytes = kMaxImageBytes,
   }) async {
     if (remainingSlots <= 0) {
-      onError?.call('You have reached your photo limit for this product.');
+      onError?.call(l10n.youHaveReachedYourPhotoLimit);
       return const [];
     }
 
@@ -119,7 +120,7 @@ class AppImagePicker {
       onError?.call(_messageForPlatformError(e, ImageSource.gallery));
       return const [];
     } catch (_) {
-      onError?.call('Could not open your photo gallery. Please try again.');
+      onError?.call(l10n.couldNotOpenYourPhotoGallery);
       return const [];
     }
 
@@ -127,7 +128,7 @@ class AppImagePicker {
 
     final selected = picked.length > remainingSlots ? picked.sublist(0, remainingSlots) : picked;
     if (picked.length > remainingSlots) {
-      onError?.call('Only $remainingSlots more photo(s) can be added right now; the rest were skipped.');
+      onError?.call(l10n.onlyMorePhotoSCanBe(remainingSlots));
     }
 
     final results = <PickedImage>[];
@@ -136,7 +137,7 @@ class AppImagePicker {
       try {
         bytes = await file.readAsBytes();
       } catch (_) {
-        onError?.call('One photo could not be read and was skipped.');
+        onError?.call(l10n.onePhotoCouldNotBeRead);
         continue;
       }
 
@@ -144,7 +145,7 @@ class AppImagePicker {
 
       if (bytes.lengthInBytes > maxBytes) {
         final mb = (maxBytes / (1024 * 1024)).round();
-        onError?.call('One photo is over ${mb}MB and was skipped.');
+        onError?.call(l10n.onePhotoIsOverMbAnd(mb));
         continue;
       }
 
@@ -158,19 +159,19 @@ class AppImagePicker {
   static String _messageForPlatformError(PlatformException e, ImageSource source) {
     switch (e.code) {
       case 'camera_access_denied':
-        return 'Camera permission is off. Enable it in Settings to take a photo.';
+        return l10n.cameraPermissionIsOffEnableIt;
       case 'photo_access_denied':
-        return 'Photo permission is off. Enable it in Settings to choose a photo.';
+        return l10n.photoPermissionIsOffEnableIt;
       case 'no_available_camera':
-        return 'No camera is available on this device.';
+        return l10n.noCameraIsAvailableOnThis;
       case 'invalid_image':
-        return 'That file is not a valid image. Please choose another.';
+        return l10n.thatFileIsNotAValid;
       case 'multiple_request':
-        return 'Please finish the photo you already started.';
+        return l10n.pleaseFinishThePhotoYouAlready;
       default:
         return source == ImageSource.camera
-            ? 'Could not open the camera. Please try again.'
-            : 'Could not open your photo gallery. Please try again.';
+            ? l10n.couldNotOpenTheCameraPlease
+            : l10n.couldNotOpenYourPhotoGallery;
     }
   }
 }

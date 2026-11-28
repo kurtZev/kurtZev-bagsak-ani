@@ -1,5 +1,6 @@
 import 'geo_point.dart';
 import 'review.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Longest shop bio a seller may save. Mirrors
 /// `sellers.models.MAX_SHOP_DESCRIPTION_LENGTH`, which enforces it.
@@ -12,7 +13,7 @@ const int maxShopBioLength = 200;
 /// means the app does not know it yet (still loading, or the request failed),
 /// and renders an em dash rather than inventing a figure.
 String followersLabel(int? count) {
-  if (count == null) return '— followers';
+  if (count == null) return l10n.followers2;
   return '${formatFollowerCount(count)} ${count == 1 ? 'follower' : 'followers'}';
 }
 

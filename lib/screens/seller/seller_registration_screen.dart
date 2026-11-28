@@ -11,6 +11,7 @@ import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class SellerRegistrationScreen extends StatefulWidget {
   const SellerRegistrationScreen({super.key});
 
@@ -69,6 +70,21 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
     'Other Farm Produce',
   ];
 
+  /// [produceTypes] are sent to the backend as written; only the menu text
+  /// follows the app language.
+  static String _produceLabel(String type) => switch (type) {
+        'Vegetables' => l10n.vegetables,
+        'Fruits' => l10n.fruits,
+        'Root Crops' => l10n.rootCrops,
+        'Herbs & Spices' => l10n.herbsSpices,
+        'Rice & Grains' => l10n.riceGrains,
+        'Corn' => l10n.corn,
+        'Organic Produce' => l10n.organicProduce,
+        'Highland Vegetables' => l10n.highlandVegetables,
+        'Other Farm Produce' => l10n.otherFarmProduce,
+        _ => type,
+      };
+
   // IMAGE PICKER STATUS
   File? _pickedDocumentFile;
   bool _isSubmitting = false;
@@ -126,21 +142,21 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Attach Verification Document',
+                l10n.attachVerificationDocument,
                 style: TextStyle(
                   fontSize: AppTextSize.body,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primaryGreen,
                 ),
               ),
-              const SizedBox(height: AppSpace.sm),
+              SizedBox(height: AppSpace.sm),
               Text(
                 _sellerType == 'FARMER'
-                    ? 'Take a clear photo of your Farmer ID, Gov ID, or Barangay Cert'
-                    : 'Take a clear photo of your DTI/SEC permit or Business Permit',
+                    ? l10n.takeAClearPhotoOfYour
+                    : l10n.takeAClearPhotoOfYour2,
                 style: context.text.bodySmall,
               ),
-              const SizedBox(height: AppSpace.lg),
+              SizedBox(height: AppSpace.lg),
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(AppSpace.sm),
@@ -150,7 +166,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   ),
                   child: Icon(Icons.camera_alt_outlined, color: AppColors.primaryGreen),
                 ),
-                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTextSize.body)),
+                title: Text(l10n.takePhotoWithCamera, style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTextSize.body)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _pickImage(ImageSource.camera);
@@ -165,7 +181,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   ),
                   child: Icon(Icons.photo_library_outlined, color: AppColors.primaryGreen),
                 ),
-                title: const Text('Choose from Photo Gallery', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTextSize.body)),
+                title: Text(l10n.chooseFromPhotoGallery, style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTextSize.body)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _pickImage(ImageSource.gallery);
@@ -197,7 +213,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
-            content: const Text('Could not open your camera or photos. Please try again.'),
+            content: Text(l10n.couldNotOpenYourCameraOr),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -217,7 +233,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
     if (selectedProduce == null) {
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: const Text('Please select the primary type of produce.'),
+          content: Text(l10n.pleaseSelectThePrimaryTypeOf),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.error,
         ),
@@ -250,7 +266,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
-            content: Text('Seller application submitted! Awaiting admin verification.'),
+            content: Text(l10n.sellerApplicationSubmittedAwaitingAdminVerification),
             backgroundColor: AppColors.primaryGreen,
             duration: Duration(seconds: 3),
             behavior: SnackBarBehavior.floating,
@@ -268,7 +284,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       setState(() => _isSubmitting = false);
 
       final errorMsg = friendlyError(
-          e, 'Could not send your application. Check your connection and try again.');
+          e, l10n.couldNotSendYourApplicationCheck);
 
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
@@ -306,7 +322,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                     child: Row(
                       children: [
                         IconButton(
-                          tooltip: 'Back',
+                          tooltip: l10n.back,
                           onPressed: () => Navigator.pop(context),
                           padding: EdgeInsets.zero,
                           icon: Icon(
@@ -318,7 +334,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                         const SizedBox(width: AppSpace.sm),
                         Flexible(
                           child: Text(
-                            'Seller Registration & Verification',
+                            l10n.sellerRegistrationVerification,
                             style: TextStyle(
                               color: AppColors.primaryGreen,
                               fontSize: AppTextSize.bodyLarge,
@@ -343,7 +359,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                             // 1. SELLER CATEGORY / TIER SELECTOR
                             // ==================================================
                             Text(
-                              'Choose Seller Category',
+                              l10n.chooseSellerCategory,
                               style: TextStyle(
                                 color: AppColors.primaryText,
                                 fontSize: AppTextSize.body,
@@ -352,7 +368,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                             ),
                             const SizedBox(height: AppSpace.sm),
                             Text(
-                              'Select the category that best describes your farm or store.',
+                              l10n.selectTheCategoryThatBestDescribes,
                               style: context.text.bodySmall,
                             ),
                             const SizedBox(height: AppSpace.md),
@@ -367,7 +383,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                             // 2. FARM / SHOP DETAILS
                             // ==================================================
                             Text(
-                              'Farm & Contact Information',
+                              l10n.farmContactInformation,
                               style: TextStyle(
                                 color: AppColors.primaryText,
                                 fontSize: AppTextSize.body,
@@ -376,13 +392,13 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                             ),
                             const SizedBox(height: AppSpace.md),
 
-                            _buildLabel(_sellerType == 'FARMER' ? 'Farm Name' : 'Business / Cooperative Name'),
+                            _buildLabel(_sellerType == 'FARMER' ? l10n.farmName : l10n.businessCooperativeName),
                             _buildTextField(
                               controller: farmNameController,
-                              hintText: _sellerType == 'FARMER' ? "e.g. Mang Ramon's Farm" : 'e.g. Dingle Farmers Cooperative',
+                              hintText: _sellerType == 'FARMER' ? l10n.eGMangRamonSFarm : l10n.eGDingleFarmersCooperative,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return 'This field is required';
+                                  return l10n.thisFieldIsRequired;
                                 }
                                 return null;
                               },
@@ -390,13 +406,13 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
 
                             const SizedBox(height: AppSpace.md),
 
-                            _buildLabel(_sellerType == 'FARMER' ? "Farmer's Full Name" : "Authorized Representative Name"),
+                            _buildLabel(_sellerType == 'FARMER' ? l10n.farmerSFullName : l10n.authorizedRepresentativeName),
                             _buildTextField(
                               controller: ownerNameController,
-                              hintText: 'e.g. Juan dela Cruz',
+                              hintText: l10n.eGJuanDelaCruz,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return "Name is required";
+                                  return l10n.nameIsRequired;
                                 }
                                 return null;
                               },
@@ -404,7 +420,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
 
                             const SizedBox(height: AppSpace.md),
 
-                            _buildLabel('Contact Number'),
+                            _buildLabel(l10n.contactNumber2),
                             _buildTextField(
                               controller: contactController,
                               hintText: '917 123 4567',
@@ -412,7 +428,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                               prefixText: '+63  ',
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return 'Contact number is required';
+                                  return l10n.contactNumberIsRequired;
                                 }
                                 return null;
                               },
@@ -420,17 +436,17 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
 
                             const SizedBox(height: AppSpace.md),
 
-                            _buildLabel('Email Address'),
+                            _buildLabel(l10n.emailAddress),
                             _buildTextField(
                               controller: emailController,
-                              hintText: 'e.g. mario@email.com',
+                              hintText: l10n.eGMarioEmailCom,
                               keyboardType: TextInputType.emailAddress,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return 'Email address is required';
+                                  return l10n.emailAddressIsRequired;
                                 }
                                 if (!value.contains('@')) {
-                                  return 'Enter a valid email address';
+                                  return l10n.enterAValidEmailAddress;
                                 }
                                 return null;
                               },
@@ -438,13 +454,13 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
 
                             const SizedBox(height: AppSpace.md),
 
-                            _buildLabel('Farm Location / Store Address'),
+                            _buildLabel(l10n.farmLocationStoreAddress),
                             _buildTextField(
                               controller: locationController,
-                              hintText: 'e.g. Brgy. Poblacion, Dingle, Iloilo',
+                              hintText: l10n.eGBrgyPoblacionDingleIloilo,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return 'Location is required';
+                                  return l10n.locationIsRequired;
                                 }
                                 return null;
                               },
@@ -452,7 +468,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
 
                             const SizedBox(height: AppSpace.md),
 
-                            _buildLabel('Primary Type of Produce'),
+                            _buildLabel(l10n.primaryTypeOfProduce),
                             _buildProduceDropdown(),
 
                             const SizedBox(height: AppSpace.lg),
@@ -472,7 +488,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                                 const SizedBox(width: AppSpace.sm),
                                 Flexible(
                                   child: Text(
-                                    _sellerType == 'FARMER' ? 'Farmer Verification' : 'Business Verification',
+                                    _sellerType == 'FARMER' ? l10n.farmerVerification : l10n.businessVerification,
                                     style: TextStyle(
                                       color: AppColors.primaryText,
                                       fontSize: AppTextSize.body,
@@ -484,18 +500,18 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                             ),
                             const SizedBox(height: AppSpace.md),
 
-                            _buildLabel('Select Verification Document Type'),
+                            _buildLabel(l10n.selectVerificationDocumentType),
                             _buildDocTypeDropdown(),
 
                             const SizedBox(height: AppSpace.md),
 
-                            _buildLabel(_sellerType == 'FARMER' ? 'ID / RSBSA / Certificate Number' : 'DTI / SEC / Permit Number'),
+                            _buildLabel(_sellerType == 'FARMER' ? l10n.idRsbsaCertificateNumber : l10n.dtiSecPermitNumber),
                             _buildTextField(
                               controller: permitController,
-                              hintText: _sellerType == 'FARMER' ? 'e.g. RSBSA-14-11-XXXX or Valid ID No.' : 'e.g. DTI-BN-2026-XXXX or Business Permit No.',
+                              hintText: _sellerType == 'FARMER' ? l10n.eGRsbsa1411Xxxx : l10n.eGDtiBn2026Xxxx,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return 'Document number is required for verification';
+                                  return l10n.documentNumberIsRequiredForVerification;
                                 }
                                 return null;
                               },
@@ -503,7 +519,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
 
                             const SizedBox(height: AppSpace.lg),
 
-                            _buildLabel('Upload Document / ID Photo'),
+                            _buildLabel(l10n.uploadDocumentIdPhoto),
                             _buildPhotoUploadCard(),
 
                             const SizedBox(height: AppSpace.sm),
@@ -533,8 +549,8 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                                   color: AppColors.onPrimary,
                                 ),
                               )
-                            : const Text(
-                                'Submit Application for Review',
+                            : Text(
+                                l10n.submitApplicationForReview,
                                 style: TextStyle(
                                   fontSize: AppTextSize.small,
                                   fontWeight: FontWeight.bold,
@@ -561,9 +577,9 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
         Expanded(
           child: _buildTierOption(
             type: 'FARMER',
-            title: 'Individual Farmer',
-            subtitle: 'Local growers & smallholders',
-            badge: 'RSBSA / Gov ID',
+            title: l10n.individualFarmer,
+            subtitle: l10n.localGrowersSmallholders,
+            badge: l10n.rsbsaGovId,
             isSelected: _sellerType == 'FARMER',
           ),
         ),
@@ -571,9 +587,9 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
         Expanded(
           child: _buildTierOption(
             type: 'BUSINESS',
-            title: 'Agri-Business',
-            subtitle: 'Coops & registered shops',
-            badge: 'DTI / Permit',
+            title: l10n.agriBusiness,
+            subtitle: l10n.coopsRegisteredShops,
+            badge: l10n.dtiPermit,
             isSelected: _sellerType == 'BUSINESS',
           ),
         ),
@@ -716,7 +732,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Document Attached',
+                    l10n.documentAttached,
                     style: TextStyle(
                       fontSize: AppTextSize.small,
                       fontWeight: FontWeight.bold,
@@ -734,12 +750,12 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Change document',
+              tooltip: l10n.changeDocument,
               icon: Icon(Icons.edit_outlined, size: 18, color: AppColors.primaryGreen),
               onPressed: _showDocumentSourceSheet,
             ),
             IconButton(
-              tooltip: 'Remove document',
+              tooltip: l10n.removeDocument,
               icon: Icon(Icons.close_rounded, size: 18, color: AppColors.error),
               onPressed: () {
                 setState(() => _pickedDocumentFile = null);
@@ -783,8 +799,8 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                 children: [
                   Text(
                     _sellerType == 'FARMER'
-                        ? 'Attach photo of Farmer ID / Gov ID'
-                        : 'Attach photo of DTI / Business Permit',
+                        ? l10n.attachPhotoOfFarmerIdGov
+                        : l10n.attachPhotoOfDtiBusinessPermit,
                     style: TextStyle(
                       color: AppColors.primaryGreen,
                       fontSize: AppTextSize.small,
@@ -793,7 +809,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   ),
                   const SizedBox(height: AppSpace.xxs),
                   Text(
-                    'Tap to snap a photo with camera or choose from gallery.',
+                    l10n.tapToSnapAPhotoWith,
                     style: TextStyle(
                       color: AppColors.secondaryText,
                       fontSize: AppTextSize.small,
@@ -888,7 +904,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
         size: 22,
       ),
       decoration: InputDecoration(
-        hintText: 'Select produce type',
+        hintText: l10n.selectProduceType,
         hintStyle: context.text.bodySmall,
         filled: true,
         fillColor: AppColors.inputBackground,
@@ -910,7 +926,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
         return DropdownMenuItem<String>(
           value: type,
           child: Text(
-            type,
+            _produceLabel(type),
             style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.small),
           ),
         );

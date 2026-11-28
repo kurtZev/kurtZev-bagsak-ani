@@ -15,6 +15,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/dates.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// -----------------------------------------------------------------------
 /// MODEL
 /// -----------------------------------------------------------------------
@@ -137,7 +138,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
             final firstItem = itemsList.first;
             prodName = (firstItem['product_name'] ?? firstItem['name'] ?? '').toString();
             if (itemsList.length > 1) {
-              prodName = '$prodName (+${itemsList.length - 1} more)';
+              prodName = l10n.more3(prodName, itemsList.length - 1);
             }
             unit = firstItem['unit']?.toString() ?? '';
             // `image_url` is what OrderItemSerializer emits; the other two are
@@ -206,7 +207,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
     if (mounted) {
       setState(() {
         _isLoading = false;
-        _loadError = 'Could not load orders.';
+        _loadError = l10n.couldNotLoadOrders;
       });
     }
   }
@@ -233,34 +234,34 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
     return list.toList();
   }
 
-  static const List<String> _tabLabels = [
-    'All',
-    'New',
-    'Preparing',
-    'Ready',
-    'Completed',
-    'Cancelled',
+  static List<String> get _tabLabels => [
+    l10n.all,
+    l10n.newLabel,
+    l10n.preparing,
+    l10n.ready,
+    l10n.completed,
+    l10n.cancelled,
   ];
 
   /// Pre-orders wait in the New tab with new orders; every ready order is
   /// under Ready, however it is handed over.
   static String _tabFor(String status) {
     final label = OrderProgress.sellerLabel(status);
-    return label == 'Pre-order' ? 'New' : label;
+    return label == l10n.preOrder ? l10n.newLabel : label;
   }
 
   Future<void> _acceptOrder(SellerOrder order, {bool closeDetail = false}) =>
-      _updateStatus(order, 'TO_SHIP', 'Order accepted', closeDetail: closeDetail);
+      _updateStatus(order, 'TO_SHIP', l10n.orderAccepted, closeDetail: closeDetail);
 
   /// Marks the order ready (sent out, or ready to meet / pick up); the
   /// buyer then confirms receipt.
   Future<void> _shipOrder(SellerOrder order, {bool closeDetail = false}) =>
       _updateStatus(order, 'TO_RECEIVE',
-          'Order marked: ${OrderProgress.readyLabel(order.transactionMethod)}',
+          l10n.orderMarked(OrderProgress.readyLabel(order.transactionMethod)),
           closeDetail: closeDetail);
 
   Future<void> _completeOrder(SellerOrder order, {bool closeDetail = false}) =>
-      _updateStatus(order, 'COMPLETED', 'Order completed', closeDetail: closeDetail);
+      _updateStatus(order, 'COMPLETED', l10n.orderCompleted, closeDetail: closeDetail);
 
   /// Saves the new status on the server, then reloads the list from it. The
   /// screen only changes after the server confirms — a failed request never
@@ -294,7 +295,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
     final navigator = Navigator.of(context);
     if (order.rawId == null) {
       messenger.showAppSnackBar(SnackBar(
-        content: Text('Could not update this order.'),
+        content: Text(l10n.couldNotUpdateThisOrder),
         backgroundColor: AppColors.error,
       ));
       return;
@@ -310,7 +311,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       final data = e is ApiException ? e.data : null;
       final reason = data is Map && data['status'] is List && (data['status'] as List).isNotEmpty
           ? (data['status'] as List).first.toString()
-          : 'Could not update the order. Please try again.';
+          : l10n.couldNotUpdateTheOrderPlease;
       messenger.showAppSnackBar(SnackBar(
         content: Text(reason),
         backgroundColor: AppColors.error,
@@ -337,12 +338,12 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: l10n.back,
           icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Orders',
+          l10n.orders,
           style: context.text.titleLarge,
         ),
       ),
@@ -358,7 +359,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
                   ? SkeletonList(
                       padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.xl),
                       itemCount: 4,
-                      semanticLabel: 'Loading orders',
+                      semanticLabel: l10n.loadingOrders,
                       itemBuilder: (_, _) => const SkeletonOrderCard(),
                     )
                   : _loadError != null
@@ -374,7 +375,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
   }
 
   Widget _buildTabBar() {
-    const labels = _tabLabels;
+    final labels = _tabLabels;
     return TabBar(
       controller: _tabController,
       isScrollable: true,
@@ -410,7 +411,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
         onChanged: (value) => setState(() => _searchQuery = value),
         style: const TextStyle(fontSize: AppTextSize.bodyLarge),
         decoration: InputDecoration(
-          hintText: 'Search orders',
+          hintText: l10n.searchOrders,
           prefixIcon: Icon(Icons.search, color: AppColors.primaryGreen, size: 26),
           filled: true,
           fillColor: AppColors.inputBackground,
@@ -431,7 +432,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
   Widget _buildEmptyState() {
     final tabLabel = _tabController.index == 0
         ? 'orders'
-        : '${_tabLabels[_tabController.index].toLowerCase()} orders';
+        : l10n.orders2(_tabLabels[_tabController.index].toLowerCase());
 
     return ListView(
       // ListView so pull-to-refresh still works with empty content
@@ -441,7 +442,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
         Icon(Icons.receipt_long_outlined, size: 80, color: AppColors.border),
         const SizedBox(height: AppSpace.xl),
         Text(
-          _searchQuery.isNotEmpty ? 'No results found' : 'No $tabLabel yet',
+          _searchQuery.isNotEmpty ? l10n.noResultsFound : l10n.noYet(tabLabel),
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: AppTextSize.bodyLarge,
@@ -670,7 +671,7 @@ class _OrderCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               Text(
-                'Total ${formatPeso(order.total)}',
+                l10n.total2(formatPeso(order.total)),
                 style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.bodyLarge),
               ),
               if (isNew || isPreparing)
@@ -681,7 +682,7 @@ class _OrderCard extends StatelessWidget {
                     minimumSize: const Size(48, 48),
                   ),
                   child: Text(isNew
-                      ? 'Accept Order'
+                      ? l10n.acceptOrder
                       : OrderProgress.readyAction(order.transactionMethod)),
                 ),
             ],

@@ -4,6 +4,7 @@ import '../models/chat_conversation.dart';
 import '../models/chat_message.dart';
 import 'chat_service.dart';
 import 'chat_websocket_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 class ChatProvider extends ChangeNotifier {
   final int conversationId;
@@ -61,7 +62,7 @@ class ChatProvider extends ChangeNotifier {
       _markIncomingAsRead();
     } catch (e) {
       debugPrint('[ChatProvider] Init error: $e');
-      _errorMessage = 'Failed to load conversation messages.';
+      _errorMessage = l10n.failedToLoadConversationMessages;
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -232,7 +233,7 @@ class ChatProvider extends ChangeNotifier {
       id: tempId,
       conversationId: conversationId,
       senderId: currentUserId ?? 0,
-      senderName: 'You',
+      senderName: l10n.you,
       messageType: 'text',
       content: trimmed,
       createdAt: DateTime.now(),
@@ -281,7 +282,7 @@ class ChatProvider extends ChangeNotifier {
       id: tempId,
       conversationId: conversationId,
       senderId: currentUserId ?? 0,
-      senderName: 'You',
+      senderName: l10n.you,
       messageType: 'image',
       content: caption ?? '',
       imageUrl: imagePath,

@@ -4,6 +4,8 @@
 /// step.
 library;
 
+import 'package:bagsak_ani/localization/l10n.dart';
+
 /// The special characters Firebase Auth's password policy counts as
 /// "non-alphanumeric", so a password accepted here is accepted there too.
 const String passwordSpecialCharacters = r'''^$*.[]{}()?"!@#%&/\,><':;|_~`=+-''';
@@ -22,21 +24,21 @@ enum PasswordStrength { weak, fair, strong }
 extension PasswordRuleText on PasswordRule {
   /// The checklist line.
   String get label => switch (this) {
-        PasswordRule.length => '$passwordMinLength–$passwordMaxLength characters',
-        PasswordRule.uppercase => 'An uppercase letter (A–Z)',
-        PasswordRule.lowercase => 'A lowercase letter (a–z)',
-        PasswordRule.number => 'A number (0–9)',
-        PasswordRule.special => r'A special character (e.g. ! @ # $ %)',
-        PasswordRule.noEdgeSpaces => 'No space at the start or end',
-        PasswordRule.notEmailName => 'Does not contain your email name',
+        PasswordRule.length => l10n.characters(passwordMinLength, passwordMaxLength),
+        PasswordRule.uppercase => l10n.anUppercaseLetterAZ,
+        PasswordRule.lowercase => l10n.aLowercaseLetterAZ,
+        PasswordRule.number => l10n.aNumber09,
+        PasswordRule.special => l10n.aSpecialCharacterEG,
+        PasswordRule.noEdgeSpaces => l10n.noSpaceAtTheStartOr,
+        PasswordRule.notEmailName => l10n.doesNotContainYourEmailName,
       };
 }
 
 extension PasswordStrengthText on PasswordStrength {
   String get label => switch (this) {
-        PasswordStrength.weak => 'Weak',
-        PasswordStrength.fair => 'Fair',
-        PasswordStrength.strong => 'Strong',
+        PasswordStrength.weak => l10n.weak,
+        PasswordStrength.fair => l10n.fair,
+        PasswordStrength.strong => l10n.strong,
       };
 }
 
@@ -93,30 +95,30 @@ class PasswordRules {
   /// A form validator: the first rule [value] breaks, as a sentence.
   static String? validate(String? value, {String? email}) {
     final password = value ?? '';
-    if (password.isEmpty) return 'Please enter a password.';
+    if (password.isEmpty) return l10n.pleaseEnterAPassword;
     if (password.length < passwordMinLength) {
-      return 'Password must be at least $passwordMinLength characters.';
+      return l10n.passwordMustBeAtLeastCharacters(passwordMinLength);
     }
     if (password.length > passwordMaxLength) {
-      return 'Password must be at most $passwordMaxLength characters.';
+      return l10n.passwordMustBeAtMostCharacters(passwordMaxLength);
     }
-    if (!passes(PasswordRule.uppercase, password)) return 'Password must contain an uppercase letter.';
-    if (!passes(PasswordRule.lowercase, password)) return 'Password must contain a lowercase letter.';
-    if (!passes(PasswordRule.number, password)) return 'Password must contain a number.';
-    if (!passes(PasswordRule.special, password)) return 'Password must contain a special character.';
+    if (!passes(PasswordRule.uppercase, password)) return l10n.passwordMustContainAnUppercaseLetter;
+    if (!passes(PasswordRule.lowercase, password)) return l10n.passwordMustContainALowercaseLetter;
+    if (!passes(PasswordRule.number, password)) return l10n.passwordMustContainANumber;
+    if (!passes(PasswordRule.special, password)) return l10n.passwordMustContainASpecialCharacter;
     if (!passes(PasswordRule.noEdgeSpaces, password)) {
-      return 'Password must not start or end with a space.';
+      return l10n.passwordMustNotStartOrEnd;
     }
     if (!passes(PasswordRule.notEmailName, password, email: email)) {
-      return 'Password must not contain your email name.';
+      return l10n.passwordMustNotContainYourEmail;
     }
     return null;
   }
 
   /// A form validator for the "confirm password" field.
   static String? validateConfirmation(String? value, String password) {
-    if (value == null || value.isEmpty) return 'Please confirm your password.';
-    if (value != password) return 'Passwords do not match.';
+    if (value == null || value.isEmpty) return l10n.pleaseConfirmYourPassword;
+    if (value != password) return l10n.passwordsDoNotMatch;
     return null;
   }
 }

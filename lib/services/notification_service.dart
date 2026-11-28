@@ -21,6 +21,7 @@ import '../screens/profile/buyer_subscription_screen.dart';
 import '../screens/seller/subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../theme/app_colors.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Top-level background message handler required by Firebase Messaging
 @pragma('vm:entry-point')
@@ -148,7 +149,7 @@ class NotificationService extends ChangeNotifier {
                   ],
                 ),
                 action: SnackBarAction(
-                  label: 'View',
+                  label: l10n.view,
                   textColor: AppColors.onPrimary,
                   onPressed: () {
                     handlePayloadNavigation(message.data);
@@ -193,6 +194,7 @@ class NotificationService extends ChangeNotifier {
   Future<void> registerDeviceToken() async {
     if (_fcmToken == null || _fcmToken!.isEmpty) {
       debugPrint('[NotificationService] No FCM token available to register.');
+      await syncLanguage();
       return;
     }
 
@@ -211,6 +213,14 @@ class NotificationService extends ChangeNotifier {
     } catch (e) {
       debugPrint('[NotificationService] Error registering device token: $e');
     }
+    await syncLanguage();
+  }
+
+  /// Tells the backend which language to write push and in-app
+  /// notifications in (Settings → Language). Older servers ignore the field.
+  Future<void> syncLanguage() async {
+    if (!await _api.isAuthenticated()) return;
+    await updatePreferences({'language': localeController.language.code});
   }
 
   /// Deactivates device token on Django backend (e.g. during logout)
@@ -453,7 +463,7 @@ class NotificationService extends ChangeNotifier {
     // 4. Chat Messages
     if (screen == 'chat' || notifType == 'NEW_CHAT_MESSAGE') {
       final convId = int.tryParse(data['conversation_id']?.toString() ?? '');
-      final senderName = data['sender_name']?.toString() ?? 'Chat';
+      final senderName = data['sender_name']?.toString() ?? l10n.chat;
       if (convId != null) {
         Navigator.push(
           navContext,

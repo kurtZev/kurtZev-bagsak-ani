@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'seller_agreement_screen.dart';
+import 'seller_statements_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/follow.dart';
@@ -26,6 +28,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// ---------------------------------------------------------------------------
 /// MODEL — shared with seller_edit_profile_screen.dart
 /// ---------------------------------------------------------------------------
@@ -183,7 +186,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     if (id == null || id <= 0) {
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: const Text('Could not open your shop. Please try again.'),
+          content: Text(l10n.couldNotOpenYourShopPlease),
           backgroundColor: AppColors.error,
         ),
       );
@@ -270,7 +273,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
       setState(() => _profile = result);
       ScaffoldMessenger.of(
         context,
-      ).showAppSnackBar(const SnackBar(content: Text('Profile updated')));
+      ).showAppSnackBar(SnackBar(content: Text(l10n.profileUpdated)));
     }
   }
 
@@ -306,7 +309,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     if (sellerId == null) {
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: Text('Could not load your reviews. Please try again.'),
+          content: Text(l10n.couldNotLoadYourReviewsPlease),
           backgroundColor: AppColors.error,
         ),
       );
@@ -409,6 +412,10 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                           onEditProfile: _goToEditProfile,
                           onSubscription: _goToSubscription,
                           onSellerTools: _goToSellerTools,
+                          onStatements: () => Navigator.push(context,
+                              MaterialPageRoute(builder: (_) => const SellerStatementsScreen())),
+                          onAgreement: () => Navigator.push(context,
+                              MaterialPageRoute(builder: (_) => const SellerAgreementScreen())),
                           onMyReviews: _goToMyReviews,
                           onHelp: _goToHelp,
                           onSettings: _goToSettings,
@@ -462,8 +469,8 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
             behavior: SnackBarBehavior.floating,
             content: Text(
               enabled
-                  ? 'Delivery on'
-                  : 'Delivery off',
+                  ? l10n.deliveryOn
+                  : l10n.deliveryOff,
             ),
           ),
         );
@@ -474,7 +481,7 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
         ..showAppSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: const Text('Could not save. Please try again.'),
+            content: Text(l10n.couldNotSavePleaseTryAgain),
             backgroundColor: AppColors.error,
           ),
         );
@@ -516,7 +523,7 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
               const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Text(
-                  'I offer delivery',
+                  l10n.iOfferDelivery,
                   style: TextStyle(
                     fontSize: AppTextSize.bodyLarge,
                     fontWeight: FontWeight.bold,
@@ -545,8 +552,8 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
           const SizedBox(height: AppSpace.sm),
           Text(
             enabled
-                ? 'On: buyers can choose Delivery.'
-                : 'Off: buyers can meet up or pick up only.',
+                ? l10n.onBuyersCanChooseDelivery
+                : l10n.offBuyersCanMeetUpOr,
             style: TextStyle(
               fontSize: AppTextSize.body,
               fontWeight: FontWeight.w600,
@@ -579,8 +586,7 @@ class _BannerHiddenNotice extends StatelessWidget {
           const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(
-              'Buyers cannot see your banner right now. It shows again when '
-              'you are on the Pro or Premium plan.',
+              l10n.buyersCannotSeeYourBannerRight,
               style: TextStyle(
                 fontSize: AppTextSize.body,
                 color: AppColors.primaryText,
@@ -617,10 +623,10 @@ class _AboutCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('About my shop', style: context.text.titleMedium),
+          Text(l10n.aboutMyShop, style: context.text.titleMedium),
           const SizedBox(height: AppSpace.sm),
           Text(
-            isEmpty ? 'Add a short description of your shop.' : bio,
+            isEmpty ? l10n.addAShortDescriptionOfYour : bio,
             style: TextStyle(
               fontSize: AppTextSize.bodyLarge,
               color: isEmpty ? AppColors.secondaryText : AppColors.primaryText,
@@ -640,6 +646,8 @@ class _ActionsCard extends StatelessWidget {
   final VoidCallback onEditProfile;
   final VoidCallback onSubscription;
   final VoidCallback onSellerTools;
+  final VoidCallback onStatements;
+  final VoidCallback onAgreement;
   final VoidCallback onMyReviews;
   final VoidCallback onHelp;
   final VoidCallback onSettings;
@@ -651,6 +659,8 @@ class _ActionsCard extends StatelessWidget {
     required this.onEditProfile,
     required this.onSubscription,
     required this.onSellerTools,
+    required this.onStatements,
+    required this.onAgreement,
     required this.onMyReviews,
     required this.onHelp,
     required this.onSettings,
@@ -672,7 +682,7 @@ class _ActionsCard extends StatelessWidget {
         children: [
           _ActionTile(
             icon: Icons.swap_horiz_rounded,
-            label: 'Switch to Buyer Mode',
+            label: l10n.switchToBuyerMode,
             labelColor: AppColors.primaryGreen,
             iconColor: AppColors.primaryGreen,
             onTap: onSwitchToBuyer,
@@ -680,49 +690,59 @@ class _ActionsCard extends StatelessWidget {
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(
             icon: Icons.storefront_outlined,
-            label: 'See my shop as buyers do',
+            label: l10n.seeMyShopAsBuyersDo,
             onTap: onViewAsBuyer,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(
             icon: Icons.edit_outlined,
-            label: 'Edit shop profile',
+            label: l10n.editShopProfile,
             onTap: onEditProfile,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(
             icon: Icons.card_membership_outlined,
-            label: 'My Plan',
+            label: l10n.myPlan,
             onTap: onSubscription,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(
             icon: Icons.bar_chart_rounded,
-            label: 'Seller tools',
+            label: l10n.sellerTools2,
             onTap: onSellerTools,
+          ),
+          _ActionTile(
+            icon: Icons.receipt_long_outlined,
+            label: l10n.statementOfAccount,
+            onTap: onStatements,
+          ),
+          _ActionTile(
+            icon: Icons.gavel_rounded,
+            label: l10n.sellerAgreement,
+            onTap: onAgreement,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(
             icon: Icons.star_outline_rounded,
-            label: 'My Reviews',
+            label: l10n.myReviews,
             onTap: onMyReviews,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(
             icon: Icons.help_outline,
-            label: 'Help',
+            label: l10n.help,
             onTap: onHelp,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(
             icon: Icons.settings_outlined,
-            label: 'Settings',
+            label: l10n.settings,
             onTap: onSettings,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           _ActionTile(
             icon: Icons.logout,
-            label: 'Log out',
+            label: l10n.logOut3,
             labelColor: AppColors.error,
             iconColor: AppColors.error,
             onTap: onLogout,

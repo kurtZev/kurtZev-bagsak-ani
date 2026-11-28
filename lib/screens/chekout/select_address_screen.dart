@@ -7,6 +7,7 @@ import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class SelectAddressScreen extends StatefulWidget {
   const SelectAddressScreen({super.key});
 
@@ -53,7 +54,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                     children: [
                       IconButton(
                         onPressed: () => Navigator.maybePop(context),
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                         icon: Icon(
                           Icons.arrow_back_rounded,
                           color: AppColors.primaryGreen,
@@ -62,7 +63,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                       ),
                       Expanded(
                         child: Text(
-                          'My Addresses',
+                          l10n.myAddresses,
                           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
@@ -84,14 +85,14 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                 const Center(child: CircularProgressIndicator())
                               else if (svc.error != null)
                                 StateView.offline(
-                                  title: 'Could not load your addresses',
+                                  title: l10n.couldNotLoadYourAddresses,
                                   message: svc.error,
                                   onAction: () => svc.fetchAddresses(),
                                 )
                               else
-                                const StateView.empty(
-                                  title: 'No address yet',
-                                  message: 'Add one so the seller knows where to bring your order.',
+                                StateView.empty(
+                                  title: l10n.noAddressYet,
+                                  message: l10n.addOneSoTheSellerKnows,
                                   icon: Icons.location_on_outlined,
                                 ),
                             ],
@@ -165,7 +166,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                                                     BorderRadius.circular(AppRadius.xs),
                                               ),
                                               child: Text(
-                                                'Main',
+                                                l10n.main,
                                                 style: TextStyle(
                                                   color: AppColors.brightAccent,
                                                   fontSize: AppTextSize.small,
@@ -210,7 +211,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                             svc.fetchAddresses();
                           },
                           icon: const Icon(Icons.add_rounded, size: 24),
-                          label: const Text('Add address'),
+                          label: Text(l10n.addAddress),
                         ),
                       ),
                       if (svc.addresses.isNotEmpty) ...[
@@ -221,7 +222,7 @@ class _SelectAddressScreenState extends State<SelectAddressScreen> {
                             onPressed: () {
                               Navigator.pop(context);
                             },
-                            child: const Text('Done'),
+                            child: Text(l10n.done),
                           ),
                         ),
                       ],

@@ -12,6 +12,7 @@ import '../../widgets/skeleton/skeleton.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/widgets/confirm_dialog.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class TrackOrderScreen extends StatefulWidget {
   const TrackOrderScreen({super.key, this.order});
 
@@ -69,7 +70,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: Text('Could not refresh the order.'),
+          content: Text(l10n.couldNotRefreshTheOrder),
           backgroundColor: AppColors.error,
         ),
       );
@@ -82,11 +83,10 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     if (_busy) return;
     final confirmed = await confirmAction(
       context,
-      title: 'Did you receive your order?',
-      message: 'This completes the order and cannot be undone. '
-          'Only confirm once you have the items in hand.',
-      confirmLabel: 'Yes, I received it',
-      cancelLabel: 'Not yet',
+      title: l10n.didYouReceiveYourOrder,
+      message: l10n.thisCompletesTheOrderAndCannot,
+      confirmLabel: l10n.yesIReceivedIt,
+      cancelLabel: l10n.notYet,
     );
     if (!confirmed || !mounted) return;
     setState(() => _busy = true);
@@ -108,7 +108,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     } catch (_) {
       messenger.showAppSnackBar(
         SnackBar(
-          content: Text('Could not update the order. Please try again.'),
+          content: Text(l10n.couldNotUpdateTheOrderPlease),
           backgroundColor: AppColors.error,
         ),
       );
@@ -127,14 +127,14 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => LocationMapViewScreen(
-          title: 'Delivery Location',
+          title: l10n.deliveryLocation,
           deliveryLocation: delivery.point,
           deliveryAddress: delivery.displayLabel,
           deliveryInstructions: order.deliveryInstructions,
           sellerLocation: firstProduct?.sellerLocationPoint,
           sellerLabel: order.sellerName.isNotEmpty
               ? order.sellerName
-              : 'Farm / Seller Location',
+              : l10n.farmSellerLocation,
           sellerAddress: firstProduct?.sellerAddress ?? '',
           distanceKm: order.estimatedDistanceKm,
         ),
@@ -156,7 +156,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                 ? SkeletonList(
                     padding: const EdgeInsets.all(AppSpace.lg),
                     itemCount: 5,
-                    semanticLabel: 'Loading order tracking',
+                    semanticLabel: l10n.loadingOrderTracking,
                     // The order card, then its status timeline.
                     itemBuilder: (_, index) => index == 0
                         ? const SkeletonOrderCard(showAction: false)
@@ -205,7 +205,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
         onPressed: () {
           Navigator.of(context).maybePop();
         },
-        tooltip: 'Back',
+        tooltip: l10n.back,
         icon: Icon(
           Icons.arrow_back_rounded,
           color: AppColors.primaryGreen,
@@ -213,7 +213,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
         ),
       ),
       title: Text(
-        'Track Order',
+        l10n.trackOrder,
         style: context.text.titleLarge,
       ),
       bottom: PreferredSize(
@@ -249,7 +249,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
         const SizedBox(height: AppSpace.xxl),
 
         Text(
-          'No orders yet',
+          l10n.noOrdersYet,
           textAlign: TextAlign.center,
           style: TextStyle(
             color: AppColors.primaryText,
@@ -271,8 +271,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                 borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
             ),
-            child: const Text(
-              'Continue Shopping',
+            child: Text(
+              l10n.continueShopping,
               style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700),
             ),
           ),
@@ -284,7 +284,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           onPressed: _loading ? null : _refresh,
           icon: Icon(Icons.refresh_rounded, color: AppColors.primaryGreen),
           label: Text(
-            'Refresh orders',
+            l10n.refreshOrders,
             style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w600),
           ),
         ),
@@ -298,7 +298,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xxl),
       children: [
         Text(
-          'Order #${order.orderNumber}',
+          l10n.order(order.orderNumber),
           style: TextStyle(
             color: AppColors.secondaryText,
             fontSize: AppTextSize.body,
@@ -328,7 +328,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
             child: ElevatedButton.icon(
               onPressed: _busy ? null : () => _receiveOrder(order),
               icon: const Icon(Icons.inventory_2_outlined),
-              label: const Text('Order Received'),
+              label: Text(l10n.orderReceived),
             ),
           ),
         ],
@@ -354,15 +354,15 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
   /// [OrderProgress.stepsFor]. The third step depends on how the order is
   /// handed over.
   static List<String> _stepDetails(Order order) => [
-        'Your order was placed',
-        'The seller is preparing your order',
+        l10n.yourOrderWasPlaced,
+        l10n.theSellerIsPreparingYourOrder,
         switch (order.transactionMethod.toUpperCase()) {
-          'DELIVERY' => 'The seller sent your order',
-          'PICKUP' => 'Your order is ready to pick up',
-          'MEET_UP' => 'Your order is ready to hand over where you agreed to meet',
-          _ => 'Your order is ready',
+          'DELIVERY' => l10n.theSellerSentYourOrder,
+          'PICKUP' => l10n.yourOrderIsReadyToPick,
+          'MEET_UP' => l10n.yourOrderIsReadyToHand,
+          _ => l10n.yourOrderIsReady,
         },
-        'You received your order',
+        l10n.youReceivedYourOrder,
       ];
 
   Widget _buildStatusCard(Order order) {
@@ -386,7 +386,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
               title: steps[i],
               subtitle: i <= reached && !(isCancelled && i > 0)
                   ? stepDetails[i]
-                  : 'Pending',
+                  : l10n.pending,
               completed: i <= reached,
               current: i == reached && !isCancelled,
               isLast: i == steps.length - 1,
@@ -407,7 +407,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                   SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: Text(
-                      'This order has been cancelled.',
+                      l10n.thisOrderHasBeenCancelled,
                       style: TextStyle(
                         color: AppColors.error,
                         fontSize: AppTextSize.caption,
@@ -529,18 +529,18 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _infoRow('Payment', order.paymentMethod),
+          _infoRow(l10n.payment, order.paymentMethod),
 
           const SizedBox(height: AppSpace.md),
 
           _infoRow(
-            order.items.length == 1 ? 'Items (1)' : 'Items (${order.items.length})',
+            order.items.length == 1 ? l10n.items1 : l10n.items(order.items.length),
             formatPeso(order.subtotal),
           ),
 
           if (order.shipping > 0) ...[
             const SizedBox(height: AppSpace.md),
-            _infoRow('Delivery fee', formatPeso(order.shipping)),
+            _infoRow(l10n.deliveryFee, formatPeso(order.shipping)),
           ],
 
           const SizedBox(height: AppSpace.md),
@@ -554,7 +554,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
             children: [
               Flexible(
                 child: Text(
-                  'Total',
+                  l10n.total,
                   style: context.text.titleLarge,
                 ),
               ),
@@ -631,7 +631,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Delivery address',
+                  l10n.deliveryAddress,
                   style: context.text.titleMedium,
                 ),
 
@@ -662,7 +662,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                     child: OutlinedButton.icon(
                       onPressed: () => _openDeliveryMap(order),
                       icon: const Icon(Icons.map_outlined, size: 22),
-                      label: const Text('View on map'),
+                      label: Text(l10n.viewOnMap),
                     ),
                   ),
                 ],
@@ -694,7 +694,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Meeting place',
+                  l10n.meetingPlace,
                   style: context.text.titleMedium,
                 ),
                 const SizedBox(height: AppSpace.xs),
@@ -712,25 +712,25 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
   String _statusTitle(Order order) {
     if (order.awaitingHarvest) {
-      return 'Waiting for the harvest';
+      return l10n.waitingForTheHarvest;
     }
 
     switch (order.status) {
       case OrderStatus.toPay:
-        return 'Order placed';
+        return l10n.orderPlaced2;
       case OrderStatus.toShip:
-        return 'Your order is being prepared';
+        return l10n.yourOrderIsBeingPrepared;
       case OrderStatus.toReceive:
         return switch (order.transactionMethod.toUpperCase()) {
-          'DELIVERY' => 'Your order is on the way',
-          'PICKUP' => 'Your order is ready for pickup',
-          'MEET_UP' => 'Your order is ready to meet',
-          _ => 'Your order is ready',
+          'DELIVERY' => l10n.yourOrderIsOnTheWay,
+          'PICKUP' => l10n.yourOrderIsReadyForPickup,
+          'MEET_UP' => l10n.yourOrderIsReadyToMeet,
+          _ => l10n.yourOrderIsReady,
         };
       case OrderStatus.completed:
-        return 'Order received';
+        return l10n.orderReceived2;
       case OrderStatus.cancelled:
-        return 'Order cancelled';
+        return l10n.orderCancelled;
     }
   }
 }

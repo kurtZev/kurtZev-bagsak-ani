@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Asks for the agreed meeting place of a meet-up order. Returns the trimmed
 /// text, or null when the user backs out. Used by both buyer and seller so
@@ -12,21 +13,21 @@ Future<String?> showMeetingPlaceDialog(
     context: context,
     builder: (dialogContext) {
       return AlertDialog(
-        title: const Text('Meeting place'),
+        title: Text(l10n.meetingPlace),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLines: 3,
           minLines: 1,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            hintText: 'Where and when to meet',
+          decoration: InputDecoration(
+            hintText: l10n.whereAndWhenToMeet,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () {
@@ -34,7 +35,7 @@ Future<String?> showMeetingPlaceDialog(
               if (text.isEmpty) return;
               Navigator.pop(dialogContext, text);
             },
-            child: const Text('Save'),
+            child: Text(l10n.save),
           ),
         ],
       );

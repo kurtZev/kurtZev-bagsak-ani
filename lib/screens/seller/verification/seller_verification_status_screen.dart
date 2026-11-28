@@ -7,6 +7,7 @@ import 'verification_intro_screen.dart';
 import 'verification_widgets.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Where the seller's identity verification stands, and the way into it.
 ///
 /// Not verified -> In progress -> Pending admin review -> Verified, or
@@ -82,20 +83,19 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('Start over?', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold)),
+        title: Text(l10n.startOver, style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold)),
         content: Text(
-          'Your ID photo and selfie for this attempt will be cleared and you will begin again '
-          'from the ID step.',
+          l10n.yourIdPhotoAndSelfieFor,
           style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+            child: Text(l10n.cancel, style: TextStyle(color: AppColors.secondaryText)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text('Start over', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold)),
+            child: Text(l10n.startOver2, style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -122,11 +122,11 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
   @override
   Widget build(BuildContext context) {
     return VerificationScaffold(
-      title: 'Seller Verification',
+      title: l10n.sellerVerification,
       child: _loading
-          ? const VerificationProcessingView(
-              title: 'Checking your verification…',
-              message: 'One moment.',
+          ? VerificationProcessingView(
+              title: l10n.checkingYourVerification,
+              message: l10n.oneMoment,
             )
           : _buildBody(),
     );
@@ -139,12 +139,12 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
         children: [
           VerificationNotice(
             icon: Icons.wifi_off_rounded,
-            title: 'Could not load your verification',
+            title: l10n.couldNotLoadYourVerification,
             message: _error,
             tone: NoticeTone.error,
           ),
           const SizedBox(height: AppSpace.lg),
-          VerificationPrimaryButton(label: 'Try again', icon: Icons.refresh_rounded, onPressed: _load),
+          VerificationPrimaryButton(label: l10n.tryAgain2, icon: Icons.refresh_rounded, onPressed: _load),
         ],
       );
     }
@@ -159,10 +159,10 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
     ];
 
     if (!state.isSeller) {
-      children.add(const VerificationNotice(
+      children.add(VerificationNotice(
         icon: Icons.storefront_outlined,
-        title: 'For sellers only',
-        message: 'Seller verification is available once your seller application is active.',
+        title: l10n.forSellersOnly,
+        message: l10n.sellerVerificationIsAvailableOnceYour,
       ));
       return Column(children: children);
     }
@@ -172,10 +172,10 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
         children.addAll([
           VerificationChecklist(state: state),
           const SizedBox(height: AppSpace.lg),
-          const VerificationNotice(
+          VerificationNotice(
             icon: Icons.verified_rounded,
-            title: 'You are a Verified Seller',
-            message: 'Buyers can trust that BagsakAni checked your identity.',
+            title: l10n.youAreAVerifiedSeller,
+            message: l10n.buyersCanTrustThatBagsakaniChecked,
             tone: NoticeTone.success,
           ),
         ]);
@@ -183,11 +183,10 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
         children.addAll([
           VerificationChecklist(state: state),
           const SizedBox(height: AppSpace.lg),
-          const VerificationNotice(
+          VerificationNotice(
             icon: Icons.hourglass_top_rounded,
-            title: 'Waiting for admin review',
-            message: 'All automated checks are done. We will notify you when a BagsakAni admin has reviewed '
-                'your verification.',
+            title: l10n.waitingForAdminReview,
+            message: l10n.allAutomatedChecksAreDoneWe,
           ),
         ]);
       case SellerVerificationState.inProgress:
@@ -200,27 +199,27 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
           ],
           VerificationPrimaryButton(
             key: const ValueKey('continue_verification'),
-            label: 'Continue verification',
+            label: l10n.continueVerification,
             icon: Icons.arrow_forward_rounded,
             onPressed: _busy || !state.serviceAvailable ? null : _continue,
           ),
           const SizedBox(height: AppSpace.md),
           TextButton(
             onPressed: _busy ? null : _startOver,
-            child: Text('Start over', style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText)),
+            child: Text(l10n.startOver2, style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText)),
           ),
         ]);
       case SellerVerificationState.rejected:
         children.addAll([
           VerificationNotice(
             icon: Icons.cancel_outlined,
-            title: 'Seller verification was not approved.',
+            title: l10n.sellerVerificationWasNotApproved,
             message: state.verification?.rejectionReason,
             tone: NoticeTone.error,
           ),
           const SizedBox(height: AppSpace.lg),
           VerificationSecondaryButton(
-            label: 'Contact support',
+            label: l10n.contactSupport,
             icon: Icons.support_agent_rounded,
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpCenterScreen())),
           ),
@@ -229,7 +228,7 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
         children.addAll([
           VerificationNotice(
             icon: Icons.restart_alt_rounded,
-            title: 'Please verify again',
+            title: l10n.pleaseVerifyAgain,
             message: state.verification?.rejectionReason,
             tone: NoticeTone.warning,
           ),
@@ -240,7 +239,7 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
           ],
           VerificationPrimaryButton(
             key: const ValueKey('start_verification'),
-            label: 'Verify again',
+            label: l10n.verifyAgain,
             icon: Icons.arrow_forward_rounded,
             onPressed: state.serviceAvailable
                 ? () => _open(VerificationIntroScreen(flow: _flow, state: state))
@@ -250,7 +249,7 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
       default:
         children.addAll([
           Text(
-            'Verify your identity to earn the Verified Seller badge. It takes about 5 minutes.',
+            l10n.verifyYourIdentityToEarnThe,
             style: TextStyle(fontSize: AppTextSize.bodyLarge, color: AppColors.primaryText, height: 1.45),
           ),
           const SizedBox(height: AppSpace.lg),
@@ -260,7 +259,7 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
           ],
           VerificationPrimaryButton(
             key: const ValueKey('start_verification'),
-            label: 'Start verification',
+            label: l10n.startVerification,
             icon: Icons.arrow_forward_rounded,
             onPressed: state.serviceAvailable
                 ? () => _open(VerificationIntroScreen(flow: _flow, state: state))
@@ -271,10 +270,10 @@ class _SellerVerificationStatusScreenState extends State<SellerVerificationStatu
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
   }
 
-  Widget _unavailableNotice() => const VerificationNotice(
+  Widget _unavailableNotice() => VerificationNotice(
         icon: Icons.cloud_off_rounded,
-        title: 'ID verification is not available right now',
-        message: 'Please try again later.',
+        title: l10n.idVerificationIsNotAvailableRight,
+        message: l10n.pleaseTryAgainLater,
         tone: NoticeTone.warning,
       );
 }
@@ -287,12 +286,12 @@ class _StatusHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (IconData icon, String label, Color color) = switch (state.status) {
-      SellerVerificationState.approved => (Icons.verified_rounded, 'Verified Seller', AppColors.success),
-      SellerVerificationState.pendingReview => (Icons.hourglass_top_rounded, 'Pending admin review', AppColors.warning),
-      SellerVerificationState.inProgress => (Icons.pending_actions_rounded, 'Verification in progress', AppColors.primaryGreen),
-      SellerVerificationState.resubmissionRequired => (Icons.restart_alt_rounded, 'Resubmission required', AppColors.warning),
-      SellerVerificationState.rejected => (Icons.cancel_outlined, 'Not approved', AppColors.error),
-      _ => (Icons.shield_outlined, 'Not verified', AppColors.secondaryText),
+      SellerVerificationState.approved => (Icons.verified_rounded, l10n.verifiedSeller2, AppColors.success),
+      SellerVerificationState.pendingReview => (Icons.hourglass_top_rounded, l10n.pendingAdminReview, AppColors.warning),
+      SellerVerificationState.inProgress => (Icons.pending_actions_rounded, l10n.verificationInProgress, AppColors.primaryGreen),
+      SellerVerificationState.resubmissionRequired => (Icons.restart_alt_rounded, l10n.resubmissionRequired, AppColors.warning),
+      SellerVerificationState.rejected => (Icons.cancel_outlined, l10n.notApproved, AppColors.error),
+      _ => (Icons.shield_outlined, l10n.notVerified, AppColors.secondaryText),
     };
     return Container(
       padding: const EdgeInsets.all(AppSpace.lg),
@@ -310,7 +309,7 @@ class _StatusHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Status', style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText)),
+                Text(l10n.status3, style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText)),
                 const SizedBox(height: AppSpace.xxs),
                 Text(
                   label,

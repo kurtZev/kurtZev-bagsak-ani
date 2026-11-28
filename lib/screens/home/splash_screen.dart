@@ -9,6 +9,7 @@ import '../../widgets/bagsakani_logo.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -110,8 +111,8 @@ class _SplashScreenState extends State<SplashScreen> {
                                     borderRadius: BorderRadius.circular(AppRadius.lg),
                                   ),
                                 ),
-                                child: const Text(
-                                  'Get started',
+                                child: Text(
+                                  l10n.getStarted,
                                   style: TextStyle(
                                     fontSize: AppTextSize.headline,
                                     fontWeight: FontWeight.w400,

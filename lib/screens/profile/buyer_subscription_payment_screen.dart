@@ -9,6 +9,7 @@ import '../../widgets/app_snackbar.dart';
 import '../../widgets/gcash_account_card.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// ============================================================================
 /// BUYER SUBSCRIPTION PAYMENT
 ///
@@ -70,18 +71,18 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: AppSpace.lg, bottom: AppSpace.xs),
-              child: Text('Payment receipt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.title)),
+              child: Text(l10n.paymentReceipt, style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.title)),
             ),
             ListTile(
               leading: Icon(Icons.photo_library_outlined, color: AppColors.primaryGreen),
-              title: const Text('Choose screenshot from gallery'),
+              title: Text(l10n.chooseScreenshotFromGallery),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
             ListTile(
               leading: Icon(Icons.photo_camera_outlined, color: AppColors.primaryGreen),
-              title: const Text('Take a photo'),
+              title: Text(l10n.takeAPhoto),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             const SizedBox(height: AppSpace.sm),
@@ -105,7 +106,7 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
   Future<void> _confirmAndSubmit() async {
     final receipt = _receipt;
     if (receipt == null) {
-      _message('Please upload your payment receipt first.', isError: true);
+      _message(l10n.pleaseUploadYourPaymentReceiptFirst, isError: true);
       return;
     }
 
@@ -116,24 +117,21 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         title: Text(
-          widget.isUpgrade ? 'Submit upgrade request?' : 'Submit subscription request?',
+          widget.isUpgrade ? l10n.submitUpgradeRequest : l10n.submitSubscriptionRequest,
           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
         ),
         content: Text(
-          'Plan: ${plan.name} (${plan.priceLabel} ${plan.termLabel})\n'
-          'Paid to: ${widget.account.accountName} · ${widget.account.accountNumber}\n\n'
-          'Your request will be reviewed by an admin. The plan activates only after '
-          'your payment is approved.',
+          l10n.planPaidToYourRequestWill(plan.name, plan.priceLabel, plan.termLabel, widget.account.accountName, widget.account.accountNumber),
           style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text('Cancel', style: TextStyle(color: AppColors.secondaryText, fontWeight: FontWeight.w600)),
+            child: Text(l10n.cancel, style: TextStyle(color: AppColors.secondaryText, fontWeight: FontWeight.w600)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Submit', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(l10n.submit, style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -166,7 +164,7 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
     } catch (_) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      _message('Could not send your request. Please try again.', isError: true);
+      _message(l10n.couldNotSendYourRequestPlease, isError: true);
     }
   }
 
@@ -201,13 +199,13 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                         const SizedBox(width: AppSpace.xs),
                         IconButton(
                           onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-                          tooltip: 'Back',
+                          tooltip: l10n.back,
                           icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
                         ),
                         const SizedBox(width: AppSpace.xs),
                         Flexible(
                           child: Text(
-                            'Pay for plan',
+                            l10n.payForPlan,
                             style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                           ),
                         ),
@@ -225,7 +223,7 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Plan', style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600, color: AppColors.secondaryText)),
+                                Text(l10n.plan, style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600, color: AppColors.secondaryText)),
                                 const SizedBox(height: AppSpace.sm),
                                 Row(
                                   children: [
@@ -248,11 +246,10 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                           const SizedBox(height: AppSpace.xl),
 
                           // Step 1 — send payment
-                          _stepTitle('1', 'Send ${plan.priceLabel} via ${account.provider}'),
+                          _stepTitle('1', l10n.sendVia(plan.priceLabel, account.provider)),
                           const SizedBox(height: AppSpace.md),
                           Text(
-                            'Send exactly ${plan.priceLabel} to this ${account.provider} account, '
-                            'then take a screenshot of the confirmation.',
+                            l10n.sendExactlyToThisAccountThen(plan.priceLabel, account.provider),
                             style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText, height: 1.35),
                           ),
                           const SizedBox(height: AppSpace.md),
@@ -266,7 +263,7 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                           const SizedBox(height: AppSpace.xl),
 
                           // Step 2 — reference number
-                          _stepTitle('2', 'Reference number (optional)'),
+                          _stepTitle('2', l10n.referenceNumberOptional),
                           const SizedBox(height: AppSpace.md),
                           TextField(
                             controller: _referenceController,
@@ -291,7 +288,7 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                           const SizedBox(height: AppSpace.xl),
 
                           // Step 3 — receipt
-                          _stepTitle('3', 'Upload your payment receipt'),
+                          _stepTitle('3', l10n.uploadYourPaymentReceipt),
                           const SizedBox(height: AppSpace.md),
                           _buildReceiptPicker(),
                           const SizedBox(height: AppSpace.xl),
@@ -317,18 +314,18 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                                           ),
                                         ),
                                         const SizedBox(width: AppSpace.md),
-                                        const Text('Submitting…', style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold)),
+                                        Text(l10n.submitting, style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold)),
                                       ],
                                     )
                                   : Text(
-                                      widget.isUpgrade ? 'Submit upgrade request' : 'Submit subscription request',
+                                      widget.isUpgrade ? l10n.submitUpgradeRequest2 : l10n.submitSubscriptionRequest2,
                                       style: const TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold),
                                     ),
                             ),
                           ),
                           const SizedBox(height: AppSpace.md),
                           Text(
-                            'Your subscription becomes active only after an admin verifies your payment.',
+                            l10n.yourSubscriptionBecomesActiveOnlyAfter,
                             style: context.text.bodySmall,
                           ),
                         ],
@@ -393,10 +390,10 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
             children: [
               Icon(Icons.upload_file_rounded, size: 36, color: AppColors.primaryGreen),
               const SizedBox(height: AppSpace.sm),
-              Text('Tap to upload receipt',
+              Text(l10n.tapToUploadReceipt,
                   style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryGreen)),
               const SizedBox(height: AppSpace.xs),
-              Text('JPG, PNG or WEBP, under 5MB', style: context.text.bodySmall),
+              Text(l10n.jpgPngOrWebpUnder5mb, style: context.text.bodySmall),
             ],
           ),
         ),
@@ -433,11 +430,11 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
               ),
               TextButton(
                 onPressed: _isSubmitting ? null : _chooseReceipt,
-                child: Text('Change', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700)),
+                child: Text(l10n.change, style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700)),
               ),
               TextButton(
                 onPressed: _isSubmitting ? null : () => setState(() => _receipt = null),
-                child: Text('Remove', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
+                child: Text(l10n.remove, style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
               ),
             ],
           ),

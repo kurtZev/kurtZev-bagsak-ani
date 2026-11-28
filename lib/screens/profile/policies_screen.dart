@@ -6,9 +6,10 @@ import '../../widgets/contact_row.dart';
 import 'delete_account_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Policy dates live in [AppInfo].
-const String _effectiveDate = AppInfo.policiesEffectiveDate;
-const String _lastUpdated = AppInfo.policiesLastUpdated;
+String get _effectiveDate => AppInfo.policiesEffectiveDate;
+String get _lastUpdated => AppInfo.policiesLastUpdated;
 
 /// Ids of the policy sections, used to open the page on a given section.
 class PolicySectionId {
@@ -81,14 +82,14 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
                           color: AppColors.primaryGreen,
                           size: 26,
                         ),
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                       ),
 
                       const SizedBox(width: AppSpace.xxs),
 
                       Expanded(
                         child: Text(
-                          'Policies & Legal',
+                          l10n.policiesLegal,
                           overflow: TextOverflow.ellipsis,
                           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
@@ -156,7 +157,7 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
           const SizedBox(height: AppSpace.xs),
 
           Text(
-            'Policies & Legal',
+            l10n.policiesLegal,
             style: TextStyle(
               color: AppColors.primaryText,
               fontSize: AppTextSize.headline,
@@ -167,7 +168,7 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
           const SizedBox(height: AppSpace.sm),
 
           Text(
-            'Please review our policies and terms before using BagsakAni.',
+            l10n.pleaseReviewOurPoliciesAndTerms,
             style: TextStyle(
               color: AppColors.secondaryText,
               fontSize: AppTextSize.body,
@@ -177,9 +178,9 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
 
           const SizedBox(height: AppSpace.md),
 
-          _DateLine(icon: Icons.event_available_outlined, text: 'Effective date: $_effectiveDate'),
+          _DateLine(icon: Icons.event_available_outlined, text: l10n.effectiveDate(_effectiveDate)),
           const SizedBox(height: AppSpace.xs),
-          _DateLine(icon: Icons.update_rounded, text: 'Last updated: $_lastUpdated'),
+          _DateLine(icon: Icons.update_rounded, text: l10n.lastUpdated(_lastUpdated)),
         ],
       ),
     );
@@ -203,9 +204,7 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
           const SizedBox(width: AppSpace.md),
           Expanded(
             child: Text(
-              'These policies are provided for informational purposes and '
-              'should be reviewed and finalized according to the applicable '
-              'laws and regulations before production use.',
+              l10n.thesePoliciesAreProvidedForInformational,
               style: TextStyle(
                 color: AppColors.secondaryText,
                 fontSize: AppTextSize.small,
@@ -338,7 +337,7 @@ class _PolicyCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Effective date: $_effectiveDate  ·  Last updated: $_lastUpdated',
+                          l10n.effectiveDateLastUpdated(_effectiveDate, _lastUpdated),
                           style: context.text.bodySmall,
                         ),
                         const SizedBox(height: AppSpace.xs),
@@ -542,82 +541,52 @@ final List<_PolicySection> _sections = [
   _PolicySection(
     id: PolicySectionId.privacy,
     icon: Icons.shield_outlined,
-    title: 'Privacy Policy',
-    summary: 'What we collect, why, and how it is protected.',
+    title: l10n.privacyPolicy,
+    summary: l10n.whatWeCollectWhyAndHow,
     blocks: [
-      _P('BagsakAni collects only the information needed to run the '
-          'marketplace: your account, your orders, and the tools you choose '
-          'to use.'),
-      _H('Information we collect'),
+      _P(l10n.bagsakaniCollectsOnlyTheInformationNeeded),
+      _H(l10n.informationWeCollect),
       _B([
-        'Account: your name, email address, password (stored in hashed form, '
-            'never as plain text), optional phone number, profile photo and '
-            'email verification status.',
-        'Addresses: saved delivery addresses, recipient name and phone, '
-            'delivery notes, and the drop-off point you pin on the map.',
-        'Location: your device location, only when you allow it, to show '
-            'nearby stores and to help you pick an address or shop location.',
-        'Seller information: shop name, owner name, seller type, produce '
-            'type, contact number, shop address, barangay, map pin, opening '
-            'hours, delivery settings, shop photos, and the verification '
-            'document and ID/permit number you submit when applying.',
-        'Products: listings, photos, prices, stock, units, categories and '
-            'selling options.',
-        'Cart and orders: items in your cart, orders, order status, the '
-            'chosen payment method, and meet-up, pickup or delivery details.',
-        'Subscriptions: plan requests, the payment method and any payment '
-            'reference number you enter, and the approval status.',
-        'Messages: chat messages and images you send to buyers or sellers.',
-        'Reviews: ratings, written reviews and review photos.',
-        'Device and notifications: a push-notification token for your device '
-            'and your notification preferences.',
-        'AI Freshness Scanner: product photos you submit for a scan, the '
-            'result (status and score) and how many scans you have used.',
+        l10n.accountYourNameEmailAddressPassword,
+        l10n.addressesSavedDeliveryAddressesRecipientName,
+        l10n.locationYourDeviceLocationOnlyWhen,
+        l10n.sellerInformationShopNameOwnerName,
+        l10n.productsListingsPhotosPricesStockUnits,
+        l10n.cartAndOrdersItemsInYour,
+        l10n.subscriptionsPlanRequestsThePaymentMethod,
+        l10n.messagesChatMessagesAndImagesYou,
+        l10n.reviewsRatingsWrittenReviewsAndReview,
+        l10n.deviceAndNotificationsAPushNotification,
+        l10n.aiFreshnessScannerProductPhotosYou,
       ]),
-      _H('How we use it'),
+      _H(l10n.howWeUseIt),
       _B([
-        'To create and secure your account and keep you signed in.',
-        'To show products, stores and sellers, including nearby ones.',
-        'To process orders and let buyers and sellers arrange delivery, '
-            'pickup or meet-up.',
-        'To review seller applications and subscription requests.',
-        'To send order, chat and account notifications.',
-        'To run the AI Freshness Scanner when a seller requests a scan.',
-        'To keep the marketplace safe and investigate reports of misuse.',
+        l10n.toCreateAndSecureYourAccount,
+        l10n.toShowProductsStoresAndSellers,
+        l10n.toProcessOrdersAndLetBuyers,
+        l10n.toReviewSellerApplicationsAndSubscription,
+        l10n.toSendOrderChatAndAccount,
+        l10n.toRunTheAiFreshnessScanner,
+        l10n.toKeepTheMarketplaceSafeAnd,
       ]),
-      _H('Storage and protection'),
-      _P('Your information is stored on BagsakAni\'s servers and database. '
-          'Access to your data requires your signed-in account, seller '
-          'verification documents are kept in private storage, and passwords '
-          'are hashed. No online service can promise perfect security, so '
-          'please also protect your password and device.'),
-      _H('Who we share it with'),
+      _H(l10n.storageAndProtection),
+      _P(l10n.yourInformationIsStoredOnBagsakani),
+      _H(l10n.whoWeShareItWith),
       _B([
-        'Other users, only as needed: sellers see the buyer name, contact '
-            'number and delivery or meet-up details of their orders; buyers '
-            'see a seller\'s shop profile, location and listings.',
-        'Google (Gemini AI) receives the product photos you submit to the '
-            'AI Freshness Scanner so they can be analysed.',
-        'Google Firebase Cloud Messaging is used to deliver push '
-            'notifications to your device.',
-        'Map services such as OpenStreetMap supply map tiles and routes.',
-        'Cloud hosting and database providers that run BagsakAni\'s servers.',
-        'Authorities, when required by law.',
+        l10n.otherUsersOnlyAsNeededSellers,
+        l10n.googleGeminiAiReceivesTheProduct,
+        l10n.googleFirebaseCloudMessagingIsUsed,
+        l10n.mapServicesSuchAsOpenstreetmapSupply,
+        l10n.cloudHostingAndDatabaseProvidersThat,
+        l10n.authoritiesWhenRequiredByLaw,
       ]),
-      _P('BagsakAni does not sell your personal information.'),
-      _H('Data retention'),
+      _P(l10n.bagsakaniDoesNotSellYourPersonal),
+      _H(l10n.dataRetention),
       _P(AppInfo.dataRetention),
       _P(AppInfo.transactionRecordRetention),
-      _H('Your rights'),
-      _P('You may have rights under the Philippine Data Privacy Act of 2012 '
-          '(Republic Act No. 10173), including the right to be informed, to '
-          'access, to correct, to object and to request deletion of your '
-          'personal data. You can update your name, phone, photo and '
-          'addresses in the app at any time, and delete your account in the '
-          'app under Settings → Account & data → Delete account. See '
-          '"Account & Data Rights" for '
-          'deletion requests.'),
-      _H('Privacy contact'),
+      _H(l10n.yourRights),
+      _P(l10n.youMayHaveRightsUnderThe),
+      _H(l10n.privacyContact),
       _Contact.email(AppInfo.privacyContactTitle, _privacyEmail),
     ],
   ),
@@ -626,89 +595,56 @@ final List<_PolicySection> _sections = [
   _PolicySection(
     id: PolicySectionId.terms,
     icon: Icons.description_outlined,
-    title: 'Terms & Conditions',
-    summary: 'The rules for using BagsakAni.',
+    title: l10n.termsConditions,
+    summary: l10n.theRulesForUsingBagsakani,
     blocks: [
-      _P('By creating an account or using BagsakAni, you agree to these '
-          'Terms and to the other policies on this page.'),
-      _H('Eligibility'),
+      _P(l10n.byCreatingAnAccountOrUsing),
+      _H(l10n.eligibility),
       _B([
-        'You must be at least ${AppInfo.minimumAge} years old to create and '
-            'use a BagsakAni account.',
-        'You must give accurate information and verify your email address.',
-        'Selling requires an approved seller application.',
+        l10n.youMustBeAtLeastYears(AppInfo.minimumAge),
+        l10n.youMustGiveAccurateInformationAnd,
+        l10n.sellingRequiresAnApprovedSellerApplication,
       ]),
-      _H('Your account'),
+      _H(l10n.yourAccount),
       _B([
-        'Keep your password private. You are responsible for activity on '
-            'your account.',
-        'One person or business should not create accounts to avoid limits, '
-            'suspensions or the one-time free trial.',
-        'Tell us right away if you believe your account was accessed without '
-            'permission.',
+        l10n.keepYourPasswordPrivateYouAre,
+        l10n.onePersonOrBusinessShouldNot,
+        l10n.tellUsRightAwayIfYou,
       ]),
-      _H('Buyers and sellers'),
-      _P('BagsakAni is a marketplace that connects buyers with local farmers '
-          'and sellers. Sellers — not BagsakAni — sell the products and are '
-          'responsible for them. The Buyer Policy and Seller Policy below form '
-          'part of these Terms.'),
-      _H('Listings, prices and availability'),
+      _H(l10n.buyersAndSellers),
+      _P(l10n.bagsakaniIsAMarketplaceThatConnects),
+      _H(l10n.listingsPricesAndAvailability),
       _B([
-        'Product descriptions, photos, prices, units and stock must be '
-            'accurate and kept up to date.',
-        'Prices are set by sellers. An order is subject to stock and to the '
-            'seller preparing and fulfilling it.',
+        l10n.productDescriptionsPhotosPricesUnitsAnd,
+        l10n.pricesAreSetBySellersAn,
       ]),
-      _H('Orders and cancellation'),
+      _H(l10n.ordersAndCancellation),
       _B([
-        'Orders move through: Pre-order (awaiting harvest), Waiting for the '
-            'seller, Preparing, Ready (on the way, ready to meet or ready for '
-            'pickup), and Completed.',
-        'A buyer can cancel in the app while the order is Pre-order, Waiting '
-            'for the seller or Preparing. Once it is Ready or Completed it can '
-            'no longer be cancelled in the app.',
+        l10n.ordersMoveThroughPreOrderAwaiting,
+        l10n.aBuyerCanCancelInThe,
       ]),
-      _H('Delivery, pickup and meet-up'),
-      _P('Each order uses one of three methods: Delivery (only when the '
-          'seller offers it), Store Pickup, or Meet Up with Seller. Buyers and '
-          'sellers must follow the address, time and place agreed for the '
-          'order.'),
-      _H('Payment, subscriptions and refunds'),
-      _P('Orders are paid by Cash on Delivery, directly to the seller. Seller '
-          'plans are covered in the Subscription and Payment policies. '
-          'BagsakAni does not hold order payments, so refunds for orders are '
-          'settled between the buyer and the seller.'),
-      _H('Prohibited activities'),
+      _H(l10n.deliveryPickupAndMeetUp),
+      _P(l10n.eachOrderUsesOneOfThree),
+      _H(l10n.paymentSubscriptionsAndRefunds),
+      _P(l10n.ordersArePaidByCashOn),
+      _H(l10n.prohibitedActivities),
       _B([
-        'Selling illegal, unsafe, counterfeit or misrepresented products.',
-        'Fraud, scams, fake orders, or fake or manipulated reviews.',
-        'Harassment, threats, hate speech or spam.',
-        'Misusing another person\'s information or account.',
-        'Interfering with the app, its servers or other users.',
+        l10n.sellingIllegalUnsafeCounterfeitOrMisrepresented,
+        l10n.fraudScamsFakeOrdersOrFake,
+        l10n.harassmentThreatsHateSpeechOrSpam,
+        l10n.misusingAnotherPersonSInformationOr,
+        l10n.interferingWithTheAppItsServers,
       ]),
-      _H('Suspension and termination'),
-      _P('BagsakAni may remove content, restrict features, or suspend or '
-          'close an account that breaks these Terms or puts other users at '
-          'risk.'),
-      _H('Intellectual property'),
-      _P('The BagsakAni name, logo and app belong to BagsakAni. You keep '
-          'ownership of the photos and text you upload and allow BagsakAni to '
-          'display them in the app to run the marketplace. Only upload content '
-          'you own or have permission to use.'),
-      _H('Limitation of liability'),
-      _P('BagsakAni provides the app "as is". To the extent allowed by law, '
-          'BagsakAni is not responsible for the quality, safety or legality of '
-          'products sold by sellers, for arrangements made between users, or '
-          'for losses caused by relying on AI assessments. Nothing in these '
-          'Terms limits rights you have under Philippine consumer law.'),
-      _H('Governing law'),
-      _P('These policies and the use of BagsakAni are governed by the laws of '
-          'the ${AppInfo.governingLaw}, without prejudice to any rights that '
-          'users may have under applicable Philippine laws and regulations.'),
-      _H('Changes to these Terms'),
-      _P('We may update these Terms. The "Last updated" date at the top of '
-          'this page shows the latest version. Continuing to use BagsakAni '
-          'after a change means you accept the updated Terms.'),
+      _H(l10n.suspensionAndTermination),
+      _P(l10n.bagsakaniMayRemoveContentRestrictFeatures),
+      _H(l10n.intellectualProperty),
+      _P(l10n.theBagsakaniNameLogoAndApp),
+      _H(l10n.limitationOfLiability),
+      _P(l10n.bagsakaniProvidesTheAppAsIs),
+      _H(l10n.governingLaw),
+      _P(l10n.thesePoliciesAndTheUseOf(AppInfo.governingLaw)),
+      _H(l10n.changesToTheseTerms),
+      _P(l10n.weMayUpdateTheseTermsThe),
     ],
   ),
 
@@ -716,47 +652,35 @@ final List<_PolicySection> _sections = [
   _PolicySection(
     id: PolicySectionId.seller,
     icon: Icons.storefront_outlined,
-    title: 'Seller Policy',
-    summary: 'What we expect from every seller.',
+    title: l10n.sellerPolicy,
+    summary: l10n.whatWeExpectFromEverySeller,
     blocks: [
-      _P('Sellers apply through "Become a Seller". An application is Pending '
-          'until it is reviewed, then Approved or Rejected. Only approved '
-          'sellers can list products.'),
-      _H('Sellers must'),
+      _P(l10n.sellersApplyThroughBecomeASeller),
+      _H(l10n.sellersMust),
       _B([
-        'Provide accurate product names, descriptions, categories, units, '
-            'prices and quantities.',
-        'Use genuine photos of the actual product being sold.',
-        'Keep stock accurate and mark items unavailable when sold out.',
-        'Fulfil confirmed orders, or tell the buyer promptly through chat if '
-            'they cannot.',
-        'Give accurate shop, pickup, meet-up and delivery information, '
-            'including the shop\'s map location.',
-        'Make sure every product is legal to sell and safe to use or eat.',
+        l10n.provideAccurateProductNamesDescriptionsCategories,
+        l10n.useGenuinePhotosOfTheActual,
+        l10n.keepStockAccurateAndMarkItems,
+        l10n.fulfilConfirmedOrdersOrTellThe,
+        l10n.giveAccurateShopPickupMeetUp,
+        l10n.makeSureEveryProductIsLegal,
       ]),
-      _H('Sellers must not'),
+      _H(l10n.sellersMustNot),
       _B([
-        'List prohibited or illegal products.',
-        'Create fake orders, or manipulate ratings or reviews.',
-        'Scam buyers, ask for payment outside the agreed order, or change '
-            'the price after an order is placed.',
-        'Misuse buyer contact or address details for anything other than the '
-            'order.',
+        l10n.listProhibitedOrIllegalProducts,
+        l10n.createFakeOrdersOrManipulateRatings,
+        l10n.scamBuyersAskForPaymentOutside,
+        l10n.misuseBuyerContactOrAddressDetails,
       ]),
-      _H('Fees'),
+      _H(l10n.fees),
       _B([
-        'BagsakAni does not currently charge sellers a percentage commission '
-            '(${AppInfo.sellerCommissionPercent}%) on individual product sales.',
-        'Sellers are responsible for any applicable payment, delivery or '
-            'third-party charges that may apply to a transaction.',
-        "BagsakAni's current monetization comes from its subscription plans "
-            'rather than a commission on each sale.',
-        'If a commission is introduced in the future, this policy will be '
-            'updated before it is charged.',
+        l10n.bagsakaniDoesNotCurrentlyChargeSellers(AppInfo.sellerCommissionPercent),
+        l10n.sellersAreResponsibleForAnyApplicable,
+        l10n.bagsakaniSCurrentMonetizationComesFrom,
+        l10n.ifACommissionIsIntroducedIn,
       ]),
-      _H('Enforcement'),
-      _P('Violations may lead to listing removal, feature restrictions, or '
-          'suspension of the seller account.'),
+      _H(l10n.enforcement),
+      _P(l10n.violationsMayLeadToListingRemoval),
     ],
   ),
 
@@ -764,35 +688,29 @@ final List<_PolicySection> _sections = [
   _PolicySection(
     id: PolicySectionId.buyer,
     icon: Icons.shopping_bag_outlined,
-    title: 'Buyer Policy',
-    summary: 'Ordering fairly and safely.',
+    title: l10n.buyerPolicy,
+    summary: l10n.orderingFairlyAndSafely,
     blocks: [
-      _H('Buyers must'),
+      _H(l10n.buyersMust),
       _B([
-        'Give an accurate name, phone number and delivery address.',
-        'Place only genuine orders they intend to receive and pay for.',
-        'Follow the seller\'s delivery, pickup or meet-up instructions.',
-        'Communicate respectfully with sellers.',
-        'Inspect products on receipt, especially fresh produce, before '
-            'paying where possible.',
-        'Report suspicious listings, messages or sellers to BagsakAni '
-            'support.',
+        l10n.giveAnAccurateNamePhoneNumber,
+        l10n.placeOnlyGenuineOrdersTheyIntend,
+        l10n.followTheSellerSDeliveryPickup,
+        l10n.communicateRespectfullyWithSellers,
+        l10n.inspectProductsOnReceiptEspeciallyFresh,
+        l10n.reportSuspiciousListingsMessagesOrSellers,
       ]),
-      _H('Buyers must not'),
+      _H(l10n.buyersMustNot),
       _B([
-        'Place fake or prank orders.',
-        'Repeatedly order and fail to show up or pay.',
+        l10n.placeFakeOrPrankOrders,
+        l10n.repeatedlyOrderAndFailToShow,
       ]),
-      _H('Cancellations and refunds'),
+      _H(l10n.cancellationsAndRefunds),
       _B([
-        'Open the order in My Orders and tap Cancel while it is Pre-order, '
-            'Waiting for the seller or Preparing. The seller is notified '
-            'automatically.',
-        'Once the seller has marked the order Ready, contact the seller '
-            'through chat instead.',
-        'Payment is Cash on Delivery to the seller, so there is no in-app '
-            'refund. Any refund or replacement is arranged with the seller.',
-        'If a seller does not resolve a problem, contact BagsakAni support.',
+        l10n.openTheOrderInMyOrders,
+        l10n.onceTheSellerHasMarkedThe,
+        l10n.paymentIsCashOnDeliveryTo,
+        l10n.ifASellerDoesNotResolve,
       ]),
     ],
   ),
@@ -801,69 +719,48 @@ final List<_PolicySection> _sections = [
   _PolicySection(
     id: PolicySectionId.marketplace,
     icon: Icons.inventory_2_outlined,
-    title: 'Marketplace & Product Policy',
-    summary: 'What may and may not be sold.',
+    title: l10n.marketplaceProductPolicy,
+    summary: l10n.whatMayAndMayNotBe,
     blocks: [
-      _H('Not allowed on BagsakAni'),
+      _H(l10n.notAllowedOnBagsakani),
       _B([
-        'Products that are illegal or restricted under Philippine laws and '
-            'regulations.',
-        'Unsafe products, including spoiled, contaminated or recalled food.',
-        'Fake or counterfeit products.',
-        'Listings with misleading descriptions, photos, weights or prices.',
-        'Items unrelated to the listing\'s category or unit.',
+        l10n.productsThatAreIllegalOrRestricted,
+        l10n.unsafeProductsIncludingSpoiledContaminatedOr,
+        l10n.fakeOrCounterfeitProducts,
+        l10n.listingsWithMisleadingDescriptionsPhotosWeights,
+        l10n.itemsUnrelatedToTheListingS,
       ]),
-      _H('Prohibited items'),
-      _P('BagsakAni prohibits listings involving:'),
+      _H(l10n.prohibitedItems),
+      _P(l10n.bagsakaniProhibitsListingsInvolving),
       _B([
-        'Illegal drugs, controlled substances, and drug paraphernalia.',
-        'Firearms, ammunition, explosives, and other prohibited weapons.',
-        'Stolen goods or goods that the seller does not have the legal right '
-            'to sell.',
-        'Counterfeit, fake, or unauthorized branded products.',
-        'Products that infringe copyrights, trademarks, patents, or other '
-            'intellectual-property rights.',
-        'Human organs, human remains, or products involving human '
-            'exploitation.',
-        'Child sexual abuse material or any sexual exploitation involving '
-            'minors.',
-        'Pornographic or sexually explicit products or services.',
-        'Adult sexual services.',
-        'Products or services that facilitate prostitution or human '
-            'trafficking.',
-        'Hazardous, toxic, radioactive, or otherwise dangerously regulated '
-            'materials.',
-        'Illegal pesticides, chemicals, or agricultural substances.',
-        'Products prohibited from sale under applicable Philippine laws or '
-            'regulations.',
-        'Wildlife, endangered species, or products made from protected '
-            'wildlife.',
-        'Items obtained through fraud, theft, or other unlawful activity.',
-        'Gambling-related goods or illegal gambling services.',
-        'Personal information, stolen accounts, passwords, or credentials.',
-        'Malware, hacking tools, or services intended to facilitate '
-            'unauthorized access.',
-        'Fake government documents, IDs, licenses, certificates, or other '
-            'fraudulent documents.',
-        'Products making fraudulent, deceptive, or medically unsupported '
-            'claims.',
-        'Recalled or dangerously defective products when the seller is aware '
-            'of the recall or defect.',
-        'Any other product or service that BagsakAni determines is illegal, '
-            'unsafe, fraudulent, or inappropriate for the marketplace.',
+        l10n.illegalDrugsControlledSubstancesAndDrug,
+        l10n.firearmsAmmunitionExplosivesAndOtherProhibited,
+        l10n.stolenGoodsOrGoodsThatThe,
+        l10n.counterfeitFakeOrUnauthorizedBrandedProducts,
+        l10n.productsThatInfringeCopyrightsTrademarksPatents,
+        l10n.humanOrgansHumanRemainsOrProducts,
+        l10n.childSexualAbuseMaterialOrAny,
+        l10n.pornographicOrSexuallyExplicitProductsOr,
+        l10n.adultSexualServices,
+        l10n.productsOrServicesThatFacilitateProstitution,
+        l10n.hazardousToxicRadioactiveOrOtherwiseDangerously,
+        l10n.illegalPesticidesChemicalsOrAgriculturalSubstances,
+        l10n.productsProhibitedFromSaleUnderApplicable,
+        l10n.wildlifeEndangeredSpeciesOrProductsMade,
+        l10n.itemsObtainedThroughFraudTheftOr,
+        l10n.gamblingRelatedGoodsOrIllegalGambling,
+        l10n.personalInformationStolenAccountsPasswordsOr,
+        l10n.malwareHackingToolsOrServicesIntended,
+        l10n.fakeGovernmentDocumentsIdsLicensesCertificates,
+        l10n.productsMakingFraudulentDeceptiveOrMedically,
+        l10n.recalledOrDangerouslyDefectiveProductsWhen,
+        l10n.anyOtherProductOrServiceThat,
       ]),
-      _P('For agricultural products, sellers must comply with applicable '
-          'Philippine laws and regulations concerning the sale, handling, '
-          'labeling, and distribution of agricultural goods.'),
-      _H('Seller responsibility'),
-      _P('Sellers are responsible for making sure their products are legal, '
-          'safe and accurately described, and for any permits their products '
-          'need.'),
-      _H('Removal of listings'),
-      _P('BagsakAni may remove or hide listings that break this policy and '
-          'may restrict the seller\'s account. BagsakAni is not a government '
-          'regulator; serious safety or legal concerns should also be '
-          'reported to the proper authorities.'),
+      _P(l10n.forAgriculturalProductsSellersMustComply),
+      _H(l10n.sellerResponsibility),
+      _P(l10n.sellersAreResponsibleForMakingSure),
+      _H(l10n.removalOfListings),
+      _P(l10n.bagsakaniMayRemoveOrHideListings),
     ],
   ),
 
@@ -871,43 +768,32 @@ final List<_PolicySection> _sections = [
   _PolicySection(
     id: PolicySectionId.aiScanner,
     icon: Icons.document_scanner_outlined,
-    title: 'AI Freshness Scanner Policy',
-    summary: 'What an AI freshness result does and does not mean.',
+    title: l10n.aiFreshnessScannerPolicy,
+    summary: l10n.whatAnAiFreshnessResultDoes,
     blocks: [
       _Note(
-        'The AI Freshness Scanner is an assistance tool. Its result is NOT a '
-        'guarantee that a product is safe to eat.',
+        l10n.theAiFreshnessScannerIsAn,
         important: true,
       ),
-      _H('How it works'),
-      _P('Sellers can scan a product photo. The photo is analysed by an AI '
-          'model (Google Gemini), which first checks that a product is '
-          'visible, then estimates its visible freshness from the image.'),
-      _H('Possible results'),
+      _H(l10n.howItWorks),
+      _P(l10n.sellersCanScanAProductPhoto),
+      _H(l10n.possibleResults),
       _B([
-        'Fresh — looks fresh in the photo.',
-        'Moderately Fresh — acceptable, with some visible signs of age.',
-        'Not Fresh — visible signs of poor freshness.',
-        'Needs review — the AI could not decide with confidence.',
-        'Invalid image — no product could be detected, or the photo is not '
-            'clear enough.',
+        l10n.freshLooksFreshInThePhoto,
+        l10n.moderatelyFreshAcceptableWithSomeVisible,
+        l10n.notFreshVisibleSignsOfPoor,
+        l10n.needsReviewTheAiCouldNot,
+        l10n.invalidImageNoProductCouldBe,
       ]),
-      _P('Only a Fresh result gives a listing the "Fresh & Verified" badge, '
-          'and the badge expires after a limited time, so it reflects a '
-          'recent scan only.'),
-      _H('Limits of the assessment'),
+      _P(l10n.onlyAFreshResultGivesA),
+      _H(l10n.limitsOfTheAssessment),
       _B([
-        'It judges only what is visible in one photo. It cannot detect '
-            'bacteria, chemical residue, internal spoilage or allergens.',
-        'Results can be wrong because of image quality, lighting, angle, '
-            'background, or the product\'s condition.',
-        'Buyers and sellers should always inspect products themselves.',
-        'Do not rely only on an AI result for health or food-safety '
-            'decisions.',
+        l10n.itJudgesOnlyWhatIsVisible,
+        l10n.resultsCanBeWrongBecauseOf,
+        l10n.buyersAndSellersShouldAlwaysInspect,
+        l10n.doNotRelyOnlyOnAn,
       ]),
-      _P('BagsakAni is not responsible for decisions made solely on the basis '
-          'of an AI assessment. Scan allowances depend on the seller\'s plan; '
-          'see the Subscription Policy.'),
+      _P(l10n.bagsakaniIsNotResponsibleForDecisions),
     ],
   ),
 
@@ -915,25 +801,22 @@ final List<_PolicySection> _sections = [
   _PolicySection(
     id: PolicySectionId.location,
     icon: Icons.location_on_outlined,
-    title: 'Location Policy',
-    summary: 'When and why BagsakAni uses location.',
+    title: l10n.locationPolicy,
+    summary: l10n.whenAndWhyBagsakaniUsesLocation,
     blocks: [
-      _H('We use location to'),
+      _H(l10n.weUseLocationTo),
       _B([
-        'Show nearby sellers and shops on the Nearby Stores map.',
-        'Let sellers pin their shop and store locations on the map.',
-        'Let buyers pin an exact delivery drop-off point.',
-        'Show distance and directions to a shop for pickup or meet-up.',
-        'Make the marketplace more relevant to your area.',
+        l10n.showNearbySellersAndShopsOn,
+        l10n.letSellersPinTheirShopAnd,
+        l10n.letBuyersPinAnExactDelivery,
+        l10n.showDistanceAndDirectionsToA,
+        l10n.makeTheMarketplaceMoreRelevantTo,
       ]),
-      _H('Your control'),
+      _H(l10n.yourControl),
       _B([
-        'Device location is requested only when you open a feature that '
-            'needs it, and only while the app is in use.',
-        'You can deny or turn off location permission in your phone '
-            'settings. You can still browse and type an address manually.',
-        'A seller\'s shop location is shown to buyers. Sellers can remove '
-            'their shop from the map.',
+        l10n.deviceLocationIsRequestedOnlyWhen,
+        l10n.youCanDenyOrTurnOff,
+        l10n.aSellerSShopLocationIs,
       ]),
     ],
   ),
@@ -942,27 +825,24 @@ final List<_PolicySection> _sections = [
   _PolicySection(
     id: PolicySectionId.messaging,
     icon: Icons.chat_bubble_outline,
-    title: 'Messaging Policy',
-    summary: 'Acceptable use of buyer-seller chat.',
+    title: l10n.messagingPolicy,
+    summary: l10n.acceptableUseOfBuyerSellerChat,
     blocks: [
-      _H('Use chat for'),
+      _H(l10n.useChatFor),
       _B([
-        'Questions about products, stock and prices.',
-        'Arranging orders, delivery, pickup and meet-ups.',
-        'Sharing product or order photos.',
+        l10n.questionsAboutProductsStockAndPrices,
+        l10n.arrangingOrdersDeliveryPickupAndMeet,
+        l10n.sharingProductOrOrderPhotos,
       ]),
-      _H('Not allowed'),
+      _H(l10n.notAllowed),
       _B([
-        'Harassment, threats, insults or hate speech.',
-        'Scams, phishing links or requests for passwords or one-time codes.',
-        'Spam or unrelated advertising.',
-        'Illegal activity.',
-        'Sharing sensitive personal information that the order does not '
-            'need, such as ID numbers or bank details.',
+        l10n.harassmentThreatsInsultsOrHateSpeech,
+        l10n.scamsPhishingLinksOrRequestsFor,
+        l10n.spamOrUnrelatedAdvertising,
+        l10n.illegalActivity,
+        l10n.sharingSensitivePersonalInformationThatThe,
       ]),
-      _P('If you report a problem to BagsakAni support, the related messages '
-          'may be reviewed. Accounts that misuse chat may be restricted or '
-          'suspended.'),
+      _P(l10n.ifYouReportAProblemTo),
     ],
   ),
 
@@ -970,21 +850,19 @@ final List<_PolicySection> _sections = [
   _PolicySection(
     id: PolicySectionId.reviews,
     icon: Icons.star_outline_rounded,
-    title: 'Reviews & Ratings Policy',
-    summary: 'Keeping reviews honest and helpful.',
+    title: l10n.reviewsRatingsPolicy,
+    summary: l10n.keepingReviewsHonestAndHelpful,
     blocks: [
       _B([
-        'Reviews can only be written for a completed order, once per seller '
-            'per order.',
-        'Reviews must describe your genuine experience.',
-        'No fake reviews, paid reviews, or reviews of your own shop.',
-        'No review manipulation, such as pressuring buyers or trading '
-            'reviews.',
-        'No harassment, abusive language or personal information.',
-        'No false or misleading claims.',
-        'Review photos must be your own and relate to the order.',
+        l10n.reviewsCanOnlyBeWrittenFor,
+        l10n.reviewsMustDescribeYourGenuineExperience,
+        l10n.noFakeReviewsPaidReviewsOr,
+        l10n.noReviewManipulationSuchAsPressuring,
+        l10n.noHarassmentAbusiveLanguageOrPersonal,
+        l10n.noFalseOrMisleadingClaims,
+        l10n.reviewPhotosMustBeYourOwn,
       ]),
-      _P('BagsakAni may remove reviews that break this policy.'),
+      _P(l10n.bagsakaniMayRemoveReviewsThatBreak),
     ],
   ),
 
@@ -992,102 +870,73 @@ final List<_PolicySection> _sections = [
   _PolicySection(
     id: PolicySectionId.subscription,
     icon: Icons.workspace_premium_outlined,
-    title: 'Subscription Policy',
-    summary: 'Seller plans, limits, approval and expiry.',
+    title: l10n.subscriptionPolicy,
+    summary: l10n.sellerPlansLimitsApprovalAndExpiry,
     blocks: [
-      _P('Browsing, ordering and chatting do not require a paid plan. '
-          'Sellers choose one of the seller plans below, and buyers may '
-          'choose an optional paid buyer plan (see "Buyer plans").'),
-      _H('Pro Trial'),
+      _P(l10n.browsingOrderingAndChattingDoNot),
+      _H(l10n.proTrial),
       _B([
-        '14 days, given once per account (and per email address) to new '
-            'sellers.',
-        'Up to 50 products and 3 photos per product.',
-        '30 AI Freshness Scans for the whole trial.',
+        l10n.n14DaysGivenOncePerAccount,
+        l10n.upTo50ProductsAnd3,
+        l10n.n30AiFreshnessScansForThe,
       ]),
-      _H('Free'),
+      _H(l10n.free2),
       _B([
-        'Applies after the trial, or when a paid plan ends.',
-        'Up to 10 products and 3 photos per product.',
-        '5 AI Freshness Scans per calendar month.',
+        l10n.appliesAfterTheTrialOrWhen,
+        l10n.upTo10ProductsAnd3,
+        l10n.n5AiFreshnessScansPerCalendar,
       ]),
-      _H('Pro — ₱99 for 30 days'),
+      _H(l10n.pro99For30Days),
       _B([
-        'Up to 50 products and 10 photos per product.',
-        '30 AI Freshness Scans per 30 days.',
-        '1 product promotion and 1 featured product every 30 days (each runs '
-            'for 7 days).',
-        'Advanced analytics, priority listing, priority support, scheduled '
-            'sales and store customization.',
+        l10n.upTo50ProductsAnd10,
+        l10n.n30AiFreshnessScansPer30,
+        l10n.n1ProductPromotionAnd1Featured,
+        l10n.advancedAnalyticsPriorityListingPrioritySupport,
       ]),
-      _H('Premium — ₱399 for 90 days'),
+      _H(l10n.premium399For90Days),
       _B([
-        'Up to 100 products and 20 photos per product.',
-        '150 AI Freshness Scans per 90-day term (they do not refill '
-            'monthly; renewing starts a new term with a new 150).',
-        '3 product promotions and 3 featured products every 30 days.',
-        'Up to 10 additional store locations and a sales report.',
-        'Premium seller badge, plus everything in Pro.',
+        l10n.upTo100ProductsAnd20,
+        l10n.n150AiFreshnessScansPer90,
+        l10n.n3ProductPromotionsAnd3Featured,
+        l10n.upTo10AdditionalStoreLocations,
+        l10n.premiumSellerBadgePlusEverythingIn,
       ]),
-      _H('Included on every plan'),
-      _P('Basic sales summary, reminders, new-harvest alerts, bulk pricing, '
-          'pre-orders, and showing your shop on the map.'),
-      _H('Requesting, approval and activation'),
+      _H(l10n.includedOnEveryPlan),
+      _P(l10n.basicSalesSummaryRemindersNewHarvest),
+      _H(l10n.requestingApprovalAndActivation),
       _B([
-        'Choose Pro or Premium, pay through GCash, then submit the GCash '
-            'reference number, the amount paid and the receipt. This creates '
-            'a Pending request.',
-        'An administrator reviews the request and marks it Approved or '
-            'Rejected (with a reason).',
-        'Benefits start only when the request is approved, and the term is '
-            'counted from activation.',
-        'While a request is pending, your current plan stays unchanged.',
+        l10n.chooseProOrPremiumPayThrough,
+        l10n.anAdministratorReviewsTheRequestAnd,
+        l10n.benefitsStartOnlyWhenTheRequest,
+        l10n.whileARequestIsPendingYour,
       ]),
-      _H('Expiry, renewal and cancellation'),
+      _H(l10n.expiryRenewalAndCancellation),
       _B([
-        'Plans do not renew automatically. When the term ends, the account '
-            'returns to Free.',
-        'To continue, submit a new request for the plan.',
-        'Cancelling withdraws any pending request and returns the store to '
-            'Free right away.',
-        'On Free, you cannot add products or photos beyond the Free limits.',
-        'AI scans that fail with an error, or whose photo the AI cannot '
-            'use, are not counted against your allowance.',
-        'A request submitted before a price change keeps the price it was '
-            'submitted with.',
+        l10n.plansDoNotRenewAutomaticallyWhen,
+        l10n.toContinueSubmitANewRequest,
+        l10n.cancellingWithdrawsAnyPendingRequestAnd,
+        l10n.onFreeYouCannotAddProducts,
+        l10n.aiScansThatFailWithAn,
+        l10n.aRequestSubmittedBeforeAPrice,
       ]),
-      _H('Buyer plans'),
+      _H(l10n.buyerPlans),
       _B([
-        'Buyer plans, their prices, terms and benefits are set by BagsakAni '
-            'and shown in the app under Profile → Plan.',
-        'The Free buyer plan needs no subscription.',
-        'To subscribe to a paid buyer plan, pay through GCash and upload the '
-            'receipt. This creates a Pending request.',
-        'Benefits start only when an administrator approves the request. '
-            'Buyer plans do not renew automatically and end when the term '
-            'expires.',
+        l10n.buyerPlansTheirPricesTermsAnd,
+        l10n.theFreeBuyerPlanNeedsNo,
+        l10n.toSubscribeToAPaidBuyer,
+        l10n.benefitsStartOnlyWhenAnAdministrator,
       ]),
-      _H('Refunds'),
-      _P('Subscription payments are generally non-refundable once a '
-          'subscription has been activated.'),
+      _H(l10n.refunds),
+      _P(l10n.subscriptionPaymentsAreGenerallyNonRefundable),
       _B([
-        'A subscription provides access for its purchased period and does not '
-            'automatically qualify for a prorated refund when you stop using '
-            'the service.',
-        'Refunds may be considered for duplicate payments, incorrect charges, '
-            'failed activation where payment was successfully received, or '
-            'other verified technical or payment errors.',
-        'Refund requests must be sent to ${AppInfo.supportEmail}. BagsakAni '
-            'may ask for the GCash reference number and other payment details '
-            'needed to verify the transaction.',
-        'Approved refunds are handled by BagsakAni administrators using the '
-            'applicable payment process.',
-        'Account deletion or cancellation does not by itself create a refund '
-            'entitlement for an already activated subscription.',
-        'Promotional and trial access has no cash value and is not '
-            'refundable.',
+        l10n.aSubscriptionProvidesAccessForIts,
+        l10n.refundsMayBeConsideredForDuplicate,
+        l10n.refundRequestsMustBeSentTo(AppInfo.supportEmail),
+        l10n.approvedRefundsAreHandledByBagsakani,
+        l10n.accountDeletionOrCancellationDoesNot,
+        l10n.promotionalAndTrialAccessHasNo,
       ]),
-      _Contact.email('Refund requests', AppInfo.supportEmail),
+      _Contact.email(l10n.refundRequests, AppInfo.supportEmail),
     ],
   ),
 
@@ -1095,48 +944,31 @@ final List<_PolicySection> _sections = [
   _PolicySection(
     id: PolicySectionId.payment,
     icon: Icons.payments_outlined,
-    title: 'Payment Policy',
-    summary: 'How orders and plans are paid.',
+    title: l10n.paymentPolicy,
+    summary: l10n.howOrdersAndPlansArePaid,
     blocks: [
-      _H('Orders'),
+      _H(l10n.orders),
       _B([
-        'Cash on Delivery is currently the only payment method for orders.',
-        'You pay the seller in cash when you receive the order by delivery, '
-            'store pickup or meet-up.',
-        'BagsakAni does not collect or hold payment for orders.',
-        'Inspect the items and count your change before completing the '
-            'payment.',
+        l10n.cashOnDeliveryIsCurrentlyThe,
+        l10n.youPayTheSellerInCash,
+        l10n.bagsakaniDoesNotCollectOrHold,
+        l10n.inspectTheItemsAndCountYour,
       ]),
-      _H('Subscriptions'),
+      _H(l10n.subscriptions),
       _B([
-        'Seller plans (Pro and Premium) and paid buyer plans are paid through '
-            'GCash. The app does not charge cards or e-wallets directly.',
-        'The GCash account name, number, QR code and payment instructions are '
-            'shown on the payment screen when you request a plan. They are '
-            'set by BagsakAni and may change, so always use the details shown '
-            'there.',
-        'Seller plans: choose Pro (₱99 for 30 days) or Premium (₱399 for 90 '
-            'days), view the GCash details, pay, then enter the GCash '
-            'reference number and the amount paid, attach the receipt and '
-            'submit.',
-        'Buyer plans: choose a plan, pay through GCash, upload the receipt '
-            'and submit.',
-        'An administrator checks the payment. The plan starts only when the '
-            'request is Approved. If the payment cannot be confirmed, or the '
-            'amount paid does not match the plan price, the request may be '
-            'Rejected.',
+        l10n.sellerPlansProAndPremiumAnd,
+        l10n.theGcashAccountNameNumberQr,
+        l10n.sellerPlansChoosePro99For,
+        l10n.buyerPlansChooseAPlanPay,
+        l10n.anAdministratorChecksThePaymentThe,
       ]),
-      _H('Refunds'),
-      _P('Order refunds are arranged between buyer and seller because '
-          'payment is made directly to the seller. Subscription refunds follow '
-          'the Subscription Policy.'),
-      _H('Payment security'),
+      _H(l10n.refunds),
+      _P(l10n.orderRefundsAreArrangedBetweenBuyer),
+      _H(l10n.paymentSecurity),
       _B([
-        'BagsakAni never asks for your card number, PIN, OTP or e-wallet '
-            'password in chat.',
-        'Only pay through the agreed method for your order or plan.',
-        'Report anyone asking for payment outside an order to BagsakAni '
-            'support.',
+        l10n.bagsakaniNeverAsksForYourCard,
+        l10n.onlyPayThroughTheAgreedMethod,
+        l10n.reportAnyoneAskingForPaymentOutside,
       ]),
     ],
   ),
@@ -1145,37 +977,29 @@ final List<_PolicySection> _sections = [
   _PolicySection(
     id: PolicySectionId.accountData,
     icon: Icons.manage_accounts_outlined,
-    title: 'Account & Data Rights',
-    summary: 'Correcting your data and deleting your account.',
+    title: l10n.accountDataRights,
+    summary: l10n.correctingYourDataAndDeletingYour,
     blocks: [
-      _H('How to delete your account'),
+      _H(l10n.howToDeleteYourAccount),
       _B([
-        'In the app, open Profile → Settings → Account & data → Delete '
-            'account.',
-        'Enter your password, confirm that you understand the deletion is '
-            'permanent, and tap Delete my account.',
-        'Orders in progress must be completed or cancelled first. Admin '
-            'accounts are closed by the BagsakAni team instead.',
-        'Deletion is permanent and cannot be undone.',
-        'If you cannot use the app, send a request from your registered email '
-            'address to $_privacyEmail. We may ask you to confirm your '
-            'identity.',
+        l10n.inTheAppOpenProfileSettings,
+        l10n.enterYourPasswordConfirmThatYou,
+        l10n.ordersInProgressMustBeCompleted,
+        l10n.deletionIsPermanentAndCannotBe,
+        l10n.ifYouCannotUseTheApp(_privacyEmail),
       ]),
       _Contact.email(AppInfo.privacyContactTitle, _privacyEmail),
-      _H('What is deleted'),
+      _H(l10n.whatIsDeleted),
       _B(DeleteAccountScreen.deleted),
-      _H('What is kept'),
+      _H(l10n.whatIsKept),
       _B(DeleteAccountScreen.kept),
-      _P('These records are kept only for legal, financial, security, '
-          'fraud-prevention and dispute-resolution purposes. Deleting your '
-          'account does not by itself entitle you to a refund of an active '
-          'subscription.'),
-      _H('Correcting your information'),
+      _P(l10n.theseRecordsAreKeptOnlyFor2),
+      _H(l10n.correctingYourInformation),
       _B([
-        'Edit your name, phone number and photo with Edit profile.',
-        'Manage your addresses during checkout.',
-        'Sellers can edit shop details in their seller profile.',
-        'For anything you cannot change yourself, contact $_privacyEmail.',
+        l10n.editYourNamePhoneNumberAnd,
+        l10n.manageYourAddressesDuringCheckout,
+        l10n.sellersCanEditShopDetailsIn,
+        l10n.forAnythingYouCannotChangeYourself(_privacyEmail),
       ]),
     ],
   ),
@@ -1184,43 +1008,43 @@ final List<_PolicySection> _sections = [
   _PolicySection(
     id: PolicySectionId.contact,
     icon: Icons.support_agent_outlined,
-    title: 'Contact & Support',
-    summary: 'How to reach BagsakAni.',
+    title: l10n.contactSupport2,
+    summary: l10n.howToReachBagsakani,
     blocks: [
-      _H('Support'),
-      _Contact.email('Support email', AppInfo.supportEmail),
-      _Contact('Support hours', AppInfo.supportHours, icon: Icons.access_time),
-      _Contact('Response time', AppInfo.responseTime, icon: Icons.schedule_send_outlined),
-      _H('Privacy concerns'),
+      _H(l10n.support),
+      _Contact.email(l10n.supportEmail, AppInfo.supportEmail),
+      _Contact(l10n.supportHours, AppInfo.supportHours, icon: Icons.access_time),
+      _Contact(l10n.responseTime, AppInfo.responseTime, icon: Icons.schedule_send_outlined),
+      _H(l10n.privacyConcerns),
       _Contact.email(AppInfo.privacyContactTitle, _privacyEmail),
-      _H('Business information'),
-      _Contact('App name', AppInfo.appName, icon: Icons.eco_outlined),
+      _H(l10n.businessInformation),
+      _Contact(l10n.appName, AppInfo.appName, icon: Icons.eco_outlined),
       _Contact(
-        'Project team',
+        l10n.projectTeam,
         '${AppInfo.operatorName}: ${AppInfo.teamMembers.join(', ')}',
         icon: Icons.groups_outlined,
       ),
       _Contact(
-        'Registered business name',
+        l10n.registeredBusinessName,
         _orPending(AppInfo.registeredBusinessName, 'REGISTERED BUSINESS NAME'),
         icon: Icons.badge_outlined,
       ),
       _Contact(
-        'DTI / SEC registration',
+        l10n.dtiSecRegistration,
         _orPending(AppInfo.businessRegistration, 'DTI / SEC REGISTRATION NUMBER'),
         icon: Icons.verified_outlined,
       ),
       _Contact(
-        'NPC registration',
+        l10n.npcRegistration,
         _orPending(AppInfo.npcRegistration, 'NPC REGISTRATION NUMBER'),
         icon: Icons.privacy_tip_outlined,
       ),
       _Contact(
-        'Business address',
+        l10n.businessAddress,
         _orPending(AppInfo.businessAddress, 'BUSINESS ADDRESS'),
         icon: Icons.location_on_outlined,
       ),
-      _P('You can also find answers in Help from your Profile.'),
+      _P(l10n.youCanAlsoFindAnswersIn),
     ],
   ),
 ];
@@ -1262,7 +1086,7 @@ Map<String, String> policiesAsMarkdown() {
           out.writeln('- ${clean(item)}');
         }
       } else if (block is _Note) {
-        out.writeln('Note: ${clean(block.text)}');
+        out.writeln(l10n.note(clean(block.text)));
       } else if (block is _Contact) {
         out.writeln('- ${clean(block.label)}: ${clean(block.value)}');
       }

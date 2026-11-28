@@ -10,6 +10,7 @@ import 'buyer_subscription_payment_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// ============================================================================
 /// BUYER SUBSCRIPTION SCREEN
 ///
@@ -59,7 +60,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
     if (account == null) {
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: const Text('Subscription payments are not available right now. Please try again later.'),
+          content: Text(l10n.subscriptionPaymentsAreNotAvailableRight),
           backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
         ),
@@ -91,23 +92,22 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         title: Text(
-          'Cancel request?',
+          l10n.cancelRequest,
           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
         ),
         content: Text(
-          'Your ${request.planName} request will be withdrawn and will not be reviewed. '
-          'If you already paid, contact support before cancelling.',
+          l10n.yourRequestWillBeWithdrawnAnd(request.planName),
           style: context.text.bodyMedium,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text('Keep request',
+            child: Text(l10n.keepRequest,
                 style: TextStyle(color: AppColors.secondaryText, fontWeight: FontWeight.w600)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text('Cancel request',
+            child: Text(l10n.cancelRequest2,
                 style: TextStyle(color: AppColors.error, fontWeight: FontWeight.bold)),
           ),
         ],
@@ -116,7 +116,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
     if (confirmed != true || !mounted) return;
 
     setState(() => _isCancelling = true);
-    String message = 'Subscription request cancelled.';
+    String message = l10n.subscriptionRequestCancelled;
     bool ok = true;
     try {
       await _service.cancelPendingRequest();
@@ -124,7 +124,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
       message = e.message;
       ok = false;
     } catch (_) {
-      message = 'Could not cancel the request. Please try again.';
+      message = l10n.couldNotCancelTheRequestPlease;
       ok = false;
     }
     if (!mounted) return;
@@ -197,18 +197,18 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
           const SizedBox(width: AppSpace.xs),
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
-            tooltip: 'Back',
+            tooltip: l10n.back,
             icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
           ),
           const SizedBox(width: AppSpace.xs),
           Expanded(
             child: Text(
-              'Subscription',
+              l10n.subscription,
               style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
             ),
           ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: l10n.refresh,
             onPressed: _service.isLoading ? null : _service.refresh,
             icon: _service.isLoading
                 ? SizedBox(
@@ -232,14 +232,14 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
           Icon(Icons.cloud_off_rounded, size: 56, color: AppColors.secondaryText),
           const SizedBox(height: AppSpace.md),
           Text(
-            _service.error ?? 'Could not load your subscription.',
+            _service.error ?? l10n.couldNotLoadYourSubscription,
             textAlign: TextAlign.center,
             style: context.text.bodyMedium,
           ),
           const SizedBox(height: AppSpace.lg),
           ElevatedButton(
             onPressed: _service.refresh,
-            child: const Text('Try again'),
+            child: Text(l10n.tryAgain2),
           ),
         ],
       ),
@@ -262,13 +262,13 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
         ],
         const SizedBox(height: AppSpace.xl),
         Text(
-          'Available plans',
+          l10n.availablePlans,
           style: context.text.titleMedium,
         ),
         const SizedBox(height: AppSpace.md),
         if (state.plans.isEmpty)
           Text(
-            'No plans are available right now.',
+            l10n.noPlansAreAvailableRightNow,
             style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
           )
         else if (isWide)
@@ -293,7 +293,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
           Padding(
             padding: const EdgeInsets.only(top: AppSpace.sm),
             child: Text(
-              'Subscription payments are not being accepted right now. Please check back later.',
+              l10n.subscriptionPaymentsAreNotBeingAccepted,
               style: TextStyle(fontSize: AppTextSize.small, color: AppColors.warning),
             ),
           ),
@@ -308,12 +308,12 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
   Widget _buildCurrentPlanCard(BuyerSubscriptionState state) {
     final plan = state.currentPlan;
     final statusLabel = switch (state.status) {
-      BuyerSubscriptionState.statusActive => 'ACTIVE',
-      BuyerSubscriptionState.statusPending => 'PENDING APPROVAL',
-      BuyerSubscriptionState.statusRejected => 'REJECTED',
-      BuyerSubscriptionState.statusExpired => 'EXPIRED',
-      BuyerSubscriptionState.statusCancelled => 'CANCELLED',
-      _ => plan?.isFree == true ? 'FREE' : 'NO SUBSCRIPTION',
+      BuyerSubscriptionState.statusActive => l10n.active,
+      BuyerSubscriptionState.statusPending => l10n.pendingApproval,
+      BuyerSubscriptionState.statusRejected => l10n.rejected2,
+      BuyerSubscriptionState.statusExpired => l10n.expired,
+      BuyerSubscriptionState.statusCancelled => l10n.cancelled2,
+      _ => plan?.isFree == true ? l10n.free : l10n.noSubscription,
     };
     final chipColor = switch (state.status) {
       BuyerSubscriptionState.statusActive => AppColors.primaryGreen,
@@ -333,7 +333,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Current plan', style: context.text.bodySmall),
+          Text(l10n.currentPlan, style: context.text.bodySmall),
           const SizedBox(height: AppSpace.xxs),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -341,7 +341,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
             runSpacing: 6,
             children: [
               Text(
-                (plan?.name ?? 'Free').toUpperCase(),
+                (plan?.name ?? l10n.free2).toUpperCase(),
                 style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
               ),
               _Chip(label: statusLabel, color: chipColor),
@@ -352,7 +352,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
           if (plan != null) ...[
             const SizedBox(height: AppSpace.sm),
             Text(
-              plan.isFree ? '${plan.priceLabel} · free forever' : '${plan.priceLabel} ${plan.termLabel}',
+              plan.isFree ? l10n.freeForever(plan.priceLabel) : '${plan.priceLabel} ${plan.termLabel}',
               style: context.text.titleSmall,
             ),
           ],
@@ -360,7 +360,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
             Padding(
               padding: const EdgeInsets.only(top: AppSpace.xs),
               child: Text(
-                'Active until ${formatSubscriptionDate(state.expiresAt!)}',
+                l10n.activeUntil(formatSubscriptionDate(state.expiresAt!)),
                 style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText),
               ),
             )
@@ -368,7 +368,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
             Padding(
               padding: const EdgeInsets.only(top: AppSpace.xs),
               child: Text(
-                '${state.subscriptionPlan?.name ?? 'Your plan'} expired on ${formatSubscriptionDate(state.lastEndDate!)}',
+                l10n.expiredOn(state.subscriptionPlan?.name ?? l10n.yourPlan, formatSubscriptionDate(state.lastEndDate!)),
                 style: context.text.bodySmall,
               ),
             ),
@@ -399,20 +399,20 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
               const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
-                  'Payment under review',
+                  l10n.paymentUnderReview,
                   style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.bold, color: AppColors.primaryText),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpace.md),
-          _InfoRow(label: 'Plan', value: request.planName),
-          _InfoRow(label: 'Amount', value: formatPeso(request.price)),
+          _InfoRow(label: l10n.plan, value: request.planName),
+          _InfoRow(label: l10n.amount, value: formatPeso(request.price)),
           if (request.submittedAt != null)
-            _InfoRow(label: 'Submitted', value: formatSubscriptionDate(request.submittedAt!)),
+            _InfoRow(label: l10n.submitted, value: formatSubscriptionDate(request.submittedAt!)),
           if (request.paymentReference.isNotEmpty)
-            _InfoRow(label: 'Reference no.', value: request.paymentReference),
-          _InfoRow(label: 'Receipt', value: request.hasReceipt ? 'Uploaded' : 'Missing'),
+            _InfoRow(label: l10n.referenceNo, value: request.paymentReference),
+          _InfoRow(label: l10n.receipt, value: request.hasReceipt ? l10n.uploaded : l10n.missing),
           const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
@@ -428,7 +428,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.error),
                     )
-                  : const Text('Cancel request', style: TextStyle(fontWeight: FontWeight.w700)),
+                  : Text(l10n.cancelRequest2, style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ),
         ],
@@ -532,21 +532,21 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
     switch (plan.action) {
       case BuyerPlan.actionCurrent:
         return _StaticButton(
-          label: plan.isFree ? 'Current Plan' : 'Active',
+          label: plan.isFree ? l10n.currentPlan2 : l10n.active2,
           icon: Icons.check_rounded,
           color: AppColors.primaryGreen,
           background: AppColors.elevatedSurface,
         );
       case BuyerPlan.actionPending:
         return _StaticButton(
-          label: 'Pending Approval',
+          label: l10n.pendingApproval2,
           icon: Icons.hourglass_top_rounded,
           color: AppColors.warning,
           background: AppColors.warningSoft,
         );
       case BuyerPlan.actionSubscribe:
       case BuyerPlan.actionUpgrade:
-        final label = plan.action == BuyerPlan.actionUpgrade ? 'Upgrade to ${plan.name}' : 'Subscribe';
+        final label = plan.action == BuyerPlan.actionUpgrade ? l10n.upgradeTo(plan.name) : l10n.subscribe;
         return SizedBox(
           width: double.infinity,
           child: PressScale(
@@ -567,7 +567,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
 // SHARED PIECES
 // ============================================================
 
-const List<String> _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+List<String> get _months => [l10n.monthJan, l10n.monthFeb, l10n.monthMar, l10n.monthApr, l10n.monthMay, l10n.monthJun, l10n.monthJul, l10n.monthAug, l10n.monthSep, l10n.monthOct, l10n.monthNov, l10n.monthDec];
 
 String formatSubscriptionDate(DateTime date) {
   final local = date.toLocal();
@@ -592,41 +592,41 @@ class _StatusBanner extends StatelessWidget {
         icon = Icons.hourglass_top_rounded;
         accent = AppColors.warning;
         background = AppColors.warningSoft;
-        title = 'Pending Approval';
-        lines.add('We received your payment receipt. An admin will review it shortly.');
-        lines.add('Your plan activates once it is approved.');
+        title = l10n.pendingApproval2;
+        lines.add(l10n.weReceivedYourPaymentReceiptAn);
+        lines.add(l10n.yourPlanActivatesOnceItIs);
         break;
       case BuyerSubscriptionState.statusActive:
         icon = Icons.verified_rounded;
         accent = AppColors.primaryGreen;
         background = AppColors.elevatedSurface;
-        title = '${state.currentPlan?.name ?? 'Subscription'} Active';
-        if (state.expiresAt != null) lines.add('Active until ${formatSubscriptionDate(state.expiresAt!)}.');
+        title = l10n.active3(state.currentPlan?.name ?? l10n.subscription);
+        if (state.expiresAt != null) lines.add(l10n.activeUntil2(formatSubscriptionDate(state.expiresAt!)));
         final upgrade = state.pendingRequest;
-        if (upgrade != null) lines.add('Your ${upgrade.planName} request is waiting for admin approval.');
+        if (upgrade != null) lines.add(l10n.yourRequestIsWaitingForAdmin(upgrade.planName));
         break;
       case BuyerSubscriptionState.statusRejected:
         icon = Icons.cancel_outlined;
         accent = AppColors.error;
         background = AppColors.errorSoft;
-        title = 'Request Not Approved';
-        lines.add('Your ${state.latestRequest?.planName ?? ''} subscription request was not approved.'.replaceAll('  ', ' '));
-        if (state.rejectionReason != null) lines.add('Reason: ${state.rejectionReason}');
-        lines.add('You can submit a new request below.');
+        title = l10n.requestNotApproved;
+        lines.add(l10n.yourSubscriptionRequestWasNotApproved(state.latestRequest?.planName ?? '').replaceAll('  ', ' '));
+        if (state.rejectionReason != null) lines.add(l10n.reason(state.rejectionReason));
+        lines.add(l10n.youCanSubmitANewRequest);
         break;
       case BuyerSubscriptionState.statusExpired:
         icon = Icons.event_busy_rounded;
         accent = AppColors.secondaryText;
         background = AppColors.elevatedSurface;
-        title = 'Subscription Expired';
-        lines.add('Your ${state.subscriptionPlan?.name ?? 'plan'} has expired. Subscribe again to restore it.');
+        title = l10n.subscriptionExpired;
+        lines.add(l10n.yourHasExpiredSubscribeAgainTo(state.subscriptionPlan?.name ?? l10n.plan.toLowerCase()));
         break;
       default:
         icon = Icons.info_outline_rounded;
         accent = AppColors.secondaryText;
         background = AppColors.elevatedSurface;
-        title = 'Subscription Cancelled';
-        lines.add('You are on the free plan. You can subscribe again anytime.');
+        title = l10n.subscriptionCancelled;
+        lines.add(l10n.youAreOnTheFreePlan);
     }
 
     return Container(
@@ -791,7 +791,7 @@ class _BuyerSubscriptionSkeleton extends StatelessWidget {
         );
 
     return SkeletonShimmer(
-      semanticLabel: 'Loading subscription',
+      semanticLabel: l10n.loadingSubscription,
       child: Column(
         children: [
           card(2),

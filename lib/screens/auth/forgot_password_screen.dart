@@ -7,6 +7,7 @@ import 'password_reset_common.dart';
 import 'verify_reset_code_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Forgot password, step 1: the account's email. The backend emails a
 /// 6-digit code when the email has an account and answers the same either
 /// way; then [VerifyResetCodeScreen].
@@ -84,10 +85,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     return PasswordResetScaffold(
       children: [
-        const PasswordResetHeader(
+        PasswordResetHeader(
           icon: Icons.lock_reset_rounded,
-          title: 'Forgot password?',
-          message: 'Enter the email of your BagsakAni account. We will send you a 6-digit code to reset your password.',
+          title: l10n.forgotPassword,
+          message: l10n.enterTheEmailOfYourBagsakani,
         ),
         const SizedBox(height: AppSpace.xl),
         Form(
@@ -101,7 +102,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             enabled: !_sending,
             style: TextStyle(color: AppColors.primaryText),
             decoration: InputDecoration(
-              labelText: 'Email',
+              labelText: l10n.email,
               prefixIcon: Icon(Icons.email_outlined, color: AppColors.primaryGreen),
             ),
             validator: validateResetEmail,
@@ -113,7 +114,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         PressScale(
           child: PasswordResetButton(
             key: const Key('send_reset_code_button'),
-            label: 'Send Code',
+            label: l10n.sendCode,
             busy: _sending,
             onPressed: _sendCode,
           ),
@@ -121,7 +122,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         const SizedBox(height: AppSpace.sm),
         TextButton(
           onPressed: _sending ? null : () => Navigator.of(context).pop(),
-          child: const Text('Back to login'),
+          child: Text(l10n.backToLogin),
         ),
       ],
     );

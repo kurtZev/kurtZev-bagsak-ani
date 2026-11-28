@@ -1,3 +1,4 @@
+import 'package:bagsak_ani/localization/l10n.dart';
 class NotificationItem {
   final int id;
   final String title;
@@ -41,7 +42,7 @@ class NotificationItem {
 
   String? get formattedDistance {
     if (distanceKm == null) return null;
-    return '${distanceKm!.toStringAsFixed(1)} km away';
+    return l10n.kmAway(distanceKm!.toStringAsFixed(1));
   }
 
   bool get isBagsakPresyo => notificationType == 'BAGSAK_PRESYO';

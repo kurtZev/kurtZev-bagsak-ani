@@ -4,6 +4,7 @@ import '../../services/api_service.dart';
 import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Pieces shared by the forgot-password screens:
 /// ForgotPasswordScreen -> VerifyResetCodeScreen -> ResetPasswordScreen.
 
@@ -14,8 +15,8 @@ final RegExp _emailPattern = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z
 
 String? validateResetEmail(String? value) {
   final email = value?.trim() ?? '';
-  if (email.isEmpty) return 'Please enter your email.';
-  if (!_emailPattern.hasMatch(email)) return 'Please enter a valid email address.';
+  if (email.isEmpty) return l10n.pleaseEnterYourEmail;
+  if (!_emailPattern.hasMatch(email)) return l10n.pleaseEnterAValidEmailAddress;
   return null;
 }
 
@@ -31,7 +32,7 @@ String maskEmail(String email) {
 
 /// The step-1 confirmation. The same words whether or not the email has an
 /// account, so the screen never tells who is registered.
-const String neutralResetSentMessage = 'If an account exists for this email, a 6-digit code has been sent.';
+String get neutralResetSentMessage => l10n.ifAnAccountExistsForThis;
 
 /// Seconds from a `RESEND_COOLDOWN` refusal, if that is what [e] is.
 int? resendRetryAfter(Object e) {
@@ -46,45 +47,45 @@ int? resendRetryAfter(Object e) {
 /// A message the user can act on; never server internals.
 String passwordResetErrorMessage(Object e) {
   if (e is NetworkException) {
-    return 'Network error. Please check your connection and try again.';
+    return l10n.networkErrorPleaseCheckYourConnection;
   }
-  if (e is! ApiException) return 'Something went wrong. Please try again.';
+  if (e is! ApiException) return l10n.somethingWentWrongPleaseTryAgain;
 
   switch (e.errorCode) {
     case 'EMAIL_DELIVERY_FAILED':
-      return 'We could not send the verification code right now. Please try again in a few minutes.';
+      return l10n.weCouldNotSendTheVerification;
     case 'INVALID_CODE':
       final data = e.data;
       final left = data is Map ? data['attempts_remaining'] : null;
       return left is num
-          ? 'That code is not correct. ${left.toInt()} ${left == 1 ? 'try' : 'tries'} left.'
-          : 'That code is not correct. Please check it and try again.';
+          ? l10n.thatCodeIsNotCorrectLeft(left.toInt())
+          : l10n.errInvalidCode;
     case 'CODE_EXPIRED':
-      return 'This code has expired. Please request a new one.';
+      return l10n.errCodeExpired;
     case 'TOO_MANY_ATTEMPTS':
-      return 'Too many incorrect attempts. Please request a new code.';
+      return l10n.errTooManyAttempts;
     case 'RESEND_COOLDOWN':
       final wait = resendRetryAfter(e);
       return wait != null
-          ? 'Please wait $wait seconds before requesting another code.'
-          : 'Please wait a moment before requesting another code.';
+          ? l10n.errResendCooldown(wait)
+          : l10n.errResendCooldownShort;
     case 'RESET_SESSION_EXPIRED':
-      return 'This reset has expired or was already used. Please request a new code.';
+      return l10n.thisResetHasExpiredOrWas;
     case 'PASSWORDS_DO_NOT_MATCH':
-      return 'Passwords do not match.';
+      return l10n.passwordsDoNotMatch;
     case 'WEAK_PASSWORD':
       // Django's password validators: plain sentences meant for users.
-      return e.message.isNotEmpty ? e.message : 'Password is too weak. Please choose a stronger one.';
+      return e.message.isNotEmpty ? e.message : l10n.passwordIsTooWeakPleaseChoose2;
     case 'PASSWORD_RESET_FAILED':
-      return 'We could not reset your password right now. Please try again in a few minutes.';
+      return l10n.errPasswordResetFailed;
   }
   final status = e.statusCode ?? 0;
-  if (status == 429) return 'Too many requests. Please wait a while and try again.';
-  if (status == 400) return 'Please check the information you entered and try again.';
+  if (status == 429) return l10n.tooManyRequestsPleaseWaitA;
+  if (status == 400) return l10n.pleaseCheckTheInformationYouEntered;
   if (status >= 500 || status == 404) {
-    return 'The service is unavailable right now. Please try again later.';
+    return l10n.theServiceIsUnavailableRightNow;
   }
-  return 'Something went wrong. Please try again.';
+  return l10n.somethingWentWrongPleaseTryAgain;
 }
 
 /// Goes back to ForgotPasswordScreen, or to the first screen when the flow

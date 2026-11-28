@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/geo_point.dart';
 import 'api_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 class LocationCoordinates {
   final double latitude;
@@ -310,19 +311,13 @@ extension LocationPermissionMessages on LocationPermissionState {
       case LocationPermissionState.granted:
         return '';
       case LocationPermissionState.denied:
-        return 'Location permission was not granted. '
-            'You can still select your location manually on the map.';
+        return l10n.locationPermissionWasNotGrantedYou;
       case LocationPermissionState.deniedForever:
-        return 'Location permission is turned off for BagsakAni. '
-            'You can enable it in your device settings, or select your '
-            'location manually on the map.';
+        return l10n.locationPermissionIsTurnedOffFor;
       case LocationPermissionState.serviceDisabled:
-        return 'Location services are turned off. '
-            'You can enable them in your device settings or select your '
-            'location manually on the map.';
+        return l10n.locationServicesAreTurnedOffYou;
       case LocationPermissionState.unavailable:
-        return 'Your current location is unavailable right now. '
-            'Please select your location manually on the map.';
+        return l10n.yourCurrentLocationIsUnavailableRight;
     }
   }
 }

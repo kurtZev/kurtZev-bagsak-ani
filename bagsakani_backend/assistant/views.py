@@ -15,6 +15,7 @@ request.user. Client-supplied user ids are ignored.
 """
 import logging
 
+from ai_services.messages import localize
 from django.conf import settings
 from django.db import DatabaseError
 from rest_framework import generics, permissions, status
@@ -36,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 
 def _error(code, message, http_status):
-    return Response({'code': code, 'error': message}, status=http_status)
+    return Response({'code': code, 'error': localize(message)}, status=http_status)
 
 
 SERVICE_UNAVAILABLE = 'BagsakAni is temporarily unavailable. Please try again in a moment.'

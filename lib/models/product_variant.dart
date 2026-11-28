@@ -1,3 +1,4 @@
+import 'package:bagsak_ani/localization/l10n.dart';
 /// A selectable option of a product (colour / size), mirroring the Django
 /// `ProductVariant` model. Products without variants simply have an empty list.
 class ProductVariant {
@@ -24,7 +25,7 @@ class ProductVariant {
   /// Human readable option name, e.g. "Apricot / 36".
   String get label {
     final parts = [color, size].where((p) => p.isNotEmpty).toList();
-    return parts.isEmpty ? 'Default' : parts.join(' / ');
+    return parts.isEmpty ? l10n.defaultLabel : parts.join(' / ');
   }
 
   bool get inStock => stock > 0;

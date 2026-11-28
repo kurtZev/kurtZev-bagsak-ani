@@ -98,6 +98,11 @@ class Order(models.Model):
     tracking_number = models.CharField(max_length=100, blank=True, default='')
     is_preorder = models.BooleanField(default=False, db_default=False, db_index=True)
 
+    # When the order last became COMPLETED; cleared if it leaves that status.
+    # The weekly Statement of Account attributes a sale to the week of this
+    # timestamp (Asia/Manila), so it is set by save() on every status path.
+    completed_at = models.DateTimeField(null=True, blank=True, db_index=True)
+
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -118,6 +123,15 @@ class Order(models.Model):
         if not self.order_number:
             short_id = uuid.uuid4().hex[:8].upper()
             self.order_number = f"BSA-{short_id}"
+        if self.status == self.Status.COMPLETED:
+            if self.completed_at is None:
+                from django.utils import timezone
+                self.completed_at = timezone.now()
+        else:
+            self.completed_at = None
+        update_fields = kwargs.get('update_fields')
+        if update_fields is not None and 'status' in update_fields and 'completed_at' not in update_fields:
+            kwargs['update_fields'] = list(update_fields) + ['completed_at']
         super().save(*args, **kwargs)
 
 

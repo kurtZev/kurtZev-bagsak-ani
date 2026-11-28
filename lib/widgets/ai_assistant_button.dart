@@ -4,6 +4,7 @@ import '../screens/assistant/ai_assistant_screen.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
 import 'anita_avatar.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// "Ask Anita" — opens Anita AI. A floating button, so the header buttons
 /// and bottom navigation stay exactly as they are.
@@ -18,7 +19,7 @@ class AiAssistantButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Ask ${AnitaBrand.name}',
+      message: l10n.ask(AnitaBrand.name),
       child: FloatingActionButton.extended(
         key: buttonKey,
         heroTag: 'ai-assistant-button',
@@ -33,7 +34,7 @@ class AiAssistantButton extends StatelessWidget {
           MaterialPageRoute(builder: (_) => AiAssistantScreen(sellerMode: sellerMode)),
         ),
         icon: AnitaAvatar(circular: true, size: 40, borderColor: AnitaBrand.leafYellow),
-        label: const Text(AnitaBrand.askLabel, style: TextStyle(fontWeight: FontWeight.w700)),
+        label: Text(AnitaBrand.askLabel, style: TextStyle(fontWeight: FontWeight.w700)),
       ),
     );
   }

@@ -2,6 +2,8 @@
 /// See docs/AI_CHAT_API.md for the server contract.
 library;
 
+import 'package:bagsak_ani/localization/l10n.dart';
+
 /// Where part of an answer came from.
 class AiSource {
   /// `knowledge_base`, `marketplace_data`, `your_account` or `general_knowledge`.
@@ -28,23 +30,23 @@ class AiSource {
 
   /// Short chip label.
   String get label {
-    if (isDocumentation) return title?.isNotEmpty == true ? title! : 'BagsakAni Help';
-    if (isMarketplaceData) return 'Marketplace data';
-    if (isAccountData) return 'Your account';
-    if (isGeneralKnowledge) return 'General information';
-    return 'Source';
+    if (isDocumentation) return title?.isNotEmpty == true ? title! : l10n.bagsakaniHelp;
+    if (isMarketplaceData) return l10n.marketplaceData;
+    if (isAccountData) return l10n.yourAccount;
+    if (isGeneralKnowledge) return l10n.generalInformation;
+    return l10n.source;
   }
 
   /// One-line explanation for the source details sheet.
   String get description {
     if (isDocumentation) {
-      final where = (section?.isNotEmpty == true ? section : title) ?? 'BagsakAni help documentation';
-      return 'Official BagsakAni help: $where';
+      final where = (section?.isNotEmpty == true ? section : title) ?? l10n.bagsakaniHelpDocumentation;
+      return l10n.officialBagsakaniHelp(where);
     }
-    if (isMarketplaceData) return 'Live BagsakAni marketplace data';
-    if (isAccountData) return 'Your own BagsakAni account data';
-    if (isGeneralKnowledge) return 'General farming knowledge — not BagsakAni data';
-    return 'Source';
+    if (isMarketplaceData) return l10n.liveBagsakaniMarketplaceData;
+    if (isAccountData) return l10n.yourOwnBagsakaniAccountData;
+    if (isGeneralKnowledge) return l10n.generalFarmingKnowledgeNotBagsakaniData;
+    return l10n.source;
   }
 
   @override
@@ -74,11 +76,11 @@ class AiCard {
   String get label {
     switch (type) {
       case 'product':
-        return 'View product';
+        return l10n.viewProduct;
       case 'seller':
-        return 'View shop';
+        return l10n.viewShop;
       default:
-        return 'View order';
+        return l10n.viewOrder;
     }
   }
 }

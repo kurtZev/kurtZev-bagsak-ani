@@ -2,18 +2,19 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class AppSearchBar extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String>? onChanged;
 
   /// Placeholder text; product search unless a screen says otherwise.
-  final String hintText;
+  final String? hintText;
 
   const AppSearchBar({
     super.key,
     required this.controller,
     this.onChanged,
-    this.hintText = 'Search products',
+    this.hintText,
   });
 
   @override
@@ -34,7 +35,7 @@ class AppSearchBar extends StatelessWidget {
       style: const TextStyle(fontSize: AppTextSize.bodyLarge),
       decoration: InputDecoration(
         prefixIcon: Icon(Icons.search, size: 26, color: AppColors.primaryGreen),
-        hintText: hintText,
+        hintText: hintText ?? l10n.searchProducts,
         filled: true,
         fillColor: AppColors.inputBackground,
         border: OutlineInputBorder(

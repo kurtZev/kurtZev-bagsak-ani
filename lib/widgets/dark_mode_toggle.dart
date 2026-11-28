@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 import '../theme/theme_controller.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// The compact sun/moon button in the Login screen's upper-right corner.
 ///
 /// Flips between Light and Dark through [themeController], so it always
@@ -20,7 +21,7 @@ class DarkModeToggle extends StatelessWidget {
 
         return Semantics(
           toggled: isDark,
-          label: 'Dark Mode',
+          label: l10n.darkMode,
           child: Material(
             color: AppColors.surface,
             shape: CircleBorder(side: BorderSide(color: AppColors.border)),
@@ -32,7 +33,7 @@ class DarkModeToggle extends StatelessWidget {
                 height: 48,
                 child: ExcludeSemantics(
                   child: Tooltip(
-                    message: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+                    message: isDark ? l10n.switchToLightMode : l10n.switchToDarkMode,
                     child: Icon(
                       isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
                       color: AppColors.primaryGreen,
@@ -53,10 +54,10 @@ class DarkModeToggle extends StatelessWidget {
 class ThemeModeSelector extends StatelessWidget {
   const ThemeModeSelector({super.key});
 
-  static const _options = [
-    (ThemeMode.light, Icons.light_mode_outlined, 'Light Mode'),
-    (ThemeMode.dark, Icons.dark_mode_outlined, 'Dark Mode'),
-    (ThemeMode.system, Icons.brightness_auto_outlined, 'System default'),
+  static List<(ThemeMode, IconData, String)> get _options => [
+    (ThemeMode.light, Icons.light_mode_outlined, l10n.lightMode),
+    (ThemeMode.dark, Icons.dark_mode_outlined, l10n.darkMode),
+    (ThemeMode.system, Icons.brightness_auto_outlined, l10n.systemDefault),
   ];
 
   @override

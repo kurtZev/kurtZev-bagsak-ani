@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Quick checks on a verification photo before it is uploaded, so a seller
 /// can retake an obviously unusable picture straight away.
@@ -38,7 +39,7 @@ class ImageQualityChecker {
 
   static Future<ImageQualityReport> check(Uint8List bytes, {required int minShortSide}) async {
     if (bytes.isEmpty) {
-      return const ImageQualityReport(blocking: ['No photo was taken. Please try again.']);
+      return ImageQualityReport(blocking: [l10n.noPhotoWasTakenPleaseTry]);
     }
     try {
       final full = await ui.instantiateImageCodec(bytes);
@@ -54,7 +55,7 @@ class ImageQualityChecker {
       final sampleH = frame.image.height;
       frame.image.dispose();
       if (rgba == null) {
-        return const ImageQualityReport(blocking: ['This photo could not be read. Please take it again.']);
+        return ImageQualityReport(blocking: [l10n.thisPhotoCouldNotBeRead]);
       }
 
       final luminance = Uint8List(sampleW * sampleH);
@@ -72,7 +73,7 @@ class ImageQualityChecker {
         minShortSide: minShortSide,
       );
     } catch (_) {
-      return const ImageQualityReport(blocking: ['This photo could not be read. Please take it again.']);
+      return ImageQualityReport(blocking: [l10n.thisPhotoCouldNotBeRead]);
     }
   }
 
@@ -90,11 +91,11 @@ class ImageQualityChecker {
     final warnings = <String>[];
 
     if (math.min(width, height) < minShortSide) {
-      blocking.add('The photo is too small. Move closer and take it again.');
+      blocking.add(l10n.thePhotoIsTooSmallMove);
     }
 
     final count = luminance.length;
-    if (count == 0) return ImageQualityReport(blocking: [...blocking, 'This photo could not be read.']);
+    if (count == 0) return ImageQualityReport(blocking: [...blocking, l10n.thisPhotoCouldNotBeRead2]);
 
     var sum = 0.0;
     for (final v in luminance) {
@@ -108,13 +109,13 @@ class ImageQualityChecker {
     final stdDev = math.sqrt(spread / count);
 
     if (stdDev < flatThreshold) {
-      blocking.add('The photo looks blank. Make sure nothing covers the camera.');
+      blocking.add(l10n.thePhotoLooksBlankMakeSure);
     } else if (mean < darkThreshold) {
-      warnings.add('The photo is too dark. Move to a brighter place.');
+      warnings.add(l10n.thePhotoIsTooDarkMove);
     } else if (mean > brightThreshold) {
-      warnings.add('The photo is too bright. Avoid direct light or flash glare.');
+      warnings.add(l10n.thePhotoIsTooBrightAvoid);
     } else if (laplacianVariance(luminance, sampleWidth, sampleHeight) < blurThreshold) {
-      warnings.add('The photo looks blurry. Hold the phone steady and tap to focus.');
+      warnings.add(l10n.thePhotoLooksBlurryHoldThe);
     }
 
     return ImageQualityReport(blocking: blocking, warnings: warnings);

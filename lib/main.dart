@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
+import 'localization/l10n.dart';
 
 import 'screens/auth/login_screen.dart';
 import 'screens/home/splash_screen.dart';
@@ -21,6 +22,9 @@ void main() async {
   );
 
   await themeController.load();
+  // The saved language is read before the first frame so the app never
+  // flashes English before switching.
+  await localeController.load();
   // Lets "System default" follow the phone's light/dark setting live.
   WidgetsBinding.instance.addObserver(themeController);
   await notificationService.initialize();
@@ -33,6 +37,7 @@ void main() async {
         ChangeNotifierProvider<CartService>.value(value: cartService),
         ChangeNotifierProvider<NotificationService>.value(value: notificationService),
         ChangeNotifierProvider<ThemeController>.value(value: themeController),
+        ChangeNotifierProvider<LocaleController>.value(value: localeController),
       ],
       child: const MyApp(),
     ),
@@ -51,6 +56,8 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
     themeController.addListener(_onThemeChanged);
+    localeController.addListener(_onThemeChanged);
+    localeController.addListener(_onLanguageChanged);
     authProvider.onSessionEnded = _openLogin;
   }
 
@@ -65,13 +72,22 @@ class _MyAppState extends State<MyApp> {
   @override
   void dispose() {
     themeController.removeListener(_onThemeChanged);
+    localeController.removeListener(_onThemeChanged);
+    localeController.removeListener(_onLanguageChanged);
     if (authProvider.onSessionEnded == _openLogin) authProvider.onSessionEnded = null;
     super.dispose();
   }
 
-  /// Screens read [AppColors] directly, so a mode switch must rebuild every
-  /// element (including routes further down the stack), not just the ones
-  /// that depend on [Theme].
+  /// Notifications are written by the server, so it needs the new language
+  /// too. Signed-out users send it at their next sign-in.
+  void _onLanguageChanged() {
+    if (authProvider.isLoggedIn) notificationService.syncLanguage();
+  }
+
+  /// Screens read [AppColors] and `l10n` directly, so a theme or language
+  /// switch must rebuild every element (including routes further down the
+  /// stack), not just the ones that depend on [Theme] or [Localizations].
+  /// Navigation, the cart and the signed-in session are untouched.
   void _onThemeChanged() {
     setState(() {});
     void markDirty(Element element) {
@@ -93,6 +109,10 @@ class _MyAppState extends State<MyApp> {
       darkTheme: AppTheme.dark(),
       themeMode: themeController.themeMode,
       themeAnimationDuration: Duration.zero,
+
+      locale: localeController.locale,
+      supportedLocales: AppLocalization.supportedLocales,
+      localizationsDelegates: AppLocalization.delegates,
 
       builder: (context, child) => AppTheme.comfortText(
         context,

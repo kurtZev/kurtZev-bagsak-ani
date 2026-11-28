@@ -38,6 +38,12 @@ class Command(BaseCommand):
         steps['ai_scan_reservations_released'] = sweep_stale_ai_reservations()
 
         try:
+            from statements import services as statement_services
+            steps['statement_runs'] = len(statement_services.catch_up(force=True))
+        except Exception:
+            logger.exception('Weekly statement generation failed')
+
+        try:
             steps['scheduled_sales'] = alerts.notify_scheduled_sales()
         except Exception:
             logger.exception('Scheduled sale notifications failed.')

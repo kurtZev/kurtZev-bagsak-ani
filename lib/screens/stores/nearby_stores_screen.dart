@@ -21,6 +21,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 // BagsakAni palette — the same greens, surfaces and text colours as the Home
 // screen, so the Map reads as part of the app rather than a separate theme.
 
@@ -343,18 +344,18 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
 
   String _friendlyError(Object error) {
     if (error is UnauthorizedException) {
-      return 'Your session expired. Please log in again to see stores.';
+      return l10n.yourSessionExpiredPleaseLogIn2;
     }
     if (error is NetworkException) {
-      return 'No connection to the server. Check your internet and try again.';
+      return l10n.noConnectionToTheServerCheck;
     }
     if (error is ApiException) {
       if (error.statusCode == 500) {
-        return 'Something went wrong on our side. Please try again shortly.';
+        return l10n.somethingWentWrongOnOurSide;
       }
       return error.message;
     }
-    return 'Could not load stores. Please try again.';
+    return l10n.couldNotLoadStoresPleaseTry;
   }
 
   void _onSearchChanged(String _) {
@@ -545,7 +546,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
       if (!mounted) return;
       if (origin == null) {
         _showMessage(
-          'Turn on location so we can show the route to ${store.storeName}.',
+          l10n.turnOnLocationSoWeCan(store.storeName),
         );
         return;
       }
@@ -571,8 +572,8 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
       });
       _showMessage(
         route.isApproximate
-            ? 'Navigation app unavailable. Showing a straight-line guide.'
-            : 'Navigation app unavailable. Showing the route on the map.',
+            ? l10n.navigationAppUnavailableShowingAStraight
+            : l10n.navigationAppUnavailableShowingTheRoute,
       );
     } finally {
       if (mounted) setState(() => _directionsStoreId = null);
@@ -651,8 +652,8 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
             point: store.point,
             label: store.storeName,
             badge: store.isOwnStore
-                ? 'Your store'
-                : (store.isNearby ? 'Nearby' : ''),
+                ? l10n.yourStore
+                : (store.isNearby ? l10n.nearby : ''),
             imageUrl: store.imageUrl,
             style: MapMarkerStyle.avatar,
             isSelected: store.id == selected?.id,
@@ -735,7 +736,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
           children: [
             if (canGoBack)
               IconButton(
-                tooltip: 'Back',
+                tooltip: l10n.back,
                 onPressed: () => Navigator.maybePop(context),
                 icon: Icon(
                   Icons.arrow_back_rounded,
@@ -763,7 +764,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                 cursorColor: AppColors.primaryGreen,
                 style: context.text.bodyLarge,
                 decoration: InputDecoration(
-                  hintText: 'Search stores near you...',
+                  hintText: l10n.searchStoresNearYou,
                   hintStyle: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
@@ -788,7 +789,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
               ),
             if (_searchController.text.isNotEmpty)
               IconButton(
-                tooltip: 'Clear search',
+                tooltip: l10n.clearSearch,
                 onPressed: _clearSearch,
                 icon: Icon(
                   Icons.close_rounded,
@@ -809,15 +810,15 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
     final allSelected = !_nearbyOnly && _category == null;
     // A count only once stores have loaded, never "0 stores nearby" mid-load.
     final nearbyLabel = _buyerLocation == null || !_hasLoadedOnce
-        ? 'Nearby'
-        : '$_nearbyCount ${_nearbyCount == 1 ? 'store' : 'stores'} nearby';
+        ? l10n.nearby
+        : l10n.text2(_nearbyCount);
 
     final chips = <Widget>[
       // First, so the Map / List switch is on screen even on a 360dp phone
       // instead of scrolled off behind the filters.
       _FilterChipButton(
         icon: _isListView ? Icons.map_outlined : Icons.view_list_rounded,
-        label: _isListView ? 'Map View' : 'List View',
+        label: _isListView ? l10n.mapView : l10n.listView,
         selected: false,
         onTap: _toggleView,
       ),
@@ -830,7 +831,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
       ),
       _FilterChipButton(
         icon: Icons.storefront_rounded,
-        label: 'All Stores',
+        label: l10n.allStores,
         selected: allSelected,
         onTap: _showAllStores,
       ),
@@ -939,7 +940,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Close',
+              tooltip: l10n.close,
               onPressed: () => setState(() => _locationIssue = null),
               icon: Icon(
                 Icons.close_rounded,
@@ -978,9 +979,9 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
     } else if (_storeError != null) {
       bottom = _buildMapStatusCard(
         icon: Icons.cloud_off_rounded,
-        title: 'Could not load stores',
+        title: l10n.couldNotLoadStores,
         message: _storeError!,
-        actionLabel: 'Try Again',
+        actionLabel: l10n.tryAgain,
         onAction: _loadStores,
       );
     } else if (!_isLoadingStores && visible.isEmpty) {
@@ -1036,7 +1037,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
       children: [
         _RoundMapButton(
           icon: Icons.my_location_rounded,
-          tooltip: 'My location',
+          tooltip: l10n.myLocation,
           busy: _isLocating,
           highlighted: _buyerLocation != null,
           onPressed: _isLocating
@@ -1046,13 +1047,13 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
         const SizedBox(height: AppSpace.md),
         _RoundMapButton(
           icon: Icons.add_rounded,
-          tooltip: 'Zoom in',
+          tooltip: l10n.zoomIn,
           onPressed: () => _mapKey.currentState?.zoomIn(),
         ),
         const SizedBox(height: AppSpace.md),
         _RoundMapButton(
           icon: Icons.remove_rounded,
-          tooltip: 'Zoom out',
+          tooltip: l10n.zoomOut,
           onPressed: () => _mapKey.currentState?.zoomOut(),
         ),
       ],
@@ -1082,7 +1083,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
               SizedBox(width: AppSpace.md),
               Flexible(
                 child: Text(
-                  'Finding stores...',
+                  l10n.findingStores,
                   style: TextStyle(
                     fontSize: AppTextSize.body,
                     fontWeight: FontWeight.w600,
@@ -1105,30 +1106,29 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
     VoidCallback? onAction;
 
     if (_nearbyOnly && _buyerLocation == null) {
-      title = 'Location needed';
-      message = 'Turn on location to see stores near you.';
-      actionLabel = 'Use My Location';
+      title = l10n.locationNeeded;
+      message = l10n.turnOnLocationToSeeStores;
+      actionLabel = l10n.useMyLocation;
       onAction = () => _resolveBuyerLocation(userInitiated: true);
     } else if (_stores.isEmpty && _searchController.text.trim().isNotEmpty) {
-      title = 'No stores found';
-      message = 'Nothing matches "${_searchController.text.trim()}".';
-      actionLabel = 'Clear Search';
+      title = l10n.noStoresFound;
+      message = l10n.nothingMatches(_searchController.text.trim());
+      actionLabel = l10n.clearSearch2;
       onAction = _clearSearch;
     } else if (_stores.isEmpty) {
-      title = 'No stores on the map yet';
-      message = 'Please check again later.';
-      actionLabel = 'Refresh';
+      title = l10n.noStoresOnTheMapYet;
+      message = l10n.pleaseCheckAgainLater;
+      actionLabel = l10n.refresh;
       onAction = _loadStores;
     } else if (_nearbyOnly && _category == null) {
-      title = 'No nearby stores';
-      message = 'No stores within '
-          '${NearbyStore.nearbyRadiusKm.toStringAsFixed(0)} km of you yet.';
-      actionLabel = 'Show All Stores';
+      title = l10n.noNearbyStores;
+      message = l10n.noStoresWithinKmOfYou(NearbyStore.nearbyRadiusKm.toStringAsFixed(0));
+      actionLabel = l10n.showAllStores;
       onAction = _showAllStores;
     } else {
-      title = 'No matching stores';
-      message = 'No stores match these filters.';
-      actionLabel = 'Show All Stores';
+      title = l10n.noMatchingStores;
+      message = l10n.noStoresMatchTheseFilters;
+      actionLabel = l10n.showAllStores;
       onAction = _showAllStores;
     }
 
@@ -1285,7 +1285,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                         Column(
                           children: [
                             IconButton(
-                              tooltip: 'Close',
+                              tooltip: l10n.close,
                               onPressed: _clearSelection,
                               icon: Icon(
                                 Icons.close_rounded,
@@ -1295,7 +1295,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                             ),
                             if (storeCount > 1)
                               IconButton(
-                                tooltip: 'Next store',
+                                tooltip: l10n.nextStore,
                                 onPressed: () => _stepSelection(1),
                                 icon: Icon(
                                   Icons.chevron_right_rounded,
@@ -1332,7 +1332,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
   Widget _buildRouteStrip(InAppRoute route) {
     final distance = formatDistanceKm(route.distanceKm);
     final text = route.isApproximate
-        ? 'Straight-line guide, $distance'
+        ? l10n.straightLineGuide(distance)
         : [distance, route.durationLabel]
             .where((part) => part.isNotEmpty)
             .join(' · ');
@@ -1358,8 +1358,8 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
             ),
-            child: const Text(
-              'Clear',
+            child: Text(
+              l10n.clear,
               style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700),
             ),
           ),
@@ -1397,7 +1397,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
         if (showSeller) ...[
           const SizedBox(height: 1),
           Text(
-            'by $seller',
+            l10n.by(seller),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.text.bodySmall,
@@ -1412,14 +1412,14 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
             if (distance.isNotEmpty)
               _InfoTag(
                 icon: Icons.near_me_rounded,
-                text: store.isNearby ? 'Nearby · $distance' : distance,
+                text: store.isNearby ? l10n.nearby2(distance) : distance,
                 color: AppColors.brightAccent,
                 bold: true,
               )
             else if (_buyerLocation == null)
               _InfoTag(
                 icon: Icons.near_me_outlined,
-                text: 'Distance unavailable',
+                text: l10n.distanceUnavailable,
                 color: AppColors.secondaryText,
               ),
             if (status.isNotEmpty)
@@ -1521,9 +1521,9 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                       ),
                     )
                   : const Icon(Icons.directions_rounded, size: 22),
-              label: const FittedBox(
+              label: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text('Directions'),
+                child: Text(l10n.directions),
               ),
               style: ElevatedButton.styleFrom(
                 disabledBackgroundColor: AppColors.brightAccent,
@@ -1549,14 +1549,14 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                 textStyle: labelStyle,
               ),
-              child: const FittedBox(
+              child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.storefront_rounded, size: 22),
                     SizedBox(width: AppSpace.sm),
-                    Text('View Store'),
+                    Text(l10n.viewStore),
                   ],
                 ),
               ),
@@ -1588,7 +1588,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
       return SkeletonList(
         padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.lg),
         itemCount: 5,
-        semanticLabel: 'Loading stores',
+        semanticLabel: l10n.loadingStores,
         itemBuilder: (_, _) => const SkeletonListCard(),
       );
     }
@@ -1596,9 +1596,9 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
     if (_storeError != null && _stores.isEmpty) {
       return _CenteredState(
         icon: Icons.cloud_off_rounded,
-        title: 'Could not load stores',
+        title: l10n.couldNotLoadStores,
         message: _storeError!,
-        actionLabel: 'Try Again',
+        actionLabel: l10n.tryAgain,
         onAction: _loadStores,
       );
     }
@@ -1619,7 +1619,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
       );
     }
 
-    final sortLabel = _buyerLocation != null ? 'Nearest first' : 'A to Z';
+    final sortLabel = _buyerLocation != null ? l10n.nearestFirst : l10n.aToZ;
 
     return RefreshIndicator(
       color: AppColors.primaryGreen,
@@ -1681,7 +1681,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
                   const SizedBox(width: AppSpace.md),
                   Expanded(child: _buildStoreDetails(store, compact: true)),
                   IconButton(
-                    tooltip: 'Show on map',
+                    tooltip: l10n.showOnMap,
                     onPressed: () {
                       setState(() => _isListView = false);
                       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1720,32 +1720,32 @@ class _LocationIssue {
   const _LocationIssue(this.state, this.message, this.actionLabel);
 
   factory _LocationIssue.fromState(LocationPermissionState state) {
-    const why = 'You can still browse the map.';
+    final why = l10n.youCanStillBrowseTheMap;
     switch (state) {
       case LocationPermissionState.deniedForever:
-        return const _LocationIssue(
+        return _LocationIssue(
           LocationPermissionState.deniedForever,
-          'Location access is turned off for BagsakAni. $why',
-          'Open Settings',
+          l10n.locationAccessIsTurnedOffFor(why),
+          l10n.openSettings,
         );
       case LocationPermissionState.serviceDisabled:
-        return const _LocationIssue(
+        return _LocationIssue(
           LocationPermissionState.serviceDisabled,
-          'Your device location is switched off. $why',
-          'Turn On Location',
+          l10n.yourDeviceLocationIsSwitchedOff(why),
+          l10n.turnOnLocation,
         );
       case LocationPermissionState.denied:
-        return const _LocationIssue(
+        return _LocationIssue(
           LocationPermissionState.denied,
-          'Location permission was not allowed. $why',
-          'Allow Location',
+          l10n.locationPermissionWasNotAllowed(why),
+          l10n.allowLocation,
         );
       case LocationPermissionState.granted:
       case LocationPermissionState.unavailable:
-        return const _LocationIssue(
+        return _LocationIssue(
           LocationPermissionState.unavailable,
-          'We could not get your location right now. $why',
-          'Try Again',
+          l10n.weCouldNotGetYourLocation(why),
+          l10n.tryAgain,
         );
     }
   }

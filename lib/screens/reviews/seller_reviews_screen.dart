@@ -11,6 +11,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Full "Buyer Reviews" list for one shop, with the rating breakdown on top
 /// and a star filter.
 class SellerReviewsScreen extends StatefulWidget {
@@ -65,7 +66,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Could not load reviews.';
+        _errorMessage = l10n.couldNotLoadReviews;
         _isLoading = false;
       });
     }
@@ -104,7 +105,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
         children: [
           IconButton(
             onPressed: () => Navigator.pop(context),
-            tooltip: 'Back',
+            tooltip: l10n.back,
             icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
           ),
           const SizedBox(width: AppSpace.xxs),
@@ -113,7 +114,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Reviews',
+                  l10n.reviews,
                   style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                 ),
                 if (widget.shopName.isNotEmpty)
@@ -136,7 +137,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
       return SkeletonList(
         padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
         itemCount: 4,
-        semanticLabel: 'Loading reviews',
+        semanticLabel: l10n.loadingReviews,
         itemBuilder: (_, _) => const SkeletonReviewTile(),
       );
     }
@@ -145,7 +146,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
       return Center(
         child: SingleChildScrollView(
           child: StateView.error(
-            title: 'Could not load reviews',
+            title: l10n.couldNotLoadReviews2,
             message: _errorMessage,
             onAction: _load,
           ),
@@ -181,8 +182,8 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
           if (visible.isEmpty)
             EmptyReviewsPlaceholder(
               message: _starFilter == null
-                  ? 'No reviews yet'
-                  : 'No $_starFilter-star reviews yet.',
+                  ? l10n.noReviewsYet
+                  : l10n.noStarReviewsYet(_starFilter),
             )
           else
             _buildReviewsLayout(visible),
@@ -220,7 +221,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
                     const SizedBox(width: AppSpace.xs),
                   ],
                   Text(
-                    value == null ? 'All' : '$value (${_summary.countFor(value)})',
+                    value == null ? l10n.all : '$value (${_summary.countFor(value)})',
                     style: TextStyle(
                       fontSize: AppTextSize.body,
                       fontWeight: FontWeight.w600,

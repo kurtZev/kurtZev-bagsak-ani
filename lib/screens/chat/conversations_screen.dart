@@ -11,6 +11,7 @@ import '../../widgets/motion.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/dates.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class ConversationsScreen extends StatefulWidget {
   const ConversationsScreen({super.key});
 
@@ -50,7 +51,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
       debugPrint('[ConversationsScreen] Error: $e');
       if (mounted) {
         setState(() {
-          _errorMessage = 'Could not load your chats.';
+          _errorMessage = l10n.couldNotLoadYourChats;
           _isLoading = false;
         });
       }
@@ -68,14 +69,14 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
         surfaceTintColor: AppColors.surface,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          tooltip: 'Back',
+          tooltip: l10n.back,
           icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
         ),
-        title: const Text('Chat'),
+        title: Text(l10n.chat),
         actions: [
           IconButton(
             onPressed: _loadConversations,
-            tooltip: 'Refresh',
+            tooltip: l10n.refresh,
             icon: Icon(Icons.refresh, color: AppColors.primaryGreen, size: 26),
           ),
         ],
@@ -88,7 +89,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
               ? SkeletonList(
                   padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
                   itemCount: 8,
-                  semanticLabel: 'Loading conversations',
+                  semanticLabel: l10n.loadingConversations,
                   separator: Divider(
                     height: 1,
                     color: AppColors.elevatedSurface,
@@ -100,18 +101,18 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                   ? Center(
                       child: SingleChildScrollView(
                         child: StateView.error(
-                          title: 'Could not load your chats',
+                          title: l10n.couldNotLoadYourChats2,
                           message: _errorMessage,
                           onAction: _loadConversations,
                         ),
                       ),
                     )
                   : _conversations.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: SingleChildScrollView(
                             child: StateView.empty(
-                              title: 'No chats yet',
-                              message: 'Tap Chat on a product to message its seller.',
+                              title: l10n.noChatsYet,
+                              message: l10n.tapChatOnAProductTo,
                               icon: Icons.chat_bubble_outline,
                             ),
                           ),
@@ -200,8 +201,8 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
             Expanded(
               child: Text(
                 conv.latestMessageType == 'image'
-                    ? 'Sent a photo'
-                    : (conv.latestMessageContent ?? 'No messages yet'),
+                    ? l10n.sentAPhoto
+                    : (conv.latestMessageContent ?? l10n.noMessagesYet),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -258,10 +259,10 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     if (diff.inDays == 0) {
       final hour = dt.hour > 12 ? dt.hour - 12 : (dt.hour == 0 ? 12 : dt.hour);
       final minute = dt.minute.toString().padLeft(2, '0');
-      final period = dt.hour >= 12 ? 'PM' : 'AM';
+      final period = dt.hour >= 12 ? l10n.timePm : l10n.timeAm;
       return '$hour:$minute $period';
     } else if (diff.inDays == 1) {
-      return 'Yesterday';
+      return l10n.yesterday;
     } else {
       return formatShortDate(dt);
     }

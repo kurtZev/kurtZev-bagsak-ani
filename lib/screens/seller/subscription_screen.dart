@@ -9,6 +9,7 @@ import '../../widgets/motion.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// ============================================================================
 /// SUBSCRIPTION SCREEN
 /// ============================================================================
@@ -74,18 +75,18 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           title: Text(
-            'Switch to Free Plan?',
+            l10n.switchToFreePlan,
             style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
           ),
           content: Text(
-            'Your store will switch to the Free plan with a 10-active-product limit. Nothing is deleted; extra listings are hidden until you upgrade.',
+            l10n.yourStoreWillSwitchToThe,
             style: context.text.bodyMedium,
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
               child: Text(
-                'Cancel',
+                l10n.cancel,
                 style: TextStyle(color: AppColors.secondaryText, fontWeight: FontWeight.w600),
               ),
             ),
@@ -94,8 +95,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
               ),
-              child: const Text(
-                'Continue',
+              child: Text(
+                l10n.continueLabel,
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
             )),
@@ -104,14 +105,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       );
 
       if (confirmed == true && mounted) {
-        String message = 'You are now on the Free plan.';
+        String message = l10n.youAreNowOnTheFree;
         var failed = false;
         try {
           await _service.subscribeToPlan(SubscriptionPlan.free);
         } catch (e) {
           failed = true;
           message = friendlyError(
-              e, 'Could not switch to the Free plan. Check your connection and try again.');
+              e, l10n.couldNotSwitchToTheFree);
         }
         if (mounted) {
           ScaffoldMessenger.of(context).showAppSnackBar(
@@ -183,7 +184,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       const SizedBox(width: AppSpace.xs),
                       Flexible(
                         child: Text(
-                          'Subscription Plans',
+                          l10n.subscriptionPlans,
                           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
@@ -305,9 +306,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   // SUBSCRIPTION STATUS (from the backend)
   // ============================================================
 
-  static const List<String> _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  static List<String> get _months => [
+    l10n.monthJan, l10n.monthFeb, l10n.monthMar, l10n.monthApr, l10n.monthMay, l10n.monthJun,
+    l10n.monthJul, l10n.monthAug, l10n.monthSep, l10n.monthOct, l10n.monthNov, l10n.monthDec,
   ];
 
   static String _peso(double value) =>
@@ -333,72 +334,71 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         icon = Icons.celebration_outlined;
         accent = AppColors.primaryGreen;
         background = AppColors.elevatedSurface;
-        title = 'Pro Trial Active';
+        title = l10n.proTrialActive;
         final ends = _service.trialEndsAt;
-        if (ends != null) lines.add('Your 14-day trial ends on ${_formatDate(ends)}.');
-        lines.add('Up to ${SubscriptionPlan.trial.maximumProducts} active products and '
-            '${SubscriptionPlan.trial.aiScans} AI Freshness Scans during the trial.');
+        if (ends != null) lines.add(l10n.your14DayTrialEndsOn(_formatDate(ends)));
+        lines.add(l10n.upToActiveProductsAndAi(SubscriptionPlan.trial.maximumProducts, SubscriptionPlan.trial.aiScans));
         break;
       case SubscriptionService.statusPending:
         icon = Icons.hourglass_top_rounded;
         accent = AppColors.warning;
         background = AppColors.warningSoft;
-        title = 'Payment Submitted';
+        title = l10n.paymentSubmitted;
         final payment = _service.pendingPayment;
         final submitted = _service.submittedAt;
-        lines.add('Your payment is waiting for admin verification.');
-        lines.add('Plan: $planName');
+        lines.add(l10n.yourPaymentIsWaitingForAdmin);
+        lines.add(l10n.plan2(planName));
         final amount = payment?.amountPaid ?? payment?.price;
-        if (amount != null) lines.add('Amount: ${_peso(amount)}');
-        if (payment?.reference != null) lines.add('GCash Reference: ${payment!.reference}');
-        if (payment != null) lines.add('Receipt: ${payment.hasReceipt ? 'Uploaded' : 'Not provided'}');
-        if (submitted != null) lines.add('Submitted: ${_formatDate(submitted)}');
-        lines.add('Status: Pending Admin Approval');
-        lines.add('You stay on your current plan until it is approved.');
+        if (amount != null) lines.add(l10n.amount2(_peso(amount)));
+        if (payment?.reference != null) lines.add(l10n.gcashReference(payment!.reference));
+        if (payment != null) lines.add(l10n.receipt2(payment.hasReceipt ? l10n.uploaded : l10n.notProvided));
+        if (submitted != null) lines.add(l10n.submitted2(_formatDate(submitted)));
+        lines.add(l10n.statusPendingAdminApproval);
+        lines.add(l10n.youStayOnYourCurrentPlan);
         break;
       case SubscriptionService.statusActive:
         icon = Icons.verified_rounded;
         accent = AppColors.primaryGreen;
         background = AppColors.elevatedSurface;
-        title = 'Subscription Active';
-        lines.add('Plan: $planName');
-        lines.add('Status: Active');
+        title = l10n.subscriptionActive;
+        lines.add(l10n.plan2(planName));
+        lines.add(l10n.statusActive);
         final approved = _service.approvedAt;
-        if (approved != null) lines.add('Approved: ${_formatDate(approved)}');
+        if (approved != null) lines.add(l10n.approved2(_formatDate(approved)));
         final expires = _service.expiresAt;
-        if (expires != null) lines.add('Valid until: ${_formatDate(expires)}');
+        if (expires != null) lines.add(l10n.validUntil(_formatDate(expires)));
         for (final benefit in _activeBenefits(_service.currentPlan)) {
           lines.add('• $benefit');
         }
         if (pendingPlan != null) {
-          lines.add('Your ${pendingPlan.name} payment is waiting for admin verification.');
+          lines.add(l10n.yourPaymentIsWaitingForAdmin2(pendingPlan.name));
         }
         break;
       case SubscriptionService.statusRejected:
         icon = Icons.cancel_outlined;
         accent = AppColors.error;
         background = AppColors.errorSoft;
-        title = 'Payment Rejected';
-        lines.add('Plan: $planName');
+        title = l10n.paymentRejected;
+        lines.add(l10n.plan2(planName));
         final reason = _service.rejectionReason;
-        if (reason != null) lines.add('Reason: $reason');
-        lines.add('Status: Rejected');
+        if (reason != null) lines.add(l10n.reason(reason));
+        lines.add(l10n.statusRejected);
         break;
       case SubscriptionService.statusExpired:
         icon = Icons.event_busy_rounded;
         accent = AppColors.secondaryText;
         background = AppColors.elevatedSurface;
-        title = _service.statusPlan.id == SubscriptionPlan.trial.id ? 'Pro Trial Ended' : 'Subscription Expired';
+        title = _service.statusPlan.id == SubscriptionPlan.trial.id ? l10n.proTrialEnded : l10n.subscriptionExpired;
         lines.add(_service.statusPlan.id == SubscriptionPlan.trial.id
-            ? 'Your 14-day trial has ended. Your store is on the Free plan; your products and data are kept.'
-            : 'Your $planName plan has expired. Your products and data are kept — subscribe again to restore its benefits.');
+            ? l10n.your14DayTrialHasEnded
+            : l10n.yourPlanHasExpiredYourProducts(planName));
         break;
       default:
         icon = Icons.info_outline_rounded;
         accent = AppColors.secondaryText;
         background = AppColors.elevatedSurface;
-        title = 'Subscription Cancelled';
-        lines.add('Your store is on the Free plan.');
+        title = l10n.subscriptionCancelled;
+        lines.add(l10n.yourStoreIsOnTheFree);
     }
 
     return Container(
@@ -441,7 +441,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     child: ElevatedButton.icon(
                       onPressed: () => _handlePlanSelection(_service.statusPlan),
                       icon: const Icon(Icons.refresh_rounded, size: 20),
-                      label: const Text('Submit New Payment', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.body)),
+                      label: Text(l10n.submitNewPayment, style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.body)),
                     ),
                   ),
                 ],
@@ -449,7 +449,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Refresh status',
+            tooltip: l10n.refreshStatus,
             onPressed: _isRefreshing ? null : _refreshStatus,
             icon: _isRefreshing
                 ? SizedBox(
@@ -469,11 +469,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     if (!plan.isPaid) return const [];
     final isPremium = plan.id == SubscriptionPlan.premium.id;
     return [
-      if (isPremium) 'Everything in Pro' else 'Add your store to the Nearby Stores map',
-      '${plan.aiScans} AI Freshness Scans ${plan.aiScanPeriod}',
-      'Up to ${plan.maximumProducts} active products',
-      'Promote & feature products, advanced analytics, scheduled sales',
-      if (isPremium) 'Up to 10 store locations and downloadable sales reports',
+      if (isPremium) l10n.everythingInPro else l10n.addYourStoreToTheNearby,
+      l10n.aiFreshnessScans(plan.aiScans, plan.aiScanPeriodText),
+      l10n.upToActiveProducts(plan.maximumProducts),
+      l10n.promoteFeatureProductsAdvancedAnalyticsScheduled,
+      if (isPremium) l10n.upTo10StoreLocationsAnd,
     ];
   }
 
@@ -486,23 +486,23 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     final isPaid = _service.isPro;
     final expires = isPaid ? _service.expiresAt : (_service.isTrialActive ? _service.trialEndsAt : null);
     final statusLabel = switch (_service.status) {
-      SubscriptionService.statusActive => 'ACTIVE',
+      SubscriptionService.statusActive => l10n.active,
       SubscriptionService.statusTrial => 'TRIAL',
-      SubscriptionService.statusPending => 'PENDING APPROVAL',
-      SubscriptionService.statusExpired => 'EXPIRED',
-      SubscriptionService.statusCancelled => 'CANCELLED',
-      SubscriptionService.statusRejected => 'REJECTED',
-      _ => 'FREE',
+      SubscriptionService.statusPending => l10n.pendingApproval,
+      SubscriptionService.statusExpired => l10n.expired,
+      SubscriptionService.statusCancelled => l10n.cancelled2,
+      SubscriptionService.statusRejected => l10n.rejected2,
+      _ => l10n.free,
     };
 
-    const lockedRows = <(String, String, String)>[
-      (PlanFeature.promote, 'Promote products', 'Pro'),
-      (PlanFeature.featured, 'Featured products', 'Pro'),
-      (PlanFeature.advancedAnalytics, 'Advanced store analytics', 'Pro'),
-      (PlanFeature.scheduledSale, 'Scheduled Bagsak Presyo sale', 'Pro'),
-      (PlanFeature.storeCustomization, 'Store banner, hours & delivery', 'Pro'),
-      (PlanFeature.multipleLocations, 'Multiple store locations', 'Premium'),
-      (PlanFeature.salesReport, 'Downloadable sales report', 'Premium'),
+    final lockedRows = <(String, String, String)>[
+      (PlanFeature.promote, l10n.promoteProducts, 'Pro'),
+      (PlanFeature.featured, l10n.featuredProducts, 'Pro'),
+      (PlanFeature.advancedAnalytics, l10n.advancedStoreAnalytics, 'Pro'),
+      (PlanFeature.scheduledSale, l10n.scheduledBagsakPresyoSale, 'Pro'),
+      (PlanFeature.storeCustomization, l10n.storeBannerHoursDelivery, 'Pro'),
+      (PlanFeature.multipleLocations, l10n.multipleStoreLocations, 'Premium'),
+      (PlanFeature.salesReport, l10n.downloadableSalesReport, 'Premium'),
     ];
 
     return Container(
@@ -516,7 +516,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Current plan', style: context.text.bodySmall),
+          Text(l10n.currentPlan, style: context.text.bodySmall),
           const SizedBox(height: AppSpace.xxs),
           Row(
             children: [
@@ -540,24 +540,23 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           if (expires != null)
             Padding(
               padding: const EdgeInsets.only(top: AppSpace.xs),
-              child: Text('Expires ${_formatDate(expires)}',
+              child: Text(l10n.expires(_formatDate(expires)),
                   style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText)),
             ),
           const SizedBox(height: AppSpace.md),
           _buildAiUsageCard(),
           const SizedBox(height: AppSpace.sm),
-          UsageMeter(label: 'Products', used: _service.productsUsed, limit: _service.productLimit),
+          UsageMeter(label: l10n.products, used: _service.productsUsed, limit: _service.productLimit),
           if (_service.productsOverLimit > 0)
             Text(
-              '${_service.productsOverLimit} product(s) are hidden from buyers because they exceed your plan. '
-              'They are kept and come back when you upgrade.',
+              l10n.productSAreHiddenFromBuyers(_service.productsOverLimit),
               style: TextStyle(fontSize: AppTextSize.small, color: AppColors.error),
             ),
           if (_service.locationLimit > 0)
-            UsageMeter(label: 'Locations', used: _service.locationsUsed, limit: _service.locationLimit),
+            UsageMeter(label: l10n.locations, used: _service.locationsUsed, limit: _service.locationLimit),
           if (_service.promotionLimit > 0) ...[
-            UsageMeter(label: 'Promotions this month', used: _service.promotionsUsed, limit: _service.promotionLimit),
-            UsageMeter(label: 'Featured this month', used: _service.featuredProductsUsed, limit: _service.featuredLimit),
+            UsageMeter(label: l10n.promotionsThisMonth, used: _service.promotionsUsed, limit: _service.promotionLimit),
+            UsageMeter(label: l10n.featuredThisMonth, used: _service.featuredProductsUsed, limit: _service.featuredLimit),
           ],
           const SizedBox(height: AppSpace.md),
           for (final (feature, name, required) in lockedRows)
@@ -580,7 +579,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   if (!_service.hasFeature(feature)) ...[
                     const SizedBox(width: AppSpace.sm),
                     Flexible(
-                      child: Text('Upgrade to $required',
+                      child: Text(l10n.upgradeTo(required),
                           textAlign: TextAlign.end,
                           style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w700, color: AppColors.warning)),
                     ),
@@ -617,14 +616,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               Icon(Icons.auto_awesome_rounded, size: 20, color: AppColors.primaryGreen),
               const SizedBox(width: AppSpace.sm),
               Expanded(
-                child: Text('AI Freshness',
+                child: Text(l10n.aiFreshness,
                     style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.bold, color: AppColors.primaryGreen)),
               ),
             ],
           ),
           const SizedBox(height: AppSpace.xs),
           Text(
-            '$remaining / $limit scans remaining',
+            l10n.scansRemaining(remaining, limit),
             style: TextStyle(
               fontSize: AppTextSize.title,
               fontWeight: FontWeight.w800,
@@ -646,9 +645,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           const SizedBox(height: AppSpace.xs),
           Text(
             [
-              '$limit scans ${_service.aiScanPeriodLabel}',
-              if (resets != null) 'renews ${_formatDate(resets)}',
-              if (bonus > 0) '+$bonus bonus',
+              l10n.scans(limit, _service.aiScanPeriodLabel),
+              if (resets != null) l10n.renews(_formatDate(resets)),
+              if (bonus > 0) l10n.bonus(bonus),
             ].join(' · '),
             style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
           ),
@@ -673,7 +672,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Payment history',
+          Text(l10n.paymentHistory,
               style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold, color: AppColors.primaryGreen)),
           for (final payment in _service.payments) ...[
             const SizedBox(height: AppSpace.md),
@@ -687,12 +686,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Widget _buildPaymentRow(SubscriptionPayment payment) {
-    final Color statusColor = switch (payment.statusLabel) {
-      'Approved' => AppColors.primaryGreen,
-      'Rejected' => AppColors.error,
-      'Withdrawn' => AppColors.secondaryText,
-      _ => AppColors.warning,
-    };
+    // statusLabel is in the app language, so compare it with the same words.
+    final label = payment.statusLabel;
+    final Color statusColor = label == l10n.approved
+        ? AppColors.primaryGreen
+        : label == l10n.rejected
+            ? AppColors.error
+            : label == l10n.withdrawn
+                ? AppColors.secondaryText
+                : AppColors.warning;
     final amountText = _peso(payment.amountPaid ?? payment.price);
     final details = TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText, height: 1.35);
 
@@ -710,20 +712,20 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         ),
         const SizedBox(height: AppSpace.xxs),
         Text(payment.methodLabel, style: details),
-        if (payment.reference != null) Text('Reference: ${payment.reference}', style: details),
-        if (payment.submittedAt != null) Text('Submitted: ${_formatDate(payment.submittedAt!)}', style: details),
-        Text('Receipt: ${payment.hasReceipt ? 'Uploaded' : 'Not provided'}', style: details),
+        if (payment.reference != null) Text(l10n.reference(payment.reference), style: details),
+        if (payment.submittedAt != null) Text(l10n.submitted2(_formatDate(payment.submittedAt!)), style: details),
+        Text(l10n.receipt2(payment.hasReceipt ? l10n.uploaded : l10n.notProvided), style: details),
         Text.rich(
           TextSpan(children: [
-            TextSpan(text: 'Status: ', style: details),
+            TextSpan(text: l10n.status2, style: details),
             TextSpan(
               text: payment.statusLabel,
               style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w700, color: statusColor),
             ),
           ]),
         ),
-        if (payment.statusLabel == 'Rejected' && payment.rejectionReason != null)
-          Text('Reason: ${payment.rejectionReason}', style: TextStyle(fontSize: AppTextSize.small, color: AppColors.error)),
+        if (payment.statusLabel == l10n.rejected && payment.rejectionReason != null)
+          Text(l10n.reason(payment.rejectionReason), style: TextStyle(fontSize: AppTextSize.small, color: AppColors.error)),
       ],
     );
   }
@@ -733,7 +735,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     final isActive = _service.currentPlan.id == plan.id;
     if (isActive) {
       return _buildPlanButton(
-        label: '${plan.name} Active',
+        label: l10n.active3(plan.name),
         isCurrent: true,
         isPrimary: true,
         onPressed: null,
@@ -743,7 +745,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       return _buildPendingButton();
     }
     return _buildPlanButton(
-      label: 'Subscribe to ${plan.name}',
+      label: l10n.subscribeTo(plan.name),
       isCurrent: false,
       isPrimary: true,
       onPressed: () => _handlePlanSelection(plan),
@@ -766,7 +768,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           SizedBox(width: AppSpace.sm),
           Flexible(
             child: Text(
-              'Waiting for Verification',
+              l10n.waitingForVerification,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: AppColors.warning,
@@ -793,12 +795,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Free',
+            l10n.free2,
             style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
           ),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'Basic selling features for beginner sellers.',
+            l10n.planDescriptionFree,
             style: context.text.bodySmall,
           ),
           const SizedBox(height: AppSpace.lg),
@@ -818,7 +820,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
               Flexible(
                 child: Text(
-                  ' forever',
+                  ' ${l10n.forever}',
                   style: TextStyle(
                     fontSize: AppTextSize.body,
                     color: AppColors.secondaryText,
@@ -834,18 +836,18 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           Divider(height: 1, color: AppColors.border),
           const SizedBox(height: AppSpace.lg),
 
-          _buildFeatureRow('Maximum active products: 10', isIncluded: true),
-          _buildFeatureRow('New sellers start with a 14-day Pro Trial', isIncluded: true),
-          _buildFeatureRow('Browse, search, order & chat', isIncluded: true),
-          _buildFeatureRow('Basic sales summary & reminders', isIncluded: true),
-          _buildFeatureRow('Bulk pricing, pre-orders, new harvest alerts', isIncluded: true),
-          _buildFeatureRow('Promote / Feature products', isIncluded: false),
-          _buildFeatureRow('Add your store to the map', isIncluded: false),
+          _buildFeatureRow(l10n.maximumActiveProducts10, isIncluded: true),
+          _buildFeatureRow(l10n.newSellersStartWithA14, isIncluded: true),
+          _buildFeatureRow(l10n.browseSearchOrderChat, isIncluded: true),
+          _buildFeatureRow(l10n.basicSalesSummaryReminders, isIncluded: true),
+          _buildFeatureRow(l10n.bulkPricingPreOrdersNewHarvest, isIncluded: true),
+          _buildFeatureRow(l10n.promoteFeatureProducts, isIncluded: false),
+          _buildFeatureRow(l10n.addYourStoreToTheMap, isIncluded: false),
 
           if (isRowLayout) const Spacer() else const SizedBox(height: AppSpace.xl),
 
           _buildPlanButton(
-            label: isCurrent ? 'Current Plan' : 'Select Free',
+            label: isCurrent ? l10n.currentPlan2 : l10n.selectFree,
             isCurrent: isCurrent,
             isPrimary: false,
             onPressed: isCurrent ? null : () => _handlePlanSelection(SubscriptionPlan.free),
@@ -880,7 +882,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           ),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'Perfect for established sellers looking to scale.',
+            l10n.planDescriptionPro,
             style: context.text.bodySmall,
           ),
           const SizedBox(height: AppSpace.lg),
@@ -900,7 +902,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
               Flexible(
                 child: Text(
-                  ' / 1 month',
+                  ' ${l10n.perOneMonth}',
                   style: TextStyle(
                     fontSize: AppTextSize.body,
                     color: AppColors.secondaryText,
@@ -916,14 +918,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           Divider(height: 1, color: AppColors.border),
           const SizedBox(height: AppSpace.lg),
 
-          _buildFeatureRow('Everything in Free, plus:', isIncluded: true),
-          _buildFeatureRow('Maximum active products: 50', isIncluded: true),
-          _buildFeatureRow('Promote & Feature (1 each per month)', isIncluded: true),
-          _buildFeatureRow('Priority listing & priority support', isIncluded: true),
-          _buildFeatureRow('Advanced store analytics', isIncluded: true),
-          _buildFeatureRow('Scheduled Bagsak Presyo sales', isIncluded: true),
-          _buildFeatureRow('Store banner, hours & delivery settings', isIncluded: true),
-          _buildFeatureRow("Your store on buyers' Nearby Stores map", isIncluded: true),
+          _buildFeatureRow(l10n.everythingInFreePlus, isIncluded: true),
+          _buildFeatureRow(l10n.maximumActiveProducts50, isIncluded: true),
+          _buildFeatureRow(l10n.promoteFeature1EachPerMonth, isIncluded: true),
+          _buildFeatureRow(l10n.priorityListingPrioritySupport, isIncluded: true),
+          _buildFeatureRow(l10n.advancedStoreAnalytics, isIncluded: true),
+          _buildFeatureRow(l10n.scheduledBagsakPresyoSales, isIncluded: true),
+          _buildFeatureRow(l10n.storeBannerHoursDeliverySettings, isIncluded: true),
+          _buildFeatureRow(l10n.yourStoreOnBuyersNearbyStores, isIncluded: true),
 
           if (isRowLayout) const Spacer() else const SizedBox(height: AppSpace.xl),
 
@@ -958,7 +960,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           ),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'Ultimate tools and highest visibility for top sellers.',
+            l10n.planDescriptionPremium,
             style: context.text.bodySmall,
           ),
           const SizedBox(height: AppSpace.lg),
@@ -978,7 +980,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
               Flexible(
                 child: Text(
-                  ' / 3 months',
+                  ' ${l10n.perThreeMonths}',
                   style: TextStyle(
                     fontSize: AppTextSize.body,
                     color: AppColors.secondaryText,
@@ -994,11 +996,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           Divider(height: 1, color: AppColors.border),
           const SizedBox(height: AppSpace.lg),
 
-          _buildFeatureRow('Everything in Pro, plus:', isIncluded: true),
-          _buildFeatureRow('Maximum active products: 100', isIncluded: true),
-          _buildFeatureRow('Promote & Feature (3 each per month)', isIncluded: true),
-          _buildFeatureRow('Up to 10 store locations', isIncluded: true),
-          _buildFeatureRow('Downloadable sales reports', isIncluded: true),
+          _buildFeatureRow(l10n.everythingInProPlus, isIncluded: true),
+          _buildFeatureRow(l10n.maximumActiveProducts100, isIncluded: true),
+          _buildFeatureRow(l10n.promoteFeature3EachPerMonth, isIncluded: true),
+          _buildFeatureRow(l10n.upTo10StoreLocations, isIncluded: true),
+          _buildFeatureRow(l10n.downloadableSalesReports, isIncluded: true),
 
           if (isRowLayout) const Spacer() else const SizedBox(height: AppSpace.xl),
 
@@ -1028,11 +1030,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${plan.aiScans} AI Freshness Scans',
+                  l10n.aiFreshnessScans2(plan.aiScans),
                   style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w800, color: AppColors.primaryGreen),
                 ),
                 Text(
-                  plan.aiScanPeriod,
+                  plan.aiScanPeriodText,
                   style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
                 ),
               ],

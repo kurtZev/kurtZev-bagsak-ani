@@ -3,6 +3,7 @@ import 'product_image.dart';
 import 'product_variant.dart';
 
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// One wholesale tier: at least [minQuantity] units cost [unitPrice] each.
 class BulkPriceTier {
   final double minQuantity;
@@ -230,7 +231,7 @@ class Product {
   int get stockQty => quantity.toInt();
   bool get isActive => isAvailable;
   String get imageUrl => image ?? '';
-  String get stock => '${formatAmount(quantity, unit)} in stock';
+  String get stock => l10n.inStock(formatAmount(quantity, unit));
 
   /// All gallery photo URLs, primary first then by display order. Falls back
   /// to the single legacy [image] for products with no gallery entries yet,
@@ -306,7 +307,7 @@ class Product {
   // Formatted distance helper (e.g. "1.2 km away")
   String? get formattedDistance {
     if (distanceKm == null) return null;
-    return '${distanceKm!.toStringAsFixed(1)} km away';
+    return l10n.kmAway(distanceKm!.toStringAsFixed(1));
   }
 
   // ── Bagsak Presyo computed getters ────────────────────────────────────────
@@ -324,7 +325,7 @@ class Product {
   /// Formatted discount, e.g. "25% OFF"
   String get discountPercentString {
     if (bagsakDiscountPercentage == null) return '';
-    return '${bagsakDiscountPercentage!.toStringAsFixed(0)}% OFF';
+    return l10n.off2(bagsakDiscountPercentage!.toStringAsFixed(0));
   }
 
   /// Amount saved, formatted as ₱XX.XX
@@ -332,18 +333,18 @@ class Product {
     if (!isBagsakCurrentlyActive) return '';
     final savings = bagsakSavingsAmount;
     if (savings == null || savings <= 0) return '';
-    return '${formatPeso(savings)} savings';
+    return l10n.savings(formatPeso(savings));
   }
 
   /// Formatted expiry for display, e.g. "Ends Sep 6, 2:00 PM"
   String? get bagsakExpiresFormatted {
     if (bagsakExpiresAt == null) return null;
     final dt = bagsakExpiresAt!.toLocal();
-    final months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    final months = [l10n.monthJan,l10n.monthFeb,l10n.monthMar,l10n.monthApr,l10n.monthMay,l10n.monthJun,l10n.monthJul,l10n.monthAug,l10n.monthSep,l10n.monthOct,l10n.monthNov,l10n.monthDec];
     final hour = dt.hour > 12 ? dt.hour - 12 : (dt.hour == 0 ? 12 : dt.hour);
-    final ampm = dt.hour >= 12 ? 'PM' : 'AM';
+    final ampm = dt.hour >= 12 ? l10n.timePm : l10n.timeAm;
     final min = dt.minute.toString().padLeft(2, '0');
-    return 'Ends ${months[dt.month - 1]} ${dt.day}, $hour:$min $ampm';
+    return l10n.ends(months[dt.month - 1], dt.day, hour, min, ampm);
   }
 
   /// The running or upcoming scheduled sale, if the seller has one.

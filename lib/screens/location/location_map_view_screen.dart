@@ -6,6 +6,7 @@ import '../../widgets/map/location_picker_map.dart';
 import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Read-only map viewer, shared by every "View on Map" button in the app:
 ///
 ///  * the buyer looking at a farm from the product / shop screen,
@@ -20,7 +21,7 @@ class LocationMapViewScreen extends StatelessWidget {
 
   /// The farm / seller pin, when this view shows one.
   final GeoPoint? sellerLocation;
-  final String sellerLabel;
+  final String? sellerLabel;
   final String sellerAddress;
 
   /// The buyer's drop-off pin, when this view shows one.
@@ -39,7 +40,7 @@ class LocationMapViewScreen extends StatelessWidget {
     super.key,
     required this.title,
     this.sellerLocation,
-    this.sellerLabel = 'Farm / Seller Location',
+    this.sellerLabel,
     this.sellerAddress = '',
     this.deliveryLocation,
     this.deliveryLabel = 'Delivery Location',
@@ -92,8 +93,8 @@ class LocationMapViewScreen extends StatelessWidget {
                           sellerLocation: sellerLocation,
                           showSellerMarker: sellerLocation != null,
                           showDeliveryMarker: deliveryLocation != null,
-                          sellerLabel: sellerLabel,
-                          deliveryLabel: deliveryLabel,
+                          sellerLabel: sellerLabel ?? l10n.farmSellerLocation,
+                          deliveryLabel: (deliveryLabel == 'Delivery Location' ? l10n.deliveryLocation : deliveryLabel),
                           // Viewing only: no pin moves, and no GPS prompt.
                           allowLocationSelection: false,
                           allowCurrentLocation: false,
@@ -123,7 +124,7 @@ class LocationMapViewScreen extends StatelessWidget {
         children: [
           IconButton(
             onPressed: () => Navigator.maybePop(context),
-            tooltip: 'Back',
+            tooltip: l10n.back,
             icon: Icon(
               Icons.arrow_back_rounded,
               color: AppColors.primaryGreen,
@@ -156,7 +157,7 @@ class LocationMapViewScreen extends StatelessWidget {
             Icon(Icons.location_off_outlined, size: 44, color: AppColors.secondaryText),
             const SizedBox(height: AppSpace.md),
             Text(
-              'Not on the map yet',
+              l10n.notOnTheMapYet,
               style: context.text.titleMedium,
             ),
             if (sellerAddress.isNotEmpty || deliveryAddress.isNotEmpty) ...[
@@ -189,7 +190,7 @@ class LocationMapViewScreen extends StatelessWidget {
           children: [
             if (sellerLocation != null)
               _locationBlock(
-                label: sellerLabel,
+                label: sellerLabel ?? l10n.farmSellerLocation,
                 address: sellerAddress,
                 point: sellerLocation!,
               ),
@@ -199,7 +200,7 @@ class LocationMapViewScreen extends StatelessWidget {
 
             if (deliveryLocation != null)
               _locationBlock(
-                label: deliveryLabel,
+                label: (deliveryLabel == 'Delivery Location' ? l10n.deliveryLocation : deliveryLabel),
                 address: deliveryAddress,
                 point: deliveryLocation!,
               ),
@@ -207,7 +208,7 @@ class LocationMapViewScreen extends StatelessWidget {
             if (deliveryInstructions.trim().isNotEmpty) ...[
               const SizedBox(height: AppSpace.md),
               Text(
-                'Note: ${deliveryInstructions.trim()}',
+                l10n.note(deliveryInstructions.trim()),
                 style: TextStyle(
                   fontSize: AppTextSize.body,
                   color: AppColors.primaryText,
@@ -224,7 +225,7 @@ class LocationMapViewScreen extends StatelessWidget {
                   const SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: Text(
-                      'About ${formatDistanceKm(distance)} apart (straight line)',
+                      l10n.aboutApartStraightLine(formatDistanceKm(distance)),
                       style: context.text.titleSmall,
                     ),
                   ),

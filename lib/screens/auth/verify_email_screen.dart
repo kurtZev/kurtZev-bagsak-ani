@@ -14,6 +14,7 @@ import '../../widgets/app_snackbar.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Waits for the user to open the verification link Firebase emailed, to
 /// prove the email belongs to them. Shown after sign-up and when an
 /// unverified account logs in; the app stays signed in to Firebase meanwhile.
@@ -56,11 +57,11 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (widget.linkSent) {
-      _status = 'We sent a verification link to';
+      _status = l10n.weSentAVerificationLinkTo;
       _cooldown = widget.initialCooldown;
       _runCooldownTimer();
     } else {
-      _status = 'We could not send the email just now. Tap "Resend email" to get a verification link at';
+      _status = l10n.weCouldNotSendTheEmail;
     }
   }
 
@@ -90,16 +91,16 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
   /// A message for the user; never includes server internals.
   String _messageFor(Object e) {
     if (e is NetworkException) {
-      return 'Network error. Please check your connection and try again.';
+      return l10n.networkErrorPleaseCheckYourConnection;
     }
     if (e is EmailVerificationRequired) {
-      return 'Your email is not verified yet. Open the link in the email we sent, then tap "I\'ve verified my email".';
+      return l10n.yourEmailIsNotVerifiedYet;
     }
     if (e is ApiException) {
-      if (e.statusCode == 429) return 'Too many requests. Please wait a few minutes and try again.';
+      if (e.statusCode == 429) return l10n.tooManyRequestsPleaseWaitA2;
       return e.message;
     }
-    return 'Something went wrong. Please try again.';
+    return l10n.somethingWentWrongPleaseTryAgain;
   }
 
   /// [quiet]: an automatic check (app resumed) that shows nothing while the
@@ -121,7 +122,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
         addressService.fetchAddresses();
       } catch (_) {}
 
-      _showMessage('Email verified. Welcome to BagsakAni!');
+      _showMessage(l10n.emailVerifiedWelcomeToBagsakani);
       openAccountHome(Navigator.of(context), auth);
     } catch (e) {
       if (!mounted) return;
@@ -141,9 +142,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
     try {
       await context.read<AuthProvider>().resendVerificationEmail();
       if (!mounted) return;
-      setState(() => _status = 'We sent a new verification link to');
+      setState(() => _status = l10n.weSentANewVerificationLink);
       _startCooldown(widget.initialCooldown);
-      _showMessage('A new link is on its way. Check your inbox and spam folder.');
+      _showMessage(l10n.aNewLinkIsOnIts);
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = _messageFor(e));
@@ -205,7 +206,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
                 ),
                 const SizedBox(height: AppSpace.xl),
                 Text(
-                  'Verify your email',
+                  l10n.verifyYourEmail,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: AppTextSize.headline,
@@ -231,8 +232,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
                 ),
                 const SizedBox(height: AppSpace.sm),
                 Text(
-                  'Open the link in that email, then come back and tap "I\'ve verified my email". '
-                  'Check your spam folder if you don\'t see it.',
+                  l10n.openTheLinkInThatEmail,
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: AppTextSize.body, height: 1.4, color: AppColors.primaryText),
                 ),
@@ -258,7 +258,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
                               child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
                             )
                           : const Icon(Icons.verified_outlined),
-                      label: const Text("I've verified my email"),
+                      label: Text(l10n.iVeVerifiedMyEmail),
                     ),
                   ),
                 ),
@@ -274,14 +274,14 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindi
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.refresh_rounded, size: 22),
-                    label: Text(_cooldown > 0 ? 'Resend email (${_cooldown}s)' : 'Resend email'),
+                    label: Text(_cooldown > 0 ? l10n.resendEmailS(_cooldown) : l10n.resendEmail),
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   ),
                 ),
                 const SizedBox(height: AppSpace.sm),
                 TextButton(
                   onPressed: busy ? null : _leave,
-                  child: const Text('Back to login'),
+                  child: Text(l10n.backToLogin),
                 ),
               ],
             ),

@@ -8,6 +8,7 @@ import 'verification_result_screen.dart';
 import 'verification_widgets.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Shortest side, in pixels, the backend accepts for a selfie.
 const int kMinSelfieSide = 320;
 
@@ -137,34 +138,34 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> {
     } else if (passed) {
       bottom = VerificationPrimaryButton(
         key: const ValueKey('continue_after_selfie'),
-        label: 'Continue',
+        label: l10n.continueLabel,
         icon: Icons.arrow_forward_rounded,
         onPressed: _continueAfterSelfie,
       );
     } else if (_needsNewIdPhoto) {
       bottom = VerificationPrimaryButton(
         key: const ValueKey('retake_id_photo'),
-        label: 'Take a new photo of my ID',
+        label: l10n.takeANewPhotoOfMy,
         icon: Icons.badge_outlined,
         onPressed: _retakeIdPhoto,
       );
     } else if (selfie != null) {
       bottom = VerificationPrimaryButton(
         key: const ValueKey('submit_selfie'),
-        label: 'Check my selfie',
+        label: l10n.checkMySelfie,
         icon: Icons.upload_rounded,
         onPressed: _submit,
       );
     }
 
     return VerificationScaffold(
-      title: 'Take a selfie',
+      title: l10n.takeASelfie,
       step: 2,
       bottom: bottom,
       child: _submitting
           ? VerificationProcessingView(
-              title: 'Checking your selfie…',
-              message: 'We are matching your face to your ID and checking that the photo is live.',
+              title: l10n.checkingYourSelfie,
+              message: l10n.weAreMatchingYourFaceTo,
               progress: _progress,
             )
           : Column(
@@ -174,7 +175,7 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> {
                   VerificationNotice(
                     key: const ValueKey('selfie_result'),
                     icon: passed ? Icons.check_circle_rounded : Icons.error_outline_rounded,
-                    title: passed ? 'Selfie matched' : 'Please try again',
+                    title: passed ? l10n.selfieMatched : l10n.pleaseTryAgain2,
                     message: result.message,
                     tone: passed ? NoticeTone.success : NoticeTone.error,
                   ),
@@ -194,14 +195,14 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> {
                     padding: const EdgeInsets.all(AppSpace.lg),
                     decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
                     child: Column(
-                      children: const [
-                        _Tip(icon: Icons.wb_sunny_outlined, text: 'Stand in a bright place, facing the light.'),
-                        _Tip(icon: Icons.face_rounded, text: 'Look straight at the camera. Keep your whole face in view.'),
-                        _Tip(icon: Icons.no_photography_outlined, text: 'Remove hats, sunglasses and masks.'),
-                        _Tip(icon: Icons.person_outline_rounded, text: 'Only you should be in the photo.'),
+                      children: [
+                        _Tip(icon: Icons.wb_sunny_outlined, text: l10n.standInABrightPlaceFacing),
+                        _Tip(icon: Icons.face_rounded, text: l10n.lookStraightAtTheCameraKeep),
+                        _Tip(icon: Icons.no_photography_outlined, text: l10n.removeHatsSunglassesAndMasks),
+                        _Tip(icon: Icons.person_outline_rounded, text: l10n.onlyYouShouldBeInThe),
                         _Tip(
                           icon: Icons.camera_front_outlined,
-                          text: 'Take the selfie now. A photo of a photo or a screen will not pass.',
+                          text: l10n.takeTheSelfieNowAPhoto,
                         ),
                       ],
                     ),
@@ -232,7 +233,7 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> {
                             height: 220,
                             color: AppColors.inputBackground,
                             alignment: Alignment.center,
-                            child: Text('Preview not available', style: TextStyle(color: AppColors.secondaryText)),
+                            child: Text(l10n.previewNotAvailable, style: TextStyle(color: AppColors.secondaryText)),
                           ),
                         ),
                       ),
@@ -245,14 +246,14 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> {
                   if (selfie == null)
                     VerificationPrimaryButton(
                       key: const ValueKey('take_selfie'),
-                      label: 'Take selfie',
+                      label: l10n.takeSelfie,
                       icon: Icons.camera_front_rounded,
                       onPressed: _takeSelfie,
                     )
                   else
                     VerificationSecondaryButton(
                       key: const ValueKey('retake_selfie'),
-                      label: 'Retake',
+                      label: l10n.retake,
                       icon: Icons.refresh_rounded,
                       onPressed: _takeSelfie,
                     ),

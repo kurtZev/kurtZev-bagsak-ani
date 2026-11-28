@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// A Firebase Authentication failure, already turned into a message that is
 /// safe to show the user. [code] is the raw Firebase code, kept for logic and
@@ -255,47 +256,47 @@ class FirebaseAuthService {
     switch (code) {
       case 'invalid-phone-number':
       case 'missing-phone-number':
-        return 'Please enter a valid Philippine mobile number.';
+        return l10n.pleaseEnterAValidPhilippineMobile;
       case 'invalid-verification-code':
-        return 'The verification code is incorrect.';
+        return l10n.theVerificationCodeIsIncorrect;
       case 'missing-verification-code':
-        return 'Please enter the 6-digit code.';
+        return l10n.pleaseEnterThe6DigitCode;
       case 'session-expired':
       case 'code-expired':
-        return 'The code has expired. Please request a new code.';
+        return l10n.theCodeHasExpiredPleaseRequest;
       case 'invalid-verification-id':
       case 'missing-verification-id':
-        return 'This code is no longer valid. Please request a new code.';
+        return l10n.thisCodeIsNoLongerValid;
       case 'too-many-requests':
-        return 'Too many attempts. Please wait before trying again.';
+        return l10n.tooManyAttemptsPleaseWaitBefore;
       case 'quota-exceeded':
-        return 'We cannot send more codes right now. Please try again later.';
+        return l10n.weCannotSendMoreCodesRight;
       case 'network-request-failed':
         return sending
-            ? 'Unable to send the code. Please check your internet connection.'
-            : 'Unable to check the code. Please check your internet connection.';
+            ? l10n.unableToSendTheCodePlease
+            : l10n.unableToCheckTheCodePlease;
       case 'credential-already-in-use':
       case 'account-exists-with-different-credential':
-        return 'This mobile number is already verified on another BagsakAni account.';
+        return l10n.thisMobileNumberIsAlreadyVerified;
       case 'no-current-user':
       case 'user-not-found':
       case 'user-disabled':
       case 'user-token-expired':
       case 'requires-recent-login':
-        return 'Please log out and log in again, then verify your phone number.';
+        return l10n.pleaseLogOutAndLogIn;
       case 'operation-not-allowed':
-        return 'Phone verification is not available right now. Please try again later.';
+        return l10n.phoneVerificationIsNotAvailableRight;
       case 'app-not-authorized':
       case 'invalid-app-credential':
       case 'missing-app-credential':
       case 'missing-client-identifier':
       case 'captcha-check-failed':
       case 'web-context-cancelled':
-        return 'We could not check this device for phone verification. Please try again later.';
+        return l10n.weCouldNotCheckThisDevice;
       default:
         return sending
-            ? 'Unable to send the code. Please try again.'
-            : 'We could not verify your phone number. Please try again.';
+            ? l10n.unableToSendTheCodePlease2
+            : l10n.weCouldNotVerifyYourPhone;
     }
   }
 
@@ -304,11 +305,11 @@ class FirebaseAuthService {
   static String messageForCode(String code) {
     switch (code) {
       case 'invalid-email':
-        return 'Please enter a valid email address.';
+        return l10n.pleaseEnterAValidEmailAddress;
       case 'weak-password':
-        return 'Password is too weak. Please choose a stronger password.';
+        return l10n.passwordIsTooWeakPleaseChoose;
       case 'email-already-in-use':
-        return 'An account with this email already exists. Try logging in instead.';
+        return l10n.anAccountWithThisEmailAlready;
       // One message for all of these, so a failed login never reveals
       // whether the email is registered. Newer Firebase projects already
       // report every case as invalid-credential.
@@ -316,22 +317,22 @@ class FirebaseAuthService {
       case 'user-not-found':
       case 'invalid-credential':
       case 'INVALID_LOGIN_CREDENTIALS':
-        return 'Incorrect email or password.';
+        return l10n.incorrectEmailOrPassword;
       case 'user-disabled':
-        return 'This account has been disabled. Please contact support.';
+        return l10n.thisAccountHasBeenDisabledPlease;
       case 'too-many-requests':
-        return 'Too many login attempts. Please try again later.';
+        return l10n.tooManyLoginAttemptsPleaseTry;
       case 'network-request-failed':
-        return 'Network error. Please check your connection and try again.';
+        return l10n.networkErrorPleaseCheckYourConnection;
       case 'requires-recent-login':
       case 'user-token-expired':
-        return 'Your session has expired. Please log in again.';
+        return l10n.yourSessionHasExpiredPleaseLog;
       case 'operation-not-allowed':
-        return 'This sign-in method is currently unavailable. Please try again later.';
+        return l10n.thisSignInMethodIsCurrently;
       case 'no-current-user':
-        return 'You are not signed in. Please log in again.';
+        return l10n.youAreNotSignedInPlease;
       default:
-        return 'Something went wrong. Please try again.';
+        return l10n.somethingWentWrongPleaseTryAgain;
     }
   }
 

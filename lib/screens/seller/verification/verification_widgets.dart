@@ -12,6 +12,7 @@ import 'mobile_verification_screen.dart';
 import 'selfie_capture_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Opens the camera or gallery for a verification photo. [selfie] asks for
 /// the front camera.
 typedef VerificationPhotoPicker = Future<PickedImage?> Function(
@@ -105,7 +106,7 @@ class VerificationScaffold extends StatelessWidget {
                   child: Row(
                     children: [
                       IconButton(
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                         icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
                         onPressed: () => Navigator.maybePop(context),
                       ),
@@ -153,7 +154,7 @@ class VerificationStepIndicator extends StatelessWidget {
 
   const VerificationStepIndicator({super.key, required this.current});
 
-  static const _labels = ['ID', 'Selfie', 'Review'];
+  static List<String> get _labels => [l10n.id, l10n.selfie, l10n.review];
 
   @override
   Widget build(BuildContext context) {
@@ -161,7 +162,7 @@ class VerificationStepIndicator extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Step $current of ${_labels.length}',
+          l10n.stepOf(current, _labels.length),
           style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.secondaryText),
         ),
         const SizedBox(height: AppSpace.sm),
@@ -331,7 +332,7 @@ class VerificationProcessingView extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.sm),
           Text(
-            uploading ? 'Uploading your photo… ${(progress! * 100).round()}%' : message,
+            uploading ? l10n.uploadingYourPhoto((progress! * 100).round()) : message,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, height: 1.4),
           ),
@@ -349,7 +350,7 @@ class VerificationProcessingView extends StatelessWidget {
           ],
           const SizedBox(height: AppSpace.lg),
           Text(
-            'Please keep the app open. This can take up to a minute.',
+            l10n.pleaseKeepTheAppOpenThis,
             textAlign: TextAlign.center,
             style: context.text.bodySmall,
           ),
@@ -416,8 +417,7 @@ class VerificationChecklist extends StatelessWidget {
   Widget build(BuildContext context) {
     final record = state.verification;
     final mobileNote = record != null && record.mobileVerified && record.mobileNumberMasked.isNotEmpty
-        ? '${record.mobileNumberMasked}. This shows you can receive texts on this number; '
-            'it does not prove who owns the ID.'
+        ? l10n.thisShowsYouCanReceiveTexts(record.mobileNumberMasked)
         : null;
     return Container(
       width: double.infinity,
@@ -427,16 +427,16 @@ class VerificationChecklist extends StatelessWidget {
         children: [
           // Only attempts made while the mobile step was on have one.
           if (record?.mobileVerified == true)
-            VerificationCheckRow(done: true, label: 'Mobile number verified', note: mobileNote),
-          VerificationCheckRow(done: _documentDone(record), label: 'Government ID checked'),
+            VerificationCheckRow(done: true, label: l10n.mobileNumberVerified, note: mobileNote),
+          VerificationCheckRow(done: _documentDone(record), label: l10n.governmentIdChecked),
           VerificationCheckRow(
             done: record?.faceMatchVerified == true && record?.livenessVerified == true,
-            label: 'Selfie matches your ID',
+            label: l10n.selfieMatchesYourId,
           ),
           VerificationCheckRow(
             done: state.isApproved,
-            label: 'Government ID owner confirmed',
-            note: state.isApproved ? null : 'Confirmed by a BagsakAni admin after reviewing your checks.',
+            label: l10n.governmentIdOwnerConfirmed,
+            note: state.isApproved ? null : l10n.confirmedByABagsakaniAdminAfter,
           ),
         ],
       ),

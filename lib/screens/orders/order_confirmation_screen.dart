@@ -12,6 +12,7 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class OrderConfirmationScreen extends StatelessWidget {
   const OrderConfirmationScreen({
     super.key,
@@ -53,7 +54,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                 const SizedBox(height: AppSpace.xl),
 
                 Text(
-                  'Order placed!',
+                  l10n.orderPlaced,
                   textAlign: TextAlign.center,
                   style: context.text.displaySmall!.copyWith(
                     color: AppColors.primaryGreen,
@@ -64,7 +65,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                 const SizedBox(height: AppSpace.sm),
 
                 Text(
-                  'Order #${order.orderNumber}',
+                  l10n.order(order.orderNumber),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppColors.secondaryText,
@@ -124,20 +125,20 @@ class OrderConfirmationScreen extends StatelessWidget {
     final total = formatPeso(order.total);
     final method = order.paymentMethod.trim();
     final pay = method.isEmpty
-        ? 'Pay $total when you get your order.'
+        ? l10n.payWhenYouGetYourOrder(total)
         : method.toLowerCase().contains('cash')
-            ? 'Have $total ready in cash when you get your order.'
-            : 'Pay $total ($method) when you get your order.';
+            ? l10n.haveReadyInCashWhenYou(total)
+            : l10n.payWhenYouGetYourOrder2(total, method);
     final meetup = order.meetupDetails.trim();
 
     final steps = <String>[
-      'The seller accepts your order and prepares it.',
+      l10n.theSellerAcceptsYourOrderAnd,
       if (order.isMeetUp)
         meetup.isEmpty
-            ? 'Agree on where and when to meet. Message the seller below.'
-            : 'Meet at: $meetup',
-      if (order.isPickup) 'Pick it up at the seller\'s place once it is ready.',
-      if (order.isDelivery) 'The seller brings it to your address.',
+            ? l10n.agreeOnWhereAndWhenTo
+            : l10n.meetAt(meetup),
+      if (order.isPickup) l10n.pickItUpAtTheSeller,
+      if (order.isDelivery) l10n.theSellerBringsItToYour,
       pay,
     ];
 
@@ -152,7 +153,7 @@ class OrderConfirmationScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('What happens next', style: context.text.titleMedium),
+          Text(l10n.whatHappensNext, style: context.text.titleMedium),
           const SizedBox(height: AppSpace.md),
           for (var i = 0; i < steps.length; i++) ...[
             if (i > 0) const SizedBox(height: AppSpace.md),
@@ -191,14 +192,14 @@ class OrderConfirmationScreen extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (_) => ChatWithSellerScreen(
                       sellerId: seller.sellerId,
-                      sellerName: seller.sellerName.isNotEmpty ? seller.sellerName : 'Seller',
+                      sellerName: seller.sellerName.isNotEmpty ? seller.sellerName : l10n.seller,
                       shopName: seller.sellerName,
                       sellerImage: seller.sellerImage.isNotEmpty ? seller.sellerImage : null,
                     ),
                   ),
                 ),
                 icon: const Icon(Icons.chat_bubble_outline_rounded),
-                label: const Text('Message the seller'),
+                label: Text(l10n.messageTheSeller),
               ),
             ),
           ],
@@ -259,11 +260,11 @@ class OrderConfirmationScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Items',
+            l10n.items2,
             style: context.text.titleMedium,
           ),
 
-          const SizedBox(height: AppSpace.md),
+          SizedBox(height: AppSpace.md),
 
           ...order.items.map(
             (item) => Padding(
@@ -274,16 +275,16 @@ class OrderConfirmationScreen extends StatelessWidget {
 
           Divider(color: AppColors.border),
 
-          const SizedBox(height: AppSpace.md),
+          SizedBox(height: AppSpace.md),
 
           if (order.shipping > 0) ...[
-            _summaryRow(context, 'Items', formatPeso(order.subtotal)),
+            _summaryRow(context, l10n.items2, formatPeso(order.subtotal)),
 
-            const SizedBox(height: AppSpace.sm),
+            SizedBox(height: AppSpace.sm),
 
-            _summaryRow(context, 'Delivery fee', formatPeso(order.shipping)),
+            _summaryRow(context, l10n.deliveryFee, formatPeso(order.shipping)),
 
-            const SizedBox(height: AppSpace.md),
+            SizedBox(height: AppSpace.md),
           ],
 
           Row(
@@ -291,11 +292,11 @@ class OrderConfirmationScreen extends StatelessWidget {
             children: [
               Flexible(
                 child: Text(
-                  'Total',
+                  l10n.total,
                   style: context.text.titleLarge,
                 ),
               ),
-              const SizedBox(width: AppSpace.md),
+              SizedBox(width: AppSpace.md),
               Flexible(
                 child: Text(
                   formatPeso(order.total),
@@ -327,7 +328,7 @@ class OrderConfirmationScreen extends StatelessWidget {
           placeholderIconSize: 24,
         ),
 
-        const SizedBox(width: AppSpace.md),
+        SizedBox(width: AppSpace.md),
 
         Expanded(
           child: Column(
@@ -371,7 +372,7 @@ class OrderConfirmationScreen extends StatelessWidget {
         Flexible(
           child: Text(title, style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body)),
         ),
-        const SizedBox(width: AppSpace.md),
+        SizedBox(width: AppSpace.md),
         Flexible(
           child: Text(
             value,
@@ -398,8 +399,8 @@ class OrderConfirmationScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
         ),
-        child: const Text(
-          'Track Order',
+        child: Text(
+          l10n.trackOrder,
           style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700),
         ),
       )),
@@ -423,8 +424,8 @@ class OrderConfirmationScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
         ),
-        child: const Text(
-          'Back to Home',
+        child: Text(
+          l10n.backToHome,
           style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700),
         ),
       )),

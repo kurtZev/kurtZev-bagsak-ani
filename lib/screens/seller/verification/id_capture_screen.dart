@@ -8,6 +8,7 @@ import 'selfie_capture_screen.dart';
 import 'verification_widgets.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Shortest side, in pixels, below which an ID photo cannot be read. The
 /// backend refuses anything smaller too.
 const int kMinIdPhotoSide = 600;
@@ -126,27 +127,27 @@ class _IdCaptureScreenState extends State<IdCaptureScreen> {
     final result = _result;
     final passed = result != null && result.canContinue;
     return VerificationScaffold(
-      title: 'Photo of your ID',
+      title: l10n.photoOfYourId,
       step: 1,
       bottom: _submitting
           ? null
           : passed
               ? VerificationPrimaryButton(
                   key: const ValueKey('continue_to_selfie'),
-                  label: 'Continue to selfie',
+                  label: l10n.continueToSelfie,
                   icon: Icons.arrow_forward_rounded,
                   onPressed: _continueToSelfie,
                 )
               : VerificationPrimaryButton(
                   key: const ValueKey('submit_id'),
-                  label: 'Check my ID',
+                  label: l10n.checkMyId,
                   icon: Icons.upload_rounded,
                   onPressed: _front != null && _cornersConfirmed ? _submit : null,
                 ),
       child: _submitting
           ? VerificationProcessingView(
-              title: 'Checking your ID…',
-              message: 'We are reading your ID and checking that it is genuine.',
+              title: l10n.checkingYourId,
+              message: l10n.weAreReadingYourIdAnd,
               progress: _progress,
             )
           : Column(
@@ -156,7 +157,7 @@ class _IdCaptureScreenState extends State<IdCaptureScreen> {
                   VerificationNotice(
                     key: const ValueKey('id_result'),
                     icon: passed ? Icons.check_circle_rounded : Icons.error_outline_rounded,
-                    title: passed ? 'ID received' : 'Please try again',
+                    title: passed ? l10n.idReceived : l10n.pleaseTryAgain2,
                     message: result.message,
                     tone: passed ? NoticeTone.success : NoticeTone.error,
                   ),
@@ -177,16 +178,16 @@ class _IdCaptureScreenState extends State<IdCaptureScreen> {
                     style: context.text.titleLarge,
                   ),
                   const SizedBox(height: AppSpace.sm),
-                  const _Tips(tips: [
-                    'Place the ID on a plain, dark surface.',
-                    'Use good light. Avoid glare and shadows.',
-                    'Fit the whole ID in the photo, with all four corners showing.',
-                    'Use the real ID, not a photocopy or a screen.',
+                  _Tips(tips: [
+                    l10n.placeTheIdOnAPlain,
+                    l10n.useGoodLightAvoidGlareAnd,
+                    l10n.fitTheWholeIdInThe,
+                    l10n.useTheRealIdNotA,
                   ]),
                   const SizedBox(height: AppSpace.lg),
                   _PhotoSlot(
                     keyPrefix: 'front',
-                    title: 'Front of your ID',
+                    title: l10n.frontOfYourId,
                     photo: _front,
                     warnings: _frontWarnings,
                     onCamera: () => _capture(front: true, source: ImageSource.camera),
@@ -196,8 +197,8 @@ class _IdCaptureScreenState extends State<IdCaptureScreen> {
                     const SizedBox(height: AppSpace.lg),
                     _PhotoSlot(
                       keyPrefix: 'back',
-                      title: 'Back of your ID (optional)',
-                      subtitle: 'Adding the back helps the check.',
+                      title: l10n.backOfYourIdOptional,
+                      subtitle: l10n.addingTheBackHelpsTheCheck,
                       photo: _back,
                       warnings: _backWarnings,
                       onCamera: () => _capture(front: false, source: ImageSource.camera),
@@ -214,7 +215,7 @@ class _IdCaptureScreenState extends State<IdCaptureScreen> {
                       controlAffinity: ListTileControlAffinity.leading,
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        'All four corners of my ID are in the photo and the words are clear.',
+                        l10n.allFourCornersOfMyId,
                         style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.35),
                       ),
                     ),
@@ -313,14 +314,14 @@ class _PhotoSlot extends StatelessWidget {
             const SizedBox(height: AppSpace.md),
             VerificationPrimaryButton(
               key: ValueKey('${keyPrefix}_camera'),
-              label: 'Take photo',
+              label: l10n.takePhoto2,
               icon: Icons.photo_camera_rounded,
               onPressed: onCamera,
             ),
             const SizedBox(height: AppSpace.sm),
             VerificationSecondaryButton(
               key: ValueKey('${keyPrefix}_gallery'),
-              label: 'Choose from gallery',
+              label: l10n.chooseFromGallery,
               icon: Icons.photo_library_outlined,
               onPressed: onGallery,
             ),
@@ -337,7 +338,7 @@ class _PhotoSlot extends StatelessWidget {
                   height: 120,
                   color: AppColors.inputBackground,
                   alignment: Alignment.center,
-                  child: Text('Preview not available', style: TextStyle(color: AppColors.secondaryText)),
+                  child: Text(l10n.previewNotAvailable, style: TextStyle(color: AppColors.secondaryText)),
                 ),
               ),
             ),
@@ -348,7 +349,7 @@ class _PhotoSlot extends StatelessWidget {
             const SizedBox(height: AppSpace.md),
             VerificationSecondaryButton(
               key: ValueKey('${keyPrefix}_retake'),
-              label: 'Retake',
+              label: l10n.retake,
               icon: Icons.refresh_rounded,
               onPressed: onCamera,
             ),

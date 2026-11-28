@@ -26,6 +26,7 @@ import '../../utils/peso.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class ProductDetailScreen extends StatefulWidget {
   final int? productId;
   final int? sellerId;
@@ -134,7 +135,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final resolved = _resolvedProduct;
     if (resolved != null && resolved.id > 0) {
       final qty = formatQuantity(resolved.quantity);
-      return _unit.isEmpty ? '$qty in stock' : '$qty $_unit in stock';
+      return _unit.isEmpty ? l10n.inStock(qty) : l10n.inStock2(qty, _unit);
     }
     return widget.stock;
   }
@@ -216,10 +217,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               padding: EdgeInsets.only(top: 1),
               child: Icon(Icons.location_on_outlined, size: 22, color: AppColors.primaryGreen),
             ),
-            const SizedBox(width: AppSpace.sm),
+            SizedBox(width: AppSpace.sm),
             Expanded(
               child: Text(
-                address.isNotEmpty ? address : 'Farm location',
+                address.isNotEmpty ? address : l10n.farmLocation,
                 style: TextStyle(
                   fontSize: AppTextSize.body,
                   color: AppColors.primaryText,
@@ -230,13 +231,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ],
         ),
         if (point != null) ...[
-          const SizedBox(height: AppSpace.md),
+          SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
             child: PressScale(child: OutlinedButton.icon(
               onPressed: () => _viewFarmOnMap(point, address),
               icon: const Icon(Icons.map_outlined, size: 22),
-              label: const Text('View on map'),
+              label: Text(l10n.viewOnMap),
             )),
           ),
         ],
@@ -260,10 +261,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => LocationMapViewScreen(
-          title: 'Farm Location',
+          title: l10n.farmLocation2,
           sellerLocation: point,
           sellerLabel:
-              _sellerName.isNotEmpty ? _sellerName : 'Farm / Seller Location',
+              _sellerName.isNotEmpty ? _sellerName : l10n.farmSellerLocation,
           sellerAddress: address,
         ),
       ),
@@ -450,7 +451,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   return Semantics(
                     button: true,
                     selected: isActive,
-                    label: 'Photo ${index + 1} of ${urls.length}',
+                    label: l10n.photoOf(index + 1, urls.length),
                     excludeSemantics: true,
                     child: GestureDetector(
                     onTap: () => _galleryController.animateToPage(
@@ -529,11 +530,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final product = _purchasableProduct;
 
     if (product.id <= 0) {
-      _showMessage('This product is not for sale right now.');
+      _showMessage(l10n.thisProductIsNotForSale);
       return;
     }
     if (!product.isAvailable) {
-      _showMessage('This product is not available.');
+      _showMessage(l10n.thisProductIsNotAvailable);
       return;
     }
 
@@ -549,9 +550,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ..showAppSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: const Text('Added to cart'),
+            content: Text(l10n.addedToCart),
             action: SnackBarAction(
-              label: 'View cart',
+              label: l10n.viewCart,
               textColor: AppColors.onPrimary,
               onPressed: () => Navigator.push(
                 context,
@@ -624,7 +625,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     children: [
                       IconButton(
                         onPressed: () => Navigator.pop(context),
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                         icon: Icon(
                           Icons.arrow_back_rounded,
                           size: 26,
@@ -636,7 +637,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                       Flexible(
                         child: Text(
-                          'Product',
+                          l10n.product,
                           style: context.text.titleLarge!.copyWith(
                             color: AppColors.primaryGreen,
                           ),
@@ -743,7 +744,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         // 💬 CHAT WITH SELLER — icon with a label so it is never a guess.
         Semantics(
           button: true,
-          label: 'Chat with seller',
+          label: l10n.chatWithSeller,
           excludeSemantics: true,
           child: InkWell(
             onTap: _chatWithSeller,
@@ -764,7 +765,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      'Chat',
+                      l10n.chat,
                       style: TextStyle(
                         fontSize: AppTextSize.caption,
                         fontWeight: FontWeight.w700,
@@ -792,7 +793,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  'Add to Cart',
+                  l10n.addToCart3,
                   style: TextStyle(
                     color: AppColors.primaryGreen,
                     fontSize: AppTextSize.body,
@@ -825,10 +826,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         color: AppColors.onPrimary,
                       ),
                     )
-                  : const FittedBox(
+                  : FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        'Buy Now',
+                        l10n.buyNow,
                         style: TextStyle(
                           fontSize: AppTextSize.body,
                           fontWeight: FontWeight.w700,
@@ -846,7 +847,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (_showDetailSkeleton) return const SkeletonProductDetailInfo();
     if (_showLoadError) {
       return StateView.offline(
-        title: 'Could not load this product',
+        title: l10n.couldNotLoadThisProduct,
         onAction: _loadFullProduct,
       );
     }
@@ -978,7 +979,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       children: [
                         Flexible(
                           child: Text(
-                            _sellerName.isEmpty ? 'Seller' : _sellerName,
+                            _sellerName.isEmpty ? l10n.seller : _sellerName,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -1007,7 +1008,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
                     ),
                     icon: const Icon(Icons.storefront_outlined, size: 20),
-                    label: const Text('Shop'),
+                    label: Text(l10n.shop),
                   )),
                 ],
               ),
@@ -1043,7 +1044,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           const SizedBox(height: AppSpace.lg),
 
           Text(
-            'About this product',
+            l10n.aboutThisProduct,
             style: context.text.titleMedium,
           ),
 
@@ -1153,7 +1154,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           if (savings.isNotEmpty) ...[
             const SizedBox(height: AppSpace.xs),
             Text(
-              'You save $savings',
+              l10n.youSave(savings),
               style: TextStyle(color: AppColors.onStatus, fontSize: AppTextSize.body, fontWeight: FontWeight.w600),
             ),
           ],

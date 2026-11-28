@@ -6,6 +6,7 @@ import 'motion.dart';
 import '../utils/dates.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// How much room a [FreshnessBadge] has.
 enum FreshnessBadgeSize {
@@ -181,11 +182,12 @@ class FreshnessBadge extends StatelessWidget {
         : build(1);
 
     return Semantics(
-      label: '$percentage% $label. AI freshness assessment'
-          '${verified ? ', Fresh and Verified' : ''}.',
+      label: verified
+          ? l10n.freshnessBadgeSemanticsVerified(percentage, label)
+          : l10n.freshnessBadgeSemantics(percentage, label),
       excludeSemantics: true,
       child: Tooltip(
-        message: 'AI check of the photo\'s visible freshness. Not a food-safety guarantee.',
+        message: l10n.aiCheckOfThePhotoS,
         child: badge,
       ),
     );
@@ -211,7 +213,7 @@ class FreshnessNotScannedChip extends StatelessWidget {
           Icon(Icons.document_scanner_outlined, size: 13, color: AppColors.secondaryText),
           const SizedBox(width: AppSpace.xs),
           Text(
-            'Not scanned',
+            l10n.notScanned,
             style: TextStyle(
               color: AppColors.secondaryText,
               fontSize: AppTextSize.caption,
@@ -257,7 +259,7 @@ class FreshnessAssessmentCard extends StatelessWidget {
               Icon(Icons.document_scanner_outlined, size: 18, color: AppColors.primaryGreen),
               const SizedBox(width: AppSpace.sm),
               Text(
-                'Freshness Assessment',
+                l10n.freshnessAssessment,
                 style: TextStyle(
                   fontSize: AppTextSize.body,
                   fontWeight: FontWeight.w700,
@@ -288,7 +290,7 @@ class FreshnessAssessmentCard extends StatelessWidget {
                     minHeight: 8,
                     color: tone.background,
                     backgroundColor: AppColors.elevatedSurface,
-                    semanticsLabel: 'Freshness',
+                    semanticsLabel: l10n.freshness,
                     semanticsValue: '$percentage%',
                   ),
                 ),
@@ -297,7 +299,7 @@ class FreshnessAssessmentCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'This product was assessed as $label based on the latest AI freshness scan of its photo.',
+            l10n.thisProductWasAssessedAsBased(label),
             style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText),
           ),
           if (product.hasActiveFreshVerification) ...[
@@ -308,7 +310,7 @@ class FreshnessAssessmentCard extends StatelessWidget {
                 const SizedBox(width: AppSpace.xs),
                 Flexible(
                   child: Text(
-                    'Fresh & Verified',
+                    l10n.freshVerified,
                     style: TextStyle(
                       fontSize: AppTextSize.small,
                       fontWeight: FontWeight.w700,
@@ -322,14 +324,14 @@ class FreshnessAssessmentCard extends StatelessWidget {
           if (scannedAt != null) ...[
             const SizedBox(height: AppSpace.xs),
             Text(
-              'Scanned on: ${formatDateTime(scannedAt)}',
+              l10n.scannedOn(formatDateTime(scannedAt)),
               key: const Key('freshnessScannedOn'),
               style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
             ),
           ],
           const SizedBox(height: AppSpace.xs),
           Text(
-            'Based on the photo\'s visible appearance only. Not a food-safety guarantee.',
+            l10n.basedOnThePhotoSVisible,
             style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
           ),
         ],

@@ -4,6 +4,7 @@ import 'seller_registration_screen.dart';
 import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class BecomeASellerScreen extends StatelessWidget {
   const BecomeASellerScreen({super.key});
 
@@ -42,7 +43,7 @@ class BecomeASellerScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         IconButton(
-                          tooltip: 'Back',
+                          tooltip: l10n.back,
                           onPressed: () {
                             Navigator.pop(context);
                           },
@@ -60,7 +61,7 @@ class BecomeASellerScreen extends StatelessWidget {
 
                         Flexible(
                           child: Text(
-                            'Become a Seller',
+                            l10n.becomeASeller,
   
                             style: TextStyle(
                               color: AppColors.primaryGreen,
@@ -146,7 +147,7 @@ class BecomeASellerScreen extends StatelessWidget {
                                 // TITLE
                                 // ===========================================
                                 Text(
-                                  'Start Selling Your Fresh\nProduce',
+                                  l10n.startSellingYourFreshProduce,
 
                                   style: TextStyle(
                                     color: AppColors.primaryGreen,
@@ -162,8 +163,7 @@ class BecomeASellerScreen extends StatelessWidget {
                                 // DESCRIPTION
                                 // ===========================================
                                 Text(
-                                  'Sell your harvest straight to buyers in the '
-                                  '4th District of Iloilo.',
+                                  l10n.sellYourHarvestStraightToBuyers,
 
                                   style: TextStyle(
                                     color: AppColors.secondaryText,
@@ -182,7 +182,7 @@ class BecomeASellerScreen extends StatelessWidget {
                           // WHY SELL SECTION
                           // =================================================
                           Text(
-                            'Why Sell on BagsakAni?',
+                            l10n.whySellOnBagsakani,
 
                             style: TextStyle(
                               color: AppColors.primaryText,
@@ -199,11 +199,10 @@ class BecomeASellerScreen extends StatelessWidget {
                           _SellerBenefitCard(
                             icon: Icons.people_outline_rounded,
 
-                            title: 'Buyers Near You',
+                            title: l10n.buyersNearYou,
 
                             description:
-                                'Buyers in your district find your harvest, '
-                                'with the nearest farms shown first.',
+                                l10n.buyersInYourDistrictFindYour,
                           ),
 
                           const SizedBox(height: AppSpace.md),
@@ -214,11 +213,10 @@ class BecomeASellerScreen extends StatelessWidget {
                           _SellerBenefitCard(
                             icon: Icons.currency_exchange_rounded,
 
-                            title: 'Fair Pricing',
+                            title: l10n.fairPricing,
 
                             description:
-                                'Set your own prices and sell directly to '
-                                'buyers, with no middleman in between.',
+                                l10n.setYourOwnPricesAndSell,
                           ),
 
                           const SizedBox(height: AppSpace.md),
@@ -229,11 +227,10 @@ class BecomeASellerScreen extends StatelessWidget {
                           _SellerBenefitCard(
                             icon: Icons.local_offer_outlined,
 
-                            title: 'Sell Surplus Fast',
+                            title: l10n.sellSurplusFast,
 
                             description:
-                                'Lower the price with Bagsak Presyo and nearby '
-                                'buyers get an alert before your harvest spoils.',
+                                l10n.lowerThePriceWithBagsakPresyo,
                           ),
 
                           const SizedBox(height: AppSpace.xl),
@@ -265,8 +262,8 @@ class BecomeASellerScreen extends StatelessWidget {
                         },
 
 
-                        child: const Text(
-                          'Register as Seller',
+                        child: Text(
+                          l10n.registerAsSeller,
 
                           style: TextStyle(
                             fontSize: AppTextSize.body,

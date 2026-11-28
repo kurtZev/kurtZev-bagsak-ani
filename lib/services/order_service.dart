@@ -2,6 +2,7 @@ import '../models/cart_item.dart';
 import '../models/geo_point.dart';
 import '../models/order.dart';
 import 'api_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// How the buyer physically receives the goods. Kept separate from the payment
 /// method — a COD order can be met up, picked up, or delivered.
@@ -13,11 +14,11 @@ class TransactionMethod {
   static String label(String value) {
     switch (value) {
       case meetUp:
-        return 'Meet Up with Seller';
+        return l10n.meetUpWithSeller;
       case pickup:
-        return 'Store Pickup';
+        return l10n.storePickup;
       case delivery:
-        return 'Delivery';
+        return l10n.delivery;
       default:
         return value;
     }
@@ -136,7 +137,7 @@ class OrderService {
     ResolvedLocation? deliveryLocation,
   }) async {
     if (items.isEmpty) {
-      throw ApiException('Your order must contain at least one item.');
+      throw ApiException(l10n.yourOrderMustContainAtLeast);
     }
 
     final body = <String, dynamic>{
@@ -179,7 +180,7 @@ class OrderService {
       return savedOrder;
     }
 
-    throw ApiException('The server did not confirm your order. Please try again.');
+    throw ApiException(l10n.theServerDidNotConfirmYour);
   }
 
   /// GET /api/orders/{id}/delivery-location/
@@ -227,7 +228,7 @@ class OrderService {
     }
 
     throw ApiException(
-      'The server did not confirm your delivery location. Please try again.',
+      l10n.theServerDidNotConfirmYour2,
     );
   }
 
@@ -239,7 +240,7 @@ class OrderService {
       _replaceCached(order);
       return order;
     }
-    throw ApiException('Could not load this order. Please try again.');
+    throw ApiException(l10n.couldNotLoadThisOrderPlease);
   }
 
   /// POST /api/orders/{id}/cancel/
@@ -271,7 +272,7 @@ class OrderService {
     } on ApiException catch (e) {
       throw ApiException(_errorText(e), statusCode: e.statusCode, data: e.data);
     }
-    throw ApiException('The server did not confirm the meeting place. Please try again.');
+    throw ApiException(l10n.theServerDidNotConfirmThe);
   }
 
   Future<Order> _orderAction(String endpoint) async {
@@ -290,7 +291,7 @@ class OrderService {
       if (current != null) _replaceCached(current);
       throw OrderActionException(_errorText(e), current);
     }
-    throw ApiException('The server did not confirm this change. Please try again.');
+    throw ApiException(l10n.theServerDidNotConfirmThis);
   }
 
   /// The backend's own sentence from an `{"error": ...}` body.

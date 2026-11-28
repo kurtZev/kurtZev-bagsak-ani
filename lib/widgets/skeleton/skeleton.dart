@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Skeleton loading primitives for BagsakAni.
 ///
@@ -104,7 +105,9 @@ class _SkeletonShimmerState extends State<SkeletonShimmer>
   Widget _wrapSemantics(Widget child) {
     if (widget.semanticLabel == null) return child;
     return Semantics(
-      label: widget.semanticLabel,
+      // The English default is swapped for the app language here so the
+      // constructor can stay const.
+      label: widget.semanticLabel == 'Loading' ? l10n.loading : widget.semanticLabel,
       container: true,
       child: ExcludeSemantics(child: child),
     );

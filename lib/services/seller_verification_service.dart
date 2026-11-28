@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/seller_verification.dart';
 import '../utils/image_picking.dart';
 import 'api_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 export '../models/seller_verification.dart';
 
@@ -108,12 +109,12 @@ String verificationErrorMessage(Object error) {
         if (text is String && text.isNotEmpty) return text;
       }
     }
-    if (error.statusCode == 429) return 'Too many tries. Please wait a while and try again.';
+    if (error.statusCode == 429) return l10n.tooManyTriesPleaseWaitA;
     if ((error.statusCode ?? 0) >= 500) {
-      return 'The verification service is busy. Please try again in a few minutes.';
+      return l10n.theVerificationServiceIsBusyPlease;
     }
   }
-  return 'Something went wrong. Please try again.';
+  return l10n.somethingWentWrongPleaseTryAgain;
 }
 
 /// The backend's `error_code`, when there is one.

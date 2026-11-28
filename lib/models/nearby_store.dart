@@ -1,5 +1,6 @@
 import 'geo_point.dart';
 import 'seller.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// A seller's store/farm as it appears on the buyers' Nearby Stores map.
 ///
@@ -94,7 +95,7 @@ class NearbyStore {
   /// "2.4 km away", or empty when the buyer's location is unknown.
   String get distanceLabel {
     final formatted = formatDistanceKm(distanceKm);
-    return formatted.isEmpty ? '' : '$formatted away';
+    return formatted.isEmpty ? '' : l10n.away(formatted);
   }
 
   /// Within walking/short-ride range of the buyer. False when the distance is
@@ -108,7 +109,7 @@ class NearbyStore {
   /// "Open", "Closed", or empty when the seller has not set hours.
   String get openStatusLabel {
     if (isOpen == null) return '';
-    return isOpen! ? 'Open' : 'Closed';
+    return isOpen! ? l10n.open : l10n.closed;
   }
 
   /// The short place line under the store name: the barangay when the seller
@@ -148,7 +149,7 @@ class NearbyStore {
   String get openingHoursLabel {
     if (openingTime.isEmpty || closingTime.isEmpty) return '';
     // Same opening and closing time is how the backend models all-day hours.
-    if (openingTime == closingTime) return 'Open 24 hours';
+    if (openingTime == closingTime) return l10n.open24Hours;
     return '${_formatTime(openingTime)} - ${_formatTime(closingTime)}';
   }
 
@@ -161,7 +162,7 @@ class NearbyStore {
     final minute = parts[1];
     if (hour == null) return value;
 
-    final suffix = hour >= 12 ? 'PM' : 'AM';
+    final suffix = hour >= 12 ? l10n.timePm : l10n.timeAm;
     final display = hour % 12 == 0 ? 12 : hour % 12;
     return '$display:$minute $suffix';
   }
@@ -257,12 +258,12 @@ class StoreRadiusOption {
 
   /// The radii offered to buyers. The default is deliberately a named constant
   /// so no single radius is baked into the rest of the app.
-  static const List<StoreRadiusOption> options = [
+  static List<StoreRadiusOption> get options => [
     StoreRadiusOption('1 km', 1),
     StoreRadiusOption('5 km', 5),
     StoreRadiusOption('10 km', 10),
     StoreRadiusOption('25 km', 25),
-    StoreRadiusOption('All', null),
+    StoreRadiusOption(l10n.all, null),
   ];
 
   static const double defaultRadiusKm = 10;

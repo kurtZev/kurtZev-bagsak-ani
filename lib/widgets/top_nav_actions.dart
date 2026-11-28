@@ -10,6 +10,7 @@ import '../theme/app_colors.dart';
 import 'motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// The buyer's top-right navigation: Cart, Messages, Notifications.
 ///
 /// These used to sit in the bottom bar (Cart and Chat) and in the Home header
@@ -32,9 +33,9 @@ class TopNavActions extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _cartButton(context),
-        const SizedBox(width: AppSpace.sm),
+        SizedBox(width: AppSpace.sm),
         _messagesButton(context),
-        const SizedBox(width: AppSpace.sm),
+        SizedBox(width: AppSpace.sm),
         _notificationsButton(context),
       ],
     );
@@ -51,8 +52,8 @@ class TopNavActions extends StatelessWidget {
         return _iconButton(
           key: const ValueKey('top-nav-cart'),
           icon: Icons.shopping_cart_outlined,
-          semanticLabel: count > 0 ? 'Cart, $count items' : 'Cart',
-          tooltip: 'Cart',
+          semanticLabel: count > 0 ? l10n.cart(count) : l10n.cart2,
+          tooltip: l10n.cart2,
           badgeCount: count,
           badgeColor: AppColors.brightAccent,
           onTap: () => Navigator.push(
@@ -74,8 +75,8 @@ class TopNavActions extends StatelessWidget {
     return _iconButton(
       key: const ValueKey('top-nav-messages'),
       icon: Icons.chat_bubble_outline,
-      semanticLabel: 'Messages',
-      tooltip: 'Messages',
+      semanticLabel: l10n.messages,
+      tooltip: l10n.messages,
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const ConversationsScreen()),
@@ -93,9 +94,9 @@ class TopNavActions extends StatelessWidget {
           key: const ValueKey('top-nav-notifications'),
           icon: Icons.notifications_none,
           semanticLabel: count > 0
-              ? 'Notifications, $count unread'
-              : 'Notifications',
-          tooltip: 'Notifications',
+              ? l10n.notificationsUnread(count)
+              : l10n.notifications,
+          tooltip: l10n.notifications,
           badgeCount: count,
           badgeColor: AppColors.error,
           onTap: () => Navigator.push(

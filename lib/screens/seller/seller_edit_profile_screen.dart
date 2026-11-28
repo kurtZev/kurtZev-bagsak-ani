@@ -12,6 +12,7 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// ---------------------------------------------------------------------------
 /// EDIT PROFILE SCREEN
 /// Receives the current SellerProfile, lets the seller edit it, and:
@@ -89,7 +90,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera),
-              title: const Text('Take a Photo'),
+              title: Text(l10n.takeAPhoto2),
               onTap: () {
                 Navigator.pop(ctx);
                 _pickPhoto(ImageSource.camera);
@@ -97,7 +98,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.photo_library),
-              title: const Text('Choose from Gallery'),
+              title: Text(l10n.chooseFromGallery2),
               onTap: () {
                 Navigator.pop(ctx);
                 _pickPhoto(ImageSource.gallery);
@@ -107,7 +108,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
               ListTile(
                 leading: Icon(Icons.delete_outline, color: AppColors.error),
                 title: Text(
-                  'Remove Photo',
+                  l10n.removePhoto2,
                   style: TextStyle(color: AppColors.error),
                 ),
                 onTap: () {
@@ -148,7 +149,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
         _pendingPhotoBytes = null;
         _isPhotoBusy = false;
       });
-      _showPhotoMessage('Store photo updated.');
+      _showPhotoMessage(l10n.storePhotoUpdated);
     } catch (_) {
       if (!mounted) return;
       // Upload failed — fall back to whatever the account really has.
@@ -156,7 +157,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
         _pendingPhotoBytes = null;
         _isPhotoBusy = false;
       });
-      _showPhotoMessage('Could not upload your photo. Please try again.', isError: true);
+      _showPhotoMessage(l10n.couldNotUploadYourPhotoPlease, isError: true);
     }
   }
 
@@ -170,11 +171,11 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
         _pendingPhotoBytes = null;
         _isPhotoBusy = false;
       });
-      _showPhotoMessage('Store photo removed.');
+      _showPhotoMessage(l10n.storePhotoRemoved);
     } catch (_) {
       if (!mounted) return;
       setState(() => _isPhotoBusy = false);
-      _showPhotoMessage('Could not remove your photo. Please try again.', isError: true);
+      _showPhotoMessage(l10n.couldNotRemoveYourPhotoPlease, isError: true);
     }
   }
 
@@ -205,7 +206,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
       _showPhotoMessage(
         e is ApiException && e.message.trim().isNotEmpty
             ? e.message
-            : 'Could not save your shop profile. Check your connection and try again.',
+            : l10n.couldNotSaveYourShopProfile,
         isError: true,
       );
       return;
@@ -235,13 +236,13 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Back',
+                    tooltip: l10n.back,
                     icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryText),
                     onPressed: _cancel,
                   ),
                   Expanded(
                     child: Text(
-                      'Edit Profile',
+                      l10n.editProfile2,
                       textAlign: TextAlign.center,
                       style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                     ),
@@ -302,7 +303,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                       GestureDetector(
                         onTap: _changePhoto,
                         child: Text(
-                          'Change Photo',
+                          l10n.changePhoto,
                           style: TextStyle(
                             color: AppColors.primaryGreen,
                             fontWeight: FontWeight.w600,
@@ -312,39 +313,39 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                       const SizedBox(height: AppSpace.xl),
 
                       _formField(
-                        label: 'Shop Name',
+                        label: l10n.shopName,
                         controller: _nameController,
                         validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter your shop name'
+                            ? l10n.enterYourShopName
                             : null,
                       ),
                       const SizedBox(height: AppSpace.lg),
 
                       _formField(
-                        label: 'Email',
+                        label: l10n.email,
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         readOnly: true,
                         helperText:
-                            'Your sign-in email. It cannot be changed here.',
+                            l10n.yourSignInEmailItCannot,
                       ),
                       const SizedBox(height: AppSpace.lg),
 
                       _formField(
-                        label: 'Phone Number',
+                        label: l10n.phoneNumber2,
                         controller: _phoneController,
                         keyboardType: TextInputType.phone,
                         validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter phone number'
+                            ? l10n.enterPhoneNumber
                             : null,
                       ),
                       const SizedBox(height: AppSpace.lg),
 
                       _formField(
-                        label: 'Location / Farm Address',
+                        label: l10n.locationFarmAddress,
                         controller: _locationController,
                         validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter farm location'
+                            ? l10n.enterFarmLocation
                             : null,
                       ),
                       const SizedBox(height: AppSpace.lg),
@@ -353,11 +354,11 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                       // it blank or clear it, and buyers then simply see no
                       // bio. The hint is guidance only and is never saved.
                       _formField(
-                        label: 'About Farm & Produce',
+                        label: l10n.aboutFarmProduce,
                         controller: _aboutController,
                         maxLines: 4,
                         maxLength: maxShopBioLength,
-                        hintText: 'Add a short description of your shop.',
+                        hintText: l10n.addAShortDescriptionOfYour,
                       ),
                       const SizedBox(height: AppSpace.xl),
 
@@ -378,7 +379,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                                   ),
                                 )
                               : Text(
-                                  'Save Changes',
+                                  l10n.saveChanges,
                                   style: TextStyle(color: AppColors.onPrimary, fontSize: AppTextSize.bodyLarge),
                                 ),
                         ),
@@ -402,7 +403,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
                       ),
                       onPressed: _cancel,
                       child: Text(
-                        'Cancel',
+                        l10n.cancel,
                         style: TextStyle(color: AppColors.primaryGreen, fontSize: AppTextSize.bodyLarge),
                       ),
                     ),

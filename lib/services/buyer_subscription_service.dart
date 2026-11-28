@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/buyer_subscription.dart';
 import 'api_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 export '../models/buyer_subscription.dart';
 
@@ -51,12 +52,12 @@ class BuyerSubscriptionService extends ChangeNotifier {
       if (response is Map<String, dynamic>) {
         _state = BuyerSubscriptionState.fromJson(response);
       } else {
-        _error = 'Could not load your subscription. Please try again.';
+        _error = l10n.couldNotLoadYourSubscriptionPlease;
       }
     } on ApiException catch (e) {
       _error = e.message;
     } catch (_) {
-      _error = 'Could not load your subscription. Please try again.';
+      _error = l10n.couldNotLoadYourSubscriptionPlease;
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -87,10 +88,10 @@ class BuyerSubscriptionService extends ChangeNotifier {
     if (response is Map<String, dynamic>) {
       _state = BuyerSubscriptionState.fromJson(response);
       notifyListeners();
-      return response['message']?.toString() ?? 'Request sent. Waiting for admin approval.';
+      return response['message']?.toString() ?? l10n.requestSentWaitingForAdminApproval;
     }
     await refresh();
-    return 'Request sent. Waiting for admin approval.';
+    return l10n.requestSentWaitingForAdminApproval;
   }
 
   /// Withdraws the pending request. Throws [ApiException] when refused.

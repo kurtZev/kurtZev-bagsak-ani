@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/ai_chat.dart';
 import 'api_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// A failed AI request, with a message that is safe to show as-is.
 class AiChatException implements Exception {
@@ -49,7 +50,7 @@ class AiChatService {
         timeout: chatTimeout,
       );
       if (response is Map<String, dynamic>) return AiChatReply.fromJson(response);
-      throw const AiChatException('The assistant sent an unexpected reply. Please try again.');
+      throw AiChatException(l10n.theAssistantSentAnUnexpectedReply);
     } catch (error) {
       throw _translate(error);
     }
@@ -99,7 +100,7 @@ class AiChatService {
     try {
       final response = await _api.patch('/api/ai/conversations/$id/', body: {'title': title});
       if (response is Map<String, dynamic>) return AiConversationSummary.fromJson(response);
-      throw const AiChatException('Could not rename this conversation. Please try again.');
+      throw AiChatException(l10n.couldNotRenameThisConversationPlease);
     } catch (error) {
       throw _translate(error);
     }
@@ -125,7 +126,7 @@ class AiChatService {
     if (error is UnauthorizedException) {
       // ApiService has already tried to refresh the session and, if that
       // failed, notified the app (which returns the user to the login screen).
-      return const AiChatException('Your session has expired. Please log in again.',
+      return AiChatException(l10n.yourSessionHasExpiredPleaseLog,
           code: 'SESSION_EXPIRED', retryable: false);
     }
     if (error is NetworkException) {
@@ -135,8 +136,8 @@ class AiChatService {
       final data = error.data;
       final status = error.statusCode ?? 0;
       if (status == 429) {
-        return const AiChatException(
-            "You're sending messages quickly. Please wait a moment and try again.",
+        return AiChatException(
+            l10n.youReSendingMessagesQuicklyPlease,
             code: 'RATE_LIMITED');
       }
       if (data is Map && data['error'] is String && (data['error'] as String).isNotEmpty) {
@@ -148,11 +149,11 @@ class AiChatService {
       }
       return AiChatException(
         status >= 500
-            ? 'The assistant could not answer right now. Please try again.'
-            : 'Something went wrong. Please try again.',
+            ? l10n.theAssistantCouldNotAnswerRight
+            : l10n.somethingWentWrongPleaseTryAgain,
         retryable: status >= 500 || status == 0,
       );
     }
-    return const AiChatException('Something went wrong. Please try again.');
+    return AiChatException(l10n.somethingWentWrongPleaseTryAgain);
   }
 }

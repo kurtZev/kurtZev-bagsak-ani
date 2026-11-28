@@ -1,4 +1,5 @@
 import logging
+from .i18n import notification_text
 from typing import Optional, Dict, Any, List
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -197,10 +198,11 @@ class NotificationService:
             items = items_by_seller.get(seller_user, [])
             item_desc = f"{items[0].quantity:.0f}{items[0].unit} {items[0].product_name}" if items else "Produce"
             if len(items) > 1:
-                item_desc += f" and {len(items)-1} more items"
+                _, item_desc = notification_text(
+                    seller_user, 'more_items', items=item_desc, count=len(items) - 1)
 
-            title = "New Order Received! 🌾"
-            body = f"New order #{order.order_number} received for {item_desc}."
+            title, body = notification_text(
+                seller_user, 'new_order', number=order.order_number, items=item_desc)
             event_id = f"order_{order.id}_placed_{seller_user.id}"
 
             cls.send_notification(
@@ -227,48 +229,22 @@ class NotificationService:
         prod_name = first_item.product_name if first_item else 'produce'
 
         status_mapping = {
-            'PREORDER': (
-                Notification.NotificationType.ORDER_UPDATE,
-                "Pre-order Placed 🌱",
-                f"Your pre-order #{order.order_number} for {prod_name} is reserved. We'll let you know when it is harvested."
-            ),
-            'TO_PAY': (
-                Notification.NotificationType.ORDER_UPDATE,
-                "Order Awaiting Payment",
-                f"Your order #{order.order_number} is awaiting payment."
-            ),
-            'TO_SHIP': (
-                Notification.NotificationType.ORDER_CONFIRMED,
-                "Order Confirmed! 🛒",
-                f"Farmer has confirmed your order #{order.order_number} for {prod_name}!"
-            ),
-            'HARVESTED': (
-                Notification.NotificationType.ORDER_HARVESTED,
-                "Produce Harvested! 🌾",
-                f"Your fresh {prod_name} has been harvested!"
-            ),
-            'TO_RECEIVE': (
-                Notification.NotificationType.ORDER_SHIPPED,
-                "Order Shipped! 🚚",
-                f"Your fresh {prod_name} from order #{order.order_number} has been shipped and is on the way!"
-            ),
-            'COMPLETED': (
-                Notification.NotificationType.ORDER_DELIVERED,
-                "Order Delivered! 📦",
-                f"Your order #{order.order_number} has been delivered. Thank you for supporting local farmers!"
-            ),
-            'CANCELLED': (
-                Notification.NotificationType.ORDER_CANCELLED,
-                "Order Cancelled",
-                f"Order #{order.order_number} has been cancelled."
-            ),
+            'PREORDER': (Notification.NotificationType.ORDER_UPDATE, 'order_preorder'),
+            'TO_PAY': (Notification.NotificationType.ORDER_UPDATE, 'order_to_pay'),
+            'TO_SHIP': (Notification.NotificationType.ORDER_CONFIRMED, 'order_confirmed'),
+            'HARVESTED': (Notification.NotificationType.ORDER_HARVESTED, 'order_harvested'),
+            'TO_RECEIVE': (Notification.NotificationType.ORDER_SHIPPED, 'order_shipped'),
+            'COMPLETED': (Notification.NotificationType.ORDER_DELIVERED, 'order_delivered'),
+            'CANCELLED': (Notification.NotificationType.ORDER_CANCELLED, 'order_cancelled'),
         }
 
         config = status_mapping.get(new_status.upper())
         if not config:
             return None
 
-        notif_type, title, body = config
+        notif_type, template = config
+        title, body = notification_text(
+            buyer, template, number=order.order_number, product=prod_name)
         event_id = f"order_{order.id}_status_{new_status.upper()}"
 
         return cls.send_notification(
@@ -296,10 +272,13 @@ class NotificationService:
 
         sender = message.sender
         sender_name = sender.name or sender.email
-        content_snippet = message.content[:60] if message.content else 'Sent an attachment'
+        content_snippet = (
+            message.content[:60] if message.content
+            else notification_text(recipient, 'chat_attachment')[1]
+        )
 
-        title = f"{sender_name}"
-        body = f"New message: {content_snippet}"
+        title, body = notification_text(
+            recipient, 'chat_message', sender=sender_name, snippet=content_snippet)
         event_id = f"chat_msg_{message.id}"
 
         return cls.send_notification(
@@ -327,11 +306,10 @@ class NotificationService:
         plan_name = subscription.plan_name or 'Pro Seller'
 
         if days_left == 1:
-            title = "Subscription Renews Tomorrow! ⏳"
-            body = f"Your {plan_name} subscription renews tomorrow."
+            title, body = notification_text(user, 'subscription_renews_tomorrow', plan=plan_name)
         else:
-            title = f"Subscription Renews in {days_left} Days"
-            body = f"Your {plan_name} subscription renews in {days_left} days."
+            title, body = notification_text(
+                user, 'subscription_renews_in_days', plan=plan_name, days=days_left)
 
         date_str = subscription.end_date.strftime('%Y%m%d') if subscription.end_date else timezone.now().strftime('%Y%m%d')
         event_id = f"sub_renew_{subscription.id}_{days_left}d_{date_str}"
@@ -354,8 +332,7 @@ class NotificationService:
         Sends subscription expiration notification.
         """
         user = subscription.user
-        title = "Subscription Expired"
-        body = f"Your {subscription.plan_name} subscription has expired. Upgrade to keep premium seller benefits."
+        title, body = notification_text(user, 'subscription_expired', plan=subscription.plan_name)
 
         date_str = timezone.now().strftime('%Y%m%d')
         event_id = f"sub_expired_{subscription.id}_{date_str}"
@@ -383,8 +360,7 @@ class NotificationService:
             return None
 
         stars = '⭐' * review.rating
-        title = "New Buyer Review"
-        body = f"You received a {review.rating}-star review from a buyer. {stars}"
+        title, body = notification_text(seller_user, 'new_review', rating=review.rating, stars=stars)
 
         return cls.send_notification(
             recipient=seller_user,

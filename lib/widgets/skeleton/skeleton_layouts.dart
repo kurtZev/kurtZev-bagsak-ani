@@ -5,6 +5,7 @@ import '../responsive_layout.dart';
 import 'skeleton.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Screen-level skeletons. Each one mirrors the footprint of the real widget it
 /// stands in for (same card shape, padding and line heights) so nothing jumps
 /// when the data lands. None of them draws text, prices or images.
@@ -63,7 +64,7 @@ class SkeletonProductGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SkeletonShimmer(
-      semanticLabel: 'Loading products',
+      semanticLabel: l10n.loadingProducts,
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -87,7 +88,7 @@ class SkeletonChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SkeletonShimmer(
-      semanticLabel: 'Loading categories',
+      semanticLabel: l10n.loadingCategories,
       child: Wrap(
         spacing: 8,
         runSpacing: 10,
@@ -322,7 +323,7 @@ class SkeletonChatBubbles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SkeletonShimmer(
-      semanticLabel: 'Loading messages',
+      semanticLabel: l10n.loadingMessages,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final maxWidth = constraints.maxWidth;
@@ -475,7 +476,7 @@ class SkeletonOrderSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SkeletonShimmer(
-      semanticLabel: 'Loading order summary',
+      semanticLabel: l10n.loadingOrderSummary,
       child: Container(
         padding: framed ? const EdgeInsets.all(AppSpace.lg) : EdgeInsets.zero,
         decoration: framed
@@ -514,8 +515,8 @@ class SkeletonShopHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SkeletonShimmer(
-      semanticLabel: 'Loading shop',
+    return SkeletonShimmer(
+      semanticLabel: l10n.loadingShop,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -552,7 +553,7 @@ class SkeletonProfile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SkeletonShimmer(
-      semanticLabel: 'Loading profile',
+      semanticLabel: l10n.loadingProfile,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -623,7 +624,7 @@ class SkeletonDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SkeletonShimmer(
-      semanticLabel: 'Loading dashboard',
+      semanticLabel: l10n.loadingDashboard,
       child: ResponsiveWrapGrid(
         minItemWidth: 160,
         spacing: 12,
@@ -671,8 +672,8 @@ class SkeletonProductDetailInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SkeletonShimmer(
-      semanticLabel: 'Loading product',
+    return SkeletonShimmer(
+      semanticLabel: l10n.loadingProduct,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -809,8 +810,8 @@ class SkeletonFreshnessResult extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SkeletonShimmer(
-      semanticLabel: 'Analyzing freshness',
+    return SkeletonShimmer(
+      semanticLabel: l10n.analyzingFreshness2,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -867,14 +868,14 @@ class SkeletonMapPanel extends StatelessWidget {
 /// Stand-in for a map while shop locations load. Deliberately blank — no
 /// pins, no tiles — so nothing on it can be mistaken for a real location.
 class SkeletonMap extends StatelessWidget {
-  final String label;
+  final String? label;
 
-  const SkeletonMap({super.key, this.label = 'Loading map'});
+  const SkeletonMap({super.key, this.label});
 
   @override
   Widget build(BuildContext context) {
     return SkeletonShimmer(
-      semanticLabel: label,
+      semanticLabel: label ?? l10n.loadingMap,
       child: Stack(
         fit: StackFit.expand,
         children: [

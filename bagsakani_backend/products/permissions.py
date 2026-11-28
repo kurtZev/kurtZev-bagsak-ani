@@ -3,6 +3,12 @@ from accounts.models import User
 from sellers.models import SellerProfile
 
 
+def _require_agreement_for_selling(request):
+    """Listing or editing products is selling: the Seller Agreement must be accepted."""
+    from agreements.services import require_seller_agreement
+    require_seller_agreement(request.user)
+
+
 class IsAdminOrReadOnly(BasePermission):
     """
     Custom permission: Read-only for everyone, full write permissions for Admin.
@@ -36,10 +42,13 @@ class IsAdminOrApprovedSellerCreateOrReadOnly(BasePermission):
         if request.user.role == User.Role.ADMIN or request.user.is_staff or request.user.is_superuser:
             return True
 
-        return SellerProfile.objects.filter(
+        approved = SellerProfile.objects.filter(
             user=request.user,
             status=SellerProfile.Status.APPROVED
         ).exists()
+        if approved:
+            _require_agreement_for_selling(request)
+        return approved
 
 
 class IsProductSellerOrAdminOrReadOnly(BasePermission):
@@ -61,10 +70,14 @@ class IsProductSellerOrAdminOrReadOnly(BasePermission):
             return True
 
         # Any authenticated user with an APPROVED SellerProfile can create products
-        return SellerProfile.objects.filter(
+        approved = SellerProfile.objects.filter(
             user=request.user,
             status=SellerProfile.Status.APPROVED
         ).exists()
+        # Removing a listing stays possible without the agreement.
+        if approved and request.method != 'DELETE':
+            _require_agreement_for_selling(request)
+        return approved
 
     def has_object_permission(self, request, view, obj):
         if request.method in SAFE_METHODS:

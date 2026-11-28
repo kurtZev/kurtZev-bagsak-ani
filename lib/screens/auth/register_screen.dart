@@ -19,6 +19,7 @@ import '../../widgets/password_requirements.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Registration screen with real backend user persistence and password validation.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -80,31 +81,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   String? _validateName(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Please enter your name';
+      return l10n.pleaseEnterYourName;
     }
     if (value.trim().length < 2) {
-      return 'Name must be at least 2 characters long';
+      return l10n.nameMustBeAtLeast2;
     }
     return null;
   }
 
   String? _validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Please enter your email';
+      return l10n.pleaseEnterYourEmail2;
     }
     const emailPattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$';
     final regExp = RegExp(emailPattern);
     if (!regExp.hasMatch(value.trim())) {
-      return 'Please enter a valid email address';
+      return l10n.pleaseEnterAValidEmailAddress2;
     }
     return null;
   }
 
   String? _validateBirthDate(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Please enter your date of birth';
+    if (value == null || value.trim().isEmpty) return l10n.pleaseEnterYourDateOfBirth;
     final date = _birthDate;
     if (date == null || date.isAfter(DateTime.now()) || date.year < 1900) {
-      return 'Enter a valid date as YYYY-MM-DD';
+      return l10n.enterAValidDateAsYyyy;
     }
     return null;
   }
@@ -117,7 +118,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       firstDate: DateTime(1900),
       lastDate: today,
       initialDatePickerMode: DatePickerMode.year,
-      helpText: 'Date of birth',
+      helpText: l10n.dateOfBirth,
     );
     if (picked == null || !mounted) return;
     setState(() => _birthDateController.text = AgeGate.apiDate(picked));
@@ -208,8 +209,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           SnackBar(
             content: Text(
               asSeller
-                  ? 'Account created! Next, set up your shop.'
-                  : 'Account created! Welcome to BagsakAni.',
+                  ? l10n.accountCreatedNextSetUpYour
+                  : l10n.accountCreatedWelcomeToBagsakani,
             ),
             backgroundColor: AppColors.primaryGreen,
             duration: const Duration(seconds: 4),
@@ -224,8 +225,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         SnackBar(
           content: Text(
             asSeller
-                ? 'Account created. Please log in to set up your shop.'
-                : 'Account created. Please log in.',
+                ? l10n.accountCreatedPleaseLogInTo
+                : l10n.accountCreatedPleaseLogIn,
           ),
           backgroundColor: AppColors.primaryGreen,
           duration: const Duration(seconds: 3),
@@ -239,8 +240,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } catch (e) {
       if (!mounted) return;
       final errorMsg = e is NetworkException
-          ? 'Network error. Please check your connection and try again.'
-          : friendlyError(e, 'Could not create your account. Please try again.');
+          ? l10n.networkErrorPleaseCheckYourConnection
+          : friendlyError(e, l10n.couldNotCreateYourAccountPlease);
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
           content: Text(errorMsg),
@@ -268,11 +269,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         title: Text(
-          'Email already registered',
+          l10n.emailAlreadyRegistered,
           style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
         ),
         content: Text(
-          'This email is already registered. Please log in or use a different email.',
+          l10n.errEmailAlreadyRegistered,
           style: context.text.bodyLarge,
         ),
         actions: [
@@ -281,14 +282,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Navigator.pop(dialogCtx);
               _emailFocus.requestFocus();
             },
-            child: const Text('Use a different email'),
+            child: Text(l10n.useADifferentEmail),
           ),
           TextButton(
             onPressed: () async {
               Navigator.pop(dialogCtx);
               await _openForgotPassword(email);
             },
-            child: const Text('Forgot password'),
+            child: Text(l10n.forgotPassword2),
           ),
           ElevatedButton(
             onPressed: () {
@@ -298,7 +299,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 FadeScalePageRoute(builder: (_) => LoginScreen(initialEmail: email)),
               );
             },
-            child: const Text('Log in'),
+            child: Text(l10n.logIn),
           ),
         ],
       ),
@@ -354,7 +355,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     // Screen title
                     Text(
-                      'Create account',
+                      l10n.createAccount,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: AppTextSize.headline,
@@ -377,7 +378,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _nameController,
                       style: TextStyle(color: AppColors.primaryText),
                       decoration: InputDecoration(
-                        labelText: 'Name',
+                        labelText: l10n.name,
                         prefixIcon: Icon(
                           Icons.person_outline,
                           color: AppColors.primaryGreen,
@@ -427,14 +428,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       keyboardType: TextInputType.datetime,
                       style: TextStyle(color: AppColors.primaryText),
                       decoration: InputDecoration(
-                        labelText: 'Date of birth',
+                        labelText: l10n.dateOfBirth,
                         hintText: 'YYYY-MM-DD',
                         prefixIcon: Icon(
                           Icons.cake_outlined,
                           color: AppColors.primaryGreen,
                         ),
                         suffixIcon: IconButton(
-                          tooltip: 'Pick date of birth',
+                          tooltip: l10n.pickDateOfBirth,
                           onPressed: _isLoading ? null : _pickBirthDate,
                           icon: Icon(
                             Icons.calendar_month_outlined,
@@ -486,7 +487,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       keyboardType: TextInputType.emailAddress,
                       style: TextStyle(color: AppColors.primaryText),
                       decoration: InputDecoration(
-                        labelText: 'Email',
+                        labelText: l10n.email,
                         prefixIcon: Icon(
                           Icons.email_outlined,
                           color: AppColors.primaryGreen,
@@ -535,13 +536,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       obscureText: _obscurePassword,
                       style: TextStyle(color: AppColors.primaryText),
                       decoration: InputDecoration(
-                        labelText: 'Password',
+                        labelText: l10n.password,
                         prefixIcon: Icon(
                           Icons.lock_outline,
                           color: AppColors.primaryGreen,
                         ),
                         suffixIcon: IconButton(
-                          tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                          tooltip: _obscurePassword ? l10n.showPassword : l10n.hidePassword,
                           icon: Icon(
                             _obscurePassword
                                 ? Icons.visibility_off_outlined
@@ -601,13 +602,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       obscureText: _obscureConfirmPassword,
                       style: TextStyle(color: AppColors.primaryText),
                       decoration: InputDecoration(
-                        labelText: 'Type password again',
+                        labelText: l10n.typePasswordAgain,
                         prefixIcon: Icon(
                           Icons.lock_outline,
                           color: AppColors.primaryGreen,
                         ),
                         suffixIcon: IconButton(
-                          tooltip: _obscureConfirmPassword ? 'Show password' : 'Hide password',
+                          tooltip: _obscureConfirmPassword ? l10n.showPassword : l10n.hidePassword,
                           icon: Icon(
                             _obscureConfirmPassword
                                 ? Icons.visibility_off_outlined
@@ -677,8 +678,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   ),
                                 ),
                               )
-                            : const Text(
-                                'Create account',
+                            : Text(
+                                l10n.createAccount,
                                 style: TextStyle(
                                   fontSize: AppTextSize.title,
                                   fontWeight: FontWeight.w700,
@@ -694,7 +695,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          'Have an account?',
+                          l10n.haveAnAccount,
                           style: context.text.bodyLarge,
                         ),
                         TextButton(
@@ -707,7 +708,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             );
                           },
                           child: Text(
-                            'Log in',
+                            l10n.logIn,
                             style: TextStyle(
                               fontSize: AppTextSize.bodyLarge,
                               fontWeight: FontWeight.w700,
@@ -739,7 +740,7 @@ extension on _RegisterScreenState {
         Icon(Icons.no_accounts_outlined, size: 56, color: AppColors.primaryGreen),
         const SizedBox(height: AppSpace.lg),
         Text(
-          "You can't create an account",
+          l10n.youCanTCreateAnAccount,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: AppTextSize.headline,
@@ -749,8 +750,7 @@ extension on _RegisterScreenState {
         ),
         const SizedBox(height: AppSpace.md),
         Text(
-          'BagsakAni accounts are only available to people who meet the age '
-          'requirement in our Terms & Conditions.',
+          l10n.bagsakaniAccountsAreOnlyAvailableTo,
           textAlign: TextAlign.center,
           style: context.text.bodyLarge,
         ),
@@ -760,7 +760,7 @@ extension on _RegisterScreenState {
             context,
             FadeScalePageRoute(builder: (_) => const LoginScreen()),
           ),
-          child: const Text('Back to Log in'),
+          child: Text(l10n.backToLogIn),
         ),
       ],
     );
@@ -786,15 +786,15 @@ class _AccountTypeSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final buyer = _AccountTypeCard(
       icon: Icons.shopping_cart_outlined,
-      title: 'Buyer',
-      description: 'Buy products from local sellers',
+      title: l10n.buyer,
+      description: l10n.buyProductsFromLocalSellers,
       selected: selected == AccountRole.buyer,
       onTap: enabled ? () => onChanged(AccountRole.buyer) : null,
     );
     final seller = _AccountTypeCard(
       icon: Icons.storefront_outlined,
-      title: 'Seller',
-      description: 'Sell your products on BagsakAni',
+      title: l10n.seller,
+      description: l10n.sellYourProductsOnBagsakani,
       selected: selected == AccountRole.seller,
       onTap: enabled ? () => onChanged(AccountRole.seller) : null,
     );
@@ -805,7 +805,7 @@ class _AccountTypeSelector extends StatelessWidget {
         Semantics(
           header: true,
           child: Text(
-            'I want to',
+            l10n.iWantTo,
             style: context.text.titleMedium,
           ),
         ),
@@ -836,8 +836,7 @@ class _AccountTypeSelector extends StatelessWidget {
         if (selected == AccountRole.seller) ...[
           const SizedBox(height: AppSpace.md),
           Text(
-            'After signing up, you will add your farm or shop details for '
-            'verification before you can start selling.',
+            l10n.afterSigningUpYouWillAdd,
             style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, height: 1.35),
           ),
         ],
@@ -869,7 +868,7 @@ class _AccountTypeCard extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       checked: selected,
       selected: selected,
-      label: '$title account. $description',
+      label: l10n.account(title, description),
       excludeSemantics: true,
       child: Material(
         color: selected

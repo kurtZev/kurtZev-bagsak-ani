@@ -1,4 +1,5 @@
 import '../../utils/subscription_errors.dart';
+import 'package:bagsak_ani/utils/seller_agreement_gate.dart';
 import '../../widgets/product_selling_options.dart';
 import '../../widgets/subscription_widgets.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +22,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/dates.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// SELLER EDIT / ADD PRODUCT SCREEN
 class SellerEditProductScreen extends StatefulWidget {
   final Product? product;
@@ -99,17 +101,17 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Discard your changes?'),
-        content: const Text('The changes you made to this product will be lost.'),
+        title: Text(l10n.discardYourChanges),
+        content: Text(l10n.theChangesYouMadeToThis),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Keep editing'),
+            child: Text(l10n.keepEditing),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Discard'),
+            child: Text(l10n.discard),
           ),
         ],
       ),
@@ -126,7 +128,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   Future<void> _pickImages(ImageSource source) async {
     final remaining = _maxImages - _totalImageCount;
     if (remaining <= 0) {
-      _showError('You have reached your photo limit for this product.');
+      _showError(l10n.youHaveReachedYourPhotoLimit);
       return;
     }
 
@@ -374,7 +376,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   Future<void> _changePhoto() async {
     if (_totalImageCount >= _maxImages) {
       _showError(
-        'You have reached your $_maxImages-photo limit. Upgrade your plan to add more.',
+        l10n.youHaveReachedYourPhotoLimit3(_maxImages),
       );
       return;
     }
@@ -390,10 +392,10 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: AppSpace.lg, bottom: AppSpace.xs),
                 child: Text(
-                  'Add Product Photo',
+                  l10n.addProductPhoto,
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.body),
                 ),
               ),
@@ -403,7 +405,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                   Icons.photo_camera_outlined,
                   color: AppColors.primaryGreen,
                 ),
-                title: const Text('Take Photo'),
+                title: Text(l10n.takePhoto),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImages(ImageSource.camera);
@@ -415,7 +417,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                   Icons.photo_library_outlined,
                   color: AppColors.primaryGreen,
                 ),
-                title: const Text('Choose from Gallery'),
+                title: Text(l10n.chooseFromGallery2),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImages(ImageSource.gallery);
@@ -435,19 +437,19 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   // ==========================================================================
 
   String _formatDate(DateTime date) {
-    const List<String> months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
+    final months = [
+      l10n.january,
+      l10n.february,
+      l10n.march,
+      l10n.april,
+      l10n.monthMay,
+      l10n.june,
+      l10n.july,
+      l10n.august,
+      l10n.september,
+      l10n.october,
+      l10n.november,
+      l10n.december,
     ];
 
     return '${months[date.month - 1]} '
@@ -475,7 +477,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
               backgroundColor: AppColors.surface,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
               title: Text(
-                'Add New Category',
+                l10n.addNewCategory2,
                 style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
               ),
               content: Column(
@@ -483,7 +485,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Enter a name for your new product category.',
+                    l10n.enterANameForYourNew,
                     style: context.text.bodySmall,
                   ),
                   const SizedBox(height: AppSpace.md),
@@ -492,14 +494,14 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     autofocus: true,
                     enabled: !isSaving,
                     textCapitalization: TextCapitalization.words,
-                    decoration: _decoration(hint: 'e.g. Handmade Accessories', errorText: errorText),
+                    decoration: _decoration(hint: l10n.eGHandmadeAccessories, errorText: errorText),
                   ),
                 ],
               ),
               actions: [
                 TextButton(
                   onPressed: isSaving ? null : () => Navigator.pop(dialogCtx),
-                  child: Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+                  child: Text(l10n.cancel, style: TextStyle(color: AppColors.secondaryText)),
                 ),
                 PressScale(child: ElevatedButton(
                   onPressed: isSaving
@@ -507,13 +509,13 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       : () async {
                           final name = controller.text.trim();
                           if (name.isEmpty) {
-                            setDialogState(() => errorText = 'Category name is required.');
+                            setDialogState(() => errorText = l10n.categoryNameIsRequired);
                             return;
                           }
                           final alreadyExists = _apiCategories
                               .any((c) => c.name.toLowerCase() == name.toLowerCase());
                           if (alreadyExists) {
-                            setDialogState(() => errorText = 'This category already exists.');
+                            setDialogState(() => errorText = l10n.thisCategoryAlreadyExists);
                             return;
                           }
 
@@ -535,7 +537,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                             setDialogState(() {
                               isSaving = false;
                               errorText = friendlyError(
-                                  e, 'Could not add this category. Please try again.');
+                                  e, l10n.couldNotAddThisCategoryPlease);
                             });
                           }
                         },
@@ -545,7 +547,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
                         )
-                      : const Text('Add Category'),
+                      : Text(l10n.addCategory),
                 )),
               ],
             );
@@ -575,7 +577,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
               backgroundColor: AppColors.surface,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
               title: Text(
-                'Custom Unit',
+                l10n.customUnit2,
                 style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
               ),
               content: Column(
@@ -583,33 +585,33 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Enter the unit of measure for this product (e.g. crate, tali, tray).',
+                    l10n.enterTheUnitOfMeasureFor,
                     style: context.text.bodySmall,
                   ),
                   const SizedBox(height: AppSpace.md),
                   TextField(
                     controller: controller,
                     autofocus: true,
-                    decoration: _decoration(hint: 'e.g. crate', errorText: errorText),
+                    decoration: _decoration(hint: l10n.eGCrate, errorText: errorText),
                   ),
                 ],
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogCtx),
-                  child: Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+                  child: Text(l10n.cancel, style: TextStyle(color: AppColors.secondaryText)),
                 ),
                 PressScale(child: ElevatedButton(
                   onPressed: () {
                     final unit = controller.text.trim();
                     if (unit.isEmpty) {
-                      setDialogState(() => errorText = 'Unit is required.');
+                      setDialogState(() => errorText = l10n.unitIsRequired);
                       return;
                     }
                     setState(() => _unit = unit);
                     Navigator.pop(dialogCtx);
                   },
-                  child: const Text('Use Unit'),
+                  child: Text(l10n.useUnit),
                 )),
               ],
             );
@@ -635,20 +637,20 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
               borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
             title: Text(
-              'Product Limit Reached',
+              l10n.productLimitReached,
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 color: AppColors.primaryGreen,
               ),
             ),
             content: Text(
-              "You've reached the ${subscriptionService.productLimit}-active-product limit of the ${plan.name} plan. Archive a product or upgrade to add more.",
+              l10n.youVeReachedTheActiveProduct(subscriptionService.productLimit, plan.name),
               style: context.text.bodyMedium,
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogCtx),
-                child: Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+                child: Text(l10n.cancel, style: TextStyle(color: AppColors.secondaryText)),
               ),
               PressScale(child: ElevatedButton(
                 onPressed: () {
@@ -660,7 +662,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     ),
                   );
                 },
-                child: const Text('View Plans'),
+                child: Text(l10n.viewPlans2),
               )),
             ],
           ),
@@ -676,13 +678,13 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     }
 
     if (_category == null || _selectedCategoryId == null) {
-      _showError('Please select a category');
+      _showError(l10n.pleaseSelectACategory);
 
       return;
     }
 
     if (_unit == null) {
-      _showError('Please select a unit');
+      _showError(l10n.pleaseSelectAUnit);
 
       return;
     }
@@ -692,13 +694,13 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     final double? stock = double.tryParse(_stockController.text.trim());
 
     if (price == null || price < 0) {
-      _showError('Please enter a valid price');
+      _showError(l10n.pleaseEnterAValidPrice);
 
       return;
     }
 
     if (stock == null || stock < 0) {
-      _showError('Please enter a valid stock quantity');
+      _showError(l10n.pleaseEnterAValidStockQuantity);
 
       return;
     }
@@ -765,18 +767,20 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showAppSnackBar(
-        SnackBar(content: Text(_isEditing ? 'Product updated successfully!' : 'Product added successfully!')),
+        SnackBar(content: Text(_isEditing ? l10n.productUpdatedSuccessfully : l10n.productAddedSuccessfully)),
       );
       _saved = true;
       Navigator.pop(context, saved ?? product);
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        if (SubscriptionErrors.isSubscriptionError(e)) {
-          await showSubscriptionErrorDialog(context, e, title: _isEditing ? 'Cannot update product' : 'Cannot add product');
+        if (SellerAgreementGate.isRequiredError(e)) {
+          await SellerAgreementGate.prompt(context);
+        } else if (SubscriptionErrors.isSubscriptionError(e)) {
+          await showSubscriptionErrorDialog(context, e, title: _isEditing ? l10n.cannotUpdateProduct : l10n.cannotAddProduct);
         } else {
           _showError(SubscriptionErrors.describe(e,
-              fallback: _isEditing ? 'Failed to update product.' : 'Failed to add product.'));
+              fallback: _isEditing ? l10n.failedToUpdateProduct : l10n.failedToAddProduct));
         }
       }
     }
@@ -843,14 +847,14 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     ProductSellingOptions(controller: _sellingOptions, unit: _unit ?? 'unit'),
                     const SizedBox(height: AppSpace.xl),
 
-                    _fieldLabel('Product Name'),
+                    _fieldLabel(l10n.productName),
 
                     _textField(
                       controller: _nameController,
-                      hint: 'e.g. Organic Tomatoes',
+                      hint: l10n.eGOrganicTomatoes,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Product name is required';
+                          return l10n.productNameIsRequired;
                         }
 
                         return null;
@@ -859,18 +863,18 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
                     const SizedBox(height: AppSpace.lg),
 
-                    _fieldLabel('Category'),
+                    _fieldLabel(l10n.category),
 
                     _dropdownField(
                       value: _category,
-                      hint: 'Select category',
+                      hint: l10n.selectCategory,
                       items: [
                         if (_category != null && !_categories.contains(_category)) _category!,
                         ..._categories,
                         _addCategorySentinel,
                       ],
-                      specialLabels: const {
-                        _addCategorySentinel: '+ Add New Category',
+                      specialLabels: {
+                        _addCategorySentinel: l10n.addNewCategory,
                       },
                       onChanged: (value) {
                         if (value == _addCategorySentinel) {
@@ -887,7 +891,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
                     const SizedBox(height: AppSpace.lg),
 
-                    _fieldLabel('Price per unit'),
+                    _fieldLabel(l10n.pricePerUnit),
 
                     _textField(
                       controller: _priceController,
@@ -898,13 +902,13 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Price is required';
+                          return l10n.priceIsRequired;
                         }
 
                         final double? number = double.tryParse(value.trim());
 
                         if (number == null || number < 0) {
-                          return 'Enter a valid price';
+                          return l10n.enterAValidPrice;
                         }
 
                         return null;
@@ -913,18 +917,18 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
                     const SizedBox(height: AppSpace.lg),
 
-                    _fieldLabel('Unit'),
+                    _fieldLabel(l10n.unit),
 
                     _dropdownField(
                       value: _unit,
-                      hint: 'Select unit',
+                      hint: l10n.selectUnit,
                       items: [
                         ..._units,
                         if (_unit != null && !_units.contains(_unit)) _unit!,
                         _customUnitSentinel,
                       ],
-                      specialLabels: const {
-                        _customUnitSentinel: '+ Custom Unit',
+                      specialLabels: {
+                        _customUnitSentinel: l10n.customUnit,
                       },
                       onChanged: (value) {
                         if (value == _customUnitSentinel) {
@@ -939,7 +943,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
                     const SizedBox(height: AppSpace.lg),
 
-                    _fieldLabel('Stock Quantity'),
+                    _fieldLabel(l10n.stockQuantity),
 
                     _textField(
                       controller: _stockController,
@@ -949,13 +953,13 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Stock quantity is required';
+                          return l10n.stockQuantityIsRequired;
                         }
 
                         final double? number = double.tryParse(value.trim());
 
                         if (number == null || number < 0) {
-                          return 'Enter a valid stock quantity';
+                          return l10n.enterAValidStockQuantity;
                         }
 
                         return null;
@@ -964,17 +968,17 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
                     const SizedBox(height: AppSpace.lg),
 
-                    _fieldLabel('Description'),
+                    _fieldLabel(l10n.description),
 
                     _textField(
                       controller: _descriptionController,
-                      hint: 'Describe your product...',
+                      hint: l10n.describeYourProduct,
                       maxLines: 3,
                     ),
 
                     const SizedBox(height: AppSpace.lg),
 
-                    _fieldLabel('Harvest Date'),
+                    _fieldLabel(l10n.harvestDate),
 
                     _datePickerField(),
 
@@ -1010,7 +1014,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
         children: [
           IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen),
-            tooltip: 'Back',
+            tooltip: l10n.back,
             onPressed: _handleBack,
           ),
 
@@ -1018,7 +1022,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           // large accessibility text instead of overflowing the header row.
           Flexible(
             child: Text(
-              _isEditing ? 'Edit Product' : 'Add Product',
+              _isEditing ? l10n.editProduct : l10n.addProduct,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
@@ -1045,7 +1049,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           children: [
             Flexible(
               child: Text(
-                'Product Photos',
+                l10n.productPhotos,
                 style: context.text.titleSmall,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1053,7 +1057,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
             const SizedBox(width: AppSpace.sm),
             Flexible(
               child: Text(
-                '$_totalImageCount / $_maxImages images  •  ${plan.name} Seller',
+                l10n.imagesSeller(_totalImageCount, _maxImages, plan.name),
                 style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, fontWeight: FontWeight.w600),
                 textAlign: TextAlign.end,
                 overflow: TextOverflow.ellipsis,
@@ -1107,7 +1111,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 borderRadius: BorderRadius.circular(AppRadius.md),
                 child: image,
               ),
-              if (isCover) Positioned(top: 4, left: 4, child: _pillBadge('Cover')),
+              if (isCover) Positioned(top: 4, left: 4, child: _pillBadge(l10n.cover)),
               Positioned(top: 4, right: 4, child: _iconBadge(Icons.more_horiz)),
             ],
           ),
@@ -1123,8 +1127,8 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       key: ValueKey('existing-${image.id}'),
       isCover: isPrimary,
       label: isPrimary
-          ? 'Photo ${index + 1}, cover photo. Tap for options'
-          : 'Photo ${index + 1}. Tap for options',
+          ? l10n.photoCoverPhotoTapForOptions(index + 1)
+          : l10n.photoTapForOptions(index + 1),
       onTap: () => _showExistingPhotoActions(index),
       image: Image.network(
         image.image,
@@ -1142,11 +1146,11 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     return _photoTile(
       key: ValueKey('new-${image.filename}-${image.bytes.length}'),
       isCover: isCover,
-      label: isCover ? 'New photo, cover photo. Tap for options' : 'New photo. Tap for options',
+      label: isCover ? l10n.newPhotoCoverPhotoTapFor : l10n.newPhotoTapForOptions,
       onTap: () => _showActionsSheet([
         _SheetAction(
           Icons.delete_outline_rounded,
-          'Remove photo',
+          l10n.removePhoto,
           () => _removeNewImage(image),
           destructive: true,
         ),
@@ -1160,15 +1164,15 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     final last = _existingImages.length - 1;
     return _showActionsSheet([
       if (index != 0)
-        _SheetAction(Icons.star_outline_rounded, 'Make this the cover photo',
+        _SheetAction(Icons.star_outline_rounded, l10n.makeThisTheCoverPhoto,
             () => _setPrimaryImage(image)),
       if (index > 0)
-        _SheetAction(Icons.chevron_left_rounded, 'Move left',
+        _SheetAction(Icons.chevron_left_rounded, l10n.moveLeft,
             () => _moveExistingImage(index, -1)),
       if (index < last)
-        _SheetAction(Icons.chevron_right_rounded, 'Move right',
+        _SheetAction(Icons.chevron_right_rounded, l10n.moveRight,
             () => _moveExistingImage(index, 1)),
-      _SheetAction(Icons.delete_outline_rounded, 'Remove photo',
+      _SheetAction(Icons.delete_outline_rounded, l10n.removePhoto,
           () => _removeExistingImage(image),
           destructive: true),
     ]);
@@ -1244,10 +1248,10 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           Expanded(
             child: Text(
               _canScan
-                  ? 'Analyze freshness after saving (${subscriptionService.aiScanUsageLabel})'
+                  ? l10n.analyzeFreshnessAfterSaving(subscriptionService.aiScanUsageLabel)
                   : subscriptionService.hasFeature(PlanFeature.aiFreshness)
                       ? subscriptionService.aiScansExhaustedMessage
-                      : 'AI Freshness Scans are not available on this account',
+                      : l10n.aiFreshnessScansAreNotAvailable2,
               style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
             ),
           ),
@@ -1286,7 +1290,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(
-              'Free sellers can add up to 3 photos. Upgrade to Pro for up to 10 photos.',
+              l10n.freeSellersCanAddUpTo,
               style: context.text.bodySmall,
             ),
           ),
@@ -1297,7 +1301,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 MaterialPageRoute(builder: (context) => const SellerSubscriptionScreen()),
               );
             },
-            child: Text('Upgrade', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700, fontSize: AppTextSize.small)),
+            child: Text(l10n.upgrade, style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700, fontSize: AppTextSize.small)),
           ),
         ],
       ),
@@ -1418,14 +1422,14 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       onTap: _pickHarvestDate,
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: InputDecorator(
-        decoration: _decoration(hint: 'Select harvest date'),
+        decoration: _decoration(hint: l10n.selectHarvestDate),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               _harvestDate != null
                   ? _formatDate(_harvestDate!)
-                  : 'Select harvest date',
+                  : l10n.selectHarvestDate,
               style: TextStyle(
                 color: _harvestDate != null
                     ? AppColors.primaryText
@@ -1452,14 +1456,14 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Available for Delivery',
+                l10n.availableForDelivery,
                 style: context.text.titleSmall,
               ),
 
               const SizedBox(height: AppSpace.xxs),
 
               Text(
-                'Turn on if you can deliver this product',
+                l10n.turnOnIfYouCanDeliver,
                 style: context.text.bodySmall,
               ),
             ],
@@ -1527,7 +1531,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                                 borderRadius: BorderRadius.circular(AppRadius.sm),
                               ),
                               child: Text(
-                                'ACTIVE',
+                                l10n.active,
                                 style: TextStyle(
                                   color: AppColors.onStatus,
                                   fontSize: AppTextSize.small,
@@ -1540,7 +1544,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       ),
                       const SizedBox(height: AppSpace.xxs),
                       Text(
-                        'Offer excess supply at a discount to alert nearby buyers in the 4th District.',
+                        l10n.offerExcessSupplyAtADiscount,
                         style: context.text.bodySmall,
                       ),
                     ],
@@ -1572,7 +1576,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                   const SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: Text(
-                      'Bagsak Presyo is live for this product.',
+                      l10n.bagsakPresyoIsLiveForThis,
                       style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.warning),
                     ),
                   ),
@@ -1583,7 +1587,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
                       minimumSize: const Size(48, 48),
                     ),
-                    child: const Text('End Offer', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.small)),
+                    child: Text(l10n.endOffer, style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.small)),
                   ),
                 ],
               ),
@@ -1599,7 +1603,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                 children: [
                   // Bagsak Price
                   Text(
-                    'Bagsak Presyo Price (₱)',
+                    l10n.bagsakPresyoPrice2,
                     style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
                   ),
                   const SizedBox(height: AppSpace.sm),
@@ -1607,7 +1611,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                     controller: _bagsakPriceController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
-                      hintText: 'Must be lower than regular price',
+                      hintText: l10n.mustBeLowerThanRegularPrice,
                       hintStyle: context.text.bodySmall,
                       filled: true,
                       fillColor: AppColors.inputBackground,
@@ -1626,7 +1630,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
                   // Bagsak Quantity
                   Text(
-                    'Surplus Quantity (optional)',
+                    l10n.surplusQuantityOptional,
                     style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
                   ),
                   const SizedBox(height: AppSpace.sm),
@@ -1653,14 +1657,14 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
 
                   // Reason
                   Text(
-                    'Reason for Bagsak Presyo',
+                    l10n.reasonForBagsakPresyo,
                     style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w600, color: AppColors.primaryText),
                   ),
                   const SizedBox(height: AppSpace.sm),
                   TextField(
                     controller: _bagsakReasonController,
                     decoration: InputDecoration(
-                      hintText: 'e.g., Overflowing Supply, Near Expiry',
+                      hintText: l10n.eGOverflowingSupplyNearExpiry,
                       hintStyle: context.text.bodySmall,
                       filled: true,
                       fillColor: AppColors.inputBackground,
@@ -1708,8 +1712,8 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                           const SizedBox(width: AppSpace.sm),
                           Text(
                             _bagsakExpiresAt != null
-                                ? 'Offer ends: ${formatDate(_bagsakExpiresAt!)}'
-                                : 'Set offer expiry date (optional)',
+                                ? l10n.offerEnds(formatDate(_bagsakExpiresAt!))
+                                : l10n.setOfferExpiryDateOptional,
                             style: TextStyle(
                               fontSize: AppTextSize.small,
                               color: _bagsakExpiresAt != null ? AppColors.primaryText : AppColors.secondaryText,
@@ -1718,7 +1722,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                           if (_bagsakExpiresAt != null) ...[
                             const Spacer(),
                             IconButton(
-                              tooltip: 'Clear end date',
+                              tooltip: l10n.clearEndDate,
                               onPressed: () => setState(() => _bagsakExpiresAt = null),
                               icon: Icon(Icons.close, size: 20, color: AppColors.secondaryText),
                             ),
@@ -1742,7 +1746,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                               )
                             : const Icon(Icons.local_fire_department, size: 18),
                         label: Text(
-                          _bagsakCurrentlyActive ? 'Update Bagsak Presyo Offer' : 'Activate Bagsak Presyo Now',
+                          _bagsakCurrentlyActive ? l10n.updateBagsakPresyoOffer : l10n.activateBagsakPresyoNow,
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.body),
                         ),
                         style: ElevatedButton.styleFrom(
@@ -1770,11 +1774,11 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     final regularPrice = double.tryParse(_priceController.text.trim()) ?? widget.product!.price;
 
     if (bagsakPrice == null || bagsakPrice <= 0) {
-      _showError('Please enter a valid Bagsak Presyo price');
+      _showError(l10n.pleaseEnterAValidBagsakPresyo);
       return;
     }
     if (bagsakPrice >= regularPrice) {
-      _showError('Bagsak Presyo price must be strictly lower than regular price (${formatPeso(regularPrice)})');
+      _showError(l10n.bagsakPresyoPriceMustBeStrictly(formatPeso(regularPrice)));
       return;
     }
 
@@ -1802,7 +1806,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
         });
         ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
-            content: Text('Bagsak Presyo is on. Nearby buyers are being alerted.'),
+            content: Text(l10n.bagsakPresyoIsOnNearbyBuyers),
             backgroundColor: AppColors.warning,
           ),
         );
@@ -1811,7 +1815,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       if (mounted) {
         setState(() => _isBagsakSubmitting = false);
         _showError(friendlyError(
-            e, 'Could not turn on Bagsak Presyo. Check your connection and try again.'));
+            e, l10n.couldNotTurnOnBagsakPresyo));
       }
     }
   }
@@ -1830,14 +1834,14 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           _isBagsakPresyoEnabled = false;
         });
         ScaffoldMessenger.of(context).showAppSnackBar(
-          const SnackBar(content: Text('Bagsak Presyo offer ended. Product reverted to regular price.')),
+          SnackBar(content: Text(l10n.bagsakPresyoOfferEndedProductReverted)),
         );
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isBagsakSubmitting = false);
         _showError(friendlyError(
-            e, 'Could not end Bagsak Presyo. Check your connection and try again.'));
+            e, l10n.couldNotEndBagsakPresyoCheck));
       }
     }
   }
@@ -1860,7 +1864,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
               onPressed: _isSaving ? null : _save,
               child: _isAnalyzingFreshness
                   ? Text(
-                      'Analyzing freshness...',
+                      l10n.analyzingFreshness,
                       style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w600, fontSize: AppTextSize.body),
                     )
                   : _isSaving
@@ -1870,7 +1874,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       child: CircularProgressIndicator(color: AppColors.onPrimary, strokeWidth: 2),
                     )
                   : Text(
-                      _isEditing ? 'Save Changes' : 'Add Product',
+                      _isEditing ? l10n.saveChanges : l10n.addProduct,
                       style: TextStyle(
                         color: AppColors.onPrimary,
                         fontWeight: FontWeight.w600,

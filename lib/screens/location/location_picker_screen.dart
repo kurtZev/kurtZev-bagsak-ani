@@ -10,6 +10,7 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// What the picker hands back once the user confirms.
 class LocationPickerResult {
   final ResolvedLocation location;
@@ -33,7 +34,7 @@ class LocationPickerResult {
 /// optional delivery instructions, and Confirm.
 class LocationPickerScreen extends StatefulWidget {
   /// Title shown in the header, e.g. "Select Delivery Location".
-  final String title;
+  final String? title;
 
   /// Where the map opens, when something is already known.
   final GeoPoint? initialLocation;
@@ -48,9 +49,9 @@ class LocationPickerScreen extends StatefulWidget {
   final bool collectInstructions;
 
   /// Label under the confirm button's pin, e.g. "Delivery Location".
-  final String markerLabel;
+  final String? markerLabel;
 
-  final String confirmLabel;
+  final String? confirmLabel;
 
   /// When true (the default) the pin follows the map's centre crosshair, which
   /// suits picking a precise drop-off while panning. The seller's store picker
@@ -63,13 +64,13 @@ class LocationPickerScreen extends StatefulWidget {
 
   const LocationPickerScreen({
     super.key,
-    this.title = 'Select Location',
+    this.title,
     this.initialLocation,
     this.initialSelection,
     this.initialInstructions = '',
     this.collectInstructions = false,
-    this.markerLabel = 'Selected Location',
-    this.confirmLabel = 'Confirm Location',
+    this.markerLabel,
+    this.confirmLabel,
     this.useCentrePin = true,
     this.helperText = '',
   });
@@ -165,7 +166,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
       if (!mounted || requestId != _addressRequestId) return;
       setState(() {
         _address = '';
-        _addressError = 'Could not find the address for this location.';
+        _addressError = l10n.couldNotFindTheAddressFor;
         _isResolvingAddress = false;
       });
     }
@@ -184,7 +185,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
       if (!mounted) return;
 
       if (results.isEmpty) {
-        _showMessage('Nothing found for "$query". Try a nearby landmark.');
+        _showMessage(l10n.nothingFoundForTryANearby(query));
         return;
       }
 
@@ -198,7 +199,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
       if (mounted) _showMessage(e.message);
     } catch (_) {
       if (mounted) {
-        _showMessage('Could not search for that address right now.');
+        _showMessage(l10n.couldNotSearchForThatAddress);
       }
     } finally {
       if (mounted) setState(() => _isSearching = false);
@@ -208,7 +209,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   void _confirm() {
     final point = _selected;
     if (point == null) {
-      _showMessage('Move the map to your spot, or tap "Use My Location".');
+      _showMessage(l10n.moveTheMapToYourSpot);
       return;
     }
 
@@ -261,7 +262,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                               MapMarkerData(
                                 id: 'selected',
                                 point: _selected!,
-                                label: widget.markerLabel,
+                                label: widget.markerLabel ?? l10n.selectedLocation,
                                 icon: Icons.location_on,
                                 color: AppColors.error,
                               ),
@@ -273,7 +274,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                       showCentrePin: widget.useCentrePin,
                       showDeliveryMarker: true,
                       showSellerMarker: false,
-                      deliveryLabel: widget.markerLabel,
+                      deliveryLabel: widget.markerLabel ?? l10n.selectedLocation,
                       onMapTap: widget.useCentrePin ? null : _onLocationSelected,
                       onLocationError: _showMessage,
                     ),
@@ -300,7 +301,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
         children: [
           IconButton(
             onPressed: () => Navigator.maybePop(context),
-            tooltip: 'Back',
+            tooltip: l10n.back,
             icon: Icon(
               Icons.arrow_back_rounded,
               color: AppColors.primaryGreen,
@@ -310,7 +311,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
           const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Text(
-              widget.title,
+              widget.title ?? l10n.selectLocation,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
@@ -336,7 +337,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               style: const TextStyle(fontSize: AppTextSize.bodyLarge),
               decoration: InputDecoration(
                 isDense: true,
-                hintText: 'Barangay, street or landmark',
+                hintText: l10n.barangayStreetOrLandmark,
                 hintStyle: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                 prefixIcon: Icon(Icons.search, size: 24, color: AppColors.primaryGreen),
                 contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
@@ -377,8 +378,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                         color: AppColors.onPrimary,
                       ),
                     )
-                  : const Text(
-                      'Search',
+                  : Text(
+                      l10n.search,
                       style: TextStyle(
                         fontSize: AppTextSize.body,
                         fontWeight: FontWeight.w700,
@@ -422,7 +423,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               child: OutlinedButton.icon(
                 onPressed: () => _mapKey.currentState?.useCurrentLocation(),
                 icon: const Icon(Icons.my_location, size: 22),
-                label: const Text('Use My Location'),
+                label: Text(l10n.useMyLocation),
               ),
             ),
 
@@ -452,9 +453,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                 maxLines: 2,
                 maxLength: 300,
                 style: const TextStyle(fontSize: AppTextSize.body),
-                decoration: const InputDecoration(
-                  labelText: 'Landmark or note (optional)',
-                  hintText: 'e.g. Blue gate beside the sari-sari store',
+                decoration: InputDecoration(
+                  labelText: l10n.landmarkOrNoteOptional,
+                  hintText: l10n.eGBlueGateBesideThe,
                   counterText: '',
                 ),
               ),
@@ -473,7 +474,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                   ),
                 ),
                 child: Text(
-                  widget.confirmLabel,
+                  widget.confirmLabel ?? l10n.confirmLocation,
                   style: const TextStyle(
                     fontSize: AppTextSize.bodyLarge,
                     fontWeight: FontWeight.w700,
@@ -490,7 +491,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   Widget _buildAddressText(GeoPoint? point) {
     if (point == null) {
       return Text(
-        'Move the map or tap "Use My Location".',
+        l10n.moveTheMapOrTapUse,
         style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.35),
       );
     }
@@ -499,7 +500,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     // pin on the map already shows the spot.
     if (_isResolvingAddress) {
       return Text(
-        'Finding the address…',
+        l10n.findingTheAddress,
         style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
       );
     }
@@ -515,7 +516,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
       );
     }
     return Text(
-      _addressError ?? 'Address not found. Your pin will still be saved.',
+      _addressError ?? l10n.addressNotFoundYourPinWill,
       style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText, height: 1.35),
     );
   }

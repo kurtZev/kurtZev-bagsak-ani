@@ -4,6 +4,7 @@ import '../../services/product_service.dart';
 import '../../utils/image_picking.dart';
 
 import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 export '../../models/product.dart';
 
 /// ============================================================================
@@ -45,7 +46,7 @@ class ProductRepository extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     } catch (e) {
-      _error = friendlyError(e, 'Could not load your products. Check your connection and try again.');
+      _error = friendlyError(e, l10n.couldNotLoadYourProductsCheck);
       _isLoading = false;
       notifyListeners();
     }

@@ -23,6 +23,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class SellerShopScreen extends StatefulWidget {
   final int? sellerId;
   final String sellerName;
@@ -129,7 +130,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
     if (sellerId == null || sellerId <= 0 || _isFollowRequestInFlight) return;
 
     if (!authProvider.isLoggedIn) {
-      _showFollowMessage('Please sign in to follow this shop.');
+      _showFollowMessage(l10n.pleaseSignInToFollowThis);
       return;
     }
 
@@ -234,7 +235,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
     );
   }
 
-  String get displayName => _sellerDetail?.shopName ?? (widget.sellerName.isNotEmpty ? widget.sellerName : 'Shop');
+  String get displayName => _sellerDetail?.shopName ?? (widget.sellerName.isNotEmpty ? widget.sellerName : l10n.shop);
   // Empty when unknown — never a made-up place.
   String get displayLocation => _sellerDetail?.address ?? widget.sellerLocation;
   String get displayRating =>
@@ -254,7 +255,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => LocationMapViewScreen(
-          title: 'Store Location',
+          title: l10n.storeLocation,
           sellerLocation: point,
           sellerLabel: displayName,
           sellerAddress: displayLocation,
@@ -273,7 +274,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
         await directionsService.openExternalNavigation(destination: point);
     if (!opened && mounted) {
       // No navigation app: the in-app map at least shows exactly where it is.
-      _showFollowMessage('No map app found. Showing the store here.');
+      _showFollowMessage(l10n.noMapAppFoundShowingThe);
       _viewStoreLocationOnMap();
     }
   }
@@ -296,7 +297,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
         Expanded(
           child: Text(
             hours.isEmpty
-                ? (open ? 'Open now' : 'Closed now')
+                ? (open ? l10n.openNow : l10n.closedNow)
                 : '${open ? 'Open now' : 'Closed now'}, $hours',
             style: TextStyle(
               fontSize: AppTextSize.bodyLarge,
@@ -314,13 +315,13 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
       final parts = value.split(':');
       final hour = parts.isNotEmpty ? int.tryParse(parts[0]) : null;
       if (hour == null || parts.length < 2) return value;
-      final suffix = hour >= 12 ? 'PM' : 'AM';
+      final suffix = hour >= 12 ? l10n.timePm : l10n.timeAm;
       final display = hour % 12 == 0 ? 12 : hour % 12;
       return '$display:${parts[1]} $suffix';
     }
 
     if (opening.isEmpty || closing.isEmpty) return '';
-    if (opening == closing) return 'Open 24 hours';
+    if (opening == closing) return l10n.open24Hours;
     return '${format(opening)} - ${format(closing)}';
   }
 
@@ -340,7 +341,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
     } catch (_) {
       opened = false;
     }
-    if (!opened && mounted) _showFollowMessage('Could not open the phone app.');
+    if (!opened && mounted) _showFollowMessage(l10n.couldNotOpenThePhoneApp);
   }
 
   void _openProduct(Product product, {Object? heroTag}) {
@@ -449,8 +450,8 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                           // PRODUCTS
                           Text(
                             _sellerProducts.isEmpty
-                                ? 'Products'
-                                : 'Products (${_sellerProducts.length})',
+                                ? l10n.products
+                                : l10n.products2(_sellerProducts.length),
                             style: context.text.titleMedium,
                           ),
 
@@ -463,14 +464,14 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                             )
                           else if (_errorMessage != null)
                             StateView.offline(
-                              title: 'Could not load this shop',
+                              title: l10n.couldNotLoadThisShop,
                               compact: true,
                               onAction: _loadSellerData,
                             )
                           else if (_sellerProducts.isEmpty)
-                            const StateView.empty(
-                              title: 'No products yet',
-                              message: 'This shop has nothing for sale right now.',
+                            StateView.empty(
+                              title: l10n.noProductsYet,
+                              message: l10n.thisShopHasNothingForSale,
                               icon: Icons.storefront_outlined,
                               compact: true,
                             )
@@ -538,7 +539,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                     _isFollowing ? Icons.check_rounded : Icons.add_rounded,
                     size: 22,
                   ),
-                  label: Text(_isFollowing ? 'Following' : 'Follow'),
+                  label: Text(_isFollowing ? l10n.following : l10n.follow),
                 ),
               ),
               const SizedBox(width: AppSpace.md),
@@ -551,7 +552,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                 ),
                 icon: const Icon(Icons.chat_bubble_outline, size: 22),
-                label: const Text('Chat'),
+                label: Text(l10n.chat),
               ),
             ),
           ],
@@ -568,7 +569,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                   ),
                   icon: const Icon(Icons.map_outlined, size: 22),
-                  label: const Text('Map'),
+                  label: Text(l10n.map),
                 ),
               ),
               const SizedBox(width: AppSpace.md),
@@ -580,9 +581,9 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                   ),
                   icon: const Icon(Icons.directions_rounded, size: 22),
-                  label: const FittedBox(
+                  label: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text('Directions'),
+                    child: Text(l10n.directions),
                   ),
                 ),
               ),
@@ -613,7 +614,7 @@ class _AboutShopCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('About this shop', style: context.text.titleMedium),
+          Text(l10n.aboutThisShop, style: context.text.titleMedium),
           const SizedBox(height: AppSpace.sm),
           Text(
             bio,

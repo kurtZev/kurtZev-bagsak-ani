@@ -6,6 +6,7 @@ import '../utils/subscription_errors.dart';
 import '../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// "Verified seller" — shown only when the backend reports the seller passed
 /// admin verification. It never depends on the subscription plan.
 class VerifiedSellerBadge extends StatelessWidget {
@@ -15,14 +16,14 @@ class VerifiedSellerBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = Icon(Icons.verified_rounded, size: compact ? 14 : 16, color: AppColors.brightAccent);
-    if (compact) return Tooltip(message: 'Verified seller', child: icon);
+    if (compact) return Tooltip(message: l10n.verifiedSeller, child: icon);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         icon,
         const SizedBox(width: AppSpace.xs),
         Text(
-          'Verified',
+          l10n.verified,
           style: TextStyle(fontSize: AppTextSize.caption, fontWeight: FontWeight.w700, color: AppColors.brightAccent),
         ),
       ],
@@ -42,28 +43,28 @@ class ListingChip extends StatelessWidget {
     required this.icon,
   }) : _tone = _ChipTone.warning;
 
-  const ListingChip.featured({super.key})
-      : label = 'Featured',
+  ListingChip.featured({super.key})
+      : label = l10n.featured,
         icon = Icons.star_rounded,
         _tone = _ChipTone.warning;
 
-  const ListingChip.promoted({super.key})
-      : label = 'Promoted',
+  ListingChip.promoted({super.key})
+      : label = l10n.promoted,
         icon = Icons.trending_up_rounded,
         _tone = _ChipTone.green;
 
-  const ListingChip.preorder({super.key})
-      : label = 'Pre-order',
+  ListingChip.preorder({super.key})
+      : label = l10n.preOrder,
         icon = Icons.event_available_rounded,
         _tone = _ChipTone.warning;
 
-  const ListingChip.newHarvest({super.key})
-      : label = 'New Harvest',
+  ListingChip.newHarvest({super.key})
+      : label = l10n.newHarvest2,
         icon = Icons.eco_rounded,
         _tone = _ChipTone.green;
 
-  const ListingChip.overLimit({super.key})
-      : label = 'Hidden: over plan limit',
+  ListingChip.overLimit({super.key})
+      : label = l10n.hiddenOverPlanLimit,
         icon = Icons.visibility_off_outlined,
         _tone = _ChipTone.error;
 
@@ -119,7 +120,7 @@ class UsageMeter extends StatelessWidget {
                 child: Text(label, style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText)),
               ),
               Text(
-                limit <= 0 ? 'Not included' : '$used / $limit${suffix == null ? '' : ' $suffix'}',
+                limit <= 0 ? l10n.notIncluded : '$used / $limit${suffix == null ? '' : ' $suffix'}',
                 style: TextStyle(
                   fontSize: AppTextSize.small,
                   fontWeight: FontWeight.w700,
@@ -148,7 +149,7 @@ class UsageMeter extends StatelessWidget {
 
 /// Shows the server's reason for refusing a gated action, with an upgrade
 /// route when upgrading would help. Never shows raw server errors.
-Future<void> showSubscriptionErrorDialog(BuildContext context, Object error, {String title = 'Not available'}) {
+Future<void> showSubscriptionErrorDialog(BuildContext context, Object error, {String? title}) {
   final message = SubscriptionErrors.describe(error);
   final upgrade = SubscriptionErrors.suggestsUpgrade(error);
   final pending = error is ApiException && error.errorCode == SubscriptionErrors.pendingApproval;
@@ -158,14 +159,14 @@ Future<void> showSubscriptionErrorDialog(BuildContext context, Object error, {St
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       title: Text(
-        pending ? 'Awaiting approval' : title,
+        pending ? l10n.awaitingApproval : (title ?? l10n.notAvailable),
         style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
       ),
       content: Text(message, style: context.text.bodyMedium),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext),
-          child: Text('Close', style: TextStyle(color: AppColors.secondaryText)),
+          child: Text(l10n.close, style: TextStyle(color: AppColors.secondaryText)),
         ),
         if (upgrade)
           ElevatedButton(
@@ -174,7 +175,7 @@ Future<void> showSubscriptionErrorDialog(BuildContext context, Object error, {St
               Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
             },
             style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
-            child: const Text('View plans'),
+            child: Text(l10n.viewPlans),
           ),
       ],
     ),
@@ -225,7 +226,7 @@ class LockedFeatureCard extends StatelessWidget {
             width: double.infinity,
             child: ElevatedButton(
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
-              child: Text('Upgrade to $requiredPlan'),
+              child: Text(l10n.upgradeTo(requiredPlan)),
             ),
           ),
         ],

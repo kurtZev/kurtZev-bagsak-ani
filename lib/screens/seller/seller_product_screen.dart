@@ -19,6 +19,7 @@ import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/dates.dart';
 import 'package:bagsak_ani/widgets/confirm_dialog.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// ============================================================================
 /// SELLER PRODUCT SCREEN
 /// ============================================================================
@@ -90,20 +91,20 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
             borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           title: Text(
-            'Product Limit Reached',
+            l10n.productLimitReached,
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: AppColors.primaryGreen,
             ),
           ),
           content: Text(
-            "You've reached the ${_subService.productLimit}-active-product limit of the ${plan.name} plan. Archive a product or upgrade to add more.",
+            l10n.youVeReachedTheActiveProduct(_subService.productLimit, plan.name),
             style: context.text.bodyMedium,
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx),
-              child: Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+              child: Text(l10n.cancel, style: TextStyle(color: AppColors.secondaryText)),
             ),
             PressScale(child: ElevatedButton(
               onPressed: () {
@@ -115,7 +116,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                   ),
                 );
               },
-              child: const Text('View Plans'),
+              child: Text(l10n.viewPlans2),
             )),
           ],
         ),
@@ -169,11 +170,11 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
     // Each one spends a monthly credit from the seller's plan, so ask first.
     final confirmed = await confirmAction(
       context,
-      title: featured ? 'Feature ${product.name}?' : 'Promote ${product.name}?',
+      title: featured ? l10n.feature(product.name) : l10n.promote(product.name),
       message: featured
-          ? 'This uses one of your monthly Feature credits.'
-          : 'This uses one of your monthly Promote credits.',
-      confirmLabel: featured ? 'Feature it' : 'Promote it',
+          ? l10n.thisUsesOneOfYourMonthly
+          : l10n.thisUsesOneOfYourMonthly2,
+      confirmLabel: featured ? l10n.featureIt : l10n.promoteIt,
     );
     if (!confirmed || !mounted) return;
     _placing = true;
@@ -183,10 +184,10 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
           : await _subService.promoteProduct(product.id);
       if (!mounted) return;
       final ends = DateTime.tryParse(response['ends_at']?.toString() ?? '')?.toLocal();
-      final until = ends == null ? '' : ' until ${formatShortDate(ends)}';
+      final until = ends == null ? '' : ' ${l10n.untilDate(formatShortDate(ends))}';
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: Text(featured ? 'Featured$until' : 'Promoted$until'),
+          content: Text(featured ? l10n.featured2(until) : l10n.promoted2(until)),
           backgroundColor: AppColors.primaryGreen,
           behavior: SnackBarBehavior.floating,
         ),
@@ -197,7 +198,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       await showSubscriptionErrorDialog(
         context,
         e,
-        title: featured ? 'Cannot feature product' : 'Cannot promote product',
+        title: featured ? l10n.cannotFeatureProduct : l10n.cannotPromoteProduct,
       );
     } finally {
       _placing = false;
@@ -211,12 +212,12 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Delete this product?'),
+          title: Text(l10n.deleteThisProduct),
           content: Text(product.name),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             PressScale(child: ElevatedButton.icon(
               onPressed: () => Navigator.pop(dialogContext, true),
@@ -225,7 +226,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                 foregroundColor: AppColors.onStatus,
               ),
               icon: const Icon(Icons.delete_outline_rounded),
-              label: const Text('Delete'),
+              label: Text(l10n.delete),
             )),
           ],
         );
@@ -238,14 +239,14 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       await _repo.removeProduct(product.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showAppSnackBar(
-          const SnackBar(content: Text('Product deleted')),
+          SnackBar(content: Text(l10n.productDeleted)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
-            content: Text('Could not delete. Please try again.'),
+            content: Text(l10n.couldNotDeletePleaseTryAgain),
             backgroundColor: AppColors.error,
           ),
         );
@@ -272,14 +273,14 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                   child: Row(
                     children: [
                       IconButton(
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                         icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
                         onPressed: () => Navigator.maybePop(context),
                       ),
-                      const SizedBox(width: AppSpace.xs),
+                      SizedBox(width: AppSpace.xs),
                       Expanded(
                         child: Text(
-                        'My Products',
+                        l10n.myProducts,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                       ),
@@ -300,11 +301,11 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                     },
                     style: const TextStyle(fontSize: AppTextSize.bodyLarge),
                     decoration: InputDecoration(
-                      hintText: 'Search my products',
+                      hintText: l10n.searchMyProducts,
                       prefixIcon: Icon(Icons.search, color: AppColors.primaryGreen, size: 26),
                       suffixIcon: _query.isNotEmpty
                           ? IconButton(
-                            tooltip: 'Clear search',
+                            tooltip: l10n.clearSearch,
                               icon: const Icon(Icons.clear),
                               onPressed: () {
                                 _searchController.clear();
@@ -336,7 +337,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                     alignment: WrapAlignment.spaceBetween,
                     children: [
                       FilterChip(
-                        label: const Text('Active only', style: TextStyle(fontSize: AppTextSize.body)),
+                        label: Text(l10n.activeOnly, style: TextStyle(fontSize: AppTextSize.body)),
                         selected: _activeOnly,
                         selectedColor: AppColors.elevatedSurface,
                         checkmarkColor: AppColors.primaryGreen,
@@ -348,13 +349,13 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                         ),
                         icon: const Icon(Icons.add, size: 24),
-                        label: const Text('Add Product'),
+                        label: Text(l10n.addProduct),
                       )),
                     ],
                   ),
                 ),
 
-                const SizedBox(height: AppSpace.xs),
+                SizedBox(height: AppSpace.xs),
 
                 // PRODUCT LIST
                 Expanded(
@@ -367,7 +368,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                         ? SkeletonList(
                             padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.xl),
                             itemCount: 4,
-                            semanticLabel: 'Loading products',
+                            semanticLabel: l10n.loadingProducts,
                             itemBuilder: (_, _) => const SkeletonOrderCard(),
                           )
                         : products.isEmpty
@@ -436,10 +437,10 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.08),
         StateView.empty(
-          title: 'No products yet',
-          message: 'Add your first harvest so buyers can find it.',
+          title: l10n.noProductsYet,
+          message: l10n.addYourFirstHarvestSoBuyers,
           icon: Icons.inventory_2_outlined,
-          actionLabel: 'Add Product',
+          actionLabel: l10n.addProduct,
           onAction: _goToAddProduct,
         ),
       ],
@@ -452,7 +453,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.08),
         StateView.offline(
-          title: 'Could not load your products',
+          title: l10n.couldNotLoadYourProducts,
           message: _repo.error,
           onAction: () => _repo.fetchProducts(),
         ),
@@ -465,9 +466,9 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.08),
-        const StateView.empty(
-          title: 'No products found',
-          message: 'Try a different name or clear the search.',
+        StateView.empty(
+          title: l10n.noProductsFound,
+          message: l10n.tryADifferentNameOrClear,
           icon: Icons.search_off_rounded,
         ),
       ],
@@ -524,7 +525,7 @@ class _ProductCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.sm),
                 child: _buildImage(product.image),
               ),
-              const SizedBox(width: AppSpace.md),
+              SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -538,20 +539,20 @@ class _ProductCard extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: AppSpace.xxs),
+                    SizedBox(height: AppSpace.xxs),
                     Text(
                       formatPesoPerUnit(product.pricePerUnit, product.unit),
                       style: context.text.titleSmall,
                     ),
-                    const SizedBox(height: AppSpace.xxs),
+                    SizedBox(height: AppSpace.xxs),
                     Text(
-                      'In stock: ${formatAmount(product.quantity, product.unit)}',
+                      l10n.inStock3(formatAmount(product.quantity, product.unit)),
                       style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                     ),
                     // Freshness from the latest AI scan, or "Not scanned" —
                     // always shown so the seller knows when to (re)scan.
                     ...[
-                      const SizedBox(height: AppSpace.xs),
+                      SizedBox(height: AppSpace.xs),
                       Wrap(
                         spacing: 5,
                         runSpacing: 4,
@@ -560,12 +561,12 @@ class _ProductCard extends StatelessWidget {
                           if (product.hasFreshnessBadge)
                             FreshnessBadge.forProduct(product)
                           else
-                            const FreshnessNotScannedChip(),
-                          if (product.isOverPlanLimit) const ListingChip.overLimit(),
-                          if (product.isFeatured) const ListingChip.featured(),
-                          if (product.isPromoted) const ListingChip.promoted(),
-                          if (product.isPreorder) const ListingChip.preorder(),
-                          if (product.isNewHarvest) const ListingChip.newHarvest(),
+                            FreshnessNotScannedChip(),
+                          if (product.isOverPlanLimit) ListingChip.overLimit(),
+                          if (product.isFeatured) ListingChip.featured(),
+                          if (product.isPromoted) ListingChip.promoted(),
+                          if (product.isPreorder) ListingChip.preorder(),
+                          if (product.isNewHarvest) ListingChip.newHarvest(),
                         ],
                       ),
                     ],                  ],
@@ -581,7 +582,7 @@ class _ProductCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.xl),
                 ),
                 child: Text(
-                  product.isActive ? 'Active' : 'Hidden',
+                  product.isActive ? l10n.active2 : l10n.hidden,
                   style: TextStyle(
                     fontSize: AppTextSize.small,
                     fontWeight: FontWeight.w600,
@@ -604,7 +605,7 @@ class _ProductCard extends StatelessWidget {
               PressScale(child: OutlinedButton.icon(
                 onPressed: onEdit,
                 icon: const Icon(Icons.edit_outlined, size: 20),
-                label: const Text('Edit'),
+                label: Text(l10n.edit),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                 ),
@@ -612,18 +613,18 @@ class _ProductCard extends StatelessWidget {
               PressScale(child: TextButton.icon(
                 onPressed: onPromote,
                 icon: const Icon(Icons.campaign_outlined, size: 20),
-                label: const Text('Promote'),
+                label: Text(l10n.promote2),
               )),
               PressScale(child: TextButton.icon(
                 onPressed: onFeature,
                 icon: const Icon(Icons.star_outline, size: 20),
-                label: const Text('Feature'),
+                label: Text(l10n.feature2),
               )),
               PressScale(child: TextButton.icon(
                 onPressed: onDelete,
                 style: TextButton.styleFrom(foregroundColor: AppColors.error),
                 icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                label: const Text('Delete'),
+                label: Text(l10n.delete),
               )),
             ],
           ),

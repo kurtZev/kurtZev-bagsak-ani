@@ -21,6 +21,7 @@ import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/dates.dart';
 import 'package:bagsak_ani/widgets/confirm_dialog.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class OrderDetailsScreen extends StatefulWidget {
   final Order order;
 
@@ -80,19 +81,19 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Cancel this order?'),
-        content: const Text(
-          'The seller will see that you cancelled. This cannot be undone.',
+        title: Text(l10n.cancelThisOrder),
+        content: Text(
+          l10n.theSellerWillSeeThatYou,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Keep order'),
+            child: Text(l10n.keepOrder),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Cancel order'),
+            child: Text(l10n.cancelOrder),
           ),
         ],
       ),
@@ -106,7 +107,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       if (!mounted) return;
       setState(() => _order = updated);
       _stopLiveSharingIfEnded();
-      messenger.showAppSnackBar(const SnackBar(content: Text('Order cancelled')));
+      messenger.showAppSnackBar(SnackBar(content: Text(l10n.orderCancelled)));
     } on OrderActionException catch (e) {
       // e.g. the seller shipped while the dialog was open.
       if (!mounted) return;
@@ -115,7 +116,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     } catch (_) {
       messenger.showAppSnackBar(
         SnackBar(
-          content: Text('Could not cancel the order. Please try again.'),
+          content: Text(l10n.couldNotCancelTheOrderPlease),
           backgroundColor: AppColors.error,
         ),
       );
@@ -128,11 +129,10 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     if (_busy) return;
     final confirmed = await confirmAction(
       context,
-      title: 'Did you receive your order?',
-      message: 'This completes the order and cannot be undone. '
-          'Only confirm once you have the items in hand.',
-      confirmLabel: 'Yes, I received it',
-      cancelLabel: 'Not yet',
+      title: l10n.didYouReceiveYourOrder,
+      message: l10n.thisCompletesTheOrderAndCannot,
+      confirmLabel: l10n.yesIReceivedIt,
+      cancelLabel: l10n.notYet,
     );
     if (!confirmed || !mounted) return;
     setState(() => _busy = true);
@@ -155,7 +155,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     } catch (_) {
       messenger.showAppSnackBar(
         SnackBar(
-          content: Text('Could not update the order. Please try again.'),
+          content: Text(l10n.couldNotUpdateTheOrderPlease),
           backgroundColor: AppColors.error,
         ),
       );
@@ -185,11 +185,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     try {
       await orderService.updateMeetupDetails(order.id, text);
       await _refreshOrder();
-      messenger.showAppSnackBar(const SnackBar(content: Text('Meeting place saved')));
+      messenger.showAppSnackBar(SnackBar(content: Text(l10n.meetingPlaceSaved)));
     } catch (e) {
       messenger.showAppSnackBar(SnackBar(
         content: Text(friendlyError(
-            e, 'Could not save the meeting place. Check your connection and try again.')),
+            e, l10n.couldNotSaveTheMeetingPlace)),
         backgroundColor: AppColors.error,
       ));
     } finally {
@@ -245,14 +245,14 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => LocationMapViewScreen(
-          title: 'Delivery Location',
+          title: l10n.deliveryLocation,
           deliveryLocation: delivery.point,
           deliveryAddress: delivery.displayLabel,
           deliveryInstructions: order.deliveryInstructions,
           sellerLocation: sellerPoint,
           sellerLabel: order.sellerName.isNotEmpty
               ? order.sellerName
-              : 'Farm / Seller Location',
+              : l10n.farmSellerLocation,
           sellerAddress: order.items.isNotEmpty
               ? order.items.first.product.sellerAddress
               : '',
@@ -286,7 +286,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                     children: [
                       IconButton(
                         onPressed: () => Navigator.pop(context),
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                         icon: Icon(
                           Icons.arrow_back_rounded,
                           color: AppColors.primaryGreen,
@@ -295,7 +295,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                       ),
                       Expanded(
                         child: Text(
-                          'Order Details',
+                          l10n.orderDetails,
                           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
@@ -309,7 +309,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Order #${order.orderNumber}',
+                          l10n.order(order.orderNumber),
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: AppTextSize.body,
@@ -441,7 +441,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                         ],
                         const SizedBox(height: AppSpace.lg),
                         Text(
-                          'Items',
+                          l10n.items2,
                           style: context.text.titleMedium,
                         ),
                         const SizedBox(height: AppSpace.md),
@@ -507,26 +507,26 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                           child: Column(
                             children: [
                               _summaryRow(
-                                'Items',
+                                l10n.items2,
                                 formatPeso(order.subtotal),
                               ),
                               if (order.shipping > 0) ...[
                                 const SizedBox(height: AppSpace.sm),
                                 _summaryRow(
-                                  'Delivery fee',
+                                  l10n.deliveryFee,
                                   formatPeso(order.shipping),
                                 ),
                               ],
                               const SizedBox(height: AppSpace.sm),
-                              _summaryRow('Payment', order.paymentMethod),
+                              _summaryRow(l10n.payment, order.paymentMethod),
                               const SizedBox(height: AppSpace.sm),
                               _summaryRow(
-                                'Ordered',
+                                l10n.ordered,
                                 '${formatDate(order.createdAt)}, ${_formatTime(order.createdAt)}',
                               ),
                               const Divider(height: 22),
                               _summaryRow(
-                                'Total',
+                                l10n.total,
                                 formatPeso(order.total),
                                 isBold: true,
                               ),
@@ -549,7 +549,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             child: ElevatedButton.icon(
                               onPressed: _busy ? null : _openTrackOrder,
                               icon: const Icon(Icons.local_shipping_outlined),
-                              label: const Text('Track Order'),
+                              label: Text(l10n.trackOrder),
                             ),
                           ),
                         ],
@@ -562,7 +562,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             child: ElevatedButton.icon(
                               onPressed: _busy ? null : _receiveOrder,
                               icon: const Icon(Icons.inventory_2_outlined),
-                              label: const Text('Order Received'),
+                              label: Text(l10n.orderReceived),
                             ),
                           ),
                         ],
@@ -580,7 +580,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                 minimumSize: const Size.fromHeight(48),
                               ),
                               icon: const Icon(Icons.cancel_outlined),
-                              label: const Text('Cancel Order'),
+                              label: Text(l10n.cancelOrder2),
                             ),
                           ),
                         ],
@@ -624,7 +624,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         child: Column(
           children: [
             Text(
-              'How was your order?',
+              l10n.howWasYourOrder,
               style: context.text.titleMedium,
             ),
             const SizedBox(height: AppSpace.md),
@@ -633,7 +633,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
               child: ElevatedButton.icon(
                 onPressed: () => _openReviewScreen(),
                 icon: Icon(Icons.star_rounded, size: 24, color: AppColors.warning),
-                label: const Text('Write a review'),
+                label: Text(l10n.writeAReview),
               ),
             ),
           ],
@@ -650,7 +650,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
               Icon(Icons.check_circle_rounded, size: 22, color: AppColors.primaryGreen),
               const SizedBox(width: AppSpace.sm),
               Text(
-                'Your review',
+                l10n.yourReview,
                 style: TextStyle(
                   fontSize: AppTextSize.bodyLarge,
                   fontWeight: FontWeight.w700,
@@ -662,7 +662,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                 TextButton.icon(
                   onPressed: () => _openReviewScreen(existing: _reviewStatus.reviews.first),
                   icon: const Icon(Icons.edit_outlined, size: 20),
-                  label: const Text('Edit'),
+                  label: Text(l10n.edit),
                 ),
             ],
           ),
@@ -687,7 +687,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
             Icon(Icons.local_shipping_outlined, size: 22, color: AppColors.primaryGreen),
             SizedBox(width: AppSpace.sm),
             Text(
-              'Delivery',
+              l10n.delivery,
               style: context.text.titleMedium,
             ),
           ],
@@ -708,7 +708,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         if (order.deliveryInstructions.trim().isNotEmpty) ...[
           const SizedBox(height: AppSpace.xs),
           Text(
-            'Note: ${order.deliveryInstructions.trim()}',
+            l10n.note(order.deliveryInstructions.trim()),
             style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
           ),
         ],
@@ -722,7 +722,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
             child: OutlinedButton.icon(
               onPressed: () => _viewDeliveryLocation(context, order),
               icon: const Icon(Icons.map_outlined, size: 22),
-              label: const Text('View on map'),
+              label: Text(l10n.viewOnMap),
             ),
           ),
         ],
@@ -746,7 +746,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
             const SizedBox(width: AppSpace.sm),
             Flexible(
               child: Text(
-                isPickup ? 'Pick up at store' : 'Meet up with seller',
+                isPickup ? l10n.pickUpAtStore : l10n.meetUpWithSeller2,
                 style: context.text.titleMedium,
               ),
             ),
@@ -772,8 +772,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
               icon: const Icon(Icons.edit_location_alt_outlined, size: 22),
               label: Text(
                 order.meetupDetails.trim().isEmpty
-                    ? 'Set meeting place'
-                    : 'Change meeting place',
+                    ? l10n.setMeetingPlace
+                    : l10n.changeMeetingPlace,
               ),
             ),
           ),
@@ -815,7 +815,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   String _formatTime(DateTime dateTime) {
     final hour = dateTime.hour;
     final minute = dateTime.minute.toString().padLeft(2, '0');
-    final suffix = hour >= 12 ? 'PM' : 'AM';
+    final suffix = hour >= 12 ? l10n.timePm : l10n.timeAm;
     final hour12 = hour % 12 == 0 ? 12 : hour % 12;
     return '$hour12:$minute $suffix';
   }

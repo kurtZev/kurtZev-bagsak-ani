@@ -6,6 +6,7 @@ import '../models/product_variant.dart';
 import 'api_service.dart';
 
 import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class CartService extends ChangeNotifier {
   final Map<String, CartItem> _items = {};
   bool _isLoading = false;
@@ -100,7 +101,7 @@ class CartService extends ChangeNotifier {
         }
       }
     } catch (e) {
-      _error = friendlyError(e, 'Could not update your cart. Check your connection and try again.');
+      _error = friendlyError(e, l10n.couldNotUpdateYourCartCheck);
       debugPrint('Error fetching cart from backend: $e');
     } finally {
       _isLoading = false;
@@ -165,7 +166,7 @@ class CartService extends ChangeNotifier {
       return true;
     } catch (e) {
       debugPrint('Error adding product to backend cart: $e');
-      _error = friendlyError(e, 'Could not update your cart. Check your connection and try again.');
+      _error = friendlyError(e, l10n.couldNotUpdateYourCartCheck);
       // If server rejected, revert optimistic update by re-fetching
       await fetchCart();
       return false;
@@ -259,7 +260,7 @@ class CartService extends ChangeNotifier {
       return true;
     } catch (e) {
       debugPrint('Error increasing item quantity on backend: $e');
-      _error = friendlyError(e, 'Could not update your cart. Check your connection and try again.');
+      _error = friendlyError(e, l10n.couldNotUpdateYourCartCheck);
       await fetchCart();
       return false;
     }
@@ -294,7 +295,7 @@ class CartService extends ChangeNotifier {
         return true;
       } catch (e) {
         debugPrint('Error decreasing item quantity on backend: $e');
-        _error = friendlyError(e, 'Could not update your cart. Check your connection and try again.');
+        _error = friendlyError(e, l10n.couldNotUpdateYourCartCheck);
         await fetchCart();
         return false;
       }

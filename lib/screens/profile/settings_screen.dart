@@ -8,10 +8,12 @@ import '../../widgets/bagsakani_logo.dart';
 import '../../widgets/dark_mode_toggle.dart';
 import '../../theme/app_colors.dart';
 import 'delete_account_screen.dart';
+import 'language_screen.dart';
 import 'policies_screen.dart';
 import 'security_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -41,13 +43,13 @@ class SettingsScreen extends StatelessWidget {
                           color: AppColors.primaryGreen,
                           size: 26,
                         ),
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                       ),
 
                       const SizedBox(width: AppSpace.xxs),
 
                       Text(
-                        'Settings',
+                        l10n.settings,
                         style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                       ),
                     ],
@@ -61,29 +63,44 @@ class SettingsScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _sectionTitle('Appearance'),
+                        _sectionTitle(l10n.appearance),
 
                         const ThemeModeSelector(),
 
                         const SizedBox(height: AppSpace.xl),
 
-                        _sectionTitle('Alerts'),
+                        _sectionTitle(l10n.language),
+
+                        _settingsItem(
+                          icon: Icons.translate_rounded,
+                          title: l10n.appLanguage,
+                          // Rebuilt by MyApp on every language change.
+                          value: localeController.language.nativeName,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const LanguageScreen()),
+                          ),
+                        ),
+
+                        const SizedBox(height: AppSpace.xl),
+
+                        _sectionTitle(l10n.alerts),
 
                         // Opens the same switches as the Notifications
                         // screen, so changes are saved to the account.
                         _settingsItem(
                           icon: Icons.notifications_none,
-                          title: 'Notifications',
+                          title: l10n.notifications,
                           onTap: () => NotificationSettingsSheet.show(context),
                         ),
 
                         const SizedBox(height: AppSpace.xl),
 
-                        _sectionTitle('Privacy and security'),
+                        _sectionTitle(l10n.privacyAndSecurity),
 
                         _settingsItem(
                           icon: Icons.shield_outlined,
-                          title: 'Privacy',
+                          title: l10n.privacy,
                           onTap: () => _openPolicies(
                             context,
                             PolicySectionId.privacy,
@@ -92,7 +109,7 @@ class SettingsScreen extends StatelessWidget {
 
                         _settingsItem(
                           icon: Icons.lock_outline,
-                          title: 'Security',
+                          title: l10n.security,
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(builder: (_) => const SecurityScreen()),
@@ -102,11 +119,11 @@ class SettingsScreen extends StatelessWidget {
                         if (context.select<AuthProvider, bool>((a) => a.isLoggedIn)) ...[
                           const SizedBox(height: AppSpace.xl),
 
-                          _sectionTitle('Account & data'),
+                          _sectionTitle(l10n.accountData),
 
                           _settingsItem(
                             icon: Icons.person_remove_outlined,
-                            title: 'Delete account',
+                            title: l10n.deleteAccount,
                             onTap: () => Navigator.push(
                               context,
                               MaterialPageRoute(builder: (_) => const DeleteAccountScreen()),
@@ -116,23 +133,23 @@ class SettingsScreen extends StatelessWidget {
 
                         const SizedBox(height: AppSpace.xl),
 
-                        _sectionTitle('About'),
+                        _sectionTitle(l10n.about),
 
                         _settingsItem(
                           icon: Icons.info_outline,
-                          title: 'About BagsakAni',
+                          title: l10n.aboutBagsakani,
                           onTap: () => _showAbout(context),
                         ),
 
                         _settingsItem(
                           icon: Icons.gavel_outlined,
-                          title: 'Policies & Legal',
+                          title: l10n.policiesLegal,
                           onTap: () => _openPolicies(context),
                         ),
 
                         _settingsItem(
                           icon: Icons.description_outlined,
-                          title: 'Terms and Conditions',
+                          title: l10n.termsAndConditions,
                           onTap: () => _openPolicies(
                             context,
                             PolicySectionId.terms,
@@ -144,7 +161,7 @@ class SettingsScreen extends StatelessWidget {
 
                         Center(
                           child: Text(
-                            'BagsakAni version 1.0.0',
+                            l10n.bagsakaniVersion100,
                             style: context.text.bodySmall,
                           ),
                         ),
@@ -182,6 +199,7 @@ class SettingsScreen extends StatelessWidget {
     required IconData icon,
     required String title,
     required VoidCallback onTap,
+    String? value,
   }) {
     return Material(
       color: AppColors.surface,
@@ -209,6 +227,18 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ),
+
+              if (value != null)
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: AppSpace.sm),
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.end,
+                      style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
+                    ),
+                  ),
+                ),
 
               Icon(Icons.chevron_right, color: AppColors.primaryGreen, size: 24),
             ],
@@ -243,10 +273,10 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 const BagsakAniLogo(height: 96),
                 const SizedBox(height: AppSpace.md),
-                Text('About BagsakAni', style: context.text.titleLarge, textAlign: TextAlign.center),
+                Text(l10n.aboutBagsakani, style: context.text.titleLarge, textAlign: TextAlign.center),
                 const SizedBox(height: AppSpace.sm),
-                const Text(
-                  'Buy fresh produce straight from local farmers and sellers.',
+                Text(
+                  l10n.buyFreshProduceStraightFromLocal,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpace.lg),
@@ -256,22 +286,21 @@ class SettingsScreen extends StatelessWidget {
                     const SizedBox(width: AppSpace.md),
                     Expanded(
                       child: Text(
-                        '${AnitaBrand.name} is your BagsakAni assistant for products, '
-                        'prices, nearby farmers and your orders.',
+                        l10n.isYourBagsakaniAssistantForProducts(AnitaBrand.name),
                         style: context.text.bodySmall,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpace.lg),
-                Text('Version 1.0.0', style: context.text.bodySmall),
+                Text(l10n.version100, style: context.text.bodySmall),
               ],
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Close'),
+              child: Text(l10n.close),
             ),
           ],
         );

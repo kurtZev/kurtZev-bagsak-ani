@@ -1,4 +1,5 @@
 import '../utils/media_url.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 // `resolveMediaUrl` now lives in `utils/media_url.dart` so products, profiles
 // and reviews all resolve backend image references the same way. Re-exported
@@ -6,12 +7,12 @@ import '../utils/media_url.dart';
 export '../utils/media_url.dart' show resolveMediaUrl, hasMedia;
 
 /// Star rating labels shown next to the selector.
-const Map<int, String> kRatingLabels = {
-  1: 'Very Poor',
-  2: 'Poor',
-  3: 'Average',
-  4: 'Good',
-  5: 'Excellent',
+Map<int, String> get kRatingLabels => {
+  1: l10n.veryPoor,
+  2: l10n.poor,
+  3: l10n.average,
+  4: l10n.good,
+  5: l10n.excellent,
 };
 
 /// Limits mirrored from the Django `reviews` app so the UI can validate before
@@ -44,13 +45,13 @@ class ReviewBuyer {
 
   factory ReviewBuyer.fromJson(Map<String, dynamic>? json) {
     if (json == null) {
-      return const ReviewBuyer(id: 0, name: 'BagsakAni Buyer');
+      return ReviewBuyer(id: 0, name: l10n.bagsakaniBuyer);
     }
     return ReviewBuyer(
       id: _toInt(json['id']),
       name: (json['name']?.toString().trim().isNotEmpty ?? false)
           ? json['name'].toString()
-          : 'BagsakAni Buyer',
+          : l10n.bagsakaniBuyer,
       profileImage: resolveMediaUrl(json['profile_image']?.toString()),
     );
   }
@@ -117,9 +118,9 @@ class Review {
   String get formattedDate {
     final date = createdAt;
     if (date == null) return '';
-    const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
+    final months = [
+      l10n.january, l10n.february, l10n.march, l10n.april, l10n.may, l10n.june,
+      l10n.july, l10n.august, l10n.september, l10n.october, l10n.november, l10n.december,
     ];
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
@@ -163,8 +164,8 @@ class SellerRatingSummary {
 
   /// "24 reviews" / "1 review" / "No reviews yet".
   String get countLabel {
-    if (reviewCount == 0) return 'No reviews yet';
-    return reviewCount == 1 ? '1 review' : '$reviewCount reviews';
+    if (reviewCount == 0) return l10n.noReviewsYet;
+    return reviewCount == 1 ? l10n.n1Review : l10n.reviews2(reviewCount);
   }
 
   int countFor(int star) => distribution[star] ?? 0;

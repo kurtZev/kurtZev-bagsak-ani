@@ -10,6 +10,7 @@ import '../theme/app_colors.dart';
 import 'skeleton/skeleton_layouts.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// "Buyer Reviews" preview embedded in the product and shop screens: the
 /// seller's rating breakdown plus the most recent reviews, with a link to the
 /// full list.
@@ -88,7 +89,7 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'We could not load reviews right now.';
+        _errorMessage = l10n.weCouldNotLoadReviewsRight;
         _isLoading = false;
       });
     }
@@ -114,7 +115,7 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Reviews',
+          l10n.reviews,
           style: context.text.titleMedium,
         ),
 
@@ -123,7 +124,7 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
         if (_isLoading)
           SkeletonColumn(
             itemCount: 2,
-            semanticLabel: 'Loading reviews',
+            semanticLabel: l10n.loadingReviews,
             itemBuilder: (_, _) => const SkeletonReviewTile(),
           )
         else if (_errorMessage != null)
@@ -151,7 +152,7 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
                 minimumSize: const Size.fromHeight(48),
               ),
               child: Text(
-                'See all ${_summary.reviewCount} reviews',
+                l10n.seeAllReviews(_summary.reviewCount),
                 style: const TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w600),
               ),
             ),
@@ -183,7 +184,7 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
           TextButton.icon(
             onPressed: _load,
             icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Try again'),
+            label: Text(l10n.tryAgain2),
           ),
         ],
       ),

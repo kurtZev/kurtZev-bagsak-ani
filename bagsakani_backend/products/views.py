@@ -509,6 +509,8 @@ class ActivateBagsakPresyoView(APIView):
     throttle_scope = 'bagsak_presyo'
 
     def post(self, request, id):
+        from agreements.services import require_seller_agreement
+        require_seller_agreement(request.user)
         try:
             product = Product.objects.select_related('seller').get(id=id)
         except Product.DoesNotExist:
@@ -1033,8 +1035,10 @@ class ProductPlacementView(_OwnedProductMixin, APIView):
         }, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
     def post(self, request, id):
+        from agreements.services import require_seller_agreement
         from products.services.promotions import start_placement
 
+        require_seller_agreement(request.user)
         product = self.owned_product(request, id)
         placement, created = start_placement(request.user, product, self.kind)
         return self._response(request, product, placement, created)
@@ -1117,6 +1121,8 @@ class ScheduledSaleListCreateView(APIView):
         from products.services.alerts import notify_sale_scheduled
 
         seller = require_approved_seller(request.user)
+        from agreements.services import require_seller_agreement
+        require_seller_agreement(request.user)
         require_feature(request.user, plan_matrix.SCHEDULED_SALE)
 
         serializer = ScheduledSaleCreateSerializer(data=request.data, context={'request': request, 'seller': seller})

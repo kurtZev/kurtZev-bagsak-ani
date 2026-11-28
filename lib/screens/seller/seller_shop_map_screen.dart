@@ -15,6 +15,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Loads the signed-in seller's own shop; null when they have no seller
 /// profile.
 typedef MyShopLoader = Future<Seller?> Function();
@@ -106,18 +107,18 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
 
   String _friendlyError(Object error) {
     if (error is UnauthorizedException) {
-      return 'Your session expired. Please log in again to manage your shop location.';
+      return l10n.yourSessionExpiredPleaseLogIn4;
     }
     if (error is NetworkException) {
-      return 'No connection to the server. Please check your internet and try again.';
+      return l10n.noConnectionToTheServerPlease;
     }
     if (error is ApiException) {
       if (error.statusCode == 500) {
-        return 'Something went wrong on our side. Please try again shortly.';
+        return l10n.somethingWentWrongOnOurSide;
       }
       return error.message;
     }
-    return 'Something went wrong. Please try again.';
+    return l10n.somethingWentWrongPleaseTryAgain;
   }
 
   void _showMessage(String message) {
@@ -170,11 +171,10 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => LocationPickerScreen(
-          title: current == null ? 'Set Shop Location' : 'Edit Shop Location',
-          markerLabel: 'Shop Location',
-          confirmLabel: 'Use This Location',
-          helperText: 'Search for your shop, tap "Use My Location", or tap '
-              'the map where your shop is.',
+          title: current == null ? l10n.setShopLocation : l10n.editShopLocation,
+          markerLabel: l10n.shopLocation,
+          confirmLabel: l10n.useThisLocation,
+          helperText: l10n.searchForYourShopTapUse,
           useCentrePin: false,
           initialLocation: current?.point,
           initialSelection: current,
@@ -224,7 +224,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
         _shop = saved;
         _isSaving = false;
       });
-      _showMessage('Shop location saved. Buyers can now find your shop on the map.');
+      _showMessage(l10n.shopLocationSavedBuyersCanNow);
       _refreshCachedSellerProfile();
     } catch (e) {
       if (!mounted) return;
@@ -234,7 +234,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
         _saveError = message;
         _failedSave = pending;
       });
-      _showMessage('Your shop location was not saved. $message');
+      _showMessage(l10n.yourShopLocationWasNotSaved(message));
     }
   }
 
@@ -284,7 +284,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Back',
+            tooltip: l10n.back,
             onPressed: _isSaving ? null : () => Navigator.maybePop(context),
             icon: Icon(
               Icons.arrow_back_rounded,
@@ -295,7 +295,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
           const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Text(
-              'Shop Location',
+              l10n.shopLocation,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
@@ -303,7 +303,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
           ),
           if (_shop != null)
             IconButton(
-              tooltip: 'Refresh',
+              tooltip: l10n.refresh,
               onPressed: _isSaving || _isLoading ? null : _loadShop,
               icon: Icon(Icons.refresh_rounded, color: AppColors.primaryGreen),
             ),
@@ -321,7 +321,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
           if (constraints.maxWidth >= 840) {
             return Row(
               children: [
-                const Expanded(child: SkeletonMap(label: 'Loading shop location')),
+                Expanded(child: SkeletonMap(label: l10n.loadingShopLocation)),
                 SizedBox(
                   width: 380,
                   child: DecoratedBox(
@@ -340,7 +340,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
           }
           return Column(
             children: [
-              const Expanded(child: SkeletonMap(label: 'Loading shop location')),
+              Expanded(child: SkeletonMap(label: l10n.loadingShopLocation)),
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: AppColors.surface,
@@ -356,19 +356,18 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
     if (_loadError != null) {
       return _CenteredMessage(
         icon: Icons.cloud_off_rounded,
-        title: 'Could not load your shop',
+        title: l10n.couldNotLoadYourShop,
         message: _loadError!,
-        actionLabel: 'Try Again',
+        actionLabel: l10n.tryAgain,
         onAction: _loadShop,
       );
     }
     final shop = _shop;
     if (shop == null) {
-      return const _CenteredMessage(
+      return _CenteredMessage(
         icon: Icons.storefront_outlined,
-        title: 'No seller profile yet',
-        message: 'Register as a BagsakAni seller first, then set your shop '
-            'location so buyers can find you.',
+        title: l10n.noSellerProfileYet,
+        message: l10n.registerAsABagsakaniSellerFirst2,
       );
     }
 
@@ -431,7 +430,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                   id: 'my-shop',
                   point: point,
                   label: shop.shopName,
-                  badge: 'My Shop',
+                  badge: l10n.myShop,
                   imageUrl: shop.shopImage,
                   style: MapMarkerStyle.avatar,
                   isSelected: true,
@@ -462,8 +461,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                     SizedBox(width: AppSpace.md),
                     Expanded(
                       child: Text(
-                        'Your shop is not on the map yet. Set your shop '
-                        'location so buyers can find you.',
+                        l10n.yourShopIsNotOnThe,
                         style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText, height: 1.35),
                       ),
                     ),
@@ -522,7 +520,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              place.isNotEmpty ? place : 'No address saved',
+                              place.isNotEmpty ? place : l10n.noAddressSaved,
                               style: TextStyle(
                                 fontSize: AppTextSize.body,
                                 color: AppColors.primaryText,
@@ -538,7 +536,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                           ],
                         )
                       : Text(
-                          'No shop location saved yet.',
+                          l10n.noShopLocationSavedYet,
                           style: context.text.bodySmall,
                         ),
                 ),
@@ -568,8 +566,8 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
                     ),
               label: Text(
                 _isSaving
-                    ? 'Saving...'
-                    : (hasPin ? 'Edit Shop Location' : 'Set Shop Location'),
+                    ? l10n.saving2
+                    : (hasPin ? l10n.editShopLocation : l10n.setShopLocation),
                 style: const TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700),
               ),
               style: ElevatedButton.styleFrom(
@@ -588,8 +586,8 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
             child: OutlinedButton.icon(
               onPressed: _isSaving ? null : _openStoreDetails,
               icon: const Icon(Icons.storefront_outlined, size: 18),
-              label: const Text(
-                'Store Details',
+              label: Text(
+                l10n.storeDetails,
                 style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w700),
               ),
               style: OutlinedButton.styleFrom(
@@ -601,12 +599,8 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
           const SizedBox(height: AppSpace.md),
           Text(
             hasPin
-                ? 'Approved shops with a saved location appear on the buyers\' '
-                    'BagsakAni Map. This is your permanent shop location — it is '
-                    'separate from your buyer location and delivery addresses.'
-                : 'Your shop location is saved to your seller profile and shown '
-                    'to buyers on the BagsakAni Map. It is separate from your '
-                    'buyer location and delivery addresses.',
+                ? l10n.approvedShopsWithASavedLocation
+                : l10n.yourShopLocationIsSavedTo,
             style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
           ),
         ],
@@ -628,7 +622,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
           const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(
-              'Not saved: $_saveError',
+              l10n.notSaved(_saveError),
               style: TextStyle(fontSize: AppTextSize.small, color: AppColors.error, height: 1.35),
             ),
           ),
@@ -636,7 +630,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
             TextButton(
               onPressed: _isSaving ? null : () => _save(_failedSave!),
               style: TextButton.styleFrom(foregroundColor: AppColors.error),
-              child: const Text('Try Again'),
+              child: Text(l10n.tryAgain),
             ),
         ],
       ),
@@ -739,7 +733,7 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Confirm Shop Location',
+                  l10n.confirmShopLocation,
                   style: TextStyle(
                     fontSize: AppTextSize.bodyLarge,
                     fontWeight: FontWeight.w700,
@@ -748,7 +742,7 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
                 ),
                 const SizedBox(height: AppSpace.sm),
                 Text(
-                  'Coordinates: ${widget.point.formattedCoordinates}',
+                  l10n.coordinates2(widget.point.formattedCoordinates),
                   style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText),
                 ),
                 const SizedBox(height: AppSpace.lg),
@@ -759,18 +753,18 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
                   minLines: 1,
                   style: const TextStyle(fontSize: AppTextSize.body),
                   decoration: _decoration(
-                    'Shop Address *',
-                    'e.g. Poblacion, Barotac Nuevo, Iloilo',
+                    l10n.shopAddress,
+                    l10n.eGPoblacionBarotacNuevoIloilo,
                   ),
                   validator: (value) => (value == null || value.trim().isEmpty)
-                      ? 'Enter your shop address'
+                      ? l10n.enterYourShopAddress
                       : null,
                 ),
                 const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: _barangay,
                   style: const TextStyle(fontSize: AppTextSize.body),
-                  decoration: _decoration('Barangay', 'e.g. Sohoton'),
+                  decoration: _decoration(l10n.barangay, l10n.eGSohoton),
                 ),
                 const SizedBox(height: AppSpace.lg),
                 Row(
@@ -783,7 +777,7 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
                             side: BorderSide(color: AppColors.primaryGreen),
                             minimumSize: const Size(0, 46),
                           ),
-                          child: const Text('Cancel'),
+                          child: Text(l10n.cancel),
                         ),
                       ),
                     ),
@@ -795,10 +789,10 @@ class _ConfirmShopLocationSheetState extends State<_ConfirmShopLocationSheet> {
                           style: ElevatedButton.styleFrom(
                             minimumSize: const Size(0, 46),
                           ),
-                          child: const FittedBox(
+                          child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
-                              'Save Shop Location',
+                              l10n.saveShopLocation,
                               style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
@@ -838,7 +832,7 @@ class _StatusChip extends StatelessWidget {
           Icon(Icons.circle, size: 7, color: color),
           const SizedBox(width: AppSpace.xs),
           Text(
-            onMap ? 'On the map' : 'Not on map',
+            onMap ? l10n.onTheMap : l10n.notOnMap,
             style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w700, color: color),
           ),
         ],

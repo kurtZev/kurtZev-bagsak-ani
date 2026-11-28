@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Names and copy for Anita AI, BagsakAni's assistant. The backend and the
 /// Dart classes keep their "AI assistant" names; only what users see says
@@ -10,8 +11,8 @@ class AnitaBrand {
 
   static const String name = 'Anita AI';
   static const String shortName = 'Anita';
-  static const String tagline = 'Your BagsakAni Assistant';
-  static const String askLabel = 'Ask Anita';
+  static String get tagline => l10n.yourBagsakaniAssistant;
+  static String get askLabel => l10n.askAnita;
 
   /// The yellow leaf of the BagsakAni logo: a small accent only, never for
   /// text (it does not have enough contrast on white).

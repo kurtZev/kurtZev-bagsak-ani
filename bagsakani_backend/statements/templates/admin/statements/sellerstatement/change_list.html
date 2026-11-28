@@ -1,0 +1,13 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+  <li><a href="{% url 'admin:statements_sellerstatement_summary' %}">Weekly summary &amp; generate</a></li>
+  <li><a href="{% url 'admin:statements_financialadjustment_add' %}">Record adjustment</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="ba-callout">
+  <p>Every statement is generated from completed orders after its week ends (Monday&ndash;Sunday, Philippine time). Figures are final: refunds and corrections go into the seller's next statement. Select statements and choose an <strong>Export</strong> action for CSV (opens in Excel).</p>
+</div>
+{{ block.super }}
+{% endblock %}

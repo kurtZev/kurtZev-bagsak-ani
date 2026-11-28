@@ -8,6 +8,7 @@ import '../services/subscription_service.dart';
 import '../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// An anchored adaptive AdMob banner sized to the width it is given.
 ///
 /// Renders nothing for users who shouldn't see ads (see
@@ -154,7 +155,7 @@ class _BannerSlotState extends State<_BannerSlot> {
                 child: _loaded && ad != null
                     ? AdWidget(ad: ad)
                     : Text(
-                        'Ad',
+                        l10n.ad,
                         style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
                       ),
               ),

@@ -12,6 +12,7 @@ import 'cart_service.dart';
 import 'order_service.dart';
 import 'product_service.dart';
 import 'subscription_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// * [signedIn] -- the user is logged in.
 /// * [verifyEmail] -- the account exists, unverified; Firebase's verification
@@ -62,7 +63,7 @@ class EmailVerificationRequired extends ApiException {
   final bool verificationSent;
 
   EmailVerificationRequired(this.email, {this.verificationSent = false})
-      : super('Please verify your email address to continue.', statusCode: 403);
+      : super(l10n.pleaseVerifyYourEmailAddressTo, statusCode: 403);
 }
 
 /// Centralized authentication and mode-switching provider.
@@ -169,7 +170,7 @@ class AuthProvider extends ChangeNotifier {
     );
     final phone = response is Map ? response['phone_number']?.toString() : null;
     if (response is! Map || response['phone_verified'] != true || phone == null || phone.isEmpty) {
-      throw ApiException('We could not verify your phone number. Please try again.');
+      throw ApiException(l10n.weCouldNotVerifyYourPhone);
     }
     if (_currentUser != null) {
       _currentUser!['phone'] = phone;
@@ -223,9 +224,9 @@ class AuthProvider extends ChangeNotifier {
       return _sellerProfile!['seller_type_display'].toString();
     }
     if (_sellerProfile != null && _sellerProfile!['seller_type'] == 'BUSINESS') {
-      return 'Agri-Business / Cooperative';
+      return l10n.agriBusinessCooperative;
     }
-    return 'Individual Local Farmer';
+    return l10n.individualLocalFarmer;
   }
 
   String get produceType {
@@ -729,7 +730,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
       if (idToken == null) {
-        throw ApiException('Could not complete sign-in. Please try again.');
+        throw ApiException(l10n.couldNotCompleteSignInPlease);
       }
       return await apiService.loginWithFirebase(idToken);
     } on ApiException catch (e) {
@@ -916,7 +917,7 @@ class AuthProvider extends ChangeNotifier {
   /// verification screen (still signed in to Firebase).
   Future<void> resendVerificationEmail() => _asApiErrors(() async {
         if (!_firebaseAuth.isSignedIn) {
-          throw ApiException('Please log in again to get a new verification email.', statusCode: 401);
+          throw ApiException(l10n.pleaseLogInAgainToGet, statusCode: 401);
         }
         await _firebaseAuth.sendEmailVerification();
       });
@@ -930,9 +931,9 @@ class AuthProvider extends ChangeNotifier {
     try {
       signedIn = _firebaseAuth.isSignedIn;
     } catch (_) {
-      throw ApiException('Please log in to continue.', statusCode: 401);
+      throw ApiException(l10n.pleaseLogInToContinue, statusCode: 401);
     }
-    if (!signedIn) throw ApiException('Please log in to continue.', statusCode: 401);
+    if (!signedIn) throw ApiException(l10n.pleaseLogInToContinue, statusCode: 401);
 
     await _asApiErrors(_firebaseAuth.reloadUser);
     if (!_firebaseAuth.isEmailVerified) {
@@ -941,7 +942,7 @@ class AuthProvider extends ChangeNotifier {
     await _startSession(() async {
       final idToken = await _asApiErrors(() => _firebaseAuth.getIdToken(forceRefresh: true));
       if (idToken == null) {
-        throw ApiException('Could not complete sign-in. Please log in.', statusCode: 401);
+        throw ApiException(l10n.couldNotCompleteSignInPlease2, statusCode: 401);
       }
       return apiService.loginWithFirebase(idToken);
     });
@@ -986,7 +987,7 @@ class AuthProvider extends ChangeNotifier {
     final accountRole = role.trim().toUpperCase();
     if (!AccountRole.registrable.contains(accountRole)) {
       // Checked before any request, so no account is made with a wrong type.
-      throw ApiException('Please choose an account type: Buyer or Seller.', statusCode: 400);
+      throw ApiException(l10n.pleaseChooseAnAccountTypeBuyer, statusCode: 400);
     }
 
     _isLoading = true;
@@ -1060,7 +1061,7 @@ class AuthProvider extends ChangeNotifier {
         await _firebaseAuth.loginWithEmailAndPassword(email: email, password: password);
         final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
         if (idToken == null) {
-          throw ApiException('Could not complete sign-in. Please log in.');
+          throw ApiException(l10n.couldNotCompleteSignInPlease2);
         }
         return apiService.loginWithFirebase(idToken);
       });
@@ -1080,8 +1081,7 @@ class AuthProvider extends ChangeNotifier {
     final stored = user is Map ? user['role']?.toString().toUpperCase() : null;
     if (stored != null && stored != expected) {
       throw ApiException(
-        'Your account was created, but not as the account type you chose. '
-        'Please contact support before continuing.',
+        l10n.yourAccountWasCreatedButNot,
         statusCode: 409,
       );
     }
@@ -1154,12 +1154,12 @@ class AuthProvider extends ChangeNotifier {
   /// then sets [newPassword]. Neither is sent to Django, stored or logged.
   Future<void> changePassword({required String currentPassword, required String newPassword}) async {
     if (!securityStatus.passwordSignIn) {
-      throw ApiException('Password change is not available for this sign-in. Please log out and log in again.');
+      throw ApiException(l10n.passwordChangeIsNotAvailableFor);
     }
     try {
       await _firebaseAuth.reauthenticateWithPassword(currentPassword);
     } on FirebaseAuthServiceException catch (e) {
-      throw _securityError(e, wrongPassword: 'The current password is incorrect.');
+      throw _securityError(e, wrongPassword: l10n.theCurrentPasswordIsIncorrect);
     }
     try {
       await _firebaseAuth.updatePassword(newPassword);
@@ -1181,7 +1181,7 @@ class AuthProvider extends ChangeNotifier {
     final status = await apiService.accountDeletionStatus();
     if (status['can_delete'] != true) {
       throw ApiException(
-        status['reason']?.toString() ?? 'Your account cannot be deleted right now.',
+        status['reason']?.toString() ?? l10n.yourAccountCannotBeDeletedRight,
         statusCode: 409,
         data: status,
       );
@@ -1198,11 +1198,11 @@ class AuthProvider extends ChangeNotifier {
           await _firebaseAuth.loginWithEmailAndPassword(email: email, password: password);
         }
       } on FirebaseAuthServiceException catch (e) {
-        throw _securityError(e, wrongPassword: 'That password is not correct.');
+        throw _securityError(e, wrongPassword: l10n.thatPasswordIsNotCorrect);
       }
       final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
       if (idToken == null) {
-        throw ApiException('Could not confirm your password. Please try again.');
+        throw ApiException(l10n.couldNotConfirmYourPasswordPlease);
       }
       await apiService.deleteAccount(idToken: idToken);
     }
@@ -1221,17 +1221,17 @@ class AuthProvider extends ChangeNotifier {
       case 'user-mismatch':
         return ApiException(wrongPassword ?? e.message, statusCode: 400);
       case 'weak-password':
-        return ApiException('This password is too weak. Please choose a stronger one.', statusCode: 400);
+        return ApiException(l10n.thisPasswordIsTooWeakPlease, statusCode: 400);
       case 'requires-recent-login':
       case 'user-token-expired':
       case 'no-current-user':
-        return ApiException('Your session has expired. Please log out and log in again.', statusCode: 401);
+        return ApiException(l10n.yourSessionHasExpiredPleaseLog3, statusCode: 401);
       case 'user-disabled':
-        return ApiException('This account has been disabled. Please contact support.', statusCode: 403);
+        return ApiException(l10n.thisAccountHasBeenDisabledPlease, statusCode: 403);
       case 'too-many-requests':
-        return ApiException('Too many attempts. Please wait a few minutes and try again.', statusCode: 429);
+        return ApiException(l10n.tooManyAttemptsPleaseWaitA2, statusCode: 429);
       case 'network-request-failed':
-        return NetworkException('Unable to connect. Please check your internet and try again.');
+        return NetworkException(l10n.unableToConnectPleaseCheckYour2);
       default:
         return ApiException(e.message);
     }
@@ -1318,7 +1318,7 @@ class AuthProvider extends ChangeNotifier {
     if (mode == 'seller') {
       if (_sellerStatus == 'PENDING') {
         _errorMessage =
-            'Your seller application is pending verification by an administrator. Please wait for approval before switching to Seller Mode.';
+            l10n.yourSellerApplicationIsPendingVerification;
         debugPrint(_errorMessage);
         notifyListeners();
         return false;
@@ -1326,7 +1326,7 @@ class AuthProvider extends ChangeNotifier {
 
       if (!_isSeller && _sellerStatus != 'APPROVED') {
         _errorMessage =
-            'You must have a verified seller account to switch to Seller Mode.';
+            l10n.youMustHaveAVerifiedSeller;
         debugPrint(_errorMessage);
         notifyListeners();
         return false;

@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import 'app_snackbar.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// One contact detail: icon, label and value. An email, phone or link opens
 /// the matching app when tapped and has a Copy button; plain text does not.
 class ContactRow extends StatelessWidget {
@@ -65,13 +66,13 @@ class ContactRow extends StatelessWidget {
       opened = false;
     }
     if (!opened && context.mounted) {
-      _toast(context, 'Could not open an app for this. Tap Copy instead.');
+      _toast(context, l10n.couldNotOpenAnAppFor);
     }
   }
 
   Future<void> _copy(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: value));
-    if (context.mounted) _toast(context, '$label copied.');
+    if (context.mounted) _toast(context, l10n.copied(label));
   }
 
   void _toast(BuildContext context, String message) {
@@ -118,7 +119,7 @@ class ContactRow extends StatelessWidget {
             IconButton(
               onPressed: () => _copy(context),
               icon: Icon(Icons.copy_rounded, color: AppColors.secondaryText, size: 20),
-              tooltip: 'Copy $label',
+              tooltip: l10n.copy(label),
             ),
         ],
       ),

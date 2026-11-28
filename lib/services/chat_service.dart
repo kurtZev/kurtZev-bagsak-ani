@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../models/chat_conversation.dart';
 import '../models/chat_message.dart';
 import 'api_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 class ChatService {
   static final ChatService _instance = ChatService._internal();
@@ -73,7 +74,7 @@ class ChatService {
 
     if (body.isEmpty) {
       throw ApiException(
-        'No seller or participant was supplied for this chat.',
+        l10n.noSellerOrParticipantWasSupplied,
         statusCode: 400,
       );
     }
@@ -86,7 +87,7 @@ class ChatService {
       if (response is Map<String, dynamic>) {
         return ChatConversation.fromJson(response, currentUserId: currentUserId);
       }
-      throw ApiException('Unexpected response format when creating conversation.');
+      throw ApiException(l10n.unexpectedResponseFormatWhenCreatingConversation);
     } on ApiException catch (e) {
       debugPrint('  Status Code: ${e.statusCode}');
       debugPrint('  Response: ${e.data ?? e.message}');
@@ -103,27 +104,27 @@ class ChatService {
   /// [getOrCreateConversation]; this is what the UI is allowed to show.
   static String describeStartFailure(Object error) {
     if (error is NetworkException) {
-      return 'No connection. Check your internet and try again.';
+      return l10n.noConnectionCheckYourInternetAnd;
     }
     if (error is ApiException) {
       switch (error.statusCode) {
         case 400:
           final detail = _firstDetail(error.data);
-          return detail ?? 'Unable to start this chat. Check the seller details.';
+          return detail ?? l10n.unableToStartThisChatCheck;
         case 401:
-          return 'Your session has expired. Please log in again.';
+          return l10n.yourSessionHasExpiredPleaseLog;
         case 403:
-          return 'You are not authorized to start this conversation.';
+          return l10n.youAreNotAuthorizedToStart;
         case 404:
-          return 'The seller could not be found.';
+          return l10n.theSellerCouldNotBeFound;
         case 500:
         case 502:
         case 503:
-          return 'Server error while creating conversation. Please try again.';
+          return l10n.serverErrorWhileCreatingConversationPlease;
       }
       if (error.message.isNotEmpty) return error.message;
     }
-    return 'Could not start conversation. Please try again.';
+    return l10n.couldNotStartConversationPleaseTry;
   }
 
   /// Pull the first readable validation string out of a DRF error body, which
@@ -149,7 +150,7 @@ class ChatService {
       if (response is Map<String, dynamic>) {
         return ChatConversation.fromJson(response, currentUserId: currentUserId);
       }
-      throw ApiException('Unexpected response format when fetching conversation.');
+      throw ApiException(l10n.unexpectedResponseFormatWhenFetchingConversation);
     } catch (e) {
       debugPrint('[ChatService] getConversation error: $e');
       rethrow;
@@ -202,7 +203,7 @@ class ChatService {
       if (response is Map<String, dynamic>) {
         return ChatMessage.fromJson(response, currentUserId: resolvedUserId);
       }
-      throw ApiException('Unexpected response format when sending message.');
+      throw ApiException(l10n.unexpectedResponseFormatWhenSendingMessage);
     } catch (e) {
       debugPrint('[ChatService] sendTextMessage error: $e');
       rethrow;
@@ -241,7 +242,7 @@ class ChatService {
       if (response is Map<String, dynamic>) {
         return ChatMessage.fromJson(response, currentUserId: resolvedUserId);
       }
-      throw ApiException('Unexpected response format when sending image message.');
+      throw ApiException(l10n.unexpectedResponseFormatWhenSendingImage);
     } catch (e) {
       debugPrint('[ChatService] sendImageMessage error: $e');
       rethrow;

@@ -7,6 +7,7 @@ import '../models/geo_point.dart';
 import '../models/meetup_location.dart';
 import 'api_service.dart';
 import 'location_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// A meet-up location request the server refused or could not answer, with a
 /// message that is safe to show.
@@ -81,8 +82,8 @@ class MeetupLocationService {
           ? response['meetup_location']
           : response;
       if (body is Map<String, dynamic>) return MeetupLocationState.fromJson(body);
-      throw const MeetupLocationException(
-          'Buyer location is temporarily unavailable.');
+      throw MeetupLocationException(
+          l10n.buyerLocationIsTemporarilyUnavailable);
     } on ApiException catch (e) {
       final data = e.data;
       MeetupLocationState? current;
@@ -94,13 +95,13 @@ class MeetupLocationService {
       if (data is Map && data['error'] != null) {
         message = data['error'].toString();
       } else if (e.statusCode == 404) {
-        message = 'Meet-up location is not available for this order.';
+        message = l10n.meetUpLocationIsNotAvailable;
       } else if (e.statusCode == 429) {
-        message = 'Too many location updates. Please wait a moment.';
+        message = l10n.tooManyLocationUpdatesPleaseWait;
       } else if (e.statusCode == 400) {
-        message = 'That location could not be used. Please try again.';
+        message = l10n.thatLocationCouldNotBeUsed;
       } else if ((e.statusCode ?? 0) >= 500) {
-        message = 'The server is not responding right now. Please try again shortly.';
+        message = l10n.theServerIsNotRespondingRight;
       } else {
         message = e.message;
       }
@@ -241,8 +242,8 @@ class MeetupLiveSharing extends ChangeNotifier with WidgetsBindingObserver {
       _onPosition,
       onError: (Object e) {
         _problem = e is LocationServiceDisabledException
-            ? 'GPS is turned off. Turn it on so your seller can see where you are.'
-            : 'Unable to get your current location. Please make sure GPS is enabled.';
+            ? l10n.gpsIsTurnedOffTurnIt
+            : l10n.unableToGetYourCurrentLocation2;
         notifyListeners();
       },
     );
@@ -274,7 +275,7 @@ class MeetupLiveSharing extends ChangeNotifier with WidgetsBindingObserver {
   void _onPosition(Position position, {bool force = false}) {
     _lastPosition = position;
     if (position.accuracy > maxUsableAccuracyMeters) {
-      _problem = 'Your GPS signal is weak. Move to an open area for a better location.';
+      _problem = l10n.yourGpsSignalIsWeakMove;
       notifyListeners();
       return;
     }
@@ -326,14 +327,13 @@ class MeetupLiveSharing extends ChangeNotifier with WidgetsBindingObserver {
   static String _permissionMessage(LocationPermissionState state) {
     switch (state) {
       case LocationPermissionState.serviceDisabled:
-        return 'Unable to get your current location. '
-            'Please make sure GPS is enabled and try again.';
+        return l10n.unableToGetYourCurrentLocation;
       case LocationPermissionState.unavailable:
-        return 'Your current location is unavailable right now. Please try again.';
+        return l10n.yourCurrentLocationIsUnavailableRight2;
       case LocationPermissionState.denied:
       case LocationPermissionState.deniedForever:
       case LocationPermissionState.granted:
-        return 'Location access is required to share your meet-up location with the seller.';
+        return l10n.locationAccessIsRequiredToShare;
     }
   }
 

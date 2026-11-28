@@ -6,6 +6,7 @@ import 'seller_verification_status_screen.dart';
 import 'verification_widgets.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// The Seller Verification section of the seller's profile: the current
 /// state in one line, opening the verification status page.
 class SellerVerificationCard extends StatefulWidget {
@@ -57,28 +58,28 @@ class _SellerVerificationCardState extends State<SellerVerificationCard> {
     final (IconData icon, String line, Color color) = state == null
         ? (
             Icons.shield_outlined,
-            _failed ? 'Tap to check your verification' : 'Checking…',
+            _failed ? l10n.tapToCheckYourVerification : l10n.checking,
             AppColors.secondaryText,
           )
         : switch (state.status) {
-            SellerVerificationState.approved => (Icons.verified_rounded, 'Verified Seller', AppColors.success),
+            SellerVerificationState.approved => (Icons.verified_rounded, l10n.verifiedSeller2, AppColors.success),
             SellerVerificationState.pendingReview => (
                 Icons.hourglass_top_rounded,
-                'Pending admin review',
+                l10n.pendingAdminReview,
                 AppColors.warning,
               ),
             SellerVerificationState.inProgress => (
                 Icons.pending_actions_rounded,
-                'Verification in progress — tap to continue',
+                l10n.verificationInProgressTapToContinue,
                 AppColors.primaryGreen,
               ),
             SellerVerificationState.resubmissionRequired => (
                 Icons.restart_alt_rounded,
-                'Resubmission required',
+                l10n.resubmissionRequired,
                 AppColors.warning,
               ),
-            SellerVerificationState.rejected => (Icons.cancel_outlined, 'Not approved', AppColors.error),
-            _ => (Icons.shield_outlined, 'Not verified — tap to start', AppColors.secondaryText),
+            SellerVerificationState.rejected => (Icons.cancel_outlined, l10n.notApproved, AppColors.error),
+            _ => (Icons.shield_outlined, l10n.notVerifiedTapToStart, AppColors.secondaryText),
           };
 
     return Material(
@@ -104,7 +105,7 @@ class _SellerVerificationCardState extends State<SellerVerificationCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Seller Verification',
+                      l10n.sellerVerification,
                       style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
                     ),
                     const SizedBox(height: AppSpace.xs),

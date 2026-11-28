@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Asks before an action that cannot be undone. Both buttons name what they
 /// do ("Yes, I received it" / "Not yet") instead of a bare OK / Cancel.
@@ -11,7 +12,7 @@ Future<bool> confirmAction(
   required String title,
   required String message,
   required String confirmLabel,
-  String cancelLabel = 'Cancel',
+  String? cancelLabel,
   bool destructive = false,
 }) async {
   final confirmed = await showDialog<bool>(
@@ -22,7 +23,7 @@ Future<bool> confirmAction(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: Text(cancelLabel),
+          child: Text(cancelLabel ?? l10n.cancel),
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),

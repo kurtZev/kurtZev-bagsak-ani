@@ -4,6 +4,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/contact_row.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class HelpCenterScreen extends StatefulWidget {
   const HelpCenterScreen({super.key});
 
@@ -18,28 +19,26 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
   // Answers describe the app as it works today: cash on delivery at checkout,
   // and no in-app refund button (buyers talk to the seller or support).
-  final List<_FaqItem> faqs = const [
+  final List<_FaqItem> faqs = [
     _FaqItem(
       icon: Icons.receipt_long_outlined,
-      question: 'How do I track my order?',
-      answer: 'Tap Orders in the bottom bar, then tap your order.',
+      question: l10n.howDoITrackMyOrder,
+      answer: l10n.tapOrdersInTheBottomBar,
     ),
     _FaqItem(
       icon: Icons.payments_outlined,
-      question: 'How do I pay?',
-      answer: 'Pay in cash when you receive your order.',
+      question: l10n.howDoIPay,
+      answer: l10n.payInCashWhenYouReceive,
     ),
     _FaqItem(
       icon: Icons.local_shipping_outlined,
-      question: 'How do I get my order?',
-      answer: 'At checkout, choose to meet up with the seller, pick up at '
-          'the store, or have it delivered (when the seller delivers).',
+      question: l10n.howDoIGetMyOrder,
+      answer: l10n.atCheckoutChooseToMeetUp,
     ),
     _FaqItem(
       icon: Icons.sync_outlined,
-      question: 'Something is wrong with my order. What do I do?',
-      answer: 'Open the product and tap Chat to talk to the seller. '
-          'If that does not help, contact support below.',
+      question: l10n.somethingIsWrongWithMyOrder,
+      answer: l10n.openTheProductAndTapChat,
     ),
   ];
 
@@ -83,13 +82,13 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                           color: AppColors.primaryGreen,
                           size: 26,
                         ),
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                       ),
 
                       const SizedBox(width: AppSpace.xxs),
 
                       Text(
-                        'Help',
+                        l10n.help,
                         style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                       ),
                     ],
@@ -115,7 +114,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                           },
                           decoration: InputDecoration(
                             prefixIcon: Icon(Icons.search, color: AppColors.primaryGreen, size: 26),
-                            hintText: 'Search help',
+                            hintText: l10n.searchHelp,
                             fillColor: AppColors.inputBackground,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -128,7 +127,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
                         // QUESTIONS
                         Text(
-                          'Common questions',
+                          l10n.commonQuestions,
                           style: context.text.titleMedium,
                         ),
 
@@ -164,7 +163,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
                             children: [
                               Text(
-                                'Still need help?',
+                                l10n.stillNeedHelp,
                                 style: TextStyle(
                                   color: AppColors.primaryGreen,
                                   fontSize: AppTextSize.bodyLarge,
@@ -175,8 +174,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                               const SizedBox(height: AppSpace.xs),
 
                               Text(
-                                'Support hours: ${AppInfo.supportHours}. '
-                                'We usually reply ${AppInfo.responseTime.toLowerCase()}.',
+                                l10n.supportHoursWeUsuallyReply(AppInfo.supportHours, AppInfo.responseTime.toLowerCase()),
                                 style: TextStyle(
                                   color: AppColors.secondaryText,
                                   fontSize: AppTextSize.body,
@@ -191,7 +189,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                                 child: ElevatedButton.icon(
                                   onPressed: () => _showContactSupport(context),
                                   icon: const Icon(Icons.support_agent_outlined),
-                                  label: const Text('Contact support'),
+                                  label: Text(l10n.contactSupport),
                                 ),
                               ),
                             ],
@@ -228,7 +226,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
           SizedBox(height: AppSpace.sm),
 
           Text(
-            'Nothing found',
+            l10n.nothingFound,
             style: context.text.titleMedium,
           ),
         ],
@@ -243,18 +241,18 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
       builder: (_) {
         return AlertDialog(
-          title: const Text('Contact support'),
+          title: Text(l10n.contactSupport),
 
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ContactRow.email(label: 'Support email', email: AppInfo.supportEmail),
-                ContactRow(icon: Icons.access_time, label: 'Support hours', value: AppInfo.supportHours),
+                ContactRow.email(label: l10n.supportEmail, email: AppInfo.supportEmail),
+                ContactRow(icon: Icons.access_time, label: l10n.supportHours, value: AppInfo.supportHours),
                 ContactRow(
                   icon: Icons.schedule_send_outlined,
-                  label: 'Response time',
+                  label: l10n.responseTime,
                   value: AppInfo.responseTime,
                 ),
               ],
@@ -267,7 +265,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 Navigator.pop(context);
               },
 
-              child: const Text('Close'),
+              child: Text(l10n.close),
             ),
           ],
         );

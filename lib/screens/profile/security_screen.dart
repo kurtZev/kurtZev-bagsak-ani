@@ -12,6 +12,7 @@ import '../../widgets/password_requirements.dart';
 import '../../widgets/app_snackbar.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Settings -> Security. Firebase owns the password, password reset and
 /// email verification; this screen only calls [AuthProvider], which keeps
 /// that logic in one place. Only controls that work for the signed-in
@@ -50,12 +51,12 @@ class _SecurityScreenState extends State<SecurityScreen> {
   }
 
   static String messageFor(Object e) {
-    if (e is NetworkException) return 'Unable to connect. Please check your internet and try again.';
+    if (e is NetworkException) return l10n.unableToConnectPleaseCheckYour2;
     if (e is ApiException) {
-      if (e.statusCode == 429) return 'Too many attempts. Please wait a few minutes and try again.';
+      if (e.statusCode == 429) return l10n.tooManyAttemptsPleaseWaitA2;
       return e.message;
     }
-    return 'Something went wrong. Please try again.';
+    return l10n.somethingWentWrongPleaseTryAgain;
   }
 
   Future<void> _refresh({bool quiet = false}) async {
@@ -64,7 +65,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
     try {
       final status = await context.read<AuthProvider>().refreshSecurityStatus();
       if (!mounted || quiet) return;
-      _toast(status.emailVerified ? 'Your email is verified.' : 'Your email is not verified yet.');
+      _toast(status.emailVerified ? l10n.yourEmailIsVerified : l10n.yourEmailIsNotVerifiedYet2);
     } catch (e) {
       if (mounted && !quiet) _toast(messageFor(e), error: true);
     } finally {
@@ -77,7 +78,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
     setState(() => _sendingVerification = true);
     try {
       await context.read<AuthProvider>().resendVerificationEmail();
-      if (mounted) _toast('Verification email sent. Check your inbox and spam folder.');
+      if (mounted) _toast(l10n.verificationEmailSentCheckYourInbox);
     } catch (e) {
       if (mounted) _toast(messageFor(e), error: true);
     } finally {
@@ -108,7 +109,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
       barrierDismissible: false,
       builder: (_) => const ChangePasswordDialog(),
     );
-    if (changed == true && mounted) _toast('Your password has been changed successfully.');
+    if (changed == true && mounted) _toast(l10n.yourPasswordHasBeenChangedSuccessfully);
   }
 
   void _signOut() {
@@ -139,12 +140,12 @@ class _SecurityScreenState extends State<SecurityScreen> {
                       IconButton(
                         onPressed: () => Navigator.maybePop(context),
                         icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                       ),
                       const SizedBox(width: AppSpace.xxs),
                       Expanded(
                         child: Text(
-                          'Security',
+                          l10n.security,
                           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
@@ -155,7 +156,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                           icon: _refreshing
                               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                               : Icon(Icons.refresh_rounded, color: AppColors.primaryGreen),
-                          tooltip: 'Refresh status',
+                          tooltip: l10n.refreshStatus,
                         ),
                     ],
                   ),
@@ -167,50 +168,48 @@ class _SecurityScreenState extends State<SecurityScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _sectionTitle('Security status'),
-                        _statusRow(Icons.alternate_email, 'Email', status.email ?? 'Not available'),
+                        _sectionTitle(l10n.securityStatus),
+                        _statusRow(Icons.alternate_email, l10n.email, status.email ?? l10n.notAvailable),
                         _statusRow(
                           status.emailVerified ? Icons.verified_outlined : Icons.error_outline,
-                          'Email verification',
-                          status.emailVerified ? 'Verified' : 'Not verified',
+                          l10n.emailVerification,
+                          status.emailVerified ? l10n.verified : l10n.notVerified,
                           highlight: !status.emailVerified,
                         ),
                         _statusRow(
                           Icons.password_rounded,
-                          'Password',
-                          status.passwordSignIn ? 'Available' : 'Not applicable',
+                          l10n.password,
+                          status.passwordSignIn ? l10n.available : l10n.notApplicable,
                         ),
                         _statusRow(
                           Icons.login_rounded,
-                          'Sign-in method',
-                          status.passwordSignIn ? 'Email & Password' : 'BagsakAni account',
+                          l10n.signInMethod,
+                          status.passwordSignIn ? l10n.emailPassword : l10n.bagsakaniAccount,
                         ),
 
                         if (!status.firebaseSession) ...[
                           const SizedBox(height: AppSpace.md),
                           _note(
-                            'To change your password or manage email verification here, '
-                            'log out and log in again with your email and password.',
+                            l10n.toChangeYourPasswordOrManage,
                           ),
                         ],
 
                         if (status.firebaseSession && !status.emailVerified) ...[
                           const SizedBox(height: AppSpace.xl),
-                          _sectionTitle('Email verification'),
-                          _note('Please verify your email before continuing. '
-                              'Open the link we email you, then tap "Check verification".'),
+                          _sectionTitle(l10n.emailVerification),
+                          _note(l10n.pleaseVerifyYourEmailBeforeContinuing),
                           const SizedBox(height: AppSpace.sm),
                           _actionItem(
                             key: const Key('security_resend_verification'),
                             icon: Icons.mark_email_unread_outlined,
-                            title: 'Resend verification email',
+                            title: l10n.resendVerificationEmail,
                             busy: _sendingVerification,
                             onTap: _resendVerification,
                           ),
                           _actionItem(
                             key: const Key('security_check_verification'),
                             icon: Icons.verified_outlined,
-                            title: 'Check verification',
+                            title: l10n.checkVerification,
                             busy: _refreshing,
                             onTap: _refresh,
                           ),
@@ -218,27 +217,27 @@ class _SecurityScreenState extends State<SecurityScreen> {
 
                         if (status.passwordSignIn) ...[
                           const SizedBox(height: AppSpace.xl),
-                          _sectionTitle('Password'),
+                          _sectionTitle(l10n.password),
                           _actionItem(
                             key: const Key('security_change_password'),
                             icon: Icons.lock_outline,
-                            title: 'Change password',
+                            title: l10n.changePassword,
                             onTap: _changePassword,
                           ),
                           _actionItem(
                             key: const Key('security_reset_password'),
                             icon: Icons.lock_reset_rounded,
-                            title: 'Reset password by email',
+                            title: l10n.resetPasswordByEmail,
                             onTap: () => _resetPassword(status.email!),
                           ),
                         ],
 
                         const SizedBox(height: AppSpace.xl),
-                        _sectionTitle('Session'),
+                        _sectionTitle(l10n.session),
                         _actionItem(
                           key: const Key('security_sign_out'),
                           icon: Icons.logout,
-                          title: 'Sign out',
+                          title: l10n.signOut,
                           onTap: _signOut,
                         ),
                       ],
@@ -353,7 +352,7 @@ class ChangePasswordDialog extends StatefulWidget {
   static String? newPasswordProblem(String value, {String current = '', String? email}) {
     final problem = PasswordRules.validate(value, email: email);
     if (problem != null) return problem;
-    if (current.isNotEmpty && value == current) return 'Choose a password different from the current one';
+    if (current.isNotEmpty && value == current) return l10n.chooseAPasswordDifferentFromThe;
     return null;
   }
 
@@ -420,14 +419,14 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
         suffixIcon: IconButton(
           onPressed: () => setState(() => _obscure = !_obscure),
           icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-          tooltip: _obscure ? 'Show passwords' : 'Hide passwords',
+          tooltip: _obscure ? l10n.showPasswords : l10n.hidePasswords,
         ),
       );
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Change password'),
+      title: Text(l10n.changePassword),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -440,8 +439,8 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                 obscureText: _obscure,
                 enabled: !_saving,
                 autofillHints: const [AutofillHints.password],
-                decoration: _decoration('Current password'),
-                validator: (v) => (v == null || v.isEmpty) ? 'Please enter your current password' : null,
+                decoration: _decoration(l10n.currentPassword),
+                validator: (v) => (v == null || v.isEmpty) ? l10n.pleaseEnterYourCurrentPassword : null,
               ),
               const SizedBox(height: AppSpace.md),
               TextFormField(
@@ -450,7 +449,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                 obscureText: _obscure,
                 enabled: !_saving,
                 autofillHints: const [AutofillHints.newPassword],
-                decoration: _decoration('New password'),
+                decoration: _decoration(l10n.newPassword2),
                 validator: (v) =>
                     ChangePasswordDialog.newPasswordProblem(v ?? '', current: _current.text, email: _email),
               ),
@@ -461,7 +460,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                 controller: _confirm,
                 obscureText: _obscure,
                 enabled: !_saving,
-                decoration: _decoration('Confirm new password'),
+                decoration: _decoration(l10n.confirmNewPassword2),
                 validator: (v) => PasswordRules.validateConfirmation(v, _newPassword.text),
                 onFieldSubmitted: (_) => _submit(),
               ),
@@ -485,7 +484,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                   _clear();
                   Navigator.pop(context, false);
                 },
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         ElevatedButton(
           key: const Key('change_password_submit'),
@@ -496,7 +495,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                   height: 20,
                   child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
                 )
-              : const Text('Change password'),
+              : Text(l10n.changePassword),
         ),
       ],
     );

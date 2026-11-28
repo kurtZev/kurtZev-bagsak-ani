@@ -1,4 +1,8 @@
 import 'seller_tools_screen.dart';
+import 'seller_agreement_screen.dart';
+import 'seller_statements_screen.dart';
+import '../../services/seller_finance_service.dart';
+import '../../utils/seller_agreement_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
@@ -42,6 +46,7 @@ import 'package:bagsak_ani/widgets/ai_assistant_button.dart';
 import 'package:bagsak_ani/widgets/confirm_dialog.dart';
 import 'package:bagsak_ani/widgets/section_header.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class SellerDashboardScreen extends StatefulWidget {
   const SellerDashboardScreen({super.key});
 
@@ -69,6 +74,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   int? _myShopSellerId;
   bool _isLoadingReviews = false;
 
+  // True when the current Seller Agreement still has to be accepted.
+  bool _agreementRequired = false;
+
   @override
   void initState() {
     super.initState();
@@ -77,6 +85,63 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     _productRepo.fetchProducts();
     _fetchSellerOrders();
     _fetchShopReviews();
+    _checkAgreement();
+  }
+
+  Future<void> _checkAgreement() async {
+    try {
+      final status = await sellerFinanceService.agreementStatus();
+      if (mounted) setState(() => _agreementRequired = status.acceptanceRequired);
+    } catch (_) {
+      // The server still refuses selling actions; only the banner is skipped.
+    }
+  }
+
+  Future<void> _openAgreement(BuildContext context) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SellerAgreementScreen()),
+    );
+    _checkAgreement();
+  }
+
+  void _openStatements(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SellerStatementsScreen()),
+    );
+  }
+
+  /// Shown until the seller accepts the current Seller Agreement.
+  Widget _buildAgreementBanner(BuildContext context) {
+    if (!_agreementRequired) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
+      padding: const EdgeInsets.all(AppSpace.lg),
+      decoration: BoxDecoration(
+        color: AppColors.warningSoft,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.warning),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(Icons.gavel_rounded, color: AppColors.warning),
+            const SizedBox(width: AppSpace.sm),
+            Expanded(child: Text(l10n.agreementRequiredTitle, style: context.text.titleMedium)),
+          ]),
+          const SizedBox(height: AppSpace.xs),
+          Text(l10n.agreementRequiredMessage, style: context.text.bodyMedium),
+          const SizedBox(height: AppSpace.sm),
+          ElevatedButton.icon(
+            onPressed: () => _openAgreement(context),
+            icon: const Icon(Icons.description_outlined),
+            label: Text(l10n.agreementReadNow),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -197,6 +262,12 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   }
 
   void _handleAddProduct(BuildContext context) async {
+    if (!await SellerAgreementGate.ensureAccepted(context)) {
+      _checkAgreement();
+      return;
+    }
+    if (!context.mounted) return;
+    _checkAgreement();
     final currentCount = _productRepo.activeCount;
     if (!_subService.canAddProduct(currentCount)) {
       final plan = _subService.effectivePlan;
@@ -208,20 +279,20 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           title: Text(
-            'Product Limit Reached',
+            l10n.productLimitReached,
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: AppColors.primaryGreen,
             ),
           ),
           content: Text(
-            "You've reached the ${_subService.productLimit}-active-product limit of the ${plan.name} plan. Archive a product or upgrade to add more.",
+            l10n.youVeReachedTheActiveProduct(_subService.productLimit, plan.name),
             style: context.text.bodyMedium,
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx),
-              child: Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+              child: Text(l10n.cancel, style: TextStyle(color: AppColors.secondaryText)),
             ),
             ElevatedButton(
               onPressed: () {
@@ -233,7 +304,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   ),
                 );
               },
-              child: const Text('View Plans'),
+              child: Text(l10n.viewPlans2),
             ),
           ],
         ),
@@ -297,7 +368,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _buildWelcomeCard(context),
+                                _buildAgreementBanner(context),
+_buildWelcomeCard(context),
                                 const SizedBox(height: AppSpace.xl),
                                 _buildResponsiveStats(isDesktop: true),
                                 const SizedBox(height: AppSpace.xl),
@@ -373,7 +445,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildWelcomeCard(context),
+                          _buildAgreementBanner(context),
+_buildWelcomeCard(context),
                           const SizedBox(height: AppSpace.xl),
                           _buildResponsiveStats(),
                           const SizedBox(height: AppSpace.lg),
@@ -423,7 +496,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               // details further down.
               _buildHeader(context),
               const SizedBox(height: AppSpace.md),
-              _buildWelcomeCard(context),
+              _buildAgreementBanner(context),
+_buildWelcomeCard(context),
               const SizedBox(height: AppSpace.md),
               // Listing a harvest is the main job, so it is one tap away
               // here, not only on the Products screen.
@@ -432,7 +506,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 child: PressScale(child: ElevatedButton.icon(
                   onPressed: () => _handleAddProduct(context),
                   icon: const Icon(Icons.add_rounded),
-                  label: const Text('Add product'),
+                  label: Text(l10n.addProduct2),
                 )),
               ),
               const SizedBox(height: AppSpace.md),
@@ -440,9 +514,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               const SizedBox(height: AppSpace.lg),
               _buildBagsakPresyoSection(context),
               _buildRecentOrdersHeader(context),
-              const SizedBox(height: AppSpace.xs),
+              SizedBox(height: AppSpace.xs),
               _buildRecentOrdersSection(context),
-              const SizedBox(height: AppSpace.lg),
+              SizedBox(height: AppSpace.lg),
               _buildShopReviewsSection(context),
             ],
           ),
@@ -485,7 +559,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     size: 24,
                   ),
                 ),
-                const SizedBox(width: AppSpace.md),
+                SizedBox(width: AppSpace.md),
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -494,7 +568,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                       style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                     ),
                     Text(
-                      'Seller Mode',
+                      l10n.sellerMode,
                       style: TextStyle(
                         fontSize: AppTextSize.body,
                         color: AppColors.secondaryText,
@@ -523,7 +597,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   backgroundColor: AppColors.elevatedSurface,
                   child: Icon(Icons.storefront_rounded, size: 18, color: AppColors.primaryGreen),
                 ),
-                const SizedBox(width: AppSpace.md),
+                SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -545,9 +619,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             ),
           ),
 
-          const SizedBox(height: AppSpace.md),
+          SizedBox(height: AppSpace.md),
           Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: AppSpace.md),
+          SizedBox(height: AppSpace.md),
 
           // MENU ITEMS
           Expanded(
@@ -556,31 +630,31 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               children: [
                 _sidebarItem(
                   icon: Icons.dashboard_rounded,
-                  label: 'Dashboard',
+                  label: l10n.dashboard,
                   isActive: true,
                   onTap: () {},
                 ),
                 _sidebarItem(
                   icon: Icons.inventory_2_outlined,
-                  label: 'My Products',
+                  label: l10n.myProducts,
                   badge: '${_productRepo.count}',
                   onTap: () => _goToProducts(context),
                 ),
                 _sidebarItem(
                   icon: Icons.add_circle_outline_rounded,
-                  label: 'Add Product',
+                  label: l10n.addProduct,
                   onTap: () => _handleAddProduct(context),
                 ),
                 _sidebarItem(
                   icon: Icons.description_outlined,
-                  label: 'Orders',
+                  label: l10n.orders,
                   badge: _activeOrdersCount > 0 ? '$_activeOrdersCount' : null,
                   badgeColor: AppColors.warning,
                   onTap: () => _goToOrders(context),
                 ),
                 _sidebarItem(
                   icon: Icons.card_membership_rounded,
-                  label: 'My Plan',
+                  label: l10n.myPlan,
                   onTap: () {
                     Navigator.push(
                       context,
@@ -590,25 +664,37 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 ),
                 _sidebarItem(
                   icon: Icons.add_location_alt_outlined,
-                  label: 'Shop Location Map',
+                  label: l10n.shopLocationMap,
                   onTap: () => _goToShopMap(context),
                 ),
                 _sidebarItem(
                   icon: Icons.storefront_outlined,
-                  label: 'My Store',
+                  label: l10n.myStore,
                   onTap: () => _goToMyStore(context),
                 ),
                 _sidebarItem(
                   icon: Icons.build_circle_outlined,
-                  label: 'Seller Tools',
+                  label: l10n.sellerTools,
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const SellerToolsScreen()),
                   ),
                 ),
                 _sidebarItem(
+                  icon: Icons.receipt_long_outlined,
+                  label: l10n.statementOfAccount,
+                  onTap: () => _openStatements(context),
+                ),
+                _sidebarItem(
+                  icon: Icons.gavel_rounded,
+                  label: l10n.sellerAgreement,
+                  badge: _agreementRequired ? '!' : null,
+                  badgeColor: AppColors.warning,
+                  onTap: () => _openAgreement(context),
+                ),
+                _sidebarItem(
                   icon: Icons.person_outline_rounded,
-                  label: 'Seller Profile',
+                  label: l10n.sellerProfile,
                   onTap: () {
                     Navigator.push(
                       context,
@@ -620,7 +706,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             ),
           ),
 
-          const SizedBox(height: AppSpace.md),
+          SizedBox(height: AppSpace.md),
         ],
       ),
     );
@@ -696,15 +782,15 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           // else does, so a narrow tablet never pushes the actions off-screen.
           Expanded(
             child: Text(
-              'Dashboard',
+              l10n.dashboard,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.text.titleLarge,
             ),
           ),
-          const SizedBox(width: AppSpace.md),
+          SizedBox(width: AppSpace.md),
           _buildSwitchToBuyerButton(context, fontSize: AppTextSize.body),
-          const SizedBox(width: AppSpace.sm),
+          SizedBox(width: AppSpace.sm),
           _buildChatButton(context),
           _buildNotificationButton(context),
         ],
@@ -733,20 +819,20 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
 
     final cards = [
       _statCard(
-        title: 'Total Sales',
+        title: l10n.totalSales2,
         value: _salesValue,
         icon: Icons.payments_outlined,
         loading: _ordersStatLoading,
       ),
       _statCard(
-        title: 'Active Orders',
+        title: l10n.activeOrders,
         value: _activeValue,
         icon: Icons.local_shipping_outlined,
         loading: _ordersStatLoading,
       ),
       _statCard(
         key: const Key('dashboardProductsCard'),
-        title: 'Total Products',
+        title: l10n.totalProducts,
         value: _productsValue,
         icon: Icons.inventory_2_outlined,
         loading: _productsStatLoading,
@@ -754,10 +840,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       ),
       // The shop's real average — never a placeholder figure.
       _statCard(
-        title: 'Shop Rating',
+        title: l10n.shopRating,
         value: _ratingSummary.hasReviews
             ? '${_ratingSummary.averageLabel} / 5'
-            : (_reviewsFailed ? '—' : 'No reviews'),
+            : (_reviewsFailed ? '—' : l10n.noReviews),
         icon: Icons.star_rounded,
         loading: _ratingStatLoading,
       ),
@@ -794,7 +880,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       },
       icon: const Icon(Icons.swap_horiz_rounded, size: 22),
       label: Text(
-        'Buyer Mode',
+        l10n.buyerMode,
         style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold),
       ),
       style: OutlinedButton.styleFrom(
@@ -815,7 +901,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       builder: (context, _) {
         final count = notificationService.unreadCount;
         return IconButton(
-          tooltip: count > 0 ? 'Notifications, $count unread' : 'Notifications',
+          tooltip: count > 0 ? l10n.notificationsUnread(count) : l10n.notifications,
           onPressed: () {
             Navigator.push(
               context,
@@ -839,7 +925,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
 
   Widget _buildChatButton(BuildContext context) {
     return IconButton(
-      tooltip: 'Messages',
+      tooltip: l10n.messages,
       onPressed: () {
         Navigator.push(
           context,
@@ -859,7 +945,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     // automatically when they do not, so the header adapts to the content
     // rather than to a hardcoded device width.
     final titleBlock = Text(
-      'Dashboard',
+      l10n.dashboard,
       style: TextStyle(
         fontSize: AppTextSize.headline,
         fontWeight: FontWeight.bold,
@@ -934,7 +1020,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      ownerName.isNotEmpty ? 'Hello, $ownerName!' : 'Hello!',
+                      ownerName.isNotEmpty ? l10n.hello(ownerName) : l10n.hello2,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -967,7 +1053,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               key: const Key('dashboardMyStoreButton'),
               onPressed: () => _goToMyStore(context),
               icon: const Icon(Icons.storefront_outlined, size: 22),
-              label: const Text('My Store'),
+              label: Text(l10n.myStore),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.onPrimary,
                 side: BorderSide(color: AppColors.surface, width: 1.5),
@@ -994,7 +1080,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         children: [
           Expanded(
             child: _statCard(
-              title: 'Sales',
+              title: l10n.sales,
               value: _salesValue,
               loading: _ordersStatLoading,
             ),
@@ -1002,7 +1088,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           const SizedBox(width: AppSpace.sm),
           Expanded(
             child: _statCard(
-              title: 'Active Orders',
+              title: l10n.activeOrders,
               value: _activeValue,
               loading: _ordersStatLoading,
             ),
@@ -1011,7 +1097,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           Expanded(
             child: _statCard(
               key: const Key('dashboardProductsCard'),
-              title: 'Products',
+              title: l10n.products,
               value: _productsValue,
               loading: _productsStatLoading,
               onTap: () => _goToProducts(context),
@@ -1153,7 +1239,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(
-            title: 'Bagsak Presyo on (${activeBagsakProducts.length})',
+            title: l10n.bagsakPresyoOn(activeBagsakProducts.length),
             icon: Icons.local_fire_department_rounded,
             iconColor: AppColors.warning,
           ),
@@ -1257,7 +1343,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   size: 24,
                   color: AppColors.primaryGreen,
                 ),
-                tooltip: 'Edit offer',
+                tooltip: l10n.editOffer,
                 onPressed: () async {
                   await Navigator.push(
                     context,
@@ -1272,10 +1358,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 onPressed: () async {
                   final confirmed = await confirmAction(
                     context,
-                    title: 'End this Bagsak Presyo offer?',
-                    message: '${p.name} goes back to its regular price and nearby buyers stop seeing the deal.',
-                    confirmLabel: 'End offer',
-                    cancelLabel: 'Keep offer',
+                    title: l10n.endThisBagsakPresyoOffer,
+                    message: l10n.goesBackToItsRegularPrice(p.name),
+                    confirmLabel: l10n.endOffer2,
+                    cancelLabel: l10n.keepOffer,
                     destructive: true,
                   );
                   if (!confirmed) return;
@@ -1285,7 +1371,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showAppSnackBar(
                         SnackBar(
-                          content: Text('Offer ended: ${p.name}'),
+                          content: Text(l10n.offerEnded(p.name)),
                         ),
                       );
                     }
@@ -1293,7 +1379,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showAppSnackBar(
                         SnackBar(
-                          content: Text('Could not end the offer. Please try again.'),
+                          content: Text(l10n.couldNotEndTheOfferPlease),
                           backgroundColor: AppColors.error,
                         ),
                       );
@@ -1304,8 +1390,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   foregroundColor: AppColors.error,
                   padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
                 ),
-                child: const Text(
-                  'End',
+                child: Text(
+                  l10n.end,
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.body),
                 ),
               ),
@@ -1346,14 +1432,14 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       children: [
         Expanded(
           child: Text(
-            'Recent orders',
+            l10n.recentOrders,
             style: context.text.titleMedium,
           ),
         ),
         const SizedBox(width: AppSpace.sm),
         TextButton(
           onPressed: () => _goToOrders(context),
-          child: const Text('See all'),
+          child: Text(l10n.seeAll),
         ),
       ],
     );
@@ -1375,7 +1461,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           children: [
             Expanded(
               child: Text(
-                'Reviews',
+                l10n.reviews,
                 style: context.text.titleMedium,
               ),
             ),
@@ -1386,7 +1472,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               TextButton(
                 key: const Key('dashboardReviewsSeeAll'),
                 onPressed: () => _goToMyReviews(context),
-                child: const Text('See all'),
+                child: Text(l10n.seeAll),
               ),
           ],
         ),
@@ -1396,21 +1482,21 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         if (_isLoadingReviews && _recentReviews.isEmpty)
           SkeletonColumn(
             itemCount: 2,
-            semanticLabel: 'Loading reviews',
+            semanticLabel: l10n.loadingReviews,
             itemBuilder: (_, _) => const SkeletonReviewTile(),
           )
         else if (_reviewsFailed && !_ratingSummary.hasReviews)
           _DashboardEmptyRow(
             icon: Icons.cloud_off_rounded,
-            title: 'Could not load your reviews',
-            actionLabel: 'Try again',
+            title: l10n.couldNotLoadYourReviews2,
+            actionLabel: l10n.tryAgain2,
             onAction: _fetchShopReviews,
           )
         else if (!_ratingSummary.hasReviews)
-          const _DashboardEmptyRow(
+          _DashboardEmptyRow(
             icon: Icons.rate_review_outlined,
-            title: 'No reviews yet',
-            message: 'Reviews from your buyers will show up here.',
+            title: l10n.noReviewsYet,
+            message: l10n.reviewsFromYourBuyersWillShow,
           )
         else
           Container(
@@ -1528,7 +1614,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     if (_isLoadingOrders && _recentOrders.isEmpty) {
       return SkeletonColumn(
         itemCount: 3,
-        semanticLabel: 'Loading orders',
+        semanticLabel: l10n.loadingOrders,
         itemBuilder: (_, _) => const SkeletonOrderCard(showImage: false, showAction: false),
       );
     }
@@ -1536,17 +1622,17 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     if (_recentOrders.isEmpty && _ordersFailed) {
       return _DashboardEmptyRow(
         icon: Icons.cloud_off_rounded,
-        title: 'Could not load your orders',
-        actionLabel: 'Try again',
+        title: l10n.couldNotLoadYourOrders,
+        actionLabel: l10n.tryAgain2,
         onAction: _fetchSellerOrders,
       );
     }
 
     if (_recentOrders.isEmpty) {
-      return const _DashboardEmptyRow(
+      return _DashboardEmptyRow(
         icon: Icons.inbox_outlined,
-        title: 'No orders yet',
-        message: 'New orders from buyers will show up here.',
+        title: l10n.noOrdersYet,
+        message: l10n.newOrdersFromBuyersWillShow,
       );
     }
 
@@ -1566,8 +1652,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           final firstItem = items.first;
           prodName = (firstItem['product_name'] ?? firstItem['name'] ?? '').toString();
           if (items.length > 1) {
-            prodName = '$prodName (+${items.length - 1} more)';
-            quantity = '${items.length} items';
+            prodName = l10n.more3(prodName, items.length - 1);
+            quantity = l10n.items3(items.length);
           } else {
             final qty = double.tryParse(firstItem['quantity']?.toString() ?? '');
             if (qty != null) {
@@ -1635,8 +1721,14 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       await apiService.patch('/api/orders/seller/$orderId/status/', body: {'status': status});
     } catch (e) {
       debugPrint('Failed to update order status: $e');
+      _updatingOrders.remove(key);
+      if (SellerAgreementGate.isRequiredError(e) && context.mounted) {
+        await SellerAgreementGate.prompt(context);
+        _checkAgreement();
+        return;
+      }
       messenger.showAppSnackBar(SnackBar(
-        content: Text(friendlyError(e, 'Could not update the order. Please try again.')),
+        content: Text(friendlyError(e, l10n.couldNotUpdateTheOrderPlease)),
         backgroundColor: AppColors.error,
       ));
       _updatingOrders.remove(key);
@@ -1717,16 +1809,16 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       MaterialPageRoute(
         builder: (detailContext) => detail.SellerOrderDetailScreen(
           order: detailOrder,
-          onAccept: () => _updateOrderStatus(detailContext, orderId, 'TO_SHIP', 'Order accepted'),
+          onAccept: () => _updateOrderStatus(detailContext, orderId, 'TO_SHIP', l10n.orderAccepted),
           // Marks the order ready (sent, or ready to meet / pick up); the
           // buyer then confirms receipt.
           onShipOut: () => _updateOrderStatus(
                 detailContext,
                 orderId,
                 'TO_RECEIVE',
-                'Order marked: ${OrderProgress.readyLabel(detailOrder.transactionMethod)}',
+                l10n.orderMarked(OrderProgress.readyLabel(detailOrder.transactionMethod)),
               ),
-          onComplete: () => _updateOrderStatus(detailContext, orderId, 'COMPLETED', 'Order completed'),
+          onComplete: () => _updateOrderStatus(detailContext, orderId, 'COMPLETED', l10n.orderCompleted),
         ),
       ),
     );

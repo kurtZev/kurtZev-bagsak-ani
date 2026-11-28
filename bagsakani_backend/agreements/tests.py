@@ -1,0 +1,217 @@
+"""
+Seller Agreement: reading, accepting, version changes, and the backend
+blocking selling until the current version is accepted.
+
+All accounts and orders here are test fixtures in the throwaway test database.
+"""
+import datetime
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.test import override_settings
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from accounts.models import User
+from orders.models import Order, OrderItem
+from products.models import Category, Product
+from sellers.models import SellerProfile
+
+from . import services
+from .models import SellerAgreement, SellerAgreementAcceptance
+
+
+@override_settings(SELLER_AGREEMENT_ENFORCED=True)
+class SellerAgreementTests(APITestCase):
+
+    def setUp(self):
+        self.seller_user = User.objects.create_user(email='agree-seller@test.local', name='Agree Seller',
+                                                    password='TestPass123!')
+        self.seller = SellerProfile.objects.create(user=self.seller_user, shop_name='Agree Farm',
+                                                   status=SellerProfile.Status.APPROVED)
+        self.buyer = User.objects.create_user(email='agree-buyer@test.local', name='Agree Buyer',
+                                              password='TestPass123!')
+        self.admin = User.objects.create_user(email='agree-admin@test.local', name='Agree Admin',
+                                              password='TestPass123!', is_staff=True)
+        self.category = Category.objects.create(name='Agreement Veg')
+        self.product = Product.objects.create(seller=self.seller, name='Test Kangkong', price=Decimal('20.00'),
+                                              quantity=Decimal('10'), unit='bundle', category=self.category)
+        self.v1 = SellerAgreement.objects.get(version='1.0')  # seeded by migration
+
+    def accept(self, version='1.0', agreed=True, user=None):
+        self.client.force_authenticate(user or self.seller_user)
+        return self.client.post('/api/seller-agreement/accept/', {'version': version, 'agreed': agreed},
+                                format='json')
+
+    def create_product(self):
+        self.client.force_authenticate(self.seller_user)
+        return self.client.post('/api/products/', {
+            'name': 'Test Pechay', 'price': '35.00', 'quantity': '5', 'unit': 'kg',
+            'category_id': self.category.id,
+        }, format='json')
+
+    def publish(self, version, requires_reacceptance=True, effective=None):
+        return SellerAgreement.objects.create(
+            version=version, content=f'## 1. Changed\nVersion {version} text.',
+            effective_date=effective or services.manila_today(),
+            requires_reacceptance=requires_reacceptance, is_published=True,
+        )
+
+    # ── Reading ───────────────────────────────────────────────────────────
+
+    def test_current_agreement_has_all_ten_sections_version_and_date(self):
+        self.client.force_authenticate(self.seller_user)
+        res = self.client.get('/api/seller-agreement/current/')
+        self.assertEqual(res.status_code, 200)
+        agreement = res.data['agreement']
+        self.assertEqual(agreement['version'], '1.0')
+        self.assertEqual(str(agreement['effective_date']), '2026-11-28')
+        headings = [s['heading'] for s in agreement['sections'] if s['heading']]
+        self.assertEqual(len(headings), 10)
+        self.assertTrue(headings[4].startswith('5. Weekly Statement of Account'))
+        self.assertIn('[FOR ADMIN TO SET]', agreement['content'])
+        self.assertTrue(res.data['status']['acceptance_required'])
+        self.assertFalse(res.data['status']['has_accepted_current'])
+
+    def test_requires_login(self):
+        self.assertEqual(self.client.get('/api/seller-agreement/current/').status_code, 401)
+
+    # ── Accepting ─────────────────────────────────────────────────────────
+
+    def test_accept_records_snapshot_and_manila_time(self):
+        res = self.accept()
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        row = SellerAgreementAcceptance.objects.get(seller=self.seller)
+        self.assertEqual(row.agreement_version, '1.0')
+        self.assertEqual(row.agreement_text, self.v1.content)
+        self.assertEqual(row.agreement_text_sha256, self.v1.content_sha256)
+        self.assertEqual(row.status, SellerAgreementAcceptance.Status.ACCEPTED)
+        self.assertTrue(row.accepted_at_manila.endswith('+08:00'))
+        self.assertTrue(res.data['status']['has_accepted_current'])
+
+    def test_accepting_twice_is_idempotent(self):
+        self.accept()
+        res = self.accept()
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(SellerAgreementAcceptance.objects.filter(seller=self.seller).count(), 1)
+
+    def test_unticked_checkbox_is_refused(self):
+        res = self.accept(agreed=False)
+        self.assertEqual(res.status_code, 400)
+        self.assertFalse(SellerAgreementAcceptance.objects.exists())
+
+    def test_outdated_version_is_refused(self):
+        self.publish('2.0')
+        res = self.accept(version='1.0')
+        self.assertEqual(res.status_code, 409)
+        self.assertEqual(res.data['current_version'], '2.0')
+
+    def test_buyer_without_seller_profile_cannot_accept(self):
+        self.assertEqual(self.accept(user=self.buyer).status_code, 403)
+
+    def test_acceptance_records_are_immutable(self):
+        self.accept()
+        row = SellerAgreementAcceptance.objects.get()
+        row.agreement_version = '9.9'
+        with self.assertRaises(ValidationError):
+            row.save()
+        with self.assertRaises(ValidationError):
+            row.delete()
+
+    def test_published_agreement_text_cannot_change(self):
+        self.v1.content = 'Something else'
+        with self.assertRaises(ValidationError):
+            self.v1.save()
+
+    # ── Backend enforcement ───────────────────────────────────────────────
+
+    def test_product_creation_blocked_until_accepted(self):
+        res = self.create_product()
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(res.data['error_code'], services.SELLER_AGREEMENT_REQUIRED)
+        self.assertEqual(res.data['required_version'], '1.0')
+        self.assertFalse(Product.objects.filter(name='Test Pechay').exists())
+
+        self.accept()
+        self.assertEqual(self.create_product().status_code, 201)
+
+    def test_product_edit_blocked_but_delete_allowed(self):
+        self.client.force_authenticate(self.seller_user)
+        res = self.client.patch(f'/api/products/{self.product.id}/', {'price': '25.00'}, format='json')
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(res.data['error_code'], services.SELLER_AGREEMENT_REQUIRED)
+        res = self.client.delete(f'/api/products/{self.product.id}/')
+        self.assertIn(res.status_code, (200, 204))
+
+    def test_order_fulfilment_blocked_until_accepted(self):
+        order = Order.objects.create(user=self.buyer, status=Order.Status.TO_SHIP, subtotal=Decimal('20'),
+                                     shipping_fee=Decimal('0'), total_amount=Decimal('20'))
+        OrderItem.objects.create(order=order, product=self.product, seller=self.seller, product_name='Kangkong',
+                                 quantity=Decimal('1'), price=Decimal('20.00'), unit='bundle')
+        self.client.force_authenticate(self.seller_user)
+        url = f'/api/orders/seller/{order.id}/status/'
+        res = self.client.patch(url, {'status': 'TO_RECEIVE'}, format='json')
+        self.assertEqual(res.status_code, 403)
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.TO_SHIP)
+        self.accept()
+        self.client.force_authenticate(self.seller_user)
+        self.assertEqual(self.client.patch(url, {'status': 'TO_RECEIVE'}, format='json').status_code, 200)
+
+    def test_bagsak_presyo_blocked_until_accepted(self):
+        self.client.force_authenticate(self.seller_user)
+        res = self.client.post(f'/api/products/{self.product.id}/activate-bagsak-presyo/',
+                               {'bagsak_price': '10.00'}, format='json')
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(res.data['error_code'], services.SELLER_AGREEMENT_REQUIRED)
+
+    def test_admin_is_never_blocked(self):
+        services.require_seller_agreement(self.admin)  # does not raise
+
+    @override_settings(SELLER_AGREEMENT_ENFORCED=False)
+    def test_enforcement_switch(self):
+        self.assertEqual(self.create_product().status_code, 201)
+
+    # ── Version changes ───────────────────────────────────────────────────
+
+    def test_material_update_requires_reacceptance_and_keeps_history(self):
+        self.accept()
+        self.assertEqual(self.create_product().status_code, 201)
+
+        self.publish('2.0', requires_reacceptance=True)
+        res = self.create_product()
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(res.data['required_version'], '2.0')
+
+        self.assertEqual(self.accept(version='2.0').status_code, 201)
+        versions = list(SellerAgreementAcceptance.objects.filter(seller=self.seller)
+                        .order_by('accepted_at').values_list('agreement_version', flat=True))
+        self.assertEqual(versions, ['1.0', '2.0'])  # the old record is kept
+        self.assertEqual(self.create_product().status_code, 201)
+
+        self.client.force_authenticate(self.seller_user)
+        history = self.client.get('/api/seller-agreement/history/').data
+        self.assertEqual([h['agreement_version'] for h in history], ['2.0', '1.0'])
+
+    def test_minor_update_does_not_block(self):
+        self.accept()
+        self.publish('1.1', requires_reacceptance=False)
+        self.assertEqual(self.create_product().status_code, 201)
+        self.client.force_authenticate(self.seller_user)
+        status_data = self.client.get('/api/seller-agreement/status/').data
+        self.assertEqual(status_data['current_version'], '1.1')
+        self.assertEqual(status_data['required_version'], '1.0')
+        self.assertFalse(status_data['acceptance_required'])
+
+    def test_future_version_is_not_current_yet(self):
+        self.accept()
+        self.publish('3.0', effective=services.manila_today() + datetime.timedelta(days=7))
+        self.assertEqual(services.current_agreement().version, '1.0')
+        self.assertEqual(self.create_product().status_code, 201)
+
+    def test_draft_version_is_ignored(self):
+        self.accept()
+        SellerAgreement.objects.create(version='4.0', content='Draft', effective_date=services.manila_today(),
+                                       is_published=False)
+        self.assertEqual(services.current_agreement().version, '1.0')
+        self.assertEqual(self.create_product().status_code, 201)

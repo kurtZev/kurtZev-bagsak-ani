@@ -15,6 +15,7 @@ import '../../widgets/bagsakani_logo.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.initialEmail});
 
@@ -51,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Validates email format
   String? _validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Please enter your email.';
+      return l10n.pleaseEnterYourEmail;
     }
 
     final trimmedEmail = value.trim();
@@ -61,7 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final regExp = RegExp(emailPattern);
 
     if (!regExp.hasMatch(trimmedEmail)) {
-      return 'Please enter a valid email address.';
+      return l10n.pleaseEnterAValidEmailAddress;
     }
 
     return null;
@@ -70,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Validates password presence
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Please enter your password.';
+      return l10n.pleaseEnterYourPassword;
     }
     return null;
   }
@@ -90,7 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     ScaffoldMessenger.of(context).showAppSnackBar(
       SnackBar(
-        content: Text('Log in with your new password.'),
+        content: Text(l10n.logInWithYourNewPassword),
         backgroundColor: AppColors.primaryGreen,
         duration: Duration(seconds: 3),
       ),
@@ -124,7 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: Text('Welcome back!'),
+          content: Text(l10n.welcomeBack),
           backgroundColor: AppColors.primaryGreen,
           duration: Duration(seconds: 1),
         ),
@@ -149,7 +150,7 @@ class _LoginScreenState extends State<LoginScreen> {
             content: Text(
               e is ApiException
                   ? e.message
-                  : 'Could not log in. Check your internet and try again.',
+                  : l10n.couldNotLogInCheckYour,
             ),
             backgroundColor: AppColors.error,
             duration: const Duration(seconds: 3),
@@ -180,7 +181,7 @@ class _LoginScreenState extends State<LoginScreen> {
             SizedBox(width: AppSpace.md),
             Flexible(
               child: Text(
-                'Could not log in',
+                l10n.couldNotLogIn,
                 style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
               ),
             ),
@@ -193,7 +194,7 @@ class _LoginScreenState extends State<LoginScreen> {
         actions: [
           PressScale(child: ElevatedButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('OK'),
+            child: Text(l10n.ok),
           )),
         ],
       ),
@@ -235,7 +236,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: AppSpace.sm),
                   Text(
-                    'Log in',
+                    l10n.logIn,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: AppTextSize.title,
@@ -255,7 +256,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           decoration: InputDecoration(
-                            labelText: 'Email',
+                            labelText: l10n.email,
                             prefixIcon: Icon(
                               Icons.email_outlined,
                               color: AppColors.primaryGreen,
@@ -304,13 +305,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           controller: _passwordController,
                           obscureText: _obscurePassword,
                           decoration: InputDecoration(
-                            labelText: 'Password',
+                            labelText: l10n.password,
                             prefixIcon: Icon(
                               Icons.lock_outline,
                               color: AppColors.primaryGreen,
                             ),
                             suffixIcon: IconButton(
-                              tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                              tooltip: _obscurePassword ? l10n.showPassword : l10n.hidePassword,
                               icon: Icon(
                                 _obscurePassword
                                     ? Icons.visibility_off_outlined
@@ -371,7 +372,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               padding: EdgeInsets.zero,
                             ),
                             child: Text(
-                              'Forgot password?',
+                              l10n.forgotPassword,
                               style: TextStyle(
                                 color: AppColors.primaryGreen,
                                 fontWeight: FontWeight.w600,
@@ -401,8 +402,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                 )
-                              : const Text(
-                                  'Log in',
+                              : Text(
+                                  l10n.logIn,
                                   style: TextStyle(
                                     fontSize: AppTextSize.title,
                                     fontWeight: FontWeight.w700,
@@ -420,7 +421,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        'No account yet?',
+                        l10n.noAccountYet,
                         style: context.text.bodyLarge,
                       ),
                       TextButton(
@@ -433,7 +434,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           );
                         },
                         child: Text(
-                          'Sign up',
+                          l10n.signUp,
                           style: TextStyle(
                             color: AppColors.primaryGreen,
                             fontWeight: FontWeight.w700,

@@ -8,6 +8,7 @@ import '../../widgets/password_requirements.dart';
 import 'password_reset_common.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Forgot password, step 3: the new password, sent with the one-time
 /// [resetToken] from the verified code. On success every device is signed
 /// out and the user goes back to the login screen to log in with it -- no
@@ -97,7 +98,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       labelText: label,
       prefixIcon: Icon(Icons.lock_outline, color: AppColors.primaryGreen),
       suffixIcon: IconButton(
-        tooltip: obscured ? 'Show password' : 'Hide password',
+        tooltip: obscured ? l10n.showPassword : l10n.hidePassword,
         icon: Icon(
           obscured ? Icons.visibility_off_outlined : Icons.visibility_outlined,
           color: AppColors.primaryGreen,
@@ -115,8 +116,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       children: [
         PasswordResetHeader(
           icon: Icons.password_rounded,
-          title: 'Reset your password',
-          message: 'Choose a new password for',
+          title: l10n.resetYourPassword,
+          message: l10n.chooseANewPasswordFor,
           email: maskEmail(widget.email),
         ),
         const SizedBox(height: AppSpace.xl),
@@ -135,7 +136,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   textInputAction: TextInputAction.next,
                   style: TextStyle(color: AppColors.primaryText),
                   decoration: _passwordDecoration(
-                    'New Password',
+                    l10n.newPassword,
                     _obscurePassword,
                     () => setState(() => _obscurePassword = !_obscurePassword),
                   ),
@@ -152,13 +153,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   textInputAction: TextInputAction.done,
                   style: TextStyle(color: AppColors.primaryText),
                   decoration: _passwordDecoration(
-                    'Confirm New Password',
+                    l10n.confirmNewPassword,
                     _obscureConfirm,
                     () => setState(() => _obscureConfirm = !_obscureConfirm),
                   ).copyWith(
                     // Live, before any submit: the button stays off meanwhile.
                     errorText: _confirmController.text.isNotEmpty && !_confirmMatches
-                        ? 'Passwords do not match'
+                        ? l10n.passwordsDoNotMatch2
                         : null,
                   ),
                   validator: (v) => PasswordRules.validateConfirmation(v, _passwordController.text),
@@ -173,14 +174,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         if (_resetExpired)
           PasswordResetButton(
             key: const Key('restart_reset_button'),
-            label: 'Request a new code',
+            label: l10n.requestANewCode,
             onPressed: () => popToForgotPassword(Navigator.of(context)),
           )
         else
           PressScale(
             child: PasswordResetButton(
               key: const Key('reset_password_button'),
-              label: 'Reset Password',
+              label: l10n.resetPassword,
               busy: _submitting,
               onPressed: _canSubmit ? _submit : null,
             ),
@@ -189,7 +190,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         TextButton(
           key: const Key('reset_back_to_login'),
           onPressed: _submitting ? null : _backToLogin,
-          child: const Text('Back to Log in'),
+          child: Text(l10n.backToLogIn),
         ),
       ],
     );
@@ -206,14 +207,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         canGoBack: false,
         children: [
           const SizedBox(height: AppSpace.xl),
-          const PasswordResetHeader(
+          PasswordResetHeader(
             icon: Icons.check_circle_outline_rounded,
-            title: 'Password updated',
-            message: 'Password updated. You can now log in with your new password.',
+            title: l10n.passwordUpdated,
+            message: l10n.passwordUpdatedYouCanNowLog,
           ),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'For your security, you were signed out on all devices. Log in with your new password.',
+            l10n.forYourSecurityYouWereSigned,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: AppTextSize.body, height: 1.4, color: AppColors.secondaryText),
           ),
@@ -221,7 +222,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           PressScale(
             child: PasswordResetButton(
               key: const Key('back_to_login_button'),
-              label: 'Back to Login',
+              label: l10n.backToLogin2,
               onPressed: () => finishPasswordReset(Navigator.of(context), widget.email),
             ),
           ),

@@ -10,6 +10,7 @@ import '../auth/login_screen.dart';
 import 'policies_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Settings -> Delete account. Explains what is deleted and what is kept,
 /// then deletes the account on the server (accounts.deletion) after the user
 /// re-enters their password, ticks the confirmation and confirms once more.
@@ -17,28 +18,20 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 class DeleteAccountScreen extends StatefulWidget {
   const DeleteAccountScreen({super.key});
 
-  static const List<String> deleted = [
-    'Your name, email address, phone number, date of birth and profile photo.',
-    'Your password and sign-in, so you can no longer log in.',
-    'Saved addresses, cart, location, saved payment methods, notifications '
-        'and the shops you follow.',
-    'Sellers: shop details, shop photos, store locations and the uploaded '
-        'verification ID. Your listings are hidden and the shop is closed.',
-    'Any pending subscription request is cancelled.',
+  static List<String> get deleted => [
+    l10n.yourNameEmailAddressPhoneNumber,
+    l10n.yourPasswordAndSignInSo,
+    l10n.savedAddressesCartLocationSavedPayment,
+    l10n.sellersShopDetailsShopPhotosStore,
+    l10n.anyPendingSubscriptionRequestIsCancelled,
   ];
 
-  static const List<String> kept = [
-    'Past orders (items, amounts, dates, status, and the recipient name and '
-        'address used). Phone numbers, map pins and delivery notes on those '
-        'orders are removed.',
-    'Reviews and chat messages you sent, shown as "Deleted user", so the '
-        'other person keeps their history.',
-    'Subscription requests and GCash payment records, for accounting and '
-        'disputes.',
-    'A record that your email used the free trial, so it cannot be claimed '
-        'again.',
-    'Sellers: the result of identity checks, kept in hashed form to prevent '
-        'fraud.',
+  static List<String> get kept => [
+    l10n.pastOrdersItemsAmountsDatesStatus,
+    l10n.reviewsAndChatMessagesYouSent,
+    l10n.subscriptionRequestsAndGcashPaymentRecords,
+    l10n.aRecordThatYourEmailUsed,
+    l10n.sellersTheResultOfIdentityChecks,
   ];
 
   @override
@@ -82,12 +75,12 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   }
 
   static String _messageFor(Object e) {
-    if (e is NetworkException) return 'Unable to connect. Please check your internet and try again.';
+    if (e is NetworkException) return l10n.unableToConnectPleaseCheckYour2;
     if (e is ApiException) {
-      if (e.statusCode == 429) return 'Too many attempts. Please wait a few minutes and try again.';
+      if (e.statusCode == 429) return l10n.tooManyAttemptsPleaseWaitA2;
       return e.message;
     }
-    return 'Something went wrong. Please try again.';
+    return l10n.somethingWentWrongPleaseTryAgain;
   }
 
   Future<void> _submit() async {
@@ -95,25 +88,25 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     setState(() => _error = null);
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (!_understood) {
-      setState(() => _error = 'Please tick the box to confirm you understand.');
+      setState(() => _error = l10n.pleaseTickTheBoxToConfirm);
       return;
     }
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete your account?'),
-        content: const Text('Your account will be deleted permanently. This cannot be undone.'),
+        title: Text(l10n.deleteYourAccount),
+        content: Text(l10n.yourAccountWillBeDeletedPermanently),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Keep account'),
+            child: Text(l10n.keepAccount),
           ),
           TextButton(
             key: const ValueKey('delete-account-confirm'),
             onPressed: () => Navigator.pop(dialogContext, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Delete'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -131,7 +124,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       );
       messenger.showAppSnackBar(
         SnackBar(
-          content: const Text('Your account has been deleted.'),
+          content: Text(l10n.yourAccountHasBeenDeleted),
           backgroundColor: AppColors.primaryGreen,
         ),
       );
@@ -160,12 +153,12 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                       IconButton(
                         onPressed: () => Navigator.maybePop(context),
                         icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                       ),
                       const SizedBox(width: AppSpace.xxs),
                       Expanded(
                         child: Text(
-                          'Delete account',
+                          l10n.deleteAccount,
                           overflow: TextOverflow.ellipsis,
                           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
@@ -179,14 +172,12 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                     children: [
                       _warning(),
                       const SizedBox(height: AppSpace.lg),
-                      _list('What will be deleted', DeleteAccountScreen.deleted, Icons.delete_outline),
+                      _list(l10n.whatWillBeDeleted, DeleteAccountScreen.deleted, Icons.delete_outline),
                       const SizedBox(height: AppSpace.lg),
-                      _list('What we keep', DeleteAccountScreen.kept, Icons.inventory_2_outlined),
+                      _list(l10n.whatWeKeep, DeleteAccountScreen.kept, Icons.inventory_2_outlined),
                       const SizedBox(height: AppSpace.sm),
                       _note(
-                        'These records are kept only for legal, financial, dispute and '
-                        'fraud-prevention purposes. An active subscription ends and is '
-                        'not refunded. Questions: ${AppInfo.privacyEmail}.',
+                        l10n.theseRecordsAreKeptOnlyFor(AppInfo.privacyEmail),
                       ),
                       Align(
                         alignment: Alignment.centerLeft,
@@ -197,7 +188,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                               builder: (_) => const PoliciesScreen(initialSectionId: PolicySectionId.accountData),
                             ),
                           ),
-                          child: const Text('Read Account & Data Rights'),
+                          child: Text(l10n.readAccountDataRights),
                         ),
                       ),
                       const SizedBox(height: AppSpace.md),
@@ -228,8 +219,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
           const SizedBox(width: AppSpace.md),
           Expanded(
             child: Text(
-              'Deleting your account is permanent. It cannot be undone and the '
-              'account cannot be recovered.',
+              l10n.deletingYourAccountIsPermanentIt,
               style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.45),
             ),
           ),
@@ -300,7 +290,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
         children: [
           Text(_messageFor(_loadError!), style: TextStyle(color: AppColors.error, fontSize: AppTextSize.body)),
           const SizedBox(height: AppSpace.sm),
-          OutlinedButton(onPressed: _load, child: const Text('Try again')),
+          OutlinedButton(onPressed: _load, child: Text(l10n.tryAgain2)),
         ],
       );
     }
@@ -326,7 +316,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
             const SizedBox(width: AppSpace.md),
             Expanded(
               child: Text(
-                status['reason']?.toString() ?? 'Your account cannot be deleted right now.',
+                status['reason']?.toString() ?? l10n.yourAccountCannotBeDeletedRight,
                 style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.45),
               ),
             ),
@@ -347,10 +337,10 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
             enabled: !_deleting,
             autofillHints: const [AutofillHints.password],
             decoration: InputDecoration(
-              labelText: 'Enter your password to confirm',
+              labelText: l10n.enterYourPasswordToConfirm,
               prefixIcon: Icon(Icons.lock_outline, color: AppColors.primaryGreen),
               suffixIcon: IconButton(
-                tooltip: _obscure ? 'Show password' : 'Hide password',
+                tooltip: _obscure ? l10n.showPassword : l10n.hidePassword,
                 icon: Icon(
                   _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                   color: AppColors.primaryGreen,
@@ -361,7 +351,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
               fillColor: AppColors.inputBackground,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
             ),
-            validator: (v) => (v == null || v.isEmpty) ? 'Please enter your password' : null,
+            validator: (v) => (v == null || v.isEmpty) ? l10n.pleaseEnterYourPassword2 : null,
           ),
           const SizedBox(height: AppSpace.sm),
           CheckboxListTile(
@@ -371,7 +361,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
             title: Text(
-              'I understand that my account will be deleted permanently.',
+              l10n.iUnderstandThatMyAccountWill,
               style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body),
             ),
           ),
@@ -395,7 +385,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
                   )
                 : const Icon(Icons.delete_forever_outlined),
-            label: const Text('Delete my account'),
+            label: Text(l10n.deleteMyAccount),
           ),
         ],
       ),

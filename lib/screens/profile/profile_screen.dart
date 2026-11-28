@@ -30,6 +30,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 // ============================================================
 // PROFILE DATA
 // ============================================================
@@ -165,7 +166,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           content: Text(
             e is ApiException && e.message.trim().isNotEmpty
                 ? e.message
-                : 'Could not save your profile. Check your connection and try again.',
+                : l10n.couldNotSaveYourProfileCheck,
           ),
           backgroundColor: AppColors.error,
         ),
@@ -181,7 +182,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     widget.onEditingChanged?.call(false);
 
     ScaffoldMessenger.of(context).showAppSnackBar(
-      const SnackBar(content: Text('Profile saved')),
+      SnackBar(content: Text(l10n.profileSaved)),
     );
   }
 
@@ -295,7 +296,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                'My Account',
+                                l10n.myAccount,
                                 style: TextStyle(
                                   color: AppColors.primaryGreen,
                                   fontSize: AppTextSize.headline,
@@ -308,7 +309,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
 
-                        const SizedBox(height: AppSpace.lg),
+                        SizedBox(height: AppSpace.lg),
 
                         // =================================================
                         // PROFILE IMAGE, NAME AND EMAIL
@@ -327,7 +328,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
 
-                        const SizedBox(height: AppSpace.md),
+                        SizedBox(height: AppSpace.md),
 
                         if (displayName.isNotEmpty)
                           Text(
@@ -341,7 +342,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
 
                         if (displayEmail.isNotEmpty) ...[
-                          const SizedBox(height: AppSpace.xxs),
+                          SizedBox(height: AppSpace.xxs),
                           Text(
                             displayEmail,
                             textAlign: TextAlign.center,
@@ -349,7 +350,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ],
 
-                        const SizedBox(height: AppSpace.lg),
+                        SizedBox(height: AppSpace.lg),
 
                         // =================================================
                         // FOLLOWERS / FOLLOWING
@@ -364,7 +365,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
 
-                        const SizedBox(height: AppSpace.lg),
+                        SizedBox(height: AppSpace.lg),
 
                         // =================================================
                         // EDIT PROFILE BUTTON
@@ -377,13 +378,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             widget.onEditingChanged?.call(true);
                           },
                           icon: const Icon(Icons.edit_outlined, size: 22),
-                          label: const Text('Edit profile'),
+                          label: Text(l10n.editProfile),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: AppSpace.xl),
                           ),
                         ),
 
-                        const SizedBox(height: AppSpace.xl),
+                        SizedBox(height: AppSpace.xl),
 
                         // =================================================
                         // SELLER MODE / APPLICATION / BECOME A SELLER
@@ -391,10 +392,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         if (auth.isSellerApproved)
                           _SellerStatusBanner(
                             icon: Icons.storefront_rounded,
-                            title: auth.shopName.isNotEmpty ? auth.shopName : 'Your shop',
+                            title: auth.shopName.isNotEmpty ? auth.shopName : l10n.yourShop,
                             titleColor: AppColors.onPrimary,
                             background: AppColors.primaryGreen,
-                            buttonLabel: 'Seller Mode',
+                            buttonLabel: l10n.sellerMode,
                             buttonBackground: AppColors.surface,
                             buttonForeground: AppColors.primaryGreen,
                             onPressed: () async {
@@ -410,11 +411,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         else if (auth.isSellerPending)
                           _SellerStatusBanner(
                             icon: Icons.hourglass_top_rounded,
-                            title: 'Seller approval pending',
+                            title: l10n.sellerApprovalPending,
                             titleColor: AppColors.warning,
                             background: AppColors.warningSoft,
                             borderColor: AppColors.warning,
-                            buttonLabel: 'View',
+                            buttonLabel: l10n.view,
                             buttonBackground: AppColors.warning,
                             buttonForeground: AppColors.onStatus,
                             onPressed: () {
@@ -429,11 +430,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         else if (auth.isSellerRejected)
                           _SellerStatusBanner(
                             icon: Icons.error_outline_rounded,
-                            title: 'Seller application not approved',
+                            title: l10n.sellerApplicationNotApproved,
                             titleColor: AppColors.error,
                             background: AppColors.errorSoft,
                             borderColor: AppColors.error,
-                            buttonLabel: 'Apply again',
+                            buttonLabel: l10n.applyAgain,
                             buttonBackground: AppColors.error,
                             buttonForeground: AppColors.onStatus,
                             onPressed: () {
@@ -448,7 +449,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         else
                           _ProfileMenuItem(
                             icon: Icons.storefront_outlined,
-                            label: 'Become a Seller',
+                            label: l10n.becomeASeller,
                             onTap: _openBecomeASeller,
                           ),
 
@@ -457,7 +458,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         // =================================================
                         _ProfileMenuItem(
                           icon: Icons.location_on_outlined,
-                          label: 'My Addresses',
+                          label: l10n.myAddresses,
                           onTap: () {
                             Navigator.push(
                               context,
@@ -470,7 +471,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                         _ProfileMenuItem(
                           icon: Icons.workspace_premium_outlined,
-                          label: 'Plan',
+                          label: l10n.plan,
                           onTap: () {
                             Navigator.push(
                               context,
@@ -483,7 +484,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                         _ProfileMenuItem(
                           icon: Icons.help_outline,
-                          label: 'Help',
+                          label: l10n.help,
                           onTap: () {
                             Navigator.push(
                               context,
@@ -496,7 +497,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                         _ProfileMenuItem(
                           icon: Icons.settings_outlined,
-                          label: 'Settings',
+                          label: l10n.settings,
                           onTap: () {
                             Navigator.push(
                               context,
@@ -509,7 +510,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                         _ProfileMenuItem(
                           icon: Icons.logout,
-                          label: 'Log out',
+                          label: l10n.logOut3,
                           labelColor: AppColors.error,
                           iconColor: AppColors.error,
                           onTap: () {
@@ -782,16 +783,16 @@ class _EditProfileViewState extends State<_EditProfileView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: AppSpace.lg, bottom: AppSpace.xs),
               child: Text(
-                'Profile photo',
+                l10n.profilePhoto,
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTextSize.title),
               ),
             ),
             ListTile(
               leading: Icon(Icons.photo_camera_outlined, color: AppColors.primaryGreen),
-              title: const Text('Take a photo'),
+              title: Text(l10n.takeAPhoto),
               onTap: () {
                 Navigator.pop(ctx);
                 _pickProfilePhoto(ImageSource.camera);
@@ -799,7 +800,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
             ),
             ListTile(
               leading: Icon(Icons.photo_library_outlined, color: AppColors.primaryGreen),
-              title: const Text('Choose from gallery'),
+              title: Text(l10n.chooseFromGallery),
               onTap: () {
                 Navigator.pop(ctx);
                 _pickProfilePhoto(ImageSource.gallery);
@@ -809,7 +810,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
               ListTile(
                 leading: Icon(Icons.delete_outline, color: AppColors.error),
                 title: Text(
-                  'Remove photo',
+                  l10n.removePhoto,
                   style: TextStyle(color: AppColors.error),
                 ),
                 onTap: () {
@@ -849,7 +850,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
         _pendingPhotoBytes = null; // the stored photo is now the source of truth
         _isPhotoBusy = false;
       });
-      _showPhotoMessage('Profile photo updated.');
+      _showPhotoMessage(l10n.profilePhotoUpdated);
     } catch (e) {
       if (!mounted) return;
       // Upload failed — drop the preview so the screen falls back to whatever
@@ -858,7 +859,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
         _pendingPhotoBytes = null;
         _isPhotoBusy = false;
       });
-      _showPhotoMessage('Could not upload your photo. Please try again.', isError: true);
+      _showPhotoMessage(l10n.couldNotUploadYourPhotoPlease, isError: true);
     }
   }
 
@@ -871,11 +872,11 @@ class _EditProfileViewState extends State<_EditProfileView> {
         _pendingPhotoBytes = null;
         _isPhotoBusy = false;
       });
-      _showPhotoMessage('Profile photo removed.');
+      _showPhotoMessage(l10n.profilePhotoRemoved);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isPhotoBusy = false);
-      _showPhotoMessage('Could not remove your photo. Please try again.', isError: true);
+      _showPhotoMessage(l10n.couldNotRemoveYourPhotoPlease, isError: true);
     }
   }
 
@@ -900,7 +901,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
     if (updated.fullName.length < 2) {
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: const Text('Please enter your full name.'),
+          content: Text(l10n.pleaseEnterYourFullName),
           backgroundColor: AppColors.error,
         ),
       );
@@ -949,7 +950,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                     children: [
                       IconButton(
                         onPressed: isSaving ? null : widget.onBack,
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                         icon: Icon(
                           Icons.arrow_back_rounded,
                           color: AppColors.primaryGreen,
@@ -961,7 +962,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
                       Expanded(
                         child: Text(
-                          'Edit profile',
+                          l10n.editProfile,
 
                           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
@@ -1040,7 +1041,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                   // FULL NAME
                   // ==================================================
                   _buildField(
-                    label: 'Full Name',
+                    label: l10n.fullName,
                     controller: fullNameController,
                   ),
 
@@ -1048,18 +1049,18 @@ class _EditProfileViewState extends State<_EditProfileView> {
                   // EMAIL — the sign-in address; it cannot be changed here.
                   // ==================================================
                   _buildField(
-                    label: 'Email',
+                    label: l10n.email,
                     controller: emailController,
                     keyboardType: TextInputType.emailAddress,
                     readOnly: true,
-                    helper: 'Your sign-in email. It cannot be changed here.',
+                    helper: l10n.yourSignInEmailItCannot,
                   ),
 
                   // ==================================================
                   // PHONE
                   // ==================================================
                   _buildField(
-                    label: 'Phone Number',
+                    label: l10n.phoneNumber2,
                     controller: phoneController,
                     keyboardType: TextInputType.phone,
                   ),
@@ -1088,8 +1089,8 @@ class _EditProfileViewState extends State<_EditProfileView> {
                                 color: AppColors.onPrimary,
                               ),
                             )
-                          : const Text(
-                              'Save',
+                          : Text(
+                              l10n.save,
 
                               style: TextStyle(
                                 fontSize: AppTextSize.bodyLarge,
@@ -1202,7 +1203,7 @@ class _PhoneVerificationStatus extends StatelessWidget {
       context,
       MaterialPageRoute(
         builder: (_) => PhoneVerificationScreen(
-          title: 'Verify phone',
+          title: l10n.verifyPhone,
           initialNumber: controller.text,
           onVerified: (screenContext, phone) async {
             Navigator.pop(screenContext, phone);
@@ -1216,7 +1217,7 @@ class _PhoneVerificationStatus extends StatelessWidget {
     final local = '0${verified.substring(3)}';
     controller.text = '${local.substring(0, 4)} ${local.substring(4, 7)} ${local.substring(7)}';
     ScaffoldMessenger.of(context).showAppSnackBar(
-      SnackBar(content: const Text('Your phone number is verified.'), backgroundColor: AppColors.success),
+      SnackBar(content: Text(l10n.yourPhoneNumberIsVerified2), backgroundColor: AppColors.success),
     );
   }
 
@@ -1238,7 +1239,7 @@ class _PhoneVerificationStatus extends StatelessWidget {
                     const SizedBox(width: AppSpace.xs),
                     Expanded(
                       child: Text(
-                        'Verified mobile number',
+                        l10n.verifiedMobileNumber,
                         style: TextStyle(color: AppColors.success, fontWeight: FontWeight.w600, fontSize: AppTextSize.body),
                       ),
                     ),
@@ -1250,7 +1251,7 @@ class _PhoneVerificationStatus extends StatelessWidget {
                     key: const ValueKey('verify_phone_button'),
                     onPressed: () => _verify(context),
                     icon: const Icon(Icons.sms_outlined, size: 20),
-                    label: const Text('Verify this number', style: TextStyle(fontSize: AppTextSize.body)),
+                    label: Text(l10n.verifyThisNumber, style: TextStyle(fontSize: AppTextSize.body)),
                   ),
                 ),
         );

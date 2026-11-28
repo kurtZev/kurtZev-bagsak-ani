@@ -6,6 +6,7 @@ import '../../theme/app_colors.dart';
 import '../seller/verification/verification_widgets.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// "Verify your phone number": the 6-digit code Firebase texted.
 ///
@@ -68,7 +69,7 @@ class _PhoneOtpScreenState extends State<PhoneOtpScreen> {
     final result = await _phone.resendCode();
     if (!mounted) return;
     if (result == PhoneCodeRequest.codeSent) {
-      setState(() => _info = 'We sent a new code to ${_phone.maskedNumber}.');
+      setState(() => _info = l10n.weSentANewCodeTo(_phone.maskedNumber));
     }
   }
 
@@ -76,7 +77,7 @@ class _PhoneOtpScreenState extends State<PhoneOtpScreen> {
   Widget build(BuildContext context) {
     final verifying = _phone.isVerifying;
     final codeComplete = _codeController.text.trim().length == 6;
-    final resendLabel = _phone.resendIn > 0 ? 'Resend Code in ${_phone.resendIn}s' : 'Resend Code';
+    final resendLabel = _phone.resendIn > 0 ? l10n.resendCodeInS(_phone.resendIn) : l10n.resendCode;
 
     return VerificationScaffold(
       title: widget.title,
@@ -87,13 +88,13 @@ class _PhoneOtpScreenState extends State<PhoneOtpScreen> {
           Icon(Icons.sms_outlined, size: 56, color: AppColors.primaryGreen),
           const SizedBox(height: AppSpace.md),
           Text(
-            'Verify your phone number',
+            l10n.verifyYourPhoneNumber,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: AppTextSize.headline, fontWeight: FontWeight.bold, color: AppColors.primaryText),
           ),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'We sent a 6-digit verification code to',
+            l10n.weSentA6DigitVerification,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, height: 1.4),
           ),
@@ -140,7 +141,7 @@ class _PhoneOtpScreenState extends State<PhoneOtpScreen> {
           const SizedBox(height: AppSpace.lg),
           VerificationPrimaryButton(
             key: const ValueKey('verify_code'),
-            label: verifying ? 'Verifying…' : 'Verify Code',
+            label: verifying ? l10n.verifying : l10n.verifyCode,
             icon: Icons.check_rounded,
             onPressed: verifying || !codeComplete ? null : _verify,
           ),
@@ -162,13 +163,13 @@ class _PhoneOtpScreenState extends State<PhoneOtpScreen> {
               TextButton(
                 key: const ValueKey('change_number'),
                 onPressed: verifying ? null : () => Navigator.pop(context, false),
-                child: const Text('Change number', style: TextStyle(fontSize: AppTextSize.body)),
+                child: Text(l10n.changeNumber, style: TextStyle(fontSize: AppTextSize.body)),
               ),
             ],
           ),
           if (_phone.resendLimitReached && _phone.resendIn == 0)
             Text(
-              'You have asked for several codes. If none arrived, please try again later.',
+              l10n.youHaveAskedForSeveralCodes2,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
             ),

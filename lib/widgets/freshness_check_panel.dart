@@ -15,10 +15,12 @@ import 'motion.dart';
 
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
-const String kFreshnessDisclaimer =
-    'AI-assisted check of visible appearance only — not a laboratory test, and not a food-safety guarantee.';
+import 'package:bagsak_ani/localization/l10n.dart';
+import 'package:bagsak_ani/utils/dates.dart';
+String get kFreshnessDisclaimer =>
+    l10n.aiAssistedCheckOfVisibleAppearance;
 
-const String _uncertainAnalysis = "We couldn't confidently assess this product. Try taking a clearer photo.";
+String get _uncertainAnalysis => l10n.weCouldnTConfidentlyAssessThis;
 
 /// Why a scan produced no result (product undetected, invalid photo, no
 /// connection, scanner error), with a "Try Again" action: a new photo when
@@ -73,7 +75,7 @@ class FreshnessIssueView extends StatelessWidget {
               key: const Key('freshnessNewPhotoButton'),
               onPressed: onNewPhoto,
               icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-              label: const Text('Try Again'),
+              label: Text(l10n.tryAgain),
               style: TextButton.styleFrom(foregroundColor: AppColors.primaryGreen),
             )),
           )
@@ -84,7 +86,7 @@ class FreshnessIssueView extends StatelessWidget {
               key: const Key('freshnessRetryButton'),
               onPressed: onRetry,
               icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Try Again'),
+              label: Text(l10n.tryAgain),
               style: TextButton.styleFrom(foregroundColor: AppColors.primaryGreen),
             )),
           ),
@@ -159,21 +161,21 @@ class FreshnessResultView extends StatelessWidget {
   }
 
   Widget _details(BuildContext context) {
-    final detected = [if (detectedProduct.isNotEmpty) 'Detected product: $detectedProduct'];
+    final detected = [if (detectedProduct.isNotEmpty) l10n.detectedProduct(detectedProduct)];
     // The badge above already shows the percentage.
-    final scoreLine = [if (score != null && !_hasPercentage) 'Freshness Score: $score%'];
+    final scoreLine = [if (score != null && !_hasPercentage) l10n.freshnessScore(score)];
     if (verifiedNow) {
       return _block(
         color: AppColors.primaryGreen,
         icon: Icons.verified,
-        title: 'Fresh & Verified',
+        title: l10n.freshVerified,
         lines: [
           ...detected,
           ...scoreLine,
-          if (confidence != null) 'Confidence: ${(confidence! * 100).round()}%',
+          if (confidence != null) l10n.confidence((confidence! * 100).round()),
           justChecked || expiresAt == null
-              ? 'Verified for 24 hours'
-              : 'Verified until ${_formatTime(expiresAt!)}',
+              ? l10n.verifiedFor24Hours
+              : l10n.verifiedUntil(_formatTime(expiresAt!)),
         ],
       );
     }
@@ -182,14 +184,14 @@ class FreshnessResultView extends StatelessWidget {
       return _block(
         color: AppColors.warning,
         icon: Icons.eco_outlined,
-        title: _hasPercentage ? label! : 'Moderately Fresh',
+        title: _hasPercentage ? label! : l10n.moderatelyFresh,
         lines: [
           ...detected,
           ...scoreLine,
-          if (confidence != null) 'Confidence: ${(confidence! * 100).round()}%',
+          if (confidence != null) l10n.confidence((confidence! * 100).round()),
           _hasPercentage
-              ? 'Shown to buyers as "$percentage% $label". Not enough for the "Fresh & Verified" badge.'
-              : 'Some visible loss of freshness — not enough for the "Fresh & Verified" badge.',
+              ? l10n.shownToBuyersAsNotEnough(percentage, label)
+              : l10n.someVisibleLossOfFreshnessNot,
         ],
       );
     }
@@ -199,25 +201,25 @@ class FreshnessResultView extends StatelessWidget {
         return _block(
           color: AppColors.warning,
           icon: Icons.warning_amber_rounded,
-          title: 'Unable to Verify',
+          title: l10n.unableToVerify,
           lines: [
             ...detected,
-            'The image does not provide enough visual information.',
-            'Please provide a clearer product photo.',
+            l10n.theImageDoesNotProvideEnough,
+            l10n.pleaseProvideAClearerProductPhoto,
           ],
         );
       case 'NOT_FRESH':
         return _block(
           color: AppColors.warning,
           icon: Icons.warning_amber_rounded,
-          title: _hasPercentage ? label! : 'Freshness Assessment',
-          lines: [...detected, 'Visible signs of reduced freshness were detected.'],
+          title: _hasPercentage ? label! : l10n.freshnessAssessment,
+          lines: [...detected, l10n.visibleSignsOfReducedFreshnessWere],
         );
       case 'INVALID_IMAGE':
         return _block(
           color: AppColors.warning,
           icon: Icons.warning_amber_rounded,
-          title: 'Image Not Suitable',
+          title: l10n.imageNotSuitable,
           lines: const ['Please take a clearer photo showing the product.'],
         );
       case 'FRESH':
@@ -226,14 +228,14 @@ class FreshnessResultView extends StatelessWidget {
         return _block(
           color: AppColors.secondaryText,
           icon: Icons.history,
-          title: 'Verification Expired',
+          title: l10n.verificationExpired,
           lines: const ['Analyze the photo again to renew the badge for 24 hours.'],
         );
       default:
         return _block(
           color: AppColors.secondaryText,
           icon: Icons.eco_outlined,
-          title: 'Not yet analyzed',
+          title: l10n.notYetAnalyzed,
           lines: const [
             'Analyze your cover photo to show buyers its freshness percentage for 24 hours.',
           ],
@@ -270,14 +272,7 @@ class FreshnessResultView extends StatelessWidget {
     );
   }
 
-  static String _formatTime(DateTime dt) {
-    final local = dt.toLocal();
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
-    final ampm = local.hour >= 12 ? 'PM' : 'AM';
-    final min = local.minute.toString().padLeft(2, '0');
-    return '${months[local.month - 1]} ${local.day}, $hour:$min $ampm';
-  }
+  static String _formatTime(DateTime dt) => formatShortDateTime(dt);
 }
 
 /// Result of scanning a photo that is not published yet (Add Product).
@@ -314,36 +309,35 @@ class FreshnessScanResultView extends StatelessWidget {
     final aiText = result.assessment;
     final (label, color, icon, canned) = switch (_resultKey) {
       'fresh' => (
-          'Fresh',
+          l10n.fresh,
           AppColors.primaryGreen,
           Icons.check_circle_outline,
-          'The product appears fresh based on its visible condition.',
+          l10n.theProductAppearsFreshBasedOn,
         ),
       'moderately_fresh' => (
-          'Moderately Fresh',
+          l10n.moderatelyFresh,
           AppColors.warning,
           Icons.eco_outlined,
-          'The product looks moderately fresh, with some visible loss of freshness.',
+          l10n.theProductLooksModeratelyFreshWith,
         ),
       'not_fresh' => (
-          'Not Fresh',
+          l10n.notFresh,
           AppColors.warning,
           Icons.warning_amber_rounded,
-          'Visible signs of reduced freshness were detected.',
+          l10n.visibleSignsOfReducedFreshnessWere,
         ),
       'invalid_image' => (
-          'Image Not Suitable',
+          l10n.imageNotSuitable,
           AppColors.warning,
           Icons.warning_amber_rounded,
-          'The photo is not clear enough. Please take a clearer photo showing the product.',
+          l10n.thePhotoIsNotClearEnough,
         ),
-      'uncertain' => ('Uncertain', AppColors.warning, Icons.help_outline, _uncertainAnalysis),
+      'uncertain' => (l10n.uncertain, AppColors.warning, Icons.help_outline, _uncertainAnalysis),
       _ => (
-          'Unable to Verify',
+          l10n.unableToVerify,
           AppColors.warning,
           Icons.warning_amber_rounded,
-          'Unable to confidently determine freshness. Please inspect the product manually '
-              'or scan a clearer photo.',
+          l10n.unableToConfidentlyDetermineFreshnessPlease,
         ),
     };
     // An uncertain result always leads with what to do next; the AI's own
@@ -366,7 +360,7 @@ class FreshnessScanResultView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Freshness Result',
+          l10n.freshnessResult,
           style: TextStyle(fontSize: AppTextSize.caption, fontWeight: FontWeight.w700, color: AppColors.secondaryText),
         ),
         const SizedBox(height: AppSpace.sm),
@@ -389,24 +383,24 @@ class FreshnessScanResultView extends StatelessWidget {
             const SizedBox(width: AppSpace.sm),
             Flexible(
               child: Text(
-                'Status: $statusLabel',
+                l10n.status(statusLabel),
                 style: TextStyle(color: statusColor, fontWeight: FontWeight.w700, fontSize: AppTextSize.small),
               ),
             ),
           ],
         ),
         const SizedBox(height: AppSpace.xs),
-        if (result.detectedProduct.isNotEmpty) _line('Detected product: ${result.detectedProduct}'),
-        if (result.freshnessScore != null && !hasPercentage) _line('Freshness Score: ${result.freshnessScore}%'),
-        if (confidence != null) _line('Confidence: $confidence%'),
-        if (harvest != null) _line('Estimated harvest age (AI estimate): $harvest'),
-        _line('Analysis: $analysis'),
+        if (result.detectedProduct.isNotEmpty) _line(l10n.detectedProduct(result.detectedProduct)),
+        if (result.freshnessScore != null && !hasPercentage) _line(l10n.freshnessScore(result.freshnessScore)),
+        if (confidence != null) _line(l10n.confidence(confidence)),
+        if (harvest != null) _line(l10n.estimatedHarvestAgeAiEstimate(harvest)),
+        _line(l10n.analysis(analysis)),
         if (leadWithCanned && aiText.isNotEmpty && aiText != canned) _line(aiText),
         for (final note in observations) _line('• $note'),
         if (!matchesCoverPhoto) ...[
           const SizedBox(height: AppSpace.sm),
           Text(
-            'Your cover photo changed after this scan. Scan again to check the new cover photo.',
+            l10n.yourCoverPhotoChangedAfterThis,
             style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.warning, fontWeight: FontWeight.w600),
           ),
         ] else if (result.scanToken != null) ...[
@@ -414,11 +408,10 @@ class FreshnessScanResultView extends StatelessWidget {
           Text(
             !hasPercentage
                 // An older backend only issued tokens for FRESH.
-                ? 'Publish with this cover photo to show "Fresh & Verified" to buyers for 24 hours.'
+                ? l10n.publishWithThisCoverPhotoTo
                 : result.freshnessStatus == 'FRESH'
-                    ? 'Publish with this cover photo to show "$percentage% $percentLabel" and '
-                        '"Fresh & Verified" to buyers for 24 hours.'
-                    : 'Publish with this cover photo to show "$percentage% $percentLabel" to buyers for 24 hours.',
+                    ? l10n.publishWithThisCoverPhotoTo2(percentage, percentLabel)
+                    : l10n.publishWithThisCoverPhotoTo3(percentage, percentLabel),
             style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.primaryGreen, fontWeight: FontWeight.w600),
           ),
         ],
@@ -537,14 +530,14 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
     String? hint;
     if (!hasFeature) {
       hint = _subscription.isPending
-          ? 'Your subscription is awaiting admin approval. AI Freshness Check unlocks once it is approved.'
-          : 'AI Freshness Scans are not available on this account.';
+          ? l10n.yourSubscriptionIsAwaitingAdminApproval
+          : l10n.aiFreshnessScansAreNotAvailable;
     } else if (remaining <= 0) {
       hint = _subscription.aiScansExhaustedMessage;
     } else if (!widget.hasSavedCoverPhoto) {
-      hint = 'Add a cover photo and save the product to analyze freshness.';
+      hint = l10n.addACoverPhotoAndSave;
     } else if (widget.hasUnsavedPhotoChanges) {
-      hint = 'Save your photo changes first — the AI checks the saved cover photo.';
+      hint = l10n.saveYourPhotoChangesFirstThe;
     }
 
     return Container(
@@ -564,7 +557,7 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
               SizedBox(width: AppSpace.sm),
               Flexible(
                 child: Text(
-                  'AI Freshness Check',
+                  l10n.aiFreshnessCheck,
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.small, color: AppColors.primaryGreen),
                 ),
               ),
@@ -583,7 +576,7 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Analyzing freshness...', style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText)),
+                Text(l10n.analyzingFreshness, style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText)),
                 const SizedBox(height: AppSpace.sm),
                 const SkeletonFreshnessResult(),
               ],
@@ -619,7 +612,7 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
             Entrance(key: ValueKey(_error), child: FreshnessIssueView(issue: _error!, onRetry: canAnalyze ? _analyze : null)),
             if (_error!.suggestNewPhoto)
               Text(
-                'Replace the cover photo above with a clear photo of the product, save, then analyze again.',
+                l10n.replaceTheCoverPhotoAboveWith,
                 style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
               ),
           ],
@@ -643,8 +636,8 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
               icon: Icon(isPremium ? Icons.eco_outlined : Icons.lock_outline, size: 18),
               label: Text(
                 !hasFeature
-                    ? 'Upgrade to Pro'
-                    : (_analyzing ? 'Analyzing freshness...' : 'Analyze Freshness'),
+                    ? l10n.upgradeToPro
+                    : (_analyzing ? l10n.analyzingFreshness : l10n.analyzeFreshness),
               ),
               style: OutlinedButton.styleFrom(
                 side: BorderSide(
@@ -683,7 +676,7 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
               child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primaryGreen),
             ),
             SizedBox(width: AppSpace.lg),
-            Expanded(child: Text('Analyzing freshness...')),
+            Expanded(child: Text(l10n.analyzingFreshness)),
           ],
         ),
       ),
@@ -709,7 +702,7 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       title: Text(
-        'AI Freshness Check',
+        l10n.aiFreshnessCheck,
         style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
       ),
       content: Column(
@@ -732,8 +725,7 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
             ))
           else
             Text(
-              '${error ?? 'The freshness assessment failed.'}\n\nYour product was published. '
-              'You can try again from Edit Product.',
+              l10n.productPublishedTryAgainFromEdit(error ?? l10n.freshnessAssessmentFailed),
               style: const TextStyle(fontSize: AppTextSize.small),
             ),
           const SizedBox(height: AppSpace.md),
@@ -743,7 +735,7 @@ Future<Product?> runFreshnessCheckWithDialog(BuildContext context, int productId
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogCtx),
-          child: Text('OK', style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700)),
+          child: Text(l10n.ok, style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w700)),
         ),
       ],
     ),

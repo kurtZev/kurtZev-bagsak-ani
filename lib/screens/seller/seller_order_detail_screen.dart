@@ -15,6 +15,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/dates.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// ---------------------------------------------------------------------------
 /// STATUS
 /// The order's stored backend status ("TO_SHIP", ...). Labels and stepper
@@ -187,11 +188,11 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
       final saved = await orderService.updateMeetupDetails('$orderId', text);
       if (!mounted) return;
       setState(() => _meetupDetails = saved);
-      messenger.showAppSnackBar(const SnackBar(content: Text('Meeting place saved')));
+      messenger.showAppSnackBar(SnackBar(content: Text(l10n.meetingPlaceSaved)));
     } catch (e) {
       messenger.showAppSnackBar(SnackBar(
         content: Text(friendlyError(
-            e, 'Could not save the meeting place. Check your connection and try again.')),
+            e, l10n.couldNotSaveTheMeetingPlace)),
         backgroundColor: AppColors.error,
       ));
     } finally {
@@ -242,7 +243,7 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                         if (order.buyerName.trim().isNotEmpty ||
                             order.buyerAddress.trim().isNotEmpty)
                           _InfoCard(
-                            title: 'Buyer',
+                            title: l10n.buyer,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -276,7 +277,7 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                             (_meetupDetails.trim().isNotEmpty || canEditMeetup)) ...[
                           const SizedBox(height: AppSpace.md),
                           _InfoCard(
-                            title: 'Meeting place',
+                            title: l10n.meetingPlace,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -298,8 +299,8 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                                       icon: const Icon(Icons.edit_location_alt_outlined, size: 22),
                                       label: Text(
                                         _meetupDetails.trim().isEmpty
-                                            ? 'Set meeting place'
-                                            : 'Change meeting place',
+                                            ? l10n.setMeetingPlace
+                                            : l10n.changeMeetingPlace,
                                       ),
                                     ),
                                   ),
@@ -322,7 +323,7 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                         ],
                         const SizedBox(height: AppSpace.md),
                         _InfoCard(
-                          title: 'Items',
+                          title: l10n.items2,
                           child: Column(
                             children: [
                               for (int i = 0; i < order.items.length; i++)
@@ -369,13 +370,13 @@ class _AppBar extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Back',
+            tooltip: l10n.back,
             icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
             onPressed: () => Navigator.maybePop(context),
           ),
           Expanded(
             child: Text(
-              'Order Details',
+              l10n.orderDetails,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
@@ -627,7 +628,7 @@ class _OrderItemCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        'Qty: $quantity',
+                        l10n.qty(quantity),
                         textAlign: TextAlign.end,
                         style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
                       ),
@@ -664,9 +665,9 @@ class _OrderItemCard extends StatelessWidget {
                   children: [
                     ...heading,
                     const SizedBox(height: AppSpace.sm),
-                    _figure('Qty', quantity),
-                    _figure('Unit price', unitPrice),
-                    _figure('Subtotal', subtotal, emphasised: true),
+                    _figure(l10n.qty2, quantity),
+                    _figure(l10n.unitPrice, unitPrice),
+                    _figure(l10n.subtotal, subtotal, emphasised: true),
                   ],
                 ),
               ),
@@ -710,13 +711,13 @@ class _PaymentSummary extends StatelessWidget {
       title: '',
       child: Column(
         children: [
-          _row('Items', formatPeso(order.subtotal)),
+          _row(l10n.items2, formatPeso(order.subtotal)),
           if (order.deliveryFee > 0)
-            _row('Delivery fee', formatPeso(order.deliveryFee)),
-          if (order.paymentMethod.isNotEmpty) _row('Payment', order.paymentMethod),
+            _row(l10n.deliveryFee, formatPeso(order.deliveryFee)),
+          if (order.paymentMethod.isNotEmpty) _row(l10n.payment, order.paymentMethod),
           const Divider(),
           _row(
-            'Total',
+            l10n.total,
             formatPeso(order.total),
             bold: true,
           ),
@@ -834,7 +835,7 @@ class _Footer extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '${OrderProgress.readyLabel(transactionMethod)}. Waiting for the buyer to confirm they got it.',
+                l10n.waitingForTheBuyerToConfirm(OrderProgress.readyLabel(transactionMethod)),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.brightAccent, fontWeight: FontWeight.w600),
               ),
@@ -849,7 +850,7 @@ class _Footer extends StatelessWidget {
                     ),
                     onPressed: onComplete,
                     child: Text(
-                      'Mark as Completed',
+                      l10n.markAsCompleted,
                       style: TextStyle(color: AppColors.primaryGreen, fontSize: AppTextSize.bodyLarge),
                     ),
                   ),
@@ -862,7 +863,7 @@ class _Footer extends StatelessWidget {
       case 'CANCELLED':
         return _banner(
           context,
-          'Cancelled by the buyer',
+          l10n.cancelledByTheBuyer,
           AppColors.errorSoft,
           AppColors.error,
         );
@@ -885,7 +886,7 @@ class _Footer extends StatelessWidget {
                   ),
                   onPressed: onAccept,
                   child: Text(
-                    'Accept Order',
+                    l10n.acceptOrder,
                     style: TextStyle(color: AppColors.onPrimary, fontSize: AppTextSize.bodyLarge),
                   ),
                 ),
@@ -903,7 +904,7 @@ class _Footer extends StatelessWidget {
                     ),
                     onPressed: onReject,
                     child: Text(
-                      'Reject Order',
+                      l10n.rejectOrder,
                       style: TextStyle(color: AppColors.primaryGreen, fontSize: AppTextSize.bodyLarge),
                     ),
                   ),
@@ -931,7 +932,7 @@ class _DeliveryLocationCard extends StatelessWidget {
       context,
       MaterialPageRoute(
         builder: (_) => LocationMapViewScreen(
-          title: 'Delivery Location',
+          title: l10n.deliveryLocation,
           deliveryLocation: order.deliveryLocation,
           deliveryAddress: order.deliveryAddress.isNotEmpty
               ? order.deliveryAddress
@@ -952,7 +953,7 @@ class _DeliveryLocationCard extends StatelessWidget {
         : order.buyerAddress;
 
     return _InfoCard(
-      title: 'Delivery Location',
+      title: l10n.deliveryLocation,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -964,7 +965,7 @@ class _DeliveryLocationCard extends StatelessWidget {
           if (order.deliveryInstructions.trim().isNotEmpty) ...[
             const SizedBox(height: AppSpace.sm),
             Text(
-              'Note: ${order.deliveryInstructions.trim()}',
+              l10n.note(order.deliveryInstructions.trim()),
               style: TextStyle(
                 color: AppColors.secondaryText,
                 fontSize: AppTextSize.body,
@@ -975,7 +976,7 @@ class _DeliveryLocationCard extends StatelessWidget {
           if (order.distanceKm != null) ...[
             const SizedBox(height: AppSpace.sm),
             Text(
-              'About ${formatDistanceKm(order.distanceKm)} away (straight line)',
+              l10n.aboutAwayStraightLine(formatDistanceKm(order.distanceKm)),
               style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
             ),
           ],
@@ -985,7 +986,7 @@ class _DeliveryLocationCard extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: () => _openMap(context),
               icon: const Icon(Icons.map_outlined, size: 22),
-              label: const Text('View on map'),
+              label: Text(l10n.viewOnMap),
             ),
           ),
         ],

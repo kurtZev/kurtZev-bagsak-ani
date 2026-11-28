@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// The official BagsakAni logo (cart, growing plant and map-pin outline),
 /// always drawn at its original proportions on a transparent background.
@@ -23,7 +24,7 @@ class BagsakAniLogo extends StatelessWidget {
         height: height,
         fit: BoxFit.contain,
         filterQuality: FilterQuality.medium,
-        semanticLabel: 'BagsakAni logo',
+        semanticLabel: l10n.bagsakaniLogo,
         errorBuilder: (context, error, stackTrace) =>
             Icon(fallbackIcon, size: height * 0.65, color: AppColors.primaryGreen),
       ),

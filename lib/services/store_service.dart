@@ -4,6 +4,7 @@ import '../models/geo_point.dart';
 import '../models/nearby_store.dart';
 import '../models/seller.dart';
 import 'api_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// The result of one Nearby Stores query.
 class NearbyStoresResult {
@@ -184,7 +185,7 @@ class StoreService {
     }
 
     throw ApiException(
-      'The server did not confirm your store. Please try again.',
+      l10n.theServerDidNotConfirmYour6,
     );
   }
 
@@ -212,14 +213,14 @@ class StoreService {
       // Trust only what the server stored, never the request we sent.
       if (saved.location == null) {
         throw ApiException(
-          'The server did not save your shop location. Please try again.',
+          l10n.theServerDidNotSaveYour,
         );
       }
       return saved;
     }
 
     throw ApiException(
-      'The server did not confirm your shop location. Please try again.',
+      l10n.theServerDidNotConfirmYour7,
     );
   }
 
@@ -240,7 +241,7 @@ class StoreService {
     }
 
     throw ApiException(
-      'The server did not confirm the change. Please try again.',
+      l10n.theServerDidNotConfirmThe2,
     );
   }
 }

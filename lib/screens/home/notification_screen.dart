@@ -9,6 +9,7 @@ import '../../widgets/motion.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
 
@@ -70,7 +71,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 children: [
                   IconButton(
                     onPressed: () => Navigator.maybePop(context),
-                    tooltip: 'Back',
+                    tooltip: l10n.back,
                     icon: Icon(
                       Icons.arrow_back_rounded,
                       color: AppColors.primaryGreen,
@@ -79,13 +80,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   ),
                   Expanded(
                     child: Text(
-                      'Notifications',
+                      l10n.notifications,
                       overflow: TextOverflow.ellipsis,
                       style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Notification settings',
+                    tooltip: l10n.notificationSettings,
                     onPressed: _showNotificationSettings,
                     icon: Icon(
                       Icons.settings_outlined,
@@ -109,7 +110,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     if (mounted) setState(() {});
                   },
                   icon: const Icon(Icons.done_all_rounded, size: 22),
-                  label: const Text('Mark all as read'),
+                  label: Text(l10n.markAllAsRead),
                 ),
               ),
 
@@ -121,7 +122,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   ? SkeletonList(
                       padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
                       itemCount: 7,
-                      semanticLabel: 'Loading notifications',
+                      semanticLabel: l10n.loadingNotifications,
                       separator: Divider(height: 1, color: AppColors.border),
                       itemBuilder: (_, _) => const SkeletonNotificationTile(),
                     )
@@ -130,10 +131,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           ? Center(
                               child: SingleChildScrollView(
                                 child: StateView.offline(
-                                  title: 'Could not load notifications',
+                                  title: l10n.couldNotLoadNotifications,
                                   message: friendlyError(
                                       notificationService.lastFetchError,
-                                      'Check your internet connection, then try again.'),
+                                      l10n.checkYourInternetConnectionThenTry),
                                   onAction: _loadNotifications,
                                 ),
                               ),
@@ -163,11 +164,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
   }
 
   Widget _buildEmptyState() {
-    return const Center(
+    return Center(
       child: SingleChildScrollView(
         child: StateView.empty(
-          title: 'No notifications yet',
-          message: 'Order updates and Bagsak Presyo alerts will show up here.',
+          title: l10n.noNotificationsYet,
+          message: l10n.orderUpdatesAndBagsakPresyoAlerts,
           icon: Icons.notifications_none_outlined,
         ),
       ),
@@ -399,7 +400,7 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
       if (!success) {
         ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
-          content: Text('Could not save. Please try again.'),
+          content: Text(l10n.couldNotSavePleaseTryAgain),
           backgroundColor: AppColors.error,
         ),
         );
@@ -426,12 +427,12 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
             children: [
               Expanded(
                 child: Text(
-                  'Notification settings',
+                  l10n.notificationSettings,
                   style: context.text.titleLarge,
                 ),
               ),
               IconButton(
-                tooltip: 'Close',
+                tooltip: l10n.close,
                 icon: const Icon(Icons.close, size: 28),
                 onPressed: () => Navigator.pop(context),
               ),
@@ -449,8 +450,8 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: AppColors.primaryGreen,
-              title: const Text('Allow notifications'),
-              subtitle: const Text('Turns all alerts on or off'),
+              title: Text(l10n.allowNotifications),
+              subtitle: Text(l10n.turnsAllAlertsOnOrOff),
               value: _pushNotifications,
               onChanged: _isSaving
                   ? null
@@ -463,8 +464,8 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: AppColors.primaryGreen,
-              title: const Text('Orders'),
-              subtitle: const Text('When your order changes'),
+              title: Text(l10n.orders),
+              subtitle: Text(l10n.whenYourOrderChanges),
               value: _orderUpdates,
               onChanged: (_isSaving || !_pushNotifications)
                   ? null
@@ -476,8 +477,8 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: AppColors.primaryGreen,
-              title: const Text('Chat'),
-              subtitle: const Text('New messages'),
+              title: Text(l10n.chat),
+              subtitle: Text(l10n.newMessages),
               value: _chatMessages,
               onChanged: (_isSaving || !_pushNotifications)
                   ? null
@@ -489,8 +490,8 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: AppColors.primaryGreen,
-              title: const Text('Bagsak Presyo deals'),
-              subtitle: const Text('Big discounts nearby'),
+              title: Text(l10n.bagsakPresyoDeals),
+              subtitle: Text(l10n.bigDiscountsNearby),
               value: _bagsakPresyo,
               onChanged: (_isSaving || !_pushNotifications)
                   ? null
@@ -502,8 +503,8 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: AppColors.primaryGreen,
-              title: const Text('Suggested products'),
-              subtitle: const Text('Fresh harvest near you'),
+              title: Text(l10n.suggestedProducts),
+              subtitle: Text(l10n.freshHarvestNearYou),
               value: _productRecommendations,
               onChanged: (_isSaving || !_pushNotifications)
                   ? null
@@ -515,8 +516,8 @@ class _NotificationSettingsSheetState extends State<NotificationSettingsSheet> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: AppColors.primaryGreen,
-              title: const Text('Seller plan'),
-              subtitle: const Text('Renewal reminders'),
+              title: Text(l10n.sellerPlan),
+              subtitle: Text(l10n.renewalReminders),
               value: _subscriptionAlerts,
               onChanged: (_isSaving || !_pushNotifications)
                   ? null

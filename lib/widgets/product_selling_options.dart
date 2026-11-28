@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/dates.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Seller-entered selling options shared by Add and Edit Product:
 /// New Harvest alert, pre-order for an upcoming harvest, and bulk / wholesale
 /// price tiers. The backend validates every value and recalculates prices at
@@ -62,11 +63,11 @@ class SellingOptionsController {
     if (isPreorder) {
       final qty = double.tryParse(preorderQuantity.text.trim());
       if (expectedHarvestDate == null) {
-        onError('Set the expected harvest date for the pre-order.');
+        onError(l10n.setTheExpectedHarvestDateFor);
         return null;
       }
       if (qty == null || qty <= 0) {
-        onError('Set how much buyers can pre-order.');
+        onError(l10n.setHowMuchBuyersCanPre);
         return null;
       }
       final d = expectedHarvestDate!;
@@ -83,7 +84,7 @@ class SellingOptionsController {
       final min = double.tryParse(minCtrl.text.trim());
       final price = double.tryParse(priceCtrl.text.trim());
       if (min == null || min <= 1 || price == null || price <= 0) {
-        onError('Each bulk tier needs a minimum quantity above 1 and a price.');
+        onError(l10n.eachBulkTierNeedsAMinimum);
         return null;
       }
       parsed.add(BulkPriceTier(minQuantity: min, unitPrice: price));
@@ -93,7 +94,7 @@ class SellingOptionsController {
     for (final tier in parsed) {
       if (tier.unitPrice >= previous) {
         onError(
-          'Bulk prices must be lower than the standard price and get cheaper for larger quantities.',
+          l10n.bulkPricesMustBeLowerThan,
         );
         return null;
       }
@@ -168,7 +169,7 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Harvest & pricing options',
+              l10n.harvestPricingOptions,
               style: TextStyle(
                 fontSize: AppTextSize.small,
                 fontWeight: FontWeight.w700,
@@ -179,9 +180,9 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
               key: const Key('newHarvestSwitch'),
               contentPadding: EdgeInsets.zero,
               activeThumbColor: AppColors.primaryGreen,
-              title: const Text('New harvest', style: TextStyle(fontSize: AppTextSize.small)),
-              subtitle: const Text(
-                'Alert nearby buyers when this is published.',
+              title: Text(l10n.newHarvest, style: TextStyle(fontSize: AppTextSize.small)),
+              subtitle: Text(
+                l10n.alertNearbyBuyersWhenThisIs,
                 style: TextStyle(fontSize: AppTextSize.caption),
               ),
               value: c.isNewHarvest,
@@ -191,12 +192,12 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
               key: const Key('preorderSwitch'),
               contentPadding: EdgeInsets.zero,
               activeThumbColor: AppColors.primaryGreen,
-              title: const Text(
-                'Pre-order / upcoming harvest',
+              title: Text(
+                l10n.preOrderUpcomingHarvest,
                 style: TextStyle(fontSize: AppTextSize.small),
               ),
-              subtitle: const Text(
-                'Buyers reserve now; you fulfil after harvest.',
+              subtitle: Text(
+                l10n.buyersReserveNowYouFulfilAfter,
                 style: TextStyle(fontSize: AppTextSize.caption),
               ),
               value: c.isPreorder,
@@ -211,8 +212,8 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
                       icon: const Icon(Icons.event, size: 16),
                       label: Text(
                         date == null
-                            ? 'Expected harvest date'
-                            : 'Harvest: ${formatDate(date)}',
+                            ? l10n.expectedHarvestDate
+                            : l10n.harvest(formatDate(date)),
                       ),
                     ),
                   ),
@@ -223,7 +224,7 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: _input('Pre-order qty (${widget.unit})'),
+                      decoration: _input(l10n.preOrderQty(widget.unit)),
                     ),
                   ),
                 ],
@@ -232,7 +233,7 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
             ],
             const SizedBox(height: AppSpace.xs),
             Text(
-              'Bulk / wholesale pricing (per ${widget.unit})',
+              l10n.bulkWholesalePricingPer(widget.unit),
               style: TextStyle(
                 fontSize: AppTextSize.small,
                 fontWeight: FontWeight.w600,
@@ -240,7 +241,7 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
               ),
             ),
             Text(
-              'e.g. 10+ at ₱90, 50+ at ₱80. The standard price applies below the first tier.',
+              l10n.eG10At9050,
               style: TextStyle(fontSize: AppTextSize.caption, color: AppColors.secondaryText),
             ),
             const SizedBox(height: AppSpace.sm),
@@ -255,7 +256,7 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
-                        decoration: _input('Min qty'),
+                        decoration: _input(l10n.minQty),
                       ),
                     ),
                     const SizedBox(width: AppSpace.sm),
@@ -265,11 +266,11 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
-                        decoration: _input('₱ per ${widget.unit}'),
+                        decoration: _input(l10n.per(widget.unit)),
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Remove tier',
+                      tooltip: l10n.removeTier,
                       icon: const Icon(Icons.close, size: 18),
                       onPressed: () => setState(() {
                         final removed = c.tiers.removeAt(i);
@@ -294,7 +295,7 @@ class _ProductSellingOptionsState extends State<ProductSellingOptions> {
                   color: AppColors.primaryGreen,
                 ),
                 label: Text(
-                  'Add bulk tier',
+                  l10n.addBulkTier,
                   style: TextStyle(color: AppColors.primaryGreen),
                 ),
               ),

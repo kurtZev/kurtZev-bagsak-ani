@@ -4,6 +4,7 @@ import 'seller_orders_screen.dart';
 import 'seller_profile_screen.dart';
 import 'seller_shop_map_screen.dart';
 import '../../widgets/app_nav_bar.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Seller Mode destinations. This is the SELLER navigation only — the buyer's
 /// bottom bar (Home / Categories / Cart / Map / Profile) lives in HomeScreen
@@ -36,27 +37,27 @@ class SellerBottomNav extends StatelessWidget {
       keyPrefix: 'seller-nav',
       selectedIndex: current.index,
       onTap: (index) => onSelect(SellerNavTab.values[index]),
-      items: const [
+      items: [
         AppNavItem(
           icon: Icons.dashboard_outlined,
           activeIcon: Icons.dashboard_rounded,
-          label: 'Dashboard',
+          label: l10n.dashboard,
         ),
         AppNavItem(
           icon: Icons.receipt_long_outlined,
           activeIcon: Icons.receipt_long,
-          label: 'Orders',
+          label: l10n.orders,
         ),
         AppNavItem(
           icon: Icons.add_location_alt_outlined,
           activeIcon: Icons.add_location_alt_rounded,
-          label: 'Map',
-          semanticLabel: 'Shop location map',
+          label: l10n.map,
+          semanticLabel: l10n.shopLocationMap2,
         ),
         AppNavItem(
           icon: Icons.person_outline,
           activeIcon: Icons.person_rounded,
-          label: 'Profile',
+          label: l10n.profile,
         ),
       ],
     );

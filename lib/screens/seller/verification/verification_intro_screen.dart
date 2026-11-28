@@ -5,6 +5,7 @@ import '../../../theme/app_colors.dart';
 import 'verification_widgets.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// What verification involves, what to have ready, and what BagsakAni keeps.
 class VerificationIntroScreen extends StatefulWidget {
   final VerificationFlow flow;
@@ -46,16 +47,16 @@ class _VerificationIntroScreenState extends State<VerificationIntroScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const steps = [
-      (Icons.badge_outlined, 'Take a photo of your government ID'),
-      (Icons.face_retouching_natural_rounded, 'Take a selfie so we can match it to your ID'),
-      (Icons.verified_user_outlined, 'A BagsakAni admin reviews and approves'),
+    final steps = [
+      (Icons.badge_outlined, l10n.takeAPhotoOfYourGovernment),
+      (Icons.face_retouching_natural_rounded, l10n.takeASelfieSoWeCan),
+      (Icons.verified_user_outlined, l10n.aBagsakaniAdminReviewsAndApproves),
     ];
     return VerificationScaffold(
-      title: 'Seller Verification',
+      title: l10n.sellerVerification,
       bottom: VerificationPrimaryButton(
         key: const ValueKey('begin_verification'),
-        label: _starting ? 'Starting…' : 'Begin',
+        label: _starting ? l10n.starting : l10n.begin,
         icon: Icons.arrow_forward_rounded,
         onPressed: _starting ? null : _begin,
       ),
@@ -72,18 +73,18 @@ class _VerificationIntroScreenState extends State<VerificationIntroScreen> {
           ),
           const SizedBox(height: AppSpace.lg),
           Text(
-            'Become a Verified Seller',
+            l10n.becomeAVerifiedSeller,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: AppTextSize.headline, fontWeight: FontWeight.bold, color: AppColors.primaryText),
           ),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'Show buyers that BagsakAni has checked who you are. It takes about 5 minutes.',
+            l10n.showBuyersThatBagsakaniHasChecked,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: AppTextSize.bodyLarge, color: AppColors.secondaryText, height: 1.4),
           ),
           const SizedBox(height: AppSpace.xl),
-          Text('How it works', style: context.text.titleMedium),
+          Text(l10n.howItWorks, style: context.text.titleMedium),
           const SizedBox(height: AppSpace.sm),
           for (var i = 0; i < steps.length; i++)
             Padding(
@@ -106,20 +107,16 @@ class _VerificationIntroScreenState extends State<VerificationIntroScreen> {
               ),
             ),
           const SizedBox(height: AppSpace.lg),
-          const VerificationNotice(
+          VerificationNotice(
             icon: Icons.checklist_rounded,
-            title: 'Have these ready',
-            message: '• Your phone that can receive text messages\n'
-                '• A valid Philippine government ID (not expired)\n'
-                '• A bright place to take photos',
+            title: l10n.haveTheseReady,
+            message: l10n.yourPhoneThatCanReceiveText,
           ),
           const SizedBox(height: AppSpace.md),
-          const VerificationNotice(
+          VerificationNotice(
             icon: Icons.lock_outline_rounded,
-            title: 'Your privacy',
-            message: 'Your photos are sent securely to BagsakAni and checked by our ID verification partner. '
-                'BagsakAni deletes your ID photo once your selfie has been compared and does not keep your '
-                'selfie. We keep only the results.',
+            title: l10n.yourPrivacy,
+            message: l10n.yourPhotosAreSentSecurelyTo,
           ),
           if (_error != null) ...[
             const SizedBox(height: AppSpace.md),

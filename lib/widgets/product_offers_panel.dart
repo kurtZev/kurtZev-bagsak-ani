@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/dates.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Buyer-facing offer details for a product: pre-order, new harvest,
 /// scheduled sale and bulk / wholesale tiers with savings. Display only — the
 /// server recalculates the price of every order.
@@ -41,43 +42,43 @@ class ProductOffersPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(spacing: 6, runSpacing: 4, children: [
-            if (product.isFeatured) const ListingChip.featured(),
-            if (product.isNewHarvest) const ListingChip.newHarvest(),
-            if (product.isPreorder) const ListingChip.preorder(),
+            if (product.isFeatured) ListingChip.featured(),
+            if (product.isNewHarvest) ListingChip.newHarvest(),
+            if (product.isPreorder) ListingChip.preorder(),
           ]),
           if (product.isPreorder) ...[
             const SizedBox(height: AppSpace.sm),
             Text(
               product.expectedHarvestDate == null
-                  ? 'Pre-order now. Ships after harvest.'
-                  : 'Harvest on ${formatDate(product.expectedHarvestDate!)}. Ships after harvest.',
+                  ? l10n.preOrderNowShipsAfterHarvest
+                  : l10n.harvestOnShipsAfterHarvest(formatDate(product.expectedHarvestDate!)),
               style: context.text.bodyMedium,
             ),
             if (product.preorderQuantity != null)
-              Text('${formatAmount(product.preorderQuantity!, unit)} left to pre-order',
+              Text(l10n.leftToPreOrder(formatAmount(product.preorderQuantity!, unit)),
                   style: context.text.bodySmall),
           ],
           if (salePrice != null) ...[
             const SizedBox(height: AppSpace.sm),
             Text(
               product.hasRunningScheduledSale
-                  ? 'On sale now: ${formatPesoPerUnit(salePrice, unit)} (was ${formatPeso(product.price)})'
-                  : 'Upcoming sale: ${formatPesoPerUnit(salePrice, unit)}',
+                  ? l10n.onSaleNowWas(formatPesoPerUnit(salePrice, unit), formatPeso(product.price))
+                  : l10n.upcomingSale(formatPesoPerUnit(salePrice, unit)),
               style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.error),
             ),
           ],
           if (product.bulkPrices.isNotEmpty) ...[
             const SizedBox(height: AppSpace.md),
-            Text('Bulk prices', style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
+            Text(l10n.bulkPrices, style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
             const SizedBox(height: AppSpace.xs),
-            _row('Standard', formatPesoPerUnit(product.price, unit), null),
+            _row(l10n.standard, formatPesoPerUnit(product.price, unit), null),
             for (final tier in product.bulkPrices)
               _row(
-                '${formatAmount(tier.minQuantity, unit)} or more',
+                l10n.orMore(formatAmount(tier.minQuantity, unit)),
                 formatPesoPerUnit(tier.unitPrice, unit),
-                'Save ${formatPesoPerUnit(product.price - tier.unitPrice, unit)}',
+                l10n.save2(formatPesoPerUnit(product.price - tier.unitPrice, unit)),
               ),
-            Text('Best price is applied at checkout.',
+            Text(l10n.bestPriceIsAppliedAtCheckout,
                 style: context.text.bodySmall),
           ],
         ],

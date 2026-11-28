@@ -584,6 +584,9 @@ class SellerOrderStatusUpdateView(APIView):
         if not hasattr(user, 'seller_profile'):
             return Response({"error": "Only registered sellers can update order fulfillment."}, status=status.HTTP_403_FORBIDDEN)
 
+        from agreements.services import require_seller_agreement
+        require_seller_agreement(user)
+
         seller = user.seller_profile
         # distinct(): the items join repeats the order once per matching item,
         # which would make get() fail for a seller with two lines in one order.

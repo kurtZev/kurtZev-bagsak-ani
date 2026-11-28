@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../utils/ph_mobile.dart';
 import 'api_service.dart';
 import 'firebase_auth_service.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Sends the Firebase ID token to Django and returns the phone number Django
 /// read from it (`+639...`). See [AuthProvider.confirmFirebasePhone].
@@ -110,7 +111,7 @@ class PhoneVerificationController extends ChangeNotifier {
     if (_resendIn > 0) {
       // Same number, code just sent: reuse it instead of sending another.
       if (_verificationId != null) return PhoneCodeRequest.codeSent;
-      _error = 'Please wait $_resendIn seconds before asking for another code.';
+      _error = l10n.pleaseWaitSecondsBeforeAskingFor(_resendIn);
       _notify();
       return PhoneCodeRequest.failed;
     }
@@ -121,7 +122,7 @@ class PhoneVerificationController extends ChangeNotifier {
   Future<PhoneCodeRequest> resendCode() async {
     if (!canResend) {
       if (resendLimitReached) {
-        _error = 'You have asked for several codes. Please wait a while and try again later.';
+        _error = l10n.youHaveAskedForSeveralCodes;
         _notify();
       }
       return PhoneCodeRequest.failed;
@@ -131,7 +132,7 @@ class PhoneVerificationController extends ChangeNotifier {
 
   Future<PhoneCodeRequest> _request() {
     if (resendLimitReached) {
-      _error = 'You have asked for several codes. Please wait a while and try again later.';
+      _error = l10n.youHaveAskedForSeveralCodes;
       _notify();
       return Future.value(PhoneCodeRequest.failed);
     }
@@ -180,13 +181,13 @@ class PhoneVerificationController extends ChangeNotifier {
     final trimmed = code.trim();
     if (_linkedNotConfirmed) return _confirmLinked();
     if (!_sixDigits.hasMatch(trimmed)) {
-      _error = 'Please enter the 6-digit code.';
+      _error = l10n.pleaseEnterThe6DigitCode;
       _notify();
       return false;
     }
     final verificationId = _verificationId;
     if (verificationId == null) {
-      _error = 'Please request a new code.';
+      _error = l10n.pleaseRequestANewCode;
       _notify();
       return false;
     }
@@ -242,11 +243,11 @@ class PhoneVerificationController extends ChangeNotifier {
       _stopCountdown();
       return true;
     } on NetworkException {
-      _error = 'Unable to connect. Please check your internet connection and tap Verify Code again.';
+      _error = l10n.unableToConnectPleaseCheckYour;
     } on ApiException catch (e) {
-      _error = e.message.trim().isNotEmpty ? e.message : 'We could not verify your phone number. Please try again.';
+      _error = e.message.trim().isNotEmpty ? e.message : l10n.weCouldNotVerifyYourPhone;
     } catch (_) {
-      _error = 'We could not verify your phone number. Please try again.';
+      _error = l10n.weCouldNotVerifyYourPhone;
     }
     return false;
   }

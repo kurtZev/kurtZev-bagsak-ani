@@ -40,6 +40,7 @@ def admin_dashboard(context):
     from products.models import Product
     from seller_verification.models import SellerVerification
     from sellers.models import SellerProfile
+    from statements.models import SellerStatement
     from subscriptions.models import (
         BuyerSubscription,
         BuyerSubscriptionRequest,
@@ -78,6 +79,13 @@ def admin_dashboard(context):
             'GCash payments to check', attention=True,
         ),
     ]
+
+    queue.append(_card(
+        user, 'statements.view_sellerstatement', 'Unpaid seller statements',
+        lambda: SellerStatement.objects.filter(status=SellerStatement.Status.FINALIZED).count(),
+        _changelist('statements', 'sellerstatement', 'payout=unpaid'),
+        'Finalized, payout not yet recorded', attention=True,
+    ))
 
     overview = [
         _card(

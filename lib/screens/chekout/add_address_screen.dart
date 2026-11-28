@@ -5,6 +5,7 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class AddAddressScreen extends StatefulWidget {
   const AddAddressScreen({super.key});
 
@@ -62,7 +63,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
-          content: Text('Could not save the address. Please try again.'),
+          content: Text(l10n.couldNotSaveTheAddressPlease),
           backgroundColor: AppColors.error,
         ),
         );
@@ -88,7 +89,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         style: const TextStyle(fontSize: AppTextSize.bodyLarge),
         decoration: InputDecoration(labelText: label),
         validator: required
-            ? (v) => v == null || v.trim().isEmpty ? 'Please fill this in' : null
+            ? (v) => v == null || v.trim().isEmpty ? l10n.pleaseFillThisIn : null
             : null,
       ),
     );
@@ -110,7 +111,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                     children: [
                       IconButton(
                         onPressed: () => Navigator.maybePop(context),
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                         icon: Icon(
                           Icons.arrow_back_rounded,
                           color: AppColors.primaryGreen,
@@ -119,7 +120,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                       ),
                       Expanded(
                         child: Text(
-                          'Add address',
+                          l10n.addAddress,
                           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
@@ -133,20 +134,20 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                       key: _formKey,
                       child: Column(
                         children: [
-                          _field(_name, 'Name', required: true),
+                          _field(_name, l10n.name, required: true),
                           _field(
                             _phone,
-                            'Phone number',
+                            l10n.phoneNumber,
                             required: true,
                             keyboardType: TextInputType.phone,
                           ),
-                          _field(_street, 'House no., street or purok', required: true),
-                          _field(_barangay, 'Barangay', required: true),
-                          _field(_city, 'Town or city', required: true),
-                          _field(_province, 'Province', required: true),
+                          _field(_street, l10n.houseNoStreetOrPurok, required: true),
+                          _field(_barangay, l10n.barangay, required: true),
+                          _field(_city, l10n.townOrCity, required: true),
+                          _field(_province, l10n.province, required: true),
                           _field(
                             _postal,
-                            'Postal code',
+                            l10n.postalCode,
                             required: true,
                             keyboardType: TextInputType.number,
                           ),
@@ -161,9 +162,9 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Flexible(
+                                Flexible(
                                   child: Text(
-                                    'Use as my main address',
+                                    l10n.useAsMyMainAddress,
                                     style: TextStyle(fontSize: AppTextSize.body),
                                   ),
                                 ),
@@ -193,7 +194,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                                   AppColors.onPrimary),
                                         ),
                                       )
-                                    : const Text('Save address'),
+                                    : Text(l10n.saveAddress),
                               ),
                             ),
                           ),

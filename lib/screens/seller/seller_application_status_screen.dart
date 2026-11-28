@@ -9,6 +9,7 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/dates.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// The signed-in user's seller application, exactly as the backend reports it
 /// (GET /api/seller/application-status/). Nothing here is guessed: if the
 /// request fails the screen says so and offers Try again.
@@ -62,7 +63,7 @@ class _SellerApplicationStatusScreenState
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _loadError = 'Could not load your application.';
+        _loadError = l10n.couldNotLoadYourApplication;
         _isLoading = false;
       });
     }
@@ -89,14 +90,14 @@ class _SellerApplicationStatusScreenState
                   child: Row(
                     children: [
                       IconButton(
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                         onPressed: () => Navigator.maybePop(context),
                         icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
                       ),
-                      const SizedBox(width: AppSpace.xs),
+                      SizedBox(width: AppSpace.xs),
                       Expanded(
                         child: Text(
-                          'Seller application',
+                          l10n.sellerApplication,
                           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
@@ -120,7 +121,7 @@ class _SellerApplicationStatusScreenState
                                 _buildNotAppliedCard()
                               else ...[
                                 _buildStatusCard(),
-                                const SizedBox(height: AppSpace.xl),
+                                SizedBox(height: AppSpace.xl),
                                 _buildActionButton(),
                               ],
                             ],
@@ -160,19 +161,19 @@ class _SellerApplicationStatusScreenState
   Widget _buildErrorCard() {
     return _card(children: [
       _statusIcon(Icons.wifi_off_rounded, AppColors.warning, AppColors.warningSoft),
-      const SizedBox(height: AppSpace.md),
+      SizedBox(height: AppSpace.md),
       Text(
         _loadError!,
         textAlign: TextAlign.center,
         style: context.text.titleMedium,
       ),
-      const SizedBox(height: AppSpace.lg),
+      SizedBox(height: AppSpace.lg),
       SizedBox(
         width: double.infinity,
         child: ElevatedButton.icon(
           onPressed: _fetchApplicationStatus,
           icon: const Icon(Icons.refresh_rounded),
-          label: const Text('Try again'),
+          label: Text(l10n.tryAgain2),
         ),
       ),
     ]);
@@ -181,13 +182,13 @@ class _SellerApplicationStatusScreenState
   Widget _buildNotAppliedCard() {
     return _card(children: [
       _statusIcon(Icons.storefront_outlined, AppColors.primaryGreen, AppColors.elevatedSurface),
-      const SizedBox(height: AppSpace.md),
+      SizedBox(height: AppSpace.md),
       Text(
-        'No application yet',
+        l10n.noApplicationYet,
         textAlign: TextAlign.center,
         style: context.text.titleLarge,
       ),
-      const SizedBox(height: AppSpace.lg),
+      SizedBox(height: AppSpace.lg),
       SizedBox(
         width: double.infinity,
         child: ElevatedButton.icon(
@@ -198,7 +199,7 @@ class _SellerApplicationStatusScreenState
             );
           },
           icon: const Icon(Icons.edit_note_rounded),
-          label: const Text('Apply to sell'),
+          label: Text(l10n.applyToSell),
         ),
       ),
     ]);
@@ -211,13 +212,13 @@ class _SellerApplicationStatusScreenState
     final String title;
     final Widget icon;
     if (isApproved) {
-      title = 'Approved';
+      title = l10n.approved;
       icon = _statusIcon(Icons.check_circle_rounded, AppColors.primaryGreen, AppColors.elevatedSurface);
     } else if (isRejected) {
-      title = 'Not approved';
+      title = l10n.notApproved;
       icon = _statusIcon(Icons.cancel_rounded, AppColors.error, AppColors.errorSoft);
     } else {
-      title = 'Waiting for review';
+      title = l10n.waitingForReview;
       icon = _statusIcon(Icons.hourglass_top_rounded, AppColors.warning, AppColors.warningSoft);
     }
 
@@ -225,7 +226,7 @@ class _SellerApplicationStatusScreenState
 
     return _card(children: [
       icon,
-      const SizedBox(height: AppSpace.md),
+      SizedBox(height: AppSpace.md),
       Text(
         title,
         textAlign: TextAlign.center,
@@ -236,19 +237,19 @@ class _SellerApplicationStatusScreenState
         ),
       ),
       if (isRejected && _rejectionReason.trim().isNotEmpty) ...[
-        const SizedBox(height: AppSpace.sm),
+        SizedBox(height: AppSpace.sm),
         Text(
-          'Reason: ${_rejectionReason.trim()}',
+          l10n.reason(_rejectionReason.trim()),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: AppTextSize.body, height: 1.4, color: AppColors.primaryText),
         ),
       ],
-      const SizedBox(height: AppSpace.lg),
-      const Divider(height: 1),
-      const SizedBox(height: AppSpace.md),
-      if (_shopName.isNotEmpty) _detailRow('Shop', _shopName),
-      if (_sellerTypeDisplay.isNotEmpty) _detailRow('Type', _sellerTypeDisplay),
-      if (date != null) _detailRow('Sent on', formatDate(date)),
+      SizedBox(height: AppSpace.lg),
+      Divider(height: 1),
+      SizedBox(height: AppSpace.md),
+      if (_shopName.isNotEmpty) _detailRow(l10n.shop, _shopName),
+      if (_sellerTypeDisplay.isNotEmpty) _detailRow(l10n.type, _sellerTypeDisplay),
+      if (date != null) _detailRow(l10n.sentOn, formatDate(date)),
     ]);
   }
 
@@ -287,7 +288,7 @@ class _SellerApplicationStatusScreenState
             );
           },
           icon: const Icon(Icons.storefront_rounded),
-          label: const Text('Go to Seller Mode'),
+          label: Text(l10n.goToSellerMode),
         ),
       );
     }
@@ -303,7 +304,7 @@ class _SellerApplicationStatusScreenState
             );
           },
           icon: const Icon(Icons.refresh_rounded),
-          label: const Text('Apply again'),
+          label: Text(l10n.applyAgain),
         ),
       );
     }
@@ -313,7 +314,7 @@ class _SellerApplicationStatusScreenState
       child: OutlinedButton.icon(
         onPressed: _fetchApplicationStatus,
         icon: const Icon(Icons.refresh_rounded, size: 22),
-        label: const Text('Check again'),
+        label: Text(l10n.checkAgain),
       ),
     );
   }

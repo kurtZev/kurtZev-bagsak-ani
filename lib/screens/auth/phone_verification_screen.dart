@@ -10,6 +10,7 @@ import '../seller/verification/verification_widgets.dart';
 import 'phone_otp_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Called once the number is verified and saved by BagsakAni. Moves on and
 /// returns null, or returns a message to show (the user can try again).
@@ -27,7 +28,7 @@ class PhoneVerificationScreen extends StatefulWidget {
   final String? initialNumber;
   final String? verifiedNumber;
   final PhoneVerifiedCallback onVerified;
-  final String continueLabel;
+  final String? continueLabel;
   final Widget? footer;
 
   /// Tests pass a controller with a fake Firebase; by default it talks to
@@ -41,7 +42,7 @@ class PhoneVerificationScreen extends StatefulWidget {
     this.step,
     this.initialNumber,
     this.verifiedNumber,
-    this.continueLabel = 'Continue',
+    this.continueLabel,
     this.footer,
     this.createController,
   });
@@ -139,9 +140,9 @@ class _PhoneVerificationScreenState extends State<PhoneVerificationScreen> {
       return VerificationScaffold(
         title: widget.title,
         step: widget.step,
-        child: const VerificationProcessingView(
-          title: 'Saving your verified number…',
-          message: 'Your phone number is verified. We are saving it to your BagsakAni account.',
+        child: VerificationProcessingView(
+          title: l10n.savingYourVerifiedNumber,
+          message: l10n.yourPhoneNumberIsVerifiedWe,
         ),
       );
     }
@@ -166,7 +167,7 @@ class _PhoneVerificationScreenState extends State<PhoneVerificationScreen> {
         Icon(Icons.verified_rounded, size: 56, color: AppColors.success),
         const SizedBox(height: AppSpace.md),
         Text(
-          'Your phone number is verified',
+          l10n.yourPhoneNumberIsVerified,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: AppTextSize.headline, fontWeight: FontWeight.bold, color: AppColors.primaryText),
         ),
@@ -189,14 +190,14 @@ class _PhoneVerificationScreenState extends State<PhoneVerificationScreen> {
         ],
         VerificationPrimaryButton(
           key: const ValueKey('continue_with_number'),
-          label: widget.continueLabel,
+          label: widget.continueLabel ?? l10n.continueLabel,
           icon: Icons.arrow_forward_rounded,
           onPressed: _continue,
         ),
         const SizedBox(height: AppSpace.md),
         VerificationSecondaryButton(
           key: const ValueKey('use_different_number'),
-          label: 'Use a different number',
+          label: l10n.useADifferentNumber,
           onPressed: () => setState(() {
             _changing = true;
             _continueError = null;
@@ -211,13 +212,13 @@ class _PhoneVerificationScreenState extends State<PhoneVerificationScreen> {
       Icon(Icons.sms_outlined, size: 56, color: AppColors.primaryGreen),
       const SizedBox(height: AppSpace.md),
       Text(
-        'Verify your phone number',
+        l10n.verifyYourPhoneNumber,
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: AppTextSize.headline, fontWeight: FontWeight.bold, color: AppColors.primaryText),
       ),
       const SizedBox(height: AppSpace.sm),
       Text(
-        'We will text a 6-digit code to your mobile number.',
+        l10n.weWillTextA6Digit,
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, height: 1.4),
       ),
@@ -231,7 +232,7 @@ class _PhoneVerificationScreenState extends State<PhoneVerificationScreen> {
         ),
         const SizedBox(height: AppSpace.md),
       ],
-      Text('Mobile number', style: context.text.titleSmall),
+      Text(l10n.mobileNumber, style: context.text.titleSmall),
       const SizedBox(height: AppSpace.sm),
       TextField(
         key: const ValueKey('mobile_number_field'),
@@ -248,13 +249,13 @@ class _PhoneVerificationScreenState extends State<PhoneVerificationScreen> {
       ),
       const SizedBox(height: AppSpace.xs),
       Text(
-        'Philippine mobile numbers only, for example 0917 123 4567.',
+        l10n.philippineMobileNumbersOnlyForExample,
         style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
       ),
       const SizedBox(height: AppSpace.lg),
       VerificationPrimaryButton(
         key: const ValueKey('send_code'),
-        label: sending ? 'Sending…' : 'Send Code',
+        label: sending ? l10n.sending : l10n.sendCode,
         icon: Icons.send_rounded,
         onPressed: sending ? null : _sendCode,
       ),
@@ -262,7 +263,7 @@ class _PhoneVerificationScreenState extends State<PhoneVerificationScreen> {
         const SizedBox(height: AppSpace.sm),
         TextButton(
           onPressed: sending ? null : () => setState(() => _changing = false),
-          child: const Text('Keep my verified number', style: TextStyle(fontSize: AppTextSize.body)),
+          child: Text(l10n.keepMyVerifiedNumber, style: TextStyle(fontSize: AppTextSize.body)),
         ),
       ],
     ];

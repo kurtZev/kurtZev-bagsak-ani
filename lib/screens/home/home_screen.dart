@@ -39,6 +39,7 @@ import 'package:bagsak_ani/widgets/app_nav_bar.dart';
 import 'package:bagsak_ani/widgets/section_header.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -51,7 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final ScrollController _scrollController = ScrollController();
   Timer? _debounce;
 
-  String selectedCategory = 'All';
+  String selectedCategory = l10n.all;
   int? selectedCategoryId;
 
   // Destinations this screen renders itself. Cart, Messages and Orders open
@@ -233,8 +234,8 @@ class _HomeScreenState extends State<HomeScreen> {
       if (allProducts.isNotEmpty) {
         // Keep what the buyer is already looking at; say it is not live.
         setState(() => _isFiltering = false);
-        ScaffoldMessenger.of(context).showAppSnackBar(const SnackBar(
-          content: Text("Couldn't refresh. Showing products from your last visit — pull down to try again."),
+        ScaffoldMessenger.of(context).showAppSnackBar(SnackBar(
+          content: Text(l10n.couldnTRefreshShowingProductsFrom),
         ));
         return;
       }
@@ -392,7 +393,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<String> get categoryLabels {
-    return ['All', ...apiCategories.map((c) => c.name)];
+    return [l10n.all, ...apiCategories.map((c) => c.name)];
   }
 
   /// Categories shown on the Home row: "All" plus the first few from the
@@ -402,7 +403,7 @@ class _HomeScreenState extends State<HomeScreen> {
   static const int _homeCategoryCount = 3;
 
   List<String> get homeCategoryLabels {
-    final visible = ['All', ...apiCategories.take(_homeCategoryCount).map((c) => c.name)];
+    final visible = [l10n.all, ...apiCategories.take(_homeCategoryCount).map((c) => c.name)];
     if (!visible.contains(selectedCategory) && categoryLabels.contains(selectedCategory)) {
       visible.add(selectedCategory);
     }
@@ -485,7 +486,7 @@ class _HomeScreenState extends State<HomeScreen> {
           body: SafeArea(
             child: Column(
               children: [
-                const Expanded(
+                Expanded(
                   child: Entrance(
                     offsetY: 0,
                     child: NearbyStoresScreen(embedded: true),
@@ -552,7 +553,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         // Anita AI. Above the content, inside the body so
                         // it never covers the bottom navigation.
                         if (_selectedIndex == _homeTab)
-                          const Positioned(
+                          Positioned(
                             right: AppSpace.lg,
                             bottom: AppSpace.lg,
                             child: AiAssistantButton(),
@@ -573,7 +574,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // HOME CONTENT
   Widget _buildHomeContent(Color primary) {
     final auth = context.watch<AuthProvider>();
-    final greetingName = auth.displayName.isNotEmpty ? auth.displayName : 'Buyer';
+    final greetingName = auth.displayName.isNotEmpty ? auth.displayName : l10n.buyer;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -583,27 +584,27 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Expanded(
               child: Text(
-                'Hello, $greetingName!',
+                l10n.hello(greetingName),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.titleLarge,
               ),
             ),
-            const SizedBox(width: AppSpace.sm),
-            const TopNavActions(),
+            SizedBox(width: AppSpace.sm),
+            TopNavActions(),
           ],
         ),
 
-        const SizedBox(height: AppSpace.lg),
+        SizedBox(height: AppSpace.lg),
 
         // SELLER MODE BANNER / SWITCHER
         if (auth.isSellerApproved)
           _buildModeBanner(
             icon: Icons.storefront_rounded,
-            title: auth.shopName.isNotEmpty ? auth.shopName : 'Your shop',
+            title: auth.shopName.isNotEmpty ? auth.shopName : l10n.yourShop,
             titleColor: AppColors.onPrimary,
             background: primary,
-            buttonLabel: 'Seller Mode',
+            buttonLabel: l10n.sellerMode,
             buttonBackground: AppColors.surface,
             buttonForeground: primary,
             onPressed: () async {
@@ -619,11 +620,11 @@ class _HomeScreenState extends State<HomeScreen> {
         else if (auth.isSellerPending)
           _buildModeBanner(
             icon: Icons.hourglass_top_rounded,
-            title: 'Seller approval pending',
+            title: l10n.sellerApprovalPending,
             titleColor: AppColors.warning,
             background: AppColors.warningSoft,
             borderColor: AppColors.warning,
-            buttonLabel: 'View',
+            buttonLabel: l10n.view,
             buttonBackground: AppColors.warning,
             buttonForeground: AppColors.onStatus,
             onPressed: () {
@@ -675,7 +676,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: AppSpace.xs),
                     ],
                     Text(
-                      isAll ? 'All towns' : item,
+                      isAll ? l10n.allTowns : (isNearMe ? l10n.nearMe : item),
                       style: TextStyle(
                         fontSize: AppTextSize.small,
                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -716,7 +717,7 @@ class _HomeScreenState extends State<HomeScreen> {
               final labels = homeCategoryLabels;
               if (index == labels.length) {
                 return CategoryChip(
-                  label: 'More',
+                  label: l10n.more,
                   icon: Icons.grid_view_rounded,
                   onTap: () => setState(() => _selectedIndex = _categoriesTab),
                 );
@@ -724,14 +725,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
               final catName = labels[index];
               int? catId;
-              if (catName != 'All') {
+              if (catName != l10n.all) {
                 final match = apiCategories.where((c) => c.name == catName).firstOrNull;
                 catId = match?.id;
               }
 
               return CategoryChip(
                 label: catName,
-                selected: selectedCategory == catName,
+                // "All" is selected whenever no category id is set, so it
+                // stays right after a language change.
+                selected: catName == l10n.all ? selectedCategoryId == null : selectedCategory == catName,
                 onTap: () {
                   _onCategorySelected(catName, catId);
                 },
@@ -775,9 +778,9 @@ class _HomeScreenState extends State<HomeScreen> {
       // A filter change keeps the old results visible under a thin bar, so
       // a slow connection still shows that something is happening.
       if (_isFiltering && !_isLoading)
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(bottom: AppSpace.sm),
-          child: LinearProgressIndicator(semanticsLabel: 'Loading products'),
+          child: LinearProgressIndicator(semanticsLabel: l10n.loadingProducts),
         ),
       if (_isLoading)
         SkeletonProductGrid(gridDelegate: productGridDelegate(context))
@@ -788,7 +791,7 @@ class _HomeScreenState extends State<HomeScreen> {
       else ...[
         // FEATURED (Pro/Premium placements, ranked by the server)
         if (featuredProducts.isNotEmpty) ...[
-          const SectionHeader(title: 'Featured', icon: Icons.star_rounded),
+          SectionHeader(title: l10n.featured, icon: Icons.star_rounded),
           const SizedBox(height: AppSpace.md),
           SizedBox(
             key: const Key('featuredProductsSection'),
@@ -847,14 +850,14 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           children: [
             Text(
-              'Could not load more products.',
+              l10n.couldNotLoadMoreProducts,
               style: context.text.bodySmall,
             ),
             const SizedBox(height: AppSpace.sm),
             OutlinedButton.icon(
               onPressed: _retryLoadMore,
               icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Try again'),
+              label: Text(l10n.tryAgain2),
             ),
           ],
         ),
@@ -1048,7 +1051,7 @@ class _HomeScreenState extends State<HomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(
-          title: 'Bagsak Presyo deals',
+          title: l10n.bagsakPresyoDeals,
           icon: Icons.local_fire_department_rounded,
           iconColor: AppColors.warning,
         ),
@@ -1214,15 +1217,15 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildErrorState() {
     // The raw error is for developers; buyers get what to do next.
     return StateView.offline(
-      title: 'Could not load products',
+      title: l10n.couldNotLoadProducts,
       onAction: _loadInitialData,
     );
   }
 
   // EMPTY PRODUCTS
   Widget _buildEmptyProductsState() {
-    return const StateView.empty(
-      title: 'No products yet',
+    return StateView.empty(
+      title: l10n.noProductsYet,
       icon: Icons.shopping_basket_outlined,
     );
   }
@@ -1243,15 +1246,15 @@ class _HomeScreenState extends State<HomeScreen> {
     return AppNavBar(
       keyPrefix: 'buyer-nav',
       selectedIndex: selected,
-      items: const [
-        AppNavItem(icon: Icons.home_outlined, activeIcon: Icons.home, label: 'Home'),
-        AppNavItem(icon: Icons.map_outlined, activeIcon: Icons.map, label: 'Map'),
+      items: [
+        AppNavItem(icon: Icons.home_outlined, activeIcon: Icons.home, label: l10n.home),
+        AppNavItem(icon: Icons.map_outlined, activeIcon: Icons.map, label: l10n.map),
         AppNavItem(
           icon: Icons.receipt_long_outlined,
           activeIcon: Icons.receipt_long,
-          label: 'Orders',
+          label: l10n.orders,
         ),
-        AppNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile'),
+        AppNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: l10n.profile),
       ],
       onTap: (index) {
         switch (index) {

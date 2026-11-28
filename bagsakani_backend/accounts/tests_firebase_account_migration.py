@@ -167,6 +167,31 @@ class ExistingAccountMigrationTests(APITestCase):
 
         LogEntry.objects.create(user=juan, object_repr='Juan Farm', action_flag=ADDITION)
 
+        # Seller Agreement and weekly statements.
+        from agreements import services as agreement_services
+        from agreements.models import SellerAgreement
+        from statements.models import (
+            FinancialAdjustment, FinancialAuditLog, FinancialSettings, SellerStatement, StatementGenerationRun,
+        )
+        agreement = SellerAgreement.objects.create(
+            version='test-juan', content='Text', effective_date=now.date(), created_by=juan,
+        )
+        agreement_services.accept(shop, juan, agreement)
+        FinancialSettings.objects.update_or_create(pk=1, defaults={'updated_by': juan})
+        statement = SellerStatement.objects.create(
+            statement_number='SOA-TEST-JUAN', seller=shop, seller_name='Juan Farm', seller_account_id=juan.pk,
+            period_start=now.date(), period_end=now.date(), period_start_at=now, period_end_at=now,
+            generated_at=now, status=SellerStatement.Status.PAID, paid_by=juan, paid_at=now,
+        )
+        FinancialAdjustment.objects.create(
+            seller=shop, kind=FinancialAdjustment.Kind.CORRECTION, gross_amount=Decimal('1.00'), reason='Test',
+            effective_at=now, created_by=juan,
+        )
+        FinancialAuditLog.objects.create(action=FinancialAuditLog.Action.MARKED_PAID, actor=juan, statement=statement)
+        StatementGenerationRun.objects.create(
+            period_start=now.date(), trigger=StatementGenerationRun.Trigger.MANUAL, triggered_by=juan,
+        )
+
         identity = SellerVerification.objects.create(
             user=juan, seller=shop, status=SellerVerification.Status.APPROVED, reviewed_by=juan,
         )

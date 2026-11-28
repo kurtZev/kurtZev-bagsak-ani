@@ -5,6 +5,7 @@ import '../../../theme/app_colors.dart';
 import 'verification_widgets.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 /// Step 4: every automated check is done and the verification waits for an
 /// admin. Passing the checks never makes the seller verified by itself.
 class VerificationResultScreen extends StatelessWidget {
@@ -16,11 +17,11 @@ class VerificationResultScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final pending = state.isPending;
     return VerificationScaffold(
-      title: 'Verification submitted',
+      title: l10n.verificationSubmitted,
       step: 3,
       bottom: VerificationPrimaryButton(
         key: const ValueKey('verification_done'),
-        label: 'Done',
+        label: l10n.done,
         onPressed: () => Navigator.pop(context),
       ),
       child: Column(
@@ -40,14 +41,13 @@ class VerificationResultScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.lg),
           Text(
-            pending ? 'Thank you! Your verification is under review.' : 'Your verification was sent.',
+            pending ? l10n.thankYouYourVerificationIsUnder : l10n.yourVerificationWasSent,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: AppTextSize.headline, fontWeight: FontWeight.bold, color: AppColors.primaryText),
           ),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'A BagsakAni admin will review your checks. We will send you a notification when they are done. '
-            'You can keep selling in the meantime.',
+            l10n.aBagsakaniAdminWillReviewYour,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: AppTextSize.bodyLarge, color: AppColors.secondaryText, height: 1.45),
           ),

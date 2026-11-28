@@ -9,6 +9,8 @@ import '../../utils/subscription_errors.dart';
 import '../../widgets/subscription_widgets.dart';
 import 'product_repository_screen.dart';
 import 'shop_banner_editor.dart';
+import 'seller_agreement_screen.dart';
+import 'seller_statements_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
 
@@ -16,16 +18,17 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 String _money(dynamic v) {
   final d = double.tryParse(v?.toString() ?? '') ?? 0;
   return formatPeso(d);
 }
 
 String _date(DateTime d) {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  final months = [l10n.monthJan, l10n.monthFeb, l10n.monthMar, l10n.monthApr, l10n.monthMay, l10n.monthJun, l10n.monthJul, l10n.monthAug, l10n.monthSep, l10n.monthOct, l10n.monthNov, l10n.monthDec];
   final l = d.toLocal();
   final h = l.hour % 12 == 0 ? 12 : l.hour % 12;
-  return '${months[l.month - 1]} ${l.day}, $h:${l.minute.toString().padLeft(2, '0')} ${l.hour >= 12 ? 'PM' : 'AM'}';
+  return '${months[l.month - 1]} ${l.day}, $h:${l.minute.toString().padLeft(2, '0')} ${l.hour >= 12 ? l10n.timePm : l10n.timeAm}';
 }
 
 String _ymd(DateTime d) =>
@@ -157,40 +160,52 @@ class _SellerToolsScreenState extends State<SellerToolsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
-      appBar: _appBar(context, 'Seller Tools'),
+      appBar: _appBar(context, l10n.sellerTools),
       body: _page([
         _tile(
+          icon: Icons.receipt_long_outlined,
+          title: l10n.statementOfAccount,
+          subtitle: l10n.statementOfAccountSubtitle,
+          screen: () => const SellerStatementsScreen(),
+        ),
+        _tile(
+          icon: Icons.gavel_rounded,
+          title: l10n.sellerAgreement,
+          subtitle: l10n.sellerAgreementSubtitle,
+          screen: () => const SellerAgreementScreen(),
+        ),
+        _tile(
           icon: Icons.insights_outlined,
-          title: 'Sales & Store Analytics',
-          subtitle: 'Sales summary for everyone; views, carts and peak hours on Pro.',
+          title: l10n.salesStoreAnalytics,
+          subtitle: l10n.salesSummaryForEveryoneViewsCarts,
           screen: () => const SellerAnalyticsScreen(),
         ),
         _tile(
           icon: Icons.local_offer_outlined,
-          title: 'Scheduled Bagsak Presyo',
-          subtitle: 'Plan a sale that starts and ends on its own.',
+          title: l10n.scheduledBagsakPresyo,
+          subtitle: l10n.planASaleThatStartsAnd,
           feature: PlanFeature.scheduledSale,
           screen: () => const ScheduledSalesScreen(),
         ),
         _tile(
           icon: Icons.palette_outlined,
-          title: 'Store Customization',
-          subtitle: 'Banner, operating days and delivery capacity.',
+          title: l10n.storeCustomization,
+          subtitle: l10n.bannerOperatingDaysAndDeliveryCapacity,
           feature: PlanFeature.storeCustomization,
           screen: () => const StoreCustomizationScreen(),
         ),
         _tile(
           icon: Icons.add_location_alt_outlined,
-          title: 'Store Locations',
-          subtitle: 'Farms, pickup points and warehouses (up to 10).',
+          title: l10n.storeLocations,
+          subtitle: l10n.farmsPickupPointsAndWarehousesUp,
           feature: PlanFeature.multipleLocations,
           requiredPlan: 'Premium',
           screen: () => const SellerLocationsScreen(),
         ),
         _tile(
           icon: Icons.download_outlined,
-          title: 'Sales Report',
-          subtitle: 'Download your sales for any date range.',
+          title: l10n.salesReport,
+          subtitle: l10n.downloadYourSalesForAnyDate,
           feature: PlanFeature.salesReport,
           requiredPlan: 'Premium',
           screen: () => const SalesReportScreen(),
@@ -250,13 +265,13 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
     final a = _advanced;
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
-      appBar: _appBar(context, 'Analytics'),
+      appBar: _appBar(context, l10n.analytics),
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
           : RefreshIndicator(
               onRefresh: _load,
               child: _page([
-                Text('Sales summary',
+                Text(l10n.salesSummary,
                     style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
                 const SizedBox(height: AppSpace.sm),
                 if (_error != null)
@@ -264,65 +279,65 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
                 else if (s != null)
                   _card(
                     child: Wrap(spacing: 28, runSpacing: 12, children: [
-                      _stat('Total sales', _money(s['total_sales'])),
-                      _stat('Orders', '${s['total_orders'] ?? 0}'),
-                      _stat('Completed', '${s['completed_orders'] ?? 0}'),
-                      _stat('Last 30 days', _money((s['last_30_days'] as Map?)?['revenue'])),
+                      _stat(l10n.totalSales, _money(s['total_sales'])),
+                      _stat(l10n.orders, '${s['total_orders'] ?? 0}'),
+                      _stat(l10n.completed, '${s['completed_orders'] ?? 0}'),
+                      _stat(l10n.last30Days, _money((s['last_30_days'] as Map?)?['revenue'])),
                     ]),
                   ),
                 const SizedBox(height: AppSpace.sm),
-                Text('Store analytics (last 30 days)',
+                Text(l10n.storeAnalyticsLast30Days,
                     style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700, color: AppColors.primaryText)),
                 const SizedBox(height: AppSpace.sm),
                 if (a == null)
                   LockedFeatureCard(
-                    title: 'Advanced analytics',
+                    title: l10n.advancedAnalytics,
                     message: _advancedError == null
-                        ? 'Product views, add-to-cart vs orders, best sellers and peak buying hours.'
+                        ? l10n.productViewsAddToCartVs
                         : SubscriptionErrors.describe(_advancedError!),
                   )
                 else ...[
                   _card(
                     child: Wrap(spacing: 28, runSpacing: 12, children: [
-                      _stat('Product views', '${a['product_views'] ?? 0}'),
-                      _stat('Add to cart', '${a['add_to_cart'] ?? 0}'),
-                      _stat('Orders', '${a['orders'] ?? 0}'),
-                      _stat('Revenue', _money(a['revenue'])),
-                      _stat('Cart → order', a['cart_to_order_rate'] == null ? '—' : '${a['cart_to_order_rate']}%'),
+                      _stat(l10n.productViews, '${a['product_views'] ?? 0}'),
+                      _stat(l10n.addToCart2, '${a['add_to_cart'] ?? 0}'),
+                      _stat(l10n.orders, '${a['orders'] ?? 0}'),
+                      _stat(l10n.revenue, _money(a['revenue'])),
+                      _stat(l10n.cartOrder, a['cart_to_order_rate'] == null ? '—' : '${a['cart_to_order_rate']}%'),
                     ]),
                   ),
                   _card(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Add to cart vs orders', style: TextStyle(fontWeight: FontWeight.w700)),
+                      Text(l10n.addToCartVsOrders, style: TextStyle(fontWeight: FontWeight.w700)),
                       const SizedBox(height: AppSpace.sm),
-                      _bar('Add to cart', (a['add_to_cart'] as num?)?.toDouble() ?? 0, _maxOf(a)),
-                      _bar('Orders', (a['orders'] as num?)?.toDouble() ?? 0, _maxOf(a)),
+                      _bar(l10n.addToCart2, (a['add_to_cart'] as num?)?.toDouble() ?? 0, _maxOf(a)),
+                      _bar(l10n.orders, (a['orders'] as num?)?.toDouble() ?? 0, _maxOf(a)),
                     ]),
                   ),
                   _card(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Best-selling products', style: TextStyle(fontWeight: FontWeight.w700)),
+                      Text(l10n.bestSellingProducts, style: TextStyle(fontWeight: FontWeight.w700)),
                       const SizedBox(height: AppSpace.sm),
                       if ((a['best_selling_products'] as List? ?? const []).isEmpty)
-                        Text('No sales in this period yet.', style: TextStyle(color: AppColors.secondaryText)),
+                        Text(l10n.noSalesInThisPeriodYet, style: TextStyle(color: AppColors.secondaryText)),
                       for (final row in (a['best_selling_products'] as List? ?? const []).whereType<Map>())
                         ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
                           title: Text('${row['product_name']}'),
-                          subtitle: Text('${row['quantity_sold']} sold · ${row['orders']} orders'),
+                          subtitle: Text(l10n.soldOrders(row['quantity_sold'], row['orders'])),
                           trailing: Text(_money(row['revenue']), style: const TextStyle(fontWeight: FontWeight.w700)),
                         ),
                     ]),
                   ),
                   _card(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Peak buying hours', style: TextStyle(fontWeight: FontWeight.w700)),
+                      Text(l10n.peakBuyingHours, style: TextStyle(fontWeight: FontWeight.w700)),
                       const SizedBox(height: AppSpace.sm),
                       if ((a['peak_buying_hours'] as List? ?? const []).isEmpty)
-                        Text('No orders in this period yet.', style: TextStyle(color: AppColors.secondaryText)),
+                        Text(l10n.noOrdersInThisPeriodYet, style: TextStyle(color: AppColors.secondaryText)),
                       for (final h in (a['peak_buying_hours'] as List? ?? const []).whereType<Map>())
-                        Text('${_hour(h['hour'])} — ${h['orders']} order(s)'),
+                        Text(l10n.orderS(_hour(h['hour']), h['orders'])),
                     ]),
                   ),
                 ],
@@ -436,7 +451,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
   Future<void> _save() async {
     final pct = double.tryParse(_discount.text.trim());
     if (_selected.isEmpty || pct == null || _start == null || _end == null) {
-      _snack('Choose products, a discount, and the start and end time.');
+      _snack(l10n.chooseProductsADiscountAndThe);
       return;
     }
     setState(() => _saving = true);
@@ -449,10 +464,10 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
       );
       _selected.clear();
       _start = _end = null;
-      _snack('Sale scheduled. It will start and end automatically.');
+      _snack(l10n.saleScheduledItWillStartAnd);
       await _load();
     } catch (e) {
-      if (mounted) await showSubscriptionErrorDialog(context, e, title: 'Cannot schedule sale');
+      if (mounted) await showSubscriptionErrorDialog(context, e, title: l10n.cannotScheduleSale);
     }
     if (mounted) setState(() => _saving = false);
   }
@@ -465,7 +480,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
     final products = ProductRepository.instance.products.where((p) => p.isActive).toList();
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
-      appBar: _appBar(context, 'Scheduled Sales'),
+      appBar: _appBar(context, l10n.scheduledSales),
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
           // A failed load shows the error instead of an empty form, so
@@ -474,7 +489,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
               ? Center(
                   child: SingleChildScrollView(
                     child: StateView.offline(
-                      title: 'Could not load your scheduled sales',
+                      title: l10n.couldNotLoadYourScheduledSales,
                       onAction: () {
                         setState(() => _loading = true);
                         _load();
@@ -484,14 +499,14 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                 )
           : _page([
               if (!_unlocked)
-                const LockedFeatureCard(
-                  title: 'Scheduled Bagsak Presyo',
-                  message: 'Schedule discounts that start and end automatically, and notify buyers when they begin.',
+                LockedFeatureCard(
+                  title: l10n.scheduledBagsakPresyo,
+                  message: l10n.scheduleDiscountsThatStartAndEnd,
                 )
               else
                 _card(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('New sale', style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.body)),
+                    Text(l10n.newSale, style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.body)),
                     const SizedBox(height: AppSpace.sm),
                     for (final p in products)
                       CheckboxListTile(
@@ -506,7 +521,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                     TextField(
                       controller: _discount,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'Discount (%)'),
+                      decoration: InputDecoration(labelText: l10n.discount),
                     ),
                     const SizedBox(height: AppSpace.sm),
                     Wrap(spacing: 8, runSpacing: 8, children: [
@@ -516,7 +531,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                           if (v != null) setState(() => _start = v);
                         },
                         icon: const Icon(Icons.play_arrow_outlined, size: 16),
-                        label: Text(_start == null ? 'Starts' : _date(_start!)),
+                        label: Text(_start == null ? l10n.starts : _date(_start!)),
                       ),
                       OutlinedButton.icon(
                         onPressed: () async {
@@ -524,7 +539,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                           if (v != null) setState(() => _end = v);
                         },
                         icon: const Icon(Icons.stop_outlined, size: 16),
-                        label: Text(_end == null ? 'Ends' : _date(_end!)),
+                        label: Text(_end == null ? l10n.ends2 : _date(_end!)),
                       ),
                     ]),
                     const SizedBox(height: AppSpace.md),
@@ -533,14 +548,14 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                       child: ElevatedButton(
                         onPressed: _saving ? null : _save,
                         style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
-                        child: Text(_saving ? 'Saving…' : 'Schedule sale'),
+                        child: Text(_saving ? l10n.saving : l10n.scheduleSale),
                       ),
                     ),
                   ]),
                 ),
-              const Text('Your sales', style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.body)),
+              Text(l10n.yourSales, style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.body)),
               const SizedBox(height: AppSpace.sm),
-              if (_sales.isEmpty) Text('No scheduled sales yet.', style: TextStyle(color: AppColors.secondaryText)),
+              if (_sales.isEmpty) Text(l10n.noScheduledSalesYet, style: TextStyle(color: AppColors.secondaryText)),
               for (final sale in _sales)
                 _card(
                   child: Row(children: [
@@ -557,7 +572,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                     Text('${sale['phase']}', style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w800, color: AppColors.primaryGreen)),
                     if (sale['phase'] == 'SCHEDULED' || sale['phase'] == 'ACTIVE')
                       IconButton(
-                        tooltip: 'Cancel sale',
+                        tooltip: l10n.cancelSale,
                         icon: const Icon(Icons.cancel_outlined),
                         onPressed: () async {
                           await sellerToolsService.cancelScheduledSale(sale['id'] as int);
@@ -582,7 +597,20 @@ class StoreCustomizationScreen extends StatefulWidget {
 }
 
 class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
-  static const _days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+  static const List<String> _days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+  /// Day codes stay as the backend expects them; only the chip text is
+  /// shown in the app language.
+  static String _dayLabel(String code) => switch (code) {
+        'MON' => l10n.dayMon,
+        'TUE' => l10n.dayTue,
+        'WED' => l10n.dayWed,
+        'THU' => l10n.dayThu,
+        'FRI' => l10n.dayFri,
+        'SAT' => l10n.daySat,
+        'SUN' => l10n.daySun,
+        _ => code,
+      };
   final Set<String> _selectedDays = {};
   final TextEditingController _capacity = TextEditingController();
   final TextEditingController _deliveryNotes = TextEditingController();
@@ -662,10 +690,10 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showAppSnackBar(
-            SnackBar(content: const Text('Store settings saved.'), backgroundColor: AppColors.primaryGreen));
+            SnackBar(content: Text(l10n.storeSettingsSaved), backgroundColor: AppColors.primaryGreen));
       }
     } catch (e) {
-      if (mounted) await showSubscriptionErrorDialog(context, e, title: 'Cannot save store settings');
+      if (mounted) await showSubscriptionErrorDialog(context, e, title: l10n.cannotSaveStoreSettings);
     }
     if (mounted) setState(() => _saving = false);
   }
@@ -674,7 +702,7 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
-      appBar: _appBar(context, 'Store Customization'),
+      appBar: _appBar(context, l10n.storeCustomization),
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
           // A failed load shows the error instead of an empty form, so
@@ -683,7 +711,7 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
               ? Center(
                   child: SingleChildScrollView(
                     child: StateView.offline(
-                      title: 'Could not load your store settings',
+                      title: l10n.couldNotLoadYourStoreSettings,
                       onAction: () {
                         setState(() => _loading = true);
                         _load();
@@ -693,14 +721,14 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                 )
           : _page([
               if (!_unlocked)
-                const LockedFeatureCard(
-                  title: 'Store customization',
-                  message: 'Add a store banner, set opening hours and days, and cap daily deliveries.',
+                LockedFeatureCard(
+                  title: l10n.storeCustomization2,
+                  message: l10n.addAStoreBannerSetOpening,
                 )
               else ...[
                 _card(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Banner', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text(l10n.banner, style: TextStyle(fontWeight: FontWeight.w700)),
                     const SizedBox(height: AppSpace.sm),
                     if (_bannerUrl != null && _bannerUrl!.isNotEmpty)
                       ClipRRect(
@@ -709,20 +737,20 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                             errorBuilder: (_, _, _) => const SizedBox.shrink()),
                       )
                     else
-                      Text('No banner yet.', style: TextStyle(color: AppColors.secondaryText)),
+                      Text(l10n.noBannerYet, style: TextStyle(color: AppColors.secondaryText)),
                     const SizedBox(height: AppSpace.sm),
                     OutlinedButton.icon(
                       onPressed: _saving ? null : _editBanner,
                       icon: const Icon(Icons.image_outlined, size: 16),
                       label: Text(
-                        _bannerUrl != null && _bannerUrl!.isNotEmpty ? 'Change banner' : 'Upload banner',
+                        _bannerUrl != null && _bannerUrl!.isNotEmpty ? l10n.changeBanner : l10n.uploadBanner,
                       ),
                     ),
                   ]),
                 ),
                 _card(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Opening hours', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text(l10n.openingHours, style: TextStyle(fontWeight: FontWeight.w700)),
                     const SizedBox(height: AppSpace.sm),
                     Wrap(spacing: 8, children: [
                       OutlinedButton(
@@ -730,22 +758,22 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                           final t = await showTimePicker(context: context, initialTime: _open ?? const TimeOfDay(hour: 6, minute: 0));
                           if (t != null) setState(() => _open = t);
                         },
-                        child: Text(_open == null ? 'Opens' : 'Opens ${_open!.format(context)}'),
+                        child: Text(_open == null ? l10n.opens : l10n.opens2(_open!.format(context))),
                       ),
                       OutlinedButton(
                         onPressed: () async {
                           final t = await showTimePicker(context: context, initialTime: _close ?? const TimeOfDay(hour: 17, minute: 0));
                           if (t != null) setState(() => _close = t);
                         },
-                        child: Text(_close == null ? 'Closes' : 'Closes ${_close!.format(context)}'),
+                        child: Text(_close == null ? l10n.closes : l10n.closes2(_close!.format(context))),
                       ),
                     ]),
                     const SizedBox(height: AppSpace.md),
-                    const Text('Operating days', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text(l10n.operatingDays, style: TextStyle(fontWeight: FontWeight.w700)),
                     Wrap(spacing: 6, children: [
                       for (final d in _days)
                         FilterChip(
-                          label: Text(d),
+                          label: Text(_dayLabel(d)),
                           selected: _selectedDays.contains(d),
                           selectedColor: AppColors.elevatedSurface,
                           onSelected: (v) => setState(() => v ? _selectedDays.add(d) : _selectedDays.remove(d)),
@@ -755,15 +783,15 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                 ),
                 _card(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Delivery', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text(l10n.delivery, style: TextStyle(fontWeight: FontWeight.w700)),
                     TextField(
                       controller: _capacity,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Max delivery orders per day (blank = no limit)'),
+                      decoration: InputDecoration(labelText: l10n.maxDeliveryOrdersPerDayBlank),
                     ),
                     TextField(
                       controller: _deliveryNotes,
-                      decoration: const InputDecoration(labelText: 'Delivery notes shown to buyers'),
+                      decoration: InputDecoration(labelText: l10n.deliveryNotesShownToBuyers),
                     ),
                   ]),
                 ),
@@ -772,7 +800,7 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                   child: ElevatedButton(
                     onPressed: _saving ? null : _save,
                     style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
-                    child: Text(_saving ? 'Saving…' : 'Save'),
+                    child: Text(_saving ? l10n.saving : l10n.save),
                   ),
                 ),
               ],
@@ -792,13 +820,13 @@ class SellerLocationsScreen extends StatefulWidget {
 }
 
 class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
-  static const _types = {
-    'MAIN_FARM': 'Main farm',
-    'PICKUP_POINT': 'Pickup point',
-    'STORE': 'Store',
-    'SECONDARY_FARM': 'Secondary farm',
-    'WAREHOUSE': 'Warehouse',
-    'OTHER': 'Other',
+  static Map<String, String> get _types => {
+    'MAIN_FARM': l10n.mainFarm,
+    'PICKUP_POINT': l10n.pickupPoint,
+    'STORE': l10n.store,
+    'SECONDARY_FARM': l10n.secondaryFarm,
+    'WAREHOUSE': l10n.warehouse,
+    'OTHER': l10n.other,
   };
 
   Map<String, dynamic> _data = const {};
@@ -829,7 +857,7 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
     // than here as soon as showDialog returns.
     final location = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => const _AddLocationDialog(types: _types),
+      builder: (_) => _AddLocationDialog(types: _types),
     );
     if (location == null) return;
     try {
@@ -837,7 +865,7 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
       await _load();
       subscriptionService.syncWithBackend();
     } catch (e) {
-      if (mounted) await showSubscriptionErrorDialog(context, e, title: 'Cannot add location');
+      if (mounted) await showSubscriptionErrorDialog(context, e, title: l10n.cannotAddLocation);
     }
   }
 
@@ -848,14 +876,14 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
     final limit = (_data['limit'] as num?)?.toInt() ?? 0;
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
-      appBar: _appBar(context, 'Store Locations'),
+      appBar: _appBar(context, l10n.storeLocations),
       floatingActionButton: canManage && results.length < limit
           ? FloatingActionButton.extended(
               onPressed: _add,
               backgroundColor: AppColors.primaryGreen,
               foregroundColor: AppColors.onPrimary,
               icon: const Icon(Icons.add_location_alt_outlined),
-              label: const Text('Add location'),
+              label: Text(l10n.addLocation),
             )
           : null,
       body: _loading
@@ -866,7 +894,7 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
               ? Center(
                   child: SingleChildScrollView(
                     child: StateView.offline(
-                      title: 'Could not load your shop locations',
+                      title: l10n.couldNotLoadYourShopLocations,
                       onAction: () {
                         setState(() => _loading = true);
                         _load();
@@ -876,13 +904,12 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
                 )
           : _page([
               if (!canManage)
-                const LockedFeatureCard(
-                  title: 'Multiple locations',
+                LockedFeatureCard(
+                  title: l10n.multipleLocations,
                   requiredPlan: 'Premium',
-                  message: 'Add up to 10 farms, pickup points, stores or warehouses. '
-                      'Saved locations are kept if your plan changes.',
+                  message: l10n.addUpTo10FarmsPickup,
                 ),
-              if (canManage) UsageMeter(label: 'Locations', used: results.length, limit: limit),
+              if (canManage) UsageMeter(label: l10n.locations, used: results.length, limit: limit),
               for (final loc in results)
                 _card(
                   child: Row(children: [
@@ -896,7 +923,7 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
                       ]),
                     ),
                     IconButton(
-                      tooltip: 'Remove',
+                      tooltip: l10n.remove,
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () async {
                         await sellerToolsService.deleteLocation(loc['id'] as int);
@@ -942,24 +969,24 @@ class _AddLocationDialogState extends State<_AddLocationDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add location'),
+      title: Text(l10n.addLocation),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Name')),
+          TextField(controller: _name, decoration: InputDecoration(labelText: l10n.name)),
           DropdownButtonFormField<String>(
             initialValue: _type,
             items: [for (final e in widget.types.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
             onChanged: (v) => setState(() => _type = v ?? _type),
-            decoration: const InputDecoration(labelText: 'Type'),
+            decoration: InputDecoration(labelText: l10n.type),
           ),
-          TextField(controller: _address, decoration: const InputDecoration(labelText: 'Address')),
-          TextField(controller: _lat, decoration: const InputDecoration(labelText: 'Latitude'), keyboardType: TextInputType.number),
-          TextField(controller: _lon, decoration: const InputDecoration(labelText: 'Longitude'), keyboardType: TextInputType.number),
-          TextField(controller: _contact, decoration: const InputDecoration(labelText: 'Contact number')),
+          TextField(controller: _address, decoration: InputDecoration(labelText: l10n.address)),
+          TextField(controller: _lat, decoration: InputDecoration(labelText: l10n.latitude), keyboardType: TextInputType.number),
+          TextField(controller: _lon, decoration: InputDecoration(labelText: l10n.longitude), keyboardType: TextInputType.number),
+          TextField(controller: _contact, decoration: InputDecoration(labelText: l10n.contactNumber)),
         ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, <String, dynamic>{
             'name': _name.text.trim(),
@@ -969,7 +996,7 @@ class _AddLocationDialogState extends State<_AddLocationDialog> {
             'longitude': _lon.text.trim(),
             'contact_number': _contact.text.trim(),
           }),
-          child: const Text('Save'),
+          child: Text(l10n.save),
         ),
       ],
     );
@@ -1018,7 +1045,7 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
       final url = await sellerToolsService.salesReportDownloadUrl(start: _ymd(_range.start), end: _ymd(_range.end));
       await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } catch (e) {
-      if (mounted) await showSubscriptionErrorDialog(context, e, title: 'Cannot download report');
+      if (mounted) await showSubscriptionErrorDialog(context, e, title: l10n.cannotDownloadReport);
     }
   }
 
@@ -1027,13 +1054,13 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
     final r = _report;
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
-      appBar: _appBar(context, 'Sales Report'),
+      appBar: _appBar(context, l10n.salesReport),
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
           : _page([
               if (_error != null)
                 LockedFeatureCard(
-                  title: 'Downloadable sales report',
+                  title: l10n.downloadableSalesReport,
                   requiredPlan: 'Premium',
                   message: SubscriptionErrors.describe(_error!),
                 )
@@ -1054,13 +1081,13 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
                         }
                       },
                       icon: const Icon(Icons.date_range_outlined, size: 16),
-                      label: Text('${r['start_date']} to ${r['end_date']}'),
+                      label: Text(l10n.to(r['start_date'], r['end_date'])),
                     ),
                     const SizedBox(height: AppSpace.md),
                     Wrap(spacing: 28, runSpacing: 12, children: [
-                      _stat('Total sales', _money(r['total_sales'])),
-                      _stat('Orders', '${r['total_orders']}'),
-                      _stat('Quantity sold', '${r['total_quantity_sold']}'),
+                      _stat(l10n.totalSales, _money(r['total_sales'])),
+                      _stat(l10n.orders, '${r['total_orders']}'),
+                      _stat(l10n.quantitySold, '${r['total_quantity_sold']}'),
                     ]),
                     const SizedBox(height: AppSpace.md),
                     SizedBox(
@@ -1068,7 +1095,7 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
                       child: ElevatedButton.icon(
                         onPressed: _download,
                         icon: const Icon(Icons.download_outlined),
-                        label: const Text('Download CSV'),
+                        label: Text(l10n.downloadCsv),
                         style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
                       ),
                     ),
@@ -1076,15 +1103,15 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
                 ),
                 _card(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Products sold', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text(l10n.productsSold, style: TextStyle(fontWeight: FontWeight.w700)),
                     if ((r['products'] as List? ?? const []).isEmpty)
-                      Text('No sales in this range.', style: TextStyle(color: AppColors.secondaryText)),
+                      Text(l10n.noSalesInThisRange, style: TextStyle(color: AppColors.secondaryText)),
                     for (final p in (r['products'] as List? ?? const []).whereType<Map>())
                       ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: Text('${p['product_name']}'),
-                        subtitle: Text('${p['quantity_sold']} sold'),
+                        subtitle: Text(l10n.sold(p['quantity_sold'])),
                         trailing: Text(_money(p['revenue'])),
                       ),
                   ]),

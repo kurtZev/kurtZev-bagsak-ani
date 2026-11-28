@@ -1,4 +1,5 @@
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Display data for the BagsakAni plans.
 ///
@@ -56,13 +57,32 @@ class SubscriptionPlan {
 
   bool get isUnlimitedProducts => maximumProducts < 0;
 
+  /// [description] in the app language (the built-in plans), or as given.
+  String get descriptionText => switch (id) {
+        'trial' => l10n.planDescriptionTrial,
+        'free' => l10n.planDescriptionFree,
+        'pro' => l10n.planDescriptionPro,
+        'premium' => l10n.planDescriptionPremium,
+        _ => description,
+      };
+
+  /// [label] ("Most Popular") in the app language.
+  String? get labelText => switch (label) {
+        'Most Popular' => l10n.planLabelMostPopular,
+        'Best for Growing Sellers' => l10n.planLabelBestForGrowing,
+        _ => label,
+      };
+
+  /// [aiScanPeriod] ("per month") in the app language.
+  String get aiScanPeriodText => localizedScanPeriod(aiScanPeriod);
+
   bool get isPaid => id == pro.id || id == premium.id;
 
   /// "1 month" / "3 months".
   String get durationLabel {
-    if (durationDays >= 90) return '3 months';
-    if (durationDays >= 28) return '1 month';
-    return '$durationDays days';
+    if (durationDays >= 90) return l10n.n3Months;
+    if (durationDays >= 28) return l10n.n1Month;
+    return l10n.days(durationDays);
   }
 
   String get formattedPrice => price == 0 ? '₱0' : '${formatPeso(price)} / $durationLabel';
@@ -190,3 +210,13 @@ class SubscriptionPlan {
   @override
   int get hashCode => id.hashCode;
 }
+
+/// A scan period as the plans and the server write it ("per month",
+/// "per 3 months", "during the trial") in the app language; anything else is
+/// returned unchanged.
+String localizedScanPeriod(String period) => switch (period.trim().toLowerCase()) {
+      'per month' => l10n.scanPeriodPerMonth,
+      'per 3 months' => l10n.scanPeriodPer3Months,
+      'during the trial' => l10n.scanPeriodDuringTrial,
+      _ => period,
+    };

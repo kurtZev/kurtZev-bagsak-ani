@@ -12,6 +12,7 @@ import '../theme/app_colors.dart';
 import 'app_snackbar.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 /// "Meet-Up Location" card inside Order Details.
 ///
@@ -153,8 +154,8 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
     if (result != null) {
       setState(() => _state = result);
       _toast(result.sharingEnabled
-          ? 'Meet-up location sent. Your seller can now see where you are.'
-          : 'Meet-up location sent to your seller.');
+          ? l10n.meetUpLocationSentYourSeller
+          : l10n.meetUpLocationSentToYour);
     }
     await _load();
   }
@@ -170,8 +171,8 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
         setState(() {
           _resumeIssue = permission;
           _resumeError = permission == LocationPermissionState.serviceDisabled
-              ? 'Unable to get your current location. Please make sure GPS is enabled and try again.'
-              : 'Location access is required to share your meet-up location with the seller.';
+              ? l10n.unableToGetYourCurrentLocation
+              : l10n.locationAccessIsRequiredToShare;
         });
         return;
       }
@@ -196,11 +197,11 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
     try {
       final state = await meetupLiveSharing.stop(widget.orderId);
       if (mounted && state != null) setState(() => _state = state);
-      _toast('Location sharing stopped. Your seller can no longer see your live location.');
+      _toast(l10n.locationSharingStoppedYourSellerCan);
     } on MeetupLocationException catch (e) {
       // Updates from this phone have already stopped; the server will hide
       // the stale pin on its own, but say so plainly.
-      _toast('${e.message} Your location is no longer being sent.', error: true);
+      _toast(l10n.yourLocationIsNoLongerBeing(e.message), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -266,7 +267,7 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
             children: [
               Icon(Icons.place_outlined, size: 22, color: AppColors.primaryGreen),
               const SizedBox(width: AppSpace.sm),
-              Expanded(child: Text('Meet-Up Location', style: context.text.titleMedium)),
+              Expanded(child: Text(l10n.meetUpLocation, style: context.text.titleMedium)),
             ],
           ),
           const SizedBox(height: AppSpace.sm),
@@ -295,8 +296,8 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _text(widget.isSeller
-            ? 'Buyer location is temporarily unavailable.'
-            : 'Could not load your meet-up location. Check your connection.'),
+            ? l10n.buyerLocationIsTemporarilyUnavailable
+            : l10n.couldNotLoadYourMeetUp),
         const SizedBox(height: AppSpace.sm),
         TextButton.icon(
           onPressed: () {
@@ -304,7 +305,7 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
             _load();
           },
           icon: const Icon(Icons.refresh),
-          label: const Text('Try again'),
+          label: Text(l10n.tryAgain2),
         ),
       ],
     );
@@ -320,33 +321,33 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (!state.buyerReady) ...[
-          _text('Tap below when you are ready. Your seller will see where to meet you.'),
+          _text(l10n.tapBelowWhenYouAreReady),
           const SizedBox(height: AppSpace.md),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: _busy ? null : _openConfirm,
               icon: const Icon(Icons.where_to_vote_outlined),
-              label: const Text('Ready for Meet-Up'),
+              label: Text(l10n.readyForMeetUp),
             ),
           ),
         ] else ...[
-          _statusChip(Icons.check_circle, 'Ready for Meet-Up', AppColors.primaryGreen),
+          _statusChip(Icons.check_circle, l10n.readyForMeetUp, AppColors.primaryGreen),
           const SizedBox(height: AppSpace.xs),
-          _text('Your meet-up point was sent to the seller.'),
+          _text(l10n.yourMeetUpPointWasSent),
           const SizedBox(height: AppSpace.sm),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: _busy ? null : _openConfirm,
               icon: const Icon(Icons.edit_location_alt_outlined),
-              label: const Text('Change Meet-Up Location'),
+              label: Text(l10n.changeMeetUpLocation),
             ),
           ),
         ],
         const Divider(height: AppSpace.xl),
         Text(
-          'Live Location Sharing',
+          l10n.liveLocationSharing,
           style: TextStyle(
             color: AppColors.primaryText,
             fontSize: AppTextSize.body,
@@ -355,13 +356,12 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
         ),
         const SizedBox(height: AppSpace.xs),
         if (sharingOn) ...[
-          _statusChip(Icons.circle, 'ON', AppColors.primaryGreen),
+          _statusChip(Icons.circle, l10n.onLabel, AppColors.primaryGreen),
           const SizedBox(height: AppSpace.xs),
-          _text('Your seller can see your current location while you are traveling '
-              'to the meet-up. Keep BagsakAni open while you travel.'),
+          _text(l10n.yourSellerCanSeeYourCurrent),
           if (lastSent != null) ...[
             const SizedBox(height: AppSpace.xs),
-            _muted('Last sent: ${meetupTimeAgo(lastSent).toLowerCase()}'),
+            _muted(l10n.lastSent(meetupTimeAgo(lastSent).toLowerCase())),
           ],
           if (problem != null) ...[
             const SizedBox(height: AppSpace.xs),
@@ -377,15 +377,15 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
                 side: BorderSide(color: AppColors.error),
               ),
               icon: const Icon(Icons.location_disabled_outlined),
-              label: const Text('Stop Sharing'),
+              label: Text(l10n.stopSharing),
             ),
           ),
         ] else ...[
-          _statusChip(Icons.circle_outlined, 'OFF', AppColors.secondaryText),
+          _statusChip(Icons.circle_outlined, l10n.off, AppColors.secondaryText),
           const SizedBox(height: AppSpace.xs),
           _text(state.sharingEnabled
-              ? 'Sharing is on but this phone is not sending your location.'
-              : 'Your seller cannot see your live location.'),
+              ? l10n.sharingIsOnButThisPhone
+              : l10n.yourSellerCannotSeeYourLive),
           if (_resumeError != null) ...[
             const SizedBox(height: AppSpace.xs),
             _warning(_resumeError!),
@@ -394,7 +394,7 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
               TextButton.icon(
                 onPressed: _openSettings,
                 icon: const Icon(Icons.settings_outlined),
-                label: const Text('Open Settings'),
+                label: Text(l10n.openSettings),
               ),
           ],
           const SizedBox(height: AppSpace.md),
@@ -403,7 +403,7 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
             child: OutlinedButton.icon(
               onPressed: _busy ? null : _startSharing,
               icon: const Icon(Icons.share_location_outlined),
-              label: Text(state.sharingEnabled ? 'Resume Sharing' : 'Share Live Location'),
+              label: Text(state.sharingEnabled ? l10n.resumeSharing : l10n.shareLiveLocation),
             ),
           ),
           if (state.sharingEnabled) ...[
@@ -412,7 +412,7 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
               width: double.infinity,
               child: TextButton(
                 onPressed: _busy ? null : _stopSharing,
-                child: const Text('Stop Sharing'),
+                child: Text(l10n.stopSharing),
               ),
             ),
           ],
@@ -428,15 +428,15 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
 
     String message;
     if (live != null && !live.isStale) {
-      message = 'Buyer is currently sharing their location.';
+      message = l10n.buyerIsCurrentlySharingTheirLocation;
     } else if (live != null) {
-      message = 'Buyer location is temporarily unavailable.';
+      message = l10n.buyerLocationIsTemporarilyUnavailable;
     } else if (state.sharingEnabled) {
-      message = 'Buyer turned on sharing. Waiting for their location…';
+      message = l10n.buyerTurnedOnSharingWaitingFor;
     } else if (state.buyerReady) {
-      message = 'Buyer is ready and chose a meet-up point. Live location is off.';
+      message = l10n.buyerIsReadyAndChoseA;
     } else {
-      message = 'The buyer has not shared their location yet.';
+      message = l10n.theBuyerHasNotSharedTheir;
     }
 
     return Column(
@@ -445,18 +445,18 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
         if (fix != null)
           _statusChip(
             live != null ? Icons.person_pin_circle : Icons.where_to_vote,
-            live != null ? 'Buyer Location' : 'Meet-up point',
+            live != null ? l10n.buyerLocation : l10n.meetUpPoint,
             live != null && !live.isStale ? AppColors.primaryGreen : AppColors.secondaryText,
           ),
         const SizedBox(height: AppSpace.xs),
         _text(message),
         if (fix != null && distance != null) ...[
           const SizedBox(height: AppSpace.xs),
-          _muted('${meetupDistanceLabel(distance)} from your store'),
+          _muted(l10n.fromYourStore(meetupDistanceLabel(distance))),
         ],
         if (live != null) ...[
           const SizedBox(height: AppSpace.xs),
-          _muted('Last updated: ${meetupTimeAgo(live.time)}'),
+          _muted(l10n.lastUpdated(meetupTimeAgo(live.time))),
         ],
         if (fix != null) ...[
           const SizedBox(height: AppSpace.md),
@@ -465,7 +465,7 @@ class _MeetupLocationSectionState extends State<MeetupLocationSection>
             child: ElevatedButton.icon(
               onPressed: _openSellerMap,
               icon: const Icon(Icons.map_outlined),
-              label: Text(live != null ? 'View Live Location' : 'View Meet-Up Point'),
+              label: Text(live != null ? l10n.viewLiveLocation : l10n.viewMeetUpPoint),
             ),
           ),
         ],

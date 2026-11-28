@@ -1,5 +1,6 @@
 import '../utils/media_url.dart';
 import 'seller.dart' show parseFollowersCount;
+import 'package:bagsak_ani/localization/l10n.dart';
 
 int? _parseId(dynamic raw) {
   if (raw is int) return raw;
@@ -14,7 +15,7 @@ enum FollowListKind {
   /// The path segment under `/api/users/{id}/`.
   String get path => name;
 
-  String get title => this == FollowListKind.followers ? 'Followers' : 'Following';
+  String get title => this == FollowListKind.followers ? l10n.followers : l10n.following;
 }
 
 /// An account's follow figures as the backend reports them, returned by

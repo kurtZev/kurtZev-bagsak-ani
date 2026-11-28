@@ -15,6 +15,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
 
@@ -88,12 +89,12 @@ class _CartScreenState extends State<CartScreen> {
                           color: AppColors.primaryGreen,
                           size: 26,
                         ),
-                        tooltip: 'Back',
+                        tooltip: l10n.back,
                       ),
 
                       Expanded(
                         child: Text(
-                          'Cart',
+                          l10n.cart2,
                           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
@@ -194,7 +195,7 @@ class _CartScreenState extends State<CartScreen> {
                   ? null
                   : () => cart.selectAll(!cart.allSelected),
               child: Text(
-                'Select all (${cart.count})',
+                l10n.selectAll(cart.count),
                 style: context.text.titleSmall,
               ),
             ),
@@ -209,7 +210,7 @@ class _CartScreenState extends State<CartScreen> {
       return SkeletonList(
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.sm),
         itemCount: 3,
-        semanticLabel: 'Loading cart',
+        semanticLabel: l10n.loadingCart,
         itemBuilder: (_, _) => const SkeletonCartItem(),
       );
     }
@@ -225,14 +226,14 @@ class _CartScreenState extends State<CartScreen> {
                 // A failed load is not an empty cart.
                 if (cart.error != null)
                   StateView.offline(
-                    title: 'Could not load your cart',
+                    title: l10n.couldNotLoadYourCart,
                     message: cart.error,
                     onAction: () => cart.fetchCart(),
                   )
                 else
-                const StateView.empty(
-                  title: 'Your cart is empty',
-                  message: 'Products you add will show up here.',
+                StateView.empty(
+                  title: l10n.yourCartIsEmpty,
+                  message: l10n.productsYouAddWillShowUp,
                   icon: Icons.shopping_cart_outlined,
                 ),
               ],
@@ -263,9 +264,9 @@ class _CartScreenState extends State<CartScreen> {
     if (!removed) return;
     messenger.showAppSnackBar(
       SnackBar(
-        content: Text('Removed ${item.product.name}'),
+        content: Text(l10n.removed(item.product.name)),
         action: SnackBarAction(
-          label: 'Undo',
+          label: l10n.undo,
           onPressed: () => cart.add(
             item.product,
             quantity: item.quantity,
@@ -289,7 +290,7 @@ class _CartScreenState extends State<CartScreen> {
           children: [
             Flexible(
               child: Text(
-                'Total',
+                l10n.total,
                 style: context.text.titleMedium,
               ),
             ),
@@ -305,7 +306,7 @@ class _CartScreenState extends State<CartScreen> {
           ],
         ),
         Text(
-          'Delivery fee is added at checkout',
+          l10n.deliveryFeeIsAddedAtCheckout,
           style: context.text.bodySmall,
         ),
         const SizedBox(height: AppSpace.md),
@@ -337,7 +338,7 @@ class _CartScreenState extends State<CartScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
               child: Text(
-                cart.selectedCount == 0 ? 'Select items to checkout' : 'Checkout',
+                cart.selectedCount == 0 ? l10n.selectItemsToCheckout : l10n.checkout,
                 style: const TextStyle(
                   fontSize: AppTextSize.bodyLarge,
                   fontWeight: FontWeight.w700,

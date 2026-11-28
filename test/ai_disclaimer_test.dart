@@ -21,7 +21,7 @@ void main() {
 
   for (final palette in [AppPalette.light, AppPalette.dark]) {
     testWidgets('renders in ${palette.brightness.name} mode with themed colors', (tester) async {
-      await _pump(tester, const AiDisclaimer(detail: kFreshnessDisclaimer), palette: palette);
+      await _pump(tester, AiDisclaimer(detail: kFreshnessDisclaimer), palette: palette);
       expect(find.text(kAiAccuracyDisclaimer), findsOneWidget);
       expect(find.text(kFreshnessDisclaimer), findsOneWidget);
       expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
@@ -46,7 +46,7 @@ void main() {
       child: MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: const AiDisclaimer(showsPercentage: true, detail: kFreshnessDisclaimer),
+            child: AiDisclaimer(showsPercentage: true, detail: kFreshnessDisclaimer),
           ),
         ),
       ),
