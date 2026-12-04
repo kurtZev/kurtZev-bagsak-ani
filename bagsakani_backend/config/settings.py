@@ -345,7 +345,24 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # CORS Configuration
 # https://github.com/adamchainz/django-cors-headers
 
-CORS_ALLOW_ALL_ORIGINS = os.getenv('CORS_ALLOW_ALL_ORIGINS', 'True').lower() in ('true', '1', 't', 'yes')
+# Any origin is allowed only in local development (DEBUG on). In production
+# list the Flutter Web PWA's exact origin(s), e.g.
+# CORS_ALLOWED_ORIGINS=https://bagsakani-app.web.app,https://bagsakani-app.firebaseapp.com
+# The Android/iOS apps are not browsers and are unaffected by CORS.
+CORS_ALLOW_ALL_ORIGINS = os.getenv('CORS_ALLOW_ALL_ORIGINS', str(DEBUG)).lower() in ('true', '1', 't', 'yes')
+if CORS_ALLOW_ALL_ORIGINS and not DEBUG:
+    print('WARNING: CORS_ALLOW_ALL_ORIGINS is ignored with DEBUG off; set CORS_ALLOWED_ORIGINS instead.')
+    CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOWED_ORIGINS = [
+    origin.strip().rstrip('/')
+    for origin in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',')
+    if origin.strip()
+]
+if not DEBUG:
+    _insecure_origins = [o for o in CORS_ALLOWED_ORIGINS if not o.startswith('https://')]
+    if _insecure_origins:
+        print(f'WARNING: dropping non-HTTPS CORS origins with DEBUG off: {_insecure_origins}')
+        CORS_ALLOWED_ORIGINS = [o for o in CORS_ALLOWED_ORIGINS if o.startswith('https://')]
 # The Flutter app authenticates with a Bearer header, never cookies, so it does
 # not need credentialed CORS. Allowing credentials together with every origin
 # would let any website read API responses using a signed-in admin's session

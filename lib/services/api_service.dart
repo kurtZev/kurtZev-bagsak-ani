@@ -83,17 +83,36 @@ class ApiService {
   /// The hosted backend on Render, used by every build unless overridden.
   static const String hostedBaseUrl = 'https://bagsakani-backend.onrender.com';
 
-  /// Overridable at build time to test against a local Django server:
+  /// Set at build time. Production and development values live in
+  /// dart_defines/prod.json and dart_defines/dev.json:
+  ///   flutter build web --release --dart-define-from-file=dart_defines/prod.json
+  ///   flutter run --dart-define-from-file=dart_defines/dev.json
+  /// A one-off value also works, e.g. a LAN server for a physical device:
   ///   flutter run --dart-define=API_BASE_URL=http://192.168.1.5:8000
   /// (Physical devices can also use `adb reverse tcp:8000 tcp:8000` with
   /// API_BASE_URL=http://127.0.0.1:8000.)
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
 
   static String get defaultBaseUrl {
-    if (_envBaseUrl.isNotEmpty) {
-      return _envBaseUrl;
+    final url = _envBaseUrl.trim().isNotEmpty ? _envBaseUrl.trim() : hostedBaseUrl;
+    _requireHttpsInRelease(url);
+    return url.endsWith('/') ? url.substring(0, url.length - 1) : url;
+  }
+
+  /// A release build must talk to the API over HTTPS: tokens travel in the
+  /// Authorization header, and an HTTPS-served PWA cannot call an http:// API
+  /// anyway (mixed content). Loopback stays allowed so a release build can be
+  /// tried against a local Django server.
+  static void _requireHttpsInRelease(String url) {
+    if (!kReleaseMode) return;
+    final uri = Uri.tryParse(url);
+    final isLoopback = uri != null &&
+        (uri.host == 'localhost' || uri.host == '127.0.0.1' || uri.host == '[::1]' || uri.host == '::1');
+    if (uri == null || (uri.scheme != 'https' && !isLoopback)) {
+      throw StateError(
+        'API_BASE_URL must be an https:// URL in release builds (got "$url").',
+      );
     }
-    return hostedBaseUrl;
   }
 
   static String baseUrl = defaultBaseUrl;
