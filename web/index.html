@@ -16,9 +16,36 @@
   -->
   <base href="$FLUTTER_BASE_HREF">
 
+  <!-- Public entry point: a first-time visitor in a browser is sent to the
+       landing page (welcome/), which lets them choose web or mobile. Never
+       redirected: the installed app, anyone who has used the app on this
+       device (it stores "flutter."-prefixed settings), anyone who already
+       chose "Continue on Web", any app route (#/...), "?app" links, and
+       offline loads (the offline worker may serve this page for welcome/). -->
+  <script>
+    (function () {
+      try {
+        if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) return;
+        if (location.hash.length > 1 || /[?&]app(=|&|$)/.test(location.search)) return;
+        if (location.pathname.indexOf('/welcome') !== -1 || navigator.onLine === false) return;
+        var store = window.localStorage;
+        if (store.getItem('bagsakani.landing.seen')) return;
+        for (var i = 0; i < store.length; i++) {
+          if (String(store.key(i)).indexOf('flutter.') === 0) return;
+        }
+        location.replace('welcome/');
+      } catch (e) { /* storage blocked: just open the app */ }
+    })();
+  </script>
+
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="BagsakAni: fresh produce straight from local farmers, with Anita AI to help you shop.">
+
+  <!-- PWA: browser toolbar / installed-app title bar colour and app name.
+       Kept in step with theme_color and name in manifest.json. -->
+  <meta name="theme-color" content="#175B2A">
+  <meta name="application-name" content="BagsakAni">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -42,5 +69,31 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
+
+  <!-- Offline support: registers BagsakAni's app-shell service worker
+       (bagsakani_sw.js). It stores only the app's own files, never API data.
+       On the first visit the worker starts after the app has already loaded,
+       so the page then hands it the list of files it loaded to keep. -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('bagsakani_sw.js').then(function () {
+          return navigator.serviceWorker.ready;
+        }).then(function (registration) {
+          setTimeout(function () {
+            var urls = performance.getEntriesByType('resource').map(function (entry) {
+              return entry.name;
+            });
+            urls.push(location.href);
+            if (registration.active) {
+              registration.active.postMessage({ type: 'BAGSAKANI_CACHE_URLS', urls: urls });
+            }
+          }, 5000);
+        }).catch(function (error) {
+          console.warn('BagsakAni offline support is unavailable:', error);
+        });
+      });
+    }
+  </script>
 </body>
 </html>
