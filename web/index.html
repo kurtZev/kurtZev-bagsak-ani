@@ -16,23 +16,19 @@
   -->
   <base href="$FLUTTER_BASE_HREF">
 
-  <!-- Public entry point: a first-time visitor in a browser is sent to the
-       landing page (welcome/), which lets them choose web or mobile. Never
-       redirected: the installed app, anyone who has used the app on this
-       device (it stores "flutter."-prefixed settings), anyone who already
-       chose "Continue on Web", any app route (#/...), "?app" links, and
-       offline loads (the offline worker may serve this page for welcome/). -->
+  <!-- Public entry point: every new browser visit is sent to the landing
+       page (welcome/), which lets the visitor choose web or mobile. Not
+       redirected: the installed app, a tab where the visitor already chose
+       "Continue on Web" (so reloads stay in the app), app routes (#/...),
+       "?app" links, and offline loads (the offline worker may serve this
+       page for welcome/). -->
   <script>
     (function () {
       try {
         if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) return;
         if (location.hash.length > 1 || /[?&]app(=|&|$)/.test(location.search)) return;
         if (location.pathname.indexOf('/welcome') !== -1 || navigator.onLine === false) return;
-        var store = window.localStorage;
-        if (store.getItem('bagsakani.landing.seen')) return;
-        for (var i = 0; i < store.length; i++) {
-          if (String(store.key(i)).indexOf('flutter.') === 0) return;
-        }
+        if (window.sessionStorage.getItem('bagsakani.landing.continued')) return;
         location.replace('welcome/');
       } catch (e) { /* storage blocked: just open the app */ }
     })();

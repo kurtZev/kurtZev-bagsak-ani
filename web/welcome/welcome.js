@@ -18,7 +18,10 @@
       iosUrl: ''
     }
   };
-  var SEEN_KEY = 'bagsakani.landing.seen';
+  // Set for this browser tab only, so reloading inside the app does not
+  // bounce back here; a new visit (new tab or window) shows the landing again.
+  var CONTINUED_KEY = 'bagsakani.landing.continued';
+  var THEME_KEY = 'bagsakani.landing.theme';
 
   // ---------------------------------------------------------------------
   // Device detection
@@ -47,7 +50,7 @@
   }
 
   function goWeb() {
-    try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) { /* private mode */ }
+    try { sessionStorage.setItem(CONTINUED_KEY, '1'); } catch (e) { /* storage blocked */ }
     location.href = appUrl;
   }
 
@@ -234,6 +237,33 @@
     toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   });
   menu.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', closeMenu); });
+
+  // ---------------------------------------------------------------------
+  // Light / dark theme (initial value is set in index.html before paint)
+  // ---------------------------------------------------------------------
+  var themeBtn = document.querySelector('[data-theme-toggle]');
+  var themeMeta = document.querySelector('meta[name="theme-color"]');
+  function applyTheme(theme, save) {
+    document.documentElement.setAttribute('data-theme', theme);
+    themeMeta.setAttribute('content', theme === 'light' ? '#F8FAF8' : '#0D1712');
+    themeBtn.setAttribute('aria-label', theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
+    if (save) { try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }
+  }
+  applyTheme(document.documentElement.getAttribute('data-theme') || 'dark', false);
+  themeBtn.addEventListener('click', function () {
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light', true);
+  });
+  // Follow the device setting until the visitor picks one themselves.
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(prefers-color-scheme: light)');
+    var follow = function (e) {
+      var saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
+      if (!saved) applyTheme(e.matches ? 'light' : 'dark', false);
+    };
+    if (mq.addEventListener) mq.addEventListener('change', follow);
+    else if (mq.addListener) mq.addListener(follow);
+  }
 
   // ---------------------------------------------------------------------
   // Reveal animations and footer year
