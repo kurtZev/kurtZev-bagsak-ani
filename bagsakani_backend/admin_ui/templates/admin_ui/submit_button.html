@@ -1,0 +1,16 @@
+{% comment %}
+The final Accept / Reject button of a review form.
+  tone           accept (blue) | reject (red) | secondary
+  label          button text, without the icon
+  loading_label  shown while the request runs, e.g. "Approving…"
+  confirm_title  when set, a confirmation dialog opens first
+  confirm_body   the dialog's message
+  confirm_label  the dialog's confirm button (defaults to label)
+{% endcomment %}
+<button type="submit" class="ba-btn btn-{{ tone }}"
+  data-loading-label="{{ loading_label }}"
+  {% if confirm_title %}data-confirm-title="{{ confirm_title }}" data-confirm-body="{{ confirm_body }}"
+  data-confirm-label="{{ confirm_label|default:label }}" data-confirm-tone="{{ tone }}"{% endif %}>
+  <span class="ba-btn-icon" aria-hidden="true">{% if tone == 'accept' %}✓{% elif tone == 'reject' %}✕{% else %}↻{% endif %}</span>
+  <span class="ba-btn-label">{{ label }}</span>
+</button>

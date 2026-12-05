@@ -19,6 +19,10 @@ class IsBuyer(BasePermission):
 class IsSeller(BasePermission):
     """
     Allows access only to authenticated users with active seller capabilities or administrators.
+
+    The SELLER role alone is not enough: it can be chosen at sign-up, so it
+    only picks the starting experience. Selling needs an approved
+    SellerProfile, as in the product and category permissions.
     """
     message = "Access restricted to sellers only. You must have an active seller profile."
 
@@ -27,13 +31,7 @@ class IsSeller(BasePermission):
             return False
         if request.user.role == User.Role.ADMIN or request.user.is_staff or request.user.is_superuser:
             return True
-        if request.user.role == User.Role.SELLER:
-            return True
-        if getattr(request.user, 'is_seller', False):
-            return True
-        if hasattr(request.user, 'seller_profile') and request.user.seller_profile.is_approved:
-            return True
-        return False
+        return bool(getattr(request.user, 'is_seller', False))
 
 
 class IsAdminRole(BasePermission):

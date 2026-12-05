@@ -1,13 +1,22 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
+import '../../models/paginated.dart';
 import '../../models/product.dart';
 import '../../models/category.dart';
-import '../../services/api_service.dart';
 import '../../services/product_service.dart';
-import '../../services/cart_service.dart';
+import '../../widgets/motion.dart';
+import '../../widgets/product_card.dart';
+import '../../widgets/search_bar.dart';
+import '../../widgets/top_nav_actions.dart';
 import '../product/product_detail_screen.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class CategoriesScreen extends StatefulWidget {
   final VoidCallback? onBack;
 
@@ -18,26 +27,29 @@ class CategoriesScreen extends StatefulWidget {
 }
 
 class _CategoriesScreenState extends State<CategoriesScreen> {
-  final List<String> _defaultCategoryLabels = [
-    'All',
-    'Vegetables',
-    'Fruits',
-    'Grains',
-    'Root Crops',
-    'Herbs',
-    'Other Produce',
-  ];
-
   List<Category> _apiCategories = [];
   List<Product> _products = [];
 
-  String _selectedCategory = 'All';
+  String _selectedCategory = l10n.all;
   int? _selectedCategoryId;
+  final TextEditingController _searchController = TextEditingController();
   String _searchText = '';
-  bool _searchOpen = false;
   bool _isLoading = true;
   String? _errorMessage;
   Timer? _debounce;
+
+  // Bumped on every product request so a slow response for a previously
+  // tapped category can't overwrite the products of the current one.
+  int _productRequestId = 0;
+
+  // Paging state. This screen renders as a plain Column inside the Home
+  // screen's scroll view, so it has no scroll position of its own to watch --
+  // the next page is requested by an explicit button under the grid rather
+  // than on scroll.
+  int _productPage = 1;
+  bool _hasMoreProducts = false;
+  bool _isLoadingMore = false;
+  bool _loadMoreFailed = false;
 
   @override
   void initState() {
@@ -48,6 +60,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -57,6 +70,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       _errorMessage = null;
     });
 
+    final requestId = ++_productRequestId;
     try {
       final catFuture = productService.getCategories();
       final prodFuture = productService.getProducts(
@@ -68,7 +82,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       if (mounted) {
         setState(() {
           _apiCategories = results[0] as List<Category>;
-          _products = results[1] as List<Product>;
+          if (requestId == _productRequestId) {
+            final firstPage = results[1] as PaginatedResult<Product>;
+            _products = firstPage.items;
+            _productPage = firstPage.page;
+            _hasMoreProducts = firstPage.hasMore;
+            _loadMoreFailed = false;
+          }
           _isLoading = false;
         });
       }
@@ -83,23 +103,66 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   }
 
   Future<void> _fetchFilteredProducts() async {
+    final requestId = ++_productRequestId;
     try {
-      final products = await productService.getProducts(
+      final firstPage = await productService.getProducts(
         categoryId: _selectedCategoryId,
         search: _searchText.isNotEmpty ? _searchText : null,
       );
-      if (mounted) {
+      if (mounted && requestId == _productRequestId) {
         setState(() {
-          _products = products;
+          // A new category or search is a new result set: paging restarts.
+          _products = firstPage.items;
+          _productPage = firstPage.page;
+          _hasMoreProducts = firstPage.hasMore;
+          _loadMoreFailed = false;
           _errorMessage = null;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && requestId == _productRequestId) {
         setState(() {
           _errorMessage = e.toString();
         });
       }
+    }
+  }
+
+  /// Appends the next page for the current category and search.
+  ///
+  /// Shares the `_productRequestId` guard with the other fetches, so a page
+  /// that arrives after the buyer has switched category is discarded instead
+  /// of being appended to a grid it does not belong to.
+  Future<void> _loadMoreProducts() async {
+    if (_isLoadingMore || !_hasMoreProducts) return;
+
+    final requestId = _productRequestId;
+    setState(() {
+      _isLoadingMore = true;
+      _loadMoreFailed = false;
+    });
+
+    try {
+      final next = await productService.getProducts(
+        categoryId: _selectedCategoryId,
+        search: _searchText.isNotEmpty ? _searchText : null,
+        page: _productPage + 1,
+      );
+      if (!mounted || requestId != _productRequestId) return;
+      setState(() {
+        final seen = _products.map((p) => p.id).toSet();
+        _products = [..._products, ...next.items.where((p) => seen.add(p.id))];
+        _productPage = next.page;
+        _hasMoreProducts = next.hasMore;
+        _isLoadingMore = false;
+      });
+    } catch (e) {
+      debugPrint('[CategoriesScreen] Could not load page ${_productPage + 1}: $e');
+      if (!mounted || requestId != _productRequestId) return;
+      setState(() {
+        _isLoadingMore = false;
+        _loadMoreFailed = true;
+      });
     }
   }
 
@@ -119,60 +182,22 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     });
   }
 
-  List<String> get categoryLabels {
-    if (_apiCategories.isEmpty) {
-      return _defaultCategoryLabels;
-    }
-    final list = ['All'];
-    list.addAll(_apiCategories.map((c) => c.name));
-    return list;
-  }
-
-  Widget _buildProductImage(String? imageSource) {
-    if (imageSource == null || imageSource.trim().isEmpty) {
-      return const Center(
-        child: Icon(Icons.image_outlined, size: 40, color: Color(0xFF175B2A)),
-      );
-    }
-    final trimmed = imageSource.trim();
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return Image.network(
-        trimmed,
-        fit: BoxFit.cover,
-        errorBuilder: (c, e, s) => const Center(
-          child: Icon(Icons.image_outlined, size: 40, color: Color(0xFF175B2A)),
-        ),
-      );
-    }
-    if (trimmed.startsWith('/media/') || trimmed.startsWith('media/')) {
-      final url = trimmed.startsWith('/') ? '${ApiService.baseUrl}$trimmed' : '${ApiService.baseUrl}/$trimmed';
-      return Image.network(
-        url,
-        fit: BoxFit.cover,
-        errorBuilder: (c, e, s) => const Center(
-          child: Icon(Icons.image_outlined, size: 40, color: Color(0xFF175B2A)),
-        ),
-      );
-    }
-    return Image.asset(
-      trimmed,
-      fit: BoxFit.cover,
-      errorBuilder: (c, e, s) => const Center(
-        child: Icon(Icons.image_outlined, size: 40, color: Color(0xFF175B2A)),
-      ),
-    );
-  }
-
-  void _openProductDetail(Product product) {
+  void _openProductDetail(Product product, {Object? heroTag}) {
+    productService.recordProductView(product.id);
     Navigator.push(
       context,
       MaterialPageRoute(
+        // Same arguments as Home, so the product can be bought from here.
         builder: (context) => ProductDetailScreen(
+          productId: product.id,
+          sellerId: product.sellerId,
+          product: product,
+          heroTag: heroTag,
           productName: product.name,
-          productPrice: '₱${product.price.toStringAsFixed(0)}',
-          productUnit: product.unit ?? 'per kg',
+          productPrice: formatPeso(product.currentEffectivePrice),
+          productUnit: product.unit ?? '',
           productImage: product.image ?? '',
-          sellerName: product.seller.isNotEmpty ? product.seller : 'Local Farmer',
+          sellerName: product.seller,
           sellerLocation: product.sellerLocation,
           sellerRating: product.sellerRating,
           sellerImage: product.sellerImage,
@@ -185,17 +210,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const lightGreen = Color(0xFFE8F2EC);
-    const softBorder = Color(0xFFD9E5DC);
-    const softText = Color(0xFF6B756E);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // HEADER
         Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 10),
+          padding: const EdgeInsets.only(top: AppSpace.sm, bottom: AppSpace.md),
           child: Row(
             children: [
               IconButton(
@@ -206,107 +227,76 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     Navigator.maybePop(context);
                   }
                 },
-                icon: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: darkGreen,
+                tooltip: l10n.back,
+                icon: Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.primaryGreen,
+                  size: 26,
                 ),
-                splashRadius: 20,
               ),
 
               Expanded(
                 child: Text(
-                  'Categories',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: darkGreen,
-                          ) ??
-                      const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: darkGreen,
+                  l10n.categories,
+                  style: context.text.titleLarge!.copyWith(
+                        color: AppColors.primaryGreen,
                       ),
                 ),
               ),
 
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () {
-                      setState(() {
-                        _searchOpen = !_searchOpen;
-                      });
-                    },
-                    icon: const Icon(Icons.search_rounded, color: darkGreen),
-                    splashRadius: 20,
-                  ),
-
-                  IconButton(
-                    onPressed: () {},
-                    icon: const Icon(
-                      Icons.favorite_border_rounded,
-                      color: darkGreen,
-                    ),
-                    splashRadius: 20,
-                  ),
-                ],
-              ),
+              const TopNavActions(),
             ],
           ),
         ),
 
-        // SEARCH BAR
-        if (_searchOpen)
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF3F8F4),
-              border: Border.all(color: softBorder),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: TextField(
-              autofocus: true,
-              decoration: const InputDecoration(
-                border: InputBorder.none,
-                hintText: 'Search products, seller, category',
-                hintStyle: TextStyle(color: softText),
-              ),
-              onChanged: _onSearchChanged,
-            ),
-          ),
+        // SEARCH BAR — always visible, like on Home.
+        AppSearchBar(
+          controller: _searchController,
+          onChanged: _onSearchChanged,
+        ),
 
-        // CATEGORY CHIPS
+        const SizedBox(height: AppSpace.lg),
+
+        // CATEGORY CHIPS — "All" plus every category from the API, including
+        // ones that have no products yet.
         Wrap(
           spacing: 8,
           runSpacing: 10,
-          children: categoryLabels.map((label) {
-            final selected = _selectedCategory == label;
-            int? catId;
-            if (label != 'All') {
-              final match = _apiCategories.where((c) => c.name == label).firstOrNull;
-              catId = match?.id;
-            }
+          children: <Category?>[null, ..._apiCategories].map((category) {
+            final label = category?.name ?? l10n.all;
+            final catId = category?.id;
+            final selected = _selectedCategoryId == catId;
 
-            return GestureDetector(
-              onTap: () {
-                _onCategoryTapped(label, catId);
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: selected ? darkGreen : const Color(0xFFF3F8F4),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: selected ? darkGreen : softBorder),
-                ),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: selected ? Colors.white : darkGreen,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+            // Shrinks slightly under the finger; the selected color eases in
+            // quickly rather than snapping.
+            return PressScale(
+              child: GestureDetector(
+                onTap: () {
+                  _onCategoryTapped(label, catId);
+                },
+                child: AnimatedContainer(
+                  duration: AppMotion.fast,
+                  curve: AppMotion.ease,
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.lg,
+                    vertical: AppSpace.md,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected ? AppColors.primaryGreen : AppColors.inputBackground,
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    border: Border.all(color: selected ? AppColors.primaryGreen : AppColors.border),
+                  ),
+                  child: AnimatedDefaultTextStyle(
+                    duration: AppMotion.fast,
+                    curve: AppMotion.ease,
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      color: selected ? AppColors.onPrimary : AppColors.primaryText,
+                      fontSize: AppTextSize.body,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                    child: Text(label),
                   ),
                 ),
               ),
@@ -314,276 +304,106 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           }).toList(),
         ),
 
-        const SizedBox(height: 16),
+        // Category names still on their way from the API: placeholder pills
+        // after "All" instead of an empty row.
+        if (_isLoading && _apiCategories.isEmpty) ...[
+          const SizedBox(height: AppSpace.md),
+          const SkeletonChips(),
+        ],
+
+        const SizedBox(height: AppSpace.lg),
 
         // PRODUCT AREA
         if (_isLoading)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(
-              child: CircularProgressIndicator(color: darkGreen),
-            ),
-          )
+          SkeletonProductGrid(gridDelegate: productGridDelegate(context))
         else if (_errorMessage != null)
-          _buildErrorState(darkGreen: darkGreen, softBorder: softBorder)
+          _buildErrorState()
         else if (_products.isEmpty)
-          _buildEmptyProductsState(
-            darkGreen: darkGreen,
-            softBorder: softBorder,
-            softText: softText,
-          )
-        else
-          _buildProductGrid(
-            darkGreen: darkGreen,
-            lightGreen: lightGreen,
-            softBorder: softBorder,
-            softText: softText,
-          ),
+          _buildEmptyProductsState()
+        else ...[
+          _buildProductGrid(),
+          _buildLoadMore(),
+        ],
       ],
     );
   }
 
-  Widget _buildErrorState({required Color darkGreen, required Color softBorder}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: softBorder),
-      ),
-      child: Column(
-        children: [
-          const Icon(Icons.wifi_off_rounded, size: 40, color: Colors.orange),
-          const SizedBox(height: 10),
-          Text(
-            _errorMessage ?? 'Failed to load products.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF26352B)),
-          ),
-          const SizedBox(height: 12),
-          ElevatedButton(
-            onPressed: _loadData,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: darkGreen,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            child: const Text('Retry'),
-          ),
-        ],
-      ),
+  Widget _buildErrorState() {
+    return StateView.offline(
+      title: l10n.couldNotLoadProducts,
+      onAction: _loadData,
     );
   }
 
   // EMPTY PRODUCTS STATE
-  Widget _buildEmptyProductsState({
-    required Color darkGreen,
-    required Color softBorder,
-    required Color softText,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 45),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: softBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x08000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 70,
-            height: 70,
-            decoration: const BoxDecoration(
-              color: Color(0xFFE8F2EC),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.shopping_basket_outlined,
-              size: 34,
-              color: Color(0xFF75A67C),
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          const Text(
-            'No products available yet',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF26352B),
-            ),
-          ),
-
-          const SizedBox(height: 6),
-
-          Text(
-            'Products will appear here when sellers add them.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, height: 1.4, color: softText),
-          ),
-
-          const SizedBox(height: 18),
-
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF3F8F4),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              _selectedCategory == 'All' ? 'All Categories' : _selectedCategory,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: darkGreen,
-              ),
-            ),
-          ),
-        ],
-      ),
+  Widget _buildEmptyProductsState() {
+    return StateView.empty(
+      title: _selectedCategoryId == null
+          ? l10n.noProductsAvailableYet
+          : l10n.noProductsAvailableIn(_selectedCategory),
+      icon: Icons.shopping_basket_outlined,
     );
   }
 
-  // PRODUCT GRID
-  Widget _buildProductGrid({
-    required Color darkGreen,
-    required Color lightGreen,
-    required Color softBorder,
-    required Color softText,
-  }) {
+  // PRODUCT GRID — the same product card as Home.
+  Widget _buildProductGrid() {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _products.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 0.68,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
+      gridDelegate: productGridDelegate(context),
       itemBuilder: (context, index) {
         final product = _products[index];
+        final heroTag = 'categories-product-$index-${product.id}';
 
         return GestureDetector(
-          onTap: () => _openProductDetail(product),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: softBorder),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x12000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      width: double.infinity,
-                      color: lightGreen,
-                      child: _buildProductImage(product.image),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                Text(
-                  product.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF26352B),
-                    fontSize: 13,
-                  ),
-                ),
-
-                const SizedBox(height: 4),
-
-                Text(
-                  product.seller.isNotEmpty ? product.seller : 'Local Farmer',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Color(0xFF6B756E), fontSize: 11),
-                ),
-
-                const SizedBox(height: 8),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '₱${product.price.toStringAsFixed(0)}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF26352B),
-                            fontSize: 13,
-                          ),
-                        ),
-
-                        Text(
-                          product.unit ?? 'per kg',
-                          style: const TextStyle(
-                            color: Color(0xFF6B756E),
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    ElevatedButton(
-                      onPressed: () {
-                        cartService.add(product);
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Added to cart')),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2E7D4F),
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 0),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: const Text('+ Add'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          onTap: () => _openProductDetail(product, heroTag: heroTag),
+          child: ProductCard(product: product, heroTag: heroTag),
         );
       },
+    );
+  }
+
+  /// Under the grid: the control that pulls the next page, a spinner while it
+  /// is in flight, or a retry when it failed. Nothing once the last page has
+  /// arrived.
+  Widget _buildLoadMore() {
+    if (_isLoadingMore) {
+      return const Padding(
+        padding: EdgeInsets.only(top: AppSpace.xl),
+        child: Center(
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+        ),
+      );
+    }
+
+    if (!_hasMoreProducts) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.xl),
+      child: Column(
+        children: [
+          if (_loadMoreFailed) ...[
+            Text(
+              l10n.couldNotLoadMoreProducts,
+              style: context.text.bodySmall,
+            ),
+            const SizedBox(height: AppSpace.sm),
+          ],
+          OutlinedButton.icon(
+            onPressed: _loadMoreProducts,
+            icon: Icon(
+              _loadMoreFailed ? Icons.refresh : Icons.expand_more_rounded,
+              size: 18,
+            ),
+            label: Text(_loadMoreFailed ? l10n.tryAgain2 : l10n.showMore),
+          ),
+        ],
+      ),
     );
   }
 }

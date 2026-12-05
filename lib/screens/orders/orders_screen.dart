@@ -3,10 +3,20 @@ import 'package:flutter/material.dart';
 import '../../models/order.dart';
 import '../../services/cart_service.dart';
 import '../../services/order_service.dart';
+import '../../widgets/safe_network_image.dart';
 import '../cart/cart_screen.dart';
 import 'track_order_screen.dart';
 import 'order_details_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
+import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/widgets/state_view.dart';
+import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
 
@@ -15,17 +25,55 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
+  /// Rows animate in on the first load only, not each time they scroll back.
+  final _entranceGate = EntranceGate();
+
   // ORDER FILTERS
-  final List<String> filters = [
-    'All',
-    'To Pay',
-    'To Ship',
-    'To Receive',
-    'Completed',
-    'Cancelled',
+  // A getter, and the choice kept as an index, so the chips follow a
+  // language change without losing the selected filter.
+  List<String> get filters => [
+    l10n.all,
+    l10n.waiting,
+    l10n.preparing,
+    l10n.ready,
+    l10n.completed,
+    l10n.cancelled,
   ];
 
-  String selectedFilter = 'All';
+  int _filterIndex = 0;
+  String get selectedFilter => filters[_filterIndex];
+
+  bool _loading = false;
+
+  /// True while Buy Again is adding items, so a second tap adds nothing twice.
+  bool _buyingAgain = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// Loads the buyer's orders from the server, so statuses the seller changed
+  /// (shipped, completed) and orders from other sessions always show.
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    await orderService.fetchOrders();
+    if (mounted) setState(() => _loading = false);
+  }
+
+  /// True while an order screen is being opened, so a quick double tap on a
+  /// card or its button pushes exactly one screen.
+  bool _opening = false;
+
+  Future<void> _open(Widget screen) async {
+    if (_opening) return;
+    _opening = true;
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    _opening = false;
+    // A cancellation or receipt made inside is already in the shared cache.
+    if (mounted) setState(() {});
+  }
 
   // GET FILTERED ORDERS
   List<Order> get filteredOrders {
@@ -37,7 +85,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
 
     // Show all orders
-    if (selectedFilter == 'All') {
+    if (_filterIndex == 0) {
       return items;
     }
 
@@ -49,27 +97,23 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const softText = Color(0xFF6B756E);
-    const softBorder = Color(0xFFD9E5DC);
-    const lightGreen = Color(0xFFF3F8F4);
 
     final orders = filteredOrders;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F7),
+      backgroundColor: AppColors.primaryBackground,
 
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 720),
 
             child: Column(
               children: [
                 // HEADER
                 Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.fromLTRB(4, 8, 14, 8),
+                  color: AppColors.surface,
+                  padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
                       IconButton(
@@ -78,22 +122,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             Navigator.pop(context);
                           }
                         },
-                        icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: darkGreen,
-                          size: 20,
+                        tooltip: l10n.back,
+                        icon: Icon(
+                          Icons.arrow_back_rounded,
+                          color: AppColors.primaryGreen,
+                          size: 26,
                         ),
                       ),
 
-                      const SizedBox(width: 2),
+                      SizedBox(width: AppSpace.xxs),
 
-                      const Text(
-                        'My Orders',
-                        style: TextStyle(
-                          color: darkGreen,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      Text(
+                        l10n.myOrders,
+                        style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                       ),
                     ],
                   ),
@@ -101,10 +142,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                 // FILTERS
                 Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+                  color: AppColors.surface,
+                  padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xs, AppSpace.lg, AppSpace.md),
                   child: SizedBox(
-                    height: 38,
+                    height: 46,
 
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
@@ -115,39 +156,47 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                         final selected = label == selectedFilter;
 
-                        return GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              selectedFilter = label;
-                            });
-                          },
+                        // Shrinks slightly under the finger; the selected
+                        // color eases in quickly rather than snapping.
+                        return PressScale(
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _filterIndex = filters.indexOf(label);
+                              });
+                            },
 
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-
-                            decoration: BoxDecoration(
-                              color: selected ? lightGreen : Colors.white,
-
-                              borderRadius: BorderRadius.circular(20),
-
-                              border: Border.all(
-                                color: selected ? darkGreen : softBorder,
+                            child: AnimatedContainer(
+                              duration: AppMotion.fast,
+                              curve: AppMotion.ease,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpace.lg,
+                                vertical: AppSpace.sm,
                               ),
-                            ),
 
-                            child: Center(
-                              child: Text(
-                                label,
+                              decoration: BoxDecoration(
+                                color: selected ? AppColors.primaryGreen : AppColors.surface,
 
-                                style: TextStyle(
-                                  color: selected ? darkGreen : softText,
+                                borderRadius: BorderRadius.circular(AppRadius.xl),
 
-                                  fontWeight: FontWeight.w600,
+                                border: Border.all(
+                                  color: selected ? AppColors.primaryGreen : AppColors.border,
+                                ),
+                              ),
 
-                                  fontSize: 12,
+                              child: Center(
+                                child: AnimatedDefaultTextStyle(
+                                  duration: AppMotion.fast,
+                                  curve: AppMotion.ease,
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    color: selected ? AppColors.onPrimary : AppColors.primaryText,
+
+                                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+
+                                    fontSize: AppTextSize.body,
+                                  ),
+                                  child: Text(label),
                                 ),
                               ),
                             ),
@@ -155,27 +204,47 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         );
                       },
 
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      separatorBuilder: (_, _) => const SizedBox(width: AppSpace.sm),
                     ),
                   ),
                 ),
 
                 // EMPTY ORDERS OR ORDERS LIST
                 Expanded(
-                  child: orders.isEmpty
-                      ? _buildEmptyOrders(
-                          context,
-                          darkGreen,
-                          softText,
-                          lightGreen,
+                  child: _loading && orders.isEmpty
+                      ? SkeletonList(
+                          padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.lg),
+                          itemCount: 4,
+                          semanticLabel: l10n.loadingOrders,
+                          itemBuilder: (_, _) => const SkeletonOrderCard(),
                         )
-                      : _buildOrdersList(
-                          context,
-                          orders,
-                          darkGreen,
-                          softText,
-                          softBorder,
-                          lightGreen,
+                      : RefreshIndicator(
+                          color: AppColors.primaryGreen,
+                          onRefresh: _load,
+                          child: orders.isEmpty
+                              ? LayoutBuilder(
+                                  // Scrollable so pull-to-refresh works when empty.
+                                  builder: (context, constraints) => SingleChildScrollView(
+                                    physics: const AlwaysScrollableScrollPhysics(),
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                                      child: _buildEmptyOrders(
+                                        context,
+                                        AppColors.primaryGreen,
+                                        AppColors.secondaryText,
+                                        AppColors.inputBackground,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : _buildOrdersList(
+                                  context,
+                                  orders,
+                                  AppColors.primaryGreen,
+                                  AppColors.secondaryText,
+                                  AppColors.border,
+                                  AppColors.inputBackground,
+                                ),
                         ),
                 ),
               ],
@@ -193,95 +262,43 @@ class _OrdersScreenState extends State<OrdersScreen> {
     Color softText,
     Color lightGreen,
   ) {
+    // A failed load with nothing cached is an error, not "no orders".
+    if (orderService.lastFetchError != null && orderService.orders.isEmpty) {
+      return Center(
+        child: SingleChildScrollView(
+          child: StateView.offline(
+            title: l10n.couldNotLoadYourOrders,
+            message: friendlyError(orderService.lastFetchError,
+                l10n.checkYourInternetConnectionThenTry),
+            onAction: _load,
+          ),
+        ),
+      );
+    }
+
+    // Orders exist, just none with this status.
+    if (_filterIndex != 0 && orderService.orders.isNotEmpty) {
+      return Center(
+        child: SingleChildScrollView(
+          child: StateView.empty(
+            title: l10n.noOrders(selectedFilter.toLowerCase()),
+            message: l10n.ordersWithThisStatusWillShow,
+            icon: Icons.filter_list_off_rounded,
+            actionLabel: l10n.showAllOrders,
+            onAction: () => setState(() => _filterIndex = 0),
+          ),
+        ),
+      );
+    }
+
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
-
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // ORDER ICON
-            Container(
-              width: 90,
-              height: 90,
-
-              decoration: BoxDecoration(
-                color: lightGreen,
-                shape: BoxShape.circle,
-              ),
-
-              child: const Icon(
-                Icons.receipt_long_outlined,
-                size: 45,
-                color: Color(0xFF175B2A),
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // TITLE
-            const Text(
-              'No Orders Yet',
-              textAlign: TextAlign.center,
-
-              style: TextStyle(
-                color: Color(0xFF26352B),
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-
-            const SizedBox(height: 8),
-
-            // DESCRIPTION
-            Text(
-              'You haven’t placed any orders yet.',
-              textAlign: TextAlign.center,
-
-              style: TextStyle(color: softText, fontSize: 13, height: 1.4),
-            ),
-
-            const SizedBox(height: 6),
-
-            Text(
-              'Start shopping for fresh produce and your orders will appear here.',
-              textAlign: TextAlign.center,
-
-              style: TextStyle(color: softText, fontSize: 12, height: 1.4),
-            ),
-
-            const SizedBox(height: 24),
-
-            // START SHOPPING BUTTON
-            SizedBox(
-              width: 150,
-              height: 44,
-
-              child: ElevatedButton(
-                onPressed: () {
-                  if (Navigator.canPop(context)) {
-                    Navigator.pop(context);
-                  }
-                },
-
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: darkGreen,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-
-                child: const Text(
-                  'Start Shopping',
-
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ),
-          ],
+        child: StateView.empty(
+          title: l10n.noOrdersYet,
+          message: l10n.ordersYouPlaceWillShowUp,
+          icon: Icons.receipt_long_outlined,
+          actionLabel: l10n.startShopping,
+          onAction: Navigator.canPop(context) ? () => Navigator.pop(context) : null,
         ),
       ),
     );
@@ -297,7 +314,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     Color lightGreen,
   ) {
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.lg),
 
       itemCount: orders.length,
 
@@ -314,84 +331,43 @@ class _OrdersScreenState extends State<OrdersScreen> {
         final statusColor = _statusColor(order.status);
 
         final actionText = order.status == OrderStatus.completed
-            ? 'Buy Again'
-            : 'Track Order';
+            ? l10n.buyAgain
+            : l10n.trackOrder;
 
-        return InkWell(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => OrderDetailsScreen(order: order),
-              ),
-            );
-          },
+        return Entrance(stagger: true, animate: _entranceGate.animate, child: InkWell(
+          onTap: () => _open(OrderDetailsScreen(order: order)),
 
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
 
           child: Container(
-            margin: const EdgeInsets.only(bottom: 12),
+            margin: const EdgeInsets.only(bottom: AppSpace.md),
 
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(AppSpace.md),
 
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
 
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
 
               border: Border.all(color: softBorder),
 
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0F000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
+
             ),
 
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
-                // PRODUCT IMAGE
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-
-                  child: SizedBox(
-                    width: 82,
-                    height: 82,
-
-                    child: product.image != null
-                        ? Image.asset(
-                            product.image!,
-                            fit: BoxFit.cover,
-
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                color: lightGreen,
-
-                                child: const Icon(
-                                  Icons.image,
-                                  size: 32,
-                                  color: Color(0xFF26352B),
-                                ),
-                              );
-                            },
-                          )
-                        : Container(
-                            color: lightGreen,
-
-                            child: const Icon(
-                              Icons.image,
-                              size: 32,
-                              color: Color(0xFF26352B),
-                            ),
-                          ),
-                  ),
+                // PRODUCT IMAGE — a remote `image_url`, not a bundled asset.
+                SafeNetworkImage(
+                  source: product.image,
+                  width: 76,
+                  height: 76,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  placeholderIconSize: 32,
                 ),
 
-                const SizedBox(width: 12),
+                SizedBox(width: AppSpace.md),
 
                 // ORDER INFORMATION
                 Expanded(
@@ -399,90 +375,64 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
 
                     children: [
-                      // PRODUCT NAME
+                      // PRODUCT NAME (+ how many more items)
                       Text(
-                        product.name,
+                        order.items.length > 1
+                            ? l10n.more2(product.name, order.items.length - 1)
+                            : product.name,
 
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
 
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
 
-                          fontSize: 14,
+                          fontSize: AppTextSize.body,
 
-                          color: Color(0xFF26352B),
+                          color: AppColors.primaryText,
                         ),
                       ),
 
-                      const SizedBox(height: 4),
-
                       // SELLER
-                      Text(
-                        product.seller,
+                      if (product.seller.isNotEmpty)
+                        Text(
+                          product.seller,
 
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
 
-                        style: TextStyle(color: softText, fontSize: 11),
-                      ),
+                          style: context.text.bodySmall,
+                        ),
 
-                      const SizedBox(height: 4),
-
-                      // PRICE + QUANTITY
-                      Row(
-                        children: [
-                          Text(
-                            '₱${product.price.toStringAsFixed(0)}/${product.unit ?? 'kg'}',
-
-                            style: const TextStyle(
-                              color: Color(0xFF26352B),
-
-                              fontWeight: FontWeight.w600,
-
-                              fontSize: 12,
-                            ),
-                          ),
-
-                          const SizedBox(width: 8),
-
-                          Text(
-                            'Qty: ${order.items.fold<int>(0, (sum, item) => sum + item.quantity)}',
-
-                            style: TextStyle(color: softText, fontSize: 11),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 8),
+                      SizedBox(height: AppSpace.sm),
 
                       // STATUS
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 5,
+                          horizontal: AppSpace.md,
+                          vertical: AppSpace.xs,
                         ),
 
                         decoration: BoxDecoration(
                           color: statusColor,
 
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
 
                         child: Text(
-                          order.status.label,
+                          order.statusLabel,
 
-                          style: const TextStyle(
-                            fontSize: 10,
+                          style: TextStyle(
+                            fontSize: AppTextSize.small,
 
                             fontWeight: FontWeight.w700,
 
-                            color: Color(0xFF26352B),
+                            color: AppColors.primaryText,
                           ),
                         ),
                       ),
 
-                      const SizedBox(height: 8),
+                      SizedBox(height: AppSpace.sm),
 
                       // ORDER TOTAL
                       Row(
@@ -490,50 +440,72 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                         children: [
                           Text(
-                            'Order Total:',
+                            l10n.total,
 
-                            style: TextStyle(color: softText, fontSize: 12),
+                            style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
                           ),
 
-                          Text(
-                            '₱${order.total.toStringAsFixed(0)}',
+                          Flexible(
+                            child: Text(
+                              formatPeso(order.total),
 
-                            style: const TextStyle(
-                              color: Color(0xFF26352B),
+                              style: TextStyle(
+                                color: AppColors.primaryText,
 
-                              fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
 
-                              fontSize: 12,
+                                fontSize: AppTextSize.bodyLarge,
+                              ),
                             ),
                           ),
                         ],
                       ),
 
-                      const SizedBox(height: 10),
+                      SizedBox(height: AppSpace.sm),
 
                       // ACTION BUTTON
                       Align(
                         alignment: Alignment.centerRight,
 
-                        child: TextButton(
-                          onPressed: () {
-                            // BUY AGAIN
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            // BUY AGAIN: one request per line, with the same
+                            // option and quantity, and an honest result.
                             if (order.status == OrderStatus.completed) {
+                              if (_buyingAgain) return;
+                              _buyingAgain = true;
+                              final messenger = ScaffoldMessenger.of(context);
+                              final navigator = Navigator.of(context);
+                              var added = 0;
                               for (final item in order.items) {
-                                for (var i = 0; i < item.quantity; i++) {
-                                  cartService.add(item.product);
-                                }
+                                final ok = await cartService.add(
+                                  item.product,
+                                  quantity: item.quantity,
+                                  variant: item.variant,
+                                );
+                                if (ok) added++;
                               }
+                              _buyingAgain = false;
+                              if (!mounted) return;
 
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Items added back to cart'),
-                                ),
-                              );
+                              if (added == 0) {
+                                messenger.showAppSnackBar(SnackBar(
+                                  content: Text(cartService.error ??
+                                      l10n.couldNotAddTheseItemsTo),
+                                  backgroundColor: AppColors.error,
+                                ));
+                                return;
+                              }
+                              messenger.showAppSnackBar(SnackBar(
+                                content: Text(added == order.items.length
+                                    ? l10n.addedToCart
+                                    : l10n.addedOfItemsSomeAreNo(added, order.items.length)),
+                                backgroundColor: added == order.items.length
+                                    ? AppColors.primaryGreen
+                                    : AppColors.warning,
+                              ));
 
-                              Navigator.push(
-                                context,
-
+                              navigator.push(
                                 MaterialPageRoute(
                                   builder: (_) => const CartScreen(),
                                 ),
@@ -543,34 +515,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             }
 
                             // TRACK ORDER
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => TrackOrderScreen(order: order),
-                              ),
-                            );
+                            _open(TrackOrderScreen(order: order));
                           },
 
-                          style: TextButton.styleFrom(
-                            side: const BorderSide(color: Color(0xFF26352B)),
-
-                            foregroundColor: darkGreen,
-
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                           ),
 
                           child: Text(
                             actionText,
                             style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontSize: AppTextSize.body,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -581,7 +537,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               ],
             ),
           ),
-        );
+        ));
       },
     );
   }
@@ -590,19 +546,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Color _statusColor(OrderStatus status) {
     switch (status) {
       case OrderStatus.toPay:
-        return const Color(0xFFFFE8C2);
+        return AppColors.warningSoft;
 
       case OrderStatus.toShip:
-        return const Color(0xFFFFF1B8);
+        return AppColors.warningSoft;
 
       case OrderStatus.toReceive:
-        return const Color(0xFFDDEEFF);
+        return AppColors.elevatedSurface;
 
       case OrderStatus.completed:
-        return const Color(0xFFDFF5E4);
+        return AppColors.elevatedSurface;
 
       case OrderStatus.cancelled:
-        return const Color(0xFFF9D7D7);
+        return AppColors.errorSoft;
     }
   }
 }

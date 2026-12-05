@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../services/subscription_service.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class PaymentMethodScreen extends StatefulWidget {
   final String? selectedPlan;
   final double? price;
@@ -19,26 +24,19 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   String selectedMethod = 'cod';
   bool _isProcessing = false;
 
-  // ============================================================
-  // COLORS
-  // ============================================================
-
-  static const Color primaryGreen = Color(0xFF174D20);
-  static const Color lightGreen = Color(0xFFF1F8F2);
-  static const Color borderGreen = Color(0xFFDDE8DE);
-  static const Color textDark = Color(0xFF27312A);
-  static const Color textGrey = Color(0xFF69726B);
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.primaryBackground,
 
       // ==========================================================
       // BODY
       // ==========================================================
       body: SafeArea(
-        child: Column(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 700),
+            child: Column(
           children: [
             // ======================================================
             // APP BAR
@@ -46,43 +44,33 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
             Container(
               height: 58,
               width: double.infinity,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
                 border: Border(
-                  bottom: BorderSide(color: Color(0xFFE8ECE9), width: 1),
+                  bottom: BorderSide(color: AppColors.border, width: 1),
                 ),
               ),
               child: Row(
                 children: [
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppSpace.xs),
 
                   // Back button
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.of(context).pop();
-                    },
-                    behavior: HitTestBehavior.opaque,
-                    child: const SizedBox(
-                      width: 40,
-                      height: 45,
-                      child: Center(
-                        child: Icon(
-                          Icons.chevron_left_rounded,
-                          size: 30,
-                          color: primaryGreen,
-                        ),
-                      ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    tooltip: l10n.back,
+                    icon: Icon(
+                      Icons.arrow_back_rounded,
+                      size: 26,
+                      color: AppColors.primaryGreen,
                     ),
                   ),
 
-                  const SizedBox(width: 5),
+                  const SizedBox(width: AppSpace.xs),
 
-                  Text(
-                    widget.selectedPlan != null ? 'Subscription Checkout' : 'Payment Methods',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: primaryGreen,
+                  Flexible(
+                    child: Text(
+                      widget.selectedPlan != null ? l10n.payForPlan : l10n.paymentMethods,
+                      style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                     ),
                   ),
                 ],
@@ -94,8 +82,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
             // ======================================================
             Expanded(
               child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(22, 26, 22, 30),
+                padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.xxl),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -103,42 +90,42 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                     if (widget.selectedPlan != null) ...[
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        margin: const EdgeInsets.only(bottom: 22),
+                        padding: const EdgeInsets.all(AppSpace.lg),
+                        margin: const EdgeInsets.only(bottom: AppSpace.xl),
                         decoration: BoxDecoration(
-                          color: lightGreen,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: borderGreen),
+                          color: AppColors.elevatedSurface,
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                          border: Border.all(color: AppColors.border),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Subscription Plan',
+                            Text(
+                              l10n.plan,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppTextSize.body,
                                 fontWeight: FontWeight.w600,
-                                color: textGrey,
+                                color: AppColors.secondaryText,
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: AppSpace.sm),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  'BagSakAni ${widget.selectedPlan}',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: textDark,
+                                Flexible(
+                                  child: Text(
+                                    'BagsakAni ${widget.selectedPlan}',
+                                    style: context.text.titleMedium,
                                   ),
                                 ),
-                                Text(
-                                  '₱${widget.price?.toInt() ?? 0}/month',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: primaryGreen,
+                                Flexible(
+                                  child: Text(
+                                    '${formatPeso(widget.price ?? 0)}/month',
+                                    style: TextStyle(
+                                      fontSize: AppTextSize.bodyLarge,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primaryGreen,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -152,27 +139,21 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                     // SECTION TITLE
                     // ==================================================
                     Text(
-                      widget.selectedPlan != null ? 'Select Payment Method' : 'Saved Payment Methods',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: textGrey,
-                        letterSpacing: 0.15,
-                      ),
+                      l10n.howWillYouPay,
+                      style: context.text.titleMedium,
                     ),
 
-                    const SizedBox(height: 13),
+                    const SizedBox(height: AppSpace.md),
 
                     // ==================================================
                     // CASH ON DELIVERY
                     // ==================================================
                     _PaymentMethodCard(
                       icon: Icons.payments_outlined,
-                      iconBackground: lightGreen,
-                      iconColor: primaryGreen,
-                      title: 'Cash on Delivery',
-                      subtitle: 'Pay when produce arrives',
-                      showDefaultBadge: true,
+                      iconBackground: AppColors.elevatedSurface,
+                      iconColor: AppColors.primaryGreen,
+                      title: l10n.cash,
+                      subtitle: l10n.payInCash,
                       selected: selectedMethod == 'cod',
                       onTap: () {
                         setState(() {
@@ -181,17 +162,17 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.md),
 
                     // ==================================================
                     // GCASH
                     // ==================================================
                     _PaymentMethodCard(
                       icon: Icons.account_balance_wallet_outlined,
-                      iconBackground: const Color(0xFFEAF2FF),
+                      iconBackground: AppColors.elevatedSurface,
                       iconColor: const Color(0xFF1464FF),
                       title: 'GCash',
-                      subtitle: '09XX-XXX-4567',
+                      subtitle: l10n.payWithGcash,
                       selected: selectedMethod == 'gcash',
                       showDelete: widget.selectedPlan == null,
                       onTap: () {
@@ -204,41 +185,31 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.lg),
 
                     // ==================================================
                     // ACTION BUTTON
                     // ==================================================
                     if (widget.selectedPlan != null) ...[
-                      const SizedBox(height: 10),
+                      const SizedBox(height: AppSpace.md),
                       SizedBox(
                         width: double.infinity,
-                        height: 48,
                         child: ElevatedButton(
                           onPressed: _isProcessing ? null : _confirmSubscriptionPayment,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: primaryGreen,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                          ),
                           child: _isProcessing
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 20,
                                   height: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: AppColors.onPrimary,
                                   ),
                                 )
                               : Text(
-                                  'Confirm & Pay ₱${widget.price?.toInt() ?? 0}',
+                                  l10n.pay(formatPeso(widget.price ?? 0)),
                                   style: const TextStyle(
-                                    fontSize: 14,
+                                    fontSize: AppTextSize.bodyLarge,
                                     fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.1,
                                   ),
                                 ),
                         ),
@@ -246,30 +217,21 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                     ] else ...[
                       SizedBox(
                         width: double.infinity,
-                        height: 45,
                         child: ElevatedButton(
                           onPressed: _addPaymentMethod,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: primaryGreen,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
+                            children: [
                               Icon(
                                 Icons.add_rounded,
                                 size: 22,
-                                color: Colors.white,
+                                color: AppColors.onPrimary,
                               ),
-                              SizedBox(width: 8),
+                              SizedBox(width: AppSpace.sm),
                               Text(
-                                'Add Payment Method',
+                                l10n.addPaymentMethod,
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: AppTextSize.body,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 0.1,
                                 ),
@@ -286,34 +248,52 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
           ],
         ),
       ),
-    );
+    ),
+  ),
+);
   }
 
   // ============================================================
   // CONFIRM SUBSCRIPTION PAYMENT
   // ============================================================
 
+  /// Submits the subscription request. The plan stays PENDING — and no Pro or
+  /// Premium benefit unlocks — until an administrator approves it.
   Future<void> _confirmSubscriptionPayment() async {
     setState(() => _isProcessing = true);
 
     final plan = SubscriptionPlan.getById(widget.selectedPlan);
-    await subscriptionService.subscribeToPlan(plan);
+    String message;
+    bool submitted;
+    try {
+      await subscriptionService.subscribeToPlan(
+        plan,
+        paymentMethod: selectedMethod == 'gcash' ? 'GCASH' : 'COD',
+      );
+      message = l10n.requestSentWaitingForApproval;
+      submitted = true;
+    } catch (e) {
+      message = l10n.couldNotSendYourPlanRequest;
+      submitted = false;
+    }
 
     if (mounted) {
       setState(() => _isProcessing = false);
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: Text('Successfully upgraded to BagSakAni ${widget.selectedPlan}!'),
-          backgroundColor: primaryGreen,
+          content: Text(message),
+          backgroundColor: submitted ? AppColors.primaryGreen : AppColors.error,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
         ),
       );
 
-      Navigator.pop(context, true);
+      if (submitted) {
+        Navigator.pop(context, true);
+      }
     }
   }
 
@@ -322,9 +302,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   // ============================================================
 
   void _addPaymentMethod() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Add Payment Method tapped'),
+    ScaffoldMessenger.of(context).showAppSnackBar(
+      SnackBar(
+        content: Text(l10n.addPaymentMethodTapped),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -339,35 +319,35 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text(
-            'Remove GCash?',
+          title: Text(
+            l10n.removeGcash,
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
-          content: const Text(
-            'Are you sure you want to remove this payment method?',
+          content: Text(
+            l10n.areYouSureYouWantTo2,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.pop(context);
               },
-              child: const Text('Cancel', style: TextStyle(color: textGrey)),
+              child: Text(l10n.cancel, style: TextStyle(color: AppColors.secondaryText)),
             ),
             TextButton(
               onPressed: () {
                 Navigator.pop(context);
 
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('GCash payment method removed'),
+                ScaffoldMessenger.of(context).showAppSnackBar(
+                  SnackBar(
+                    content: Text(l10n.gcashPaymentMethodRemoved),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
               },
-              child: const Text('Remove', style: TextStyle(color: Colors.red)),
+              child: Text(l10n.remove, style: TextStyle(color: AppColors.error)),
             ),
           ],
         );
@@ -387,7 +367,6 @@ class _PaymentMethodCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool selected;
-  final bool showDefaultBadge;
   final bool showDelete;
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
@@ -399,7 +378,6 @@ class _PaymentMethodCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.selected,
-    this.showDefaultBadge = false,
     this.showDelete = false,
     this.onTap,
     this.onDelete,
@@ -407,7 +385,6 @@ class _PaymentMethodCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primaryGreen = Color(0xFF174D20);
 
     return GestureDetector(
       onTap: onTap,
@@ -415,12 +392,12 @@ class _PaymentMethodCard extends StatelessWidget {
       child: Container(
         width: double.infinity,
         constraints: const BoxConstraints(minHeight: 70),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(15),
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(
-            color: selected ? primaryGreen : const Color(0xFFDCE6DD),
+            color: selected ? AppColors.primaryGreen : AppColors.border,
             width: selected ? 1.6 : 1,
           ),
         ),
@@ -434,12 +411,12 @@ class _PaymentMethodCard extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(
                 color: iconBackground,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Icon(icon, color: iconColor, size: 21),
             ),
 
-            const SizedBox(width: 11),
+            const SizedBox(width: AppSpace.md),
 
             // ========================================================
             // PAYMENT INFORMATION
@@ -449,55 +426,21 @@ class _PaymentMethodCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Title + Default badge
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          title,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF303832),
-                          ),
-                        ),
-                      ),
-
-                      if (showDefaultBadge) ...[
-                        const SizedBox(width: 7),
-
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEAF4EB),
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: const Text(
-                            'Default',
-                            style: TextStyle(
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF416047),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
+                  Text(
+                    title,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleMedium,
                   ),
 
-                  const SizedBox(height: 3),
+                  const SizedBox(height: AppSpace.xs),
 
                   // Subtitle
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      fontSize: 10.5,
+                    style: TextStyle(
+                      fontSize: AppTextSize.body,
                       fontWeight: FontWeight.w400,
-                      color: Color(0xFF737C75),
+                      color: AppColors.secondaryText,
                     ),
                   ),
                 ],
@@ -511,17 +454,17 @@ class _PaymentMethodCard extends StatelessWidget {
               onTap: onTap,
               behavior: HitTestBehavior.opaque,
               child: SizedBox(
-                width: 32,
-                height: 42,
+                width: 40,
+                height: 48,
                 child: Center(
                   child: Container(
-                    width: 18,
-                    height: 18,
+                    width: 24,
+                    height: 24,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: selected ? primaryGreen : const Color(0xFFB0BEB2),
-                        width: selected ? 5.5 : 1.5,
+                        color: selected ? AppColors.primaryGreen : AppColors.secondaryText,
+                        width: selected ? 7 : 2,
                       ),
                     ),
                   ),
@@ -536,13 +479,13 @@ class _PaymentMethodCard extends StatelessWidget {
               GestureDetector(
                 onTap: onDelete,
                 behavior: HitTestBehavior.opaque,
-                child: const SizedBox(
+                child: SizedBox(
                   width: 30,
                   height: 42,
                   child: Center(
                     child: Icon(
                       Icons.delete_outline_rounded,
-                      color: Color(0xFFFF4141),
+                      color: AppColors.error,
                       size: 20,
                     ),
                   ),

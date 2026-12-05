@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../models/address.dart';
 import '../../services/address_service.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class AddAddressScreen extends StatefulWidget {
   const AddAddressScreen({super.key});
 
@@ -15,9 +19,11 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
   final _phone = TextEditingController();
   final _street = TextEditingController();
   final _postal = TextEditingController();
-  String region = 'Metro Manila';
-  String city = 'Quezon City';
-  String barangay = 'Diliman';
+  // Typed in rather than picked from a short fixed list, which only held
+  // Metro Manila / Benguet places and none of the towns BagsakAni serves.
+  final _barangay = TextEditingController();
+  final _city = TextEditingController();
+  final _province = TextEditingController(text: 'Iloilo');
   bool isDefault = false;
   bool _isSaving = false;
 
@@ -27,6 +33,9 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     _phone.dispose();
     _street.dispose();
     _postal.dispose();
+    _barangay.dispose();
+    _city.dispose();
+    _province.dispose();
     super.dispose();
   }
 
@@ -39,10 +48,9 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         id: '',
         fullName: _name.text.trim(),
         phone: _phone.text.trim(),
-        province: region,
-        region: region,
-        city: city,
-        barangay: barangay,
+        province: _province.text.trim(),
+        city: _city.text.trim(),
+        barangay: _barangay.text.trim(),
         street: _street.text.trim(),
         postalCode: _postal.text.trim(),
         isDefault: isDefault,
@@ -53,8 +61,11 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save address: $e')),
+        ScaffoldMessenger.of(context).showAppSnackBar(
+          SnackBar(
+          content: Text(l10n.couldNotSaveTheAddressPlease),
+          backgroundColor: AppColors.error,
+        ),
         );
       }
     } finally {
@@ -64,38 +75,53 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     }
   }
 
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    bool required = false,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.lg),
+      child: TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        style: const TextStyle(fontSize: AppTextSize.bodyLarge),
+        decoration: InputDecoration(labelText: label),
+        validator: required
+            ? (v) => v == null || v.trim().isEmpty ? l10n.pleaseFillThisIn : null
+            : null,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const softBorder = Color(0xFFD9E5DC);
 
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 700),
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.sm, AppSpace.sm),
                   child: Row(
                     children: [
                       IconButton(
                         onPressed: () => Navigator.maybePop(context),
-                        icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: darkGreen,
+                        tooltip: l10n.back,
+                        icon: Icon(
+                          Icons.arrow_back_rounded,
+                          color: AppColors.primaryGreen,
+                          size: 26,
                         ),
-                        splashRadius: 20,
                       ),
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Add New Address',
-                          style: TextStyle(
-                            color: darkGreen,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          l10n.addAddress,
+                          style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
                     ],
@@ -103,139 +129,45 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.xl),
                     child: Form(
                       key: _formKey,
                       child: Column(
                         children: [
-                          TextFormField(
-                            controller: _name,
-                            decoration: const InputDecoration(
-                              labelText: 'Full Name',
-                            ),
-                            validator: (v) =>
-                                v == null || v.isEmpty ? 'Required' : null,
+                          _field(_name, l10n.name, required: true),
+                          _field(
+                            _phone,
+                            l10n.phoneNumber,
+                            required: true,
+                            keyboardType: TextInputType.phone,
                           ),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _phone,
-                            decoration: const InputDecoration(
-                              labelText: 'Phone Number',
-                            ),
-                            validator: (v) =>
-                                v == null || v.isEmpty ? 'Required' : null,
+                          _field(_street, l10n.houseNoStreetOrPurok, required: true),
+                          _field(_barangay, l10n.barangay, required: true),
+                          _field(_city, l10n.townOrCity, required: true),
+                          _field(_province, l10n.province, required: true),
+                          _field(
+                            _postal,
+                            l10n.postalCode,
+                            required: true,
+                            keyboardType: TextInputType.number,
                           ),
-                          const SizedBox(height: 8),
-                          DropdownButtonFormField(
-                            initialValue: region,
-                            decoration: const InputDecoration(
-                              labelText: 'Region',
-                            ),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'Metro Manila',
-                                child: Text('Metro Manila'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Benguet',
-                                child: Text('Benguet'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Cavite',
-                                child: Text('Cavite'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Laguna',
-                                child: Text('Laguna'),
-                              ),
-                            ],
-                            onChanged: (v) =>
-                                setState(() => region = v as String),
-                          ),
-                          const SizedBox(height: 8),
-                          DropdownButtonFormField(
-                            initialValue: city,
-                            decoration: const InputDecoration(
-                              labelText: 'City / Municipality',
-                            ),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'Quezon City',
-                                child: Text('Quezon City'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Baguio City',
-                                child: Text('Baguio City'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Manila',
-                                child: Text('Manila'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Makati',
-                                child: Text('Makati'),
-                              ),
-                            ],
-                            onChanged: (v) =>
-                                setState(() => city = v as String),
-                          ),
-                          const SizedBox(height: 8),
-                          DropdownButtonFormField(
-                            initialValue: barangay,
-                            decoration: const InputDecoration(
-                              labelText: 'Barangay',
-                            ),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'Diliman',
-                                child: Text('Diliman'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Session Road',
-                                child: Text('Session Road'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'San Antonio',
-                                child: Text('San Antonio'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Bel-Air',
-                                child: Text('Bel-Air'),
-                              ),
-                            ],
-                            onChanged: (v) =>
-                                setState(() => barangay = v as String),
-                          ),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _street,
-                            decoration: const InputDecoration(
-                              labelText: 'Street Address',
-                            ),
-                            validator: (v) =>
-                                v == null || v.isEmpty ? 'Required' : null,
-                          ),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _postal,
-                            decoration: const InputDecoration(
-                              labelText: 'Postal Code',
-                            ),
-                            validator: (v) =>
-                                v == null || v.isEmpty ? 'Required' : null,
-                          ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.xs),
                           Container(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(AppSpace.md),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF3F8F4),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: softBorder),
+                              color: AppColors.inputBackground,
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                              border: Border.all(color: AppColors.border),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text('Set as Default Address'),
+                                Flexible(
+                                  child: Text(
+                                    l10n.useAsMyMainAddress,
+                                    style: TextStyle(fontSize: AppTextSize.body),
+                                  ),
+                                ),
                                 Switch(
                                   value: isDefault,
                                   onChanged: (v) =>
@@ -244,28 +176,25 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: AppSpace.lg),
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
                               onPressed: _isSaving ? null : _saveAddress,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: darkGreen,
-                              ),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
                                 child: _isSaving
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         height: 20,
                                         width: 20,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
                                           valueColor:
                                               AlwaysStoppedAnimation<Color>(
-                                                  Colors.white),
+                                                  AppColors.onPrimary),
                                         ),
                                       )
-                                    : const Text('Save Address'),
+                                    : Text(l10n.saveAddress),
                               ),
                             ),
                           ),

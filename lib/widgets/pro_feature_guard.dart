@@ -1,0 +1,390 @@
+import 'package:flutter/material.dart';
+
+import '../screens/seller/seller_subscription_screen.dart';
+import '../services/subscription_service.dart';
+import '../theme/app_colors.dart';
+
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
+/// The small `PRO` chip used beside locked navigation entries.
+///
+/// Kept deliberately plain and used sparingly — one badge per locked entry,
+/// not sprinkled through the app.
+class ProBadge extends StatelessWidget {
+  final double fontSize;
+
+  /// Prefixes the badge with a padlock, for navigation entries a free user
+  /// can see but not open yet.
+  final bool showLock;
+
+  const ProBadge({super.key, this.fontSize = 9, this.showLock = false});
+
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: fontSize * 0.7,
+        vertical: fontSize * 0.22,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.warningSoft,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.warning),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showLock) ...[
+            Icon(Icons.lock_outline, size: fontSize + 1, color: AppColors.warning),
+            SizedBox(width: fontSize * 0.28),
+          ],
+          Text(
+            'PRO',
+            style: TextStyle(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w800,
+              color: AppColors.warning,
+              letterSpacing: 0.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The single upgrade prompt shown wherever a free user reaches a Pro-only
+/// feature, so no screen writes its own upgrade dialog.
+///
+/// Free users are never left wondering what a feature is: the entry point
+/// stays visible in navigation, and tapping it lands here with an explanation
+/// and a route into the *existing* subscription screen — there is no second
+/// payment flow.
+class ProFeatureGuard extends StatelessWidget {
+  /// e.g. "Nearby Stores".
+  final String featureName;
+
+  /// One or two sentences on what the feature does.
+  final String description;
+
+  final IconData icon;
+
+  /// Bullet points listing what unlocking gives the user.
+  final List<String> benefits;
+
+  /// Overrides the default route into the existing subscription screen.
+  final VoidCallback? onUpgrade;
+
+  const ProFeatureGuard({
+    super.key,
+    required this.featureName,
+    required this.description,
+    this.icon = Icons.lock_outline,
+    this.benefits = const [],
+    this.onUpgrade,
+  });
+
+  // Existing BagsakAni palette.
+
+  /// Sends the user into the subscription screen the app already has.
+  void _upgrade(BuildContext context) {
+    if (onUpgrade != null) {
+      onUpgrade!();
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SellerSubscriptionScreen()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.primaryBackground,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Column(
+              children: [
+                _buildHeader(context),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.xl),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(AppSpace.md),
+                              decoration: BoxDecoration(
+                                color: AppColors.elevatedSurface,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(icon, size: 26, color: AppColors.primaryGreen),
+                            ),
+                            const SizedBox(width: AppSpace.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(Icons.lock_outline,
+                                          size: 16, color: AppColors.secondaryText),
+                                      const SizedBox(width: AppSpace.xs),
+                                      Flexible(
+                                        child: Text(
+                                          featureName,
+                                          style: context.text.titleLarge,
+                                        ),
+                                      ),
+                                      const SizedBox(width: AppSpace.sm),
+                                      const ProBadge(),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: AppSpace.lg),
+
+                        Text(
+                          description,
+                          style: TextStyle(
+                            fontSize: AppTextSize.small,
+                            color: AppColors.secondaryText,
+                            height: 1.45,
+                          ),
+                        ),
+
+                        const SizedBox(height: AppSpace.lg),
+
+                        Text(
+                          l10n.thisFeatureIsAvailableWithBagsakani,
+                          style: TextStyle(
+                            fontSize: AppTextSize.small,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primaryText,
+                          ),
+                        ),
+
+                        if (benefits.isNotEmpty) ...[
+                          const SizedBox(height: AppSpace.md),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(AppSpace.lg),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (final benefit in benefits)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: AppSpace.xs,
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Icon(
+                                          Icons.check_rounded,
+                                          size: 17,
+                                          color: AppColors.primaryGreen,
+                                        ),
+                                        const SizedBox(width: AppSpace.sm),
+                                        Expanded(
+                                          child: Text(
+                                            benefit,
+                                            style: TextStyle(
+                                              fontSize: AppTextSize.small,
+                                              color: AppColors.primaryText,
+                                              height: 1.35,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: AppSpace.xl),
+
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () => _upgrade(context),
+                            style: ElevatedButton.styleFrom(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(AppRadius.lg),
+                              ),
+                            ),
+                            child: Text(
+                              l10n.upgradeToPro,
+                              style: TextStyle(
+                                fontSize: AppTextSize.body,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: AppSpace.md),
+
+                        SizedBox(
+                          width: double.infinity,
+                          child: TextButton(
+                            onPressed: () => Navigator.maybePop(context),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.secondaryText,
+                            ),
+                            child: Text(
+                              l10n.maybeLater,
+                              style: TextStyle(
+                                fontSize: AppTextSize.body,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      height: 62,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: l10n.back,
+            onPressed: () => Navigator.maybePop(context),
+            splashRadius: 22,
+            icon: Icon(
+              Icons.arrow_back_rounded,
+              color: AppColors.primaryGreen,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: AppSpace.xxs),
+          Expanded(
+            child: Text(
+              'BagsakAni Pro',
+              style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The two Pro-gated map features, defined once so the lock screen, the
+/// navigation badges and the subscription page all describe them identically.
+class ProFeatures {
+  const ProFeatures._();
+
+  static String get nearbyStoresName => l10n.nearbyStores;
+  static String get nearbyStoresDescription =>
+      l10n.discoverBagsakaniStoresNearYourLocation;
+  static List<String> get nearbyStoresBenefits => [
+    l10n.nearbyStoreMap,
+    l10n.findStoresNearYou,
+    l10n.distanceFromStores,
+    l10n.interactiveMap,
+    l10n.fasterStoreDiscovery,
+  ];
+
+  static String get myStoreName => l10n.addYourStore;
+  static String get myStoreDescription =>
+      l10n.putYourFarmOrStoreOn;
+  static List<String> get myStoreBenefits => [
+    l10n.addYourStoreLocation,
+    l10n.appearOnTheNearbyStoresMap,
+    l10n.helpNearbyBuyersDiscoverYourStore,
+    l10n.interactiveStoreMap,
+  ];
+
+  /// Lock screen for the buyer's Nearby Stores map.
+  static ProFeatureGuard nearbyStoresGuard() => ProFeatureGuard(
+        featureName: nearbyStoresName,
+        description: nearbyStoresDescription,
+        icon: Icons.map_outlined,
+        benefits: nearbyStoresBenefits,
+      );
+
+  /// Lock screen for the seller's store mapping.
+  static ProFeatureGuard myStoreGuard() => ProFeatureGuard(
+        featureName: myStoreName,
+        description: myStoreDescription,
+        icon: Icons.storefront_outlined,
+        benefits: myStoreBenefits,
+      );
+}
+
+/// Routes to [proScreen] when the user holds an active Pro plan, and to the
+/// matching [ProFeatureGuard] when they do not.
+///
+/// Wrapping (rather than branching at each call site) means the screen also
+/// re-evaluates when a subscription is activated, so the feature unlocks the
+/// moment payment completes — no logout, no manual refresh.
+class ProGate extends StatefulWidget {
+  final Widget Function() proScreen;
+  final ProFeatureGuard Function() lockedScreen;
+
+  const ProGate({
+    super.key,
+    required this.proScreen,
+    required this.lockedScreen,
+  });
+
+  @override
+  State<ProGate> createState() => _ProGateState();
+}
+
+class _ProGateState extends State<ProGate> {
+  final SubscriptionService _service = subscriptionService;
+
+  @override
+  void initState() {
+    super.initState();
+    // The cached plan renders immediately; the backend is asked in the
+    // background so a plan bought elsewhere, or one that lapsed, is picked up.
+    _service.refreshProStatus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _service,
+      builder: (context, _) {
+        return _service.isPro ? widget.proScreen() : widget.lockedScreen();
+      },
+    );
+  }
+}

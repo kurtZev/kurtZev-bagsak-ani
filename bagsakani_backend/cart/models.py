@@ -64,6 +64,15 @@ class CartItem(models.Model):
         related_name='cart_items',
         db_index=True
     )
+    variant = models.ForeignKey(
+        'products.ProductVariant',
+        on_delete=models.CASCADE,
+        related_name='cart_items',
+        null=True,
+        blank=True,
+        db_index=True,
+        help_text=_('Selected product option, when the product offers variants')
+    )
     quantity = models.PositiveIntegerField(
         default=1,
         validators=[MinValueValidator(1)]
@@ -74,18 +83,40 @@ class CartItem(models.Model):
     class Meta:
         verbose_name = _('Cart Item')
         verbose_name_plural = _('Cart Items')
-        unique_together = ('cart', 'product')
+        # The same product in two different variants is two separate lines.
+        unique_together = ('cart', 'product', 'variant')
         ordering = ['created_at']
 
     def __str__(self):
-        return f"{self.quantity} x {self.product.name} (User: {self.cart.user.email})"
+        label = f" [{self.variant.label}]" if self.variant else ''
+        return f"{self.quantity} x {self.product.name}{label} (User: {self.cart.user.email})"
+
+    @property
+    def price_quote(self):
+        """Server-side price for this line's quantity (variant, sale and bulk rules)."""
+        from products.services.pricing import quote
+
+        return quote(self.product, self.variant, self.quantity)
 
     @property
     def unit_price(self):
-        """Current unit price from database."""
-        return self.product.price
+        """Current unit price from database: variant override, sale or bulk tier."""
+        return self.price_quote.unit_price
+
+    @property
+    def standard_unit_price(self):
+        return self.price_quote.standard_price
+
+    @property
+    def available_stock(self):
+        """Stock the buyer may draw from for this line (the pre-order pool for pre-orders)."""
+        if self.variant:
+            return self.variant.stock
+        if self.product.is_preorder:
+            return self.product.preorder_quantity or Decimal('0')
+        return self.product.quantity
 
     @property
     def subtotal(self):
-        """Line item subtotal calculated dynamically from database product price."""
-        return (Decimal(self.quantity) * self.product.price).quantize(Decimal('0.01'))
+        """Line item subtotal calculated dynamically from database prices."""
+        return (Decimal(self.quantity) * self.unit_price).quantize(Decimal('0.01'))

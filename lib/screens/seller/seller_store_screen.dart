@@ -1,0 +1,1428 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../utils/image_picking.dart';
+
+import '../../models/category.dart';
+import '../../models/geo_point.dart';
+import '../../models/seller.dart';
+import '../../services/api_service.dart';
+import '../../services/product_service.dart';
+import '../../services/map_service.dart';
+import '../../services/store_service.dart';
+import '../../services/subscription_service.dart';
+import '../../widgets/map/location_picker_map.dart';
+import '../../widgets/responsive_layout.dart';
+import '../location/location_map_view_screen.dart';
+import '../location/location_picker_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
+
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
+/// Seller store management — "My Store".
+///
+/// A BagsakAni store is the seller's own profile, so this screen reads and
+/// writes the existing seller profile (shop name, description, address,
+/// coordinates, produce type, phone, opening hours, shop photo) rather than
+/// creating a second store record. Once a location is saved, the shop appears
+/// on the buyers' Nearby Stores map.
+class SellerStoreScreen extends StatefulWidget {
+  const SellerStoreScreen({super.key});
+
+  @override
+  State<SellerStoreScreen> createState() => _SellerStoreScreenState();
+}
+
+class _SellerStoreScreenState extends State<SellerStoreScreen> {
+  // Existing BagsakAni palette.
+
+  static const int _maxImageBytes = 5 * 1024 * 1024;
+
+  final _formKey = GlobalKey<FormState>();
+
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _descriptionController = TextEditingController();
+  final TextEditingController _addressController = TextEditingController();
+  final TextEditingController _barangayController = TextEditingController();
+  final TextEditingController _contactController = TextEditingController();
+
+  Seller? _store;
+  ResolvedLocation? _location;
+  String _category = '';
+  TimeOfDay? _openingTime;
+  TimeOfDay? _closingTime;
+
+  Uint8List? _pickedImageBytes;
+  String? _pickedImageName;
+
+  List<Category> _categories = [];
+
+  bool _isLoading = true;
+  bool _isSaving = false;
+  bool _isRemoving = false;
+  bool _isEditing = false;
+  String? _loadError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStore();
+    _loadCategories();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    _addressController.dispose();
+    _barangayController.dispose();
+    _contactController.dispose();
+    super.dispose();
+  }
+
+  // LOADING
+  Future<void> _loadStore() async {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+
+    try {
+      final store = await storeService.fetchMyStore();
+      if (!mounted) return;
+      setState(() {
+        _store = store;
+        _isLoading = false;
+      });
+      if (store != null) _fillFormFrom(store);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = _friendlyError(e);
+      });
+    }
+  }
+
+  /// Categories are reused from the marketplace's own list; a failure here is
+  /// not fatal, the seller can still type their produce type.
+  Future<void> _loadCategories() async {
+    try {
+      final categories = await productService.getCategories();
+      if (mounted) setState(() => _categories = categories);
+    } catch (_) {
+      // Silently ignored — the category field falls back to free text.
+    }
+  }
+
+  void _fillFormFrom(Seller store) {
+    _nameController.text = store.shopName;
+    _descriptionController.text = store.description;
+    _addressController.text = store.address;
+    _barangayController.text = store.barangay;
+    _contactController.text = store.phone;
+    if (_category.isEmpty) _category = store.produceType;
+
+    final point = store.location;
+    if (point != null) {
+      _location = ResolvedLocation(point: point, address: store.address);
+    }
+
+    _openingTime = _parseApiTime(store.openingTime);
+    _closingTime = _parseApiTime(store.closingTime);
+  }
+
+  /// Reads Django's "HH:MM:SS" back into a [TimeOfDay]; null when unset or in
+  /// an unexpected shape, so a bad value never breaks the form.
+  TimeOfDay? _parseApiTime(String value) {
+    final parts = value.split(':');
+    if (parts.length < 2) return null;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return null;
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+    return TimeOfDay(hour: hour, minute: minute);
+  }
+
+  String _friendlyError(Object error) {
+    if (error is UnauthorizedException) {
+      return l10n.yourSessionExpiredPleaseLogIn3;
+    }
+    if (error is NetworkException) {
+      return l10n.noConnectionToTheServerPlease;
+    }
+    if (error is ApiException) {
+      switch (error.statusCode) {
+        case 400:
+          return error.message;
+        case 403:
+          // Covers both "not your store" and "store mapping needs Pro"; the
+          // backend already words each one for the seller.
+          return error.message;
+        case 500:
+          return l10n.somethingWentWrongOnOurSide;
+        default:
+          return error.message;
+      }
+    }
+    return l10n.somethingWentWrongPleaseTryAgain;
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideAppSnackBar()
+      ..showAppSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
+  }
+
+  // LOCATION
+  /// Opens the shared map picker in tap-to-place mode.
+  Future<void> _selectLocation() async {
+    final result = await Navigator.push<LocationPickerResult>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LocationPickerScreen(
+          title: l10n.selectStoreLocation,
+          markerLabel: l10n.storeLocation,
+          confirmLabel: l10n.confirmLocation,
+          helperText: l10n.tapTheMapToPlaceYour,
+          useCentrePin: false,
+          initialLocation: _location?.point,
+          initialSelection: _location,
+        ),
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    setState(() {
+      _location = result.location;
+      // Reverse geocoding may have failed, in which case the picker returns
+      // the coordinates — the seller can still type a proper address.
+      if (_addressController.text.trim().isEmpty && result.address.isNotEmpty) {
+        _addressController.text = result.address;
+      }
+    });
+  }
+
+  void _viewOnMap() {
+    final point = _location?.point ?? _store?.location;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LocationMapViewScreen(
+          title: l10n.storeLocation,
+          sellerLocation: point,
+          sellerLabel: _nameController.text.trim().isNotEmpty
+              ? _nameController.text.trim()
+              : (_store?.shopName ?? l10n.myStore),
+          sellerAddress: _addressController.text.trim(),
+        ),
+      ),
+    );
+  }
+
+  // PHOTO
+  Future<void> _pickStorePhoto() async {
+    // Reuses the app's existing image_picker flow — no new storage layer.
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: Icon(Icons.photo_camera_outlined, color: AppColors.primaryGreen),
+              title: Text(l10n.takePhotoWithCamera),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: Icon(Icons.photo_library_outlined, color: AppColors.primaryGreen),
+              title: Text(l10n.chooseFromPhotoGallery),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+
+    final picked = await AppImagePicker.pick(
+      source: source,
+      onError: _showMessage,
+      maxBytes: _maxImageBytes,
+    );
+
+    // Cancelled, denied or unreadable: keep the current store photo as it is.
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      _pickedImageBytes = picked.bytes;
+      _pickedImageName = picked.filename;
+    });
+  }
+
+  // SAVING
+  Future<void> _confirmAndSave() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    if (_location == null) {
+      _showMessage(l10n.pleaseSelectYourStoreLocationOn);
+      return;
+    }
+
+    final confirmed = await _showConfirmSheet();
+    if (confirmed != true) return;
+
+    await _save();
+  }
+
+  /// The "Confirm Store" summary from the spec — a last look before saving.
+  Future<bool?> _showConfirmSheet() {
+    final location = _location!;
+
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.confirmStore,
+                style: TextStyle(
+                  fontSize: AppTextSize.bodyLarge,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryGreen,
+                ),
+              ),
+              const SizedBox(height: AppSpace.lg),
+              _confirmRow(l10n.store, _nameController.text.trim()),
+              const SizedBox(height: AppSpace.md),
+              _confirmRow(
+                l10n.location,
+                [
+                  if (_barangayController.text.trim().isNotEmpty)
+                    'Brgy. ${_barangayController.text.trim()}',
+                  _addressController.text.trim(),
+                ].join(', '),
+              ),
+              const SizedBox(height: AppSpace.md),
+              _confirmRow(l10n.coordinates, location.point.formattedCoordinates),
+              const SizedBox(height: AppSpace.lg),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: AppColors.primaryGreen),
+                        ),
+                        child: Text(l10n.edit),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    child: SizedBox(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            l10n.saveStoreLocation,
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _confirmRow(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: AppTextSize.small,
+            fontWeight: FontWeight.w700,
+            color: AppColors.secondaryText,
+          ),
+        ),
+        const SizedBox(height: AppSpace.xs),
+        Text(
+          value,
+          style: TextStyle(fontSize: AppTextSize.small, color: AppColors.primaryText, height: 1.35),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _save() async {
+    setState(() => _isSaving = true);
+
+    try {
+      final saved = await storeService.saveMyStore(
+        storeName: _nameController.text,
+        address: _addressController.text,
+        barangay: _barangayController.text,
+        location: _location!,
+        description: _descriptionController.text,
+        category: _category,
+        contactNumber: _contactController.text,
+        // Hours are Pro store customization; sending them on another plan
+        // would make the server refuse the whole save, pin included.
+        openingTime: _canSetHours ? _formatTimeForApi(_openingTime) : null,
+        closingTime: _canSetHours ? _formatTimeForApi(_closingTime) : null,
+        imageBytes: _pickedImageBytes,
+        imageFilename: _pickedImageName,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _store = saved;
+        _isSaving = false;
+        _isEditing = false;
+        _pickedImageBytes = null;
+        _pickedImageName = null;
+      });
+      _fillFormFrom(saved);
+      _showMessage(l10n.yourStoreHasBeenSavedBuyers);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      _showMessage(_friendlyError(e));
+    }
+  }
+
+  bool get _canSetHours =>
+      subscriptionService.hasFeature(PlanFeature.storeCustomization);
+
+  /// Django's TimeField wants "HH:MM:SS"; null when the seller left it unset.
+  String? _formatTimeForApi(TimeOfDay? time) {
+    if (time == null) return null;
+    final hour = time.hour.toString().padLeft(2, '0');
+    final minute = time.minute.toString().padLeft(2, '0');
+    return '$hour:$minute:00';
+  }
+
+  Future<void> _pickTime({required bool isOpening}) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: (isOpening ? _openingTime : _closingTime) ??
+          const TimeOfDay(hour: 6, minute: 0),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      if (isOpening) {
+        _openingTime = picked;
+      } else {
+        _closingTime = picked;
+      }
+    });
+  }
+
+  // BUILD
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.primaryBackground,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: ResponsiveBreakpoints.formMaxWidth + 120,
+            ),
+            child: Column(
+              children: [
+                _buildHeader(),
+                Expanded(child: _buildBody()),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      width: double.infinity,
+      height: 62,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: l10n.back,
+            onPressed: _isSaving ? null : () => Navigator.maybePop(context),
+            splashRadius: 22,
+            icon: Icon(
+              Icons.arrow_back_rounded,
+              color: AppColors.primaryGreen,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: AppSpace.xxs),
+          Expanded(
+            child: Text(
+              l10n.myStore,
+              style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      // No map pin or address until the saved store record has loaded.
+      return SingleChildScrollView(
+        padding: EdgeInsets.all(AppSpace.lg),
+        child: SkeletonShimmer(
+          semanticLabel: l10n.loadingStore,
+          child: Column(
+            children: [
+              SizedBox(
+                height: 180,
+                child: SkeletonMap(label: l10n.loadingStoreLocation),
+              ),
+              SkeletonMapPanel(),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_loadError != null) {
+      return _buildLoadError();
+    }
+
+    if (_store == null) {
+      return _buildNoSellerProfile();
+    }
+
+    if (_isEditing) {
+      return _buildStoreForm();
+    }
+
+    return _store!.hasMapLocation ? _buildStoreSummary() : _buildEmptyStore();
+  }
+
+  Widget _buildLoadError() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.cloud_off_rounded, size: 40, color: AppColors.secondaryText),
+            const SizedBox(height: AppSpace.md),
+            Text(
+              _loadError!,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, height: 1.4),
+            ),
+            const SizedBox(height: AppSpace.lg),
+            OutlinedButton.icon(
+              onPressed: _loadStore,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: Text(l10n.tryAgain),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: AppColors.primaryGreen),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Reached when the signed-in account has no seller profile at all.
+  Widget _buildNoSellerProfile() {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(AppSpace.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.storefront_outlined, size: 44, color: AppColors.secondaryText),
+            SizedBox(height: AppSpace.md),
+            Text(
+              l10n.noSellerProfileYet,
+              style: TextStyle(
+                fontSize: AppTextSize.body,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryText,
+              ),
+            ),
+            SizedBox(height: AppSpace.sm),
+            Text(
+              l10n.registerAsABagsakaniSellerFirst,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyStore() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.add_location_alt_outlined,
+                size: 46, color: AppColors.secondaryText),
+            const SizedBox(height: AppSpace.lg),
+            Text(
+              l10n.youDonTHaveAStore,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: AppTextSize.body,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryText,
+              ),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            Text(
+              l10n.addYourStoreSoBuyersCan,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
+            ),
+            const SizedBox(height: AppSpace.lg),
+            SizedBox(
+              width: 220,
+              child: ElevatedButton(
+                onPressed: () => setState(() => _isEditing = true),
+                style: ElevatedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  ),
+                ),
+                child: Text(
+                  l10n.addMyStore,
+                  style: TextStyle(fontSize: AppTextSize.body, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStoreSummary() {
+    final store = _store!;
+    final hours = _storeHoursLabel();
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpace.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpace.lg),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  store.shopName,
+                  style: context.text.titleMedium,
+                ),
+                if (store.isOpen != null) ...[
+                  const SizedBox(height: AppSpace.xs),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        size: 8,
+                        color: store.isOpen!
+                            ? AppColors.brightAccent
+                            : AppColors.error,
+                      ),
+                      const SizedBox(width: AppSpace.xs),
+                      Text(
+                        store.isOpen! ? l10n.openNow : l10n.closedNow,
+                        style: TextStyle(
+                          fontSize: AppTextSize.small,
+                          fontWeight: FontWeight.w700,
+                          color: store.isOpen!
+                              ? AppColors.brightAccent
+                              : AppColors.error,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: AppSpace.md),
+                _buildPinPreview(store.location!, onTap: _viewOnMap),
+                const SizedBox(height: AppSpace.sm),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpace.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.elevatedSurface,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                  padding: const EdgeInsets.only(right: AppSpace.sm),
+                  child: Icon(Icons.location_on_outlined, size: 20, color: AppColors.primaryGreen),
+                ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              [
+                                if (store.barangay.isNotEmpty)
+                                  'Brgy. ${store.barangay}',
+                                store.address.isNotEmpty
+                                    ? store.address
+                                    : store.location!.formattedCoordinates,
+                              ].join(', '),
+                              style: TextStyle(
+                                fontSize: AppTextSize.body,
+                                color: AppColors.primaryText,
+                                height: 1.35,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpace.xs),
+                            Text(
+                              store.location!.formattedCoordinates,
+                              style: context.text.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (store.description.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.md),
+                  Text(
+                    store.description,
+                    style: TextStyle(
+                      fontSize: AppTextSize.small,
+                      color: AppColors.secondaryText,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+                if (store.phone.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.sm),
+                  _summaryLine(Icons.call_outlined, store.phone),
+                ],
+                if (hours.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.sm),
+                  _summaryLine(Icons.schedule, hours),
+                ],
+                const SizedBox(height: AppSpace.lg),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        child: OutlinedButton(
+                          onPressed: () => setState(() => _isEditing = true),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: AppColors.primaryGreen),
+                          ),
+                          child: Text(l10n.editStore),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.md),
+                    Expanded(
+                      child: SizedBox(
+                        child: ElevatedButton(
+                          onPressed: _viewOnMap,
+                          child: Text(
+                            l10n.viewOnMap2,
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.md),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton.icon(
+                    onPressed: _isRemoving ? null : _confirmRemoveFromMap,
+                    icon: _isRemoving
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.location_off_outlined, size: 17),
+                    label: Text(l10n.removeFromMap),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpace.md),
+          Text(
+            l10n.yourStoreIsVisibleToBuyers,
+            style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // REMOVE FROM MAP (soft-deactivate)
+  Future<void> _confirmRemoveFromMap() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.removeFromMap2),
+        content: Text(
+          l10n.yourStoreWillBeHiddenFrom,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: Text(l10n.remove),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    await _removeFromMap();
+  }
+
+  Future<void> _removeFromMap() async {
+    setState(() => _isRemoving = true);
+    try {
+      final updated = await storeService.removeFromMap();
+      if (!mounted) return;
+      setState(() {
+        _store = updated;
+        _location = null;
+        _isRemoving = false;
+      });
+      _showMessage(l10n.yourStoreHasBeenRemovedFrom);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isRemoving = false);
+      _showMessage(_friendlyError(e));
+    }
+  }
+
+  String _storeHoursLabel() {
+    final opening = _openingTime;
+    final closing = _closingTime;
+    if (opening == null || closing == null) return '';
+    if (opening == closing) return l10n.open24Hours;
+    return '${opening.format(context)} - ${closing.format(context)}';
+  }
+
+  Widget _summaryLine(IconData icon, String value) {
+    return Row(
+      children: [
+        Icon(icon, size: 14, color: AppColors.secondaryText),
+        const SizedBox(width: AppSpace.sm),
+        Expanded(
+          child: Text(
+            value,
+            style: context.text.bodySmall,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // STORE FORM
+  Widget _buildStoreForm() {
+    return Form(
+      key: _formKey,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpace.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.storeLocation,
+              style: TextStyle(
+                fontSize: AppTextSize.body,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryText,
+              ),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            _buildLocationCard(),
+
+            const SizedBox(height: AppSpace.lg),
+            Text(
+              l10n.storeInformation,
+              style: TextStyle(
+                fontSize: AppTextSize.body,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryText,
+              ),
+            ),
+            const SizedBox(height: AppSpace.md),
+
+            _field(
+              label: l10n.storeName,
+              controller: _nameController,
+              hint: l10n.eGGreenHarvestFarm,
+              validator: (value) => (value == null || value.trim().length < 2)
+                  ? l10n.enterYourStoreName
+                  : null,
+            ),
+            const SizedBox(height: AppSpace.md),
+
+            _field(
+              label: l10n.address2,
+              controller: _addressController,
+              hint: l10n.eGBarotacNuevoIloilo,
+              validator: (value) => (value == null || value.trim().isEmpty)
+                  ? l10n.enterYourStoreAddress
+                  : null,
+            ),
+            const SizedBox(height: AppSpace.md),
+
+            _field(
+              label: l10n.barangay,
+              controller: _barangayController,
+              hint: l10n.eGSohoton,
+            ),
+            const SizedBox(height: AppSpace.md),
+
+            // The shop bio buyers read on the shop page. Optional, saved
+            // verbatim, and clearable — the hint is guidance, never content.
+            _field(
+              label: l10n.description,
+              controller: _descriptionController,
+              hint: l10n.addAShortDescriptionOfYour,
+              maxLines: 3,
+              maxLength: maxShopBioLength,
+            ),
+            const SizedBox(height: AppSpace.md),
+
+            _buildCategoryField(),
+            const SizedBox(height: AppSpace.md),
+
+            _field(
+              label: l10n.contactNumber2,
+              controller: _contactController,
+              hint: '09XXXXXXXXX',
+              keyboardType: TextInputType.phone,
+            ),
+            const SizedBox(height: AppSpace.md),
+
+            Row(
+              children: [
+                Expanded(
+                  child: _timeField(
+                    label: l10n.openingTime,
+                    time: _openingTime,
+                    onTap: _canSetHours ? () => _pickTime(isOpening: true) : null,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: _timeField(
+                    label: l10n.closingTime,
+                    time: _closingTime,
+                    onTap: _canSetHours ? () => _pickTime(isOpening: false) : null,
+                  ),
+                ),
+              ],
+            ),
+            if (!_canSetHours) ...[
+              const SizedBox(height: AppSpace.sm),
+              Text(
+                l10n.storeHoursAreAProFeature,
+                style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.35),
+              ),
+            ],
+            const SizedBox(height: AppSpace.md),
+
+            _buildPhotoField(),
+
+            const SizedBox(height: AppSpace.xl),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _isSaving ? null : _confirmAndSave,
+                style: ElevatedButton.styleFrom(
+                  disabledBackgroundColor: AppColors.primaryGreen.withValues(alpha: 0.55),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  ),
+                ),
+                child: _isSaving
+                    ? SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: AppColors.onPrimary,
+                        ),
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.save_alt_rounded, size: 20),
+                          SizedBox(width: AppSpace.sm),
+                          Flexible(
+                            child: Text(
+                              l10n.saveStoreLocation,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: AppTextSize.body,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+            const SizedBox(height: AppSpace.md),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: _isSaving
+                    ? null
+                    : () {
+                        setState(() => _isEditing = false);
+                        if (_store != null) _fillFormFrom(_store!);
+                      },
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: AppColors.primaryGreen),
+                ),
+                child: Text(l10n.cancel),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// A small, non-interactive map of the store pin — exactly what buyers will
+  /// see on their map. Tapping it opens the full picker (or viewer).
+  Widget _buildPinPreview(GeoPoint point, {required VoidCallback onTap}) {
+    final name = _nameController.text.trim().isNotEmpty
+        ? _nameController.text.trim()
+        : (_store?.shopName ?? l10n.myStore);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: SizedBox(
+        height: 170,
+        child: Stack(
+          children: [
+            // Ignoring pointers keeps the page scrollable over the preview.
+            IgnorePointer(
+              child: LocationPickerMap(
+                key: ValueKey('store-pin-${point.latitude}-${point.longitude}'),
+                initialLocation: point,
+                markers: [
+                  MapMarkerData(
+                    id: 'my-store',
+                    point: point,
+                    label: name,
+                    imageUrl: _store?.shopImage,
+                    style: MapMarkerStyle.avatar,
+                    isSelected: true,
+                  ),
+                ],
+                allowLocationSelection: false,
+                showDeliveryMarker: false,
+                allowCurrentLocation: false,
+                showZoomControls: false,
+                initialZoom: MapProviderConfig.defaultZoom,
+              ),
+            ),
+            Positioned.fill(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(onTap: _isSaving ? null : onTap),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLocationCard() {
+    final location = _location;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpace.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (location != null) ...[
+            _buildPinPreview(location.point, onTap: _selectLocation),
+            const SizedBox(height: AppSpace.md),
+          ],
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpace.md),
+            decoration: BoxDecoration(
+              color: AppColors.elevatedSurface,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpace.sm),
+                  child: Icon(Icons.location_on_outlined, size: 20, color: AppColors.primaryGreen),
+                ),
+                Expanded(
+                  child: location == null
+                      ? Text(
+                          l10n.noStoreLocationSelectedYet,
+                          style: context.text.bodySmall,
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              location.displayLabel,
+                              style: TextStyle(
+                                fontSize: AppTextSize.body,
+                                color: AppColors.primaryText,
+                                height: 1.35,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpace.xs),
+                            Text(
+                              location.point.formattedCoordinates,
+                              style: context.text.bodySmall,
+                            ),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpace.md),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _isSaving ? null : _selectLocation,
+              icon: const Icon(Icons.map_outlined, size: 18),
+              label: Text(
+                location == null
+                    ? l10n.selectLocationOnMap
+                    : l10n.changeLocationOnMap,
+                style: const TextStyle(
+                  fontSize: AppTextSize.small,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: AppColors.primaryGreen),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Reuses the marketplace's own categories; "Other" keeps the field usable
+  /// when a seller's produce does not match any of them.
+  Widget _buildCategoryField() {
+    final names = <String>{
+      ..._categories.map((c) => c.name).where((n) => n.isNotEmpty),
+      if (_category.isNotEmpty) _category,
+    }.toList()
+      ..sort();
+
+    if (names.isEmpty) {
+      return _field(
+        label: l10n.storeCategory,
+        controller: TextEditingController(text: _category),
+        hint: l10n.eGVegetables,
+        onChanged: (value) => _category = value,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.storeCategory,
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: AppTextSize.small,
+            color: AppColors.primaryText,
+          ),
+        ),
+        const SizedBox(height: AppSpace.sm),
+        DropdownButtonFormField<String>(
+          initialValue: _category.isEmpty ? null : _category,
+          isExpanded: true,
+          hint: Text(
+            l10n.selectACategory,
+            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
+          ),
+          items: names
+              .map(
+                (name) => DropdownMenuItem(
+                  value: name,
+                  child: Text(name, style: const TextStyle(fontSize: AppTextSize.body)),
+                ),
+              )
+              .toList(),
+          onChanged: (value) => setState(() => _category = value ?? ''),
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: AppColors.inputBackground,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderSide: BorderSide(color: AppColors.border),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderSide: BorderSide(color: AppColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderSide: BorderSide(color: AppColors.primaryGreen),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPhotoField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.storePhoto,
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: AppTextSize.small,
+            color: AppColors.primaryText,
+          ),
+        ),
+        const SizedBox(height: AppSpace.sm),
+        Row(
+          children: [
+            Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                color: AppColors.elevatedSurface,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: AppColors.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: _buildPhotoPreview(),
+            ),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _isSaving ? null : _pickStorePhoto,
+                icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                label: Text(
+                  l10n.addStorePhoto,
+                  style: TextStyle(fontSize: AppTextSize.body),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: AppColors.primaryGreen),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPhotoPreview() {
+    if (_pickedImageBytes != null) {
+      return Image.memory(_pickedImageBytes!, fit: BoxFit.cover);
+    }
+
+    final existing = _store?.shopImage?.trim() ?? '';
+    if (existing.startsWith('http://') || existing.startsWith('https://')) {
+      return Image.network(
+        existing,
+        frameBuilder: skeletonImageFrameBuilder,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stack) =>
+            Icon(Icons.storefront, color: AppColors.primaryGreen, size: 24),
+      );
+    }
+
+    return Icon(Icons.storefront, color: AppColors.primaryGreen, size: 24);
+  }
+
+  Widget _field({
+    required String label,
+    required TextEditingController controller,
+    String hint = '',
+    int maxLines = 1,
+    int? maxLength,
+    TextInputType? keyboardType,
+    String? Function(String?)? validator,
+    ValueChanged<String>? onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: AppTextSize.small,
+            color: AppColors.primaryText,
+          ),
+        ),
+        const SizedBox(height: AppSpace.sm),
+        TextFormField(
+          controller: controller,
+          maxLines: maxLines,
+          maxLength: maxLength,
+          keyboardType: keyboardType,
+          validator: validator,
+          onChanged: onChanged,
+          enabled: !_isSaving,
+          style: const TextStyle(fontSize: AppTextSize.body),
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: hint,
+            hintStyle: context.text.bodySmall,
+            filled: true,
+            fillColor: AppColors.inputBackground,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderSide: BorderSide(color: AppColors.border),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderSide: BorderSide(color: AppColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              borderSide: BorderSide(color: AppColors.primaryGreen),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _timeField({
+    required String label,
+    required TimeOfDay? time,
+    required VoidCallback? onTap,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: AppTextSize.small,
+            color: AppColors.primaryText,
+          ),
+        ),
+        const SizedBox(height: AppSpace.sm),
+        InkWell(
+          onTap: _isSaving ? null : onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.schedule, size: 17, color: AppColors.secondaryText),
+                const SizedBox(width: AppSpace.sm),
+                Expanded(
+                  child: Text(
+                    time == null ? l10n.notSet : time.format(context),
+                    style: TextStyle(
+                      fontSize: AppTextSize.body,
+                      color: time == null ? AppColors.secondaryText : AppColors.primaryText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

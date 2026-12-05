@@ -6,6 +6,7 @@ Configured for Django REST Framework, JWT Authentication, and Flutter applicatio
 """
 
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
@@ -22,12 +23,35 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-bagsakani-dev-secret-key-3
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't', 'yes')
 
+# The fallback key is public (it is in this file), and it signs every JWT.
+# Booting production with it would let anyone mint an access token for any
+# account, so refuse to start instead.
+if not DEBUG and SECRET_KEY.startswith('django-insecure-'):
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured('SECRET_KEY must be set in the environment when DEBUG is False.')
+
+# DEBUG defaults to True for local runs, so a Render service missing the DEBUG
+# variable would serve stack traces, settings and SQL to anyone. Render sets
+# RENDER=true on every service: refuse to boot there with DEBUG on.
+if DEBUG and os.getenv('RENDER', '').lower() == 'true' and 'test' not in sys.argv:
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured('DEBUG must be False on Render. Set DEBUG=False in the environment.')
+
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', '*').split(',') if host.strip()]
+if not DEBUG and '*' in ALLOWED_HOSTS and 'test' not in sys.argv:
+    print(
+        'WARNING: ALLOWED_HOSTS is "*" with DEBUG off. Set ALLOWED_HOSTS to the '
+        'service hostname(s), e.g. bagsakani-backend.onrender.com.'
+    )
 
 
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
+    # Before django.contrib.admin so its admin/base_site.html and
+    # admin/index.html (theme + dashboard) override the stock ones.
+    'admin_ui',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -39,6 +63,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework_simplejwt',
     'corsheaders',
+    'channels',
 
     # Local apps
     'accounts',
@@ -49,15 +74,30 @@ INSTALLED_APPS = [
     'payments',
     'orders',
     'subscriptions',
+    'notifications',
+    'chat',
+    'reviews',
+    'analytics',
+    'seller_verification',
+    'knowledge_base',
+    'assistant',
+    'agreements',
+    'statements',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Serves STATIC_ROOT itself, so the admin and the DRF browsable API keep
+    # their CSS under DEBUG=False, where config.urls stops serving static.
+    # Uploads are unaffected -- those go to Supabase Storage (see STORAGES).
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # The app's language (Accept-Language) for AI answers; see ai_services/language.py.
+    'ai_services.language.AppLanguageMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -93,55 +133,96 @@ AUTH_USER_MODEL = 'accounts.User'
 import dj_database_url
 
 DATABASE_URL = os.getenv('DATABASE_URL')
-DB_HOST = os.getenv('DB_HOST')
 
-if DATABASE_URL:
+if 'test' in sys.argv:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': ':memory:',
+        }
+    }
+elif DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.config(
             default=DATABASE_URL,
-            conn_max_age=600,
-            conn_health_checks=True,
             ssl_require=True,
         )
     }
-elif DB_HOST:
+else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': os.getenv('DB_NAME', 'postgres'),
             'USER': os.getenv('DB_USER', 'postgres'),
             'PASSWORD': os.getenv('DB_PASSWORD', ''),
-            'HOST': DB_HOST,
-            'PORT': os.getenv('DB_PORT', '5432'),
-            'CONN_MAX_AGE': 600,
-            'CONN_HEALTH_CHECKS': True,
+            'HOST': os.getenv('DB_HOST', ''),
+            'PORT': os.getenv('DB_PORT', '6543'),
             'OPTIONS': {
                 'sslmode': os.getenv('DB_SSLMODE', 'require'),
-                'connect_timeout': 10,
             },
         }
     }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
+
+# Supabase exposes two poolers on the same host:
+#   5432 -> session mode, hard cap of 15 clients, one connection held per client
+#   6543 -> transaction mode, connections handed back to the pool per statement
+# Session mode plus Django's persistent connections exhausts the cap quickly in
+# development, where autoreload and leftover `runserver` processes each hold
+# their own connections and every request then fails with EMAXCONNSESSION.
+# Transaction mode avoids that, but only if Django stops reusing connections
+# and stops opening server-side cursors, which the pooler cannot keep alive.
+_db = DATABASES['default']
+if _db['ENGINE'].endswith('postgresql'):
+    _transaction_pooler = str(_db.get('PORT') or '') == '6543'
+    _db['CONN_MAX_AGE'] = 0 if _transaction_pooler else int(os.getenv('CONN_MAX_AGE', '60'))
+    _db['CONN_HEALTH_CHECKS'] = not _transaction_pooler
+    _db['DISABLE_SERVER_SIDE_CURSORS'] = _transaction_pooler
+    _db.setdefault('OPTIONS', {}).setdefault('sslmode', os.getenv('DB_SSLMODE', 'require'))
+    _db['OPTIONS'].setdefault('connect_timeout', 10)
+
+    # Client-side connection pool (psycopg_pool, Django >= 5.1).
+    # Without it every request opened a brand-new TLS connection to the
+    # Supabase pooler and closed it again: measured at ~1.2 s per connection
+    # from the Philippines, i.e. several network round trips paid before the
+    # first query of *every* API call. The pool keeps a few authenticated
+    # connections open and hands one to each request.
+    #
+    # Safe with the transaction pooler (6543): Django already disables
+    # prepared statements for psycopg 3 (prepare_threshold=None), server-side
+    # cursors stay off above, and each connection is checked before reuse so
+    # one dropped while the instance slept is replaced instead of failing.
+    # DB_POOL=false restores the old connect-per-request behaviour.
+    if os.getenv('DB_POOL', 'true').lower() in ('true', '1', 't', 'yes'):
+        _db['CONN_MAX_AGE'] = 0  # required by Django when pooling
+        _db['CONN_HEALTH_CHECKS'] = True
+        _db['OPTIONS']['pool'] = {
+            'min_size': int(os.getenv('DB_POOL_MIN_SIZE', '1')),
+            'max_size': int(os.getenv('DB_POOL_MAX_SIZE', '8')),
+            # Wait at most this long for a free connection before erroring.
+            'timeout': float(os.getenv('DB_POOL_TIMEOUT', '15')),
+            # Close connections idle this long; Supavisor drops idle clients.
+            'max_idle': float(os.getenv('DB_POOL_MAX_IDLE', '240')),
+            'max_lifetime': float(os.getenv('DB_POOL_MAX_LIFETIME', '1800')),
         }
-    }
 
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
+if 'test' in sys.argv:
+    # Test runs only: hashing every fixture password with PBKDF2 dominates the
+    # suite's run time and proves nothing about the code under test.
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        # First, so its sentence is the one shown: 8-64 characters, upper,
+        # lower, number, special, no edge spaces, not the email name. The
+        # app checks the same rules (lib/utils/password_rules.dart).
+        'NAME': 'accounts.password_rules.BagsakAniPasswordValidator',
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-        'OPTIONS': {
-            'min_length': 8,
-        },
+        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
@@ -171,8 +252,88 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Media files (Uploaded files / product images / profile pictures)
+#
+# The local media/ folder under MEDIA_ROOT remains the *development fallback*
+# and is never deleted by anything in this project. It is not depended on for
+# permanent storage: uploads are served from Supabase Storage (see below)
+# whenever Supabase credentials are configured, so images keep working across
+# server restarts and — later — across Render deploys, where the filesystem is
+# not persistent.
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+
+# ==============================================================================
+# Supabase Storage (S3-compatible)
+# ==============================================================================
+# Two buckets, both created manually in the Supabase dashboard (this project
+# never creates buckets itself — only the object paths inside them):
+#   SUPABASE_STORAGE_BUCKET       'media'               (public)
+#       products/ categories/ reviews/ chat_images/ profiles/ shops/
+#   SUPABASE_VERIFICATION_BUCKET  'seller-verifications' (private)
+#       seller_verifications/
+#
+# Django talks to both through Supabase's S3-compatible API via
+# django-storages. The database only ever stores the relative upload_to path
+# (e.g. "products/egg.jpg") exactly as before — never a hard-coded domain.
+SUPABASE_URL = os.getenv('SUPABASE_URL', '')
+SUPABASE_S3_ENDPOINT = os.getenv('SUPABASE_S3_ENDPOINT', '')
+SUPABASE_STORAGE_ACCESS_KEY = os.getenv('SUPABASE_STORAGE_ACCESS_KEY', '')
+SUPABASE_STORAGE_SECRET_KEY = os.getenv('SUPABASE_STORAGE_SECRET_KEY', '')
+SUPABASE_STORAGE_REGION = os.getenv('SUPABASE_STORAGE_REGION', 'us-east-1')
+SUPABASE_STORAGE_BUCKET = os.getenv('SUPABASE_STORAGE_BUCKET', 'media')
+SUPABASE_VERIFICATION_BUCKET = os.getenv('SUPABASE_VERIFICATION_BUCKET', 'seller-verifications')
+# How long a signed seller-verification-document URL stays valid.
+SUPABASE_VERIFICATION_URL_EXPIRE_SECONDS = int(
+    os.getenv('SUPABASE_VERIFICATION_URL_EXPIRE_SECONDS', 300)
+)
+
+# Chat photos are private to the two participants. They default to the
+# existing private bucket (under chat_images/), so no new bucket is needed;
+# set SUPABASE_CHAT_BUCKET to keep them in a bucket of their own. Signed URLs
+# last longer than verification ones because an open chat screen keeps
+# showing them; the message list re-signs them on every fetch.
+SUPABASE_CHAT_BUCKET = os.getenv('SUPABASE_CHAT_BUCKET', '') or SUPABASE_VERIFICATION_BUCKET
+SUPABASE_CHAT_URL_EXPIRE_SECONDS = int(os.getenv('SUPABASE_CHAT_URL_EXPIRE_SECONDS', 3600))
+
+SUPABASE_STORAGE_CONFIGURED = bool(
+    SUPABASE_URL
+    and SUPABASE_S3_ENDPOINT
+    and SUPABASE_STORAGE_ACCESS_KEY
+    and SUPABASE_STORAGE_SECRET_KEY
+)
+
+# Tests always use a throwaway local MEDIA_ROOT (see accounts/products
+# tests_*_image.py) regardless of whether Supabase is configured, so the
+# suite never makes network calls and stays hermetic.
+USE_SUPABASE_STORAGE = SUPABASE_STORAGE_CONFIGURED and 'test' not in sys.argv
+
+if USE_SUPABASE_STORAGE:
+    STORAGES = {
+        'default': {
+            'BACKEND': 'config.storage_backends.SupabasePublicStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+else:
+    STORAGES = {
+        'default': {
+            'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+    if not SUPABASE_STORAGE_CONFIGURED and 'test' not in sys.argv:
+        print(
+            'WARNING: Supabase Storage is not configured (SUPABASE_URL / '
+            'SUPABASE_S3_ENDPOINT / SUPABASE_STORAGE_ACCESS_KEY / '
+            'SUPABASE_STORAGE_SECRET_KEY missing from .env). Falling back to '
+            'the local media/ folder for uploads — this is fine for a quick '
+            'local run, but images will NOT survive a Render deploy.'
+        )
 
 
 # Default primary key field type
@@ -202,6 +363,9 @@ if not DEBUG:
     if _insecure_origins:
         print(f'WARNING: dropping non-HTTPS CORS origins with DEBUG off: {_insecure_origins}')
         CORS_ALLOWED_ORIGINS = [o for o in CORS_ALLOWED_ORIGINS if o.startswith('https://')]
+# Startup diagnostic: shows which web origins the API accepts, so a missing or
+# mistyped CORS_ALLOWED_ORIGINS on Render is visible in the deploy log.
+print(f'CORS: allow_all={CORS_ALLOW_ALL_ORIGINS} allowed_origins={CORS_ALLOWED_ORIGINS!r}', flush=True)
 # The Flutter app authenticates with a Bearer header, never cookies, so it does
 # not need credentialed CORS. Allowing credentials together with every origin
 # would let any website read API responses using a signed-in admin's session
@@ -223,7 +387,7 @@ CSRF_TRUSTED_ORIGINS = [
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'config.authentication.OptionalJWTAuthentication',
         'rest_framework.authentication.SessionAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
@@ -233,14 +397,150 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.JSONRenderer',
         'rest_framework.renderers.BrowsableAPIRenderer',
     ),
+    'EXCEPTION_HANDLER': 'config.exceptions.api_exception_handler',
+
+    # Rate limiting -- see config/throttling.py. The two defaults only count
+    # writes (every view) and GETs on views that opt in with
+    # read_throttle_scope; authentication views declare their own classes.
+    'DEFAULT_THROTTLE_CLASSES': (
+        'config.throttling.ScopedWriteThrottle',
+        'config.throttling.ScopedReadThrottle',
+    ),
+    # 'N/<k><unit>' = N requests per k seconds/minutes/hours/days, fixed window.
+    'DEFAULT_THROTTLE_RATES': {
+        # Authentication
+        'login_ip': '30/15m',
+        'login_account': '10/15m',
+        'register_ip': '10/h',
+        # Sign-up form's "is this email free?" check before creating anything.
+        'email_check_ip': '30/h',
+        'password_reset_ip': '10/h',
+        'password_reset_email': '3/h',
+        # Forgot-password codes (/api/auth/password-reset/request/), per address.
+        'password_reset_code_email': '5/h',
+        'verification_resend_ip': '10/h',
+        # Also covers sign-up codes; the 60 s per-address cooldown in
+        # accounts.email_codes spaces these out.
+        'verification_resend_email': '5/h',
+        'auth_token_submit': '20/h',
+        'token_refresh': '200/h',
+        'password_change': '10/h',
+
+        # Account
+        'profile_update': '30/h',
+        'seller_application': '5/h',
+        'store_location': '30/h',
+
+        # Marketplace
+        'product_create': '30/h',
+        'product_modify': '120/h',
+        'bagsak_presyo': '10/h',
+        # Each check is a paid Gemini call.
+        'freshness_check': os.getenv('FRESHNESS_CHECK_RATE', '10/h'),
+        'category_create': '10/h',
+        'review_create': '10/h',
+        'review_modify': '30/h',
+
+        # Orders, payments, subscriptions
+        'order_create': '20/h',
+        'order_modify': '30/h',
+        'order_status': '200/h',
+        # Meet-up location: confirm / start / stop sharing, the buyer's live
+        # GPS fixes (the app sends at most one per 15 s), and the seller's
+        # map polling (one per 15 s while the map is open).
+        'meetup_location': '60/h',
+        'meetup_location_live': '300/h',
+        'meetup_location_read': '600/h',
+        'payment_method': '20/h',
+        'subscription_change': '10/h',
+        'subscription_credit': '30/h',
+
+        # Saving a Firebase-verified phone number. Firebase limits the SMS
+        # codes themselves; this bounds token checks per user.
+        'phone_verify': '20/h',
+        'account_delete': '20/h',
+        # Follow / unfollow (users and shops share it). Also caps how often a
+        # follow-unfollow loop can reach the other person as notifications.
+        'follow': '60/h',
+
+        # Seller identity verification. Document and selfie checks are paid
+        # ID Analyzer calls.
+        'seller_verification_start': '20/d',
+        'seller_verification_document': '10/d',
+        'seller_verification_selfie': '10/d',
+        'seller_verification_mobile_confirm': '20/h',
+
+        # Chat (REST and WebSocket share chat_message)
+        'chat_conversation': '30/h',
+        'chat_message': '30/m',
+        # Typing indicators over the WebSocket (dropped beyond this).
+        'chat_typing': '60/m',
+
+        # AI assistant questions: each one is a paid embedding + LLM call.
+        'knowledge_base_ask': os.getenv('AI_RAG_RATE', '30/h'),
+        # AI chat (POST /api/ai/chat/): each message costs 2-4 paid LLM /
+        # embedding calls, so it is bounded per minute, hour and day.
+        'ai_chat': os.getenv('AI_CHAT_RATE', '30/h'),
+        'ai_chat_burst': os.getenv('AI_CHAT_BURST_RATE', '5/m'),
+        'ai_chat_daily': os.getenv('AI_CHAT_DAILY_RATE', '100/d'),
+        'ai_history': '60/h',  # deleting conversations
+
+        # Seller Agreement acceptance and admin financial actions (payouts,
+        # adjustments, statement generation).
+        'seller_agreement': '20/h',
+        'statement_admin': '120/h',
+
+        # Backstop for every other write, and expensive listings
+        'write_default': '120/m',
+        'browse': '120/m',
+        'nearby_stores': '60/m',
+    },
 }
+
+# Selling (listing products, Bagsak Presyo, scheduled sales, order fulfilment)
+# requires the current Seller Agreement to be accepted; see agreements.services.
+# The existing test suite predates the agreement and runs without it; the
+# agreement tests switch it on with override_settings.
+SELLER_AGREEMENT_ENFORCED = os.getenv('SELLER_AGREEMENT_ENFORCED', 'True').lower() in ('true', '1', 't', 'yes') \
+    and 'test' not in sys.argv
+
+# Client IP detection for rate limiting (config.throttling.get_client_ip).
+# X-Forwarded-For is only read through the last TRUSTED_PROXY_COUNT hops,
+# because everything to the left of those is whatever the client sent. On
+# Render the service sits behind Render's proxy, so production defaults to 1;
+# local runserver/daphne talks to the client directly, so development uses 0.
+TRUSTED_PROXY_COUNT = int(os.getenv('TRUSTED_PROXY_COUNT', '0' if DEBUG else '1'))
+# Optional single-value header set (and overwritten) by a trusted edge proxy,
+# e.g. HTTP_CF_CONNECTING_IP. Takes precedence over X-Forwarded-For when set.
+CLIENT_IP_HEADER = os.getenv('CLIENT_IP_HEADER', '')
+
+# A request may carry at most this many files; the largest legitimate upload
+# is a Premium product with 20 images.
+DATA_UPLOAD_MAX_NUMBER_FILES = 25
+
+# HTTPS behind Render's TLS-terminating proxy.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # onrender.com is served over HTTPS only, so browsers may pin it.
+    SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000'))
+    # Render already redirects HTTP to HTTPS at its edge; opt in to a second
+    # redirect here for hosts that do not.
+    SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'False').lower() in ('true', '1', 't', 'yes')
+    SECURE_REDIRECT_EXEMPT = [r'^healthz$']
+    SESSION_COOKIE_HTTPONLY = True
+    SECURE_REFERRER_POLICY = 'same-origin'
 
 
 # Simple JWT Configuration
 # https://django-rest-framework-simplejwt.readthedocs.io/
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
+    # Short-lived: a leaked access token cannot be revoked individually. The
+    # app renews it from the refresh token before it expires
+    # (ApiService.getValidAccessToken) and retries once on a 401.
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=int(os.getenv('JWT_ACCESS_TOKEN_MINUTES', '60'))),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'ROTATE_REFRESH_TOKENS': False,
     'BLACKLIST_AFTER_ROTATION': False,
@@ -270,8 +570,332 @@ EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False').lower() in ('true', '1', 't'
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'BagSakAni <noreply@bagsakani.com>')
+# Without a timeout an unreachable SMTP host hangs the sending thread forever.
+EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', 10))
+# Transactional email over Brevo's HTTPS API (Render's free tier blocks SMTP):
+# EMAIL_BACKEND=accounts.email_backends.BrevoEmailBackend plus this key.
+# Firebase still sends the verification and password-reset emails.
+BREVO_API_KEY = os.getenv('BREVO_API_KEY', '')
+
+
+# ==============================================================================
+# AI Visual Freshness Assessment (Gemini) -- see ai_services/freshness_service.py
+# ==============================================================================
+# The key is read server-side only. It is never sent to Flutter, stored in the
+# database, or returned in any API response. Leave it blank locally and the
+# freshness-check endpoint answers with a clean "not available" error.
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
+GEMINI_FRESHNESS_MODEL = os.getenv('GEMINI_FRESHNESS_MODEL', 'gemini-3.5-flash')
+# Tried in order when Google reports the model above overloaded (503), rate
+# limited (429) or missing (404). Comma-separated; blank disables fallback.
+GEMINI_FRESHNESS_FALLBACK_MODELS = [
+    name.strip()
+    for name in os.getenv('GEMINI_FRESHNESS_FALLBACK_MODELS', 'gemini-3.8-flash,gemini-3.5-flash-lite').split(',')
+    if name.strip()
+]
+# Per request, and for the whole scan including fallbacks. Under load a fallback
+# model alone has taken ~40s, so the budget leaves room for two slow attempts.
+# The app waits 150s, which also covers a Render cold start.
+GEMINI_REQUEST_TIMEOUT_SECONDS = int(os.getenv('GEMINI_REQUEST_TIMEOUT_SECONDS', '45'))
+GEMINI_TOTAL_TIMEOUT_SECONDS = int(os.getenv('GEMINI_TOTAL_TIMEOUT_SECONDS', '90'))
+
+# Django, not Gemini, decides verification. Both must pass for FRESH.
+FRESHNESS_MIN_SCORE = int(os.getenv('FRESHNESS_MIN_SCORE', '90'))
+FRESHNESS_MIN_CONFIDENCE = float(os.getenv('FRESHNESS_MIN_CONFIDENCE', '0.80'))
+# A confident score below this is recorded as NOT_FRESH instead of REVIEW.
+FRESHNESS_NOT_FRESH_MAX_SCORE = int(os.getenv('FRESHNESS_NOT_FRESH_MAX_SCORE', '50'))
+# A FRESH verification is valid for exactly this long, with no grace period.
+AI_VERIFICATION_DURATION_HOURS = int(os.getenv('AI_VERIFICATION_DURATION_HOURS', '24'))
+# Same ceiling as product photo uploads.
+FRESHNESS_MAX_IMAGE_MB = int(os.getenv('FRESHNESS_MAX_IMAGE_MB', '5'))
+# How long a FRESH scan made on Add Product stays usable when publishing.
+FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES = int(os.getenv('FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES', '60'))
+
+# ==============================================================================
+# AI knowledge base: embeddings + document ingestion -- see knowledge_base/
+# ==============================================================================
+# Embedding settings are separate from the LLM / freshness settings above, so
+# either model can change on its own. Changing the provider, model or
+# dimensions does not need a migration: re-run `manage.py ingest_knowledge_base`
+# and only chunks of the configured model are searched.
+#   gemini   production (google-genai)
+#   hashing  local, offline, no key -- tests and development only
+AI_EMBEDDING_PROVIDER = os.getenv('AI_EMBEDDING_PROVIDER', 'gemini').strip().lower()
+AI_EMBEDDING_MODEL = os.getenv('AI_EMBEDDING_MODEL', 'gemini-embedding-001').strip()
+AI_EMBEDDING_DIMENSIONS = int(os.getenv('AI_EMBEDDING_DIMENSIONS', '768'))
+# Server-side only. Falls back to GEMINI_API_KEY so one Google key can serve
+# both; set it separately to use a different key or project for embeddings.
+AI_EMBEDDING_API_KEY = os.getenv('AI_EMBEDDING_API_KEY', '') or GEMINI_API_KEY
+AI_EMBEDDING_BATCH_SIZE = int(os.getenv('AI_EMBEDDING_BATCH_SIZE', '50'))
+AI_EMBEDDING_TIMEOUT_SECONDS = int(os.getenv('AI_EMBEDDING_TIMEOUT_SECONDS', '30'))
+# Question embeddings are cached so a repeated question costs no embedding call (0 = off).
+AI_EMBEDDING_QUERY_CACHE_SECONDS = int(os.getenv('AI_EMBEDDING_QUERY_CACHE_SECONDS', '86400'))
+
+# Only files under this folder are ingested (public/, sellers/, admin/).
+AI_KB_DOCUMENTS_DIR = os.getenv('AI_KB_DOCUMENTS_DIR', '').strip() or str(BASE_DIR / 'knowledge_base' / 'documents')
+AI_KB_CHUNK_SIZE = int(os.getenv('AI_KB_CHUNK_SIZE', '1200'))        # characters
+AI_KB_CHUNK_OVERLAP = int(os.getenv('AI_KB_CHUNK_OVERLAP', '150'))   # characters
+AI_KB_MAX_FILE_MB = float(os.getenv('AI_KB_MAX_FILE_MB', '10'))
+AI_KB_MAX_PDF_PAGES = int(os.getenv('AI_KB_MAX_PDF_PAGES', '300'))
+AI_KB_MAX_CHUNKS_PER_DOCUMENT = int(os.getenv('AI_KB_MAX_CHUNKS_PER_DOCUMENT', '500'))
+AI_KB_TOP_K = int(os.getenv('AI_KB_TOP_K', '5'))
+# Cosine similarity below this is "not relevant". Tune per embedding model
+# with `manage.py search_knowledge_base`.
+AI_KB_MIN_SCORE = float(os.getenv('AI_KB_MIN_SCORE', '0.5'))
+# Hybrid re-rank: a wider vector pool reordered by keyword/heading/definition
+# bonuses (knowledge_base/retrieval.py). Reported scores stay cosine similarity.
+AI_KB_HYBRID_RERANK = os.getenv('AI_KB_HYBRID_RERANK', 'true').strip().lower() in ('1', 'true', 'yes')
+AI_KB_RERANK_POOL = int(os.getenv('AI_KB_RERANK_POOL', '20'))
+AI_KB_RERANK_HEADING_WEIGHT = float(os.getenv('AI_KB_RERANK_HEADING_WEIGHT', '0.2'))
+AI_KB_RERANK_CONTENT_WEIGHT = float(os.getenv('AI_KB_RERANK_CONTENT_WEIGHT', '0.05'))
+AI_KB_RERANK_DEFINITION_WEIGHT = float(os.getenv('AI_KB_RERANK_DEFINITION_WEIGHT', '0.1'))
+
+# ==============================================================================
+# AI assistant LLM (answer generation) -- see ai_services/llm.py
+# ==============================================================================
+# Separate from the embedding and freshness-scanner settings. The model
+# defaults match the ones this project already uses for the freshness scanner;
+# override them here without affecting the scanner.
+AI_LLM_PROVIDER = os.getenv('AI_LLM_PROVIDER', 'gemini').strip().lower()
+AI_LLM_MODEL = os.getenv('AI_LLM_MODEL', 'gemini-3.5-flash').strip()
+AI_LLM_FALLBACK_MODELS = [
+    name.strip()
+    for name in os.getenv('AI_LLM_FALLBACK_MODELS', 'gemini-3.5-flash-lite').split(',')
+    if name.strip()
+]
+# Server-side only. Blank = reuse GEMINI_API_KEY.
+AI_LLM_API_KEY = os.getenv('AI_LLM_API_KEY', '') or GEMINI_API_KEY
+# Optional dotted path to a custom ai_services.llm.LLMProvider subclass; overrides AI_LLM_PROVIDER.
+AI_LLM_PROVIDER_CLASS = os.getenv('AI_LLM_PROVIDER_CLASS', '').strip()
+
+
+def _env_optional(name, cast):
+    value = os.getenv(name, '').strip()
+    return cast(value) if value else None
+
+
+# Generation parameters. Per-purpose values (PLANNER / COMPOSER / RAG) override
+# the general ones; the planner runs colder so routing is stable.
+AI_LLM_TEMPERATURE = float(os.getenv('AI_LLM_TEMPERATURE', '0.2'))
+AI_LLM_MAX_OUTPUT_TOKENS = int(os.getenv('AI_LLM_MAX_OUTPUT_TOKENS', '1024'))
+AI_LLM_TOP_P = _env_optional('AI_LLM_TOP_P', float)
+AI_LLM_PLANNER_TEMPERATURE = _env_optional('AI_LLM_PLANNER_TEMPERATURE', float) or 0.0
+AI_LLM_PLANNER_MAX_OUTPUT_TOKENS = _env_optional('AI_LLM_PLANNER_MAX_OUTPUT_TOKENS', int)
+AI_LLM_COMPOSER_TEMPERATURE = _env_optional('AI_LLM_COMPOSER_TEMPERATURE', float)
+AI_LLM_COMPOSER_MAX_OUTPUT_TOKENS = _env_optional('AI_LLM_COMPOSER_MAX_OUTPUT_TOKENS', int)
+AI_LLM_RAG_TEMPERATURE = _env_optional('AI_LLM_RAG_TEMPERATURE', float)
+AI_LLM_RAG_MAX_OUTPUT_TOKENS = _env_optional('AI_LLM_RAG_MAX_OUTPUT_TOKENS', int)
+
+# Reliability. Only transient errors (429/5xx/timeouts) are retried, inside the
+# total budget; a rate-limited model is skipped for AI_LLM_COOLDOWN_SECONDS.
+AI_LLM_TIMEOUT_SECONDS = int(os.getenv('AI_LLM_TIMEOUT_SECONDS', '30'))
+AI_LLM_TOTAL_TIMEOUT_SECONDS = int(os.getenv('AI_LLM_TOTAL_TIMEOUT_SECONDS', '60'))
+AI_LLM_MAX_RETRIES = int(os.getenv('AI_LLM_MAX_RETRIES', '1'))
+AI_LLM_COOLDOWN_SECONDS = int(os.getenv('AI_LLM_COOLDOWN_SECONDS', '60'))
+# Identical requests are answered from the Django cache for this long (0 = off).
+AI_LLM_CACHE_SECONDS = int(os.getenv('AI_LLM_CACHE_SECONDS', '300'))
+# How the assistant chooses tools: "structured" (JSON plan, default) or
+# "native_tools" (the provider's function calling). Both are validated the same way.
+AI_ASSISTANT_PLANNER_MODE = os.getenv('AI_ASSISTANT_PLANNER_MODE', 'structured').strip().lower()
+
+# RAG answering (knowledge_base/answering.py). Retrieval defaults fall back to
+# the AI_KB_* values above.
+AI_RAG_TOP_K = int(os.getenv('AI_RAG_TOP_K', str(AI_KB_TOP_K)))
+AI_RAG_MIN_SCORE = float(os.getenv('AI_RAG_MIN_SCORE', str(AI_KB_MIN_SCORE)))
+AI_RAG_MAX_CHUNKS_PER_DOCUMENT = int(os.getenv('AI_RAG_MAX_CHUNKS_PER_DOCUMENT', '3'))
+AI_RAG_MAX_CONTEXT_CHARS = int(os.getenv('AI_RAG_MAX_CONTEXT_CHARS', '8000'))
+AI_RAG_MAX_QUESTION_CHARS = int(os.getenv('AI_RAG_MAX_QUESTION_CHARS', '1000'))
+
+# AI chat API (assistant/, mounted at /api/ai/).
+AI_ASSISTANT_MAX_MESSAGE_CHARS = int(os.getenv('AI_ASSISTANT_MAX_MESSAGE_CHARS', '1000'))
+# Total time all AI provider calls for one request may take (ai_services.budget).
+# Keep it below the app's request timeout (AiChatService.chatTimeout, 120 s) minus
+# a Render free-instance cold start (~50 s is common): 75 + 50 > 120 only in the
+# worst case, where the app shows its usual "server is starting up" message.
+AI_CHAT_TIME_BUDGET_SECONDS = int(os.getenv('AI_CHAT_TIME_BUDGET_SECONDS', '75'))
+AI_RAG_TIME_BUDGET_SECONDS = int(os.getenv('AI_RAG_TIME_BUDGET_SECONDS', '60'))
+AI_CHAT_MAX_BODY_BYTES = int(os.getenv('AI_CHAT_MAX_BODY_BYTES', '16384'))
+# Earlier turns sent to the model as context for follow-up questions.
+AI_CONVERSATION_HISTORY_TURNS = int(os.getenv('AI_CONVERSATION_HISTORY_TURNS', '6'))
+AI_CONVERSATION_MAX_MESSAGES = int(os.getenv('AI_CONVERSATION_MAX_MESSAGES', '200'))
+# Oldest conversations beyond this are removed when a new one is created.
+AI_MAX_CONVERSATIONS_PER_USER = int(os.getenv('AI_MAX_CONVERSATIONS_PER_USER', '100'))
+# Conversations untouched for longer are removed by `manage.py purge_ai_conversations`.
+AI_CONVERSATION_RETENTION_DAYS = int(os.getenv('AI_CONVERSATION_RETENTION_DAYS', '30'))
+
+# Marketplace analytics tools (analytics/ai_tools.py).
+# Aggregates about other sellers (category totals, trends, transaction prices,
+# order counts) are only shown when at least this many distinct sellers
+# contributed, so one store's sales cannot be read off a total.
+AI_ANALYTICS_MIN_SELLERS = int(os.getenv('AI_ANALYTICS_MIN_SELLERS', '3'))
+# Per-product sales figures of OTHER sellers' products in marketplace rankings:
+#   rank_only  rank, name, shop and unit only (default; see docs/AI_ASSISTANT_SPEC.md §10)
+#   full       also quantities, orders and revenue
+# Admins and a seller looking at their own products always get full figures.
+AI_ANALYTICS_PUBLIC_PRODUCT_FIGURES = os.getenv('AI_ANALYTICS_PUBLIC_PRODUCT_FIGURES', 'rank_only').strip().lower()
+
+# ==============================================================================
+# Seller identity verification (ID Analyzer) -- see seller_verification/
+# ==============================================================================
+# Server-side only, like GEMINI_API_KEY: never sent to Flutter, logged, stored
+# in the database or returned in a response. Missing values make the
+# verification endpoints answer "not available" instead of crashing.
+ID_ANALYZER_API_KEY = os.getenv('ID_ANALYZER_API_KEY', '')
+# API v2 base URL: https://api2.idanalyzer.com (US) or
+# https://api2-eu.idanalyzer.com (EU). Must be HTTPS outside DEBUG.
+ID_ANALYZER_BASE_URL = os.getenv('ID_ANALYZER_BASE_URL', 'https://api2.idanalyzer.com')
+# The KYC Profile id from the ID Analyzer portal; it decides which checks run
+# (authenticity, face match, liveness) and the accept/review/reject thresholds.
+ID_ANALYZER_PROFILE_ID = os.getenv('ID_ANALYZER_PROFILE_ID', '')
+ID_ANALYZER_TIMEOUT_SECONDS = int(os.getenv('ID_ANALYZER_TIMEOUT_SECONDS', '60'))
+# Upload ceilings for the ID photos and the selfie.
+SELLER_VERIFICATION_MAX_DOCUMENT_MB = int(os.getenv('SELLER_VERIFICATION_MAX_DOCUMENT_MB', '8'))
+SELLER_VERIFICATION_MAX_SELFIE_MB = int(os.getenv('SELLER_VERIFICATION_MAX_SELFIE_MB', '6'))
+# The ID front is kept (private bucket) only until the selfie is compared
+# with it; anything older than this is deleted and the ID step redone.
+SELLER_VERIFICATION_TEMP_IMAGE_HOURS = int(os.getenv('SELLER_VERIFICATION_TEMP_IMAGE_HOURS', '24'))
+# Key for the extracted ID name / birth date / mobile number at rest. Falls
+# back to a key derived from SECRET_KEY; set it explicitly so a SECRET_KEY
+# rotation does not make stored values unreadable.
+IDENTITY_FIELD_ENCRYPTION_KEY = os.getenv('IDENTITY_FIELD_ENCRYPTION_KEY', '')
+
+# Seller mobile numbers are verified with Firebase Phone Authentication
+# (no SMS gateway here): see seller_verification.services.workflow.confirm_mobile.
+# Off by default: Firebase only sends real SMS on the paid Blaze plan, so the
+# seller verification goes ID -> selfie -> admin review. Set to true once SMS
+# is available to put the mobile step back first.
+SELLER_VERIFICATION_MOBILE_STEP = os.getenv('SELLER_VERIFICATION_MOBILE_STEP', 'false').lower() in ('1', 'true', 'yes')
+
+# Without this, Python only prints WARNING and above, so the scanner's step-by-
+# step diagnostics never reach the Render log. Scoped to the scanner's loggers;
+# they never log keys, tokens or image bytes.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'plain': {'format': '%(levelname)s %(name)s: %(message)s'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'plain'},
+    },
+    'loggers': {
+        'ai_services': {
+            'handlers': ['console'],
+            'level': os.getenv('FRESHNESS_LOG_LEVEL', 'INFO'),
+            'propagate': False,
+        },
+        'products.freshness': {
+            'handlers': ['console'],
+            'level': os.getenv('FRESHNESS_LOG_LEVEL', 'INFO'),
+            'propagate': False,
+        },
+        # Intents, tool names, statuses and a question hash: never message text or results.
+        'assistant': {
+            'handlers': ['console'],
+            'level': os.getenv('KNOWLEDGE_BASE_LOG_LEVEL', 'INFO'),
+            'propagate': False,
+        },
+        # File paths, counts and rule names only: never document text or keys.
+        'knowledge_base': {
+            'handlers': ['console'],
+            'level': os.getenv('KNOWLEDGE_BASE_LOG_LEVEL', 'INFO'),
+            'propagate': False,
+        },
+        # Outcomes, status codes and provider references only: never images,
+        # names, ID numbers, phone numbers, codes or the API key.
+        'seller_verification': {
+            'handlers': ['console'],
+            'level': os.getenv('SELLER_VERIFICATION_LOG_LEVEL', 'INFO'),
+            'propagate': False,
+        },
+    },
+}
 
 
 # Token Expiry Settings (in seconds)
 EMAIL_VERIFICATION_TOKEN_LIFETIME = int(os.getenv('EMAIL_VERIFICATION_TOKEN_LIFETIME', 86400))  # 24 hours
 PASSWORD_RESET_TOKEN_LIFETIME = int(os.getenv('PASSWORD_RESET_TOKEN_LIFETIME', 3600))  # 1 hour
+
+# One-time email codes (accounts.email_codes): sign-up, unverified logins and forgot password.
+EMAIL_CODE_LIFETIME = int(os.getenv('EMAIL_CODE_LIFETIME', 600))  # 10 minutes
+EMAIL_CODE_MAX_ATTEMPTS = int(os.getenv('EMAIL_CODE_MAX_ATTEMPTS', 5))
+EMAIL_CODE_RESEND_COOLDOWN = int(os.getenv('EMAIL_CODE_RESEND_COOLDOWN', 60))  # seconds
+# How long a verified sign-up code stays usable to create the account.
+EMAIL_REGISTRATION_PROOF_LIFETIME = int(os.getenv('EMAIL_REGISTRATION_PROOF_LIFETIME', 1800))  # 30 minutes
+# How long a verified password-reset code stays usable to set the new password.
+PASSWORD_RESET_PROOF_LIFETIME = int(os.getenv('PASSWORD_RESET_PROOF_LIFETIME', 900))  # 15 minutes
+
+
+# Django Channels / Redis Configuration
+# https://channels.readthedocs.io/
+#
+# Both the channel layer (which fans a chat message out to the other party's
+# socket) and the cache (which records who is currently viewing a conversation)
+# have to be shared across workers. Without REDIS_URL they fall back to
+# per-process backends, which are fine for a single-process dev server but
+# silently break real-time delivery under any multi-worker deployment --
+# chat.apps.ChatConfig raises a deploy check for that case.
+REDIS_URL = os.getenv('REDIS_URL')
+if REDIS_URL:
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels_redis.core.RedisChannelLayer',
+            'CONFIG': {
+                'hosts': [REDIS_URL],
+            },
+        },
+    }
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': REDIS_URL,
+        },
+    }
+else:
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels.layers.InMemoryChannelLayer',
+        },
+    }
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'bagsakani-local',
+        },
+    }
+
+# Rate-limit counters (config/throttling.py) must be shared by every instance
+# and survive restarts, or a limit silently resets on each deploy/spin-down and
+# differs per worker.
+#   REDIS_URL set      -> Redis (preferred)
+#   production, no Redis -> the PostgreSQL database; build.sh runs
+#                           `createcachetable` to create the table
+#   development        -> process memory
+#   test runs          -> disabled here; the rate-limit tests switch it on
+if 'test' in sys.argv:
+    CACHES['throttle'] = {
+        'BACKEND': 'django.core.cache.backends.dummy.DummyCache',
+    }
+elif REDIS_URL:
+    CACHES['throttle'] = {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': REDIS_URL,
+        'KEY_PREFIX': 'bagsakani-throttle',
+    }
+elif not DEBUG:
+    CACHES['throttle'] = {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'bagsakani_rate_limit_cache',
+        # Counters carry their own window in the key; this only bounds how long
+        # an abandoned row lingers. A low MAX_ENTRIES would let an attacker
+        # flood the table until live counters are culled.
+        'TIMEOUT': 2 * 86400,
+        'OPTIONS': {'MAX_ENTRIES': 200000, 'CULL_FREQUENCY': 4},
+    }
+else:
+    CACHES['throttle'] = {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'bagsakani-throttle',
+        'OPTIONS': {'MAX_ENTRIES': 200000},
+    }
+

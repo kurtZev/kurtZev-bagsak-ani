@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BagsakAni – Fresh from the farm, straight to your market</title>
+  <meta name="description" content="BagsakAni connects farmers directly with buyers, making agricultural trading simpler, more accessible, and more convenient.">
+  <meta name="theme-color" content="#0D1712">
+  <!-- Theme before first paint: saved choice, else the device setting. -->
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('bagsakani.landing.theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'light' ? '#F8FAF8' : '#0D1712');
+    })();
+  </script>
+  <meta name="application-name" content="BagsakAni">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BagsakAni">
+  <meta property="og:title" content="BagsakAni">
+  <meta property="og:description" content="Fresh from the farm. Straight to your market.">
+  <meta property="og:image" content="../icons/Icon-512.png">
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <link rel="apple-touch-icon" href="../icons/Icon-192.png">
+  <!-- Same manifest as the app, so installing from here installs BagsakAni
+       itself (start_url and scope are the app at "/"). -->
+  <link rel="manifest" href="../manifest.json">
+  <link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav-wrap">
+    <nav class="nav" aria-label="Main">
+      <a class="brand" href="#top" aria-label="BagsakAni home">
+        <img src="../icons/Icon-192.png" alt="" width="36" height="36">
+        <span>BagsakAni</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+        <span></span><span></span>
+      </button>
+      <div class="nav-links" id="nav-links">
+        <a href="#features">Features</a>
+        <a href="#how">How It Works</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+        <button class="btn btn-light btn-sm" type="button" data-action="primary">Get Started <span aria-hidden="true">&rarr;</span></button>
+      </div>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to light mode">
+        <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-bg" aria-hidden="true">
+        <svg viewBox="0 0 1440 420" preserveAspectRatio="none">
+          <path d="M0 260 C 320 170, 620 330, 1440 200" />
+          <path d="M0 300 C 360 210, 660 370, 1440 240" />
+          <path d="M0 340 C 400 250, 700 410, 1440 280" />
+          <path d="M0 380 C 440 290, 740 450, 1440 320" />
+        </svg>
+      </div>
+
+      <div class="hero-inner">
+        <p class="eyebrow reveal"><span class="dot" aria-hidden="true"></span> Farm-to-market, made local</p>
+        <h1 class="reveal">Fresh from the Farm.<br>Straight to Your Market.</h1>
+        <p class="lead reveal">BagsakAni connects farmers directly with buyers, making agricultural trading simpler, more accessible, and more convenient.</p>
+
+        <div class="cta-row reveal" data-cta>
+          <button class="btn" type="button" data-action="web">Continue on Web <span aria-hidden="true">&rarr;</span></button>
+          <button class="btn" type="button" data-action="mobile">Continue on Mobile <span aria-hidden="true">&darr;</span></button>
+        </div>
+        <p class="cta-note reveal" data-cta-note>Choose how you want to use BagsakAni: open it right here in your browser, or put it on your phone.</p>
+      </div>
+
+      <div class="showcase reveal" aria-hidden="true">
+        <figure class="tile tile-left">
+          <img src="../assets/assets/images/tomatoes.jpg" alt="" loading="lazy">
+          <figcaption><span class="chip">Bagsak Presyo</span>Surplus harvest, sold before it spoils</figcaption>
+        </figure>
+        <figure class="tile tile-center">
+          <img src="../assets/assets/images/magoes.jpg" alt="">
+          <figcaption><span class="chip chip-accent">Straight from local farms</span>Fresh produce, near you</figcaption>
+        </figure>
+        <figure class="tile tile-right">
+          <img src="../assets/assets/images/carrots.jpg" alt="" loading="lazy">
+          <figcaption><span class="chip">Freshness scan</span>Photos checked before listing</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="section-head">
+        <p class="kicker">Features</p>
+        <h2>Everything a harvest needs to reach the market.</h2>
+      </div>
+      <ul class="features">
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11l-3 3 3 3M17 13l3-3-3-3M4 14h11M20 10H9"/></svg>
+          <h3>Farmers and buyers, directly</h3>
+          <p>Restaurants, vendors and resellers deal with the farmer, not a chain of middlemen.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4-3-7-6.5-7-10.5C5 6 8 3 12 3s7 3 7 7.5C19 14.5 16 18 12 21zM12 7v6M9 10h6"/></svg>
+          <h3>Agricultural product listings</h3>
+          <p>Farmers list their harvest with photos, units and prices in a few taps.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg>
+          <h3>Anita AI assistance</h3>
+          <p>Ask about produce, prices, nearby farmers or your orders, and get help in plain language.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zM16 16l5 5"/></svg>
+          <h3>Discover and order</h3>
+          <p>Browse by category, find nearby stores and fresh deals, then order in a few taps.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12v10H3zM1 19h16M17 8h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/></svg>
+          <h3>On the web and on your phone</h3>
+          <p>Use it in any browser, or install it on your phone like an app. Same account, same orders.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="section" id="how">
+      <div class="section-head">
+        <p class="kicker">How it works</p>
+        <h2>Three steps from field to order.</h2>
+      </div>
+      <ol class="steps">
+        <li>
+          <span class="step-num">01</span>
+          <h3>Farmers list their harvest</h3>
+          <p>Farmers register, verify their store and list their agricultural products.</p>
+        </li>
+        <li>
+          <span class="step-num">02</span>
+          <h3>Buyers find and connect</h3>
+          <p>Buyers discover products near them and chat with the farmer directly.</p>
+        </li>
+        <li>
+          <span class="step-num">03</span>
+          <h3>Order and coordinate</h3>
+          <p>Buyers place orders and arrange delivery or meet-up with the farmer.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section about" id="about">
+      <div class="about-copy">
+        <p class="kicker">About BagsakAni</p>
+        <h2>A fairer way to sell a harvest.</h2>
+        <p><em>Bagsak ani</em> means “harvest drop.” Small farmers grow good produce but often sell it cheap to middlemen, or watch a surplus spoil before it finds a buyer.</p>
+        <p>BagsakAni gives farmers their own storefront and puts them in front of the restaurants, vendors, resellers and households nearby, so more of every sale stays with the people who grew it, and buyers get produce that is fresher and easier to trace.</p>
+      </div>
+      <img class="about-logo" src="../icons/Icon-512.png" alt="BagsakAni logo" width="240" height="240" loading="lazy">
+    </section>
+
+    <section class="final-cta" id="contact">
+      <h2>Start Connecting with Your Market Today.</h2>
+      <div class="cta-row" data-cta>
+        <button class="btn" type="button" data-action="web">Continue on Web <span aria-hidden="true">&rarr;</span></button>
+        <button class="btn" type="button" data-action="mobile">Continue on Mobile <span aria-hidden="true">&darr;</span></button>
+      </div>
+      <p class="contact-line">Questions? Email us at <a href="mailto:support@bagsakani.com">support@bagsakani.com</a></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>&copy; <span data-year></span> BagsakAni</span>
+    <span>Fresh from the farm, straight to your market.</span>
+  </footer>
+
+  <!-- "Continue on Mobile" sheet: install / open / QR, depending on device. -->
+  <div class="sheet-backdrop" data-sheet hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <button class="sheet-close" type="button" data-close aria-label="Close">&times;</button>
+      <img class="sheet-icon" src="../icons/Icon-192.png" alt="" width="56" height="56">
+      <h2 id="sheet-title">Get BagsakAni on your phone</h2>
+
+      <!-- Desktop: scan to open on a phone -->
+      <div data-view="desktop" hidden>
+        <p>Scan this code with your phone's camera to open BagsakAni there. Then add it to your home screen to use it like an app.</p>
+        <div class="qr" data-qr></div>
+        <p class="qr-url"><a data-app-link href="#"></a></p>
+        <div class="sheet-actions">
+          <button class="btn btn-light" type="button" data-install hidden>Install on this computer</button>
+          <button class="btn" type="button" data-action="web">Continue on Web instead</button>
+        </div>
+      </div>
+
+      <!-- Mobile: install the PWA, or show how to add it -->
+      <div data-view="mobile" hidden>
+        <div data-state="installable" hidden>
+          <p>Install BagsakAni on your home screen. It opens full-screen like an app, starts faster, and still works when your connection drops.</p>
+          <div class="sheet-actions">
+            <button class="btn btn-light" type="button" data-install>Install BagsakAni</button>
+          </div>
+        </div>
+
+        <div data-state="installed" hidden>
+          <p>BagsakAni is installed. Open it from your home screen any time, or continue here now.</p>
+        </div>
+
+        <div data-state="ios" hidden>
+          <p>Add BagsakAni to your home screen:</p>
+          <ol class="how-to">
+            <li>Tap the <strong>Share</strong> button <svg class="inline-ico" viewBox="0 0 24 24" aria-label="Share icon"><path d="M12 3v12M8 7l4-4 4 4M5 11v9h14v-9"/></svg> in your browser.</li>
+            <li>Choose <strong>Add to Home Screen</strong>.</li>
+            <li>Tap <strong>Add</strong>, then open BagsakAni from your home screen.</li>
+          </ol>
+        </div>
+
+        <div data-state="manual" hidden>
+          <p>Add BagsakAni to your home screen:</p>
+          <ol class="how-to">
+            <li>Open your browser's menu <strong>&#8942;</strong>.</li>
+            <li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+            <li>Confirm, then open BagsakAni from your home screen.</li>
+          </ol>
+        </div>
+
+        <div class="native-links" data-native hidden></div>
+
+        <div class="sheet-actions">
+          <button class="btn" type="button" data-action="web">Continue in the browser</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="qr.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>

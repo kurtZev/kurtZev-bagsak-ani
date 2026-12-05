@@ -1,8 +1,18 @@
 import 'product.dart';
+import 'product_variant.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 
 class CartItem {
   final int id;
   final Product product;
+
+  /// Selected option, when the product offers variants.
+  final ProductVariant? variant;
+  final String variantLabel;
+
+  /// Stock the buyer may draw from for this line (variant stock when applicable).
+  final double availableStock;
+
   int quantity;
   bool isSelected;
   final double unitPrice;
@@ -11,12 +21,22 @@ class CartItem {
   CartItem({
     this.id = 0,
     required this.product,
+    this.variant,
+    String? variantLabel,
+    double? availableStock,
     this.quantity = 1,
     this.isSelected = false,
     double? unitPrice,
     double? subtotal,
-  })  : unitPrice = unitPrice ?? product.price,
-        subtotal = subtotal ?? (product.price * quantity);
+  })  : variantLabel = variantLabel ?? variant?.label ?? '',
+        availableStock = availableStock ?? variant?.stock ?? product.quantity,
+        unitPrice = unitPrice ?? variant?.effectivePrice ?? product.price,
+        subtotal = subtotal ??
+            ((unitPrice ?? variant?.effectivePrice ?? product.price) * quantity);
+
+  /// Stable key that keeps the same product in two options as separate lines.
+  String get lineKey =>
+      id > 0 ? 'item_$id' : '${product.id}_${variant?.id ?? 0}';
 
   factory CartItem.fromJson(Map<String, dynamic> json, {bool isSelected = false}) {
     Product prod;
@@ -27,8 +47,8 @@ class CartItem {
         id: json['product_id'] is int
             ? json['product_id']
             : int.tryParse(json['product_id']?.toString() ?? '') ?? 0,
-        name: json['product_name']?.toString() ?? 'Product',
-        category: 'Vegetables',
+        name: json['product_name']?.toString() ?? l10n.product,
+        category: '',
         price: double.tryParse(json['unit_price']?.toString() ?? '') ?? 0.0,
       );
     }
@@ -37,12 +57,23 @@ class CartItem {
         ? json['quantity']
         : int.tryParse(json['quantity']?.toString() ?? '') ?? 1;
 
-    final double uPrice = double.tryParse(json['unit_price']?.toString() ?? '') ?? prod.price;
+    ProductVariant? parsedVariant;
+    if (json['variant'] is Map<String, dynamic>) {
+      parsedVariant = ProductVariant.fromJson(json['variant'] as Map<String, dynamic>);
+    }
+
+    final double uPrice = double.tryParse(json['unit_price']?.toString() ?? '') ??
+        parsedVariant?.effectivePrice ??
+        prod.price;
     final double sTotal = double.tryParse(json['subtotal']?.toString() ?? '') ?? (uPrice * qty);
+    final double? stock = double.tryParse(json['available_stock']?.toString() ?? '');
 
     return CartItem(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id']?.toString() ?? '') ?? 0,
       product: prod,
+      variant: parsedVariant,
+      variantLabel: json['variant_label']?.toString() ?? parsedVariant?.label ?? '',
+      availableStock: stock,
       quantity: qty,
       isSelected: isSelected,
       unitPrice: uPrice,
@@ -54,6 +85,7 @@ class CartItem {
     return {
       'id': id,
       'product_id': product.id,
+      if (variant != null) 'variant_id': variant!.id,
       'quantity': quantity,
       'unit_price': unitPrice,
       'subtotal': subtotal,
@@ -63,6 +95,9 @@ class CartItem {
   CartItem copyWith({
     int? id,
     Product? product,
+    ProductVariant? variant,
+    String? variantLabel,
+    double? availableStock,
     int? quantity,
     bool? isSelected,
     double? unitPrice,
@@ -71,6 +106,9 @@ class CartItem {
     return CartItem(
       id: id ?? this.id,
       product: product ?? this.product,
+      variant: variant ?? this.variant,
+      variantLabel: variantLabel ?? this.variantLabel,
+      availableStock: availableStock ?? this.availableStock,
       quantity: quantity ?? this.quantity,
       isSelected: isSelected ?? this.isSelected,
       unitPrice: unitPrice ?? this.unitPrice,

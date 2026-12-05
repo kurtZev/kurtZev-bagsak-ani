@@ -2,105 +2,112 @@ import 'package:flutter/material.dart';
 
 import '../../models/order.dart';
 import '../../models/cart_item.dart';
+import '../../models/product.dart';
+import '../chat/chat_with_seller_screen.dart';
+import '../../widgets/safe_network_image.dart';
 import 'track_order_screen.dart';
 import '../home/home_screen.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class OrderConfirmationScreen extends StatelessWidget {
   const OrderConfirmationScreen({
     super.key,
     required this.order,
-    this.estimatedDelivery,
   });
 
   final Order order;
-  final DateTime? estimatedDelivery;
 
-  static const Color darkGreen = Color(0xFF175B2A);
-  static const Color lightGreen = Color(0xFFEAF4EB);
-  static const Color background = Color(0xFFF7F9F7);
-  static const Color textDark = Color(0xFF26332A);
-  static const Color textGrey = Color(0xFF68736C);
-  static const Color borderColor = Color(0xFFDDE7DE);
-
-  String _formatDate(DateTime date) {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
-  }
 
   @override
   Widget build(BuildContext context) {
+    // Back from a placed order goes Home, not back into checkout or the
+    // product page where the same order could be placed again by mistake.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          (route) => false,
+        );
+      },
+      child: _buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 520),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 30, 20, 30),
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xxl, AppSpace.lg, AppSpace.xxl),
               children: [
                 _buildSuccessIcon(),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpace.xl),
 
-                const Text(
-                  'Order Placed Successfully!',
+                Text(
+                  l10n.orderPlaced,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: darkGreen,
-                    fontSize: 22,
+                  style: context.text.displaySmall!.copyWith(
+                    color: AppColors.primaryGreen,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
 
                 Text(
-                  order.id,
+                  l10n.order(order.orderNumber),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: textGrey,
-                    fontSize: 13,
+                  style: TextStyle(
+                    color: AppColors.secondaryText,
+                    fontSize: AppTextSize.body,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
 
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.sm),
 
-                const Text(
-                  'Thank you for your order. The farmer has received your order and will start preparing it soon.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: textGrey, fontSize: 13, height: 1.5),
+                const SizedBox(height: AppSpace.lg),
+
+                // What happens next, in the order it will happen, for how
+                // this order is handed over. The one thing a buyer needs
+                // after paying nothing yet and waiting on a farmer.
+                Entrance(
+                  delay: const Duration(milliseconds: 80),
+                  child: _buildNextSteps(context),
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpace.lg),
 
-                _buildEstimatedDelivery(),
+                Entrance(
+                  delay: const Duration(milliseconds: 150),
+                  child: _buildOrderSummary(context),
+                ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.xl),
 
-                _buildOrderSummary(),
+                Entrance(
+                  delay: const Duration(milliseconds: 230),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildTrackButton(context),
 
-                const SizedBox(height: 24),
+                      const SizedBox(height: AppSpace.md),
 
-                _buildTrackButton(context),
-
-                const SizedBox(height: 12),
-
-                _buildHomeButton(context),
+                      _buildHomeButton(context),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -109,143 +116,195 @@ class OrderConfirmationScreen extends StatelessWidget {
     );
   }
 
-  // SUCCESS ICON
-  Widget _buildSuccessIcon() {
-    return Center(
-      child: Container(
-        width: 88,
-        height: 88,
-        decoration: const BoxDecoration(
-          color: lightGreen,
-          shape: BoxShape.circle,
-        ),
-        child: const Icon(Icons.check_rounded, color: darkGreen, size: 48),
-      ),
-    );
-  }
+  // SUCCESS ICON — a one-time celebration: it's fully visible within the
+  // first ~150ms, and only the scale carries the slight overshoot as it
+  // settles.
+  static const Curve _successFade = Interval(0, 0.36, curve: Curves.easeOut);
 
-  // ESTIMATED DELIVERY
-  Widget _buildEstimatedDelivery() {
+  Widget _buildNextSteps(BuildContext context) {
+    final total = formatPeso(order.total);
+    final method = order.paymentMethod.trim();
+    final pay = method.isEmpty
+        ? l10n.payWhenYouGetYourOrder(total)
+        : method.toLowerCase().contains('cash')
+            ? l10n.haveReadyInCashWhenYou(total)
+            : l10n.payWhenYouGetYourOrder2(total, method);
+    final meetup = order.meetupDetails.trim();
+
+    final steps = <String>[
+      l10n.theSellerAcceptsYourOrderAnd,
+      if (order.isMeetUp)
+        meetup.isEmpty
+            ? l10n.agreeOnWhereAndWhenTo
+            : l10n.meetAt(meetup),
+      if (order.isPickup) l10n.pickItUpAtTheSeller,
+      if (order.isDelivery) l10n.theSellerBringsItToYour,
+      pay,
+    ];
+
+    final seller = _singleSeller();
+
     return Container(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
-        color: lightGreen,
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.elevatedSurface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.calendar_today_rounded,
-              color: darkGreen,
-              size: 19,
-            ),
-          ),
-
-          const SizedBox(width: 12),
-
-          Expanded(
-            child: Column(
+          Text(l10n.whatHappensNext, style: context.text.titleMedium),
+          const SizedBox(height: AppSpace.md),
+          for (var i = 0; i < steps.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpace.md),
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Estimated Delivery',
-                  style: TextStyle(
-                    color: darkGreen,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryGreen,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${i + 1}',
+                    style: context.text.labelMedium!.copyWith(color: AppColors.onPrimary),
                   ),
                 ),
-
-                const SizedBox(height: 3),
-
-                Text(
-                  estimatedDelivery == null
-                      ? 'Pending'
-                      : _formatDate(estimatedDelivery!),
-                  style: const TextStyle(
-                    color: textDark,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.xxs),
+                    child: Text(steps[i], style: context.text.bodyMedium),
                   ),
                 ),
               ],
             ),
-          ),
+          ],
+          if (order.isMeetUp && seller != null) ...[
+            const SizedBox(height: AppSpace.lg),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ChatWithSellerScreen(
+                      sellerId: seller.sellerId,
+                      sellerName: seller.sellerName.isNotEmpty ? seller.sellerName : l10n.seller,
+                      shopName: seller.sellerName,
+                      sellerImage: seller.sellerImage.isNotEmpty ? seller.sellerImage : null,
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.chat_bubble_outline_rounded),
+                label: Text(l10n.messageTheSeller),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
+  /// The one seller this order is from, or null if it mixes sellers or the
+  /// seller is not known (then no chat button is offered rather than one
+  /// that opens the wrong conversation).
+  Product? _singleSeller() {
+    final ids = order.items.map((i) => i.product.sellerId).toSet();
+    if (ids.length != 1 || ids.first == null) return null;
+    return order.items.first.product;
+  }
+
+  Widget _buildSuccessIcon() {
+    return Center(
+      child: Builder(
+        builder: (context) => TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: AppMotion.reduced(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 420),
+          curve: Curves.linear,
+          builder: (context, t, child) => Opacity(
+            opacity: _successFade.transform(t),
+            child: Transform.scale(
+              scale: 0.8 + 0.2 * Curves.easeOutBack.transform(t),
+              child: child,
+            ),
+          ),
+          child: Container(
+            width: 88,
+            height: 88,
+            decoration: BoxDecoration(
+              color: AppColors.elevatedSurface,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.check_rounded, color: AppColors.primaryGreen, size: 48),
+          ),
+        ),
+      ),
+    );
+  }
+
   // ORDER SUMMARY
-  Widget _buildOrderSummary() {
+  Widget _buildOrderSummary(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Order Summary',
-            style: TextStyle(
-              color: textDark,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
+          Text(
+            l10n.items2,
+            style: context.text.titleMedium,
           ),
 
-          const SizedBox(height: 14),
+          SizedBox(height: AppSpace.md),
 
           ...order.items.map(
             (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: _buildItem(item),
+              padding: const EdgeInsets.only(bottom: AppSpace.lg),
+              child: _buildItem(context, item),
             ),
           ),
 
-          const Divider(color: borderColor),
+          Divider(color: AppColors.border),
 
-          const SizedBox(height: 10),
+          SizedBox(height: AppSpace.md),
 
-          _summaryRow('Merchandise', '₱${order.subtotal.toStringAsFixed(2)}'),
+          if (order.shipping > 0) ...[
+            _summaryRow(context, l10n.items2, formatPeso(order.subtotal)),
 
-          const SizedBox(height: 7),
+            SizedBox(height: AppSpace.sm),
 
-          _summaryRow('Shipping', '₱${order.shipping.toStringAsFixed(2)}'),
+            _summaryRow(context, l10n.deliveryFee, formatPeso(order.shipping)),
 
-          const SizedBox(height: 10),
-
-          const Divider(color: borderColor),
-
-          const SizedBox(height: 10),
+            SizedBox(height: AppSpace.md),
+          ],
 
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Total Payment',
-                style: TextStyle(
-                  color: textDark,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                child: Text(
+                  l10n.total,
+                  style: context.text.titleLarge,
                 ),
               ),
-              Text(
-                '₱${order.total.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  color: darkGreen,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
+              SizedBox(width: AppSpace.md),
+              Flexible(
+                child: Text(
+                  formatPeso(order.total),
+                  textAlign: TextAlign.end,
+                  style: context.text.headlineSmall!.copyWith(
+                    color: AppColors.primaryGreen,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],
@@ -255,30 +314,21 @@ class OrderConfirmationScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildItem(CartItem item) {
+  Widget _buildItem(BuildContext context, CartItem item) {
     final product = item.product;
 
     return Row(
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            width: 52,
-            height: 52,
-            color: lightGreen,
-            child: product.image != null
-                ? Image.asset(
-                    product.image!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) {
-                      return const Icon(Icons.image_outlined, color: darkGreen);
-                    },
-                  )
-                : const Icon(Icons.image_outlined, color: darkGreen),
-          ),
+        // A remote `image_url`, not a bundled asset.
+        SafeNetworkImage(
+          source: product.image,
+          width: 52,
+          height: 52,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          placeholderIconSize: 24,
         ),
 
-        const SizedBox(width: 12),
+        SizedBox(width: AppSpace.md),
 
         Expanded(
           child: Column(
@@ -286,50 +336,48 @@ class OrderConfirmationScreen extends StatelessWidget {
             children: [
               Text(
                 product.name,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: textDark,
-                  fontSize: 14,
+                style: TextStyle(
+                  color: AppColors.primaryText,
+                  fontSize: AppTextSize.body,
                   fontWeight: FontWeight.w700,
                 ),
               ),
 
-              const SizedBox(height: 3),
+              Text(
+                formatAmount(item.quantity, product.unit),
+                style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
+              ),
 
               Text(
-                'Qty: ${item.quantity} ${product.unit ?? 'kg'}',
-                style: const TextStyle(color: textGrey, fontSize: 12),
+                formatPeso((product.price * item.quantity)),
+                style: TextStyle(
+                  color: AppColors.primaryText,
+                  fontSize: AppTextSize.body,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
-          ),
-        ),
-
-        const SizedBox(width: 8),
-
-        Text(
-          '₱${(product.price * item.quantity).toStringAsFixed(2)}',
-          style: const TextStyle(
-            color: textDark,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
           ),
         ),
       ],
     );
   }
 
-  Widget _summaryRow(String title, String value) {
+  Widget _summaryRow(BuildContext context, String title, String value) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: const TextStyle(color: textGrey, fontSize: 13)),
-        Text(
-          value,
-          style: const TextStyle(
-            color: textDark,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
+        Flexible(
+          child: Text(title, style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body)),
+        ),
+        SizedBox(width: AppSpace.md),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: context.text.titleSmall,
           ),
         ),
       ],
@@ -340,26 +388,22 @@ class OrderConfirmationScreen extends StatelessWidget {
   Widget _buildTrackButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 52,
-      child: ElevatedButton(
+      child: PressScale(child: ElevatedButton(
         onPressed: () {
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(builder: (_) => TrackOrderScreen(order: order)),
           );
         },
         style: ElevatedButton.styleFrom(
-          backgroundColor: darkGreen,
-          foregroundColor: Colors.white,
-          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
         ),
-        child: const Text(
-          'Track Order',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        child: Text(
+          l10n.trackOrder,
+          style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700),
         ),
-      ),
+      )),
     );
   }
 
@@ -367,8 +411,7 @@ class OrderConfirmationScreen extends StatelessWidget {
   Widget _buildHomeButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 52,
-      child: OutlinedButton(
+      child: PressScale(child: OutlinedButton(
         onPressed: () {
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => const HomeScreen()),
@@ -376,17 +419,16 @@ class OrderConfirmationScreen extends StatelessWidget {
           );
         },
         style: OutlinedButton.styleFrom(
-          foregroundColor: darkGreen,
-          side: const BorderSide(color: darkGreen, width: 1.3),
+          side: BorderSide(color: AppColors.primaryGreen, width: 1.3),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
         ),
-        child: const Text(
-          'Continue Shopping',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        child: Text(
+          l10n.backToHome,
+          style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700),
         ),
-      ),
+      )),
     );
   }
 }

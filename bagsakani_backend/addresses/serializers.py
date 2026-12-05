@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from config.geo import InvalidCoordinates, clean_coordinate_pair
 from .models import Address
 
 
@@ -21,6 +22,8 @@ class AddressSerializer(serializers.ModelSerializer):
             'city',
             'province',
             'postal_code',
+            'latitude',
+            'longitude',
             'is_default',
             'formatted_address',
             'created_at',
@@ -62,6 +65,26 @@ class AddressSerializer(serializers.ModelSerializer):
         if not value or not value.strip():
             raise serializers.ValidationError("Postal code is required.")
         return value.strip()
+
+    def validate(self, attrs):
+        """
+        Coordinates are optional — addresses saved before the map picker have
+        none — but when present they must be a valid, complete pair.
+        """
+        attrs = super().validate(attrs)
+
+        if 'latitude' not in attrs and 'longitude' not in attrs:
+            return attrs
+
+        latitude = attrs.get('latitude', getattr(self.instance, 'latitude', None))
+        longitude = attrs.get('longitude', getattr(self.instance, 'longitude', None))
+
+        try:
+            attrs['latitude'], attrs['longitude'] = clean_coordinate_pair(latitude, longitude)
+        except InvalidCoordinates as error:
+            raise serializers.ValidationError({'latitude': str(error)})
+
+        return attrs
 
     def create(self, validated_data):
         request = self.context.get('request')

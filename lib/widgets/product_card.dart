@@ -1,18 +1,31 @@
+import 'subscription_widgets.dart';
 import 'package:flutter/material.dart';
 
 import '../models/product.dart';
 import '../services/api_service.dart';
-import '../services/cart_service.dart';
+import 'freshness_badge.dart';
+import 'product_options_sheet.dart';
+import '../theme/app_colors.dart';
+import 'motion.dart';
+import 'skeleton/skeleton.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class ProductCard extends StatelessWidget {
   final Product product;
 
-  const ProductCard({super.key, required this.product});
+  /// When set, the photo flies into the product page's gallery on open. The
+  /// screen that opens the page passes the same tag to [ProductDetailScreen];
+  /// it must be unique on the screen (e.g. include the grid index).
+  final Object? heroTag;
+
+  const ProductCard({super.key, required this.product, this.heroTag});
 
   Widget _buildImage(String? imageSource) {
     if (imageSource == null || imageSource.trim().isEmpty) {
-      return const Center(
-        child: Icon(Icons.image_outlined, size: 40, color: Color(0xFFB8C2B8)),
+      return Center(
+        child: Icon(Icons.image_outlined, size: 40, color: AppColors.secondaryText),
       );
     }
 
@@ -21,12 +34,13 @@ class ProductCard extends StatelessWidget {
     // Check if network URL
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Image.network(
           trimmed,
+          frameBuilder: skeletonImageFrameBuilder,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => const Center(
-            child: Icon(Icons.image_outlined, size: 40, color: Color(0xFFB8C2B8)),
+          errorBuilder: (context, error, stackTrace) => Center(
+            child: Icon(Icons.image_outlined, size: 40, color: AppColors.secondaryText),
           ),
         ),
       );
@@ -38,12 +52,13 @@ class ProductCard extends StatelessWidget {
           ? '${ApiService.baseUrl}$trimmed'
           : '${ApiService.baseUrl}/$trimmed';
       return ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Image.network(
           fullUrl,
+          frameBuilder: skeletonImageFrameBuilder,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => const Center(
-            child: Icon(Icons.image_outlined, size: 40, color: Color(0xFFB8C2B8)),
+          errorBuilder: (context, error, stackTrace) => Center(
+            child: Icon(Icons.image_outlined, size: 40, color: AppColors.secondaryText),
           ),
         ),
       );
@@ -51,12 +66,12 @@ class ProductCard extends StatelessWidget {
 
     // Asset image
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Image.asset(
         trimmed,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => const Center(
-          child: Icon(Icons.image_outlined, size: 40, color: Color(0xFFB8C2B8)),
+        errorBuilder: (context, error, stackTrace) => Center(
+          child: Icon(Icons.image_outlined, size: 40, color: AppColors.secondaryText),
         ),
       ),
     );
@@ -64,12 +79,15 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primary = Color(0xFF175B2A);
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    // Cards fade up into place when they first appear; cards that arrive
+    // together (a page of results) follow each other by a few ms.
+    return Entrance(
+      stagger: true,
+      child: Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
       elevation: 2,
       child: Padding(
-        padding: const EdgeInsets.all(8.0),
+        padding: const EdgeInsets.all(AppSpace.sm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -77,59 +95,242 @@ class ProductCard extends StatelessWidget {
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3F8F4),
-                  borderRadius: BorderRadius.circular(10),
+                  color: AppColors.inputBackground,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-                child: _buildImage(product.image),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (heroTag != null && !AppMotion.reduced(context))
+                      Hero(tag: heroTag!, child: _buildImage(product.image))
+                    else
+                      _buildImage(product.image),
+                    // Distance (bottom-left) and the freshness badge
+                    // (bottom-right) share one row, so on a narrow card they
+                    // shrink instead of overlapping.
+                    if (product.formattedDistance != null || product.hasFreshnessBadge)
+                      Positioned(
+                        bottom: 6,
+                        left: 6,
+                        right: 6,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisAlignment: product.formattedDistance != null
+                              ? MainAxisAlignment.spaceBetween
+                              : MainAxisAlignment.end,
+                          children: [
+                            if (product.formattedDistance != null)
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.bottomLeft,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.shadow.withAlpha(165),
+                                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.location_on, size: 13, color: AppColors.onPrimary),
+                                        const SizedBox(width: AppSpace.xxs),
+                                        Text(
+                                          product.formattedDistance!,
+                                          style: TextStyle(color: AppColors.onPrimary, fontSize: AppTextSize.caption, fontWeight: FontWeight.w600),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            // "75% Fresh" from the latest AI scan; nothing when unscanned.
+                            if (product.hasFreshnessBadge)
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.bottomRight,
+                                  child: FreshnessBadge.forProduct(product, size: FreshnessBadgeSize.compact),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    // 🔥 Bagsak Presyo flame badge (top-left)
+                    if (product.hasActiveBagsakPresyo)
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
+                          decoration: BoxDecoration(
+                            color: AppColors.warning,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.local_fire_department_rounded, size: 14, color: AppColors.onStatus),
+                              const SizedBox(width: AppSpace.xxs),
+                              Text(
+                                product.discountPercentString,
+                                style: TextStyle(
+                                  color: AppColors.onStatus,
+                                  fontSize: AppTextSize.caption,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    // Featured by a Pro/Premium seller (the server also ranks it first).
+                    if (product.isFeatured)
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: ListingChip.featured(),
+                      ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               product.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: AppTextSize.body,
+                color: AppColors.primaryText,
+              ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              product.seller.isNotEmpty ? product.seller : 'Local Farmer',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xFF6B756E), fontSize: 12),
-            ),
-            const SizedBox(height: 8),
+            if (product.seller.isNotEmpty)
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '₱${product.price.toStringAsFixed(0)}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    cartService.add(product);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Added to cart')),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    minimumSize: Size.zero,
-                    elevation: 2,
+                Flexible(
+                  child: Text(
+                    product.seller,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.caption),
                   ),
-                  child: const Text('+ Add'),
+                ),
+                if (product.sellerIsVerified) ...[
+                  const SizedBox(width: AppSpace.xs),
+                  const VerifiedSellerBadge(compact: true),
+                ],
+              ],
+            ),
+            if (product.isPreorder || product.isNewHarvest || product.bulkPrices.isNotEmpty)
+              Text(
+                product.isPreorder
+                    ? l10n.preOrder
+                    : product.isNewHarvest
+                        ? l10n.newHarvest
+                        : l10n.bulkDiscount,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: AppColors.warning, fontSize: AppTextSize.caption, fontWeight: FontWeight.w700),
+              ),
+            const SizedBox(height: AppSpace.sm),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Price — Bagsak price over the struck-through original when
+                // active. Prices scale down rather than truncate: a clipped
+                // amount is worse than a slightly smaller one.
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        // "₱45 / tali": the unit of sale is part of the
+                        // price, and is left off only when the seller never
+                        // set one. A deal is in Bagsak Presyo orange, the
+                        // same as everywhere else, never error red.
+                        child: Text.rich(
+                          TextSpan(
+                            text: formatPeso(product.currentEffectivePrice),
+                            children: [
+                              if ((product.unit ?? '').trim().isNotEmpty)
+                                TextSpan(
+                                  text: ' / ${product.unit!.trim()}',
+                                  style: TextStyle(
+                                    fontSize: AppTextSize.small,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.secondaryText,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: AppTextSize.bodyLarge,
+                            fontWeight: FontWeight.w800,
+                            color: product.currentEffectivePrice < product.price
+                                ? AppColors.warning
+                                : AppColors.primaryText,
+                          ),
+                        ),
+                      ),
+                      if (product.currentEffectivePrice < product.price)
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            formatPeso((product.originalPrice ?? product.price)),
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: AppTextSize.caption,
+                              color: AppColors.secondaryText,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpace.xs),
+                // 🛒 Add to cart — the cart icon is familiar at a glance and
+                // leaves room for the price on a narrow two-column grid.
+                Semantics(
+                  button: true,
+                  label: l10n.addToCart(product.name),
+                  excludeSemantics: true,
+                  child: Tooltip(
+                    message: l10n.addToCart2,
+                    child: PressScale(
+                      pressedScale: 0.9,
+                      child: Material(
+                      color: AppColors.primaryGreen,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        onTap: () => quickAddToCart(context, product),
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Icon(
+                            Icons.add_shopping_cart_rounded,
+                            color: AppColors.onPrimary,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ),
+                    ),
+                  ),
                 ),
               ],
             ),
           ],
         ),
+      ),
       ),
     );
   }

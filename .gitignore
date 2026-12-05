@@ -12,10 +12,31 @@
 .swiftpm/
 migrate_working_dir/
 .env
+.env.*
+!.env.example
 *.sqlite3
+*.sqlite3.*
+# Private keys and secret files. (google-services.json and
+# firebase_options.dart stay tracked: they are public client config.)
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+key.properties
+secrets.*
 bagsakani_backend/.env
 bagsakani_backend/venv/
+bagsakani_backend/.venv/
+bagsakani_backend/*.json
 bagsakani_backend/media/
+# Firebase Admin service-account keys, wherever they are saved. They belong in
+# Render's environment (FIREBASE_SERVICE_ACCOUNT_JSON), never in Git or the app.
+# (google-services.json / firebase_options.dart are public client config.)
+firebase-credentials.json
+*firebase-adminsdk*.json
+*service-account*.json
+*service_account*.json
 
 # IntelliJ related
 *.iml

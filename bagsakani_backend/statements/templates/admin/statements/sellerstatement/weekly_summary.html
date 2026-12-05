@@ -1,0 +1,70 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="ba-section" aria-labelledby="ba-week-title">
+  <h2 id="ba-week-title" class="ba-section-title">
+    Week of {{ monday|date:"M d" }} &ndash; {{ sunday|date:"M d, Y" }} <span class="ba-muted">(Monday&ndash;Sunday, Philippine time)</span>
+  </h2>
+  <p>
+    <a class="ba-btn btn-secondary ba-btn-sm" href="?week={{ previous_week|date:'Y-m-d' }}">&larr; Previous week</a>
+    {% if next_week %}<a class="ba-btn btn-secondary ba-btn-sm" href="?week={{ next_week|date:'Y-m-d' }}">Next week &rarr;</a>{% endif %}
+    <a class="ba-btn btn-secondary ba-btn-sm" href="{{ statements_url }}">View statements</a>
+    <a class="ba-btn btn-secondary ba-btn-sm" href="{{ unpaid_url }}">Unpaid only</a>
+  </p>
+  <div class="ba-cards">
+    <div class="ba-card"><span class="ba-card-label">Total gross sales</span><span class="ba-card-count">&#8369;{{ summary.total_gross_sales }}</span></div>
+    <div class="ba-card"><span class="ba-card-label">Completed transactions</span><span class="ba-card-count">{{ summary.total_completed_transactions }}</span><span class="ba-card-hint">{{ summary.seller_count }} seller(s)</span></div>
+    <div class="ba-card"><span class="ba-card-label">Platform fees / commission</span><span class="ba-card-count">&#8369;{{ summary.total_platform_fees }}</span></div>
+    <div class="ba-card"><span class="ba-card-label">Refunds &amp; adjustments</span><span class="ba-card-count">&#8369;{{ summary.total_refunds_adjustments }}</span></div>
+    <div class="ba-card"><span class="ba-card-label">Net payable to sellers</span><span class="ba-card-count">&#8369;{{ summary.total_net_payable }}</span></div>
+    <div class="ba-card"><span class="ba-card-label">Paid</span><span class="ba-card-count">&#8369;{{ summary.total_paid }}</span></div>
+    <a class="ba-card{% if summary.unpaid_statement_count %} ba-card-attention{% endif %}" href="{{ unpaid_url }}">
+      <span class="ba-card-label">Unpaid</span><span class="ba-card-count">&#8369;{{ summary.total_unpaid }}</span>
+      <span class="ba-card-hint">{{ summary.unpaid_statement_count }} statement(s) not yet paid</span>
+    </a>
+  </div>
+</section>
+
+<section class="ba-section" aria-labelledby="ba-generate-title">
+  <h2 id="ba-generate-title" class="ba-section-title">Generate or retry</h2>
+  <form method="post" class="ba-panel ba-review-form">
+    {% csrf_token %}
+    <p class="ba-muted">Creates any missing statement for an ended week. Existing statements are never changed, so this is safe to repeat. Statements are also generated automatically every Monday.</p>
+    <label for="id_week">Any date in the week</label>
+    <input id="id_week" type="date" name="week" value="{{ monday|date:'Y-m-d' }}" max="{{ current_week|date:'Y-m-d' }}" required>
+    <label for="id_seller">Seller ID (optional, leave blank for all sellers)</label>
+    <input id="id_seller" type="text" name="seller_id" inputmode="numeric" pattern="[0-9]*">
+    <div class="ba-form-actions">
+      {% include "admin_ui/submit_button.html" with tone="accept" label="Generate missing statements" loading_label="Generating…" %}
+    </div>
+  </form>
+</section>
+
+<section class="ba-section" aria-labelledby="ba-runs-title">
+  <h2 id="ba-runs-title" class="ba-section-title">Recent generation runs</h2>
+  <table>
+    <thead><tr><th>Started</th><th>Week</th><th>Trigger</th><th>Status</th><th>Created</th><th>Skipped</th><th>Failed</th><th>Error</th></tr></thead>
+    <tbody>
+    {% for run in runs %}
+      <tr>
+        <td>{{ run.started_at }}</td><td>{{ run.period_start }}</td><td>{{ run.get_trigger_display }}</td>
+        <td>{{ run.get_status_display }}</td><td>{{ run.created_count }}</td><td>{{ run.skipped_count }}</td>
+        <td>{{ run.failed_count }}</td><td>{{ run.error|truncatechars:120 }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8">No runs yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

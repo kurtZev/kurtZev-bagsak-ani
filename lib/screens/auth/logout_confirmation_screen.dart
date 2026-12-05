@@ -3,53 +3,51 @@ import 'package:provider/provider.dart';
 
 import 'login_screen.dart';
 import '../../services/auth_provider.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/motion.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class LogoutConfirmationScreen extends StatelessWidget {
   const LogoutConfirmationScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    const darkGreen = Color(0xFF175B2A);
-    const lightGreen = Color(0xFFE8F2EC);
-    const softText = Color(0xFF6B756E);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F7),
+      backgroundColor: AppColors.primaryBackground,
 
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 480),
 
             child: Column(
               children: [
                 // HEADER
                 Container(
-                  color: Colors.white,
+                  color: AppColors.surface,
 
-                  padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.lg, AppSpace.sm),
 
                   child: Row(
                     children: [
                       IconButton(
+                        tooltip: l10n.back,
                         onPressed: () {
                           Navigator.pop(context);
                         },
 
-                        icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: darkGreen,
+                        icon: Icon(
+                          Icons.arrow_back_rounded,
+                          color: AppColors.primaryGreen,
                           size: 19,
                         ),
                       ),
 
-                      const Text(
-                        'Log Out',
-                        style: TextStyle(
-                          color: darkGreen,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      Text(
+                        l10n.logOut,
+                        style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                       ),
                     ],
                   ),
@@ -59,21 +57,21 @@ class LogoutConfirmationScreen extends StatelessWidget {
                 Expanded(
                   child: Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(AppSpace.xl),
 
                       child: Container(
                         width: double.infinity,
 
-                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                        padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.xl),
 
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppColors.surface,
 
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
 
-                          boxShadow: const [
+                          boxShadow: [
                             BoxShadow(
-                              color: Color(0x18000000),
+                              color: AppColors.shadow.withValues(alpha: 0.09),
                               blurRadius: 15,
                               offset: Offset(0, 5),
                             ),
@@ -89,87 +87,82 @@ class LogoutConfirmationScreen extends StatelessWidget {
                               width: 54,
                               height: 54,
 
-                              decoration: const BoxDecoration(
-                                color: lightGreen,
+                              decoration: BoxDecoration(
+                                color: AppColors.elevatedSurface,
                                 shape: BoxShape.circle,
                               ),
 
-                              child: const Icon(
+                              child: Icon(
                                 Icons.logout,
-                                color: darkGreen,
+                                color: AppColors.primaryGreen,
                                 size: 28,
                               ),
                             ),
 
-                            const SizedBox(height: 14),
+                            const SizedBox(height: AppSpace.lg),
 
                             // TITLE
-                            const Text(
-                              'Log Out?',
-                              style: TextStyle(
-                                color: Color(0xFF26352B),
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            Text(
+                              l10n.logOut2,
+                              style: context.text.titleLarge,
                             ),
 
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpace.sm),
 
                             // MESSAGE
-                            const Text(
-                              'Are you sure you want to log out of your BagsakAni account?',
+                            Text(
+                              l10n.areYouSureYouWantTo,
                               textAlign: TextAlign.center,
 
                               style: TextStyle(
-                                color: softText,
-                                fontSize: 11,
+                                color: AppColors.secondaryText,
+                                fontSize: AppTextSize.caption,
                                 height: 1.4,
                               ),
                             ),
 
-                            const SizedBox(height: 18),
+                            const SizedBox(height: AppSpace.lg),
 
                             // BUTTONS
                             Row(
                               children: [
                                 // CANCEL
                                 Expanded(
-                                  child: OutlinedButton(
+                                  child: PressScale(child: OutlinedButton(
                                     onPressed: () {
                                       Navigator.pop(context);
                                     },
 
                                     style: OutlinedButton.styleFrom(
-                                      foregroundColor: darkGreen,
 
-                                      side: const BorderSide(color: darkGreen),
+                                      side: BorderSide(color: AppColors.primaryGreen),
 
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(20),
+                                        borderRadius: BorderRadius.circular(AppRadius.xl),
                                       ),
                                     ),
 
-                                    child: const Text(
-                                      'Cancel',
+                                    child: Text(
+                                      l10n.cancel,
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: AppTextSize.caption,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                  ),
+                                  )),
                                 ),
 
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppSpace.sm),
 
                                 // LOG OUT
                                 Expanded(
-                                  child: ElevatedButton(
+                                  child: PressScale(child: ElevatedButton(
                                     onPressed: () async {
                                       await context.read<AuthProvider>().logout();
                                       if (context.mounted) {
                                         Navigator.pushAndRemoveUntil(
                                           context,
-                                          MaterialPageRoute(
+                                          FadeScalePageRoute(
                                             builder: (_) => const LoginScreen(),
                                           ),
                                           (route) => false,
@@ -177,23 +170,21 @@ class LogoutConfirmationScreen extends StatelessWidget {
                                       }
                                     },
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: darkGreen,
 
-                                      foregroundColor: Colors.white,
 
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(20),
+                                        borderRadius: BorderRadius.circular(AppRadius.xl),
                                       ),
                                     ),
 
-                                    child: const Text(
-                                      'Log Out',
+                                    child: Text(
+                                      l10n.logOut,
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: AppTextSize.caption,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                  ),
+                                  )),
                                 ),
                               ],
                             ),

@@ -1,7 +1,10 @@
 import 'package:flutter/foundation.dart';
 import '../../models/product.dart';
 import '../../services/product_service.dart';
+import '../../utils/image_picking.dart';
 
+import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 export '../../models/product.dart';
 
 /// ============================================================================
@@ -43,62 +46,74 @@ class ProductRepository extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     } catch (e) {
-      _error = e.toString();
+      _error = friendlyError(e, l10n.couldNotLoadYourProductsCheck);
       _isLoading = false;
       notifyListeners();
     }
   }
 
   /// Adds a product to API and local cache
-  Future<Product?> addProduct(Product product, {String? imagePath}) async {
-    try {
-      final created = await productService.createProduct(
-        product.toJson(),
-        imagePath: imagePath,
-      );
-      _products.insert(0, created);
-      notifyListeners();
-      return created;
-    } catch (e) {
-      _error = e.toString();
-      notifyListeners();
-      rethrow;
-    }
+  Future<Product?> addProduct(
+    Product product, {
+    List<PickedImage> images = const [],
+    Map<String, dynamic> extraFields = const {},
+  }) async {
+    // Failures propagate to the caller, which reports them; a failed save
+    // must not mark the product list itself as failed to load.
+    final created = await productService.createProduct(
+      {...product.toJson(), ...extraFields},
+      images: images,
+    );
+    _products.insert(0, created);
+    notifyListeners();
+    return created;
   }
 
-  /// Updates a product in API and local cache
-  Future<Product?> updateProduct(Product product, {String? imagePath}) async {
-    try {
-      final updated = await productService.updateProduct(
-        product.id,
-        product.toJson(),
-        imagePath: imagePath,
-      );
-      final index = _products.indexWhere((p) => p.id == product.id);
-      if (index != -1) {
-        _products[index] = updated;
-      }
-      notifyListeners();
-      return updated;
-    } catch (e) {
-      _error = e.toString();
-      notifyListeners();
-      rethrow;
+  /// Updates a product in API and local cache.
+  ///
+  /// Gallery changes are only applied when explicitly provided; omitting all
+  /// four leaves the product's photos exactly as they were.
+  Future<Product?> updateProduct(
+    Product product, {
+    List<PickedImage> newImages = const [],
+    List<int>? removeImageIds,
+    List<int>? imageOrder,
+    int? primaryImageId,
+    Map<String, dynamic> extraFields = const {},
+  }) async {
+    // Failures propagate to the caller (see addProduct).
+    final updated = await productService.updateProduct(
+      product.id,
+      {...product.toJson(), ...extraFields},
+      newImages: newImages,
+      removeImageIds: removeImageIds,
+      imageOrder: imageOrder,
+      primaryImageId: primaryImageId,
+    );
+    final index = _products.indexWhere((p) => p.id == product.id);
+    if (index != -1) {
+      _products[index] = updated;
     }
+    notifyListeners();
+    return updated;
   }
 
   /// Deletes a product from API and local cache
   Future<bool> removeProduct(int id) async {
-    try {
-      await productService.deleteProduct(id);
-      _products.removeWhere((p) => p.id == id);
-      notifyListeners();
-      return true;
-    } catch (e) {
-      _error = e.toString();
-      notifyListeners();
-      rethrow;
-    }
+    // Failures propagate to the caller (see addProduct).
+    await productService.deleteProduct(id);
+    _products.removeWhere((p) => p.id == id);
+    notifyListeners();
+    return true;
+  }
+
+  /// Swaps in a product the server already returned (e.g. after a freshness
+  /// check) without another API call.
+  void replaceLocal(Product product) {
+    final index = _products.indexWhere((p) => p.id == product.id);
+    if (index == -1) return;
+    _products[index] = product;
+    notifyListeners();
   }
 
   Product? getProductById(int id) {

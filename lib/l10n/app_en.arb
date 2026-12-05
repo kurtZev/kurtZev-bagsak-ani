@@ -1,0 +1,4451 @@
+{
+  "@@locale": "en",
+  "aBagsakaniAdminReviewsAndApproves": "A BagsakAni admin reviews and approves",
+  "aBagsakaniAdminWillReviewYour": "A BagsakAni admin will review your checks. We will send you a notification when they are done. You can keep selling in the meantime.",
+  "aBuyerCanCancelInThe": "A buyer can cancel in the app while the order is Pre-order, Waiting for the seller or Preparing. Once it is Ready or Completed it can no longer be cancelled in the app.",
+  "aCorrectCodeShowsYouCan": "A correct code shows you can receive texts on this number. It does not prove who owns the SIM or your ID. Your identity is confirmed by the ID and selfie checks and an admin review.",
+  "aLowercaseLetterAZ": "A lowercase letter (a–z)",
+  "aNewCodeIsOnIts": "A new code is on its way. Check your inbox and spam folder.",
+  "aNewLinkIsOnIts": "A new link is on its way. Check your inbox and spam folder.",
+  "aNumber09": "A number (0–9)",
+  "aRecordThatYourEmailUsed": "A record that your email used the free trial, so it cannot be claimed again.",
+  "aRequestSubmittedBeforeAPrice": "A request submitted before a price change keeps the price it was submitted with.",
+  "aSellerSShopLocationIs": "A seller's shop location is shown to buyers. Sellers can remove their shop from the map.",
+  "aSpecialCharacterEG": "A special character (e.g. ! @ # $ %)",
+  "aStoreBannerIsPartOf": "A store banner is part of the Pro and Premium plans.",
+  "aSubscriptionProvidesAccessForIts": "A subscription provides access for its purchased period and does not automatically qualify for a prorated refund when you stop using the service.",
+  "aToZ": "A to Z",
+  "about": "About",
+  "aboutApartStraightLine": "About {distance} apart (straight line)",
+  "@aboutApartStraightLine": {
+    "placeholders": {
+      "distance": {
+        "type": "Object?"
+      }
+    }
+  },
+  "aboutAwayStraightLine": "About {distanceKm} away (straight line)",
+  "@aboutAwayStraightLine": {
+    "placeholders": {
+      "distanceKm": {
+        "type": "Object?"
+      }
+    }
+  },
+  "aboutBagsakani": "About BagsakAni",
+  "aboutFarmProduce": "About Farm & Produce",
+  "aboutMyShop": "About my shop",
+  "aboutThisProduct": "About this product",
+  "aboutThisShop": "About this shop",
+  "acceptOrder": "Accept Order",
+  "acceptableUseOfBuyerSellerChat": "Acceptable use of buyer-seller chat.",
+  "account": "{title} account. {description}",
+  "@account": {
+    "placeholders": {
+      "title": {
+        "type": "Object?"
+      },
+      "description": {
+        "type": "Object?"
+      }
+    }
+  },
+  "accountCreatedNextSetUpYour": "Account created! Next, set up your shop.",
+  "accountCreatedPleaseLogIn": "Account created. Please log in.",
+  "accountCreatedPleaseLogInTo": "Account created. Please log in to set up your shop.",
+  "accountCreatedWelcomeToBagsakani": "Account created! Welcome to BagsakAni.",
+  "accountData": "Account & data",
+  "accountDataRights": "Account & Data Rights",
+  "accountDeletionOrCancellationDoesNot": "Account deletion or cancellation does not by itself create a refund entitlement for an already activated subscription.",
+  "accountName": "{provider} account name",
+  "@accountName": {
+    "placeholders": {
+      "provider": {
+        "type": "Object?"
+      }
+    }
+  },
+  "accountYourNameEmailAddressPassword": "Account: your name, email address, password (stored in hashed form, never as plain text), optional phone number, profile photo and email verification status.",
+  "accountsTheyFollowWillAppearHere": "Accounts they follow will appear here.",
+  "accuracyAboutM": "Accuracy: about {accuracy} m",
+  "@accuracyAboutM": {
+    "placeholders": {
+      "accuracy": {
+        "type": "Object?"
+      }
+    }
+  },
+  "acquiringCurrentGpsLocationIn4th": "Acquiring current GPS location in 4th District...",
+  "activateBagsakPresyoNow": "Activate Bagsak Presyo Now",
+  "active": "ACTIVE",
+  "active2": "Active",
+  "active3": "{name} Active",
+  "@active3": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "activeOnly": "Active only",
+  "activeOrders": "Active Orders",
+  "activeUntil": "Active until {expiresAt}",
+  "@activeUntil": {
+    "placeholders": {
+      "expiresAt": {
+        "type": "Object?"
+      }
+    }
+  },
+  "activeUntil2": "Active until {expiresAt}.",
+  "@activeUntil2": {
+    "placeholders": {
+      "expiresAt": {
+        "type": "Object?"
+      }
+    }
+  },
+  "ad": "Ad",
+  "add": "Add",
+  "addACoverPhotoAndSave": "Add a cover photo and save the product to analyze freshness.",
+  "addAMessageOptional": "Add a message (optional)",
+  "addAPhoto": "Add a photo",
+  "addAShortDescriptionOfYour": "Add a short description of your shop.",
+  "addAStoreBannerSetOpening": "Add a store banner, set opening hours and days, and cap daily deliveries.",
+  "addAddress": "Add address",
+  "addAnotherPhoto": "Add another photo",
+  "addBanner": "Add banner",
+  "addBulkTier": "Add bulk tier",
+  "addCategory": "Add Category",
+  "addLocation": "Add location",
+  "addMyStore": "Add My Store",
+  "addNewCategory": "+ Add New Category",
+  "addNewCategory2": "Add New Category",
+  "addOneSoTheSellerKnows": "Add one so the seller knows where to bring your order.",
+  "addOption": "Add Option",
+  "addPaymentMethod": "Add Payment Method",
+  "addPaymentMethodTapped": "Add Payment Method tapped",
+  "addPhoto": "Add photo",
+  "addPhotosOptional": "Add photos (optional)",
+  "addProduct": "Add Product",
+  "addProduct2": "Add product",
+  "addProductPhoto": "Add Product Photo",
+  "addStorePhoto": "Add Store Photo",
+  "addToCart": "Add {name} to cart",
+  "@addToCart": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "addToCart2": "Add to cart",
+  "addToCart3": "Add to Cart",
+  "addToCartVsOrders": "Add to cart vs orders",
+  "addUpTo10FarmsPickup": "Add up to 10 farms, pickup points, stores or warehouses. Saved locations are kept if your plan changes.",
+  "addYourFirstHarvestSoBuyers": "Add your first harvest so buyers can find it.",
+  "addYourStore": "Add Your Store",
+  "addYourStoreLocation": "Add your store location",
+  "addYourStoreSoBuyersCan": "Add your store so buyers can discover you on the BagsakAni map.",
+  "addYourStoreToTheMap": "Add your store to the map",
+  "addYourStoreToTheNearby": "Add your store to the Nearby Stores map",
+  "addedOfItemsSomeAreNo": "Added {added} of {count} items. Some are no longer available.",
+  "@addedOfItemsSomeAreNo": {
+    "placeholders": {
+      "added": {
+        "type": "Object?"
+      },
+      "count": {
+        "type": "Object?"
+      }
+    }
+  },
+  "addedToCart": "Added to cart",
+  "addingTheBackHelpsTheCheck": "Adding the back helps the check.",
+  "address": "Address",
+  "address2": "Address *",
+  "addressNotFoundYourPinWill": "Address not found. Your pin will still be saved.",
+  "addressesSavedDeliveryAddressesRecipientName": "Addresses: saved delivery addresses, recipient name and phone, delivery notes, and the drop-off point you pin on the map.",
+  "adultSexualServices": "Adult sexual services.",
+  "advancedAnalytics": "Advanced analytics",
+  "advancedAnalyticsPriorityListingPrioritySupport": "Advanced analytics, priority listing, priority support, scheduled sales and store customization.",
+  "advancedStoreAnalytics": "Advanced store analytics",
+  "afterSigningUpYouWillAdd": "After signing up, you will add your farm or shop details for verification before you can start selling.",
+  "agreeOnAPlaceInChat": "Agree on a place in chat",
+  "agreeOnWhereAndWhenTo": "Agree on where and when to meet. Message the seller below.",
+  "agriBusiness": "Agri-Business",
+  "agriBusinessCooperative": "Agri-Business / Cooperative",
+  "aiAssistedCheckOfVisibleAppearance": "AI-assisted check of visible appearance only — not a laboratory test, and not a food-safety guarantee.",
+  "aiCanMakeMistakesResultsAre": "AI can make mistakes. Results are estimates and should be verified before making decisions.",
+  "aiCheckOfThePhotoS": "AI check of the photo's visible freshness. Not a food-safety guarantee.",
+  "aiDisclaimer": "AI disclaimer",
+  "aiFreshness": "AI Freshness",
+  "aiFreshnessCheck": "AI Freshness Check",
+  "aiFreshnessScan": "AI Freshness Scan",
+  "aiFreshnessScan0RemainingYou": "AI Freshness Scan: 0 remaining. You have used all scans included in your plan.",
+  "aiFreshnessScannerPolicy": "AI Freshness Scanner Policy",
+  "aiFreshnessScannerProductPhotosYou": "AI Freshness Scanner: product photos you submit for a scan, the result (status and score) and how many scans you have used.",
+  "aiFreshnessScans": "{aiScans} AI Freshness Scans {aiScanPeriod}",
+  "@aiFreshnessScans": {
+    "placeholders": {
+      "aiScans": {
+        "type": "Object?"
+      },
+      "aiScanPeriod": {
+        "type": "Object?"
+      }
+    }
+  },
+  "aiFreshnessScans2": "{aiScans} AI Freshness Scans",
+  "@aiFreshnessScans2": {
+    "placeholders": {
+      "aiScans": {
+        "type": "Object?"
+      }
+    }
+  },
+  "aiFreshnessScansAreIncludedIn": "AI Freshness Scans are included in every seller plan. Pro gives {aiScans} {aiScanPeriod}.",
+  "@aiFreshnessScansAreIncludedIn": {
+    "placeholders": {
+      "aiScans": {
+        "type": "Object?"
+      },
+      "aiScanPeriod": {
+        "type": "Object?"
+      }
+    }
+  },
+  "aiFreshnessScansAreNotAvailable": "AI Freshness Scans are not available on this account.",
+  "aiFreshnessScansAreNotAvailable2": "AI Freshness Scans are not available on this account",
+  "aiScanUsageLabel": "AI Freshness: {remaining} / {limit} scans remaining",
+  "@aiScanUsageLabel": {
+    "placeholders": {
+      "remaining": {
+        "type": "Object?"
+      },
+      "limit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "aiScanUsageLabelBonus": "AI Freshness: {remaining} / {limit} scans remaining (+{bonus} bonus)",
+  "@aiScanUsageLabelBonus": {
+    "placeholders": {
+      "remaining": {
+        "type": "Object?"
+      },
+      "limit": {
+        "type": "Object?"
+      },
+      "bonus": {
+        "type": "Object?"
+      }
+    }
+  },
+  "aiScansThatFailWithAn": "AI scans that fail with an error, or whose photo the AI cannot use, are not counted against your allowance.",
+  "alertNearbyBuyersWhenThisIs": "Alert nearby buyers when this is published.",
+  "alerts": "Alerts",
+  "all": "All",
+  "allAutomatedChecksAreDoneWe": "All automated checks are done. We will notify you when a BagsakAni admin has reviewed your verification.",
+  "allFourCornersOfMyId": "All four corners of my ID are in the photo and the words are clear.",
+  "allStores": "All Stores",
+  "allTowns": "All towns",
+  "allowLocation": "Allow Location",
+  "allowNotifications": "Allow notifications",
+  "alreadyScannedYouCanScanIt": "Already scanned. You can scan it again.",
+  "amount": "Amount",
+  "amount2": "Amount: {amount}",
+  "@amount2": {
+    "placeholders": {
+      "amount": {
+        "type": "Object?"
+      }
+    }
+  },
+  "amountPaid": "Amount paid (₱)",
+  "anAccountWithThisEmailAlready": "An account with this email already exists. Try logging in instead.",
+  "anAdminWillCheckYourPayment": "An admin will check your payment. Your plan becomes active only after it is approved.",
+  "anAdministratorChecksThePaymentThe": "An administrator checks the payment. The plan starts only when the request is Approved. If the payment cannot be confirmed, or the amount paid does not match the plan price, the request may be Rejected.",
+  "anAdministratorReviewsTheRequestAnd": "An administrator reviews the request and marks it Approved or Rejected (with a reason).",
+  "anUppercaseLetterAZ": "An uppercase letter (A–Z)",
+  "analysis": "Analysis: {analysis}",
+  "@analysis": {
+    "placeholders": {
+      "analysis": {
+        "type": "Object?"
+      }
+    }
+  },
+  "analytics": "Analytics",
+  "analyzeFreshness": "Analyze Freshness",
+  "analyzeFreshnessAfterSaving": "Analyze freshness after saving ({aiScanUsageLabel})",
+  "@analyzeFreshnessAfterSaving": {
+    "placeholders": {
+      "aiScanUsageLabel": {
+        "type": "Object?"
+      }
+    }
+  },
+  "analyzingFreshness": "Analyzing freshness...",
+  "analyzingFreshness2": "Analyzing freshness",
+  "andItsMessagesWillBeDeleted": "\"{title}\" and its messages will be deleted.",
+  "@andItsMessagesWillBeDeleted": {
+    "placeholders": {
+      "title": {
+        "type": "Object?"
+      }
+    }
+  },
+  "anitaWavingHello": "Anita waving hello",
+  "anyBagsakPresyoDealsToday": "Any Bagsak Presyo deals today?",
+  "anyOtherProductOrServiceThat": "Any other product or service that BagsakAni determines is illegal, unsafe, fraudulent, or inappropriate for the marketplace.",
+  "anyPendingSubscriptionRequestIsCancelled": "Any pending subscription request is cancelled.",
+  "appLanguage": "App language",
+  "appName": "App name",
+  "appearOnTheNearbyStoresMap": "Appear on the Nearby Stores map",
+  "appearance": "Appearance",
+  "applicationSent": "Application sent!",
+  "appliesAfterTheTrialOrWhen": "Applies after the trial, or when a paid plan ends.",
+  "applyAgain": "Apply again",
+  "applyToSell": "Apply to sell",
+  "approved": "Approved",
+  "approved2": "Approved: {approved}",
+  "@approved2": {
+    "placeholders": {
+      "approved": {
+        "type": "Object?"
+      }
+    }
+  },
+  "approvedRefundsAreHandledByBagsakani": "Approved refunds are handled by BagsakAni administrators using the applicable payment process.",
+  "approvedShopsWithASavedLocation": "Approved shops with a saved location appear on the buyers' BagsakAni Map. This is your permanent shop location — it is separate from your buyer location and delivery addresses.",
+  "april": "April",
+  "areYouSureYouWantTo": "Are you sure you want to log out of your BagsakAni account?",
+  "areYouSureYouWantTo2": "Are you sure you want to remove this payment method?",
+  "arrangingOrdersDeliveryPickupAndMeet": "Arranging orders, delivery, pickup and meet-ups.",
+  "asOf": "As of {year}-{month}-{day} {asOf}",
+  "@asOf": {
+    "placeholders": {
+      "year": {
+        "type": "Object?"
+      },
+      "month": {
+        "type": "Object?"
+      },
+      "day": {
+        "type": "Object?"
+      },
+      "asOf": {
+        "type": "Object?"
+      }
+    }
+  },
+  "ask": "Ask {name}",
+  "@ask": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "askAboutPriceStockOrWhere": "Ask about price, stock or where to meet.",
+  "askAnita": "Ask Anita",
+  "askAnitaAboutProductsSellersOr": "Ask Anita about products, sellers or orders",
+  "askMeAboutFreshProductsAnd": "Ask me about fresh products and prices, farmers near you, your orders, or how BagsakAni works. Let's support our local farmers together!",
+  "assessmentComplete": "Assessment complete",
+  "atCheckoutChooseToMeetUp": "At checkout, choose to meet up with the seller, pick up at the store, or have it delivered (when the seller delivers).",
+  "attachPhotoOfDtiBusinessPermit": "Attach photo of DTI / Business Permit",
+  "attachPhotoOfFarmerIdGov": "Attach photo of Farmer ID / Gov ID",
+  "attachVerificationDocument": "Attach Verification Document",
+  "august": "August",
+  "authenticationCredentialsWereNotProvidedOr": "Authentication credentials were not provided or have expired.",
+  "authoritiesWhenRequiredByLaw": "Authorities, when required by law.",
+  "authorizedRepresentativeName": "Authorized Representative Name",
+  "available": "Available",
+  "availableForDelivery": "Available for Delivery",
+  "availablePlans": "Available plans",
+  "average": "Average",
+  "awaitingApproval": "Awaiting approval",
+  "away": "{formatted} away",
+  "@away": {
+    "placeholders": {
+      "formatted": {
+        "type": "Object?"
+      }
+    }
+  },
+  "back": "Back",
+  "backOfYourIdOptional": "Back of your ID (optional)",
+  "backToHome": "Back to Home",
+  "backToLogIn": "Back to Log in",
+  "backToLogin": "Back to login",
+  "backToLogin2": "Back to Login",
+  "bagsakPresyoDeals": "Bagsak Presyo deals",
+  "bagsakPresyoIsLiveForThis": "Bagsak Presyo is live for this product.",
+  "bagsakPresyoIsOnNearbyBuyers": "Bagsak Presyo is on. Nearby buyers are being alerted.",
+  "bagsakPresyoOfferEndedProductReverted": "Bagsak Presyo offer ended. Product reverted to regular price.",
+  "bagsakPresyoOn": "Bagsak Presyo on ({count})",
+  "@bagsakPresyoOn": {
+    "placeholders": {
+      "count": {
+        "type": "Object?"
+      }
+    }
+  },
+  "bagsakPresyoPrice": "Bagsak Presyo Price  (₱)",
+  "bagsakPresyoPrice2": "Bagsak Presyo Price (₱)",
+  "bagsakPresyoPriceMustBeStrictly": "Bagsak Presyo price must be strictly lower than regular price ({regularPrice})",
+  "@bagsakPresyoPriceMustBeStrictly": {
+    "placeholders": {
+      "regularPrice": {
+        "type": "Object?"
+      }
+    }
+  },
+  "bagsakaniAccount": "BagsakAni account",
+  "bagsakaniAccountsAreOnlyAvailableTo": "BagsakAni accounts are only available to people who meet the age requirement in our Terms & Conditions.",
+  "bagsakaniBuyer": "BagsakAni Buyer",
+  "bagsakaniCollectsOnlyTheInformationNeeded": "BagsakAni collects only the information needed to run the marketplace: your account, your orders, and the tools you choose to use.",
+  "bagsakaniDoesNotCollectOrHold": "BagsakAni does not collect or hold payment for orders.",
+  "bagsakaniDoesNotCurrentlyChargeSellers": "BagsakAni does not currently charge sellers a percentage commission ({sellerCommissionPercent}%) on individual product sales.",
+  "@bagsakaniDoesNotCurrentlyChargeSellers": {
+    "placeholders": {
+      "sellerCommissionPercent": {
+        "type": "Object?"
+      }
+    }
+  },
+  "bagsakaniDoesNotSellYourPersonal": "BagsakAni does not sell your personal information.",
+  "bagsakaniHelp": "BagsakAni Help",
+  "bagsakaniHelpDocumentation": "BagsakAni help documentation",
+  "bagsakaniIsAMarketplaceThatConnects": "BagsakAni is a marketplace that connects buyers with local farmers and sellers. Sellers — not BagsakAni — sell the products and are responsible for them. The Buyer Policy and Seller Policy below form part of these Terms.",
+  "bagsakaniIsNotResponsibleForDecisions": "BagsakAni is not responsible for decisions made solely on the basis of an AI assessment. Scan allowances depend on the seller's plan; see the Subscription Policy.",
+  "bagsakaniLogo": "BagsakAni logo",
+  "bagsakaniMayRemoveContentRestrictFeatures": "BagsakAni may remove content, restrict features, or suspend or close an account that breaks these Terms or puts other users at risk.",
+  "bagsakaniMayRemoveOrHideListings": "BagsakAni may remove or hide listings that break this policy and may restrict the seller's account. BagsakAni is not a government regulator; serious safety or legal concerns should also be reported to the proper authorities.",
+  "bagsakaniMayRemoveReviewsThatBreak": "BagsakAni may remove reviews that break this policy.",
+  "bagsakaniNeverAsksForYourCard": "BagsakAni never asks for your card number, PIN, OTP or e-wallet password in chat.",
+  "bagsakaniProhibitsListingsInvolving": "BagsakAni prohibits listings involving:",
+  "bagsakaniProvidesTheAppAsIs": "BagsakAni provides the app \"as is\". To the extent allowed by law, BagsakAni is not responsible for the quality, safety or legality of products sold by sellers, for arrangements made between users, or for losses caused by relying on AI assessments. Nothing in these Terms limits rights you have under Philippine consumer law.",
+  "bagsakaniSCurrentMonetizationComesFrom": "BagsakAni's current monetization comes from its subscription plans rather than a commission on each sale.",
+  "bagsakaniVersion100": "BagsakAni version 1.0.0",
+  "banner": "Banner",
+  "bannerOperatingDaysAndDeliveryCapacity": "Banner, operating days and delivery capacity.",
+  "bannerRemoved": "Banner removed.",
+  "bannerSavedBuyersSeeItOn": "Banner saved. Buyers see it on your shop.",
+  "barangay": "Barangay",
+  "barangayStreetOrLandmark": "Barangay, street or landmark",
+  "basedOnThePhotoSVisible": "Based on the photo's visible appearance only. Not a food-safety guarantee.",
+  "basicSalesSummaryReminders": "Basic sales summary & reminders",
+  "basicSalesSummaryRemindersNewHarvest": "Basic sales summary, reminders, new-harvest alerts, bulk pricing, pre-orders, and showing your shop on the map.",
+  "becomeASeller": "Become a Seller",
+  "becomeAVerifiedSeller": "Become a Verified Seller",
+  "begin": "Begin",
+  "benefitsStartOnlyWhenAnAdministrator": "Benefits start only when an administrator approves the request. Buyer plans do not renew automatically and end when the term expires.",
+  "benefitsStartOnlyWhenTheRequest": "Benefits start only when the request is approved, and the term is counted from activation.",
+  "bestPriceIsAppliedAtCheckout": "Best price is applied at checkout.",
+  "bestSellingProducts": "Best-selling products",
+  "bigDiscountsNearby": "Big discounts nearby",
+  "bonus": "+{bonus} bonus",
+  "@bonus": {
+    "placeholders": {
+      "bonus": {
+        "type": "Object?"
+      }
+    }
+  },
+  "browseSearchOrderChat": "Browse, search, order & chat",
+  "browsingOrderingAndChattingDoNot": "Browsing, ordering and chatting do not require a paid plan. Sellers choose one of the seller plans below, and buyers may choose an optional paid buyer plan (see \"Buyer plans\").",
+  "bulkDiscount": "Bulk discount",
+  "bulkPrices": "Bulk prices",
+  "bulkPricesMustBeLowerThan": "Bulk prices must be lower than the standard price and get cheaper for larger quantities.",
+  "bulkPricingPreOrdersNewHarvest": "Bulk pricing, pre-orders, new harvest alerts",
+  "bulkWholesalePricingPer": "Bulk / wholesale pricing (per {unit})",
+  "@bulkWholesalePricingPer": {
+    "placeholders": {
+      "unit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "businessAddress": "Business address",
+  "businessCooperativeName": "Business / Cooperative Name",
+  "businessInformation": "Business information",
+  "businessVerification": "Business Verification",
+  "buyAgain": "Buy Again",
+  "buyFreshProduceStraightFromLocal": "Buy fresh produce straight from local farmers and sellers.",
+  "buyNow": "Buy Now",
+  "buyProductsFromLocalSellers": "Buy products from local sellers",
+  "buyer": "Buyer",
+  "buyerIsCurrentlySharingTheirLocation": "Buyer is currently sharing their location.",
+  "buyerIsReadyAndChoseA": "Buyer is ready and chose a meet-up point. Live location is off.",
+  "buyerLocation": "Buyer Location",
+  "buyerLocationIsTemporarilyUnavailable": "Buyer location is temporarily unavailable.",
+  "buyerLocationIsTemporarilyUnavailableShowing": "Buyer location is temporarily unavailable. Showing their last known location.",
+  "buyerMode": "Buyer Mode",
+  "buyerPlans": "Buyer plans",
+  "buyerPlansChooseAPlanPay": "Buyer plans: choose a plan, pay through GCash, upload the receipt and submit.",
+  "buyerPlansTheirPricesTermsAnd": "Buyer plans, their prices, terms and benefits are set by BagsakAni and shown in the app under Profile → Plan.",
+  "buyerPolicy": "Buyer Policy",
+  "buyerTurnedOnSharingWaitingFor": "Buyer turned on sharing. Waiting for their location…",
+  "buyersAndSellers": "Buyers and sellers",
+  "buyersAndSellersShouldAlwaysInspect": "Buyers and sellers should always inspect products themselves.",
+  "buyersCanTrustThatBagsakaniChecked": "Buyers can trust that BagsakAni checked your identity.",
+  "buyersCannotSeeYourBannerRight": "Buyers cannot see your banner right now. It shows again when you are on the Pro or Premium plan.",
+  "buyersInThe4thDistrictOf": "Buyers in the 4th District of Iloilo are alerted, nearest first.",
+  "buyersInYourDistrictCanNow": "Buyers in your district can now find \"{productName}\" on BagsakAni. New orders will show up on your dashboard.",
+  "@buyersInYourDistrictCanNow": {
+    "placeholders": {
+      "productName": {
+        "type": "Object?"
+      }
+    }
+  },
+  "buyersInYourDistrictFindYour": "Buyers in your district find your harvest, with the nearest farms shown first.",
+  "buyersMust": "Buyers must",
+  "buyersMustNot": "Buyers must not",
+  "buyersNearYou": "Buyers Near You",
+  "buyersReserveNowYouFulfilAfter": "Buyers reserve now; you fulfil after harvest.",
+  "buyersSeeThisAtTheTop": "Buyers see this at the top of your shop. The edges may be trimmed to fit their screen.",
+  "buyersWillSeeThePlainBagsakani": "Buyers will see the plain BagsakAni banner on your shop instead.",
+  "by": "by {seller}",
+  "@by": {
+    "placeholders": {
+      "seller": {
+        "type": "Object?"
+      }
+    }
+  },
+  "byCreatingAnAccountOrUsing": "By creating an account or using BagsakAni, you agree to these Terms and to the other policies on this page.",
+  "callThisShop": "Call this shop",
+  "cameraPermissionIsOffEnableIt": "Camera permission is off. Enable it in Settings to take a photo.",
+  "cancel": "Cancel",
+  "cancelOrder": "Cancel order",
+  "cancelOrder2": "Cancel Order",
+  "cancelRequest": "Cancel request?",
+  "cancelRequest2": "Cancel request",
+  "cancelSale": "Cancel sale",
+  "cancelThisOrder": "Cancel this order?",
+  "cancellationsAndRefunds": "Cancellations and refunds",
+  "cancelled": "Cancelled",
+  "cancelled2": "CANCELLED",
+  "cancelledByTheBuyer": "Cancelled by the buyer",
+  "cancellingWithdrawsAnyPendingRequestAnd": "Cancelling withdraws any pending request and returns the store to Free right away.",
+  "cannotAddLocation": "Cannot add location",
+  "cannotAddProduct": "Cannot add product",
+  "cannotDownloadReport": "Cannot download report",
+  "cannotFeatureProduct": "Cannot feature product",
+  "cannotPromoteProduct": "Cannot promote product",
+  "cannotPublishProduct": "Cannot publish product",
+  "cannotSaveStoreSettings": "Cannot save store settings",
+  "cannotScheduleSale": "Cannot schedule sale",
+  "cannotUpdateProduct": "Cannot update product",
+  "cart": "Cart, {count, plural, =1{1 item} other{{count} items}}",
+  "@cart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cart2": "Cart",
+  "cartAndOrdersItemsInYour": "Cart and orders: items in your cart, orders, order status, the chosen payment method, and meet-up, pickup or delivery details.",
+  "cartOrder": "Cart → order",
+  "cash": "Cash",
+  "cashOnDelivery": "Cash on delivery",
+  "cashOnDeliveryIsCurrentlyThe": "Cash on Delivery is currently the only payment method for orders.",
+  "categories": "Categories",
+  "category": "Category",
+  "categoryNameIsRequired": "Category name is required.",
+  "change": "Change",
+  "changeBanner": "Change banner",
+  "changeDocument": "Change document",
+  "changeLocationOnMap": "Change Location on Map",
+  "changeMeetUpLocation": "Change Meet-Up Location",
+  "changeMeetingPlace": "Change meeting place",
+  "changeNumber": "Change number",
+  "changeOnMap": "Change on map",
+  "changePassword": "Change password",
+  "changePhoto": "Change Photo",
+  "changesToTheseTerms": "Changes to these Terms",
+  "characters": "{passwordMinLength}–{passwordMaxLength} characters",
+  "@characters": {
+    "placeholders": {
+      "passwordMinLength": {
+        "type": "Object?"
+      },
+      "passwordMaxLength": {
+        "type": "Object?"
+      }
+    }
+  },
+  "chat": "Chat",
+  "chatWithSeller": "Chat with seller",
+  "checkAgain": "Check again",
+  "checkMarketPrices": "Check Market Prices",
+  "checkMyId": "Check my ID",
+  "checkMySelfie": "Check my selfie",
+  "checkVerification": "Check verification",
+  "checkYourInternetConnectionThenTry": "Check your internet connection, then try again.",
+  "checkYourSpamFolderIfYou": "Check your spam folder if you don't see it.",
+  "checking": "Checking…",
+  "checkingProductCondition": "Checking product condition...",
+  "checkingYourId": "Checking your ID…",
+  "checkingYourSelfie": "Checking your selfie…",
+  "checkingYourVerification": "Checking your verification…",
+  "checkout": "Checkout",
+  "checksTheVisibleFreshnessOfYour": "Checks the visible freshness of your cover photo.",
+  "childSexualAbuseMaterialOrAny": "Child sexual abuse material or any sexual exploitation involving minors.",
+  "chooseABannerPhoto": "Choose a banner photo",
+  "chooseANewBanner": "Choose a new banner",
+  "chooseANewPasswordFor": "Choose a new password for",
+  "chooseAPasswordDifferentFromThe": "Choose a password different from the current one",
+  "chooseAValidUnexpiredIdWith": "Choose a valid, unexpired ID with your photo.",
+  "chooseClearPhotosOfYourFresh": "Choose clear photos of your fresh farm harvest ({remaining} more allowed)",
+  "@chooseClearPhotosOfYourFresh": {
+    "placeholders": {
+      "remaining": {
+        "type": "Object?"
+      }
+    }
+  },
+  "chooseFromGallery": "Choose from gallery",
+  "chooseFromGallery2": "Choose from Gallery",
+  "chooseFromPhotoGallery": "Choose from Photo Gallery",
+  "chooseOnMap": "Choose on map",
+  "chooseProOrPremiumPayThrough": "Choose Pro or Premium, pay through GCash, then submit the GCash reference number, the amount paid and the receipt. This creates a Pending request.",
+  "chooseProductsADiscountAndThe": "Choose products, a discount, and the start and end time.",
+  "chooseScreenshotFromGallery": "Choose screenshot from gallery",
+  "chooseSellerCategory": "Choose Seller Category",
+  "chooseTheHarvestDate": "Choose the harvest date",
+  "chooseTheLanguageForBagsakaniProduct": "Choose the language for BagsakAni. Product details, reviews and chat messages stay in the language they were written in.",
+  "chooseTown": "Choose town",
+  "chooseYourId": "Choose your ID",
+  "clear": "Clear",
+  "clearConversation": "Clear conversation",
+  "clearEndDate": "Clear end date",
+  "clearSearch": "Clear search",
+  "clearSearch2": "Clear Search",
+  "clearThisConversation": "Clear this conversation?",
+  "close": "Close",
+  "closed": "Closed",
+  "closedNow": "Closed now",
+  "closes": "Closes",
+  "closes2": "Closes {format}",
+  "@closes2": {
+    "placeholders": {
+      "format": {
+        "type": "Object?"
+      }
+    }
+  },
+  "closingTime": "Closing Time",
+  "cloudHostingAndDatabaseProvidersThat": "Cloud hosting and database providers that run BagsakAni's servers.",
+  "color": "Color",
+  "colourEGRed": "Colour (e.g. Red)",
+  "commonQuestions": "Common questions",
+  "communicateRespectfullyWithSellers": "Communicate respectfully with sellers.",
+  "completeTheTransaction": "Complete the transaction.",
+  "completed": "Completed",
+  "confidence": "Confidence: {confidence}%",
+  "@confidence": {
+    "placeholders": {
+      "confidence": {
+        "type": "Object?"
+      }
+    }
+  },
+  "confirmLocation": "Confirm Location",
+  "confirmNewPassword": "Confirm New Password",
+  "confirmNewPassword2": "Confirm new password",
+  "confirmShopLocation": "Confirm Shop Location",
+  "confirmStore": "Confirm Store",
+  "confirmedByABagsakaniAdminAfter": "Confirmed by a BagsakAni admin after reviewing your checks.",
+  "connecting": "Connecting…",
+  "contactNumber": "Contact number",
+  "contactNumber2": "Contact Number",
+  "contactNumberIsRequired": "Contact number is required",
+  "contactSupport": "Contact support",
+  "contactSupport2": "Contact & Support",
+  "continueLabel": "Continue",
+  "continueShopping": "Continue Shopping",
+  "continueToSelfie": "Continue to selfie",
+  "continueVerification": "Continue verification",
+  "conversation": "Conversation",
+  "conversationHistory": "Conversation history",
+  "conversationName": "Conversation name",
+  "conversationOptions": "Conversation options",
+  "conversations": "Conversations",
+  "coopsRegisteredShops": "Coops & registered shops",
+  "coordinates": "Coordinates",
+  "coordinates2": "Coordinates: {formattedCoordinates}",
+  "@coordinates2": {
+    "placeholders": {
+      "formattedCoordinates": {
+        "type": "Object?"
+      }
+    }
+  },
+  "copied": "{label} copied.",
+  "@copied": {
+    "placeholders": {
+      "label": {
+        "type": "Object?"
+      }
+    }
+  },
+  "copy": "Copy {label}",
+  "@copy": {
+    "placeholders": {
+      "label": {
+        "type": "Object?"
+      }
+    }
+  },
+  "copyNumber": "Copy {provider} Number",
+  "@copyNumber": {
+    "placeholders": {
+      "provider": {
+        "type": "Object?"
+      }
+    }
+  },
+  "copyYourGcashReferenceNumber": "Copy your GCash reference number.",
+  "corn": "Corn",
+  "correctingYourDataAndDeletingYour": "Correcting your data and deleting your account.",
+  "correctingYourInformation": "Correcting your information",
+  "couldNotAccessSelectedImage": "Could not access selected image.",
+  "couldNotAddTheseItemsTo": "Could not add these items to your cart. Please try again.",
+  "couldNotAddThisCategoryPlease": "Could not add this category. Please try again.",
+  "couldNotAddThisItemTo": "Could not add this item to your cart.",
+  "couldNotAddToCartPlease": "Could not add to cart. Please try again.",
+  "couldNotBeRead": "{name} could not be read.",
+  "@couldNotBeRead": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "couldNotCancelTheOrderPlease": "Could not cancel the order. Please try again.",
+  "couldNotCancelTheRequestPlease": "Could not cancel the request. Please try again.",
+  "couldNotCompleteSignInPlease": "Could not complete sign-in. Please try again.",
+  "couldNotCompleteSignInPlease2": "Could not complete sign-in. Please log in.",
+  "couldNotConfirmYourPasswordPlease": "Could not confirm your password. Please try again.",
+  "couldNotCreateYourAccountPlease": "Could not create your account. Please try again.",
+  "couldNotDeletePleaseTryAgain": "Could not delete. Please try again.",
+  "couldNotEndBagsakPresyoCheck": "Could not end Bagsak Presyo. Check your connection and try again.",
+  "couldNotEndTheOfferPlease": "Could not end the offer. Please try again.",
+  "couldNotFindTheAddressFor": "Could not find the address for this location.",
+  "couldNotFollowPleaseTryAgain": "Could not follow. Please try again.",
+  "couldNotGetYourCurrentLocation": "Could not get your current location. Please select your location manually on the map.",
+  "couldNotGetYourGpsLocation": "Could not get your GPS location. Turn on location, or choose your town below.",
+  "couldNotGetYourLocationChoose": "Could not get your location. Choose your town below instead.",
+  "couldNotLoad": "Could not load {title}",
+  "@couldNotLoad": {
+    "placeholders": {
+      "title": {
+        "type": "Object?"
+      }
+    }
+  },
+  "couldNotLoadMoreProducts": "Could not load more products.",
+  "couldNotLoadMoreTryAgain": "Could not load more. Try again",
+  "couldNotLoadNotifications": "Could not load notifications",
+  "couldNotLoadOrders": "Could not load orders.",
+  "couldNotLoadProducts": "Could not load products",
+  "couldNotLoadReviews": "Could not load reviews.",
+  "couldNotLoadReviews2": "Could not load reviews",
+  "couldNotLoadStores": "Could not load stores",
+  "couldNotLoadStoresPleaseTry": "Could not load stores. Please try again.",
+  "couldNotLoadTheGcashPayment": "Could not load the GCash payment details. Please try again.",
+  "couldNotLoadThisOrderPlease": "Could not load this order. Please try again.",
+  "couldNotLoadThisProduct": "Could not load this product",
+  "couldNotLoadThisShop": "Could not load this shop",
+  "couldNotLoadYourAddresses": "Could not load your addresses",
+  "couldNotLoadYourApplication": "Could not load your application.",
+  "couldNotLoadYourCart": "Could not load your cart",
+  "couldNotLoadYourChats": "Could not load your chats.",
+  "couldNotLoadYourChats2": "Could not load your chats",
+  "couldNotLoadYourMeetUp": "Could not load your meet-up location. Check your connection.",
+  "couldNotLoadYourOrders": "Could not load your orders",
+  "couldNotLoadYourProducts": "Could not load your products",
+  "couldNotLoadYourProductsCheck": "Could not load your products. Check your connection and try again.",
+  "couldNotLoadYourReviews": "Could not load your reviews.",
+  "couldNotLoadYourReviews2": "Could not load your reviews",
+  "couldNotLoadYourReviewsPlease": "Could not load your reviews. Please try again.",
+  "couldNotLoadYourScheduledSales": "Could not load your scheduled sales",
+  "couldNotLoadYourShop": "Could not load your shop",
+  "couldNotLoadYourShopLocations": "Could not load your shop locations",
+  "couldNotLoadYourStoreSettings": "Could not load your store settings",
+  "couldNotLoadYourSubscription": "Could not load your subscription.",
+  "couldNotLoadYourSubscriptionPlease": "Could not load your subscription. Please try again.",
+  "couldNotLoadYourVerification": "Could not load your verification",
+  "couldNotLogIn": "Could not log in",
+  "couldNotLogInCheckYour": "Could not log in. Check your internet and try again.",
+  "couldNotLookUpTheAddress": "Could not look up the address for this location.",
+  "couldNotOpenAnAppFor": "Could not open an app for this. Tap Copy instead.",
+  "couldNotOpenTheCameraPlease": "Could not open the camera. Please try again.",
+  "couldNotOpenTheChat": "Could not open the chat",
+  "couldNotOpenThePhoneApp": "Could not open the phone app.",
+  "couldNotOpenThisOrderPlease": "Could not open this order. Please try again.",
+  "couldNotOpenYourCameraOr": "Could not open your camera or photos. Please try again.",
+  "couldNotOpenYourPhotoGallery": "Could not open your photo gallery. Please try again.",
+  "couldNotOpenYourPhotosPlease": "Could not open your photos. Please try again.",
+  "couldNotOpenYourShopPlease": "Could not open your shop. Please try again.",
+  "couldNotRefreshTheOrder": "Could not refresh the order.",
+  "couldNotRemoveBanner": "Could not remove banner",
+  "couldNotRemoveYourPhotoPlease": "Could not remove your photo. Please try again.",
+  "couldNotRenameThisConversationPlease": "Could not rename this conversation. Please try again.",
+  "couldNotSaveBanner": "Could not save banner",
+  "couldNotSavePleaseTryAgain": "Could not save. Please try again.",
+  "couldNotSaveTheAddressPlease": "Could not save the address. Please try again.",
+  "couldNotSaveTheMeetingPlace": "Could not save the meeting place. Check your connection and try again.",
+  "couldNotSaveYourProfileCheck": "Could not save your profile. Check your connection and try again.",
+  "couldNotSaveYourShopProfile": "Could not save your shop profile. Check your connection and try again.",
+  "couldNotSearchForThatAddress": "Could not search for that address right now.",
+  "couldNotSendYourApplicationCheck": "Could not send your application. Check your connection and try again.",
+  "couldNotSendYourPaymentPlease": "Could not send your payment. Please try again.",
+  "couldNotSendYourPlanRequest": "Could not send your plan request. Please try again.",
+  "couldNotSendYourRequestPlease": "Could not send your request. Please try again.",
+  "couldNotStartConversationPleaseTry": "Could not start conversation. Please try again.",
+  "couldNotSwitchToTheFree": "Could not switch to the Free plan. Check your connection and try again.",
+  "couldNotTurnOnBagsakPresyo": "Could not turn on Bagsak Presyo. Check your connection and try again.",
+  "couldNotUnfollowPleaseTryAgain": "Could not unfollow. Please try again.",
+  "couldNotUpdateTheOrderPlease": "Could not update the order. Please try again.",
+  "couldNotUpdateThisOrder": "Could not update this order.",
+  "couldNotUpdateYourCartCheck": "Could not update your cart. Check your connection and try again.",
+  "couldNotUploadYourPhotoPlease": "Could not upload your photo. Please try again.",
+  "couldnTLoadYourConversations": "Couldn't load your conversations",
+  "couldnTOpenThisConversation": "Couldn't open this conversation",
+  "couldnTRefreshShowingProductsFrom": "Couldn't refresh. Showing products from your last visit — pull down to try again.",
+  "counterfeitFakeOrUnauthorizedBrandedProducts": "Counterfeit, fake, or unauthorized branded products.",
+  "cover": "Cover",
+  "coverPhoto": "Cover Photo",
+  "coverPhotoSelected": "Cover photo selected",
+  "createAccount": "Create account",
+  "createFakeOrdersOrManipulateRatings": "Create fake orders, or manipulate ratings or reviews.",
+  "currentPassword": "Current password",
+  "currentPlan": "Current plan",
+  "currentPlan2": "Current Plan",
+  "customUnit": "+ Custom Unit",
+  "customUnit2": "Custom Unit",
+  "darkMode": "Dark Mode",
+  "dashboard": "Dashboard",
+  "dataProtectionOfficerPrivacyContact": "Data Protection Officer / Privacy Contact",
+  "dataRetention": "Data retention",
+  "dateOfBirth": "Date of birth",
+  "dayFri": "FRI",
+  "dayMon": "MON",
+  "daySat": "SAT",
+  "daySun": "SUN",
+  "dayThu": "THU",
+  "dayTue": "TUE",
+  "dayWed": "WED",
+  "days": "{durationDays} days",
+  "@days": {
+    "placeholders": {
+      "durationDays": {
+        "type": "Object?"
+      }
+    }
+  },
+  "december": "December",
+  "decreaseQuantity": "Decrease quantity",
+  "defaultLabel": "Default",
+  "delete": "Delete",
+  "deleteAccount": "Delete account",
+  "deleteMyAccount": "Delete my account",
+  "deleteThisConversation": "Delete this conversation?",
+  "deleteThisProduct": "Delete this product?",
+  "deleteYourAccount": "Delete your account?",
+  "deletingYourAccountIsPermanentIt": "Deleting your account is permanent. It cannot be undone and the account cannot be recovered.",
+  "deletionIsPermanentAndCannotBe": "Deletion is permanent and cannot be undone.",
+  "delivery": "Delivery",
+  "deliveryAddress": "Delivery address",
+  "deliveryFee": "Delivery fee",
+  "deliveryFeeIsAddedAtCheckout": "Delivery fee is added at checkout",
+  "deliveryIsNotAvailableFromPlease": "Delivery is not available from {items}. Please choose meet up or pick up.",
+  "@deliveryIsNotAvailableFromPlease": {
+    "placeholders": {
+      "items": {
+        "type": "Object?"
+      }
+    }
+  },
+  "deliveryLocation": "Delivery Location",
+  "deliveryNotesShownToBuyers": "Delivery notes shown to buyers",
+  "deliveryOff": "Delivery off",
+  "deliveryOn": "Delivery on",
+  "deliveryPickupAndMeetUp": "Delivery, pickup and meet-up",
+  "describeYourProduct": "Describe your product...",
+  "description": "Description",
+  "detectedProduct": "Detected product: {detectedProduct}",
+  "@detectedProduct": {
+    "placeholders": {
+      "detectedProduct": {
+        "type": "Object?"
+      }
+    }
+  },
+  "deviceAndNotificationsAPushNotification": "Device and notifications: a push-notification token for your device and your notification preferences.",
+  "deviceLocationIsRequestedOnlyWhen": "Device location is requested only when you open a feature that needs it, and only while the app is in use.",
+  "didYouReceiveYourOrder": "Did you receive your order?",
+  "directions": "Directions",
+  "discard": "Discard",
+  "discardThisProduct": "Discard this product?",
+  "discardYourChanges": "Discard your changes?",
+  "discount": "Discount (%)",
+  "discoverBagsakaniStoresNearYourLocation": "Discover BagsakAni stores near your location and find sellers closer to you.",
+  "distanceFromStores": "Distance from stores",
+  "distanceUnavailable": "Distance unavailable",
+  "doNotRelyOnlyOnAn": "Do not rely only on an AI result for health or food-safety decisions.",
+  "documentAttached": "Document Attached",
+  "documentNumberIsRequiredForVerification": "Document number is required for verification",
+  "doesNotContainYourEmailName": "Does not contain your email name",
+  "done": "Done",
+  "downloadCsv": "Download CSV",
+  "downloadYourSalesForAnyDate": "Download your sales for any date range.",
+  "downloadableSalesReport": "Downloadable sales report",
+  "downloadableSalesReports": "Downloadable sales reports",
+  "downloadableSalesReportsAreAvailableOn": "Downloadable sales reports are available on BagsakAni Premium.",
+  "dropOffSpotOnTheMap": "Drop-off spot on the map",
+  "dtiPermit": "DTI / Permit",
+  "dtiSecPermitNumber": "DTI / SEC / Permit Number",
+  "dtiSecRegistration": "DTI / SEC registration",
+  "eG10At9050": "e.g. 10+ at ₱90, 50+ at ₱80. The standard price applies below the first tier.",
+  "eGBarotacNuevoIloilo": "e.g. Barotac Nuevo, Iloilo",
+  "eGBlueGateBesideThe": "e.g. Blue gate beside the sari-sari store",
+  "eGBrgyPoblacionDingleIloilo": "e.g. Brgy. Poblacion, Dingle, Iloilo",
+  "eGCrate": "e.g. crate",
+  "eGDingleFarmersCooperative": "e.g. Dingle Farmers Cooperative",
+  "eGDtiBn2026Xxxx": "e.g. DTI-BN-2026-XXXX or Business Permit No.",
+  "eGGreenHarvestFarm": "e.g. Green Harvest Farm",
+  "eGHandmadeAccessories": "e.g. Handmade Accessories",
+  "eGJuanDelaCruz": "e.g. Juan dela Cruz",
+  "eGKgSakoTali": "e.g. kg, sako, tali",
+  "eGMangRamonSFarm": "e.g. Mang Ramon's Farm",
+  "eGMarioEmailCom": "e.g. mario@email.com",
+  "eGNativeTomatoes": "e.g. Native tomatoes",
+  "eGOrganicTomatoes": "e.g. Organic Tomatoes",
+  "eGOverflowingSupplyNearExpiry": "e.g., Overflowing Supply, Near Expiry",
+  "eGPoblacionBarotacNuevoIloilo": "e.g. Poblacion, Barotac Nuevo, Iloilo",
+  "eGRsbsa1411Xxxx": "e.g. RSBSA-14-11-XXXX or Valid ID No.",
+  "eGSohoton": "e.g. Sohoton",
+  "eGTheNameOfYour": "e.g. the name of your farm or purok",
+  "eGVegetables": "e.g. Vegetables",
+  "eGVeryFreshAndThe": "e.g. Very fresh, and the seller was kind.",
+  "each": "{unitPrice} each",
+  "@each": {
+    "placeholders": {
+      "unitPrice": {
+        "type": "Object?"
+      }
+    }
+  },
+  "eachBulkTierNeedsAMinimum": "Each bulk tier needs a minimum quantity above 1 and a price.",
+  "eachOrderUsesOneOfThree": "Each order uses one of three methods: Delivery (only when the seller offers it), Store Pickup, or Meet Up with Seller. Buyers and sellers must follow the address, time and place agreed for the order.",
+  "edit": "Edit",
+  "editBanner": "Edit banner",
+  "editOffer": "Edit offer",
+  "editProduct": "Edit Product",
+  "editProfile": "Edit profile",
+  "editProfile2": "Edit Profile",
+  "editReview": "Edit review",
+  "editShopLocation": "Edit Shop Location",
+  "editShopProfile": "Edit shop profile",
+  "editStore": "Edit Store",
+  "editYourNamePhoneNumberAnd": "Edit your name, phone number and photo with Edit profile.",
+  "effectiveDate": "Effective date: {effectiveDate}",
+  "@effectiveDate": {
+    "placeholders": {
+      "effectiveDate": {
+        "type": "Object?"
+      }
+    }
+  },
+  "effectiveDateLastUpdated": "Effective date: {effectiveDate}  ·  Last updated: {lastUpdated}",
+  "@effectiveDateLastUpdated": {
+    "placeholders": {
+      "effectiveDate": {
+        "type": "Object?"
+      },
+      "lastUpdated": {
+        "type": "Object?"
+      }
+    }
+  },
+  "eligibility": "Eligibility",
+  "email": "Email",
+  "emailAddress": "Email Address",
+  "emailAddressIsRequired": "Email address is required",
+  "emailAlreadyRegistered": "Email already registered",
+  "emailPassword": "Email & Password",
+  "emailVerification": "Email verification",
+  "emailVerifiedWelcomeToBagsakani": "Email verified. Welcome to BagsakAni!",
+  "end": "End",
+  "endOffer": "End Offer",
+  "endOffer2": "End offer",
+  "endThisBagsakPresyoOffer": "End this Bagsak Presyo offer?",
+  "ends": "Ends {month} {day}, {hour}:{min} {ampm}",
+  "@ends": {
+    "placeholders": {
+      "month": {
+        "type": "Object?"
+      },
+      "day": {
+        "type": "Object?"
+      },
+      "hour": {
+        "type": "Object?"
+      },
+      "min": {
+        "type": "Object?"
+      },
+      "ampm": {
+        "type": "Object?"
+      }
+    }
+  },
+  "ends2": "Ends",
+  "enforcement": "Enforcement",
+  "enterANameForYourNew": "Enter a name for your new product category.",
+  "enterAValidDateAsYyyy": "Enter a valid date as YYYY-MM-DD",
+  "enterAValidEmailAddress": "Enter a valid email address",
+  "enterAValidPrice": "Enter a valid price",
+  "enterAValidPriceForOption": "Enter a valid price for option {i}, or leave it blank.",
+  "@enterAValidPriceForOption": {
+    "placeholders": {
+      "i": {
+        "type": "Object?"
+      }
+    }
+  },
+  "enterAValidStockQuantity": "Enter a valid stock quantity",
+  "enterAValidStockQuantityFor": "Enter a valid stock quantity for option {i}.",
+  "@enterAValidStockQuantityFor": {
+    "placeholders": {
+      "i": {
+        "type": "Object?"
+      }
+    }
+  },
+  "enterFarmLocation": "Enter farm location",
+  "enterPhoneNumber": "Enter phone number",
+  "enterTheCode": "Enter the code",
+  "enterTheEmailOfYourBagsakani": "Enter the email of your BagsakAni account. We will send you a 6-digit code to reset your password.",
+  "enterTheReferenceNumberBelow": "Enter the reference number below.",
+  "enterTheReferenceNumberExactlyAs": "Enter the reference number exactly as GCash shows it (numbers only).",
+  "enterTheUnitOfMeasureFor": "Enter the unit of measure for this product (e.g. crate, tali, tray).",
+  "enterYourPasswordConfirmThatYou": "Enter your password, confirm that you understand the deletion is permanent, and tap Delete my account.",
+  "enterYourPasswordToConfirm": "Enter your password to confirm",
+  "enterYourPaymentDetails": "Enter your payment details",
+  "enterYourShopAddress": "Enter your shop address",
+  "enterYourShopName": "Enter your shop name",
+  "enterYourStoreAddress": "Enter your store address",
+  "enterYourStoreName": "Enter your store name",
+  "errAlreadyVerified": "Your seller account is already verified.",
+  "errBirthDateRequired": "Please create your account with Sign up in the BagsakAni app.",
+  "errCannotConnect": "Cannot connect to BagsakAni. Check your internet connection and try again.",
+  "errCannotFollowSelf": "You cannot follow your own shop.",
+  "errCodeExpired": "This code has expired. Please request a new one.",
+  "errConfirmationRequired": "Type DELETE to confirm.",
+  "errDocumentRequired": "Please take a new photo of your ID first.",
+  "errEmailAlreadyRegistered": "This email is already registered. Please log in or use a different email.",
+  "errEmailDeliveryFailed": "We could not send the email right now. Please try again in a few minutes.",
+  "errEmailNotVerified": "Please verify your email address, then log in again.",
+  "errEmailVerificationRequired": "Please verify your email address before creating your account.",
+  "errFirebaseAccountConflict": "This account is linked to a different sign-in. Please contact support.",
+  "errFirebaseAuthUnavailable": "Sign-in is temporarily unavailable. Please try again shortly.",
+  "errIdVerificationUnavailable": "ID verification is not available right now. Please try again later.",
+  "errImageNotProcessed": "We could not process this photo. Please retake it and try again.",
+  "errInvalidCode": "That code is not correct. Please check it and try again.",
+  "errNetwork": "Network error. Please check your connection.",
+  "errNotASeller": "Seller verification is for seller accounts. Please apply as a seller first.",
+  "errNotStarted": "Please start the seller verification first.",
+  "errPasswordResetFailed": "We could not reset your password right now. Please try again in a few minutes.",
+  "errPhoneNotVerified": "Please verify your mobile number with the code we text you first.",
+  "errPhotoChanged": "The product photo changed during the assessment. Please try again.",
+  "errProviderTimeout": "The ID check is taking too long. Please check your connection and try again.",
+  "errProviderUnavailable": "We could not reach the ID checking service. Please try again in a few minutes.",
+  "errReauthRequired": "Please confirm your password to delete your account.",
+  "errResendCooldown": "Please wait {seconds} seconds before requesting another code.",
+  "@errResendCooldown": {
+    "placeholders": {
+      "seconds": {
+        "type": "Object?"
+      }
+    }
+  },
+  "errResendCooldownShort": "Please wait a moment before requesting another code.",
+  "errResetSessionExpired": "This password reset has expired. Please request a new code.",
+  "errServerSlow": "The server is taking too long to respond. It may be starting up — please try again in a moment.",
+  "errSessionExpired": "Session expired. Please log in again.",
+  "errTooManyAttempts": "Too many incorrect attempts. Please request a new code.",
+  "errUnderReview": "Your verification has been submitted and is waiting for review.",
+  "errUnderage": "You must be at least 18 years old to create a BagsakAni account.",
+  "errVerificationBusy": "We are still checking your last photo. Please wait a moment.",
+  "errVerificationRejected": "Seller verification was not approved. Please contact BagsakAni support for help.",
+  "errWrongStep": "This step is not available right now. Please continue from where you left off.",
+  "estimatedHarvestAgeAiEstimate": "Estimated harvest age (AI estimate): {harvest}",
+  "@estimatedHarvestAgeAiEstimate": {
+    "placeholders": {
+      "harvest": {
+        "type": "Object?"
+      }
+    }
+  },
+  "everyDay800AmTo": "Every day, 8:00 AM to 6:00 PM",
+  "everythingInFreePlus": "Everything in Free, plus:",
+  "everythingInPro": "Everything in Pro",
+  "everythingInProPlus": "Everything in Pro, plus:",
+  "excellent": "Excellent",
+  "expectedHarvestDate": "Expected harvest date",
+  "expired": "EXPIRED",
+  "expiredOn": "{name} expired on {lastEndDate}",
+  "@expiredOn": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      },
+      "lastEndDate": {
+        "type": "Object?"
+      }
+    }
+  },
+  "expires": "Expires {expires}",
+  "@expires": {
+    "placeholders": {
+      "expires": {
+        "type": "Object?"
+      }
+    }
+  },
+  "expiryRenewalAndCancellation": "Expiry, renewal and cancellation",
+  "failedToAddProduct": "Failed to add product.",
+  "failedToLoadConversationMessages": "Failed to load conversation messages.",
+  "failedToUpdateProduct": "Failed to update product.",
+  "fair": "Fair",
+  "fairPricing": "Fair Pricing",
+  "fakeGovernmentDocumentsIdsLicensesCertificates": "Fake government documents, IDs, licenses, certificates, or other fraudulent documents.",
+  "fakeOrCounterfeitProducts": "Fake or counterfeit products.",
+  "farmContactInformation": "Farm & Contact Information",
+  "farmLocation": "Farm location",
+  "farmLocation2": "Farm Location",
+  "farmLocationStoreAddress": "Farm Location / Store Address",
+  "farmName": "Farm Name",
+  "farmSeller": "Farm / Seller",
+  "farmSellerLocation": "Farm / Seller Location",
+  "farmerSFullName": "Farmer's Full Name",
+  "farmerVerification": "Farmer Verification",
+  "farmsPickupPointsAndWarehousesUp": "Farms, pickup points and warehouses (up to 10).",
+  "fasterStoreDiscovery": "Faster store discovery",
+  "feature": "Feature {name}?",
+  "@feature": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "feature2": "Feature",
+  "featureIt": "Feature it",
+  "featured": "Featured",
+  "featured2": "Featured{until}",
+  "@featured2": {
+    "placeholders": {
+      "until": {
+        "type": "Object?"
+      }
+    }
+  },
+  "featuredProducts": "Featured products",
+  "featuredThisMonth": "Featured this month",
+  "february": "February",
+  "fee": "Fee: {deliveryFee}",
+  "@fee": {
+    "placeholders": {
+      "deliveryFee": {
+        "type": "Object?"
+      }
+    }
+  },
+  "fees": "Fees",
+  "findFreshProducts": "Find Fresh Products",
+  "findItOnTheConfirmationGcash": "Find it on the confirmation GCash shows after you pay (\"Ref No.\").",
+  "findNearbyFarmers": "Find Nearby Farmers",
+  "findStoresNearYou": "Find stores near you",
+  "findingStores": "Finding stores...",
+  "findingTheAddress": "Finding the address…",
+  "firearmsAmmunitionExplosivesAndOtherProhibited": "Firearms, ammunition, explosives, and other prohibited weapons.",
+  "fitTheWholeIdInThe": "Fit the whole ID in the photo, with all four corners showing.",
+  "follow": "Follow",
+  "followTheSellerSDeliveryPickup": "Follow the seller's delivery, pickup or meet-up instructions.",
+  "follower": "Follower",
+  "followers": "Followers",
+  "followers2": "— followers",
+  "following": "Following",
+  "forAgriculturalProductsSellersMustComply": "For agricultural products, sellers must comply with applicable Philippine laws and regulations concerning the sale, handling, labeling, and distribution of agricultural goods.",
+  "forAnythingYouCannotChangeYourself": "For anything you cannot change yourself, contact {privacyEmail}.",
+  "@forAnythingYouCannotChangeYourself": {
+    "placeholders": {
+      "privacyEmail": {
+        "type": "Object?"
+      }
+    }
+  },
+  "forSellersOnly": "For sellers only",
+  "forYourSecurityYouWereSigned": "For your security, you were signed out on all devices. Log in with your new password.",
+  "forever": "forever",
+  "forgotPassword": "Forgot password?",
+  "forgotPassword2": "Forgot password",
+  "fraudScamsFakeOrdersOrFake": "Fraud, scams, fake orders, or fake or manipulated reviews.",
+  "free": "FREE",
+  "free2": "Free",
+  "freeForever": "{priceLabel} · free forever",
+  "@freeForever": {
+    "placeholders": {
+      "priceLabel": {
+        "type": "Object?"
+      }
+    }
+  },
+  "freeSellersCanAddUpTo": "Free sellers can add up to 3 photos. Upgrade to Pro for up to 10 photos.",
+  "freeTrial": "Free Trial",
+  "fresh": "Fresh",
+  "freshHarvestNearYou": "Fresh harvest near you",
+  "freshLooksFreshInThePhoto": "Fresh — looks fresh in the photo.",
+  "freshVerified": "Fresh & Verified",
+  "freshness": "Freshness",
+  "freshnessAssessment": "Freshness Assessment",
+  "freshnessAssessmentFailed": "The freshness assessment failed.",
+  "freshnessBadgeSemantics": "{percentage}% {label}. AI freshness assessment.",
+  "@freshnessBadgeSemantics": {
+    "placeholders": {
+      "percentage": {
+        "type": "Object?"
+      },
+      "label": {
+        "type": "Object?"
+      }
+    }
+  },
+  "freshnessBadgeSemanticsVerified": "{percentage}% {label}. AI freshness assessment, Fresh and Verified.",
+  "@freshnessBadgeSemanticsVerified": {
+    "placeholders": {
+      "percentage": {
+        "type": "Object?"
+      },
+      "label": {
+        "type": "Object?"
+      }
+    }
+  },
+  "freshnessResult": "Freshness Result",
+  "freshnessScanInProgress": "Freshness scan in progress",
+  "freshnessScore": "Freshness Score: {score}%",
+  "@freshnessScore": {
+    "placeholders": {
+      "score": {
+        "type": "Object?"
+      }
+    }
+  },
+  "fromYou": "from you",
+  "fromYourStore": "{distance} from your store",
+  "@fromYourStore": {
+    "placeholders": {
+      "distance": {
+        "type": "Object?"
+      }
+    }
+  },
+  "fromYourStore2": "from your store",
+  "frontOfYourId": "Front of your ID",
+  "fruits": "Fruits",
+  "fulfilConfirmedOrdersOrTellThe": "Fulfil confirmed orders, or tell the buyer promptly through chat if they cannot.",
+  "fullName": "Full Name",
+  "gamblingRelatedGoodsOrIllegalGambling": "Gambling-related goods or illegal gambling services.",
+  "gcashPaymentMethodRemoved": "GCash payment method removed",
+  "gcashPaymentsArePaused": "GCash payments are paused",
+  "gcashReceipt": "GCash receipt",
+  "gcashReceipt2": "GCash Receipt *",
+  "gcashReference": "GCash Reference: {reference}",
+  "@gcashReference": {
+    "placeholders": {
+      "reference": {
+        "type": "Object?"
+      }
+    }
+  },
+  "gcashReferenceNumberRequired": "GCash reference number (required)",
+  "generalFarmingKnowledgeNotBagsakaniData": "General farming knowledge — not BagsakAni data",
+  "generalInformation": "General information",
+  "generalInformationNotBagsakaniData": "General information · not BagsakAni data",
+  "getItAtTheSellerS": "Get it at the seller's store",
+  "getStarted": "Get started",
+  "giveAccurateShopPickupMeetUp": "Give accurate shop, pickup, meet-up and delivery information, including the shop's map location.",
+  "giveAnAccurateNamePhoneNumber": "Give an accurate name, phone number and delivery address.",
+  "goBack": "Go back",
+  "goBackAndTryAgain": "Go back and try again.",
+  "goToLatestMessage": "Go to latest message",
+  "goToSellerMode": "Go to Seller Mode",
+  "goesBackToItsRegularPrice": "{name} goes back to its regular price and nearby buyers stop seeing the deal.",
+  "@goesBackToItsRegularPrice": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "good": "Good",
+  "googleFirebaseCloudMessagingIsUsed": "Google Firebase Cloud Messaging is used to deliver push notifications to your device.",
+  "googleGeminiAiReceivesTheProduct": "Google (Gemini AI) receives the product photos you submit to the AI Freshness Scanner so they can be analysed.",
+  "governingLaw": "Governing law",
+  "governmentIdChecked": "Government ID checked",
+  "governmentIdOwnerConfirmed": "Government ID owner confirmed",
+  "gpsAccuracyAboutM": "GPS accuracy: about {accuracy} m",
+  "@gpsAccuracyAboutM": {
+    "placeholders": {
+      "accuracy": {
+        "type": "Object?"
+      }
+    }
+  },
+  "gpsAccuracyIsLowAboutM": "GPS accuracy is low (about {accuracy} m). Drag the map so the pin sits on your meeting spot.",
+  "@gpsAccuracyIsLowAboutM": {
+    "placeholders": {
+      "accuracy": {
+        "type": "Object?"
+      }
+    }
+  },
+  "gpsIsTurnedOffTurnIt": "GPS is turned off. Turn it on so your seller can see where you are.",
+  "harassmentThreatsHateSpeechOrSpam": "Harassment, threats, hate speech or spam.",
+  "harassmentThreatsInsultsOrHateSpeech": "Harassment, threats, insults or hate speech.",
+  "harvest": "Harvest: {date}",
+  "@harvest": {
+    "placeholders": {
+      "date": {
+        "type": "Object?"
+      }
+    }
+  },
+  "harvestDate": "Harvest Date",
+  "harvestOnShipsAfterHarvest": "Harvest on {expectedHarvestDate}. Ships after harvest.",
+  "@harvestOnShipsAfterHarvest": {
+    "placeholders": {
+      "expectedHarvestDate": {
+        "type": "Object?"
+      }
+    }
+  },
+  "harvestPricingOptions": "Harvest & pricing options",
+  "haveAnAccount": "Have an account?",
+  "haveOverflowingSupplyOfferItAt": "Have overflowing supply? Offer it at a discounted price and alert nearby buyers.",
+  "haveReadyInCashWhenYou": "Have {total} ready in cash when you get your order.",
+  "@haveReadyInCashWhenYou": {
+    "placeholders": {
+      "total": {
+        "type": "Object?"
+      }
+    }
+  },
+  "haveTheseReady": "Have these ready",
+  "hazardousToxicRadioactiveOrOtherwiseDangerously": "Hazardous, toxic, radioactive, or otherwise dangerously regulated materials.",
+  "hello": "Hello, {greetingName}!",
+  "@hello": {
+    "placeholders": {
+      "greetingName": {
+        "type": "Object?"
+      }
+    }
+  },
+  "hello2": "Hello!",
+  "help": "Help",
+  "helpNearbyBuyersDiscoverYourStore": "Help nearby buyers discover your store",
+  "helpUsingBagsakani": "Help Using BagsakAni",
+  "herbsSpices": "Herbs & Spices",
+  "hiIM": "Hi! I'm {shortName} 🌱",
+  "@hiIM": {
+    "placeholders": {
+      "shortName": {
+        "type": "Object?"
+      }
+    }
+  },
+  "hidden": "Hidden",
+  "hiddenOverPlanLimit": "Hidden: over plan limit",
+  "hideLocationForm": "Hide Location Form",
+  "hidePassword": "Hide password",
+  "hidePasswords": "Hide passwords",
+  "highlandVegetables": "Highland Vegetables",
+  "home": "Home",
+  "hoursAgo": "{h} hours ago",
+  "@hoursAgo": {
+    "placeholders": {
+      "h": {
+        "type": "Object?"
+      }
+    }
+  },
+  "houseNoStreetOrPurok": "House no., street or purok",
+  "howCanIHelpYouToday": "How can I help you today?",
+  "howDoIGetMyOrder": "How do I get my order?",
+  "howDoIPay": "How do I pay?",
+  "howDoIPayForMy": "How do I pay for my order?",
+  "howDoIStoreRipeTomatoes": "How do I store ripe tomatoes?",
+  "howDoITrackMyOrder": "How do I track my order?",
+  "howDoIUseBagsakaniTo": "How do I use BagsakAni to buy products?",
+  "howDoesBagsakPresyoWork": "How does Bagsak Presyo work?",
+  "howItWorks": "How it works",
+  "howManyFreshnessScansDoI": "How many freshness scans do I have left?",
+  "howMuchSurplusSupplyDoYou": "How much surplus supply do you have?",
+  "howOrdersAndPlansArePaid": "How orders and plans are paid.",
+  "howToDeleteYourAccount": "How to delete your account",
+  "howToPay": "How to pay",
+  "howToReachBagsakani": "How to reach BagsakAni.",
+  "howWasYourOrder": "How was your order?",
+  "howWeUseIt": "How we use it",
+  "howWillYouGetYourOrder": "How will you get your order?",
+  "howWillYouPay": "How will you pay?",
+  "humanOrgansHumanRemainsOrProducts": "Human organs, human remains, or products involving human exploitation.",
+  "iOfferDelivery": "I offer delivery",
+  "iUnderstandThatMyAccountWill": "I understand that my account will be deleted permanently.",
+  "iVeVerifiedMyEmail": "I've verified my email",
+  "iWantTo": "I want to",
+  "id": "ID",
+  "idReceived": "ID received",
+  "idRsbsaCertificateNumber": "ID / RSBSA / Certificate Number",
+  "idVerificationIsNotAvailableRight": "ID verification is not available right now",
+  "ifACommissionIsIntroducedIn": "If a commission is introduced in the future, this policy will be updated before it is charged.",
+  "ifASellerDoesNotResolve": "If a seller does not resolve a problem, contact BagsakAni support.",
+  "ifAnAccountExistsForThis": "If an account exists for this email, a 6-digit code has been sent.",
+  "ifYouCannotUseTheApp": "If you cannot use the app, send a request from your registered email address to {privacyEmail}. We may ask you to confirm your identity.",
+  "@ifYouCannotUseTheApp": {
+    "placeholders": {
+      "privacyEmail": {
+        "type": "Object?"
+      }
+    }
+  },
+  "ifYouReportAProblemTo": "If you report a problem to BagsakAni support, the related messages may be reviewed. Accounts that misuse chat may be restricted or suspended.",
+  "illegalActivity": "Illegal activity.",
+  "illegalDrugsControlledSubstancesAndDrug": "Illegal drugs, controlled substances, and drug paraphernalia.",
+  "illegalPesticidesChemicalsOrAgriculturalSubstances": "Illegal pesticides, chemicals, or agricultural substances.",
+  "imageIsTooLargePleaseChoose": "Image is too large. Please choose an image under {mb}MB.",
+  "@imageIsTooLargePleaseChoose": {
+    "placeholders": {
+      "mb": {
+        "type": "Object?"
+      }
+    }
+  },
+  "imageNotSuitable": "Image Not Suitable",
+  "images": "{count} / {maxImages} images",
+  "@images": {
+    "placeholders": {
+      "count": {
+        "type": "Object?"
+      },
+      "maxImages": {
+        "type": "Object?"
+      }
+    }
+  },
+  "imagesSeller": "{totalImageCount} / {maxImages} images  •  {name} Seller",
+  "@imagesSeller": {
+    "placeholders": {
+      "totalImageCount": {
+        "type": "Object?"
+      },
+      "maxImages": {
+        "type": "Object?"
+      },
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "inStock": "{unit} in stock",
+  "@inStock": {
+    "placeholders": {
+      "unit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "inStock2": "{qty} {unit} in stock",
+  "@inStock2": {
+    "placeholders": {
+      "qty": {
+        "type": "Object?"
+      },
+      "unit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "inStock3": "In stock: {unit}",
+  "@inStock3": {
+    "placeholders": {
+      "unit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "inTheAppOpenProfileSettings": "In the app, open Profile → Settings → Account & data → Delete account.",
+  "includedOnEveryPlan": "Included on every plan",
+  "incorrectEmailOrPassword": "Incorrect email or password.",
+  "increaseQuantity": "Increase quantity",
+  "individualFarmer": "Individual Farmer",
+  "individualLocalFarmer": "Individual Local Farmer",
+  "informationWeCollect": "Information we collect",
+  "inspectProductsOnReceiptEspeciallyFresh": "Inspect products on receipt, especially fresh produce, before paying where possible.",
+  "inspectTheItemsAndCountYour": "Inspect the items and count your change before completing the payment.",
+  "intellectualProperty": "Intellectual property",
+  "interactiveMap": "Interactive map",
+  "interactiveStoreMap": "Interactive store map",
+  "interferingWithTheAppItsServers": "Interfering with the app, its servers or other users.",
+  "invalidImage": "Invalid image",
+  "invalidImageNoProductCouldBe": "Invalid image — no product could be detected, or the photo is not clear enough.",
+  "invalidResponseReceivedFromServer": "Invalid response received from server.",
+  "invalidResponseReceivedFromServerDuring": "Invalid response received from server during login.",
+  "invalidResponseReceivedFromServerDuring2": "Invalid response received from server during registration.",
+  "isLargerThan5mb": "{name} is larger than 5MB.",
+  "@isLargerThan5mb": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "isNotASupportedImageFormat": "{name} is not a supported image format.",
+  "@isNotASupportedImageFormat": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "isPublished": "\"{name}\" is published.",
+  "@isPublished": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "isPublishedAndFreshVerifiedFor": "\"{name}\" is published and Fresh & Verified for 24 hours.",
+  "@isPublishedAndFreshVerifiedFor": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "isPublishedAs": "\"{name}\" is published as {freshnessPercentage}% {freshnessLabel}.",
+  "@isPublishedAs": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      },
+      "freshnessPercentage": {
+        "type": "Object?"
+      },
+      "freshnessLabel": {
+        "type": "Object?"
+      }
+    }
+  },
+  "isPublishedButBagsakPresyoCould": "\"{name}\" is published, but Bagsak Presyo could not be turned on. Try again from Edit product.",
+  "@isPublishedButBagsakPresyoCould": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "isThinking": "{shortName} is thinking",
+  "@isThinking": {
+    "placeholders": {
+      "shortName": {
+        "type": "Object?"
+      }
+    }
+  },
+  "isTyping": "{sellerName} is typing",
+  "@isTyping": {
+    "placeholders": {
+      "sellerName": {
+        "type": "Object?"
+      }
+    }
+  },
+  "isYourBagsakaniAssistantForProducts": "{name} is your BagsakAni assistant for products, prices, nearby farmers and your orders.",
+  "@isYourBagsakaniAssistantForProducts": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "itJudgesOnlyWhatIsVisible": "It judges only what is visible in one photo. It cannot detect bacteria, chemical residue, internal spoilage or allergens.",
+  "item": "Item",
+  "items": "Items ({count})",
+  "@items": {
+    "placeholders": {
+      "count": {
+        "type": "Object?"
+      }
+    }
+  },
+  "items1": "Items (1)",
+  "items2": "Items",
+  "items3": "{count} items",
+  "@items3": {
+    "placeholders": {
+      "count": {
+        "type": "Object?"
+      }
+    }
+  },
+  "itemsObtainedThroughFraudTheftOr": "Items obtained through fraud, theft, or other unlawful activity.",
+  "itemsUnrelatedToTheListingS": "Items unrelated to the listing's category or unit.",
+  "january": "January",
+  "jpgPngOrWebpUnder5mb": "JPG, PNG or WEBP, under 5MB",
+  "july": "July",
+  "june": "June",
+  "justNow": "Just now",
+  "keepAccount": "Keep account",
+  "keepEditing": "Keep editing",
+  "keepMyVerifiedNumber": "Keep my verified number",
+  "keepOffer": "Keep offer",
+  "keepOrder": "Keep order",
+  "keepRequest": "Keep request",
+  "keepStockAccurateAndMarkItems": "Keep stock accurate and mark items unavailable when sold out.",
+  "keepYourPasswordPrivateYouAre": "Keep your password private. You are responsible for activity on your account.",
+  "keepingReviewsHonestAndHelpful": "Keeping reviews honest and helpful.",
+  "kmAway": "{km} km away",
+  "@kmAway": {
+    "placeholders": {
+      "km": {
+        "type": "Object?"
+      }
+    }
+  },
+  "landmarkOrNoteOptional": "Landmark or note (optional)",
+  "language": "Language",
+  "last30Days": "Last 30 days",
+  "lastSent": "Last sent: {lastSent}",
+  "@lastSent": {
+    "placeholders": {
+      "lastSent": {
+        "type": "Object?"
+      }
+    }
+  },
+  "lastUpdated": "Last updated: {time}",
+  "@lastUpdated": {
+    "placeholders": {
+      "time": {
+        "type": "Object?"
+      }
+    }
+  },
+  "latitude": "Latitude",
+  "leftToPreOrder": "{unit} left to pre-order",
+  "@leftToPreOrder": {
+    "placeholders": {
+      "unit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "letBuyersPinAnExactDelivery": "Let buyers pin an exact delivery drop-off point.",
+  "letSellersPinTheirShopAnd": "Let sellers pin their shop and store locations on the map.",
+  "lightMode": "Light Mode",
+  "limitationOfLiability": "Limitation of liability",
+  "limitsOfTheAssessment": "Limits of the assessment",
+  "listProhibitedOrIllegalProducts": "List prohibited or illegal products.",
+  "listView": "List View",
+  "listingsPricesAndAvailability": "Listings, prices and availability",
+  "listingsWithMisleadingDescriptionsPhotosWeights": "Listings with misleading descriptions, photos, weights or prices.",
+  "liveBagsakaniMarketplaceData": "Live BagsakAni marketplace data",
+  "liveLocationIsOffShowingThe": "Live location is off. Showing the meet-up point the buyer chose.",
+  "liveLocationSharing": "Live Location Sharing",
+  "loadEarlierMessages": "Load earlier messages",
+  "loadMore": "Load more",
+  "loading": "Loading",
+  "loading2": "Loading {title}",
+  "@loading2": {
+    "placeholders": {
+      "title": {
+        "type": "Object?"
+      }
+    }
+  },
+  "loadingBuyerLocation": "Loading buyer location…",
+  "loadingCart": "Loading cart",
+  "loadingCategories": "Loading categories",
+  "loadingConversations": "Loading conversations",
+  "loadingDashboard": "Loading dashboard",
+  "loadingMap": "Loading map",
+  "loadingMessages": "Loading messages",
+  "loadingNotifications": "Loading notifications",
+  "loadingOrderSummary": "Loading order summary",
+  "loadingOrderTracking": "Loading order tracking",
+  "loadingOrders": "Loading orders",
+  "loadingProduct": "Loading product",
+  "loadingProducts": "Loading products",
+  "loadingProfile": "Loading profile",
+  "loadingReviews": "Loading reviews",
+  "loadingShop": "Loading shop",
+  "loadingShopLocation": "Loading shop location",
+  "loadingStore": "Loading store",
+  "loadingStoreLocation": "Loading store location",
+  "loadingStores": "Loading stores",
+  "loadingSubscription": "Loading subscription",
+  "localGrowersSmallholders": "Local growers & smallholders",
+  "location": "Location",
+  "locationAccessIsRequiredToShare": "Location access is required to share your meet-up location with the seller.",
+  "locationAccessIsTurnedOffFor": "Location access is turned off for BagsakAni. {why}",
+  "@locationAccessIsTurnedOffFor": {
+    "placeholders": {
+      "why": {
+        "type": "Object?"
+      }
+    }
+  },
+  "locationFarmAddress": "Location / Farm Address",
+  "locationIsRequired": "Location is required",
+  "locationNameFarmSpot": "Location Name / Farm Spot",
+  "locationNeeded": "Location needed",
+  "locationPermissionIsTurnedOffFor": "Location permission is turned off for BagsakAni. You can enable it in your device settings, or select your location manually on the map.",
+  "locationPermissionWasNotAllowed": "Location permission was not allowed. {why}",
+  "@locationPermissionWasNotAllowed": {
+    "placeholders": {
+      "why": {
+        "type": "Object?"
+      }
+    }
+  },
+  "locationPermissionWasNotGrantedYou": "Location permission was not granted. You can still select your location manually on the map.",
+  "locationPolicy": "Location Policy",
+  "locationServicesAreTurnedOffYou": "Location services are turned off. You can enable them in your device settings or select your location manually on the map.",
+  "locationSetFromYourPhoneS": "Location set from your phone's GPS.",
+  "locationSharingStoppedYourSellerCan": "Location sharing stopped. Your seller can no longer see your live location.",
+  "locationYourDeviceLocationOnlyWhen": "Location: your device location, only when you allow it, to show nearby stores and to help you pick an address or shop location.",
+  "locations": "Locations",
+  "logIn": "Log in",
+  "logInWithYourNewPassword": "Log in with your new password.",
+  "logOut": "Log Out",
+  "logOut2": "Log Out?",
+  "logOut3": "Log out",
+  "longitude": "Longitude",
+  "lookStraightAtTheCameraKeep": "Look straight at the camera. Keep your whole face in view.",
+  "lowerThePriceWithBagsakPresyo": "Lower the price with Bagsak Presyo and nearby buyers get an alert before your harvest spoils.",
+  "mAway": "{km} m away",
+  "@mAway": {
+    "placeholders": {
+      "km": {
+        "type": "Object?"
+      }
+    }
+  },
+  "main": "Main",
+  "mainFarm": "Main farm",
+  "makeSureEveryProductIsLegal": "Make sure every product is legal to sell and safe to use or eat.",
+  "makeTheMarketplaceMoreRelevantTo": "Make the marketplace more relevant to your area.",
+  "makeThisTheCoverPhoto": "Make this the cover photo",
+  "malwareHackingToolsOrServicesIntended": "Malware, hacking tools, or services intended to facilitate unauthorized access.",
+  "manageYourAddressesDuringCheckout": "Manage your addresses during checkout.",
+  "map": "Map",
+  "mapServicesSuchAsOpenstreetmapSupply": "Map services such as OpenStreetMap supply map tiles and routes.",
+  "mapView": "Map View",
+  "march": "March",
+  "markAllAsRead": "Mark all as read",
+  "markAsCompleted": "Mark as Completed",
+  "markAsReady": "Mark as ready",
+  "marketplaceData": "Marketplace data",
+  "marketplaceProductPolicy": "Marketplace & Product Policy",
+  "maxDeliveryOrdersPerDayBlank": "Max delivery orders per day (blank = no limit)",
+  "maximumActiveProducts10": "Maximum active products: 10",
+  "maximumActiveProducts100": "Maximum active products: 100",
+  "maximumActiveProducts50": "Maximum active products: 50",
+  "may": "May",
+  "maybeLater": "Maybe Later",
+  "meetAt": "Meet at: {meetup}",
+  "@meetAt": {
+    "placeholders": {
+      "meetup": {
+        "type": "Object?"
+      }
+    }
+  },
+  "meetUpLocation": "Meet-Up Location",
+  "meetUpLocationIsNotAvailable": "Meet-up location is not available for this order.",
+  "meetUpLocationSaved": "Meet-up location saved. {message}",
+  "@meetUpLocationSaved": {
+    "placeholders": {
+      "message": {
+        "type": "Object?"
+      }
+    }
+  },
+  "meetUpLocationSentToYour": "Meet-up location sent to your seller.",
+  "meetUpLocationSentYourSeller": "Meet-up location sent. Your seller can now see where you are.",
+  "meetUpPoint": "Meet-up point",
+  "meetUpPointConfirmed": "Meet-up point confirmed {time}",
+  "@meetUpPointConfirmed": {
+    "placeholders": {
+      "time": {
+        "type": "Object?"
+      }
+    }
+  },
+  "meetUpWithSeller": "Meet Up with Seller",
+  "meetUpWithSeller2": "Meet up with seller",
+  "meetingPlace": "Meeting place",
+  "meetingPlaceOrTimeOptional": "Meeting place or time (optional)",
+  "meetingPlaceSaved": "Meeting place saved",
+  "messageTheSeller": "Message the seller",
+  "messages": "Messages",
+  "messagesChatMessagesAndImagesYou": "Messages: chat messages and images you send to buyers or sellers.",
+  "messagingPolicy": "Messaging Policy",
+  "minQty": "Min qty",
+  "minutesAgo": "{m} minutes ago",
+  "@minutesAgo": {
+    "placeholders": {
+      "m": {
+        "type": "Object?"
+      }
+    }
+  },
+  "missing": "Missing",
+  "misuseBuyerContactOrAddressDetails": "Misuse buyer contact or address details for anything other than the order.",
+  "misusingAnotherPersonSInformationOr": "Misusing another person's information or account.",
+  "mobileNumber": "Mobile number",
+  "mobileNumberVerified": "Mobile number verified",
+  "moderatelyFresh": "Moderately Fresh",
+  "moderatelyFreshAcceptableWithSomeVisible": "Moderately Fresh — acceptable, with some visible signs of age.",
+  "monthApr": "Apr",
+  "monthAug": "Aug",
+  "monthDec": "Dec",
+  "monthFeb": "Feb",
+  "monthJan": "Jan",
+  "monthJul": "Jul",
+  "monthJun": "Jun",
+  "monthMar": "Mar",
+  "monthMay": "May",
+  "monthNov": "Nov",
+  "monthOct": "Oct",
+  "monthSep": "Sep",
+  "more": "More",
+  "more2": "{name} +{count} more",
+  "@more2": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      },
+      "count": {
+        "type": "Object?"
+      }
+    }
+  },
+  "more3": "{prodName} (+{count} more)",
+  "@more3": {
+    "placeholders": {
+      "prodName": {
+        "type": "Object?"
+      },
+      "count": {
+        "type": "Object?"
+      }
+    }
+  },
+  "moveLeft": "Move left",
+  "moveRight": "Move right",
+  "moveTheMapOrTapUse": "Move the map or tap \"Use My Location\".",
+  "moveTheMapSoThePin": "Move the map so the pin sits exactly where you will meet the seller.",
+  "moveTheMapToYourMeeting": "Move the map to your meeting spot, or tap \"Use My Current Location\".",
+  "moveTheMapToYourSpot": "Move the map to your spot, or tap \"Use My Location\".",
+  "multipleLocations": "Multiple locations",
+  "multipleStoreLocations": "Multiple store locations",
+  "municipality4thDistrict": "Municipality (4th District)",
+  "mustBeLowerThanRegularPrice": "Must be lower than regular price",
+  "mustBeLowerThanYourRegular": "Must be lower than your regular price",
+  "myAccount": "My Account",
+  "myAddresses": "My Addresses",
+  "myLocation": "My location",
+  "myOrders": "My Orders",
+  "myPlan": "My Plan",
+  "myProducts": "My Products",
+  "myReviews": "My Reviews",
+  "myShop": "My Shop",
+  "myStore": "My Store",
+  "n14DaysGivenOncePerAccount": "14 days, given once per account (and per email address) to new sellers.",
+  "n150AiFreshnessScansPer90": "150 AI Freshness Scans per 90-day term (they do not refill monthly; renewing starts a new term with a new 150).",
+  "n1HourAgo": "1 hour ago",
+  "n1MinuteAgo": "1 minute ago",
+  "n1Month": "1 month",
+  "n1ProductPromotionAnd1Featured": "1 product promotion and 1 featured product every 30 days (each runs for 7 days).",
+  "n1Review": "1 review",
+  "n30AiFreshnessScansForThe": "30 AI Freshness Scans for the whole trial.",
+  "n30AiFreshnessScansPer30": "30 AI Freshness Scans per 30 days.",
+  "n3Months": "3 months",
+  "n3ProductPromotionsAnd3Featured": "3 product promotions and 3 featured products every 30 days.",
+  "n4thDistrictProduceHubPresets": "4th District Produce Hub Presets:",
+  "n5AiFreshnessScansPerCalendar": "5 AI Freshness Scans per calendar month.",
+  "n6DigitCode": "6-digit code",
+  "name": "Name",
+  "nameIsRequired": "Name is required",
+  "nameMustBeAtLeast2": "Name must be at least 2 characters long",
+  "navigationAppUnavailableShowingAStraight": "Navigation app unavailable. Showing a straight-line guide.",
+  "navigationAppUnavailableShowingTheRoute": "Navigation app unavailable. Showing the route on the map.",
+  "nearMe": "Near Me",
+  "nearby": "Nearby",
+  "nearby2": "Nearby · {distance}",
+  "@nearby2": {
+    "placeholders": {
+      "distance": {
+        "type": "Object?"
+      }
+    }
+  },
+  "nearbyStoreMap": "Nearby store map",
+  "nearbyStores": "Nearby Stores",
+  "nearestFirst": "Nearest first",
+  "needsReviewTheAiCouldNot": "Needs review — the AI could not decide with confidence.",
+  "networkErrorPleaseCheckYourConnection": "Network error. Please check your connection and try again.",
+  "newBanner": "New banner",
+  "newHarvest": "New harvest",
+  "newHarvest2": "New Harvest",
+  "newLabel": "New",
+  "newMessages": "New messages",
+  "newOrdersFromBuyersWillShow": "New orders from buyers will show up here.",
+  "newPassword": "New Password",
+  "newPassword2": "New password",
+  "newPhotoCoverPhotoTapFor": "New photo, cover photo. Tap for options",
+  "newPhotoTapForOptions": "New photo. Tap for options",
+  "newSale": "New sale",
+  "newSellersStartWithA14": "New sellers start with a 14-day Pro Trial",
+  "next": "Next",
+  "nextStore": "Next store",
+  "noAccountYet": "No account yet?",
+  "noAddressSaved": "No address saved",
+  "noAddressWasFoundForThis": "No address was found for this location.",
+  "noAddressYet": "No address yet",
+  "noApplicationYet": "No application yet",
+  "noBannerYet": "No banner yet.",
+  "noCameraIsAvailableOnThis": "No camera is available on this device.",
+  "noChatsYet": "No chats yet",
+  "noConnection": "No connection",
+  "noConnectionCheckYourInternetAnd": "No connection. Check your internet and try again.",
+  "noConnectionToTheServerCheck": "No connection to the server. Check your internet and try again.",
+  "noConnectionToTheServerPlease": "No connection to the server. Please check your internet and try again.",
+  "noConversationsYet": "No conversations yet",
+  "noFakeReviewsPaidReviewsOr": "No fake reviews, paid reviews, or reviews of your own shop.",
+  "noFalseOrMisleadingClaims": "No false or misleading claims.",
+  "noFollowersYet": "No followers yet",
+  "noHarassmentAbusiveLanguageOrPersonal": "No harassment, abusive language or personal information.",
+  "noInternetConnectionPleaseCheckYour": "No internet connection. Please check your network and try again.",
+  "noItemsSelected": "No items selected",
+  "noItemsSelected2": "No items selected.",
+  "noLocationSetYetUseYour": "No location set yet. Use your current location or choose your town.",
+  "noMapAppFoundShowingThe": "No map app found. Showing the store here.",
+  "noMatches": "No matches",
+  "noMatchingStores": "No matching stores",
+  "noMessagesYet": "No messages yet",
+  "noNearbyStores": "No nearby stores",
+  "noNotificationsYet": "No notifications yet",
+  "noOptionsAddedTheProductIs": "No options added — the product is sold using the stock quantity above.",
+  "noOrders": "No {selectedFilter} orders",
+  "@noOrders": {
+    "placeholders": {
+      "selectedFilter": {
+        "type": "Object?"
+      }
+    }
+  },
+  "noOrdersInThisPeriodYet": "No orders in this period yet.",
+  "noOrdersYet": "No orders yet",
+  "noPhotoWasCapturedPleaseTry": "No photo was captured. Please try again.",
+  "noPhotoWasTakenPleaseTry": "No photo was taken. Please try again.",
+  "noPlansAreAvailableRightNow": "No plans are available right now.",
+  "noProductsAvailableIn": "No products available in {selectedCategory}",
+  "@noProductsAvailableIn": {
+    "placeholders": {
+      "selectedCategory": {
+        "type": "Object?"
+      }
+    }
+  },
+  "noProductsAvailableYet": "No products available yet",
+  "noProductsFound": "No products found",
+  "noProductsYet": "No products yet",
+  "noResultsFound": "No results found",
+  "noReviewManipulationSuchAsPressuring": "No review manipulation, such as pressuring buyers or trading reviews.",
+  "noReviews": "No reviews",
+  "noReviewsYet": "No reviews yet",
+  "noSalesInThisPeriodYet": "No sales in this period yet.",
+  "noSalesInThisRange": "No sales in this range.",
+  "noScansRemaining": "No scans remaining",
+  "noScheduledSalesYet": "No scheduled sales yet.",
+  "noSellerOrParticipantWasSupplied": "No seller or participant was supplied for this chat.",
+  "noSellerProfileYet": "No seller profile yet",
+  "noShopLocationSavedYet": "No shop location saved yet.",
+  "noSpaceAtTheStartOr": "No space at the start or end",
+  "noStarReviewsYet": "No {starFilter}-star reviews yet.",
+  "@noStarReviewsYet": {
+    "placeholders": {
+      "starFilter": {
+        "type": "Object?"
+      }
+    }
+  },
+  "noStoreLocationSelectedYet": "No store location selected yet.",
+  "noStoresFound": "No stores found",
+  "noStoresMatchTheseFilters": "No stores match these filters.",
+  "noStoresOnTheMapYet": "No stores on the map yet",
+  "noStoresWithinKmOfYou": "No stores within {nearbyRadiusKm} km of you yet.",
+  "@noStoresWithinKmOfYou": {
+    "placeholders": {
+      "nearbyRadiusKm": {
+        "type": "Object?"
+      }
+    }
+  },
+  "noSubscription": "NO SUBSCRIPTION",
+  "noYet": "No {tabLabel} yet",
+  "@noYet": {
+    "placeholders": {
+      "tabLabel": {
+        "type": "Object?"
+      }
+    }
+  },
+  "nobodyHereMatches": "Nobody here matches \"{search}\".",
+  "@nobodyHereMatches": {
+    "placeholders": {
+      "search": {
+        "type": "Object?"
+      }
+    }
+  },
+  "notAllowed": "Not allowed",
+  "notAllowedOnBagsakani": "Not allowed on BagsakAni",
+  "notApplicable": "Not applicable",
+  "notApproved": "Not approved",
+  "notAvailable": "Not available",
+  "notAvailableFrom": "Not available from {blockedSellers}",
+  "@notAvailableFrom": {
+    "placeholders": {
+      "blockedSellers": {
+        "type": "Object?"
+      }
+    }
+  },
+  "notChosenYet": "Not chosen yet",
+  "notFollowingAnyoneYet": "Not following anyone yet",
+  "notFresh": "Not Fresh",
+  "notFreshVisibleSignsOfPoor": "Not Fresh — visible signs of poor freshness.",
+  "notIncluded": "Not included",
+  "notNow": "Not now",
+  "notOnMap": "Not on map",
+  "notOnTheMapYet": "Not on the map yet",
+  "notProvided": "Not provided",
+  "notSaved": "Not saved: {saveError}",
+  "@notSaved": {
+    "placeholders": {
+      "saveError": {
+        "type": "Object?"
+      }
+    }
+  },
+  "notScanned": "Not scanned",
+  "notSent": "Not sent.",
+  "notSentTryAgain": "Not sent. Try again",
+  "notSet": "Not set",
+  "notVerified": "Not verified",
+  "notVerifiedTapToStart": "Not verified — tap to start",
+  "notYet": "Not yet",
+  "notYetAnalyzed": "Not yet analyzed",
+  "notYetPublished": "not yet published",
+  "note": "Note: {text}",
+  "@note": {
+    "placeholders": {
+      "text": {
+        "type": "Object?"
+      }
+    }
+  },
+  "nothingFound": "Nothing found",
+  "nothingFoundForTryANearby": "Nothing found for \"{query}\". Try a nearby landmark.",
+  "@nothingFoundForTryANearby": {
+    "placeholders": {
+      "query": {
+        "type": "Object?"
+      }
+    }
+  },
+  "nothingMatches": "Nothing matches \"{text}\".",
+  "@nothingMatches": {
+    "placeholders": {
+      "text": {
+        "type": "Object?"
+      }
+    }
+  },
+  "notificationSettings": "Notification settings",
+  "notifications": "Notifications",
+  "notificationsUnread": "Notifications, {count} unread",
+  "@notificationsUnread": {
+    "placeholders": {
+      "count": {
+        "type": "Object?"
+      }
+    }
+  },
+  "november": "November",
+  "npcRegistration": "NPC registration",
+  "number": "{provider} number",
+  "@number": {
+    "placeholders": {
+      "provider": {
+        "type": "Object?"
+      }
+    }
+  },
+  "numberCopied": "{provider} number copied.",
+  "@numberCopied": {
+    "placeholders": {
+      "provider": {
+        "type": "Object?"
+      }
+    }
+  },
+  "october": "October",
+  "october62026": "October 6, 2026",
+  "october72026": "October 7, 2026",
+  "off": "OFF",
+  "off2": "{bagsakDiscountPercentage}% OFF",
+  "@off2": {
+    "placeholders": {
+      "bagsakDiscountPercentage": {
+        "type": "Object?"
+      }
+    }
+  },
+  "offBuyersCanMeetUpOr": "Off: buyers can meet up or pick up only.",
+  "offerEnded": "Offer ended: {name}",
+  "@offerEnded": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "offerEnds": "Offer ends: {bagsakExpiresAt}",
+  "@offerEnds": {
+    "placeholders": {
+      "bagsakExpiresAt": {
+        "type": "Object?"
+      }
+    }
+  },
+  "offerExcessSupplyAtADiscount": "Offer excess supply at a discount to alert nearby buyers in the 4th District.",
+  "officialBagsakaniHelp": "Official BagsakAni help: {where}",
+  "@officialBagsakaniHelp": {
+    "placeholders": {
+      "where": {
+        "type": "Object?"
+      }
+    }
+  },
+  "ok": "OK",
+  "onBuyersCanChooseDelivery": "On: buyers can choose Delivery.",
+  "onFreeYouCannotAddProducts": "On Free, you cannot add products or photos beyond the Free limits.",
+  "onLabel": "ON",
+  "onSaleNowWas": "On sale now: {unit} (was {price})",
+  "@onSaleNowWas": {
+    "placeholders": {
+      "unit": {
+        "type": "Object?"
+      },
+      "price": {
+        "type": "Object?"
+      }
+    }
+  },
+  "onTheMap": "On the map",
+  "onTheWay": "On the way",
+  "onceTheSellerHasMarkedThe": "Once the seller has marked the order Ready, contact the seller through chat instead.",
+  "oneMoment": "One moment.",
+  "oneOfTheProductsIsNo": "One of the products is no longer available.",
+  "onePersonOrBusinessShouldNot": "One person or business should not create accounts to avoid limits, suspensions or the one-time free trial.",
+  "onePhotoCouldNotBeRead": "One photo could not be read and was skipped.",
+  "onePhotoIsOverMbAnd": "One photo is over {mb}MB and was skipped.",
+  "@onePhotoIsOverMbAnd": {
+    "placeholders": {
+      "mb": {
+        "type": "Object?"
+      }
+    }
+  },
+  "onlyAFreshResultGivesA": "Only a Fresh result gives a listing the \"Fresh & Verified\" badge, and the badge expires after a limited time, so it reflects a recent scan only.",
+  "onlyApprovedSellersCanUseThis": "Only approved sellers can use this feature.",
+  "onlyAvailableInStock": "Only {maxQuantity} available in stock.",
+  "@onlyAvailableInStock": {
+    "placeholders": {
+      "maxQuantity": {
+        "type": "Object?"
+      }
+    }
+  },
+  "onlyMorePhotoSCanBe": "Only {remainingSlots} more photo(s) can be added right now; the rest were skipped.",
+  "@onlyMorePhotoSCanBe": {
+    "placeholders": {
+      "remainingSlots": {
+        "type": "Object?"
+      }
+    }
+  },
+  "onlyPayThroughTheAgreedMethod": "Only pay through the agreed method for your order or plan.",
+  "onlyPhotosCanBeAttachedTo": "Only {kMaxReviewPhotos} photos can be attached to a review.",
+  "@onlyPhotosCanBeAttachedTo": {
+    "placeholders": {
+      "kMaxReviewPhotos": {
+        "type": "Object?"
+      }
+    }
+  },
+  "onlyYouShouldBeInThe": "Only you should be in the photo.",
+  "open": "Open",
+  "open24Hours": "Open 24 hours",
+  "openGcash": "Open GCash.",
+  "openNow": "Open now",
+  "openSettings": "Open Settings",
+  "openTheLinkInThatEmail": "Open the link in that email, then come back and tap \"I've verified my email\". Check your spam folder if you don't see it.",
+  "openTheOrderInMyOrders": "Open the order in My Orders and tap Cancel while it is Pre-order, Waiting for the seller or Preparing. The seller is notified automatically.",
+  "openTheProductAndTapChat": "Open the product and tap Chat to talk to the seller. If that does not help, contact support below.",
+  "openingHours": "Opening hours",
+  "openingTime": "Opening Time",
+  "opens": "Opens",
+  "opens2": "Opens {format}",
+  "@opens2": {
+    "placeholders": {
+      "format": {
+        "type": "Object?"
+      }
+    }
+  },
+  "operatingDays": "Operating days",
+  "option": "Option {index}",
+  "@option": {
+    "placeholders": {
+      "index": {
+        "type": "Object?"
+      }
+    }
+  },
+  "optionNeedsAtLeastAColour": "Option {i} needs at least a colour or a size.",
+  "@optionNeedsAtLeastAColour": {
+    "placeholders": {
+      "i": {
+        "type": "Object?"
+      }
+    }
+  },
+  "optionalAddColourOrSizeChoices": "Optional. Add colour or size choices (e.g. Red / 1kg pack) when your product comes in different variations. Buyers must pick one before ordering, and stock is tracked per option.",
+  "orMore": "{unit} or more",
+  "@orMore": {
+    "placeholders": {
+      "unit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "orScanThisQrCodeIn": "Or scan this QR code in {provider}",
+  "@orScanThisQrCodeIn": {
+    "placeholders": {
+      "provider": {
+        "type": "Object?"
+      }
+    }
+  },
+  "order": "Order #{orderNumber}",
+  "@order": {
+    "placeholders": {
+      "orderNumber": {
+        "type": "Object?"
+      }
+    }
+  },
+  "orderAccepted": "Order accepted",
+  "orderCancelled": "Order cancelled",
+  "orderCompleted": "Order completed",
+  "orderDetails": "Order Details",
+  "orderMarked": "Order marked: {transactionMethod}",
+  "@orderMarked": {
+    "placeholders": {
+      "transactionMethod": {
+        "type": "Object?"
+      }
+    }
+  },
+  "orderPlaced": "Order placed!",
+  "orderPlaced2": "Order placed",
+  "orderReceived": "Order Received",
+  "orderReceived2": "Order received",
+  "orderRefundsAreArrangedBetweenBuyer": "Order refunds are arranged between buyer and seller because payment is made directly to the seller. Subscription refunds follow the Subscription Policy.",
+  "orderS": "{h} — {h2} order(s)",
+  "@orderS": {
+    "placeholders": {
+      "h": {
+        "type": "Object?"
+      },
+      "h2": {
+        "type": "Object?"
+      }
+    }
+  },
+  "orderSubscriptionAndPaymentRecordsAre": "Order, subscription and payment records are kept separately and are not automatically deleted after 30 days. They may be retained for accounting, dispute, fraud-prevention or legal purposes.",
+  "orderUpdatesAndBagsakPresyoAlerts": "Order updates and Bagsak Presyo alerts will show up here.",
+  "ordered": "Ordered",
+  "orderingFairlyAndSafely": "Ordering fairly and safely.",
+  "orders": "Orders",
+  "orders2": "{index} orders",
+  "@orders2": {
+    "placeholders": {
+      "index": {
+        "type": "Object?"
+      }
+    }
+  },
+  "ordersAndCancellation": "Orders and cancellation",
+  "ordersArePaidByCashOn": "Orders are paid by Cash on Delivery, directly to the seller. Seller plans are covered in the Subscription and Payment policies. BagsakAni does not hold order payments, so refunds for orders are settled between the buyer and the seller.",
+  "ordersInProgressMustBeCompleted": "Orders in progress must be completed or cancelled first. Admin accounts are closed by the BagsakAni team instead.",
+  "ordersMoveThroughPreOrderAwaiting": "Orders move through: Pre-order (awaiting harvest), Waiting for the seller, Preparing, Ready (on the way, ready to meet or ready for pickup), and Completed.",
+  "ordersWithThisStatusWillShow": "Orders with this status will show up here.",
+  "ordersYouPlaceWillShowUp": "Orders you place will show up here.",
+  "organicProduce": "Organic Produce",
+  "other": "Other",
+  "otherFarmProduce": "Other Farm Produce",
+  "otherUsersOnlyAsNeededSellers": "Other users, only as needed: sellers see the buyer name, contact number and delivery or meet-up details of their orders; buyers see a seller's shop profile, location and listings.",
+  "outOfStock": "Out of stock",
+  "outOfStock2": "Out of Stock",
+  "password": "Password",
+  "passwordChangeIsNotAvailableFor": "Password change is not available for this sign-in. Please log out and log in again.",
+  "passwordIsTooWeakPleaseChoose": "Password is too weak. Please choose a stronger password.",
+  "passwordIsTooWeakPleaseChoose2": "Password is too weak. Please choose a stronger one.",
+  "passwordMustBeAtLeastCharacters": "Password must be at least {passwordMinLength} characters.",
+  "@passwordMustBeAtLeastCharacters": {
+    "placeholders": {
+      "passwordMinLength": {
+        "type": "Object?"
+      }
+    }
+  },
+  "passwordMustBeAtMostCharacters": "Password must be at most {passwordMaxLength} characters.",
+  "@passwordMustBeAtMostCharacters": {
+    "placeholders": {
+      "passwordMaxLength": {
+        "type": "Object?"
+      }
+    }
+  },
+  "passwordMustContainALowercaseLetter": "Password must contain a lowercase letter.",
+  "passwordMustContainANumber": "Password must contain a number.",
+  "passwordMustContainASpecialCharacter": "Password must contain a special character.",
+  "passwordMustContainAnUppercaseLetter": "Password must contain an uppercase letter.",
+  "passwordMustNotContainYourEmail": "Password must not contain your email name.",
+  "passwordMustNotStartOrEnd": "Password must not start or end with a space.",
+  "passwordUpdated": "Password updated",
+  "passwordUpdatedYouCanNowLog": "Password updated. You can now log in with your new password.",
+  "passwordsDoNotMatch": "Passwords do not match.",
+  "passwordsDoNotMatch2": "Passwords do not match",
+  "pastOrdersItemsAmountsDatesStatus": "Past orders (items, amounts, dates, status, and the recipient name and address used). Phone numbers, map pins and delivery notes on those orders are removed.",
+  "pay": "Pay {price}",
+  "@pay": {
+    "placeholders": {
+      "price": {
+        "type": "Object?"
+      }
+    }
+  },
+  "payForPlan": "Pay for plan",
+  "payInCash": "Pay in cash",
+  "payInCashWhenYouReceive": "Pay in cash when you receive your order.",
+  "payWhenYouGetYourOrder": "Pay {total} when you get your order.",
+  "@payWhenYouGetYourOrder": {
+    "placeholders": {
+      "total": {
+        "type": "Object?"
+      }
+    }
+  },
+  "payWhenYouGetYourOrder2": "Pay {total} ({method}) when you get your order.",
+  "@payWhenYouGetYourOrder2": {
+    "placeholders": {
+      "total": {
+        "type": "Object?"
+      },
+      "method": {
+        "type": "Object?"
+      }
+    }
+  },
+  "payWithGcash": "Pay with GCash",
+  "payment": "Payment",
+  "paymentDate": "Payment date",
+  "paymentDetailsUnavailable": "Payment details unavailable",
+  "paymentHistory": "Payment history",
+  "paymentIsCashOnDeliveryTo": "Payment is Cash on Delivery to the seller, so there is no in-app refund. Any refund or replacement is arranged with the seller.",
+  "paymentMethods": "Payment Methods",
+  "paymentPolicy": "Payment Policy",
+  "paymentReceipt": "Payment receipt",
+  "paymentRejected": "Payment Rejected",
+  "paymentSecurity": "Payment security",
+  "paymentSubmitted": "Payment Submitted",
+  "paymentSubmittedWaitingForAdminVerification": "Payment submitted. Waiting for admin verification.",
+  "paymentSubscriptionsAndRefunds": "Payment, subscriptions and refunds",
+  "paymentUnderReview": "Payment under review",
+  "peakBuyingHours": "Peak buying hours",
+  "pending": "Pending",
+  "pendingAdminReview": "Pending admin review",
+  "pendingApproval": "PENDING APPROVAL",
+  "pendingApproval2": "Pending Approval",
+  "pendingVerification": "Pending Verification",
+  "peopleYouFollowWillAppearHere": "People you follow will appear here.",
+  "per": "₱ per {unit}",
+  "@per": {
+    "placeholders": {
+      "unit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "perOneMonth": "/ 1 month",
+  "perThreeMonths": "/ 3 months",
+  "personalInformationStolenAccountsPasswordsOr": "Personal information, stolen accounts, passwords, or credentials.",
+  "philippineMobileNumbersOnlyForExample": "Philippine mobile numbers only, for example 0917 123 4567.",
+  "phoneNotSet": "Phone not set",
+  "phoneNumber": "Phone number",
+  "phoneNumber2": "Phone Number",
+  "phoneVerificationIsNotAvailableRight": "Phone verification is not available right now. Please try again later.",
+  "photoCoverPhotoTapForOptions": "Photo {index}, cover photo. Tap for options",
+  "@photoCoverPhotoTapForOptions": {
+    "placeholders": {
+      "index": {
+        "type": "Object?"
+      }
+    }
+  },
+  "photoNotClearEnough": "Photo not clear enough",
+  "photoOf": "Photo {index} of {count}",
+  "@photoOf": {
+    "placeholders": {
+      "index": {
+        "type": "Object?"
+      },
+      "count": {
+        "type": "Object?"
+      }
+    }
+  },
+  "photoOfYourId": "Photo of your ID",
+  "photoPermissionIsOffEnableIt": "Photo permission is off. Enable it in Settings to choose a photo.",
+  "photoTapForOptions": "Photo {index}. Tap for options",
+  "@photoTapForOptions": {
+    "placeholders": {
+      "index": {
+        "type": "Object?"
+      }
+    }
+  },
+  "pickDateOfBirth": "Pick date of birth",
+  "pickItUpAtTheSeller": "Pick it up at the seller's place once it is ready.",
+  "pickUpAtStore": "Pick up at store",
+  "pickupPoint": "Pickup point",
+  "pinnedOnTheMap": "Pinned on the map",
+  "placeFakeOrPrankOrders": "Place fake or prank orders.",
+  "placeOnlyGenuineOrdersTheyIntend": "Place only genuine orders they intend to receive and pay for.",
+  "placeOrder": "Place Order",
+  "placeTheIdOnAPlain": "Place the ID on a plain, dark surface.",
+  "plan": "Plan",
+  "plan2": "Plan: {planName}",
+  "@plan2": {
+    "placeholders": {
+      "planName": {
+        "type": "Object?"
+      }
+    }
+  },
+  "planASaleThatStartsAnd": "Plan a sale that starts and ends on its own.",
+  "planAmountPaidGcashReferenceReceipt": "Plan: {name}\nAmount paid: {amount}\nGCash reference: {reference}\nReceipt: Uploaded\nPaid to: {accountName} · {accountNumber}",
+  "@planAmountPaidGcashReferenceReceipt": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      },
+      "amount": {
+        "type": "Object?"
+      },
+      "reference": {
+        "type": "Object?"
+      },
+      "accountName": {
+        "type": "Object?"
+      },
+      "accountNumber": {
+        "type": "Object?"
+      }
+    }
+  },
+  "planDescriptionFree": "Basic selling features for beginner sellers.",
+  "planDescriptionPremium": "Ultimate tools and highest visibility for top sellers.",
+  "planDescriptionPro": "Perfect for established sellers looking to scale.",
+  "planDescriptionTrial": "14 days for every new seller, once per account.",
+  "planLabelBestForGrowing": "Best for Growing Sellers",
+  "planLabelMostPopular": "Most Popular",
+  "planPaidToYourRequestWill": "Plan: {name} ({priceLabel} {termLabel})\nPaid to: {accountName} · {accountNumber}\n\nYour request will be reviewed by an admin. The plan activates only after your payment is approved.",
+  "@planPaidToYourRequestWill": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      },
+      "priceLabel": {
+        "type": "Object?"
+      },
+      "termLabel": {
+        "type": "Object?"
+      },
+      "accountName": {
+        "type": "Object?"
+      },
+      "accountNumber": {
+        "type": "Object?"
+      }
+    }
+  },
+  "planUnavailable": "Plan unavailable",
+  "plansDoNotRenewAutomaticallyWhen": "Plans do not renew automatically. When the term ends, the account returns to Free.",
+  "pleaseCheckAgainLater": "Please check again later.",
+  "pleaseCheckTheInformationYouEntered": "Please check the information you entered and try again.",
+  "pleaseChooseAQuantityBetween1": "Please choose a quantity between 1 and {maxQuantity}.",
+  "@pleaseChooseAQuantityBetween1": {
+    "placeholders": {
+      "maxQuantity": {
+        "type": "Object?"
+      }
+    }
+  },
+  "pleaseChooseAValidPhoto": "Please choose a valid photo.",
+  "pleaseChooseAValidQuantityFor": "Please choose a valid quantity for {name}.",
+  "@pleaseChooseAValidQuantityFor": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "pleaseChooseAnAccountTypeBuyer": "Please choose an account type: Buyer or Seller.",
+  "pleaseChooseYourDropOffSpot": "Please choose your drop-off spot on the map.",
+  "pleaseConfirmYourPassword": "Please confirm your password.",
+  "pleaseEnterAPassword": "Please enter a password.",
+  "pleaseEnterAValidBagsakPresyo": "Please enter a valid Bagsak Presyo price",
+  "pleaseEnterAValidEmailAddress": "Please enter a valid email address.",
+  "pleaseEnterAValidEmailAddress2": "Please enter a valid email address",
+  "pleaseEnterAValidPhilippineMobile": "Please enter a valid Philippine mobile number.",
+  "pleaseEnterAValidPrice": "Please enter a valid price",
+  "pleaseEnterAValidPriceGreater": "Please enter a valid price greater than 0",
+  "pleaseEnterAValidStockQuantity": "Please enter a valid stock quantity",
+  "pleaseEnterThe6DigitCode": "Please enter the 6-digit code.",
+  "pleaseEnterTheAmountYouPaid": "Please enter the amount you paid.",
+  "pleaseEnterTheGcashReferenceNumber": "Please enter the GCash reference number.",
+  "pleaseEnterYourCurrentPassword": "Please enter your current password",
+  "pleaseEnterYourDateOfBirth": "Please enter your date of birth",
+  "pleaseEnterYourEmail": "Please enter your email.",
+  "pleaseEnterYourEmail2": "Please enter your email",
+  "pleaseEnterYourFullName": "Please enter your full name.",
+  "pleaseEnterYourName": "Please enter your name",
+  "pleaseEnterYourPassword": "Please enter your password.",
+  "pleaseEnterYourPassword2": "Please enter your password",
+  "pleaseFillThisIn": "Please fill this in",
+  "pleaseFinishThePhotoYouAlready": "Please finish the photo you already started.",
+  "pleaseKeepItUnderCharacters": "Please keep it under {maxMessageLength} characters",
+  "@pleaseKeepItUnderCharacters": {
+    "placeholders": {
+      "maxMessageLength": {
+        "type": "Object?"
+      }
+    }
+  },
+  "pleaseKeepTheAppOpenThis": "Please keep the app open. This can take up to a minute.",
+  "pleaseLogInAgainToGet": "Please log in again to get a new verification email.",
+  "pleaseLogInAgainToSee": "Please log in again to see your reviews.",
+  "pleaseLogInToContinue": "Please log in to continue.",
+  "pleaseLogInToContinueShopping": "Please log in to continue shopping.",
+  "pleaseLogOutAndLogIn": "Please log out and log in again, then verify your phone number.",
+  "pleaseProvideAClearerProductPhoto": "Please provide a clearer product photo.",
+  "pleaseRequestANewCode": "Please request a new code.",
+  "pleaseReviewOurPoliciesAndTerms": "Please review our policies and terms before using BagsakAni.",
+  "pleaseSelectACategory": "Please select a category",
+  "pleaseSelectADeliveryAddress": "Please select a delivery address.",
+  "pleaseSelectAStarRatingBefore": "Please select a star rating before submitting.",
+  "pleaseSelectAUnit": "Please select a unit",
+  "pleaseSelectAnOptionFirst": "Please select an option first.",
+  "pleaseSelectThePrimaryTypeOf": "Please select the primary type of produce.",
+  "pleaseSelectYourStoreLocationOn": "Please select your store location on the map first.",
+  "pleaseSignInAgain": "Please sign in again.",
+  "pleaseSignInToFollowThis": "Please sign in to follow this shop.",
+  "pleaseTakeAClearerPhotoOf": "Please take a clearer photo of the product.",
+  "pleaseTickTheBoxToConfirm": "Please tick the box to confirm you understand.",
+  "pleaseTryAgain": "Please try again.",
+  "pleaseTryAgain2": "Please try again",
+  "pleaseTryAgainLater": "Please try again later.",
+  "pleaseUploadAClearPhotoOf": "Please upload a clear photo of the product.",
+  "pleaseUploadYourGcashPaymentReceipt": "Please upload your GCash payment receipt before submitting.",
+  "pleaseUploadYourPaymentReceiptFirst": "Please upload your payment receipt first.",
+  "pleaseVerifyAgain": "Please verify again",
+  "pleaseVerifyYourEmailAddressTo": "Please verify your email address to continue.",
+  "pleaseVerifyYourEmailBeforeContinuing": "Please verify your email before continuing. Open the link we email you, then tap \"Check verification\".",
+  "pleaseWaitSecondsBeforeAskingFor": "Please wait {resendIn} seconds before asking for another code.",
+  "@pleaseWaitSecondsBeforeAskingFor": {
+    "placeholders": {
+      "resendIn": {
+        "type": "Object?"
+      }
+    }
+  },
+  "policiesLegal": "Policies & Legal",
+  "poor": "Poor",
+  "pornographicOrSexuallyExplicitProductsOr": "Pornographic or sexually explicit products or services.",
+  "possibleResults": "Possible results",
+  "postReview": "Post review",
+  "postalCode": "Postal code",
+  "preOrder": "Pre-order",
+  "preOrderAwaitingHarvest": "Pre-order (awaiting harvest)",
+  "preOrderNowShipsAfterHarvest": "Pre-order now. Ships after harvest.",
+  "preOrderQty": "Pre-order qty ({unit})",
+  "@preOrderQty": {
+    "placeholders": {
+      "unit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "preOrderUpcomingHarvest": "Pre-order / upcoming harvest",
+  "premium399For90Days": "Premium — ₱399 for 90 days",
+  "premiumIncludesScans": "{used} Premium includes {aiScans} scans {aiScanPeriod}.",
+  "@premiumIncludesScans": {
+    "placeholders": {
+      "used": {
+        "type": "Object?"
+      },
+      "aiScans": {
+        "type": "Object?"
+      },
+      "aiScanPeriod": {
+        "type": "Object?"
+      }
+    }
+  },
+  "premiumSellerBadgePlusEverythingIn": "Premium seller badge, plus everything in Pro.",
+  "preparing": "Preparing",
+  "previewNotAvailable": "Preview not available",
+  "priceIsRequired": "Price is required",
+  "priceOptional": "Price (optional)",
+  "pricePerUnit": "Price per unit",
+  "pricesAreSetBySellersAn": "Prices are set by sellers. An order is subject to stock and to the seller preparing and fulfilling it.",
+  "pricesStockAndStatisticsComeFrom": "Prices, stock and statistics come from live BagsakAni data. Anita can still make mistakes, so check important details.",
+  "primaryTypeOfProduce": "Primary Type of Produce",
+  "priorityListingPrioritySupport": "Priority listing & priority support",
+  "privacy": "Privacy",
+  "privacyAndSecurity": "Privacy and security",
+  "privacyConcerns": "Privacy concerns",
+  "privacyContact": "Privacy contact",
+  "privacyPolicy": "Privacy Policy",
+  "pro99For30Days": "Pro — ₱99 for 30 days",
+  "proIncludesScans": "{used} Pro includes {aiScans} scans {aiScanPeriod}.",
+  "@proIncludesScans": {
+    "placeholders": {
+      "used": {
+        "type": "Object?"
+      },
+      "aiScans": {
+        "type": "Object?"
+      },
+      "aiScanPeriod": {
+        "type": "Object?"
+      }
+    }
+  },
+  "proTrial": "Pro Trial",
+  "proTrialActive": "Pro Trial Active",
+  "proTrialEnded": "Pro Trial Ended",
+  "product": "Product",
+  "productAddedSuccessfully": "Product added successfully!",
+  "productDeleted": "Product deleted",
+  "productDescriptionsPhotosPricesUnitsAnd": "Product descriptions, photos, prices, units and stock must be accurate and kept up to date.",
+  "productLimitReached": "Product Limit Reached",
+  "productLocationWhereProduceIsAvailable": "Product Location (Where produce is available)",
+  "productName": "Product Name",
+  "productNameIsRequired": "Product name is required",
+  "productOptions": "Product Options",
+  "productPhotos": "Product Photos",
+  "productPublishedTryAgainFromEdit": "{error}\n\nYour product was published. You can try again from Edit Product.",
+  "@productPublishedTryAgainFromEdit": {
+    "placeholders": {
+      "error": {
+        "type": "Object?"
+      }
+    }
+  },
+  "productSAreHiddenFromBuyers": "{productsOverLimit} product(s) are hidden from buyers because they exceed your plan. They are kept and come back when you upgrade.",
+  "@productSAreHiddenFromBuyers": {
+    "placeholders": {
+      "productsOverLimit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "productUndetected": "Product undetected",
+  "productUpdatedSuccessfully": "Product updated successfully!",
+  "productViews": "Product views",
+  "productViewsAddToCartVs": "Product views, add-to-cart vs orders, best sellers and peak buying hours.",
+  "products": "Products",
+  "products2": "Products ({count})",
+  "@products2": {
+    "placeholders": {
+      "count": {
+        "type": "Object?"
+      }
+    }
+  },
+  "productsListingsPhotosPricesStockUnits": "Products: listings, photos, prices, stock, units, categories and selling options.",
+  "productsMakingFraudulentDeceptiveOrMedically": "Products making fraudulent, deceptive, or medically unsupported claims.",
+  "productsOrServicesThatFacilitateProstitution": "Products or services that facilitate prostitution or human trafficking.",
+  "productsProhibitedFromSaleUnderApplicable": "Products prohibited from sale under applicable Philippine laws or regulations.",
+  "productsSold": "Products sold",
+  "productsThatAreIllegalOrRestricted": "Products that are illegal or restricted under Philippine laws and regulations.",
+  "productsThatInfringeCopyrightsTrademarksPatents": "Products that infringe copyrights, trademarks, patents, or other intellectual-property rights.",
+  "productsYouAddWillShowUp": "Products you add will show up here.",
+  "profile": "Profile",
+  "profilePhoto": "Profile photo",
+  "profilePhotoRemoved": "Profile photo removed.",
+  "profilePhotoUpdated": "Profile photo updated.",
+  "profileSaved": "Profile saved",
+  "profileUpdated": "Profile updated",
+  "prohibitedActivities": "Prohibited activities",
+  "prohibitedItems": "Prohibited items",
+  "projectTeam": "Project team",
+  "promote": "Promote {name}?",
+  "@promote": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "promote2": "Promote",
+  "promoteFeature1EachPerMonth": "Promote & Feature (1 each per month)",
+  "promoteFeature3EachPerMonth": "Promote & Feature (3 each per month)",
+  "promoteFeatureProducts": "Promote / Feature products",
+  "promoteFeatureProductsAdvancedAnalyticsScheduled": "Promote & feature products, advanced analytics, scheduled sales",
+  "promoteIt": "Promote it",
+  "promoteProducts": "Promote products",
+  "promoted": "Promoted",
+  "promoted2": "Promoted{until}",
+  "@promoted2": {
+    "placeholders": {
+      "until": {
+        "type": "Object?"
+      }
+    }
+  },
+  "promotionalAndTrialAccessHasNo": "Promotional and trial access has no cash value and is not refundable.",
+  "promotionsThisMonth": "Promotions this month",
+  "provideAShortDescriptionOfThe": "Provide a short description of the quality, organic status, and source of your crop.",
+  "provideAccurateProductNamesDescriptionsCategories": "Provide accurate product names, descriptions, categories, units, prices and quantities.",
+  "province": "Province",
+  "publishProduct": "Publish Product",
+  "publishWithThisCoverPhotoTo": "Publish with this cover photo to show \"Fresh & Verified\" to buyers for 24 hours.",
+  "publishWithThisCoverPhotoTo2": "Publish with this cover photo to show \"{percentage}% {percentLabel}\" and \"Fresh & Verified\" to buyers for 24 hours.",
+  "@publishWithThisCoverPhotoTo2": {
+    "placeholders": {
+      "percentage": {
+        "type": "Object?"
+      },
+      "percentLabel": {
+        "type": "Object?"
+      }
+    }
+  },
+  "publishWithThisCoverPhotoTo3": "Publish with this cover photo to show \"{percentage}% {percentLabel}\" to buyers for 24 hours.",
+  "@publishWithThisCoverPhotoTo3": {
+    "placeholders": {
+      "percentage": {
+        "type": "Object?"
+      },
+      "percentLabel": {
+        "type": "Object?"
+      }
+    }
+  },
+  "putYourFarmOrStoreOn": "Put your farm or store on the BagsakAni map so buyers can discover your business.",
+  "qrCode": "{provider} QR code",
+  "@qrCode": {
+    "placeholders": {
+      "provider": {
+        "type": "Object?"
+      }
+    }
+  },
+  "qrCodeCouldNotBeLoaded": "QR code could not be loaded. Use the number above.",
+  "qty": "Qty: {quantity}",
+  "@qty": {
+    "placeholders": {
+      "quantity": {
+        "type": "Object?"
+      }
+    }
+  },
+  "qty2": "Qty",
+  "quantity": "Quantity",
+  "quantitySold": "Quantity sold",
+  "questionsAboutProductsStockAndPrices": "Questions about products, stock and prices.",
+  "ratingWithReviewCount": "{average} ({count, plural, =1{1 review} other{{count} reviews}})",
+  "@ratingWithReviewCount": {
+    "placeholders": {
+      "average": {
+        "type": "Object?"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readAccountDataRights": "Read Account & Data Rights",
+  "ready": "Ready",
+  "readyForMeetUp": "Ready for Meet-Up",
+  "readyForPickup": "Ready for pickup",
+  "readyToMeet": "Ready to meet",
+  "readyToScan": "Ready to scan.",
+  "reason": "Reason: {rejectionReason}",
+  "@reason": {
+    "placeholders": {
+      "rejectionReason": {
+        "type": "Object?"
+      }
+    }
+  },
+  "reasonForBagsakPresyo": "Reason for Bagsak Presyo",
+  "recalledOrDangerouslyDefectiveProductsWhen": "Recalled or dangerously defective products when the seller is aware of the recall or defect.",
+  "receipt": "Receipt",
+  "receipt2": "Receipt: {hasReceipt}",
+  "@receipt2": {
+    "placeholders": {
+      "hasReceipt": {
+        "type": "Object?"
+      }
+    }
+  },
+  "receiptAdded": "Receipt added",
+  "received": "Received",
+  "recentOrders": "Recent orders",
+  "reference": "Reference: {reference}",
+  "@reference": {
+    "placeholders": {
+      "reference": {
+        "type": "Object?"
+      }
+    }
+  },
+  "referenceNo": "Reference no.",
+  "referenceNumberOptional": "Reference number (optional)",
+  "refresh": "Refresh",
+  "refreshOrders": "Refresh orders",
+  "refreshStatus": "Refresh status",
+  "refundRequests": "Refund requests",
+  "refundRequestsMustBeSentTo": "Refund requests must be sent to {supportEmail}. BagsakAni may ask for the GCash reference number and other payment details needed to verify the transaction.",
+  "@refundRequestsMustBeSentTo": {
+    "placeholders": {
+      "supportEmail": {
+        "type": "Object?"
+      }
+    }
+  },
+  "refunds": "Refunds",
+  "refundsMayBeConsideredForDuplicate": "Refunds may be considered for duplicate payments, incorrect charges, failed activation where payment was successfully received, or other verified technical or payment errors.",
+  "registerAsABagsakaniSellerFirst": "Register as a BagsakAni seller first, then add your store location so buyers can find you.",
+  "registerAsABagsakaniSellerFirst2": "Register as a BagsakAni seller first, then set your shop location so buyers can find you.",
+  "registerAsSeller": "Register as Seller",
+  "registeredBusinessName": "Registered business name",
+  "rejectOrder": "Reject Order",
+  "rejected": "Rejected",
+  "rejected2": "REJECTED",
+  "removalOfListings": "Removal of listings",
+  "remove": "Remove",
+  "removeBanner": "Remove banner",
+  "removeBanner2": "Remove banner?",
+  "removeCoverPhoto": "Remove cover photo",
+  "removeDocument": "Remove document",
+  "removeFromMap": "Remove from Map",
+  "removeFromMap2": "Remove from Map?",
+  "removeGcash": "Remove GCash?",
+  "removeHatsSunglassesAndMasks": "Remove hats, sunglasses and masks.",
+  "removePhoto": "Remove photo",
+  "removePhoto2": "Remove Photo",
+  "removeThisOption": "Remove this option",
+  "removeTier": "Remove tier",
+  "removed": "Removed {name}",
+  "@removed": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "rename": "Rename",
+  "renameConversation": "Rename conversation",
+  "renewalReminders": "Renewal reminders",
+  "renews": "renews {resets}",
+  "@renews": {
+    "placeholders": {
+      "resets": {
+        "type": "Object?"
+      }
+    }
+  },
+  "repeatedlyOrderAndFailToShow": "Repeatedly order and fail to show up or pay.",
+  "replaceTheCoverPhotoAboveWith": "Replace the cover photo above with a clear photo of the product, save, then analyze again.",
+  "reportAnyoneAskingForPaymentOutside": "Report anyone asking for payment outside an order to BagsakAni support.",
+  "reportSuspiciousListingsMessagesOrSellers": "Report suspicious listings, messages or sellers to BagsakAni support.",
+  "republicOfThePhilippines": "Republic of the Philippines",
+  "requestANewCode": "Request a new code",
+  "requestNotApproved": "Request Not Approved",
+  "requestSentWaitingForAdminApproval": "Request sent. Waiting for admin approval.",
+  "requestSentWaitingForApproval": "Request sent. Waiting for approval.",
+  "requestingApprovalAndActivation": "Requesting, approval and activation",
+  "requiredUploadAScreenshotOfThe": "Required. Upload a screenshot of the receipt GCash shows after you pay.",
+  "resendCode": "Resend Code",
+  "resendCodeInS": "Resend Code in {resendIn}s",
+  "@resendCodeInS": {
+    "placeholders": {
+      "resendIn": {
+        "type": "Object?"
+      }
+    }
+  },
+  "resendCodeS": "Resend Code ({cooldown}s)",
+  "@resendCodeS": {
+    "placeholders": {
+      "cooldown": {
+        "type": "Object?"
+      }
+    }
+  },
+  "resendEmail": "Resend email",
+  "resendEmailS": "Resend email ({cooldown}s)",
+  "@resendEmailS": {
+    "placeholders": {
+      "cooldown": {
+        "type": "Object?"
+      }
+    }
+  },
+  "resendVerificationEmail": "Resend verification email",
+  "resetPassword": "Reset Password",
+  "resetPasswordByEmail": "Reset password by email",
+  "resetYourPassword": "Reset your password",
+  "responseTime": "Response time",
+  "resubmissionRequired": "Resubmission required",
+  "resultsCanBeWrongBecauseOf": "Results can be wrong because of image quality, lighting, angle, background, or the product's condition.",
+  "resumeSharing": "Resume Sharing",
+  "retake": "Retake",
+  "retry": "Retry",
+  "revenue": "Revenue",
+  "review": "Review",
+  "reviewPhotosMustBeYourOwn": "Review photos must be your own and relate to the order.",
+  "reviewSaved": "Review saved",
+  "reviews": "Reviews",
+  "reviews2": "{reviewCount} reviews",
+  "@reviews2": {
+    "placeholders": {
+      "reviewCount": {
+        "type": "Object?"
+      }
+    }
+  },
+  "reviewsAndChatMessagesYouSent": "Reviews and chat messages you sent, shown as \"Deleted user\", so the other person keeps their history.",
+  "reviewsCanOnlyBeWrittenFor": "Reviews can only be written for a completed order, once per seller per order.",
+  "reviewsFromYourBuyersWillShow": "Reviews from your buyers will show up here.",
+  "reviewsMustDescribeYourGenuineExperience": "Reviews must describe your genuine experience.",
+  "reviewsRatingsPolicy": "Reviews & Ratings Policy",
+  "reviewsRatingsWrittenReviewsAndReview": "Reviews: ratings, written reviews and review photos.",
+  "riceGrains": "Rice & Grains",
+  "rootCrops": "Root Crops",
+  "rsbsaGovId": "RSBSA / Gov ID",
+  "saleScheduledItWillStartAnd": "Sale scheduled. It will start and end automatically.",
+  "sales": "Sales",
+  "salesReport": "Sales Report",
+  "salesStoreAnalytics": "Sales & Store Analytics",
+  "salesSummary": "Sales summary",
+  "salesSummaryForEveryoneViewsCarts": "Sales summary for everyone; views, carts and peak hours on Pro.",
+  "save": "Save",
+  "save2": "Save {unit}",
+  "@save2": {
+    "placeholders": {
+      "unit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "saveAddress": "Save address",
+  "saveBanner": "Save banner",
+  "saveChanges": "Save Changes",
+  "saveShopLocation": "Save Shop Location",
+  "saveStoreLocation": "Save Store Location",
+  "saveYourGcashReceipt": "Save your GCash receipt.",
+  "saveYourPhotoChangesFirstThe": "Save your photo changes first — the AI checks the saved cover photo.",
+  "savedAddressesCartLocationSavedPayment": "Saved addresses, cart, location, saved payment methods, notifications and the shops you follow.",
+  "saving": "Saving…",
+  "saving2": "Saving...",
+  "savingBanner": "Saving banner…",
+  "savingYourVerifiedNumber": "Saving your verified number…",
+  "savings": "{savings} savings",
+  "@savings": {
+    "placeholders": {
+      "savings": {
+        "type": "Object?"
+      }
+    }
+  },
+  "scamBuyersAskForPaymentOutside": "Scam buyers, ask for payment outside the agreed order, or change the price after an order is placed.",
+  "scamsPhishingLinksOrRequestsFor": "Scams, phishing links or requests for passwords or one-time codes.",
+  "scanFreshness": "Scan Freshness",
+  "scanPeriodDuringTrial": "during the trial",
+  "scanPeriodPer3Months": "per 3 months",
+  "scanPeriodPerMonth": "per month",
+  "scanTimedOut": "Scan timed out",
+  "scannedOn": "Scanned on: {scannedAt}",
+  "@scannedOn": {
+    "placeholders": {
+      "scannedAt": {
+        "type": "Object?"
+      }
+    }
+  },
+  "scanning": "Scanning...",
+  "scanningProduct": "Scanning product...",
+  "scans": "{limit} scans {aiScanPeriodLabel}",
+  "@scans": {
+    "placeholders": {
+      "limit": {
+        "type": "Object?"
+      },
+      "aiScanPeriodLabel": {
+        "type": "Object?"
+      }
+    }
+  },
+  "scansRemaining": "{remaining} / {limit} scans remaining",
+  "@scansRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "Object?"
+      },
+      "limit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "scheduleDiscountsThatStartAndEnd": "Schedule discounts that start and end automatically, and notify buyers when they begin.",
+  "scheduleSale": "Schedule sale",
+  "scheduledBagsakPresyo": "Scheduled Bagsak Presyo",
+  "scheduledBagsakPresyoSale": "Scheduled Bagsak Presyo sale",
+  "scheduledBagsakPresyoSales": "Scheduled Bagsak Presyo sales",
+  "scheduledSales": "Scheduled Sales",
+  "screenshotOfTheGcashReceiptJpg": "Screenshot of the GCash receipt (JPG, PNG or WEBP, under 5MB)",
+  "search": "Search",
+  "searchFollowers": "Search followers",
+  "searchFollowing": "Search following",
+  "searchForYourShopTapUse": "Search for your shop, tap \"Use My Location\", or tap the map where your shop is.",
+  "searchHelp": "Search help",
+  "searchMyProducts": "Search my products",
+  "searchOrders": "Search orders",
+  "searchProducts": "Search products",
+  "searchStoresNearYou": "Search stores near you...",
+  "secondaryFarm": "Secondary farm",
+  "security": "Security",
+  "securityStatus": "Security status",
+  "seeAll": "See all",
+  "seeAllReviews": "See all {reviewCount} reviews",
+  "@seeAllReviews": {
+    "placeholders": {
+      "reviewCount": {
+        "type": "Object?"
+      }
+    }
+  },
+  "seeMyShopAsBuyersDo": "See my shop as buyers do",
+  "selectACategory": "Select a category",
+  "selectAll": "Select all ({count})",
+  "@selectAll": {
+    "placeholders": {
+      "count": {
+        "type": "Object?"
+      }
+    }
+  },
+  "selectCategory": "Select category",
+  "selectDeliveryLocation": "Select Delivery Location",
+  "selectFree": "Select Free",
+  "selectHarvestDate": "Select harvest date",
+  "selectItemsToCheckout": "Select items to checkout",
+  "selectLocation": "Select Location",
+  "selectLocationOnMap": "Select Location on Map",
+  "selectManually": "Select Manually",
+  "selectProduceType": "Select produce type",
+  "selectStoreLocation": "Select Store Location",
+  "selectTheCategoryThatBestDescribes": "Select the category that best describes your farm or store.",
+  "selectUnit": "Select unit",
+  "selectVerificationDocumentType": "Select Verification Document Type",
+  "selectedLocation": "Selected Location",
+  "selfie": "Selfie",
+  "selfieMatched": "Selfie matched",
+  "selfieMatchesYourId": "Selfie matches your ID",
+  "sellSurplusFast": "Sell Surplus Fast",
+  "sellYourHarvestStraightToBuyers": "Sell your harvest straight to buyers in the 4th District of Iloilo.",
+  "sellYourProductsOnBagsakani": "Sell your products on BagsakAni",
+  "seller": "Seller",
+  "sellerApplication": "Seller application",
+  "sellerApplicationNotApproved": "Seller application not approved",
+  "sellerApplicationSubmittedAwaitingAdminVerification": "Seller application submitted! Awaiting admin verification.",
+  "sellerApprovalPending": "Seller approval pending",
+  "sellerInformationShopNameOwnerName": "Seller information: shop name, owner name, seller type, produce type, contact number, shop address, barangay, map pin, opening hours, delivery settings, shop photos, and the verification document and ID/permit number you submit when applying.",
+  "sellerMode": "Seller Mode",
+  "sellerPlan": "Seller plan",
+  "sellerPlansChoosePro99For": "Seller plans: choose Pro (₱99 for 30 days) or Premium (₱399 for 90 days), view the GCash details, pay, then enter the GCash reference number and the amount paid, attach the receipt and submit.",
+  "sellerPlansLimitsApprovalAndExpiry": "Seller plans, limits, approval and expiry.",
+  "sellerPlansProAndPremiumAnd": "Seller plans (Pro and Premium) and paid buyer plans are paid through GCash. The app does not charge cards or e-wallets directly.",
+  "sellerPolicy": "Seller Policy",
+  "sellerProfile": "Seller Profile",
+  "sellerRegistrationVerification": "Seller Registration & Verification",
+  "sellerResponsibility": "Seller responsibility",
+  "sellerTools": "Seller Tools",
+  "sellerTools2": "Seller tools",
+  "sellerVerification": "Seller Verification",
+  "sellerVerificationIsAvailableOnceYour": "Seller verification is available once your seller application is active.",
+  "sellerVerificationWasNotApproved": "Seller verification was not approved.",
+  "sellersApplyThroughBecomeASeller": "Sellers apply through \"Become a Seller\". An application is Pending until it is reviewed, then Approved or Rejected. Only approved sellers can list products.",
+  "sellersAreResponsibleForAnyApplicable": "Sellers are responsible for any applicable payment, delivery or third-party charges that may apply to a transaction.",
+  "sellersAreResponsibleForMakingSure": "Sellers are responsible for making sure their products are legal, safe and accurately described, and for any permits their products need.",
+  "sellersCanEditShopDetailsIn": "Sellers can edit shop details in their seller profile.",
+  "sellersCanScanAProductPhoto": "Sellers can scan a product photo. The photo is analysed by an AI model (Google Gemini), which first checks that a product is visible, then estimates its visible freshness from the image.",
+  "sellersMust": "Sellers must",
+  "sellersMustNot": "Sellers must not",
+  "sellersShopDetailsShopPhotosStore": "Sellers: shop details, shop photos, store locations and the uploaded verification ID. Your listings are hidden and the shop is closed.",
+  "sellersTheResultOfIdentityChecks": "Sellers: the result of identity checks, kept in hashed form to prevent fraud.",
+  "sellingIllegalUnsafeCounterfeitOrMisrepresented": "Selling illegal, unsafe, counterfeit or misrepresented products.",
+  "sellingRequiresAnApprovedSellerApplication": "Selling requires an approved seller application.",
+  "send": "Send",
+  "sendAPhoto": "Send a photo",
+  "sendCode": "Send Code",
+  "sendExactlyTo": "Send exactly {expected} to",
+  "@sendExactlyTo": {
+    "placeholders": {
+      "expected": {
+        "type": "Object?"
+      }
+    }
+  },
+  "sendExactlyToTheGcashAccount": "Send exactly {expected} to the GCash account shown below.",
+  "@sendExactlyToTheGcashAccount": {
+    "placeholders": {
+      "expected": {
+        "type": "Object?"
+      }
+    }
+  },
+  "sendExactlyToThisAccountThen": "Send exactly {priceLabel} to this {provider} account, then take a screenshot of the confirmation.",
+  "@sendExactlyToThisAccountThen": {
+    "placeholders": {
+      "priceLabel": {
+        "type": "Object?"
+      },
+      "provider": {
+        "type": "Object?"
+      }
+    }
+  },
+  "sendForDelivery": "Send for delivery",
+  "sendPhoto": "Send photo",
+  "sendVia": "Send {priceLabel} via {provider}",
+  "@sendVia": {
+    "placeholders": {
+      "priceLabel": {
+        "type": "Object?"
+      },
+      "provider": {
+        "type": "Object?"
+      }
+    }
+  },
+  "sending": "Sending…",
+  "sentAPhoto": "Sent a photo",
+  "sentOn": "Sent on",
+  "september": "September",
+  "serverErrorWhileCreatingConversationPlease": "Server error while creating conversation. Please try again.",
+  "session": "Session",
+  "setABagsakPresyoPriceLower": "Set a Bagsak Presyo price lower than the regular price ({price}).",
+  "@setABagsakPresyoPriceLower": {
+    "placeholders": {
+      "price": {
+        "type": "Object?"
+      }
+    }
+  },
+  "setHowMuchBuyersCanPre": "Set how much buyers can pre-order.",
+  "setMeetingPlace": "Set meeting place",
+  "setOfferExpiryDateOptional": "Set offer expiry date (optional)",
+  "setShopLocation": "Set Shop Location",
+  "setTheExpectedHarvestDateFor": "Set the expected harvest date for the pre-order.",
+  "setWhereYourProduceIsTap": "Set where your produce is: tap \"Use Current Location\" or choose your town.",
+  "setYourOwnPricesAndSell": "Set your own prices and sell directly to buyers, with no middleman in between.",
+  "settings": "Settings",
+  "shareLiveLocation": "Share Live Location",
+  "shareMyLiveLocationWhileI": "Share my live location while I travel",
+  "sharingIsOnButThisPhone": "Sharing is on but this phone is not sending your location.",
+  "sharingProductOrOrderPhotos": "Sharing product or order photos.",
+  "sharingSensitivePersonalInformationThatThe": "Sharing sensitive personal information that the order does not need, such as ID numbers or bank details.",
+  "shop": "Shop",
+  "shopAddress": "Shop Address *",
+  "shopLocation": "Shop Location",
+  "shopLocationMap": "Shop Location Map",
+  "shopLocationMap2": "Shop location map",
+  "shopLocationNotSet": "Shop location not set",
+  "shopLocationSavedBuyersCanNow": "Shop location saved. Buyers can now find your shop on the map.",
+  "shopName": "Shop Name",
+  "shopRating": "Shop Rating",
+  "showAllOrders": "Show all orders",
+  "showAllStores": "Show All Stores",
+  "showBuyersThatBagsakaniHasChecked": "Show buyers that BagsakAni has checked who you are. It takes about 5 minutes.",
+  "showDistanceAndDirectionsToA": "Show distance and directions to a shop for pickup or meet-up.",
+  "showLabel": "Show {label}",
+  "@showLabel": {
+    "placeholders": {
+      "label": {
+        "type": "Object?"
+      }
+    }
+  },
+  "showMore": "Show more",
+  "showMyLocation": "Show My Location",
+  "showNearbySellersAndShopsOn": "Show nearby sellers and shops on the Nearby Stores map.",
+  "showOnMap": "Show on map",
+  "showPassword": "Show password",
+  "showPasswords": "Show passwords",
+  "shownToBuyersAsNotEnough": "Shown to buyers as \"{percentage}% {label}\". Not enough for the \"Fresh & Verified\" badge.",
+  "@shownToBuyersAsNotEnough": {
+    "placeholders": {
+      "percentage": {
+        "type": "Object?"
+      },
+      "label": {
+        "type": "Object?"
+      }
+    }
+  },
+  "signInAgainToFollow": "Please sign in again to follow.",
+  "signInAgainToUnfollow": "Please sign in again to unfollow.",
+  "signInMethod": "Sign-in method",
+  "signOut": "Sign out",
+  "signUp": "Sign up",
+  "size": "Size",
+  "sizeEG1kg": "Size (e.g. 1kg)",
+  "sold": "{p} sold",
+  "@sold": {
+    "placeholders": {
+      "p": {
+        "type": "Object?"
+      }
+    }
+  },
+  "soldOrders": "{row} sold · {row2} orders",
+  "@soldOrders": {
+    "placeholders": {
+      "row": {
+        "type": "Object?"
+      },
+      "row2": {
+        "type": "Object?"
+      }
+    }
+  },
+  "soldOut": "{option} (sold out)",
+  "@soldOut": {
+    "placeholders": {
+      "option": {
+        "type": "Object?"
+      }
+    }
+  },
+  "someDetailsCouldNotBeConfirmed": "Some details could not be confirmed against BagsakAni data.",
+  "someOfTheInformationEnteredIs": "Some of the information entered is invalid. Please check and try again.",
+  "someVisibleLossOfFreshnessNot": "Some visible loss of freshness — not enough for the \"Fresh & Verified\" badge.",
+  "somethingIsWrongWithMyOrder": "Something is wrong with my order. What do I do?",
+  "somethingWentWrongErrorPleaseTry": "Something went wrong (error {statusCode}). Please try again.",
+  "@somethingWentWrongErrorPleaseTry": {
+    "placeholders": {
+      "statusCode": {
+        "type": "Object?"
+      }
+    }
+  },
+  "somethingWentWrongOnOurSide": "Something went wrong on our side. Please try again shortly.",
+  "somethingWentWrongPleaseTryAgain": "Something went wrong. Please try again.",
+  "somethingWentWrongWhileSubmittingYour": "Something went wrong while submitting your review. Please try again.",
+  "source": "Source",
+  "source2": "Source: {label}",
+  "@source2": {
+    "placeholders": {
+      "label": {
+        "type": "Object?"
+      }
+    }
+  },
+  "spamOrUnrelatedAdvertising": "Spam or unrelated advertising.",
+  "standInABrightPlaceFacing": "Stand in a bright place, facing the light.",
+  "standard": "Standard",
+  "startFreshnessScan": "Start Freshness Scan",
+  "startOver": "Start over?",
+  "startOver2": "Start over",
+  "startSellingYourFreshProduce": "Start Selling Your Fresh\nProduce",
+  "startShopping": "Start shopping",
+  "startVerification": "Start verification",
+  "starting": "Starting…",
+  "starts": "Starts",
+  "status": "Status: {statusLabel}",
+  "@status": {
+    "placeholders": {
+      "statusLabel": {
+        "type": "Object?"
+      }
+    }
+  },
+  "status2": "Status: ",
+  "status3": "Status",
+  "statusActive": "Status: Active",
+  "statusPendingAdminApproval": "Status: Pending Admin Approval",
+  "statusRejected": "Status: Rejected",
+  "stepOf": "Step {current} of {count}",
+  "@stepOf": {
+    "placeholders": {
+      "current": {
+        "type": "Object?"
+      },
+      "count": {
+        "type": "Object?"
+      }
+    }
+  },
+  "stillNeedHelp": "Still need help?",
+  "stock": "Stock: {unit}",
+  "@stock": {
+    "placeholders": {
+      "unit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "stock2": "Stock",
+  "stockQuantity": "Stock Quantity",
+  "stockQuantityIsRequired": "Stock quantity is required",
+  "stolenGoodsOrGoodsThatThe": "Stolen goods or goods that the seller does not have the legal right to sell.",
+  "stopSharing": "Stop Sharing",
+  "storageAndProtection": "Storage and protection",
+  "store": "Store",
+  "storeAnalyticsLast30Days": "Store analytics (last 30 days)",
+  "storeBanner": "Store banner",
+  "storeBannerHoursDelivery": "Store banner, hours & delivery",
+  "storeBannerHoursDeliverySettings": "Store banner, hours & delivery settings",
+  "storeCategory": "Store Category",
+  "storeCustomization": "Store Customization",
+  "storeCustomization2": "Store customization",
+  "storeDetails": "Store Details",
+  "storeHoursAreAProFeature": "Store hours are a Pro feature. Your store and its map location save on any plan.",
+  "storeInformation": "Store Information",
+  "storeLocation": "Store Location",
+  "storeLocations": "Store Locations",
+  "storeName": "Store Name *",
+  "storePhoto": "Store Photo",
+  "storePhotoRemoved": "Store photo removed.",
+  "storePhotoUpdated": "Store photo updated.",
+  "storePickup": "Store Pickup",
+  "storeSettingsSaved": "Store settings saved.",
+  "straightLine": "{distanceKm} ({distanceSource}, straight line)",
+  "@straightLine": {
+    "placeholders": {
+      "distanceKm": {
+        "type": "Object?"
+      },
+      "distanceSource": {
+        "type": "Object?"
+      }
+    }
+  },
+  "straightLineGuide": "Straight-line guide, {distance}",
+  "@straightLineGuide": {
+    "placeholders": {
+      "distance": {
+        "type": "Object?"
+      }
+    }
+  },
+  "strong": "Strong",
+  "submit": "Submit",
+  "submitApplicationForReview": "Submit Application for Review",
+  "submitNewPayment": "Submit New Payment",
+  "submitPayment": "Submit payment?",
+  "submitPayment2": "Submit Payment",
+  "submitSubscriptionRequest": "Submit subscription request?",
+  "submitSubscriptionRequest2": "Submit subscription request",
+  "submitThePaymentForAdminVerification": "Submit the payment for admin verification.",
+  "submitUpgradeRequest": "Submit upgrade request?",
+  "submitUpgradeRequest2": "Submit upgrade request",
+  "submitted": "Submitted",
+  "submitted2": "Submitted: {submittedAt}",
+  "@submitted2": {
+    "placeholders": {
+      "submittedAt": {
+        "type": "Object?"
+      }
+    }
+  },
+  "submitting": "Submitting…",
+  "subscribe": "Subscribe",
+  "subscribeTo": "Subscribe to {name}",
+  "@subscribeTo": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "subscription": "Subscription",
+  "subscriptionActive": "Subscription Active",
+  "subscriptionCancelled": "Subscription Cancelled",
+  "subscriptionExpired": "Subscription Expired",
+  "subscriptionPaymentsAreGenerallyNonRefundable": "Subscription payments are generally non-refundable once a subscription has been activated.",
+  "subscriptionPaymentsAreNotAvailableRight": "Subscription payments are not available right now. Please try again later.",
+  "subscriptionPaymentsAreNotBeingAccepted": "Subscription payments are not being accepted right now. Please check back later.",
+  "subscriptionPaymentsPausedTryLater": "Subscription payments are not being accepted right now. Please try again later.",
+  "subscriptionPlans": "Subscription Plans",
+  "subscriptionPolicy": "Subscription Policy",
+  "subscriptionRequestCancelled": "Subscription request cancelled.",
+  "subscriptionRequestSubmittedPendingAdminApproval": "Subscription request submitted. Pending admin approval.",
+  "subscriptionRequestsAndGcashPaymentRecords": "Subscription requests and GCash payment records, for accounting and disputes.",
+  "subscriptions": "Subscriptions",
+  "subscriptionsPlanRequestsThePaymentMethod": "Subscriptions: plan requests, the payment method and any payment reference number you enter, and the approval status.",
+  "subtotal": "Subtotal",
+  "suggestedProducts": "Suggested products",
+  "support": "Support",
+  "supportEmail": "Support email",
+  "supportHours": "Support hours",
+  "supportHoursWeUsuallyReply": "Support hours: {supportHours}. We usually reply {responseTime}.",
+  "@supportHoursWeUsuallyReply": {
+    "placeholders": {
+      "supportHours": {
+        "type": "Object?"
+      },
+      "responseTime": {
+        "type": "Object?"
+      }
+    }
+  },
+  "surplusQuantityOptional": "Surplus Quantity (optional)",
+  "suspensionAndTermination": "Suspension and termination",
+  "switchToBuyerMode": "Switch to Buyer Mode",
+  "switchToDarkMode": "Switch to Dark Mode",
+  "switchToFreePlan": "Switch to Free Plan?",
+  "switchToLightMode": "Switch to Light Mode",
+  "switchedToFreePlan": "Switched to Free plan!",
+  "systemDefault": "System default",
+  "takeAClearPhotoOfYour": "Take a clear photo of your Farmer ID, Gov ID, or Barangay Cert",
+  "takeAClearPhotoOfYour2": "Take a clear photo of your DTI/SEC permit or Business Permit",
+  "takeANewPhotoOfMy": "Take a new photo of my ID",
+  "takeAPhoto": "Take a photo",
+  "takeAPhoto2": "Take a Photo",
+  "takeAPhotoOfYourGovernment": "Take a photo of your government ID",
+  "takeASelfie": "Take a selfie",
+  "takeASelfieSoWeCan": "Take a selfie so we can match it to your ID",
+  "takeOrChooseAPhotoOf": "Take or choose a photo of your product, then scan its visible freshness.",
+  "takePhoto": "Take Photo",
+  "takePhoto2": "Take photo",
+  "takePhotoWithCamera": "Take Photo with Camera",
+  "takeSelfie": "Take selfie",
+  "takeTheSelfieNowAPhoto": "Take the selfie now. A photo of a photo or a screen will not pass.",
+  "tapAStarToRate": "Tap a star to rate",
+  "tapBelowWhenYouAreReady": "Tap below when you are ready. Your seller will see where to meet you.",
+  "tapChatOnAProductTo": "Tap Chat on a product to message its seller.",
+  "tapOrdersInTheBottomBar": "Tap Orders in the bottom bar, then tap your order.",
+  "tapTheMapToPlaceYour": "Tap the map to place your store, or drop a pin with \"Use My Location\".",
+  "tapToCheckYourVerification": "Tap to check your verification",
+  "tapToSnapAPhotoWith": "Tap to snap a photo with camera or choose from gallery.",
+  "tapToUploadReceipt": "Tap to upload receipt",
+  "tellUsRightAwayIfYou": "Tell us right away if you believe your account was accessed without permission.",
+  "termsAndConditions": "Terms and Conditions",
+  "termsConditions": "Terms & Conditions",
+  "text": "{star, plural, =1{1 star} other{{star} stars}} — {star2}",
+  "@text": {
+    "placeholders": {
+      "star": {
+        "type": "int"
+      },
+      "star2": {
+        "type": "Object?"
+      }
+    }
+  },
+  "text2": "{nearbyCount, plural, =1{1 store nearby} other{{nearbyCount} stores nearby}}",
+  "@text2": {
+    "placeholders": {
+      "nearbyCount": {
+        "type": "int"
+      }
+    }
+  },
+  "thankYouReviewPosted": "Thank you! Review posted",
+  "thankYouYourVerificationIsUnder": "Thank you! Your verification is under review.",
+  "thatCodeIsNotCorrectLeft": "That code is not correct. {left, plural, =1{1 try} other{{left} tries}} left.",
+  "@thatCodeIsNotCorrectLeft": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "thatFileIsNotAValid": "That file is not a valid image. Please choose another.",
+  "thatLocationCouldNotBeUsed": "That location could not be used. Please try again.",
+  "thatPasswordIsNotCorrect": "That password is not correct.",
+  "thatPhotoCouldNotBeRead": "That photo could not be read. Please choose another.",
+  "theAddressLookupTookTooLong": "The address lookup took too long. Please try again.",
+  "theAiFreshnessScannerIsAn": "The AI Freshness Scanner is an assistance tool. Its result is NOT a guarantee that a product is safe to eat.",
+  "theAssistantCouldNotAnswerRight": "The assistant could not answer right now. Please try again.",
+  "theAssistantSentAnUnexpectedReply": "The assistant sent an unexpected reply. Please try again.",
+  "theBagsakaniNameLogoAndApp": "The BagsakAni name, logo and app belong to BagsakAni. You keep ownership of the photos and text you upload and allow BagsakAni to display them in the app to run the marketplace. Only upload content you own or have permission to use.",
+  "theBuyerHasNotSharedA": "The buyer has not shared a location yet.",
+  "theBuyerHasNotSharedTheir": "The buyer has not shared their location yet.",
+  "theChangesYouMadeToThis": "The changes you made to this product will be lost.",
+  "theCodeExpiresInMinutesCheck": "The code expires in {minutes} minutes. Check your spam folder if you don't see it.",
+  "@theCodeExpiresInMinutesCheck": {
+    "placeholders": {
+      "minutes": {
+        "type": "Object?"
+      }
+    }
+  },
+  "theCodeHasExpiredPleaseRequest": "The code has expired. Please request a new code.",
+  "theCurrentPasswordIsIncorrect": "The current password is incorrect.",
+  "theDetailsAndPhotosYouAdded": "The details and photos you added will be lost.",
+  "theFreeBuyerPlanNeedsNo": "The Free buyer plan needs no subscription.",
+  "theFreshnessAssessmentReturnedAnUnexpected": "The freshness assessment returned an unexpected response. Please try again.",
+  "theFreshnessPercentageIsAnAi": "The freshness percentage is an AI-generated estimate, not a certified or scientifically verified assessment, and not a guarantee of product freshness.",
+  "theFreshnessScanReturnedAnUnexpected": "The freshness scan returned an unexpected response. Please try again.",
+  "theFreshnessScanTookTooLong": "The freshness scan took too long. Please try again.",
+  "theFreshnessScannerCouldNotProcess": "The freshness scanner could not process the image. Please try again.",
+  "theGcashAccountNameNumberQr": "The GCash account name, number, QR code and payment instructions are shown on the payment screen when you request a plan. They are set by BagsakAni and may change, so always use the details shown there.",
+  "theIdListCouldNotBe": "The ID list could not be loaded",
+  "theImageDoesNotProvideEnough": "The image does not provide enough visual information.",
+  "theMapCouldNotLoadCompletely": "The map could not load completely. Check your connection.",
+  "thePhotoIsNotClearEnough": "The photo is not clear enough. Please take a clearer photo showing the product.",
+  "thePhotoIsTooBrightAvoid": "The photo is too bright. Avoid direct light or flash glare.",
+  "thePhotoIsTooDarkMove": "The photo is too dark. Move to a brighter place.",
+  "thePhotoIsTooSmallMove": "The photo is too small. Move closer and take it again.",
+  "thePhotoLooksBlankMakeSure": "The photo looks blank. Make sure nothing covers the camera.",
+  "thePhotoLooksBlurryHoldThe": "The photo looks blurry. Hold the phone steady and tap to focus.",
+  "thePriceIsAPaymentFor": "The {name} price is {expected}. A payment for a different amount cannot be approved.",
+  "@thePriceIsAPaymentFor": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      },
+      "expected": {
+        "type": "Object?"
+      }
+    }
+  },
+  "theProductAppearsFreshBasedOn": "The product appears fresh based on its visible condition.",
+  "theProductLooksModeratelyFreshWith": "The product looks moderately fresh, with some visible loss of freshness.",
+  "theRulesForUsingBagsakani": "The rules for using BagsakAni.",
+  "theSellerAcceptsYourOrderAnd": "The seller accepts your order and prepares it.",
+  "theSellerBringsItToYour": "The seller brings it to your address.",
+  "theSellerCouldNotBeFound": "The seller could not be found.",
+  "theSellerIsPreparingYourOrder": "The seller is preparing your order",
+  "theSellerSentYourOrder": "The seller sent your order",
+  "theSellerWillSeeThatYou": "The seller will see that you cancelled. This cannot be undone.",
+  "theServerDidNotConfirmThe": "The server did not confirm the meeting place. Please try again.",
+  "theServerDidNotConfirmThe2": "The server did not confirm the change. Please try again.",
+  "theServerDidNotConfirmThis": "The server did not confirm this change. Please try again.",
+  "theServerDidNotConfirmYour": "The server did not confirm your order. Please try again.",
+  "theServerDidNotConfirmYour2": "The server did not confirm your delivery location. Please try again.",
+  "theServerDidNotConfirmYour3": "The server did not confirm your farm location. Please try again.",
+  "theServerDidNotConfirmYour4": "The server did not confirm your review. Please try again.",
+  "theServerDidNotConfirmYour5": "The server did not confirm your update. Please try again.",
+  "theServerDidNotConfirmYour6": "The server did not confirm your store. Please try again.",
+  "theServerDidNotConfirmYour7": "The server did not confirm your shop location. Please try again.",
+  "theServerDidNotSaveYour": "The server did not save your shop location. Please try again.",
+  "theServerIsNotRespondingRight": "The server is not responding right now. Please try again shortly.",
+  "theServerRanIntoAProblem": "The server ran into a problem. Please try again later.",
+  "theServiceIsUnavailableRightNow": "The service is unavailable right now. Please try again later.",
+  "theVerificationCodeIsIncorrect": "The verification code is incorrect.",
+  "theVerificationServiceIsBusyPlease": "The verification service is busy. Please try again in a few minutes.",
+  "thesePoliciesAndTheUseOf": "These policies and the use of BagsakAni are governed by the laws of the {governingLaw}, without prejudice to any rights that users may have under applicable Philippine laws and regulations.",
+  "@thesePoliciesAndTheUseOf": {
+    "placeholders": {
+      "governingLaw": {
+        "type": "Object?"
+      }
+    }
+  },
+  "thesePoliciesAreProvidedForInformational": "These policies are provided for informational purposes and should be reviewed and finalized according to the applicable laws and regulations before production use.",
+  "theseRecordsAreKeptOnlyFor": "These records are kept only for legal, financial, dispute and fraud-prevention purposes. An active subscription ends and is not refunded. Questions: {privacyEmail}.",
+  "@theseRecordsAreKeptOnlyFor": {
+    "placeholders": {
+      "privacyEmail": {
+        "type": "Object?"
+      }
+    }
+  },
+  "theseRecordsAreKeptOnlyFor2": "These records are kept only for legal, financial, security, fraud-prevention and dispute-resolution purposes. Deleting your account does not by itself entitle you to a refund of an active subscription.",
+  "theyRenewWithYourNextPremium": "{used} They renew with your next Premium term.",
+  "@theyRenewWithYourNextPremium": {
+    "placeholders": {
+      "used": {
+        "type": "Object?"
+      }
+    }
+  },
+  "thisAccount": "this account",
+  "thisAccountHasBeenDisabledPlease": "This account has been disabled. Please contact support.",
+  "thisAccountIsNoLongerAvailable": "This account is no longer available.",
+  "thisAccountIsNoLongerAvailable2": "This account is no longer available",
+  "thisAccountOrEmailIsAlready": "This account or email is already registered.",
+  "thisCategoryAlreadyExists": "This category already exists.",
+  "thisCodeIsNoLongerValid": "This code is no longer valid. Please request a new code.",
+  "thisCompletesTheOrderAndCannot": "This completes the order and cannot be undone. Only confirm once you have the items in hand.",
+  "thisFeatureIsAvailableWithBagsakani": "This feature is available with BagsakAni Pro.",
+  "thisFeatureIsNotIncludedIn": "This feature is not included in your current plan. Upgrade to {requiredValue} to unlock it.",
+  "@thisFeatureIsNotIncludedIn": {
+    "placeholders": {
+      "requiredValue": {
+        "type": "Object?"
+      }
+    }
+  },
+  "thisFeatureIsPartOfBagsakani": "This feature is part of BagsakAni {requiredValue}. Upgrade your plan to use it.",
+  "@thisFeatureIsPartOfBagsakani": {
+    "placeholders": {
+      "requiredValue": {
+        "type": "Object?"
+      }
+    }
+  },
+  "thisFieldIsRequired": "This field is required",
+  "thisMobileNumberIsAlreadyVerified": "This mobile number is already verified on another BagsakAni account.",
+  "thisOptionIsOutOfStock": "This option is out of stock.",
+  "thisOrderHasBeenCancelled": "This order has been cancelled.",
+  "thisOrderHasEndedLocationSharing": "This order has ended. Location sharing has stopped.",
+  "thisOrderHasNoSellerTo": "This order has no seller to review.",
+  "thisPasswordIsTooWeakPlease": "This password is too weak. Please choose a stronger one.",
+  "thisPhotoCannotBeShownPlease": "This photo cannot be shown. Please choose another.",
+  "thisPhotoCouldNotBeRead": "This photo could not be read. Please take it again.",
+  "thisPhotoCouldNotBeRead2": "This photo could not be read.",
+  "thisPlanCannotBePaidFor": "This plan cannot be paid for right now. Please try again later.",
+  "thisProductIsNotAvailable": "This product is not available.",
+  "thisProductIsNotForSale": "This product is not for sale right now.",
+  "thisProductWasAssessedAsBased": "This product was assessed as {label} based on the latest AI freshness scan of its photo.",
+  "@thisProductWasAssessedAsBased": {
+    "placeholders": {
+      "label": {
+        "type": "Object?"
+      }
+    }
+  },
+  "thisResetHasExpiredOrWas": "This reset has expired or was already used. Please request a new code.",
+  "thisSeller": "This seller",
+  "thisSeller2": "this seller",
+  "thisServiceIsCurrentlyUnavailablePlease": "This service is currently unavailable. Please try again later.",
+  "thisShopHasNothingForSale": "This shop has nothing for sale right now.",
+  "thisShowsYouCanReceiveTexts": "{mobileNumberMasked}. This shows you can receive texts on this number; it does not prove who owns the ID.",
+  "@thisShowsYouCanReceiveTexts": {
+    "placeholders": {
+      "mobileNumberMasked": {
+        "type": "Object?"
+      }
+    }
+  },
+  "thisSignInMethodIsCurrently": "This sign-in method is currently unavailable. Please try again later.",
+  "thisUsesOneOfYourMonthly": "This uses one of your monthly Feature credits.",
+  "thisUsesOneOfYourMonthly2": "This uses one of your monthly Promote credits.",
+  "timeAm": "AM",
+  "timePm": "PM",
+  "tipAddAPhotoToHelp": "Tip: Add a photo to help others see your experience!",
+  "to": "{r} to {r2}",
+  "@to": {
+    "placeholders": {
+      "r": {
+        "type": "Object?"
+      },
+      "r2": {
+        "type": "Object?"
+      }
+    }
+  },
+  "toChangeYourPasswordOrManage": "To change your password or manage email verification here, log out and log in again with your email and password.",
+  "toContinueSubmitANewRequest": "To continue, submit a new request for the plan.",
+  "toCreateAndSecureYourAccount": "To create and secure your account and keep you signed in.",
+  "toKeepTheMarketplaceSafeAnd": "To keep the marketplace safe and investigate reports of misuse.",
+  "toProcessOrdersAndLetBuyers": "To process orders and let buyers and sellers arrange delivery, pickup or meet-up.",
+  "toReviewSellerApplicationsAndSubscription": "To review seller applications and subscription requests.",
+  "toRunTheAiFreshnessScanner": "To run the AI Freshness Scanner when a seller requests a scan.",
+  "toSendOrderChatAndAccount": "To send order, chat and account notifications.",
+  "toShowProductsStoresAndSellers": "To show products, stores and sellers, including nearby ones.",
+  "toSubscribeToAPaidBuyer": "To subscribe to a paid buyer plan, pay through GCash and upload the receipt. This creates a Pending request.",
+  "today": "Today, {time}",
+  "@today": {
+    "placeholders": {
+      "time": {
+        "type": "Object?"
+      }
+    }
+  },
+  "tooManyAttemptsPleaseWaitA": "Too many attempts. Please wait a moment and try again.",
+  "tooManyAttemptsPleaseWaitA2": "Too many attempts. Please wait a few minutes and try again.",
+  "tooManyAttemptsPleaseWaitBefore": "Too many attempts. Please wait before trying again.",
+  "tooManyFollowChangesPleaseTry": "Too many follow changes. Please try again later.",
+  "tooManyLocationUpdatesPleaseWait": "Too many location updates. Please wait a moment.",
+  "tooManyLoginAttemptsPleaseTry": "Too many login attempts. Please try again later.",
+  "tooManyRequestsPleaseWaitA": "Too many requests. Please wait a while and try again.",
+  "tooManyRequestsPleaseWaitA2": "Too many requests. Please wait a few minutes and try again.",
+  "tooManyTriesPleaseWaitA": "Too many tries. Please wait a while and try again.",
+  "total": "Total",
+  "total2": "Total {total}",
+  "@total2": {
+    "placeholders": {
+      "total": {
+        "type": "Object?"
+      }
+    }
+  },
+  "totalProducts": "Total Products",
+  "totalSales": "Total sales",
+  "totalSales2": "Total Sales",
+  "townOrCity": "Town or city",
+  "trackMyOrders": "Track My Orders",
+  "trackOrder": "Track Order",
+  "tryADifferentNameOrClear": "Try a different name or clear the search.",
+  "tryAgain": "Try Again",
+  "tryAgain2": "Try again",
+  "tryAsking": "Try asking",
+  "turnOnIfYouCanDeliver": "Turn on if you can deliver this product",
+  "turnOnLocation": "Turn On Location",
+  "turnOnLocationSoWeCan": "Turn on location so we can show the route to {storeName}.",
+  "@turnOnLocationSoWeCan": {
+    "placeholders": {
+      "storeName": {
+        "type": "Object?"
+      }
+    }
+  },
+  "turnOnLocationToSeeStores": "Turn on location to see stores near you.",
+  "turnsAllAlertsOnOrOff": "Turns all alerts on or off",
+  "type": "Type",
+  "typeAMessage": "Type a message",
+  "typePasswordAgain": "Type password again",
+  "unableToAnalyzeTheProduct": "Unable to analyze the product",
+  "unableToCheckTheCodePlease": "Unable to check the code. Please check your internet connection.",
+  "unableToConfidentlyDetermineFreshnessPlease": "Unable to confidently determine freshness. Please inspect the product manually or scan a clearer photo.",
+  "unableToConnectPleaseCheckYour": "Unable to connect. Please check your internet connection and tap Verify Code again.",
+  "unableToConnectPleaseCheckYour2": "Unable to connect. Please check your internet and try again.",
+  "unableToConnectToTheFreshness": "Unable to connect to the freshness scanner. Check your internet connection.",
+  "unableToGetYourCurrentLocation": "Unable to get your current location. Please make sure GPS is enabled and try again.",
+  "unableToGetYourCurrentLocation2": "Unable to get your current location. Please make sure GPS is enabled.",
+  "unableToPlaceYourOrderPlease": "Unable to place your order. Please try again.",
+  "unableToSendTheCodePlease": "Unable to send the code. Please check your internet connection.",
+  "unableToSendTheCodePlease2": "Unable to send the code. Please try again.",
+  "unableToStartThisChatCheck": "Unable to start this chat. Check the seller details.",
+  "unableToVerify": "Unable to Verify",
+  "uncertain": "Uncertain",
+  "undo": "Undo",
+  "unexpectedResponseFormatWhenCreatingConversation": "Unexpected response format when creating conversation.",
+  "unexpectedResponseFormatWhenFetchingConversation": "Unexpected response format when fetching conversation.",
+  "unexpectedResponseFormatWhenSendingImage": "Unexpected response format when sending image message.",
+  "unexpectedResponseFormatWhenSendingMessage": "Unexpected response format when sending message.",
+  "unfollow": "Unfollow {who}?",
+  "@unfollow": {
+    "placeholders": {
+      "who": {
+        "type": "Object?"
+      }
+    }
+  },
+  "unfollow2": "Unfollow",
+  "unit": "Unit",
+  "unitIsRequired": "Unit is required.",
+  "unitPrice": "Unit price",
+  "unknown": "Unknown",
+  "unsafeProductsIncludingSpoiledContaminatedOr": "Unsafe products, including spoiled, contaminated or recalled food.",
+  "untilDate": "until {date}",
+  "@untilDate": {
+    "placeholders": {
+      "date": {
+        "type": "Object?"
+      }
+    }
+  },
+  "upTo100ProductsAnd20": "Up to 100 products and 20 photos per product.",
+  "upTo10AdditionalStoreLocations": "Up to 10 additional store locations and a sales report.",
+  "upTo10ProductsAnd3": "Up to 10 products and 3 photos per product.",
+  "upTo10StoreLocations": "Up to 10 store locations",
+  "upTo10StoreLocationsAnd": "Up to 10 store locations and downloadable sales reports",
+  "upTo50ProductsAnd10": "Up to 50 products and 10 photos per product.",
+  "upTo50ProductsAnd3": "Up to 50 products and 3 photos per product.",
+  "upToActiveProducts": "Up to {maximumProducts} active products",
+  "@upToActiveProducts": {
+    "placeholders": {
+      "maximumProducts": {
+        "type": "Object?"
+      }
+    }
+  },
+  "upToActiveProductsAndAi": "Up to {maximumProducts} active products and {aiScans} AI Freshness Scans during the trial.",
+  "@upToActiveProductsAndAi": {
+    "placeholders": {
+      "maximumProducts": {
+        "type": "Object?"
+      },
+      "aiScans": {
+        "type": "Object?"
+      }
+    }
+  },
+  "upcomingSale": "Upcoming sale: {unit}",
+  "@upcomingSale": {
+    "placeholders": {
+      "unit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "updateBagsakPresyoOffer": "Update Bagsak Presyo Offer",
+  "upgrade": "Upgrade",
+  "upgradeTo": "Upgrade to {requiredPlan}",
+  "@upgradeTo": {
+    "placeholders": {
+      "requiredPlan": {
+        "type": "Object?"
+      }
+    }
+  },
+  "upgradeToPro": "Upgrade to Pro",
+  "uploadBanner": "Upload banner",
+  "uploadDocumentIdPhoto": "Upload Document / ID Photo",
+  "uploadProductPhotos": "Upload Product Photos",
+  "uploadReceipt": "Upload Receipt",
+  "uploadYourGcashReceipt": "Upload your GCash receipt.",
+  "uploadYourPaymentReceipt": "Upload your payment receipt",
+  "uploaded": "Uploaded",
+  "uploading": "Uploading {count, plural, =1{1 photo} other{{count} photos}}…",
+  "@uploading": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uploadingYourPhoto": "Uploading your photo… {progress}%",
+  "@uploadingYourPhoto": {
+    "placeholders": {
+      "progress": {
+        "type": "Object?"
+      }
+    }
+  },
+  "useADifferentEmail": "Use a different email",
+  "useADifferentNumber": "Use a different number",
+  "useAsMyMainAddress": "Use as my main address",
+  "useChatFor": "Use chat for",
+  "useCurrentLocation": "Use Current Location",
+  "useGenuinePhotosOfTheActual": "Use genuine photos of the actual product being sold.",
+  "useGoodLightAvoidGlareAnd": "Use good light. Avoid glare and shadows.",
+  "useMyCurrentLocation": "Use my current location",
+  "useMyCurrentLocation2": "Use My Current Location",
+  "useMyLocation": "Use My Location",
+  "useTheRealIdNotA": "Use the real ID, not a photocopy or a screen.",
+  "useThisLocation": "Use This Location",
+  "useUnit": "Use Unit",
+  "usedToNotifyClosestBuyersFirst": "Used to notify closest buyers first. This is where your produce can be picked up or dispatched from.",
+  "usingGpsLocation": "Using GPS Location",
+  "validUntil": "Valid until: {expires}",
+  "@validUntil": {
+    "placeholders": {
+      "expires": {
+        "type": "Object?"
+      }
+    }
+  },
+  "vegetables": "Vegetables",
+  "verificationEmailSentCheckYourInbox": "Verification email sent. Check your inbox and spam folder.",
+  "verificationExpired": "Verification Expired",
+  "verificationInProgress": "Verification in progress",
+  "verificationInProgressTapToContinue": "Verification in progress — tap to continue",
+  "verificationSubmitted": "Verification submitted",
+  "verified": "Verified",
+  "verifiedFor24Hours": "Verified for 24 hours",
+  "verifiedMobileNumber": "Verified mobile number",
+  "verifiedSeller": "Verified seller",
+  "verifiedSeller2": "Verified Seller",
+  "verifiedUntil": "Verified until {expiresAt}",
+  "@verifiedUntil": {
+    "placeholders": {
+      "expiresAt": {
+        "type": "Object?"
+      }
+    }
+  },
+  "verifyAgain": "Verify again",
+  "verifyCode": "Verify Code",
+  "verifyPhone": "Verify phone",
+  "verifyThisNumber": "Verify this number",
+  "verifyYourEmail": "Verify your email",
+  "verifyYourIdentityToEarnThe": "Verify your identity to earn the Verified Seller badge. It takes about 5 minutes.",
+  "verifyYourPhoneNumber": "Verify your phone number",
+  "verifying": "Verifying…",
+  "version100": "Version 1.0.0",
+  "veryPoor": "Very Poor",
+  "view": "View",
+  "viewCart": "View cart",
+  "viewLiveLocation": "View Live Location",
+  "viewMeetUpPoint": "View Meet-Up Point",
+  "viewOnMap": "View on map",
+  "viewOnMap2": "View on Map",
+  "viewOrder": "View order",
+  "viewPlans": "View plans",
+  "viewPlans2": "View Plans",
+  "viewProduct": "View product",
+  "viewShop": "View shop",
+  "viewStatus": "View status",
+  "viewStore": "View Store",
+  "violationsMayLeadToListingRemoval": "Violations may lead to listing removal, feature restrictions, or suspension of the seller account.",
+  "visibleSignsOfReducedFreshnessWere": "Visible signs of reduced freshness were detected.",
+  "waiting": "Waiting",
+  "waitingForAdminReview": "Waiting for admin review",
+  "waitingForReview": "Waiting for review",
+  "waitingForTheAnswer": "Waiting for the answer",
+  "waitingForTheBuyerSPhone": "Waiting for the buyer's phone to send a location…",
+  "waitingForTheBuyerToConfirm": "{transactionMethod}. Waiting for the buyer to confirm they got it.",
+  "@waitingForTheBuyerToConfirm": {
+    "placeholders": {
+      "transactionMethod": {
+        "type": "Object?"
+      }
+    }
+  },
+  "waitingForTheHarvest": "Waiting for the harvest",
+  "waitingForTheSeller": "Waiting for the seller",
+  "waitingForVerification": "Waiting for Verification",
+  "warehouse": "Warehouse",
+  "weAreMatchingYourFaceTo": "We are matching your face to your ID and checking that the photo is live.",
+  "weAreReadingYourIdAnd": "We are reading your ID and checking that it is genuine.",
+  "weCannotSendMoreCodesRight": "We cannot send more codes right now. Please try again later.",
+  "weCouldNotCheckThisDevice": "We could not check this device for phone verification. Please try again later.",
+  "weCouldNotGetYourLocation": "We could not get your location right now. {why}",
+  "@weCouldNotGetYourLocation": {
+    "placeholders": {
+      "why": {
+        "type": "Object?"
+      }
+    }
+  },
+  "weCouldNotLoadReviewsRight": "We could not load reviews right now.",
+  "weCouldNotSendTheEmail": "We could not send the email just now. Tap \"Resend email\" to get a verification link at",
+  "weCouldNotSendTheVerification": "We could not send the verification code right now. Please try again in a few minutes.",
+  "weCouldNotVerifyYourPhone": "We could not verify your phone number. Please try again.",
+  "weCouldnTConfidentlyAssessThis": "We couldn't confidently assess this product. Try taking a clearer photo.",
+  "weMayUpdateTheseTermsThe": "We may update these Terms. The \"Last updated\" date at the top of this page shows the latest version. Continuing to use BagsakAni after a change means you accept the updated Terms.",
+  "weReceivedYourPaymentReceiptAn": "We received your payment receipt. An admin will review it shortly.",
+  "weRetainAccountAndPersonalInformation": "We retain account and personal information for as long as necessary to provide the service and maintain your account. After account deletion, personal information will generally be deleted or anonymized within 30 days, unless retention is required for legal, financial, security, fraud-prevention, dispute-resolution, or legitimate business-record purposes.",
+  "weSentA6DigitVerification": "We sent a 6-digit verification code to",
+  "weSentANewCodeTo": "We sent a new code to {maskedNumber}.",
+  "@weSentANewCodeTo": {
+    "placeholders": {
+      "maskedNumber": {
+        "type": "Object?"
+      }
+    }
+  },
+  "weSentANewVerificationLink": "We sent a new verification link to",
+  "weSentAVerificationLinkTo": "We sent a verification link to",
+  "weUseLocationTo": "We use location to",
+  "weWillNotifyYouWhenIt": "We will notify you when it is reviewed.",
+  "weWillTextA6Digit": "We will text a 6-digit code to your mobile number.",
+  "weak": "Weak",
+  "welcomeBack": "Welcome back!",
+  "whatAnAiFreshnessResultDoes": "What an AI freshness result does and does not mean.",
+  "whatAreMyBestSellingProducts": "What are my best-selling products this month?",
+  "whatAreTheCheapestTomatoesRight": "What are the cheapest tomatoes right now?",
+  "whatAreTheCurrentPricesOf": "What are the current prices of vegetables and fruits?",
+  "whatFreshProductsAreAvailableToday": "What fresh products are available today?",
+  "whatHappensNext": "What happens next",
+  "whatIsDeleted": "What is deleted",
+  "whatIsKept": "What is kept",
+  "whatMayAndMayNotBe": "What may and may not be sold.",
+  "whatThisConfirms": "What this confirms",
+  "whatWeCollectWhyAndHow": "What we collect, why, and how it is protected.",
+  "whatWeExpectFromEverySeller": "What we expect from every seller.",
+  "whatWeKeep": "What we keep",
+  "whatWereTheMostSoldVegetables": "What were the most sold vegetables last month?",
+  "whatWillBeDeleted": "What will be deleted",
+  "whenAndWhyBagsakaniUsesLocation": "When and why BagsakAni uses location.",
+  "whenDidYouPay": "When did you pay?",
+  "whenPeopleFollowThisAccountThey": "When people follow this account, they'll appear here.",
+  "whenYourOrderChanges": "When your order changes",
+  "whereAndWhenToMeet": "Where and when to meet",
+  "whereAreMyOrders": "Where are my orders?",
+  "whereIsMyOrder": "Where is my order?",
+  "whichFarmersAndSellersAreNear": "Which farmers and sellers are near me?",
+  "whichIdWillYouUse": "Which ID will you use?",
+  "whichOfMyProductsAreSelling": "Which of my products are selling slowly?",
+  "whichOrdersDoINeedTo": "Which orders do I need to ship?",
+  "whileARequestIsPendingYour": "While a request is pending, your current plan stays unchanged.",
+  "whoSellsMangoesNearMe": "Who sells mangoes near me?",
+  "whoWeShareItWith": "Who we share it with",
+  "whySellOnBagsakani": "Why Sell on BagsakAni?",
+  "wildlifeEndangeredSpeciesOrProductsMade": "Wildlife, endangered species, or products made from protected wildlife.",
+  "withdrawn": "Withdrawn",
+  "within12BusinessDays": "Within 1–2 business days",
+  "writeAReview": "Write a review",
+  "yesIReceivedIt": "Yes, I received it",
+  "yesterday": "Yesterday",
+  "you": "You",
+  "youAreAVerifiedSeller": "You are a Verified Seller",
+  "youAreNotAllowedToPlace": "You are not allowed to place this order.",
+  "youAreNotAuthorizedToStart": "You are not authorized to start this conversation.",
+  "youAreNotSignedInPlease": "You are not signed in. Please log in again.",
+  "youAreNowOnTheFree": "You are now on the Free plan.",
+  "youAreOffline": "You are offline",
+  "youAreOnTheFreePlan": "You are on the free plan. You can subscribe again anytime.",
+  "youCanAddUpToStore": "You can add up to {limit} store locations on your plan.",
+  "@youCanAddUpToStore": {
+    "placeholders": {
+      "limit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "youCanAlsoFindAnswersIn": "You can also find answers in Help from your Profile.",
+  "youCanAttachUpToPhotos": "You can attach up to {kMaxReviewPhotos} photos.",
+  "@youCanAttachUpToPhotos": {
+    "placeholders": {
+      "kMaxReviewPhotos": {
+        "type": "Object?"
+      }
+    }
+  },
+  "youCanDenyOrTurnOff": "You can deny or turn off location permission in your phone settings. You can still browse and type an address manually.",
+  "youCanStillBrowseTheMap": "You can still browse the map.",
+  "youCanSubmitANewRequest": "You can submit a new request below.",
+  "youCanTCreateAnAccount": "You can't create an account",
+  "youDoNotHavePermissionTo": "You do not have permission to do that.",
+  "youDonTHaveAStore": "You don't have a store location yet.",
+  "youHaveAskedForSeveralCodes": "You have asked for several codes. Please wait a while and try again later.",
+  "youHaveAskedForSeveralCodes2": "You have asked for several codes. If none arrived, please try again later.",
+  "youHaveReachedTheMaximumNumber": "You have reached the maximum number of store locations.",
+  "youHaveReachedYourPhotoLimit": "You have reached your photo limit for this product.",
+  "youHaveReachedYourPhotoLimit2": "You have reached your {maxImages}-photo limit for this product.",
+  "@youHaveReachedYourPhotoLimit2": {
+    "placeholders": {
+      "maxImages": {
+        "type": "Object?"
+      }
+    }
+  },
+  "youHaveReachedYourPhotoLimit3": "You have reached your {maxImages}-photo limit. Upgrade your plan to add more.",
+  "@youHaveReachedYourPhotoLimit3": {
+    "placeholders": {
+      "maxImages": {
+        "type": "Object?"
+      }
+    }
+  },
+  "youHaveReachedYourPlanLimit": "You have reached your plan limit of {limit} active products. Archive a product or upgrade to add more.",
+  "@youHaveReachedYourPlanLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "Object?"
+      }
+    }
+  },
+  "youHaveReachedYourPlanS": "You have reached your plan's product limit. Archive a product or upgrade to add more.",
+  "youHaveUsedAllAiFreshness": "You have used all {aiScanLimit} AI Freshness Scans included in your {name} plan {aiScanPeriodLabel}.",
+  "@youHaveUsedAllAiFreshness": {
+    "placeholders": {
+      "aiScanLimit": {
+        "type": "Object?"
+      },
+      "name": {
+        "type": "Object?"
+      },
+      "aiScanPeriodLabel": {
+        "type": "Object?"
+      }
+    }
+  },
+  "youHaveUsedAllFeaturedPlacements": "You have used all featured placements for this period.",
+  "youHaveUsedAllProductPromotions": "You have used all product promotions for this period.",
+  "youMayHaveRightsUnderThe": "You may have rights under the Philippine Data Privacy Act of 2012 (Republic Act No. 10173), including the right to be informed, to access, to correct, to object and to request deletion of your personal data. You can update your name, phone, photo and addresses in the app at any time, and delete your account in the app under Settings → Account & data → Delete account. See \"Account & Data Rights\" for deletion requests.",
+  "youMustBeAtLeastYears": "You must be at least {minimumAge} years old to create and use a BagsakAni account.",
+  "@youMustBeAtLeastYears": {
+    "placeholders": {
+      "minimumAge": {
+        "type": "Object?"
+      }
+    }
+  },
+  "youMustGiveAccurateInformationAnd": "You must give accurate information and verify your email address.",
+  "youMustHaveAVerifiedSeller": "You must have a verified seller account to switch to Seller Mode.",
+  "youPayTheSellerInCash": "You pay the seller in cash when you receive the order by delivery, store pickup or meet-up.",
+  "youReSendingMessagesQuicklyPlease": "You're sending messages quickly. Please wait a moment and try again.",
+  "youReceivedYourOrder": "You received your order",
+  "youSave": "You save {savings}",
+  "@youSave": {
+    "placeholders": {
+      "savings": {
+        "type": "Object?"
+      }
+    }
+  },
+  "youStayOnYourCurrentPlan": "You stay on your current plan until it is approved.",
+  "youVeReachedTheActiveProduct": "You've reached the {productLimit}-active-product limit of the {name} plan. Archive a product or upgrade to add more.",
+  "@youVeReachedTheActiveProduct": {
+    "placeholders": {
+      "productLimit": {
+        "type": "Object?"
+      },
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "youWillStopGettingUpdatesFrom": "You will stop getting updates from them. You can follow again anytime.",
+  "your14DayTrialEndsOn": "Your 14-day trial ends on {ends}.",
+  "@your14DayTrialEndsOn": {
+    "placeholders": {
+      "ends": {
+        "type": "Object?"
+      }
+    }
+  },
+  "your14DayTrialHasEnded": "Your 14-day trial has ended. Your store is on the Free plan; your products and data are kept.",
+  "yourAccount": "Your account",
+  "yourAccountCannotBeDeletedRight": "Your account cannot be deleted right now.",
+  "yourAccountHasBeenDeleted": "Your account has been deleted.",
+  "yourAccountWasCreatedButNot": "Your account was created, but not as the account type you chose. Please contact support before continuing.",
+  "yourAccountWillBeDeletedPermanently": "Your account will be deleted permanently. This cannot be undone.",
+  "yourBagsakaniAssistant": "Your BagsakAni Assistant",
+  "yourBannerIsSavedButBuyers": "Your banner is saved, but buyers only see it while you are on the Pro or Premium plan.",
+  "yourBarangay": "Your barangay",
+  "yourCartIsEmpty": "Your cart is empty",
+  "yourControl": "Your control",
+  "yourCoverPhotoChangedAfterThis": "Your cover photo changed after this scan. Scan again to check the new cover photo.",
+  "yourCurrentLocationIsUnavailableRight": "Your current location is unavailable right now. Please select your location manually on the map.",
+  "yourCurrentLocationIsUnavailableRight2": "Your current location is unavailable right now. Please try again.",
+  "yourDeviceLocationIsSwitchedOff": "Your device location is switched off. {why}",
+  "@yourDeviceLocationIsSwitchedOff": {
+    "placeholders": {
+      "why": {
+        "type": "Object?"
+      }
+    }
+  },
+  "yourEmailIsNotVerifiedYet": "Your email is not verified yet. Open the link in the email we sent, then tap \"I've verified my email\".",
+  "yourEmailIsNotVerifiedYet2": "Your email is not verified yet.",
+  "yourEmailIsVerified": "Your email is verified.",
+  "yourFirstHarvestIsListed": "Your first harvest is listed",
+  "yourGpsSignalIsWeakMove": "Your GPS signal is weak. Move to an open area for a better location.",
+  "yourHasExpiredSubscribeAgainTo": "Your {name} has expired. Subscribe again to restore it.",
+  "@yourHasExpiredSubscribeAgainTo": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "yourIdPhotoAndSelfieFor": "Your ID photo and selfie for this attempt will be cleared and you will begin again from the ID step.",
+  "yourInformationIsStoredOnBagsakani": "Your information is stored on BagsakAni's servers and database. Access to your data requires your signed-in account, seller verification documents are kept in private storage, and passwords are hashed. No online service can promise perfect security, so please also protect your password and device.",
+  "yourLocationIsNoLongerBeing": "{message} Your location is no longer being sent.",
+  "@yourLocationIsNoLongerBeing": {
+    "placeholders": {
+      "message": {
+        "type": "Object?"
+      }
+    }
+  },
+  "yourMeetUpPointWasSent": "Your meet-up point was sent to the seller.",
+  "yourMessagesWithInThisConversation": "Your messages with {name} in this conversation will be deleted.",
+  "@yourMessagesWithInThisConversation": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "yourNameEmailAddressPhoneNumber": "Your name, email address, phone number, date of birth and profile photo.",
+  "yourOrderIsBeingPrepared": "Your order is being prepared",
+  "yourOrderIsOnTheWay": "Your order is on the way",
+  "yourOrderIsReady": "Your order is ready",
+  "yourOrderIsReadyForPickup": "Your order is ready for pickup",
+  "yourOrderIsReadyToHand": "Your order is ready to hand over where you agreed to meet",
+  "yourOrderIsReadyToMeet": "Your order is ready to meet",
+  "yourOrderIsReadyToPick": "Your order is ready to pick up",
+  "yourOrderMustContainAtLeast": "Your order must contain at least one item.",
+  "yourOrderWasPlaced": "Your order was placed",
+  "yourOwnBagsakaniAccountData": "Your own BagsakAni account data",
+  "yourPasswordAndSignInSo": "Your password and sign-in, so you can no longer log in.",
+  "yourPasswordHasBeenChangedSuccessfully": "Your password has been changed successfully.",
+  "yourPaymentIsWaitingForAdmin": "Your payment is waiting for admin verification.",
+  "yourPaymentIsWaitingForAdmin2": "Your {name} payment is waiting for admin verification.",
+  "@yourPaymentIsWaitingForAdmin2": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "yourPhoneNumberIsVerified": "Your phone number is verified",
+  "yourPhoneNumberIsVerified2": "Your phone number is verified.",
+  "yourPhoneNumberIsVerifiedWe": "Your phone number is verified. We are saving it to your BagsakAni account.",
+  "yourPhoneSCurrentLocation": "Your phone's current location",
+  "yourPhoneThatCanReceiveText": "• Your phone that can receive text messages\n• A valid Philippine government ID (not expired)\n• A bright place to take photos",
+  "yourPhotosAreSentSecurelyTo": "Your photos are sent securely to BagsakAni and checked by our ID verification partner. BagsakAni deletes your ID photo once your selfie has been compared and does not keep your selfie. We keep only the results.",
+  "yourPlan": "Your plan",
+  "yourPlanActivatesOnceItIs": "Your plan activates once it is approved.",
+  "yourPlanBecomesActiveOnlyAfter": "Your plan becomes active only after an admin verifies your payment.",
+  "yourPlanHasExpiredYourProducts": "Your {planName} plan has expired. Your products and data are kept — subscribe again to restore its benefits.",
+  "@yourPlanHasExpiredYourProducts": {
+    "placeholders": {
+      "planName": {
+        "type": "Object?"
+      }
+    }
+  },
+  "yourPrivacy": "Your privacy",
+  "yourQuestionsToWillAppearHere": "Your questions to {name} will appear here.",
+  "@yourQuestionsToWillAppearHere": {
+    "placeholders": {
+      "name": {
+        "type": "Object?"
+      }
+    }
+  },
+  "yourRequestIsWaitingForAdmin": "Your {planName} request is waiting for admin approval.",
+  "@yourRequestIsWaitingForAdmin": {
+    "placeholders": {
+      "planName": {
+        "type": "Object?"
+      }
+    }
+  },
+  "yourRequestWillBeWithdrawnAnd": "Your {planName} request will be withdrawn and will not be reviewed. If you already paid, contact support before cancelling.",
+  "@yourRequestWillBeWithdrawnAnd": {
+    "placeholders": {
+      "planName": {
+        "type": "Object?"
+      }
+    }
+  },
+  "yourReview": "Your review",
+  "yourReviewOptional": "Your review (optional)",
+  "yourRights": "Your rights",
+  "yourSales": "Your sales",
+  "yourSellerApplicationIsPendingVerification": "Your seller application is pending verification by an administrator. Please wait for approval before switching to Seller Mode.",
+  "yourSellerCanSeeYourCurrent": "Your seller can see your current location while you are traveling to the meet-up. Keep BagsakAni open while you travel.",
+  "yourSellerCannotSeeYourLive": "Your seller cannot see your live location.",
+  "yourSellerSeesWhereYouAre": "Your seller sees where you are until you stop sharing or the order ends.",
+  "yourSessionExpiredPleaseLogIn": "Your session expired. Please log in again to place this order.",
+  "yourSessionExpiredPleaseLogIn2": "Your session expired. Please log in again to see stores.",
+  "yourSessionExpiredPleaseLogIn3": "Your session expired. Please log in again to manage your store.",
+  "yourSessionExpiredPleaseLogIn4": "Your session expired. Please log in again to manage your shop location.",
+  "yourSessionHasExpiredPleaseLog": "Your session has expired. Please log in again.",
+  "yourSessionHasExpiredPleaseLog2": "Your session has expired. Please log in again to post your review.",
+  "yourSessionHasExpiredPleaseLog3": "Your session has expired. Please log out and log in again.",
+  "yourShop": "Your shop",
+  "yourShopIsNotOnThe": "Your shop is not on the map yet. Set your shop location so buyers can find you.",
+  "yourShopLocationIsSavedTo": "Your shop location is saved to your seller profile and shown to buyers on the BagsakAni Map. It is separate from your buyer location and delivery addresses.",
+  "yourShopLocationWasNotSaved": "Your shop location was not saved. {message}",
+  "@yourShopLocationWasNotSaved": {
+    "placeholders": {
+      "message": {
+        "type": "Object?"
+      }
+    }
+  },
+  "yourSignInEmailItCannot": "Your sign-in email. It cannot be changed here.",
+  "yourStore": "Your store",
+  "yourStoreHasBeenRemovedFrom": "Your store has been removed from the map.",
+  "yourStoreHasBeenSavedBuyers": "Your store has been saved. Buyers can now find you on the map.",
+  "yourStoreIsOnTheFree": "Your store is on the Free plan.",
+  "yourStoreIsVisibleToBuyers": "Your store is visible to buyers on the BagsakAni Map. Buyers can tap your pin to see your store, get directions, and shop your products.",
+  "yourStoreOnBuyersNearbyStores": "Your store on buyers' Nearby Stores map",
+  "yourStoreWillBeHiddenFrom": "Your store will be hidden from the buyers' Nearby Stores map. Your store details are kept, and you can place your pin again anytime to go live.",
+  "yourStoreWillSwitchToThe": "Your store will switch to the Free plan with a 10-active-product limit. Nothing is deleted; extra listings are hidden until you upgrade.",
+  "yourSubscriptionBecomesActiveOnlyAfter": "Your subscription becomes active only after an admin verifies your payment.",
+  "yourSubscriptionHasExpiredRenewIt": "Your subscription has expired. Renew it to use this feature again.",
+  "yourSubscriptionIsAwaitingAdminApproval": "Your subscription is awaiting admin approval. AI Freshness Check unlocks once it is approved.",
+  "yourSubscriptionIsAwaitingAdminApproval2": "Your subscription is awaiting admin approval. You can use this feature once it is approved.",
+  "yourSubscriptionIsAwaitingAdminApproval3": "Your subscription is awaiting admin approval. Freshness Scan unlocks once your plan is approved.",
+  "yourSubscriptionRequestWasNotApproved": "Your {planName} subscription request was not approved.",
+  "@yourSubscriptionRequestWasNotApproved": {
+    "placeholders": {
+      "planName": {
+        "type": "Object?"
+      }
+    }
+  },
+  "yourVerificationWasSent": "Your verification was sent.",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "statementOfAccount": "Statement of Account",
+  "statementOfAccountSubtitle": "Weekly sales, fees and earnings",
+  "sellerAgreement": "Seller Agreement",
+  "sellerAgreementSubtitle": "The rules for selling on BagsakAni",
+  "soaThisWeek": "This week so far",
+  "soaPastStatements": "Past statements",
+  "soaNoStatements": "No statements yet",
+  "soaNoStatementsMessage": "A statement is made every Monday for the week before, once you have completed sales.",
+  "soaCouldNotLoad": "Could not load your statements",
+  "soaCompletedSales": "Completed sales",
+  "soaGrossSales": "Gross sales",
+  "soaPlatformFees": "Platform fees",
+  "soaAdjustments": "Refunds & adjustments",
+  "soaOtherDeductions": "Other deductions",
+  "soaNetEarnings": "Net earnings",
+  "soaStatusPending": "Pending",
+  "soaStatusFinalized": "Finalized",
+  "soaStatusPaid": "Paid",
+  "soaTransactions": "Transactions",
+  "soaNoTransactions": "No transactions in this period.",
+  "soaDownloadPdf": "Download PDF",
+  "soaDeductions": "Deductions",
+  "soaStatementNumber": "Statement no.",
+  "soaLate": "Recorded late",
+  "soaWeekRule": "Each week runs Monday 12:00 AM to Sunday 11:59 PM, Philippine time. Totals are calculated by BagsakAni from your completed orders.",
+  "soaCannotDownload": "Could not download the PDF",
+  "soaViewDetails": "View details",
+  "soaPayout": "Payout",
+  "soaNotPaidYet": "Not paid yet",
+  "agreementCheckbox": "I have read and agree to the BagsakAni Seller Agreement.",
+  "agreementAccept": "Accept agreement",
+  "agreementScrollHint": "Scroll to the end of the agreement to continue.",
+  "agreementRequiredTitle": "Seller Agreement required",
+  "agreementRequiredMessage": "Please read and accept the BagsakAni Seller Agreement before you list products or handle orders.",
+  "agreementReadNow": "Read agreement",
+  "agreementAcceptedSnack": "Thank you. You can now sell on BagsakAni.",
+  "agreementUpdated": "The Seller Agreement was updated. Please review the new version.",
+  "agreementNone": "No Seller Agreement is in effect right now.",
+  "agreementCouldNotLoad": "Could not load the Seller Agreement",
+  "agreementWhatChanged": "What changed",
+  "errSellerAgreementRequired": "Please read and accept the BagsakAni Seller Agreement before selling.",
+  "soaGeneratedOn": "Generated {date}",
+  "@soaGeneratedOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object?"
+      }
+    }
+  },
+  "soaPaidOn": "Paid on {date}",
+  "@soaPaidOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object?"
+      }
+    }
+  },
+  "soaSellerIds": "Seller ID {sellerId} · Account ID {accountId}",
+  "@soaSellerIds": {
+    "placeholders": {
+      "sellerId": {
+        "type": "Object?"
+      },
+      "accountId": {
+        "type": "Object?"
+      }
+    }
+  },
+  "soaOrderNumber": "Order {number}",
+  "@soaOrderNumber": {
+    "placeholders": {
+      "number": {
+        "type": "Object?"
+      }
+    }
+  },
+  "soaCommissionRate": "Commission rate: {rate}%",
+  "@soaCommissionRate": {
+    "placeholders": {
+      "rate": {
+        "type": "Object?"
+      }
+    }
+  },
+  "agreementVersionLine": "Version {version} · Effective {date}",
+  "@agreementVersionLine": {
+    "placeholders": {
+      "version": {
+        "type": "Object?"
+      },
+      "date": {
+        "type": "Object?"
+      }
+    }
+  },
+  "agreementAcceptedOn": "You accepted version {version} on {date}.",
+  "@agreementAcceptedOn": {
+    "placeholders": {
+      "version": {
+        "type": "Object?"
+      },
+      "date": {
+        "type": "Object?"
+      }
+    }
+  },
+  "soaColumnDate": "Date",
+  "soaColumnOrder": "Order",
+  "soaColumnItem": "Item",
+  "soaColumnQty": "Qty",
+  "soaColumnGross": "Gross",
+  "soaColumnFee": "Fee",
+  "soaColumnNet": "Net",
+  "offlineBanner": "You're offline. Showing saved information where available.",
+  "offlineNeedsInternet": "You're offline. This needs an internet connection. Try again when you're back online.",
+  "saveDraft": "Save draft",
+  "draftSavedOnThisDevice": "Draft saved on this device. Photos aren't included in drafts.",
+  "restoreSavedDraftTitle": "Restore your saved draft?",
+  "restoreSavedDraftBody": "You saved a product draft on {date}. Photos aren't saved in drafts, so add them again before publishing.",
+  "@restoreSavedDraftBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreDraft": "Restore",
+  "discardDraft": "Discard draft",
+  "offlinePublishHint": "You're offline. Save a draft and publish it when you're back online."
+}

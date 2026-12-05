@@ -25,7 +25,8 @@ class CartDetailView(generics.RetrieveAPIView):
     def get_object(self):
         cart, _ = Cart.objects.prefetch_related(
             'items__product__seller',
-            'items__product__category'
+            'items__product__category',
+            'items__variant',
         ).get_or_create(user=self.request.user)
         return cart
 
@@ -61,8 +62,10 @@ class CartItemDetailView(generics.RetrieveUpdateDestroyAPIView):
     def get_queryset(self):
         user = self.request.user
         if user.is_authenticated and (user.is_staff or user.is_superuser or getattr(user, 'is_admin_user', False)):
-            return CartItem.objects.select_related('product', 'product__seller', 'cart').all()
-        return CartItem.objects.filter(cart__user=user).select_related('product', 'product__seller', 'cart')
+            return CartItem.objects.select_related('product', 'product__seller', 'variant', 'cart').all()
+        return CartItem.objects.filter(cart__user=user).select_related(
+            'product', 'product__seller', 'variant', 'cart'
+        )
 
     def get_serializer_class(self):
         if self.request.method in ['PATCH', 'PUT']:

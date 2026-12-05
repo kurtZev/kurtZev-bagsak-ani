@@ -2,6 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>BagSakAni uses your camera only when you tap "Take Photo" — to capture a product photo or your profile picture. Nothing is captured in the background.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>BagSakAni asks for your photo library only when you tap "Choose from Gallery" — so you can pick a product photo or profile picture yourself.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>BagSakAni saves a photo to your library only when you ask it to.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>BagSakAni uses your location only when you tap "Use My Location" — to show stores and farms near you and to pin your exact delivery drop-off. You are never tracked in the background.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

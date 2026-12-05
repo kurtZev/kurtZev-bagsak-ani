@@ -2,7 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../models/order.dart';
 import '../../services/order_service.dart';
+import '../../widgets/app_snackbar.dart';
+import '../location/location_map_view_screen.dart';
+import '../reviews/write_review_screen.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/skeleton/skeleton_layouts.dart';
+import '../../widgets/skeleton/skeleton.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/peso.dart';
+import 'package:bagsak_ani/widgets/confirm_dialog.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class TrackOrderScreen extends StatefulWidget {
   const TrackOrderScreen({super.key, this.order});
 
@@ -16,13 +26,6 @@ class TrackOrderScreen extends StatefulWidget {
 }
 
 class _TrackOrderScreenState extends State<TrackOrderScreen> {
-  static const Color darkGreen = Color(0xFF175B2A);
-  static const Color lightGreen = Color(0xFFEAF4EB);
-  static const Color background = Color(0xFFF7FAF7);
-  static const Color textDark = Color(0xFF26332A);
-  static const Color textGrey = Color(0xFF68736C);
-  static const Color borderColor = Color(0xFFDDE7DE);
-  static const Color pendingColor = Color(0xFFD9E2DB);
 
   Order? _currentOrder;
   bool _loading = true;
@@ -52,26 +55,97 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     });
   }
 
+  /// Pull-to-refresh re-reads the order from the server, so the tracker shows
+  /// whatever the seller has saved since this screen opened.
   Future<void> _refresh() async {
-    if (mounted) {
-      setState(() {
-        _loading = true;
-      });
-    }
-
-    await Future.delayed(const Duration(milliseconds: 350));
-
-    if (!mounted) {
+    final current = _currentOrder;
+    if (current == null) {
+      _loadOrder();
       return;
     }
+    try {
+      final fresh = await orderService.fetchOrder(current.id);
+      if (mounted) setState(() => _currentOrder = fresh);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        SnackBar(
+          content: Text(l10n.couldNotRefreshTheOrder),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
 
-    _loadOrder();
+  bool _busy = false;
+
+  Future<void> _receiveOrder(Order order) async {
+    if (_busy) return;
+    final confirmed = await confirmAction(
+      context,
+      title: l10n.didYouReceiveYourOrder,
+      message: l10n.thisCompletesTheOrderAndCannot,
+      confirmLabel: l10n.yesIReceivedIt,
+      cancelLabel: l10n.notYet,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      final updated = await orderService.receiveOrder(order.id);
+      if (!mounted) return;
+      setState(() => _currentOrder = updated);
+      if (updated.canReview) {
+        await navigator.push(
+          MaterialPageRoute(builder: (_) => WriteReviewScreen(order: updated)),
+        );
+      }
+    } on OrderActionException catch (e) {
+      if (!mounted) return;
+      if (e.current != null) setState(() => _currentOrder = e.current);
+      messenger.showAppSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showAppSnackBar(
+        SnackBar(
+          content: Text(l10n.couldNotUpdateTheOrderPlease),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// The same read-only map the seller opens from their order details, on
+  /// the drop-off point saved with this order.
+  void _openDeliveryMap(Order order) {
+    final delivery = order.deliveryLocation;
+    if (delivery == null || _busy) return;
+    final firstProduct = order.items.isNotEmpty ? order.items.first.product : null;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LocationMapViewScreen(
+          title: l10n.deliveryLocation,
+          deliveryLocation: delivery.point,
+          deliveryAddress: delivery.displayLabel,
+          deliveryInstructions: order.deliveryInstructions,
+          sellerLocation: firstProduct?.sellerLocationPoint,
+          sellerLabel: order.sellerName.isNotEmpty
+              ? order.sellerName
+              : l10n.farmSellerLocation,
+          sellerAddress: firstProduct?.sellerAddress ?? '',
+          distanceKm: order.estimatedDistanceKm,
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: AppColors.primaryBackground,
       appBar: _buildAppBar(),
       body: SafeArea(
         top: false,
@@ -79,12 +153,36 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 430),
             child: _loading
-                ? const Center(
-                    child: CircularProgressIndicator(color: darkGreen),
+                ? SkeletonList(
+                    padding: const EdgeInsets.all(AppSpace.lg),
+                    itemCount: 5,
+                    semanticLabel: l10n.loadingOrderTracking,
+                    // The order card, then its status timeline.
+                    itemBuilder: (_, index) => index == 0
+                        ? const SkeletonOrderCard(showAction: false)
+                        : const Padding(
+                            padding: EdgeInsets.only(bottom: AppSpace.lg),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SkeletonCircle(size: 28),
+                                SizedBox(width: AppSpace.lg),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      SkeletonText(fontSize: AppTextSize.body, widthFactor: 0.55),
+                                      SkeletonText(fontSize: AppTextSize.small, widthFactor: 0.35),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                   )
                 : RefreshIndicator(
-                    color: darkGreen,
-                    backgroundColor: Colors.white,
+                    color: AppColors.primaryGreen,
+                    backgroundColor: AppColors.surface,
                     onRefresh: _refresh,
                     child: _currentOrder == null
                         ? _buildEmptyState()
@@ -98,8 +196,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: AppColors.surface,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
@@ -107,112 +205,87 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
         onPressed: () {
           Navigator.of(context).maybePop();
         },
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          color: darkGreen,
-          size: 20,
+        tooltip: l10n.back,
+        icon: Icon(
+          Icons.arrow_back_rounded,
+          color: AppColors.primaryGreen,
+          size: 26,
         ),
       ),
-      title: const Text(
-        'Track Order',
-        style: TextStyle(
-          color: textDark,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-        ),
+      title: Text(
+        l10n.trackOrder,
+        style: context.text.titleLarge,
       ),
-      bottom: const PreferredSize(
+      bottom: PreferredSize(
         preferredSize: Size.fromHeight(1),
-        child: Divider(height: 1, thickness: 1, color: borderColor),
+        child: Divider(height: 1, thickness: 1, color: AppColors.border),
       ),
     );
   }
 
   Widget _buildEmptyState() {
     return ListView(
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: BouncingScrollPhysics(),
-      ),
-      padding: const EdgeInsets.fromLTRB(24, 45, 24, 40),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(AppSpace.xl, 45, AppSpace.xl, 40),
       children: [
-        const SizedBox(height: 30),
+        const SizedBox(height: AppSpace.xxl),
 
         Center(
           child: Container(
             width: 145,
             height: 145,
-            decoration: const BoxDecoration(
-              color: lightGreen,
+            decoration: BoxDecoration(
+              color: AppColors.elevatedSurface,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.local_shipping_outlined,
-              color: darkGreen,
+              color: AppColors.primaryGreen,
               size: 65,
             ),
           ),
         ),
 
-        const SizedBox(height: 30),
+        const SizedBox(height: AppSpace.xxl),
 
-        const Text(
-          'No orders yet',
+        Text(
+          l10n.noOrdersYet,
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: textDark,
-            fontSize: 24,
+            color: AppColors.primaryText,
+            fontSize: AppTextSize.headline,
             fontWeight: FontWeight.w800,
           ),
         ),
 
-        const SizedBox(height: 10),
-
-        const Text(
-          'You don’t have any orders to track right now.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: textGrey, fontSize: 15, height: 1.5),
-        ),
-
-        const SizedBox(height: 8),
-
-        const Text(
-          'Once you place an order, its delivery status will appear here.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: textGrey, fontSize: 14, height: 1.5),
-        ),
-
-        const SizedBox(height: 30),
+        const SizedBox(height: AppSpace.xxl),
 
         SizedBox(
           width: double.infinity,
-          height: 50,
           child: ElevatedButton(
             onPressed: () {
               Navigator.of(context).maybePop();
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: darkGreen,
-              foregroundColor: Colors.white,
-              elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
             ),
-            child: const Text(
-              'Continue Shopping',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            child: Text(
+              l10n.continueShopping,
+              style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700),
             ),
           ),
         ),
 
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.md),
 
         TextButton.icon(
           onPressed: _loading ? null : _refresh,
-          icon: const Icon(Icons.refresh_rounded, color: darkGreen),
-          label: const Text(
-            'Refresh orders',
-            style: TextStyle(color: darkGreen, fontWeight: FontWeight.w600),
+          icon: Icon(Icons.refresh_rounded, color: AppColors.primaryGreen),
+          label: Text(
+            l10n.refreshOrders,
+            style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w600),
           ),
         ),
       ],
@@ -221,148 +294,123 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
   Widget _buildTrackingState(Order order) {
     return ListView(
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: BouncingScrollPhysics(),
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 35),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xxl),
       children: [
-        const Text(
-          'Order ID',
+        Text(
+          l10n.order(order.orderNumber),
           style: TextStyle(
-            color: textGrey,
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
+            color: AppColors.secondaryText,
+            fontSize: AppTextSize.body,
+            fontWeight: FontWeight.w600,
           ),
         ),
 
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpace.xs),
 
         Text(
-          order.id,
-          style: const TextStyle(
-            color: textDark,
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-
-        const SizedBox(height: 14),
-
-        Text(
-          _statusTitle(order.status),
-          style: const TextStyle(
-            color: textDark,
-            fontSize: 22,
+          _statusTitle(order),
+          style: TextStyle(
+            color: AppColors.primaryText,
+            fontSize: AppTextSize.headline,
             fontWeight: FontWeight.w800,
           ),
         ),
 
-        const SizedBox(height: 5),
-
-        Text(
-          _statusDescription(order.status),
-          style: const TextStyle(color: textGrey, fontSize: 13, height: 1.45),
-        ),
-
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpace.lg),
 
         _buildStatusCard(order),
 
-        const SizedBox(height: 16),
+        if (OrderProgress.canReceive(order)) ...[
+          const SizedBox(height: AppSpace.lg),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _busy ? null : () => _receiveOrder(order),
+              icon: const Icon(Icons.inventory_2_outlined),
+              label: Text(l10n.orderReceived),
+            ),
+          ),
+        ],
+
+        if (order.isDelivery) ...[
+          const SizedBox(height: AppSpace.lg),
+          _buildDeliveryAddress(order),
+        ],
+
+        if (order.isMeetUp && order.meetupDetails.trim().isNotEmpty) ...[
+          const SizedBox(height: AppSpace.lg),
+          _buildMeetingPlace(order),
+        ],
+
+        const SizedBox(height: AppSpace.lg),
 
         _buildOrderInformation(order),
-
-        const SizedBox(height: 16),
-
-        _buildDeliveryCard(order),
-
-        const SizedBox(height: 16),
-
-        _buildDeliveryAddress(order),
-
-        const SizedBox(height: 16),
-
-        _buildMapCard(),
       ],
     );
   }
 
+  /// What each step means to the buyer, index-aligned with
+  /// [OrderProgress.stepsFor]. The third step depends on how the order is
+  /// handed over.
+  static List<String> _stepDetails(Order order) => [
+        l10n.yourOrderWasPlaced,
+        l10n.theSellerIsPreparingYourOrder,
+        switch (order.transactionMethod.toUpperCase()) {
+          'DELIVERY' => l10n.theSellerSentYourOrder,
+          'PICKUP' => l10n.yourOrderIsReadyToPick,
+          'MEET_UP' => l10n.yourOrderIsReadyToHand,
+          _ => l10n.yourOrderIsReady,
+        },
+        l10n.youReceivedYourOrder,
+      ];
+
   Widget _buildStatusCard(Order order) {
-    final status = order.status;
-
-    final bool isPreparing = status == OrderStatus.toShip;
-    final bool isOutForDelivery = status == OrderStatus.toReceive;
-    final bool isDelivered = status == OrderStatus.completed;
-    final bool isCancelled = status == OrderStatus.cancelled;
-
-    final bool prepared = isPreparing || isOutForDelivery || isDelivered;
+    final isCancelled = order.status == OrderStatus.cancelled;
+    final reached = OrderProgress.indexOf(order);
+    final steps = OrderProgress.stepsFor(order.transactionMethod);
+    final stepDetails = _stepDetails(order);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(15, 18, 15, 8),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.sm),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
-          _timelineItem(
-            title: 'Order Confirmed',
-            subtitle: 'Your order has been received',
-            completed: true,
-            isLast: false,
-          ),
-
-          _timelineItem(
-            title: 'Being Prepared',
-            subtitle: isPreparing
-                ? 'Farmer is preparing your order'
-                : isCancelled
-                ? 'Preparation stopped'
-                : 'Order preparation completed',
-            completed: prepared,
-            current: isPreparing,
-            isLast: false,
-          ),
-
-          _timelineItem(
-            title: 'Out for Delivery',
-            subtitle: isOutForDelivery
-                ? 'Your order is on the way'
-                : isDelivered
-                ? 'Order has been delivered'
-                : 'Pending',
-            completed: isOutForDelivery || isDelivered,
-            current: isOutForDelivery,
-            isLast: false,
-          ),
-
-          _timelineItem(
-            title: 'Delivered',
-            subtitle: isDelivered ? 'Order delivered successfully' : 'Pending',
-            completed: isDelivered,
-            isLast: true,
-          ),
+          // Steps up to the stored status are done; nothing past it is ticked.
+          for (var i = 0; i < steps.length; i++)
+            _timelineItem(
+              title: steps[i],
+              subtitle: i <= reached && !(isCancelled && i > 0)
+                  ? stepDetails[i]
+                  : l10n.pending,
+              completed: i <= reached,
+              current: i == reached && !isCancelled,
+              isLast: i == steps.length - 1,
+            ),
 
           if (isCancelled)
             Container(
-              margin: const EdgeInsets.only(top: 4, bottom: 10),
-              padding: const EdgeInsets.all(12),
+              margin: const EdgeInsets.only(top: AppSpace.xs, bottom: AppSpace.md),
+              padding: const EdgeInsets.all(AppSpace.md),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF1F1),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF1CCCC)),
+                color: AppColors.errorSoft,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: AppColors.error),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.cancel_outlined, color: Colors.red, size: 20),
-                  SizedBox(width: 9),
+                  Icon(Icons.cancel_outlined, color: AppColors.error, size: 20),
+                  SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: Text(
-                      'This order has been cancelled.',
+                      l10n.thisOrderHasBeenCancelled,
                       style: TextStyle(
-                        color: Color(0xFF9C3333),
-                        fontSize: 12,
+                        color: AppColors.error,
+                        fontSize: AppTextSize.caption,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -382,10 +430,11 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     bool current = false,
     required bool isLast,
   }) {
-    return SizedBox(
-      height: 76,
+    // IntrinsicHeight lets a row grow when its text wraps, while the
+    // connector line still stretches to meet the next step.
+    return IntrinsicHeight(
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
             width: 34,
@@ -396,16 +445,16 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                   height: 23,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: completed ? darkGreen : Colors.white,
+                    color: completed ? AppColors.primaryGreen : AppColors.surface,
                     border: Border.all(
-                      color: completed || current ? darkGreen : pendingColor,
+                      color: completed || current ? AppColors.primaryGreen : AppColors.border,
                       width: 2,
                     ),
                   ),
                   child: completed
-                      ? const Icon(
+                      ? Icon(
                           Icons.check_rounded,
-                          color: Colors.white,
+                          color: AppColors.onPrimary,
                           size: 15,
                         )
                       : current
@@ -413,8 +462,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                           child: Container(
                             width: 8,
                             height: 8,
-                            decoration: const BoxDecoration(
-                              color: darkGreen,
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryGreen,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -426,39 +475,42 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                   Expanded(
                     child: Container(
                       width: 2,
-                      color: completed ? darkGreen : const Color(0xFFE2E9E3),
+                      color: completed ? AppColors.primaryGreen : AppColors.border,
                     ),
                   ),
               ],
             ),
           ),
 
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
 
           Expanded(
-            child: Column(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? AppSpace.sm : AppSpace.xl),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
                   style: TextStyle(
-                    color: completed || current ? textDark : textGrey,
-                    fontSize: 14,
+                    color: completed || current ? AppColors.primaryText : AppColors.secondaryText,
+                    fontSize: AppTextSize.body,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
 
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
 
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    color: textGrey,
-                    fontSize: 11,
+                  style: TextStyle(
+                    color: AppColors.secondaryText,
+                    fontSize: AppTextSize.small,
                     height: 1.3,
                   ),
                 ),
               ],
+            ),
             ),
           ),
         ],
@@ -468,67 +520,52 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
   Widget _buildOrderInformation(Order order) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Order Information',
-            style: TextStyle(
-              color: textDark,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
+          _infoRow(l10n.payment, order.paymentMethod),
+
+          const SizedBox(height: AppSpace.md),
+
+          _infoRow(
+            order.items.length == 1 ? l10n.items1 : l10n.items(order.items.length),
+            formatPeso(order.subtotal),
           ),
 
-          const SizedBox(height: 15),
+          if (order.shipping > 0) ...[
+            const SizedBox(height: AppSpace.md),
+            _infoRow(l10n.deliveryFee, formatPeso(order.shipping)),
+          ],
 
-          _infoRow('Items', '${order.items.length} item(s)'),
+          const SizedBox(height: AppSpace.md),
 
-          const SizedBox(height: 10),
+          Divider(height: 1, color: AppColors.border),
 
-          _infoRow('Payment', order.paymentMethod),
-
-          const SizedBox(height: 12),
-
-          const Divider(height: 1, color: borderColor),
-
-          const SizedBox(height: 12),
-
-          _infoRow('Merchandise', '₱${order.subtotal.toStringAsFixed(2)}'),
-
-          const SizedBox(height: 8),
-
-          _infoRow('Shipping', '₱${order.shipping.toStringAsFixed(2)}'),
-
-          const SizedBox(height: 12),
-
-          const Divider(height: 1, color: borderColor),
-
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
 
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Total Payment',
-                style: TextStyle(
-                  color: textDark,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                child: Text(
+                  l10n.total,
+                  style: context.text.titleLarge,
                 ),
               ),
-              Text(
-                '₱${order.total.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  color: darkGreen,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
+              Flexible(
+                child: Text(
+                  formatPeso(order.total),
+                  style: TextStyle(
+                    color: AppColors.primaryGreen,
+                    fontSize: AppTextSize.title,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],
@@ -541,124 +578,22 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
   Widget _infoRow(String label, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(color: textGrey, fontSize: 13)),
+        Flexible(
+          child: Text(label, style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body)),
+        ),
 
-        const Spacer(),
-
-        const SizedBox(width: 20),
+        const SizedBox(width: AppSpace.xl),
 
         Flexible(
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: const TextStyle(
-              color: textDark,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            style: context.text.titleSmall,
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildDeliveryCard(Order order) {
-    final String arrival;
-
-    if (order.status == OrderStatus.toShip) {
-      arrival = 'Pending';
-    } else if (order.status == OrderStatus.toReceive) {
-      arrival = 'On the way';
-    } else if (order.status == OrderStatus.completed) {
-      arrival = 'Delivered';
-    } else if (order.status == OrderStatus.cancelled) {
-      arrival = 'Cancelled';
-    } else {
-      arrival = 'Pending';
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: const BoxDecoration(
-                  color: lightGreen,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.local_shipping_outlined,
-                  color: darkGreen,
-                  size: 25,
-                ),
-              ),
-
-              const SizedBox(width: 12),
-
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'BagsakAni Delivery',
-                      style: TextStyle(
-                        color: textDark,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    SizedBox(height: 3),
-                    Text(
-                      'Your order will be delivered to you',
-                      style: TextStyle(color: textGrey, fontSize: 11),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 13),
-
-          const Divider(height: 1, color: borderColor),
-
-          const SizedBox(height: 11),
-
-          Row(
-            children: [
-              const Icon(Icons.access_time_rounded, color: darkGreen, size: 18),
-
-              const SizedBox(width: 8),
-
-              const Text(
-                'Estimated Arrival',
-                style: TextStyle(color: textGrey, fontSize: 12),
-              ),
-
-              const Spacer(),
-
-              Text(
-                arrival,
-                style: const TextStyle(
-                  color: darkGreen,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 
@@ -666,11 +601,11 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     final address = order.address;
 
     return Container(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -678,56 +613,94 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           Container(
             width: 42,
             height: 42,
-            decoration: const BoxDecoration(
-              color: lightGreen,
+            decoration: BoxDecoration(
+              color: AppColors.elevatedSurface,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.location_on_outlined,
-              color: darkGreen,
+              color: AppColors.primaryGreen,
               size: 23,
             ),
           ),
 
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
 
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Delivery Address',
-                  style: TextStyle(
-                    color: textDark,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Text(
+                  l10n.deliveryAddress,
+                  style: context.text.titleMedium,
                 ),
 
-                const SizedBox(height: 5),
-
-                Text(
-                  address.fullName,
-                  style: const TextStyle(
-                    color: textDark,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                if (address.fullName.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.xs),
+                  Text(
+                    address.fullName,
+                    style: context.text.titleSmall,
                   ),
+                ],
+
+                if (address.displayAddress.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.xxs),
+                  Text(
+                    address.displayAddress,
+                    style: TextStyle(
+                      color: AppColors.primaryText,
+                      fontSize: AppTextSize.body,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+
+                if (order.hasDeliveryLocation) ...[
+                  const SizedBox(height: AppSpace.md),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _openDeliveryMap(order),
+                      icon: const Icon(Icons.map_outlined, size: 22),
+                      label: Text(l10n.viewOnMap),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The meeting place agreed with the seller, as stored on the order.
+  Widget _buildMeetingPlace(Order order) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpace.lg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.handshake_outlined, color: AppColors.primaryGreen, size: 23),
+          const SizedBox(width: AppSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.meetingPlace,
+                  style: context.text.titleMedium,
                 ),
-
-                const SizedBox(height: 3),
-
+                const SizedBox(height: AppSpace.xs),
                 Text(
-                  '${address.street}, '
-                  '${address.barangay}, '
-                  '${address.city}, '
-                  '${address.region}, '
-                  '${address.postalCode}',
-                  style: const TextStyle(
-                    color: textGrey,
-                    fontSize: 12,
-                    height: 1.4,
-                  ),
+                  order.meetupDetails.trim(),
+                  style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.body, height: 1.4),
                 ),
               ],
             ),
@@ -737,213 +710,27 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     );
   }
 
-  Widget _buildMapCard() {
-    return Container(
-      height: 155,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(child: CustomPaint(painter: _SimpleMapPainter())),
-
-          Positioned(
-            top: 52,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 13,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: darkGreen,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.15),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.location_on_rounded,
-                      color: Colors.white,
-                      size: 15,
-                    ),
-                    SizedBox(width: 5),
-                    Text(
-                      'Delivery route',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _statusTitle(OrderStatus status) {
-    if (status == OrderStatus.toShip) {
-      return 'Your order is being prepared';
+  String _statusTitle(Order order) {
+    if (order.awaitingHarvest) {
+      return l10n.waitingForTheHarvest;
     }
 
-    if (status == OrderStatus.toReceive) {
-      return 'Your order is on the way';
+    switch (order.status) {
+      case OrderStatus.toPay:
+        return l10n.orderPlaced2;
+      case OrderStatus.toShip:
+        return l10n.yourOrderIsBeingPrepared;
+      case OrderStatus.toReceive:
+        return switch (order.transactionMethod.toUpperCase()) {
+          'DELIVERY' => l10n.yourOrderIsOnTheWay,
+          'PICKUP' => l10n.yourOrderIsReadyForPickup,
+          'MEET_UP' => l10n.yourOrderIsReadyToMeet,
+          _ => l10n.yourOrderIsReady,
+        };
+      case OrderStatus.completed:
+        return l10n.orderReceived2;
+      case OrderStatus.cancelled:
+        return l10n.orderCancelled;
     }
-
-    if (status == OrderStatus.completed) {
-      return 'Order delivered';
-    }
-
-    if (status == OrderStatus.cancelled) {
-      return 'Order cancelled';
-    }
-
-    return 'Order status';
-  }
-
-  String _statusDescription(OrderStatus status) {
-    if (status == OrderStatus.toShip) {
-      return 'The seller is preparing your agricultural products.';
-    }
-
-    if (status == OrderStatus.toReceive) {
-      return 'Your order has been handed to the delivery rider.';
-    }
-
-    if (status == OrderStatus.completed) {
-      return 'Your order has been successfully delivered.';
-    }
-
-    if (status == OrderStatus.cancelled) {
-      return 'This order has been cancelled.';
-    }
-
-    return 'Your order status will appear here.';
-  }
-}
-
-class _SimpleMapPainter extends CustomPainter {
-  static const Color darkGreen = Color(0xFF175B2A);
-  static const Color darkerGreen = Color(0xFF124720);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final water = Paint()
-      ..color = const Color(0xFFAED5E3)
-      ..style = PaintingStyle.fill;
-
-    canvas.drawRect(Offset.zero & size, water);
-
-    final land = Paint()
-      ..color = const Color(0xFFB8CDAE)
-      ..style = PaintingStyle.fill;
-
-    final leftLand = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width * .40, 0)
-      ..lineTo(size.width * .32, size.height * .35)
-      ..lineTo(size.width * .40, size.height * .58)
-      ..lineTo(size.width * .27, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-
-    canvas.drawPath(leftLand, land);
-
-    final rightLand = Path()
-      ..moveTo(size.width * .72, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width, size.height)
-      ..lineTo(size.width * .68, size.height)
-      ..lineTo(size.width * .78, size.height * .55)
-      ..close();
-
-    canvas.drawPath(rightLand, land);
-
-    final road = Paint()
-      ..color = const Color(0xFF6B9990)
-      ..strokeWidth = 3
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final roadPath = Path()
-      ..moveTo(0, size.height * .75)
-      ..cubicTo(
-        size.width * .20,
-        size.height * .68,
-        size.width * .27,
-        size.height * .46,
-        size.width * .48,
-        size.height * .46,
-      )
-      ..cubicTo(
-        size.width * .67,
-        size.height * .46,
-        size.width * .76,
-        size.height * .29,
-        size.width,
-        size.height * .24,
-      );
-
-    canvas.drawPath(roadPath, road);
-
-    final route = Paint()
-      ..color = darkGreen
-      ..strokeWidth = 4
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final routePath = Path()
-      ..moveTo(size.width * .08, size.height * .80)
-      ..cubicTo(
-        size.width * .25,
-        size.height * .72,
-        size.width * .29,
-        size.height * .50,
-        size.width * .48,
-        size.height * .46,
-      )
-      ..cubicTo(
-        size.width * .67,
-        size.height * .43,
-        size.width * .77,
-        size.height * .29,
-        size.width * .94,
-        size.height * .25,
-      );
-
-    canvas.drawPath(routePath, route);
-
-    canvas.drawCircle(
-      Offset(size.width * .08, size.height * .80),
-      7,
-      Paint()..color = darkerGreen,
-    );
-
-    canvas.drawCircle(
-      Offset(size.width * .94, size.height * .25),
-      7,
-      Paint()..color = const Color(0xFFD34B4B),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return false;
   }
 }

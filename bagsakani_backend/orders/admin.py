@@ -1,5 +1,8 @@
 from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
+
+from admin_ui.display import model_status_badge
+
 from .models import Order, OrderItem
 
 
@@ -14,7 +17,7 @@ class OrderAdmin(admin.ModelAdmin):
     list_display = (
         'order_number',
         'get_buyer_email',
-        'status',
+        'status_badge',
         'payment_method',
         'total_amount',
         'created_at',
@@ -32,7 +35,11 @@ class OrderAdmin(admin.ModelAdmin):
             'fields': ('subtotal', 'shipping_fee', 'total_amount')
         }),
         (_('Delivery Details'), {
-            'fields': ('recipient_name', 'recipient_phone', 'delivery_address', 'delivery_notes', 'tracking_number')
+            'fields': (
+                'recipient_name', 'recipient_phone', 'delivery_address',
+                'delivery_latitude', 'delivery_longitude',
+                'delivery_notes', 'tracking_number',
+            )
         }),
         (_('Timestamps'), {
             'fields': ('created_at', 'updated_at')
@@ -43,3 +50,7 @@ class OrderAdmin(admin.ModelAdmin):
     @admin.display(description='Buyer Email', ordering='user__email')
     def get_buyer_email(self, obj):
         return obj.user.email
+
+    @admin.display(description='Status', ordering='status')
+    def status_badge(self, obj):
+        return model_status_badge(obj)

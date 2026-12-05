@@ -10,13 +10,21 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+from config.health import healthz
+from config.throttling import rate_limit_admin_login
+
+# The admin login form is plain Django, outside DRF throttling.
+admin.site.login = rate_limit_admin_login(admin.site.login)
+
 urlpatterns = [
+    path('healthz', healthz, name='healthz'),
     path('admin/', admin.site.urls),
     path('api/auth/', include('accounts.urls_auth')),
     path('api/users/', include('accounts.urls_users')),
     path('api/sellers/', include('sellers.urls')),
     path('api/seller/', include('sellers.urls')),
     path('api/admin/sellers/', include('sellers.urls_admin')),
+    path('api/seller-verification/', include('seller_verification.urls')),
     path('api/categories/', include('products.urls_categories')),
     path('api/products/', include('products.urls')),
     path('api/cart/', include('cart.urls')),
@@ -24,6 +32,16 @@ urlpatterns = [
     path('api/payment-methods/', include('payments.urls')),
     path('api/orders/', include('orders.urls')),
     path('api/subscriptions/', include('subscriptions.urls')),
+    path('api/admin/subscriptions/', include('subscriptions.urls_admin')),
+    path('api/notifications/', include('notifications.urls')),
+    path('api/chat/', include('chat.urls')),
+    path('api/reviews/', include('reviews.urls')),
+    path('api/analytics/', include('analytics.urls')),
+    path('api/knowledge-base/', include('knowledge_base.urls')),
+    path('api/ai/', include('assistant.urls')),
+    path('api/seller-agreement/', include('agreements.urls')),
+    path('api/statements/', include('statements.urls')),
+    path('api/admin/statements/', include('statements.urls_admin')),
 ]
 
 # Serve media and static files during development

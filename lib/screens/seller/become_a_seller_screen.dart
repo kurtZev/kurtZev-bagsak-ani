@@ -1,33 +1,26 @@
 import 'package:flutter/material.dart';
 
 import 'seller_registration_screen.dart';
+import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class BecomeASellerScreen extends StatelessWidget {
   const BecomeASellerScreen({super.key});
 
 
-  // COLORS
-
-
-  static const Color darkGreen = Color(0xFF194D22);
-  static const Color lightGreen = Color(0xFFF1F8F2);
-  static const Color iconGreen = Color(0xFFEAF5EC);
-  static const Color borderGreen = Color(0xFFDCE8DE);
-  static const Color textDark = Color(0xFF27352B);
-  static const Color textGrey = Color(0xFF68736B);
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: AppColors.primaryBackground,
 
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: const BoxConstraints(maxWidth: 750),
 
             child: Scaffold(
-              backgroundColor: Colors.white,
+              backgroundColor: AppColors.primaryBackground,
 
               body: Column(
                 children: [
@@ -37,41 +30,44 @@ class BecomeASellerScreen extends StatelessWidget {
                   Container(
                     height: 64,
 
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
 
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
 
                       border: Border(
-                        bottom: BorderSide(color: Color(0xFFE1E8E2)),
+                        bottom: BorderSide(color: AppColors.border),
                       ),
                     ),
 
                     child: Row(
                       children: [
                         IconButton(
+                          tooltip: l10n.back,
                           onPressed: () {
                             Navigator.pop(context);
                           },
 
                           padding: EdgeInsets.zero,
 
-                          icon: const Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            color: darkGreen,
+                          icon: Icon(
+                            Icons.arrow_back_rounded,
+                            color: AppColors.primaryGreen,
                             size: 22,
                           ),
                         ),
 
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpace.sm),
 
-                        const Text(
-                          'Become a Seller',
-
-                          style: TextStyle(
-                            color: darkGreen,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
+                        Flexible(
+                          child: Text(
+                            l10n.becomeASeller,
+  
+                            style: TextStyle(
+                              color: AppColors.primaryGreen,
+                              fontSize: AppTextSize.bodyLarge,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
@@ -83,9 +79,8 @@ class BecomeASellerScreen extends StatelessWidget {
                   // =========================================================
                   Expanded(
                     child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
 
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
 
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,12 +92,12 @@ class BecomeASellerScreen extends StatelessWidget {
                           Container(
                             width: double.infinity,
 
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.all(AppSpace.lg),
 
                             decoration: BoxDecoration(
-                              color: lightGreen,
+                              color: AppColors.elevatedSurface,
 
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
                             ),
 
                             child: Column(
@@ -113,7 +108,7 @@ class BecomeASellerScreen extends StatelessWidget {
                                 // FARMER IMAGE
                                 // ===========================================
                                 ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(AppRadius.md),
 
                                   child: Image.asset(
                                     'assets/images/farmer.jpg',
@@ -129,16 +124,16 @@ class BecomeASellerScreen extends StatelessWidget {
                                         height: 135,
 
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFDCEBDD),
+                                          color: AppColors.border,
 
                                           borderRadius: BorderRadius.circular(
                                             10,
                                           ),
                                         ),
 
-                                        child: const Icon(
+                                        child: Icon(
                                           Icons.agriculture_rounded,
-                                          color: darkGreen,
+                                          color: AppColors.primaryGreen,
                                           size: 55,
                                         ),
                                       );
@@ -146,34 +141,33 @@ class BecomeASellerScreen extends StatelessWidget {
                                   ),
                                 ),
 
-                                const SizedBox(height: 15),
+                                const SizedBox(height: AppSpace.lg),
 
                                 // ===========================================
                                 // TITLE
                                 // ===========================================
-                                const Text(
-                                  'Start Selling Your Fresh\nProduce',
+                                Text(
+                                  l10n.startSellingYourFreshProduce,
 
                                   style: TextStyle(
-                                    color: darkGreen,
-                                    fontSize: 18,
+                                    color: AppColors.primaryGreen,
+                                    fontSize: AppTextSize.title,
                                     height: 1.25,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
 
-                                const SizedBox(height: 7),
+                                const SizedBox(height: AppSpace.sm),
 
                                 // ===========================================
                                 // DESCRIPTION
                                 // ===========================================
-                                const Text(
-                                  'Join 500+ local farmers on BagsakAni '
-                                  'and reach thousands of buyers in your area.',
+                                Text(
+                                  l10n.sellYourHarvestStraightToBuyers,
 
                                   style: TextStyle(
-                                    color: textGrey,
-                                    fontSize: 11,
+                                    color: AppColors.secondaryText,
+                                    fontSize: AppTextSize.small,
                                     height: 1.45,
                                     fontWeight: FontWeight.w400,
                                   ),
@@ -182,22 +176,22 @@ class BecomeASellerScreen extends StatelessWidget {
                             ),
                           ),
 
-                          const SizedBox(height: 22),
+                          const SizedBox(height: AppSpace.xl),
 
                           // =================================================
                           // WHY SELL SECTION
                           // =================================================
-                          const Text(
-                            'Why Sell on BagsakAni?',
+                          Text(
+                            l10n.whySellOnBagsakani,
 
                             style: TextStyle(
-                              color: textDark,
-                              fontSize: 14,
+                              color: AppColors.primaryText,
+                              fontSize: AppTextSize.body,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
 
-                          const SizedBox(height: 11),
+                          const SizedBox(height: AppSpace.md),
 
                           // =================================================
                           // BENEFIT 1
@@ -205,14 +199,13 @@ class BecomeASellerScreen extends StatelessWidget {
                           _SellerBenefitCard(
                             icon: Icons.people_outline_rounded,
 
-                            title: 'Reach More Buyers',
+                            title: l10n.buyersNearYou,
 
                             description:
-                                'Instantly connect with thousands of local '
-                                'families, households, and wholesalers.',
+                                l10n.buyersInYourDistrictFindYour,
                           ),
 
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.md),
 
                           // =================================================
                           // BENEFIT 2
@@ -220,29 +213,27 @@ class BecomeASellerScreen extends StatelessWidget {
                           _SellerBenefitCard(
                             icon: Icons.currency_exchange_rounded,
 
-                            title: 'Fair Pricing',
+                            title: l10n.fairPricing,
 
                             description:
-                                'No middlemen cuts. Set your own prices and '
-                                'keep 100% of your hard-earned profits.',
+                                l10n.setYourOwnPricesAndSell,
                           ),
 
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.md),
 
                           // =================================================
                           // BENEFIT 3
                           // =================================================
                           _SellerBenefitCard(
-                            icon: Icons.local_shipping_outlined,
+                            icon: Icons.local_offer_outlined,
 
-                            title: 'Easy Delivery',
+                            title: l10n.sellSurplusFast,
 
                             description:
-                                'Our logistics partners handle regional pickup '
-                                'and delivery directly from your farm.',
+                                l10n.lowerThePriceWithBagsakPresyo,
                           ),
 
-                          const SizedBox(height: 22),
+                          const SizedBox(height: AppSpace.xl),
                         ],
                       ),
                     ),
@@ -254,39 +245,28 @@ class BecomeASellerScreen extends StatelessWidget {
                   Container(
                     width: double.infinity,
 
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.lg),
 
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
 
-                      border: Border(top: BorderSide(color: Color(0xFFE5EAE6))),
+                      border: Border(top: BorderSide(color: AppColors.border)),
                     ),
 
                     child: SizedBox(
                       width: double.infinity,
-                      height: 40,
 
                       child: ElevatedButton(
                         onPressed: () {
                           _registerAsSeller(context);
                         },
 
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: darkGreen,
-                          foregroundColor: Colors.white,
 
-                          elevation: 0,
-
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-
-                        child: const Text(
-                          'Register as Seller',
+                        child: Text(
+                          l10n.registerAsSeller,
 
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: AppTextSize.body,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -330,24 +310,20 @@ class _SellerBenefitCard extends StatelessWidget {
     required this.description,
   });
 
-  static const Color darkGreen = Color(0xFF194D22);
-  static const Color iconGreen = Color(0xFFEAF5EC);
-  static const Color borderGreen = Color(0xFFDCE8DE);
-  static const Color textGrey = Color(0xFF68736B);
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
 
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
 
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
 
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
 
-        border: Border.all(color: borderGreen, width: 1),
+        border: Border.all(color: AppColors.border, width: 1),
       ),
 
       child: Row(
@@ -361,15 +337,15 @@ class _SellerBenefitCard extends StatelessWidget {
             width: 38,
             height: 38,
 
-            decoration: const BoxDecoration(
-              color: iconGreen,
+            decoration: BoxDecoration(
+              color: AppColors.elevatedSurface,
               shape: BoxShape.circle,
             ),
 
-            child: Icon(icon, color: darkGreen, size: 20),
+            child: Icon(icon, color: AppColors.primaryGreen, size: 20),
           ),
 
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
 
           // =========================================================
           // TEXT
@@ -382,21 +358,21 @@ class _SellerBenefitCard extends StatelessWidget {
                 Text(
                   title,
 
-                  style: const TextStyle(
-                    color: darkGreen,
-                    fontSize: 12,
+                  style: TextStyle(
+                    color: AppColors.primaryGreen,
+                    fontSize: AppTextSize.small,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
 
-                const SizedBox(height: 3),
+                const SizedBox(height: AppSpace.xs),
 
                 Text(
                   description,
 
-                  style: const TextStyle(
-                    color: textGrey,
-                    fontSize: 9.5,
+                  style: TextStyle(
+                    color: AppColors.secondaryText,
+                    fontSize: AppTextSize.small,
                     height: 1.35,
                     fontWeight: FontWeight.w400,
                   ),

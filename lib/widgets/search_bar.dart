@@ -1,24 +1,46 @@
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class AppSearchBar extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String>? onChanged;
 
-  const AppSearchBar({super.key, required this.controller, this.onChanged});
+  /// Placeholder text; product search unless a screen says otherwise.
+  final String? hintText;
+
+  const AppSearchBar({
+    super.key,
+    required this.controller,
+    this.onChanged,
+    this.hintText,
+  });
 
   @override
   Widget build(BuildContext context) {
+    // Its own transparent Material, so the field also works on screens that
+    // are not inside a Scaffold (e.g. Categories shown on its own).
+    return Material(
+      type: MaterialType.transparency,
+      child: _field(),
+    );
+  }
+
+  Widget _field() {
     return TextField(
       controller: controller,
       onChanged: onChanged,
+      textInputAction: TextInputAction.search,
+      style: const TextStyle(fontSize: AppTextSize.bodyLarge),
       decoration: InputDecoration(
-        prefixIcon: const Icon(Icons.search),
-        hintText: 'Search fruits, vegetables...',
+        prefixIcon: Icon(Icons.search, size: 26, color: AppColors.primaryGreen),
+        hintText: hintText ?? l10n.searchProducts,
         filled: true,
-        fillColor: const Color(0xFFF3F8F4),
+        fillColor: AppColors.inputBackground,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFD9E5DC)),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderSide: BorderSide(color: AppColors.border),
         ),
       ),
     );

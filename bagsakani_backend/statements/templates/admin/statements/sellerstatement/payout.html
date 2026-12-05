@@ -1,0 +1,57 @@
+{% extends "admin_ui/review_base.html" %}
+
+{% block form_action %}{% url 'admin:statements_sellerstatement_payout' statement.pk %}{% endblock %}
+
+{% block review_intro %}
+  {% if statement.status == 'PAID' %}
+    <div class="ba-callout ba-callout-reject">
+      <p>Reverting marks this statement <strong>not paid</strong> again. Use it only to correct a mistake. Your reason is saved in the financial audit log.</p>
+    </div>
+  {% else %}
+    <div class="ba-callout ba-callout-accept">
+      <p>Mark this statement as paid only after the seller's net earnings have been settled. The change is saved in the financial audit log and the seller sees the statement as <strong>Paid</strong>.</p>
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block review_details %}
+  <article class="ba-panel ba-request">
+    <header class="ba-request-head">
+      <div>
+        <h2 class="ba-request-title">{{ statement.statement_number }}</h2>
+        <p class="ba-muted">{{ statement.seller_name }} &middot; seller ID {{ statement.seller_id }}</p>
+      </div>
+      <span class="status-badge">{{ statement.get_status_display }}</span>
+    </header>
+    <dl class="ba-facts">
+      <div><dt>Period</dt><dd>{{ statement.period_start|date:"M d" }} &ndash; {{ statement.period_end|date:"M d, Y" }}</dd></div>
+      <div><dt>Completed sales</dt><dd>{{ statement.completed_sales_count }}</dd></div>
+      <div><dt>Gross sales</dt><dd>&#8369;{{ statement.gross_sales }}</dd></div>
+      <div><dt>Platform fees</dt><dd>&#8369;{{ statement.platform_fees }}</dd></div>
+      <div><dt>Refunds &amp; adjustments</dt><dd>&#8369;{{ statement.refunds_adjustments }}</dd></div>
+      <div><dt>Net earnings</dt><dd><strong>&#8369;{{ statement.net_earnings }}</strong></dd></div>
+      {% if statement.paid_at %}<div><dt>Paid at</dt><dd>{{ statement.paid_at }}</dd></div>{% endif %}
+      {% if statement.payout_reference %}<div><dt>Reference</dt><dd class="ba-mono">{{ statement.payout_reference }}</dd></div>{% endif %}
+    </dl>
+  </article>
+{% endblock %}
+
+{% block review_fields %}
+  {% if statement.status == 'PAID' %}
+    <label for="id_reason">Reason for reverting (required)</label>
+    <textarea id="id_reason" name="reason" rows="3" required></textarea>
+  {% elif statement.status == 'FINALIZED' %}
+    <label for="id_reference">Payment reference (optional)</label>
+    <input id="id_reference" name="reference" maxlength="120" type="text">
+    <label for="id_note">Note (optional)</label>
+    <textarea id="id_note" name="note" rows="2"></textarea>
+  {% endif %}
+{% endblock %}
+
+{% block review_submit %}
+  {% if statement.status == 'PAID' %}
+    {% include "admin_ui/submit_button.html" with tone="reject" label="Revert to unpaid" loading_label="Saving…" confirm_title="Revert this payment?" confirm_body="The statement will show as not paid." %}
+  {% elif statement.status == 'FINALIZED' %}
+    {% include "admin_ui/submit_button.html" with tone="accept" label="Mark as paid" loading_label="Saving…" confirm_title="Mark as paid?" confirm_body="The seller will see this statement as Paid." %}
+  {% endif %}
+{% endblock %}

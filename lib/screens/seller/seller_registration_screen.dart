@@ -1,12 +1,17 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/utils/local_image.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import 'application_submitted_screen.dart';
+import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../theme/app_colors.dart';
 
+import 'package:bagsak_ani/theme/app_tokens.dart';
+import 'package:bagsak_ani/utils/error_text.dart';
+import 'package:bagsak_ani/localization/l10n.dart';
 class SellerRegistrationScreen extends StatefulWidget {
   const SellerRegistrationScreen({super.key});
 
@@ -16,13 +21,6 @@ class SellerRegistrationScreen extends StatefulWidget {
 }
 
 class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
-  // COLORS
-  static const Color darkGreen = Color(0xFF194D22);
-  static const Color lightGreen = Color(0xFFF1F8F2);
-  static const Color borderGreen = Color(0xFFDCE8DE);
-  static const Color textDark = Color(0xFF344238);
-  static const Color textGrey = Color(0xFF68736B);
-
   // FORM KEY
   final _formKey = GlobalKey<FormState>();
 
@@ -72,8 +70,25 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
     'Other Farm Produce',
   ];
 
+  /// [produceTypes] are sent to the backend as written; only the menu text
+  /// follows the app language.
+  static String _produceLabel(String type) => switch (type) {
+        'Vegetables' => l10n.vegetables,
+        'Fruits' => l10n.fruits,
+        'Root Crops' => l10n.rootCrops,
+        'Herbs & Spices' => l10n.herbsSpices,
+        'Rice & Grains' => l10n.riceGrains,
+        'Corn' => l10n.corn,
+        'Organic Produce' => l10n.organicProduce,
+        'Highland Vegetables' => l10n.highlandVegetables,
+        'Other Farm Produce' => l10n.otherFarmProduce,
+        _ => type,
+      };
+
   // IMAGE PICKER STATUS
-  File? _pickedDocumentFile;
+  // XFile rather than dart:io File, so the picked photo also works on
+  // Flutter Web (where its path is a blob: URL, not a file).
+  XFile? _pickedDocumentFile;
   bool _isSubmitting = false;
 
   @override
@@ -117,43 +132,43 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
   Future<void> _showDocumentSourceSheet() async {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.lg, horizontal: AppSpace.xl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Attach Verification Document',
+              Text(
+                l10n.attachVerificationDocument,
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: AppTextSize.body,
                   fontWeight: FontWeight.bold,
-                  color: darkGreen,
+                  color: AppColors.primaryGreen,
                 ),
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: AppSpace.sm),
               Text(
                 _sellerType == 'FARMER'
-                    ? 'Take a clear photo of your Farmer ID, Gov ID, or Barangay Cert'
-                    : 'Take a clear photo of your DTI/SEC permit or Business Permit',
-                style: const TextStyle(fontSize: 12, color: textGrey),
+                    ? l10n.takeAClearPhotoOfYour
+                    : l10n.takeAClearPhotoOfYour2,
+                style: context.text.bodySmall,
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: AppSpace.lg),
               ListTile(
                 leading: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(AppSpace.sm),
                   decoration: BoxDecoration(
-                    color: lightGreen,
-                    borderRadius: BorderRadius.circular(8),
+                    color: AppColors.elevatedSurface,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
-                  child: const Icon(Icons.camera_alt_outlined, color: darkGreen),
+                  child: Icon(Icons.camera_alt_outlined, color: AppColors.primaryGreen),
                 ),
-                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                title: Text(l10n.takePhotoWithCamera, style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTextSize.body)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _pickImage(ImageSource.camera);
@@ -161,14 +176,14 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
               ),
               ListTile(
                 leading: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(AppSpace.sm),
                   decoration: BoxDecoration(
-                    color: lightGreen,
-                    borderRadius: BorderRadius.circular(8),
+                    color: AppColors.elevatedSurface,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
-                  child: const Icon(Icons.photo_library_outlined, color: darkGreen),
+                  child: Icon(Icons.photo_library_outlined, color: AppColors.primaryGreen),
                 ),
-                title: const Text('Choose from Photo Gallery', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                title: Text(l10n.chooseFromPhotoGallery, style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTextSize.body)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _pickImage(ImageSource.gallery);
@@ -193,15 +208,15 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
 
       if (image != null) {
         setState(() {
-          _pickedDocumentFile = File(image.path);
+          _pickedDocumentFile = image;
         });
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
-            content: Text('Could not open image picker: $e'),
-            backgroundColor: Colors.redAccent,
+            content: Text(l10n.couldNotOpenYourCameraOr),
+            backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -218,10 +233,11 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
     }
 
     if (selectedProduce == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select the primary type of produce.'),
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        SnackBar(
+          content: Text(l10n.pleaseSelectThePrimaryTypeOf),
           behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.error,
         ),
       );
       return;
@@ -246,14 +262,15 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       await auth.registerSeller(
         fields: fields,
         filePath: _pickedDocumentFile?.path,
+        fileName: _pickedDocumentFile?.name,
       );
 
       if (mounted) {
         setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Seller application submitted! Awaiting admin verification.'),
-            backgroundColor: Color(0xFF194D22),
+        ScaffoldMessenger.of(context).showAppSnackBar(
+          SnackBar(
+            content: Text(l10n.sellerApplicationSubmittedAwaitingAdminVerification),
+            backgroundColor: AppColors.primaryGreen,
             duration: Duration(seconds: 3),
             behavior: SnackBarBehavior.floating,
           ),
@@ -269,16 +286,14 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
 
-      String errorMsg = e.toString();
-      if (errorMsg.contains('ApiException:')) {
-        errorMsg = errorMsg.replaceAll('ApiException:', '').trim();
-      }
+      final errorMsg = friendlyError(
+          e, l10n.couldNotSendYourApplicationCheck);
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
           content: Text(errorMsg),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: const Color(0xFFD32F2F),
+          backgroundColor: AppColors.error,
         ),
       );
     }
@@ -288,43 +303,46 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
+            constraints: const BoxConstraints(maxWidth: 750),
             child: Scaffold(
-              backgroundColor: Colors.white,
+              backgroundColor: AppColors.primaryBackground,
               body: Column(
                 children: [
                   // HEADER
                   Container(
                     height: 58,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
                       border: Border(
-                        bottom: BorderSide(color: Color(0xFFE1E8E2)),
+                        bottom: BorderSide(color: AppColors.border),
                       ),
                     ),
                     child: Row(
                       children: [
                         IconButton(
+                          tooltip: l10n.back,
                           onPressed: () => Navigator.pop(context),
                           padding: EdgeInsets.zero,
-                          icon: const Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            color: darkGreen,
+                          icon: Icon(
+                            Icons.arrow_back_rounded,
+                            color: AppColors.primaryGreen,
                             size: 20,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'Seller Registration & Verification',
-                          style: TextStyle(
-                            color: darkGreen,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                        const SizedBox(width: AppSpace.sm),
+                        Flexible(
+                          child: Text(
+                            l10n.sellerRegistrationVerification,
+                            style: TextStyle(
+                              color: AppColors.primaryGreen,
+                              fontSize: AppTextSize.bodyLarge,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
@@ -336,77 +354,76 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                     child: Form(
                       key: _formKey,
                       child: SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                        padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.lg, AppSpace.xl, AppSpace.xl),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // ==================================================
                             // 1. SELLER CATEGORY / TIER SELECTOR
                             // ==================================================
-                            const Text(
-                              'Choose Seller Category',
+                            Text(
+                              l10n.chooseSellerCategory,
                               style: TextStyle(
-                                color: textDark,
-                                fontSize: 13,
+                                color: AppColors.primaryText,
+                                fontSize: AppTextSize.body,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Select the category that best describes your farm or store.',
-                              style: TextStyle(color: textGrey, fontSize: 11),
+                            const SizedBox(height: AppSpace.sm),
+                            Text(
+                              l10n.selectTheCategoryThatBestDescribes,
+                              style: context.text.bodySmall,
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: AppSpace.md),
 
                             _buildSellerTypeSelector(),
 
-                            const SizedBox(height: 18),
-                            const Divider(height: 1, color: Color(0xFFE5EAE6)),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: AppSpace.lg),
+                            Divider(height: 1, color: AppColors.border),
+                            const SizedBox(height: AppSpace.lg),
 
                             // ==================================================
                             // 2. FARM / SHOP DETAILS
                             // ==================================================
-                            const Text(
-                              'Farm & Contact Information',
+                            Text(
+                              l10n.farmContactInformation,
                               style: TextStyle(
-                                color: textDark,
-                                fontSize: 13,
+                                color: AppColors.primaryText,
+                                fontSize: AppTextSize.body,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
 
-                            _buildLabel(_sellerType == 'FARMER' ? 'Farm Name' : 'Business / Cooperative Name'),
+                            _buildLabel(_sellerType == 'FARMER' ? l10n.farmName : l10n.businessCooperativeName),
                             _buildTextField(
                               controller: farmNameController,
-                              hintText: _sellerType == 'FARMER' ? "e.g. Mario's Organic Highland Farm" : "e.g. Benguet Agri Growers Cooperative",
+                              hintText: _sellerType == 'FARMER' ? l10n.eGMangRamonSFarm : l10n.eGDingleFarmersCooperative,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return 'This field is required';
+                                  return l10n.thisFieldIsRequired;
                                 }
                                 return null;
                               },
                             ),
 
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
 
-                            _buildLabel(_sellerType == 'FARMER' ? "Farmer's Full Name" : "Authorized Representative Name"),
+                            _buildLabel(_sellerType == 'FARMER' ? l10n.farmerSFullName : l10n.authorizedRepresentativeName),
                             _buildTextField(
                               controller: ownerNameController,
-                              hintText: 'e.g. Mario Benguet',
+                              hintText: l10n.eGJuanDelaCruz,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return "Name is required";
+                                  return l10n.nameIsRequired;
                                 }
                                 return null;
                               },
                             ),
 
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
 
-                            _buildLabel('Contact Number'),
+                            _buildLabel(l10n.contactNumber2),
                             _buildTextField(
                               controller: contactController,
                               hintText: '917 123 4567',
@@ -414,52 +431,52 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                               prefixText: '+63  ',
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return 'Contact number is required';
+                                  return l10n.contactNumberIsRequired;
                                 }
                                 return null;
                               },
                             ),
 
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
 
-                            _buildLabel('Email Address'),
+                            _buildLabel(l10n.emailAddress),
                             _buildTextField(
                               controller: emailController,
-                              hintText: 'e.g. mario@email.com',
+                              hintText: l10n.eGMarioEmailCom,
                               keyboardType: TextInputType.emailAddress,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return 'Email address is required';
+                                  return l10n.emailAddressIsRequired;
                                 }
                                 if (!value.contains('@')) {
-                                  return 'Enter a valid email address';
+                                  return l10n.enterAValidEmailAddress;
                                 }
                                 return null;
                               },
                             ),
 
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
 
-                            _buildLabel('Farm Location / Store Address'),
+                            _buildLabel(l10n.farmLocationStoreAddress),
                             _buildTextField(
                               controller: locationController,
-                              hintText: 'e.g. Barangay Balili, La Trinidad, Benguet',
+                              hintText: l10n.eGBrgyPoblacionDingleIloilo,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return 'Location is required';
+                                  return l10n.locationIsRequired;
                                 }
                                 return null;
                               },
                             ),
 
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
 
-                            _buildLabel('Primary Type of Produce'),
+                            _buildLabel(l10n.primaryTypeOfProduce),
                             _buildProduceDropdown(),
 
-                            const SizedBox(height: 18),
-                            const Divider(height: 1, color: Color(0xFFE5EAE6)),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: AppSpace.lg),
+                            Divider(height: 1, color: AppColors.border),
+                            const SizedBox(height: AppSpace.lg),
 
                             // ==================================================
                             // 3. VERIFICATION DETAILS
@@ -469,44 +486,46 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                                 Icon(
                                   _sellerType == 'FARMER' ? Icons.eco_rounded : Icons.verified_user_rounded,
                                   size: 16,
-                                  color: darkGreen,
+                                  color: AppColors.primaryGreen,
                                 ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  _sellerType == 'FARMER' ? 'Farmer Verification' : 'Business Verification',
-                                  style: const TextStyle(
-                                    color: textDark,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
+                                const SizedBox(width: AppSpace.sm),
+                                Flexible(
+                                  child: Text(
+                                    _sellerType == 'FARMER' ? l10n.farmerVerification : l10n.businessVerification,
+                                    style: TextStyle(
+                                      color: AppColors.primaryText,
+                                      fontSize: AppTextSize.body,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: AppSpace.md),
 
-                            _buildLabel('Select Verification Document Type'),
+                            _buildLabel(l10n.selectVerificationDocumentType),
                             _buildDocTypeDropdown(),
 
-                            const SizedBox(height: 10),
+                            const SizedBox(height: AppSpace.md),
 
-                            _buildLabel(_sellerType == 'FARMER' ? 'ID / RSBSA / Certificate Number' : 'DTI / SEC / Permit Number'),
+                            _buildLabel(_sellerType == 'FARMER' ? l10n.idRsbsaCertificateNumber : l10n.dtiSecPermitNumber),
                             _buildTextField(
                               controller: permitController,
-                              hintText: _sellerType == 'FARMER' ? 'e.g. RSBSA-14-11-XXXX or Valid ID No.' : 'e.g. DTI-BN-2026-XXXX or Business Permit No.',
+                              hintText: _sellerType == 'FARMER' ? l10n.eGRsbsa1411Xxxx : l10n.eGDtiBn2026Xxxx,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return 'Document number is required for verification';
+                                  return l10n.documentNumberIsRequiredForVerification;
                                 }
                                 return null;
                               },
                             ),
 
-                            const SizedBox(height: 14),
+                            const SizedBox(height: AppSpace.lg),
 
-                            _buildLabel('Upload Document / ID Photo'),
+                            _buildLabel(l10n.uploadDocumentIdPhoto),
                             _buildPhotoUploadCard(),
 
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpace.sm),
                           ],
                         ),
                       ),
@@ -516,36 +535,27 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   // SUBMIT BUTTON
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      border: Border(top: BorderSide(color: Color(0xFFE5EAE6))),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.lg, AppSpace.xl, AppSpace.lg),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      border: Border(top: BorderSide(color: AppColors.border)),
                     ),
                     child: SizedBox(
-                      height: 44,
                       child: ElevatedButton(
                         onPressed: _isSubmitting ? null : _submitApplication,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: darkGreen,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
                         child: _isSubmitting
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white,
+                                  color: AppColors.onPrimary,
                                 ),
                               )
-                            : const Text(
-                                'Submit Application for Review',
+                            : Text(
+                                l10n.submitApplicationForReview,
                                 style: TextStyle(
-                                  fontSize: 13.5,
+                                  fontSize: AppTextSize.small,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -570,19 +580,19 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
         Expanded(
           child: _buildTierOption(
             type: 'FARMER',
-            title: '🌱 Individual Farmer',
-            subtitle: 'Local growers & smallholders',
-            badge: 'RSBSA / Gov ID',
+            title: l10n.individualFarmer,
+            subtitle: l10n.localGrowersSmallholders,
+            badge: l10n.rsbsaGovId,
             isSelected: _sellerType == 'FARMER',
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpace.md),
         Expanded(
           child: _buildTierOption(
             type: 'BUSINESS',
-            title: '🏢 Agri-Business',
-            subtitle: 'Coops & registered shops',
-            badge: 'DTI / Permit',
+            title: l10n.agriBusiness,
+            subtitle: l10n.coopsRegisteredShops,
+            badge: l10n.dtiPermit,
             isSelected: _sellerType == 'BUSINESS',
           ),
         ),
@@ -604,15 +614,15 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
           _selectedDocType = type == 'FARMER' ? farmerDocTypes.first : businessDocTypes.first;
         });
       },
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpace.md),
         decoration: BoxDecoration(
-          color: isSelected ? lightGreen : Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          color: isSelected ? AppColors.elevatedSurface : AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(
-            color: isSelected ? darkGreen : borderGreen,
+            color: isSelected ? AppColors.primaryGreen : AppColors.border,
             width: isSelected ? 1.6 : 1,
           ),
         ),
@@ -626,34 +636,34 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                   child: Text(
                     title,
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppTextSize.small,
                       fontWeight: FontWeight.bold,
-                      color: isSelected ? darkGreen : textDark,
+                      color: isSelected ? AppColors.primaryGreen : AppColors.primaryText,
                     ),
                   ),
                 ),
                 if (isSelected)
-                  const Icon(Icons.check_circle_rounded, size: 15, color: darkGreen),
+                  Icon(Icons.check_circle_rounded, size: 15, color: AppColors.primaryGreen),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.xs),
             Text(
               subtitle,
-              style: const TextStyle(fontSize: 9.5, color: textGrey),
+              style: context.text.bodySmall,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
               decoration: BoxDecoration(
-                color: isSelected ? const Color(0xFFDDF2E1) : const Color(0xFFF0F0F0),
-                borderRadius: BorderRadius.circular(4),
+                color: isSelected ? AppColors.elevatedSurface : AppColors.border,
+                borderRadius: BorderRadius.circular(AppRadius.xs),
               ),
               child: Text(
                 badge,
                 style: TextStyle(
-                  fontSize: 8.5,
+                  fontSize: AppTextSize.small,
                   fontWeight: FontWeight.w600,
-                  color: isSelected ? darkGreen : textGrey,
+                  color: isSelected ? AppColors.primaryGreen : AppColors.secondaryText,
                 ),
               ),
             ),
@@ -673,19 +683,19 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       key: ValueKey('${_sellerType}_$_selectedDocType'),
       initialValue: _selectedDocType,
       isExpanded: true,
-      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: textGrey, size: 22),
+      icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.secondaryText, size: 22),
       decoration: InputDecoration(
         filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: borderGreen)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: borderGreen)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: darkGreen, width: 1.2)),
+        fillColor: AppColors.inputBackground,
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: BorderSide(color: AppColors.border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: BorderSide(color: AppColors.border)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: BorderSide(color: AppColors.primaryGreen, width: 1.2)),
       ),
       items: list.map((doc) {
         return DropdownMenuItem<String>(
           value: doc,
-          child: Text(doc, style: const TextStyle(color: textDark, fontSize: 11)),
+          child: Text(doc, style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.small)),
         );
       }).toList(),
       onChanged: (value) {
@@ -699,55 +709,57 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
   // ============================================================
   Widget _buildPhotoUploadCard() {
     if (_pickedDocumentFile != null) {
-      final fileName = _pickedDocumentFile!.path.split(Platform.pathSeparator).last;
+      final fileName = _pickedDocumentFile!.name;
 
       return Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpace.md),
         decoration: BoxDecoration(
-          color: lightGreen,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFC3DEC8)),
+          color: AppColors.elevatedSurface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.file(
-                _pickedDocumentFile!,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              child: localPickedImage(
+                _pickedDocumentFile!.path,
                 width: 46,
                 height: 46,
                 fit: BoxFit.cover,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Document Attached',
+                  Text(
+                    l10n.documentAttached,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: AppTextSize.small,
                       fontWeight: FontWeight.bold,
-                      color: darkGreen,
+                      color: AppColors.primaryGreen,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpace.xxs),
                   Text(
                     fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 9.5, color: textGrey),
+                    style: context.text.bodySmall,
                   ),
                 ],
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.edit_outlined, size: 18, color: darkGreen),
+              tooltip: l10n.changeDocument,
+              icon: Icon(Icons.edit_outlined, size: 18, color: AppColors.primaryGreen),
               onPressed: _showDocumentSourceSheet,
             ),
             IconButton(
-              icon: const Icon(Icons.close_rounded, size: 18, color: Colors.redAccent),
+              tooltip: l10n.removeDocument,
+              icon: Icon(Icons.close_rounded, size: 18, color: AppColors.error),
               onPressed: () {
                 setState(() => _pickedDocumentFile = null);
               },
@@ -759,51 +771,51 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
 
     return InkWell(
       onTap: _showDocumentSourceSheet,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.lg),
         decoration: BoxDecoration(
-          color: lightGreen,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: borderGreen),
+          color: AppColors.elevatedSurface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(AppSpace.sm),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.surface,
                 shape: BoxShape.circle,
-                border: Border.all(color: borderGreen),
+                border: Border.all(color: AppColors.border),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.add_a_photo_outlined,
-                color: darkGreen,
+                color: AppColors.primaryGreen,
                 size: 20,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     _sellerType == 'FARMER'
-                        ? 'Attach photo of Farmer ID / Gov ID'
-                        : 'Attach photo of DTI / Business Permit',
-                    style: const TextStyle(
-                      color: darkGreen,
-                      fontSize: 11,
+                        ? l10n.attachPhotoOfFarmerIdGov
+                        : l10n.attachPhotoOfDtiBusinessPermit,
+                    style: TextStyle(
+                      color: AppColors.primaryGreen,
+                      fontSize: AppTextSize.small,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'Tap to snap a photo with camera or choose from gallery.',
+                  const SizedBox(height: AppSpace.xxs),
+                  Text(
+                    l10n.tapToSnapAPhotoWith,
                     style: TextStyle(
-                      color: textGrey,
-                      fontSize: 9.5,
+                      color: AppColors.secondaryText,
+                      fontSize: AppTextSize.small,
                       height: 1.3,
                     ),
                   ),
@@ -819,12 +831,12 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
   // LABEL
   Widget _buildLabel(String label) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 5),
+      padding: const EdgeInsets.only(bottom: AppSpace.xs),
       child: Text(
         label,
-        style: const TextStyle(
-          color: textDark,
-          fontSize: 10.5,
+        style: TextStyle(
+          color: AppColors.primaryText,
+          fontSize: AppTextSize.small,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -843,43 +855,43 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       controller: controller,
       keyboardType: keyboardType,
       validator: validator,
-      style: const TextStyle(color: textDark, fontSize: 11),
+      style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.small),
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle: const TextStyle(color: textGrey, fontSize: 10.5),
+        hintStyle: context.text.bodySmall,
         prefixText: prefixText,
-        prefixStyle: const TextStyle(
-          color: textDark,
-          fontSize: 11,
+        prefixStyle: TextStyle(
+          color: AppColors.primaryText,
+          fontSize: AppTextSize.small,
           fontWeight: FontWeight.w500,
         ),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.inputBackground,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
+          horizontal: AppSpace.md,
+          vertical: AppSpace.md,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: borderGreen),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: borderGreen),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: darkGreen, width: 1.2),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: AppColors.primaryGreen, width: 1.2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Colors.redAccent),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: AppColors.error),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Colors.redAccent),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: AppColors.error),
         ),
-        errorStyle: const TextStyle(fontSize: 9),
+        errorStyle: const TextStyle(fontSize: AppTextSize.small),
       ),
     );
   }
@@ -889,36 +901,36 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
     return DropdownButtonFormField<String>(
       initialValue: selectedProduce,
       isExpanded: true,
-      icon: const Icon(
+      icon: Icon(
         Icons.keyboard_arrow_down_rounded,
-        color: textGrey,
+        color: AppColors.secondaryText,
         size: 22,
       ),
       decoration: InputDecoration(
-        hintText: 'Select produce type',
-        hintStyle: const TextStyle(color: textGrey, fontSize: 10.5),
+        hintText: l10n.selectProduceType,
+        hintStyle: context.text.bodySmall,
         filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        fillColor: AppColors.inputBackground,
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: borderGreen),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: borderGreen),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: darkGreen, width: 1.2),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: AppColors.primaryGreen, width: 1.2),
         ),
       ),
       items: produceTypes.map((type) {
         return DropdownMenuItem<String>(
           value: type,
           child: Text(
-            type,
-            style: const TextStyle(color: textDark, fontSize: 11),
+            _produceLabel(type),
+            style: TextStyle(color: AppColors.primaryText, fontSize: AppTextSize.small),
           ),
         );
       }).toList(),

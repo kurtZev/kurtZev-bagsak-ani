@@ -1,12 +1,20 @@
 from rest_framework import generics, status, permissions
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from django.db import transaction
 from django.shortcuts import get_object_or_404
-from .models import Order, OrderItem
+from django.utils import timezone
+from .models import MeetupLocation, Order, OrderItem
 from .serializers import (
+    MeetupConfirmInputSerializer,
+    MeetupCoordinatesInputSerializer,
+    MeetupSharingInputSerializer,
+    meetup_location_payload,
     OrderSerializer,
     OrderCreateSerializer,
     OrderStatusUpdateSerializer,
+    OrderDeliveryLocationSerializer,
+    OrderMeetupSerializer,
 )
 
 
@@ -16,6 +24,7 @@ class OrderListCreateView(generics.ListCreateAPIView):
     POST /api/orders/ - Place a new order with items
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'order_create'
 
     def get_serializer_class(self):
         if self.request.method == 'POST':
@@ -24,7 +33,9 @@ class OrderListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        queryset = Order.objects.filter(user=user).prefetch_related('items__seller', 'items__product').order_by('-created_at')
+        queryset = Order.objects.filter(user=user).prefetch_related(
+            'items__seller', 'items__product', 'reviews__seller'
+        ).order_by('-created_at')
 
         status_param = self.request.query_params.get('status')
         if status_param:
@@ -45,6 +56,23 @@ class OrderListCreateView(generics.ListCreateAPIView):
         serializer = self.get_serializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         order = serializer.save()
+
+        # Remove exactly the purchased lines from this buyer's cart; anything
+        # they did not check out stays untouched.
+        try:
+            self._clear_purchased_cart_items(request.user, order)
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).warning(f"Could not clear purchased cart items: {e}")
+
+        # Trigger push notifications to sellers
+        try:
+            from notifications.services import NotificationService
+            NotificationService.notify_order_placed(order)
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Error triggering new order notification: {e}")
+
         return Response(
             {
                 "message": "Order placed successfully!",
@@ -52,6 +80,20 @@ class OrderListCreateView(generics.ListCreateAPIView):
             },
             status=status.HTTP_201_CREATED
         )
+
+    @staticmethod
+    def _clear_purchased_cart_items(user, order):
+        from cart.models import CartItem
+
+        for item in order.items.all():
+            if item.product_id is None:
+                continue
+            CartItem.objects.filter(
+                cart__user=user,
+                product_id=item.product_id,
+                variant_id=item.variant_id,
+            ).delete()
+
 
 
 class OrderDetailView(generics.RetrieveAPIView):
@@ -79,28 +121,424 @@ def models_q_order_access(user):
     return Q(user=user)
 
 
-class OrderCancelView(APIView):
+class OrderDeliveryLocationView(APIView):
     """
-    POST /api/orders/{id}/cancel/ - Cancel an order (if still in TO_PAY or TO_SHIP)
+    GET   /api/orders/{id}/delivery-location/
+    PATCH /api/orders/{id}/delivery-location/
+
+    The exact drop-off point belongs to the buyer. It is readable only by the
+    buyer, by the sellers who have items to fulfil in that order, and by staff
+    — never by anyone else, and never from a public product page.
+
+    Only the buyer may change it, and only while the order can still be
+    re-routed (not completed or cancelled). Sellers are read-only here, which
+    matches the existing order workflow where they may only advance status.
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'order_modify'
 
-    def post(self, request, id):
+    def _get_order_for_read(self, request, id):
+        user = request.user
+        if user.is_staff or user.is_superuser:
+            return get_object_or_404(Order, id=id)
+        return get_object_or_404(
+            Order.objects.filter(models_q_order_access(user)).distinct(), id=id
+        )
+
+    def get(self, request, id):
+        order = self._get_order_for_read(request, id)
+        return Response(
+            OrderDeliveryLocationSerializer(order, context={'request': request}).data,
+            status=status.HTTP_200_OK,
+        )
+
+    def patch(self, request, id):
+        # Buyers only: a seller who can read this order still may not move the
+        # buyer's pin.
         order = get_object_or_404(Order, id=id, user=request.user)
+
         if order.status in [Order.Status.COMPLETED, Order.Status.CANCELLED]:
             return Response(
-                {"error": f"Cannot cancel an order that is already {order.get_status_display()}."},
+                {
+                    "detail": (
+                        f"The delivery location of an order that is already "
+                        f"{order.get_status_display().lower()} can no longer be changed."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = OrderDeliveryLocationSerializer(
+            order,
+            data=request.data,
+            partial=True,
+            context={'request': request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(
+            {
+                "message": "Delivery location updated.",
+                "delivery_location": serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class OrderCancelView(APIView):
+    """
+    POST /api/orders/{id}/cancel/ - Cancel an order that has not shipped yet
+    (PREORDER, TO_PAY or TO_SHIP).
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'order_modify'
+
+    CANCELLABLE = (Order.Status.PREORDER, Order.Status.TO_PAY, Order.Status.TO_SHIP)
+
+    def post(self, request, id):
+        # Re-read under a row lock: if the seller ships while the buyer is
+        # confirming, the buyer gets a message instead of a cancelled order.
+        with transaction.atomic():
+            order = get_object_or_404(
+                Order.objects.select_for_update(), id=id, user=request.user
+            )
+            if order.status not in self.CANCELLABLE:
+                return Response(
+                    {
+                        "error": (
+                            f"This order can no longer be cancelled because it is "
+                            f"already {order.get_status_display().lower()}."
+                        ),
+                        "order": OrderSerializer(order, context={'request': request}).data,
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            order.status = Order.Status.CANCELLED
+            order.save(update_fields=['status', 'updated_at'])
+
+        # Trigger notification
+        try:
+            from notifications.services import NotificationService
+            NotificationService.notify_order_status_updated(order, Order.Status.CANCELLED)
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Error triggering order cancelled notification: {e}")
+
+        return Response(
+
+            {
+                "message": "Order cancelled successfully.",
+                "order": OrderSerializer(order, context={'request': request}).data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+class OrderReceiveView(APIView):
+    """
+    POST /api/orders/{id}/receive/ - The buyer confirms a shipped order
+    (TO_RECEIVE) arrived, which completes it and opens it for review.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'order_modify'
+
+    def post(self, request, id):
+        with transaction.atomic():
+            order = get_object_or_404(
+                Order.objects.select_for_update(), id=id, user=request.user
+            )
+            if order.status != Order.Status.TO_RECEIVE:
+                return Response(
+                    {
+                        "error": (
+                            f"Only an order that is on its way can be marked as received. "
+                            f"This order is {order.get_status_display().lower()}."
+                        ),
+                        "order": OrderSerializer(order, context={'request': request}).data,
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            order.status = Order.Status.COMPLETED
+            order.save(update_fields=['status', 'updated_at'])
+
+        return Response(
+            {
+                "message": "Order received.",
+                "order": OrderSerializer(order, context={'request': request}).data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+class OrderMeetupView(APIView):
+    """
+    PATCH /api/orders/{id}/meetup/ - Set the agreed meeting place of a meet-up
+    order. Both the buyer and the sellers fulfilling the order may change it
+    while the order is still active; both see the same stored text.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'order_modify'
+
+    def patch(self, request, id):
+        order = get_object_or_404(
+            Order.objects.filter(models_q_order_access(request.user)).distinct(), id=id
+        )
+
+        if order.transaction_method != Order.TransactionMethod.MEET_UP:
+            return Response(
+                {"error": "A meeting place can only be set on a meet-up order."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if order.status in [Order.Status.COMPLETED, Order.Status.CANCELLED]:
+            return Response(
+                {
+                    "error": (
+                        f"The meeting place of an order that is already "
+                        f"{order.get_status_display().lower()} can no longer be changed."
+                    )
+                },
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        order.status = Order.Status.CANCELLED
-        order.save(update_fields=['status', 'updated_at'])
+        serializer = OrderMeetupSerializer(order, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
         return Response(
             {
-                "message": "Order cancelled successfully.",
-                "order": OrderSerializer(order).data
+                "message": "Meeting place updated.",
+                "order": OrderSerializer(order, context={'request': request}).data
             },
             status=status.HTTP_200_OK
+        )
+
+
+# ==========================================
+# MEET-UP LOCATION
+# ==========================================
+#
+# Location is sensitive, so every endpoint resolves the caller's role from the
+# database, never from the request:
+#   * buyer  -- request.user placed the order. Only the buyer can write.
+#   * seller -- request.user's shop has items in the order. Read-only, and the
+#               live location only while the buyer is sharing it.
+# Anyone else gets 404, exactly as if the order did not exist, so order ids
+# cannot be probed. Staff get no special access to live locations.
+
+FINAL_ORDER_STATUSES = (Order.Status.COMPLETED, Order.Status.CANCELLED)
+
+
+def _meetup_order_and_role(user, order_id):
+    """(order, role, seller_profile) for a party to a meet-up order, else Nones."""
+    order = Order.objects.filter(
+        id=order_id, transaction_method=Order.TransactionMethod.MEET_UP
+    ).first()
+    if order is None:
+        return None, None, None
+    if order.user_id == user.id:
+        return order, 'buyer', None
+    seller = getattr(user, 'seller_profile', None)
+    if seller is not None and order.items.filter(seller=seller).exists():
+        return order, 'seller', seller
+    return None, None, None
+
+
+def _meetup_not_found():
+    return Response(
+        {"detail": "Meet-up location not found."}, status=status.HTTP_404_NOT_FOUND
+    )
+
+
+def _locked_buyer_meetup_order(request, id):
+    """The caller's own meet-up order, row-locked for a location write."""
+    return (
+        Order.objects.select_for_update()
+        .filter(
+            id=id,
+            user=request.user,
+            transaction_method=Order.TransactionMethod.MEET_UP,
+        )
+        .first()
+    )
+
+
+def _meetup_order_ended(order, location):
+    return Response(
+        {
+            "error": (
+                f"This order is already {order.get_status_display().lower()}, "
+                f"so your location is no longer shared."
+            ),
+            "meetup_location": meetup_location_payload(order, location, 'buyer'),
+        },
+        status=status.HTTP_409_CONFLICT,
+    )
+
+
+class OrderMeetupLocationView(APIView):
+    """
+    GET /api/orders/{id}/meetup-location/
+
+    The buyer sees their own confirmed pin and live location. A seller of the
+    order sees the confirmed pin while the order is active, and the live
+    location only while the buyer is sharing it.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    read_throttle_scope = 'meetup_location_read'
+
+    def get(self, request, id):
+        order, role, seller = _meetup_order_and_role(request.user, id)
+        if order is None:
+            return _meetup_not_found()
+        location = MeetupLocation.objects.filter(order=order).first()
+        if location is not None:
+            location.expire_if_due()
+        return Response(meetup_location_payload(order, location, role, seller=seller))
+
+
+class OrderMeetupConfirmView(APIView):
+    """
+    POST /api/orders/{id}/meetup-location/confirm/
+    {latitude, longitude, accuracy?, share_live_location?}
+
+    The buyer is ready for meet-up and confirms where. Buyer only.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'meetup_location'
+
+    def post(self, request, id):
+        serializer = MeetupConfirmInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            order = _locked_buyer_meetup_order(request, id)
+            if order is None:
+                return _meetup_not_found()
+            location = MeetupLocation.objects.filter(order=order).first()
+            if order.status in FINAL_ORDER_STATUSES:
+                return _meetup_order_ended(order, location)
+            if location is None:
+                location = MeetupLocation(order=order, buyer=order.user)
+
+            now = timezone.now()
+            location.meetup_location_confirmed = True
+            location.meetup_latitude = data['latitude']
+            location.meetup_longitude = data['longitude']
+            location.meetup_accuracy = data.get('accuracy')
+            location.meetup_confirmed_at = now
+            location.expire_if_due(save=False)
+            if data.get('share_live_location') and not location.location_sharing_enabled:
+                location.location_sharing_enabled = True
+                location.sharing_started_at = now
+            location.save()
+
+        return Response(
+            {
+                "message": "Meet-up location confirmed.",
+                "meetup_location": meetup_location_payload(order, location, 'buyer'),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class OrderMeetupSharingView(APIView):
+    """
+    POST /api/orders/{id}/meetup-location/sharing/  {enabled: bool}
+
+    Starts or stops live location sharing. Stopping wipes the live fix
+    immediately; the confirmed meet-up point is kept. Buyer only.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'meetup_location'
+
+    def post(self, request, id):
+        serializer = MeetupSharingInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        enabled = serializer.validated_data['enabled']
+
+        with transaction.atomic():
+            order = _locked_buyer_meetup_order(request, id)
+            if order is None:
+                return _meetup_not_found()
+            location = MeetupLocation.objects.filter(order=order).first()
+
+            if not enabled:
+                # Stopping is always allowed, even on an order that has ended.
+                if location is not None:
+                    location.stop_sharing()
+                message = "Location sharing stopped."
+            else:
+                if order.status in FINAL_ORDER_STATUSES:
+                    return _meetup_order_ended(order, location)
+                if location is None:
+                    location = MeetupLocation(order=order, buyer=order.user)
+                location.expire_if_due(save=False)
+                if not location.location_sharing_enabled:
+                    location.location_sharing_enabled = True
+                    location.sharing_started_at = timezone.now()
+                location.save()
+                message = "Location sharing started."
+
+        return Response(
+            {
+                "message": message,
+                "meetup_location": meetup_location_payload(order, location, 'buyer'),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class OrderMeetupLiveLocationView(APIView):
+    """
+    POST /api/orders/{id}/meetup-location/live/  {latitude, longitude, accuracy?}
+
+    The buyer's latest GPS fix while sharing. Only the latest fix is kept.
+    Refused with 409 once sharing is off, has expired, or the order has
+    ended -- the app stops sending when it sees that.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'meetup_location_live'
+
+    def post(self, request, id):
+        serializer = MeetupCoordinatesInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            order = _locked_buyer_meetup_order(request, id)
+            if order is None:
+                return _meetup_not_found()
+            location = MeetupLocation.objects.filter(order=order).first()
+            if order.status in FINAL_ORDER_STATUSES:
+                if location is not None:
+                    location.stop_sharing()
+                return _meetup_order_ended(order, location)
+            if location is not None:
+                location.expire_if_due()
+            if location is None or not location.location_sharing_enabled:
+                return Response(
+                    {
+                        "error": "Location sharing is off. Turn it on to share your location.",
+                        "meetup_location": meetup_location_payload(order, location, 'buyer'),
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            location.latitude = data['latitude']
+            location.longitude = data['longitude']
+            location.accuracy = data.get('accuracy')
+            location.location_updated_at = timezone.now()
+            location.save(update_fields=[
+                'latitude', 'longitude', 'accuracy', 'location_updated_at', 'updated_at',
+            ])
+
+        return Response(
+            {"meetup_location": meetup_location_payload(order, location, 'buyer')},
+            status=status.HTTP_200_OK,
         )
 
 
@@ -122,7 +560,9 @@ class SellerOrdersListView(generics.ListAPIView):
             return Order.objects.none()
 
         seller = user.seller_profile
-        queryset = Order.objects.filter(items__seller=seller).distinct().order_by('-created_at')
+        queryset = Order.objects.filter(items__seller=seller).prefetch_related(
+            'items__seller', 'items__product', 'reviews__seller'
+        ).distinct().order_by('-created_at')
 
         status_param = self.request.query_params.get('status')
         if status_param:
@@ -137,23 +577,38 @@ class SellerOrderStatusUpdateView(APIView):
     Allows a seller to advance order status: TO_SHIP -> TO_RECEIVE -> COMPLETED.
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'order_status'
 
     def patch(self, request, id):
         user = request.user
         if not hasattr(user, 'seller_profile'):
             return Response({"error": "Only registered sellers can update order fulfillment."}, status=status.HTTP_403_FORBIDDEN)
 
+        from agreements.services import require_seller_agreement
+        require_seller_agreement(user)
+
         seller = user.seller_profile
-        order = get_object_or_404(Order, id=id, items__seller=seller)
+        # distinct(): the items join repeats the order once per matching item,
+        # which would make get() fail for a seller with two lines in one order.
+        order = get_object_or_404(Order.objects.filter(items__seller=seller).distinct(), id=id)
 
         serializer = OrderStatusUpdateSerializer(order, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         updated_order = serializer.save()
 
+        # Trigger notification to buyer
+        try:
+            from notifications.services import NotificationService
+            NotificationService.notify_order_status_updated(updated_order, updated_order.status)
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Error triggering order status notification: {e}")
+
         return Response(
+
             {
                 "message": f"Order #{updated_order.order_number} status updated to {updated_order.get_status_display()}.",
-                "order": OrderSerializer(updated_order).data
+                "order": OrderSerializer(updated_order, context={'request': request}).data
             },
             status=status.HTTP_200_OK
         )

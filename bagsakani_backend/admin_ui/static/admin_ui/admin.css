@@ -1,0 +1,1017 @@
+/*
+ * BagsakAni admin theme.
+ *
+ * Loaded after Django's base.css and dark_mode.css (see admin/base_site.html),
+ * so it only re-points Django's own CSS variables and styles the shared
+ * components. Colour rules:
+ *   blue  = primary actions, accept / approve, links, navigation
+ *   red   = reject / revoke / delete
+ *   amber = pending, green = active, gray = inactive / closed
+ * Everything else stays neutral.
+ */
+
+/* ── Tokens: light ─────────────────────────────────────────────────────── */
+:root,
+html[data-theme="light"] {
+  --ba-blue: #1d4ed8;          /* 6.7:1 on white */
+  --ba-blue-hover: #1e40af;
+  --ba-blue-soft: #eff6ff;
+  --ba-red: #b91c1c;           /* 6.5:1 on white */
+  --ba-red-hover: #991b1b;
+  --ba-red-soft: #fef2f2;
+  --ba-amber-soft: #fffbeb;
+  --ba-amber-line: #f59e0b;
+  --ba-focus: #2563eb;
+
+  --ba-surface: #ffffff;
+  --ba-surface-2: #f8fafc;
+  --ba-surface-3: #f1f5f9;
+  --ba-line: #e2e8f0;
+  --ba-line-strong: #cbd5e1;
+  --ba-text: #0f172a;
+  --ba-text-2: #475569;
+  --ba-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 1px 3px rgba(15, 23, 42, .08);
+
+  --ba-badge-pending-bg: #fef3c7;  --ba-badge-pending-fg: #92400e;
+  --ba-badge-approved-bg: #dbeafe; --ba-badge-approved-fg: #1e40af;
+  --ba-badge-active-bg: #dcfce7;   --ba-badge-active-fg: #166534;
+  --ba-badge-progress-bg: #e0f2fe; --ba-badge-progress-fg: #075985;
+  --ba-badge-rejected-bg: #fee2e2; --ba-badge-rejected-fg: #991b1b;
+  --ba-badge-neutral-bg: #f1f5f9;  --ba-badge-neutral-fg: #334155;
+
+  --ba-radius: 10px;
+  --ba-radius-sm: 8px;
+
+  /* Django admin variables */
+  --primary: #2563eb;
+  --secondary: #1e40af;
+  --accent: #1d4ed8;
+  --primary-fg: #ffffff;
+  --body-fg: var(--ba-text);
+  --body-quiet-color: var(--ba-text-2);
+  --body-medium-color: #334155;
+  --body-loud-color: var(--ba-text);
+  --header-color: var(--ba-text-2);
+  --header-branding-color: var(--ba-text);
+  --header-bg: var(--ba-surface);
+  --header-link-color: var(--ba-blue);
+  --breadcrumbs-fg: var(--ba-text-2);
+  --breadcrumbs-link-fg: var(--ba-blue);
+  --breadcrumbs-bg: var(--ba-surface-3);
+  --link-fg: var(--ba-blue);
+  --link-hover-color: var(--ba-blue-hover);
+  --link-selected-fg: var(--ba-blue-hover);
+  --hairline-color: var(--ba-line);
+  --border-color: var(--ba-line-strong);
+  --error-fg: var(--ba-red);
+  --message-success-bg: #ecfdf5;
+  --message-warning-bg: #fffbeb;
+  --message-error-bg: #fef2f2;
+  --message-info-bg: #eff6ff;
+  --darkened-bg: var(--ba-surface-2);
+  --selected-bg: #e2e8f0;
+  --selected-row: #eff6ff;
+  --button-fg: #ffffff;
+  --button-bg: var(--ba-blue);
+  --button-hover-bg: var(--ba-blue-hover);
+  --default-button-bg: var(--ba-blue);
+  --default-button-hover-bg: var(--ba-blue-hover);
+  --close-button-bg: #64748b;
+  --close-button-hover-bg: #475569;
+  --delete-button-bg: var(--ba-red);
+  --delete-button-hover-bg: var(--ba-red-hover);
+  --object-tools-bg: #475569;
+  --object-tools-hover-bg: #334155;
+}
+
+/* ── Tokens: dark (same two entry points Django uses) ──────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ba-blue: #2563eb;          /* white text 5.2:1 */
+    --ba-blue-hover: #1d4ed8;
+    --ba-blue-soft: #172554;
+    --ba-red: #dc2626;           /* white text 4.8:1 */
+    --ba-red-hover: #b91c1c;
+    --ba-red-soft: #2a0f0f;
+    --ba-amber-soft: #2a1d05;
+    --ba-amber-line: #d97706;
+    --ba-focus: #93c5fd;
+    --ba-surface: #161b22;
+    --ba-surface-2: #1b2129;
+    --ba-surface-3: #222a33;
+    --ba-line: #2d3640;
+    --ba-line-strong: #3b4652;
+    --ba-text: #e6edf3;
+    --ba-text-2: #9aa7b4;
+    --ba-shadow: none;
+    --ba-badge-pending-bg: #3b2a07;  --ba-badge-pending-fg: #fcd34d;
+    --ba-badge-approved-bg: #172554; --ba-badge-approved-fg: #93c5fd;
+    --ba-badge-active-bg: #0f2e1b;   --ba-badge-active-fg: #86efac;
+    --ba-badge-progress-bg: #0c2a3d; --ba-badge-progress-fg: #7dd3fc;
+    --ba-badge-rejected-bg: #3a1212; --ba-badge-rejected-fg: #fca5a5;
+    --ba-badge-neutral-bg: #262d36;  --ba-badge-neutral-fg: #cbd5e1;
+
+    --primary: #2563eb;
+    --body-bg: #0f1318;
+    --body-fg: var(--ba-text);
+    --body-quiet-color: var(--ba-text-2);
+    --body-medium-color: #c5ced8;
+    --body-loud-color: #ffffff;
+    --header-bg: var(--ba-surface);
+    --header-color: var(--ba-text-2);
+    --header-branding-color: var(--ba-text);
+    --header-link-color: #93c5fd;
+    --breadcrumbs-bg: var(--ba-surface-2);
+    --breadcrumbs-fg: var(--ba-text-2);
+    --breadcrumbs-link-fg: #93c5fd;
+    --link-fg: #93c5fd;
+    --link-hover-color: #bfdbfe;
+    --link-selected-fg: #bfdbfe;
+    --hairline-color: var(--ba-line);
+    --border-color: var(--ba-line-strong);
+    --error-fg: #f87171;
+    --message-success-bg: #0f2e1b;
+    --message-warning-bg: #2a1d05;
+    --message-error-bg: #3a1212;
+    --message-info-bg: #172554;
+    --darkened-bg: var(--ba-surface-2);
+    --selected-bg: #222a33;
+    --selected-row: #172554;
+    --button-bg: var(--ba-blue);
+    --button-hover-bg: var(--ba-blue-hover);
+    --default-button-bg: var(--ba-blue);
+    --default-button-hover-bg: var(--ba-blue-hover);
+    --delete-button-bg: var(--ba-red);
+    --delete-button-hover-bg: var(--ba-red-hover);
+  }
+}
+
+html[data-theme="dark"] {
+  --ba-blue: #2563eb;
+  --ba-blue-hover: #1d4ed8;
+  --ba-blue-soft: #172554;
+  --ba-red: #dc2626;
+  --ba-red-hover: #b91c1c;
+  --ba-red-soft: #2a0f0f;
+  --ba-amber-soft: #2a1d05;
+  --ba-amber-line: #d97706;
+  --ba-focus: #93c5fd;
+  --ba-surface: #161b22;
+  --ba-surface-2: #1b2129;
+  --ba-surface-3: #222a33;
+  --ba-line: #2d3640;
+  --ba-line-strong: #3b4652;
+  --ba-text: #e6edf3;
+  --ba-text-2: #9aa7b4;
+  --ba-shadow: none;
+  --ba-badge-pending-bg: #3b2a07;  --ba-badge-pending-fg: #fcd34d;
+  --ba-badge-approved-bg: #172554; --ba-badge-approved-fg: #93c5fd;
+  --ba-badge-active-bg: #0f2e1b;   --ba-badge-active-fg: #86efac;
+  --ba-badge-progress-bg: #0c2a3d; --ba-badge-progress-fg: #7dd3fc;
+  --ba-badge-rejected-bg: #3a1212; --ba-badge-rejected-fg: #fca5a5;
+  --ba-badge-neutral-bg: #262d36;  --ba-badge-neutral-fg: #cbd5e1;
+
+  --primary: #2563eb;
+  --body-bg: #0f1318;
+  --body-fg: var(--ba-text);
+  --body-quiet-color: var(--ba-text-2);
+  --body-medium-color: #c5ced8;
+  --body-loud-color: #ffffff;
+  --header-bg: var(--ba-surface);
+  --header-color: var(--ba-text-2);
+  --header-branding-color: var(--ba-text);
+  --header-link-color: #93c5fd;
+  --breadcrumbs-bg: var(--ba-surface-2);
+  --breadcrumbs-fg: var(--ba-text-2);
+  --breadcrumbs-link-fg: #93c5fd;
+  --link-fg: #93c5fd;
+  --link-hover-color: #bfdbfe;
+  --link-selected-fg: #bfdbfe;
+  --hairline-color: var(--ba-line);
+  --border-color: var(--ba-line-strong);
+  --error-fg: #f87171;
+  --message-success-bg: #0f2e1b;
+  --message-warning-bg: #2a1d05;
+  --message-error-bg: #3a1212;
+  --message-info-bg: #172554;
+  --darkened-bg: var(--ba-surface-2);
+  --selected-bg: #222a33;
+  --selected-row: #172554;
+  --button-bg: var(--ba-blue);
+  --button-hover-bg: var(--ba-blue-hover);
+  --default-button-bg: var(--ba-blue);
+  --default-button-hover-bg: var(--ba-blue-hover);
+  --delete-button-bg: var(--ba-red);
+  --delete-button-hover-bg: var(--ba-red-hover);
+}
+
+/* ── Base ──────────────────────────────────────────────────────────────── */
+body {
+  font-size: 14px;
+  color: var(--body-fg);
+  background: var(--body-bg);
+}
+
+:focus-visible {
+  outline: 3px solid var(--ba-focus);
+  outline-offset: 2px;
+}
+
+/* Django underlines every content link with an ID-weighted :not() rule;
+   buttons and cards are not inline links, so match that weight here. */
+#container a.ba-btn[href],
+#container a.ba-card[href],
+#container a.ba-thumb[href],
+#container a.ba-receipt-link[href],
+#container a.ba-preview[href] { text-decoration: none; }
+
+/* The login box keeps its own compact layout. */
+.login .submit-row { background: none; border: 0; padding: 1em 0 0; }
+
+h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--body-loud-color);
+  letter-spacing: -0.01em;
+  margin-bottom: 16px;
+}
+
+/* ── Header and breadcrumbs ────────────────────────────────────────────── */
+#header {
+  background: var(--header-bg);
+  color: var(--header-color);
+  border-bottom: 1px solid var(--ba-line);
+  padding: 10px 24px;
+  min-height: 56px;
+}
+
+#site-name a.ba-brand,
+#site-name a.ba-brand:link,
+#site-name a.ba-brand:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--header-branding-color);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+#site-name a.ba-brand img {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #fff;
+  object-fit: contain;
+}
+
+#user-tools {
+  color: var(--header-color);
+  font-size: 0.8125rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+#user-tools a, #logout-form button {
+  color: var(--header-link-color);
+  text-transform: none;
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+#user-tools a:focus, #user-tools a:hover,
+#logout-form button:active, #logout-form button:hover {
+  color: var(--link-hover-color);
+  text-decoration: underline;
+}
+
+div.breadcrumbs {
+  background: var(--breadcrumbs-bg);
+  color: var(--breadcrumbs-fg);
+  border-bottom: 1px solid var(--ba-line);
+  padding: 10px 24px;
+  font-size: 0.8125rem;
+}
+
+div.breadcrumbs a { color: var(--breadcrumbs-link-fg); font-weight: 600; }
+
+/* ── Sidebar navigation ────────────────────────────────────────────────── */
+#nav-sidebar {
+  background: var(--ba-surface-2);
+  border-right: 1px solid var(--ba-line);
+}
+
+#nav-sidebar .module th,
+#nav-sidebar .module caption { font-size: 0.8125rem; }
+
+#nav-sidebar .current-app .section:link,
+#nav-sidebar .current-app .section:visited { color: var(--ba-blue); font-weight: 700; }
+
+#nav-sidebar .current-model { background: var(--selected-row); box-shadow: inset 3px 0 0 var(--ba-blue); }
+
+.toggle-nav-sidebar {
+  background: var(--ba-surface-2);
+  border-right: 1px solid var(--ba-line);
+  color: var(--ba-text-2);
+}
+
+/* ── Modules (app list, fieldsets, inlines) ────────────────────────────── */
+.module {
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  overflow: hidden;
+  box-shadow: var(--ba-shadow);
+}
+
+#nav-sidebar .module { box-shadow: none; }
+
+.module h2, .module caption, .inline-group h2 {
+  background: var(--ba-surface-3);
+  color: var(--ba-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.module caption a.section:link,
+.module caption a.section:visited,
+.module h2 a { color: var(--ba-text); }
+
+fieldset.module { margin-bottom: 20px; }
+
+.module.aligned .form-row, .aligned .form-row { padding: 12px 14px; }
+
+/* ── Buttons (Django's own + the shared .ba-btn) ───────────────────────── */
+.button, input[type=submit], input[type=button], .submit-row input, a.button {
+  border-radius: var(--ba-radius-sm);
+  font-weight: 600;
+  padding: 9px 16px;
+  min-height: 36px;
+}
+
+.ba-btn,
+a.ba-btn:link,
+a.ba-btn:visited {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--ba-radius-sm);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.ba-btn-sm,
+a.ba-btn-sm:link,
+a.ba-btn-sm:visited {
+  min-height: 32px;
+  padding: 5px 11px;
+  font-size: 0.8125rem;
+}
+
+.ba-btn.btn-accept,
+a.ba-btn.btn-accept:link,
+a.ba-btn.btn-accept:visited { background: var(--ba-blue); border-color: var(--ba-blue); color: #fff; }
+
+.ba-btn.btn-accept:hover,
+a.ba-btn.btn-accept:hover { background: var(--ba-blue-hover); border-color: var(--ba-blue-hover); color: #fff; }
+
+.ba-btn.btn-reject,
+a.ba-btn.btn-reject:link,
+a.ba-btn.btn-reject:visited { background: var(--ba-red); border-color: var(--ba-red); color: #fff; }
+
+.ba-btn.btn-reject:hover,
+a.ba-btn.btn-reject:hover { background: var(--ba-red-hover); border-color: var(--ba-red-hover); color: #fff; }
+
+.ba-btn.btn-secondary,
+a.ba-btn.btn-secondary:link,
+a.ba-btn.btn-secondary:visited { background: var(--ba-surface); border-color: var(--ba-line-strong); color: var(--ba-text); }
+
+.ba-btn.btn-secondary:hover,
+a.ba-btn.btn-secondary:hover { background: var(--ba-surface-3); color: var(--ba-text); }
+
+.ba-btn:focus-visible { outline: 3px solid var(--ba-focus); outline-offset: 2px; }
+
+.ba-btn:disabled,
+.ba-btn[aria-disabled="true"] { opacity: .65; cursor: not-allowed; }
+
+.ba-btn.is-loading .ba-btn-icon {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  font-size: 0;
+  animation: ba-spin .7s linear infinite;
+}
+
+@keyframes ba-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-btn.is-loading .ba-btn-icon { animation-duration: 2s; }
+  .ba-btn { transition: none; }
+}
+
+.ba-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+/* ── Status badges ─────────────────────────────────────────────────────── */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: var(--ba-badge-neutral-bg);
+  color: var(--ba-badge-neutral-fg);
+}
+
+.status-pending  { background: var(--ba-badge-pending-bg);  color: var(--ba-badge-pending-fg); }
+.status-approved { background: var(--ba-badge-approved-bg); color: var(--ba-badge-approved-fg); }
+.status-active   { background: var(--ba-badge-active-bg);   color: var(--ba-badge-active-fg); }
+.status-progress { background: var(--ba-badge-progress-bg); color: var(--ba-badge-progress-fg); }
+.status-rejected { background: var(--ba-badge-rejected-bg); color: var(--ba-badge-rejected-fg); }
+.status-neutral  { background: var(--ba-badge-neutral-bg);  color: var(--ba-badge-neutral-fg); }
+
+/* ── Changelist: toolbar, search, filters, table, pagination ───────────── */
+#changelist .changelist-form-container { gap: 16px; }
+
+#toolbar {
+  background: var(--ba-surface-2);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+#toolbar form input[type="text"], #changelist-search input[type="text"] {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: var(--ba-radius-sm);
+  background: var(--ba-surface);
+  color: var(--ba-text);
+  min-width: 260px;
+}
+
+#toolbar form input[type="submit"] { min-height: 36px; padding: 6px 14px; }
+
+#changelist .actions {
+  background: var(--ba-surface-2);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius-sm);
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  color: var(--ba-text-2);
+}
+
+#changelist .actions select {
+  min-height: 34px;
+  border-radius: var(--ba-radius-sm);
+  border: 1px solid var(--ba-line-strong);
+  background: var(--ba-surface);
+  color: var(--ba-text);
+}
+
+#changelist .actions .button {
+  min-height: 34px;
+  padding: 5px 14px;
+  background: var(--ba-blue);
+  color: #fff;
+  border: 0;
+}
+
+#changelist-filter {
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  box-shadow: var(--ba-shadow);
+  overflow: hidden;
+}
+
+#changelist-filter h2 {
+  background: var(--ba-surface-3);
+  color: var(--ba-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+#changelist-filter h3, #changelist-filter details summary {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ba-text-2);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+#changelist-filter li { padding: 2px 0; }
+#changelist-filter li a { border-radius: 6px; padding: 3px 6px; display: inline-block; }
+#changelist-filter li.selected a { background: var(--selected-row); color: var(--ba-blue); font-weight: 700; }
+#changelist-filter li.selected { border-left-color: var(--ba-blue); }
+#changelist-filter-extra-actions a { font-weight: 600; }
+
+/* The results table scrolls on its own on small screens. */
+.results {
+  overflow-x: auto;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  box-shadow: var(--ba-shadow);
+}
+
+#result_list { width: 100%; border-collapse: separate; border-spacing: 0; }
+
+#result_list thead th {
+  background: var(--ba-surface-3);
+  color: var(--ba-text-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  border-bottom: 1px solid var(--ba-line);
+  border-left: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+
+#result_list thead th .text a, #result_list thead th .text span { padding: 10px 12px; }
+#result_list thead th.sorted { background: var(--selected-bg); }
+
+#result_list tbody td, #result_list tbody th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ba-line);
+  vertical-align: middle;
+  line-height: 1.4;
+}
+
+#result_list tbody tr:last-child td, #result_list tbody tr:last-child th { border-bottom: 0; }
+#result_list tbody tr { background: var(--ba-surface); }
+#result_list tbody tr:hover { background: var(--ba-surface-2); }
+#result_list tbody tr.selected { background: var(--selected-row); }
+#result_list tbody th a { font-weight: 600; }
+#result_list td.action-checkbox, #result_list th.action-checkbox-column { width: 1%; }
+/* Accept / Reject stay in view while a wide table scrolls sideways. */
+#result_list td.field-review_actions,
+#result_list th.column-review_actions {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  white-space: nowrap;
+  background: var(--ba-surface);
+  box-shadow: -1px 0 0 var(--ba-line), -8px 0 12px -10px rgba(15, 23, 42, .25);
+}
+#result_list th.column-review_actions { background: var(--ba-surface-3); }
+#result_list td.field-review_actions .ba-actions { flex-wrap: nowrap; }
+#result_list tbody tr:hover td.field-review_actions { background: var(--ba-surface-2); }
+#result_list tbody tr.selected td.field-review_actions { background: var(--selected-row); }
+
+p.paginator {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  border-top: 0;
+  padding: 12px 0;
+  color: var(--ba-text-2);
+  background: transparent;
+}
+
+.paginator a:link, .paginator a:visited,
+.paginator .this-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--ba-radius-sm);
+  border: 1px solid var(--ba-line);
+  background: var(--ba-surface);
+  color: var(--ba-text);
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+
+.paginator a:hover { background: var(--ba-surface-3); }
+.paginator a.end { margin-right: 0; }
+.paginator .this-page { background: var(--ba-blue); border-color: var(--ba-blue); color: #fff; }
+.paginator a.showall { border: 0; background: transparent; color: var(--link-fg); }
+.paginator input[type=submit] { margin-left: auto; }
+
+/* Empty changelist ("0 users") */
+#changelist .results + p.paginator:only-child,
+#changelist p.paginator:first-child { padding-top: 0; }
+
+/* ── Forms ─────────────────────────────────────────────────────────────── */
+input[type=text], input[type=password], input[type=email], input[type=url],
+input[type=number], input[type=tel], input[type=search], textarea, select, .vTextField {
+  border: 1px solid var(--ba-line-strong);
+  border-radius: var(--ba-radius-sm);
+  padding: 7px 10px;
+  background: var(--body-bg);
+  color: var(--body-fg);
+}
+
+input:focus, textarea:focus, select:focus { border-color: var(--ba-blue); }
+
+.submit-row {
+  background: var(--ba-surface-2);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  padding: 12px 14px;
+  gap: 8px;
+}
+
+.submit-row a.deletelink {
+  border-radius: var(--ba-radius-sm);
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.errornote {
+  border-radius: var(--ba-radius-sm);
+  border: 1px solid var(--ba-red);
+  background: var(--ba-red-soft);
+  color: var(--ba-red);
+  font-weight: 600;
+}
+
+ul.errorlist li {
+  color: var(--error-fg);
+  font-weight: 600;
+}
+
+.help, p.help, form p.help, div.help, form div.help { color: var(--ba-text-2); }
+
+/* Object tools ("Add user", "History") */
+.object-tools a:link, .object-tools a:visited {
+  border-radius: var(--ba-radius-sm);
+  padding: 7px 14px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+}
+
+.object-tools a.addlink { background-color: var(--ba-blue); padding-right: 30px; }
+.object-tools a.addlink:hover { background-color: var(--ba-blue-hover); }
+
+/* ── Messages ──────────────────────────────────────────────────────────── */
+ul.messagelist { padding: 0 24px; margin-top: 16px; }
+
+ul.messagelist li {
+  border-radius: var(--ba-radius-sm);
+  border: 1px solid var(--ba-line);
+  border-left-width: 4px;
+  background-image: none;
+  padding: 12px 14px 12px 42px;
+  margin-bottom: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--body-fg);
+  position: relative;
+}
+
+ul.messagelist li::before {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  content: "i";
+  background: var(--ba-blue);
+}
+
+ul.messagelist li.success { background-image: none; background-color: var(--message-success-bg); border-left-color: #16a34a; }
+ul.messagelist li.success::before { content: "✓"; background: #16a34a; }
+ul.messagelist li.warning { background-image: none; background-color: var(--message-warning-bg); border-left-color: var(--ba-amber-line); }
+ul.messagelist li.warning::before { content: "!"; background: #b45309; }
+ul.messagelist li.error { background-image: none; background-color: var(--message-error-bg); border-left-color: var(--ba-red); }
+ul.messagelist li.error::before { content: "✕"; background: var(--ba-red); }
+ul.messagelist li.info { background-image: none; background-color: var(--message-info-bg); border-left-color: var(--ba-blue); }
+
+/* ── Dashboard ─────────────────────────────────────────────────────────── */
+.ba-section { margin-bottom: 24px; }
+
+.ba-section-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ba-text-2);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin: 0 0 10px;
+  padding: 0;
+  background: none;
+}
+
+.ba-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+a.ba-card, a.ba-card:link, a.ba-card:visited {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  box-shadow: var(--ba-shadow);
+  color: var(--ba-text);
+  text-decoration: none;
+  transition: border-color .15s ease;
+}
+
+a.ba-card:hover { border-color: var(--ba-blue); color: var(--ba-text); }
+
+a.ba-card-attention { border-left: 4px solid var(--ba-amber-line); background: var(--ba-amber-soft); }
+
+.ba-card-label { font-size: 0.8125rem; font-weight: 600; color: var(--ba-text-2); }
+.ba-card-count { font-size: 1.75rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ba-card-hint { font-size: 0.75rem; color: var(--ba-text-2); }
+.ba-card-flag { color: var(--ba-badge-pending-fg); font-weight: 700; }
+.ba-card-attention .ba-card-count { color: var(--ba-badge-pending-fg); }
+
+/* The stock app list under the dashboard */
+.dashboard #content { max-width: 1280px; }
+.dashboard .module table th { padding: 10px 14px; }
+.dashboard .module table td { padding: 10px 14px; }
+.dashboard .module tr:hover { background: var(--ba-surface-2); }
+
+#recent-actions-module { border-radius: var(--ba-radius); }
+
+/* ── Review pages (approve / reject) ───────────────────────────────────── */
+.ba-review { max-width: 1040px; display: flex; flex-direction: column; gap: 16px; }
+
+.ba-panel {
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  box-shadow: var(--ba-shadow);
+  padding: 18px 20px;
+}
+
+.ba-callout {
+  border-radius: var(--ba-radius);
+  border: 1px solid var(--ba-line);
+  border-left-width: 4px;
+  padding: 12px 16px;
+  background: var(--ba-surface-2);
+}
+
+.ba-callout p { margin: 0; padding: 0; font-size: 0.875rem; line-height: 1.55; }
+.ba-callout-accept { border-left-color: var(--ba-blue); background: var(--ba-blue-soft); }
+.ba-callout-reject { border-left-color: var(--ba-red); background: var(--ba-red-soft); }
+.ba-callout-warning { border-left-color: var(--ba-amber-line); background: var(--ba-amber-soft); }
+.ba-callout-neutral { border-left-color: var(--ba-line-strong); }
+
+.ba-request-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.ba-request-title {
+  margin: 0;
+  padding: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--ba-text);
+  background: none;
+  text-transform: none;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.ba-request-head p { margin: 2px 0 0; padding: 0; }
+
+.ba-request-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 20px;
+  align-items: start;
+}
+
+.ba-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px 20px;
+  margin: 0;
+}
+
+.ba-facts dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ba-text-2);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  margin-bottom: 2px;
+}
+
+.ba-facts dd { margin: 0; font-size: 0.875rem; overflow-wrap: anywhere; }
+.ba-facts .ba-facts-wide { grid-column: 1 / -1; }
+
+.ba-subhead {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ba-text-2);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  margin: 0 0 8px;
+  padding: 0;
+  background: none;
+}
+
+.ba-checks { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.ba-checks li { display: flex; gap: 10px; align-items: flex-start; list-style: none; padding: 0; font-size: 0.875rem; }
+.ba-check-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+.ba-checks .is-pass .ba-check-icon { background: var(--ba-badge-active-bg); color: var(--ba-badge-active-fg); }
+.ba-checks .is-fail .ba-check-icon { background: var(--ba-badge-rejected-bg); color: var(--ba-badge-rejected-fg); }
+
+.ba-receipt { margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 0.8125rem; }
+.ba-receipt figcaption {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ba-text-2);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+.ba-receipt-link img, .ba-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 340px;
+  border-radius: var(--ba-radius-sm);
+  border: 1px solid var(--ba-line);
+  background: var(--ba-surface-2);
+  object-fit: contain;
+}
+.ba-receipt-missing {
+  border: 1px dashed var(--ba-line-strong);
+  border-radius: var(--ba-radius-sm);
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--ba-text-2);
+}
+
+a.ba-preview { display: inline-block; margin-bottom: 6px; }
+a.ba-preview img { max-width: 400px; max-height: 400px; }
+.ba-preview-sm img { max-width: 240px; max-height: 240px; }
+
+a.ba-thumb { display: inline-block; line-height: 0; }
+a.ba-thumb img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--ba-line);
+}
+a.ba-thumb-pdf, a.ba-thumb-pdf:link, a.ba-thumb-pdf:visited {
+  line-height: 1;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--ba-line-strong);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.ba-review-form { display: flex; flex-direction: column; gap: 14px; }
+.ba-field { display: flex; flex-direction: column; gap: 6px; }
+.ba-field label { font-weight: 700; font-size: 0.875rem; color: var(--ba-text); }
+.ba-field textarea { width: 100%; max-width: 720px; box-sizing: border-box; font-size: 0.875rem; }
+.ba-required { color: var(--ba-red); font-weight: 600; }
+.ba-optional { color: var(--ba-text-2); font-weight: 500; }
+.ba-help { margin: 0; padding: 0; color: var(--ba-text-2); font-size: 0.8125rem; }
+.ba-form-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.ba-muted { color: var(--ba-text-2); }
+.ba-mono { font-family: var(--font-family-monospace); }
+.ba-text-danger { color: var(--error-fg); }
+
+.ba-empty {
+  text-align: center;
+  padding: 40px 20px;
+  border: 1px dashed var(--ba-line-strong);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+}
+.ba-empty-title { font-size: 1rem; font-weight: 700; color: var(--ba-text); }
+
+/* ── Confirmation dialog ───────────────────────────────────────────────── */
+.ba-dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 22px 22px 18px;
+  border: 1px solid var(--ba-line);
+  border-radius: 12px;
+  background: var(--ba-surface);
+  color: var(--ba-text);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, .25);
+}
+
+.ba-dialog::backdrop { background: rgba(15, 23, 42, .5); }
+
+.ba-dialog h2 {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  background: none;
+  color: var(--ba-text);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.ba-dialog p { margin: 0 0 20px; padding: 0; font-size: 0.875rem; line-height: 1.55; color: var(--ba-text-2); }
+.ba-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+/* ── Responsive (tablet and down) ──────────────────────────────────────── */
+@media (max-width: 1024px) {
+  #header { padding: 10px 16px; }
+  div.breadcrumbs { padding: 10px 16px; }
+  ul.messagelist { padding: 0 16px; }
+  .ba-request-body { grid-template-columns: 1fr; }
+  #toolbar form input[type="text"], #changelist-search input[type="text"] { min-width: 0; width: 100%; }
+  #toolbar form, #changelist-search > div { display: flex; gap: 8px; align-items: center; }
+  #changelist-search > div { flex: 1 1 auto; }
+  #toolbar form input[type="text"], #changelist-search input[type="text"] { flex: 1 1 auto; }
+
+  /* Give the table the full width; filters move underneath, in columns. */
+  /* Django already orders the filter after the list (order: 1). */
+  #changelist .changelist-form-container { flex-direction: column; align-items: stretch; }
+  #changelist .changelist-form-container > div,
+  #changelist .changelist-form-container:has(#changelist-filter) > div { width: 100%; max-width: none; min-width: 0; }
+  .main.shifted > #nav-sidebar { flex-basis: 220px; width: 220px; }
+  #changelist-filter {
+    position: static;
+    width: auto;
+    max-width: none;
+    flex: none;
+    align-self: stretch;
+    margin: 16px 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    column-gap: 16px;
+  }
+  #changelist-filter > h2,
+  #changelist-filter > #changelist-filter-extra-actions { grid-column: 1 / -1; }
+  #changelist-filter details { padding: 0 14px; }
+}
+
+@media (max-width: 767px) {
+  .ba-request-head { flex-direction: column; }
+  .ba-form-actions .ba-btn { flex: 1 1 auto; }
+  .ba-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  a.ba-preview img { max-width: 100%; }
+}
