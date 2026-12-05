@@ -1,5 +1,5 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/utils/local_image.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -86,7 +86,9 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       };
 
   // IMAGE PICKER STATUS
-  File? _pickedDocumentFile;
+  // XFile rather than dart:io File, so the picked photo also works on
+  // Flutter Web (where its path is a blob: URL, not a file).
+  XFile? _pickedDocumentFile;
   bool _isSubmitting = false;
 
   @override
@@ -206,7 +208,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
 
       if (image != null) {
         setState(() {
-          _pickedDocumentFile = File(image.path);
+          _pickedDocumentFile = image;
         });
       }
     } catch (e) {
@@ -260,6 +262,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       await auth.registerSeller(
         fields: fields,
         filePath: _pickedDocumentFile?.path,
+        fileName: _pickedDocumentFile?.name,
       );
 
       if (mounted) {
@@ -706,7 +709,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
   // ============================================================
   Widget _buildPhotoUploadCard() {
     if (_pickedDocumentFile != null) {
-      final fileName = _pickedDocumentFile!.path.split(Platform.pathSeparator).last;
+      final fileName = _pickedDocumentFile!.name;
 
       return Container(
         padding: const EdgeInsets.all(AppSpace.md),
@@ -719,8 +722,8 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              child: Image.file(
-                _pickedDocumentFile!,
+              child: localPickedImage(
+                _pickedDocumentFile!.path,
                 width: 46,
                 height: 46,
                 fit: BoxFit.cover,

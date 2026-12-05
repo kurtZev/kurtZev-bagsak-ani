@@ -1068,6 +1068,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           SellerReviewsSection(
             sellerId: _sellerId!,
             shopName: _sellerName,
+            // Only this listing's own reviews - never the shop's others.
+            productId: widget.productId ?? _resolvedProduct?.id,
             onSummaryLoaded: (summary) {
               if (mounted) setState(() => _sellerRating = summary);
             },

@@ -2409,5 +2409,14 @@
   "soaColumnQty": "Qty",
   "soaColumnGross": "Gross",
   "soaColumnFee": "Fee",
-  "soaColumnNet": "Net"
+  "soaColumnNet": "Net",
+  "offlineBanner": "Offline ka. Ipinapakita ang naka-save na impormasyon kung mayroon.",
+  "offlineNeedsInternet": "Offline ka. Kailangan nito ng internet. Subukang muli kapag online ka na.",
+  "saveDraft": "I-save ang draft",
+  "draftSavedOnThisDevice": "Na-save ang draft sa device na ito. Hindi kasama ang mga larawan sa draft.",
+  "restoreSavedDraftTitle": "Ibalik ang naka-save mong draft?",
+  "restoreSavedDraftBody": "Nag-save ka ng draft ng produkto noong {date}. Hindi naka-save ang mga larawan sa draft, kaya idagdag muli ang mga ito bago i-publish.",
+  "restoreDraft": "Ibalik",
+  "discardDraft": "Itapon ang draft",
+  "offlinePublishHint": "Offline ka. I-save muna bilang draft at i-publish kapag online ka na."
 }

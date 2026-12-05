@@ -14591,6 +14591,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Net'**
   String get soaColumnNet;
+
+  /// No description provided for @offlineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Showing saved information where available.'**
+  String get offlineBanner;
+
+  /// No description provided for @offlineNeedsInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. This needs an internet connection. Try again when you\'re back online.'**
+  String get offlineNeedsInternet;
+
+  /// No description provided for @saveDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save draft'**
+  String get saveDraft;
+
+  /// No description provided for @draftSavedOnThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft saved on this device. Photos aren\'t included in drafts.'**
+  String get draftSavedOnThisDevice;
+
+  /// No description provided for @restoreSavedDraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore your saved draft?'**
+  String get restoreSavedDraftTitle;
+
+  /// No description provided for @restoreSavedDraftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You saved a product draft on {date}. Photos aren\'t saved in drafts, so add them again before publishing.'**
+  String restoreSavedDraftBody(String date);
+
+  /// No description provided for @restoreDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreDraft;
+
+  /// No description provided for @discardDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard draft'**
+  String get discardDraft;
+
+  /// No description provided for @offlinePublishHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Save a draft and publish it when you\'re back online.'**
+  String get offlinePublishHint;
 }
 
 class _AppLocalizationsDelegate

@@ -1246,6 +1246,9 @@ class AuthProvider extends ChangeNotifier {
   Future<void> registerSeller({
     required Map<String, String> fields,
     String? filePath,
+    // The picked file's real name: on Flutter Web [filePath] is a blob: URL
+    // with no extension, and the backend checks the extension.
+    String? fileName,
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -1258,6 +1261,7 @@ class AuthProvider extends ChangeNotifier {
         fields: fields,
         fileField: filePath != null && filePath.isNotEmpty ? 'verification_document' : null,
         filePath: filePath,
+        fileName: fileName,
       );
 
       if (response is Map<String, dynamic>) {

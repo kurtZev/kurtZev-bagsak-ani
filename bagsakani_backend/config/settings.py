@@ -363,6 +363,9 @@ if not DEBUG:
     if _insecure_origins:
         print(f'WARNING: dropping non-HTTPS CORS origins with DEBUG off: {_insecure_origins}')
         CORS_ALLOWED_ORIGINS = [o for o in CORS_ALLOWED_ORIGINS if o.startswith('https://')]
+# Startup diagnostic: shows which web origins the API accepts, so a missing or
+# mistyped CORS_ALLOWED_ORIGINS on Render is visible in the deploy log.
+print(f'CORS: allow_all={CORS_ALLOW_ALL_ORIGINS} allowed_origins={CORS_ALLOWED_ORIGINS!r}', flush=True)
 # The Flutter app authenticates with a Bearer header, never cookies, so it does
 # not need credentialed CORS. Allowing credentials together with every origin
 # would let any website read API responses using a signed-in admin's session

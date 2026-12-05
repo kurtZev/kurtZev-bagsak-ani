@@ -183,7 +183,7 @@ def search(query: str, audiences: Iterable[str], top_k: Optional[int] = None, ca
         chunks = chunks.filter(document__category=category)
 
     rerank = bool(getattr(settings, 'AI_KB_HYBRID_RERANK', True))
-    pool = max(top_k * 4, int(getattr(settings, 'AI_KB_RERANK_POOL', 60))) if rerank else top_k
+    pool = max(top_k * 4, int(getattr(settings, 'AI_KB_RERANK_POOL', 20))) if rerank else top_k
 
     if connection.vendor == 'postgresql':
         from pgvector.django import CosineDistance

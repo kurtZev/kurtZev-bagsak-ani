@@ -8619,4 +8619,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get soaColumnNet => 'Net';
+
+  @override
+  String get offlineBanner =>
+      'You\'re offline. Showing saved information where available.';
+
+  @override
+  String get offlineNeedsInternet =>
+      'You\'re offline. This needs an internet connection. Try again when you\'re back online.';
+
+  @override
+  String get saveDraft => 'Save draft';
+
+  @override
+  String get draftSavedOnThisDevice =>
+      'Draft saved on this device. Photos aren\'t included in drafts.';
+
+  @override
+  String get restoreSavedDraftTitle => 'Restore your saved draft?';
+
+  @override
+  String restoreSavedDraftBody(String date) {
+    return 'You saved a product draft on $date. Photos aren\'t saved in drafts, so add them again before publishing.';
+  }
+
+  @override
+  String get restoreDraft => 'Restore';
+
+  @override
+  String get discardDraft => 'Discard draft';
+
+  @override
+  String get offlinePublishHint =>
+      'You\'re offline. Save a draft and publish it when you\'re back online.';
 }

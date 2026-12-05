@@ -4431,5 +4431,21 @@
   "soaColumnQty": "Qty",
   "soaColumnGross": "Gross",
   "soaColumnFee": "Fee",
-  "soaColumnNet": "Net"
+  "soaColumnNet": "Net",
+  "offlineBanner": "You're offline. Showing saved information where available.",
+  "offlineNeedsInternet": "You're offline. This needs an internet connection. Try again when you're back online.",
+  "saveDraft": "Save draft",
+  "draftSavedOnThisDevice": "Draft saved on this device. Photos aren't included in drafts.",
+  "restoreSavedDraftTitle": "Restore your saved draft?",
+  "restoreSavedDraftBody": "You saved a product draft on {date}. Photos aren't saved in drafts, so add them again before publishing.",
+  "@restoreSavedDraftBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreDraft": "Restore",
+  "discardDraft": "Discard draft",
+  "offlinePublishHint": "You're offline. Save a draft and publish it when you're back online."
 }

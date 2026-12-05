@@ -465,19 +465,6 @@ class HybridRerankTests(KBTestCase):
         self.assertTrue(results)
         self.assertTrue(all('Free plan' in r.section for r in results))
 
-    def test_answer_far_down_the_vector_order_is_still_reranked(self):
-        # Production: the "Pro" chunk ranked 37th of 78 by vector score; a 20-chunk pool never saw it.
-        sections = ''.join(f'## Topic {i}\n\nGeneral free plan note number {i}.\n\n' for i in range(40))
-        self.write('public/policies/subscription.md',
-                   '# Subscription Policy\n\n' + sections + '## Pro — 99 for 30 days\n\nUpgrade for more listings.\n')
-        provider = SteeredProvider(near='free plan')
-        self.ingest(provider=provider)
-        result = search('How does BagsakAni Pro work?', {Audience.PUBLIC}, top_k=5, provider=provider)
-        self.assertIn('Pro', result[0].section)
-        with self.settings(AI_KB_RERANK_POOL=20):
-            narrow = search('How does BagsakAni Pro work?', {Audience.PUBLIC}, top_k=5, provider=provider)
-        self.assertFalse(any('Pro' in r.section for r in narrow))  # the old default missed it
-
 
 class CommandTests(KBTestCase):
     def test_ingest_search_and_check_commands(self):

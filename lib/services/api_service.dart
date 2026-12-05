@@ -4,9 +4,11 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
 import 'package:bagsak_ani/localization/error_codes.dart';
+import 'package:bagsak_ani/services/connectivity_service.dart';
 
 /// The app language code sent as `Accept-Language` on every request.
 String get appLanguageCode => localeController.language.code;
@@ -784,6 +786,19 @@ class ApiService {
             filename: (fileName != null && fileName.isNotEmpty) ? fileName : 'upload.jpg',
           ),
         );
+      } else if (fileField != null && filePath != null && filePath.isNotEmpty && kIsWeb) {
+        // Flutter Web has no filesystem: image_picker's path is a blob: URL,
+        // which XFile reads back through the browser.
+        final bytes = await XFile(filePath).readAsBytes();
+        if (bytes.isNotEmpty) {
+          request.files.add(
+            http.MultipartFile.fromBytes(
+              fileField,
+              bytes,
+              filename: (fileName != null && fileName.isNotEmpty) ? fileName : 'upload.jpg',
+            ),
+          );
+        }
       } else if (fileField != null && filePath != null && filePath.isNotEmpty) {
         final file = File(filePath);
         if (await file.exists()) {
@@ -854,6 +869,14 @@ class ApiService {
   // ==========================================
 
   Future<T> _executeWithRetry<T>(Future<T> Function() action, {bool renew = true}) async {
+    // Web (PWA) only: the browser reports no network at all, so say so
+    // straight away instead of waiting for a request that cannot succeed.
+    // Screens with saved data (home feed, viewed listings) fall back to it on
+    // this NetworkException exactly as they do for any connection failure.
+    // Always online on Android, which keeps its existing behaviour.
+    if (connectivityService.isOffline) {
+      throw NetworkException(l10n.offlineNeedsInternet);
+    }
     try {
       return await action();
     } on UnauthorizedException {

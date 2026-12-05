@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from orders.models import Order
+from products.models import Product
 from sellers.models import SellerProfile
 from .models import Review
 from .serializers import (
@@ -14,7 +15,11 @@ from .serializers import (
     ReviewSerializer,
     ReviewUpdateSerializer,
 )
-from .services import order_review_state, rating_summary
+from .services import (
+    order_review_state,
+    product_rating_summary,
+    rating_summary,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +27,7 @@ logger = logging.getLogger(__name__)
 def _review_queryset():
     return (
         Review.objects
-        .select_related('buyer', 'seller', 'order')
+        .select_related('buyer', 'seller', 'order', 'product')
         .prefetch_related('photos')
     )
 
@@ -147,6 +152,45 @@ class SellerReviewsView(generics.ListAPIView):
                 'shop_name': seller.shop_name,
                 **rating_summary(seller),
                 'reviews': serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ProductReviewsView(APIView):
+    """
+    GET /api/reviews/products/{product_id}/
+    Public reviews of exactly this product (never its seller's other
+    listings), with the product's own rating plus the shop's overall rating
+    for the header. `?limit=` and `?rating=` work as on the seller list.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, product_id):
+        product = get_object_or_404(
+            Product.objects.select_related('seller'), id=product_id
+        )
+        queryset = _review_queryset().filter(
+            product_id=product.id, seller_id=product.seller_id
+        )
+
+        rating = request.query_params.get('rating')
+        if rating and rating.isdigit():
+            queryset = queryset.filter(rating=int(rating))
+
+        limit = request.query_params.get('limit')
+        if limit and limit.isdigit():
+            queryset = queryset[:int(limit)]
+
+        return Response(
+            {
+                'product_id': product.id,
+                'product_name': product.name,
+                'seller_id': product.seller_id,
+                'shop_name': product.seller.shop_name,
+                **product_rating_summary(product),
+                'seller_rating': rating_summary(product.seller),
+                'reviews': ReviewSerializer(queryset, many=True, context={'request': request}).data,
             },
             status=status.HTTP_200_OK,
         )

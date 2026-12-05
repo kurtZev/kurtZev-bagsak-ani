@@ -67,6 +67,9 @@ class Review {
   final ReviewBuyer buyer;
   final int sellerId;
   final String sellerName;
+  /// The exact product reviewed; null for a shop-level review.
+  final int? productId;
+  final String productName;
   final int rating;
   final String ratingLabel;
   final String reviewText;
@@ -81,6 +84,8 @@ class Review {
     required this.buyer,
     required this.sellerId,
     this.sellerName = '',
+    this.productId,
+    this.productName = '',
     required this.rating,
     this.ratingLabel = '',
     this.reviewText = '',
@@ -98,6 +103,8 @@ class Review {
       buyer: ReviewBuyer.fromJson(json['buyer'] as Map<String, dynamic>?),
       sellerId: _toInt(json['seller_id']),
       sellerName: json['seller_name']?.toString() ?? '',
+      productId: int.tryParse(json['product_id']?.toString() ?? ''),
+      productName: json['product_name']?.toString() ?? '',
       rating: _toInt(json['rating']),
       ratingLabel: json['rating_label']?.toString() ?? kRatingLabels[_toInt(json['rating'])] ?? '',
       reviewText: json['review_text']?.toString() ?? '',

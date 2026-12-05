@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -9,17 +12,32 @@ import 'screens/home/splash_screen.dart';
 import 'services/ads_service.dart';
 import 'services/auth_provider.dart';
 import 'services/cart_service.dart';
+import 'services/connectivity_service.dart';
 import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 import 'widgets/app_snackbar.dart';
+import 'widgets/offline_banner.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Web: follows the browser's online/offline state. No-op on Android.
+  connectivityService.start();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  if (kIsWeb) {
+    // The web build loads the Firebase SDK from the network. Opened offline
+    // without a saved copy it cannot start; the app must still open (Firebase
+    // sign-in and phone checks then report an error until back online).
+    try {
+      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    } catch (e) {
+      debugPrint('[main] Firebase unavailable (offline?): $e');
+    }
+  } else {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  }
 
   await themeController.load();
   // The saved language is read before the first frame so the app never
@@ -27,7 +45,13 @@ void main() async {
   await localeController.load();
   // Lets "System default" follow the phone's light/dark setting live.
   WidgetsBinding.instance.addObserver(themeController);
-  await notificationService.initialize();
+  if (kIsWeb) {
+    // In a browser this waits on the notification permission prompt; the app
+    // must not sit on a blank page until the user answers it.
+    unawaited(notificationService.initialize());
+  } else {
+    await notificationService.initialize();
+  }
   await adsService.initialize();
 
   runApp(
@@ -116,7 +140,10 @@ class _MyAppState extends State<MyApp> {
 
       builder: (context, child) => AppTheme.comfortText(
         context,
-        AppToastHost(child: child ?? const SizedBox.shrink()),
+        // Web only: a bar shown while offline. Android gets child unchanged.
+        OfflineBanner(
+          child: AppToastHost(child: child ?? const SizedBox.shrink()),
+        ),
       ),
 
       home: const SplashScreen(),

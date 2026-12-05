@@ -21,13 +21,25 @@ def rating_summary(seller) -> dict:
     Resolved with a single grouped query; the average is derived from the
     distribution rather than costing a second aggregate.
     """
-    rows = (
-        Review.objects
-        .filter(seller=seller)
-        .values('rating')
-        .annotate(count=Count('id'))
-    )
-    return _summary_from_rows(rows)
+    return _summary_for(Review.objects.filter(seller=seller))
+
+
+def product_reviews(product):
+    """
+    The reviews of exactly this listing. Filtered by the product key *and* by
+    the product's current owner, so a listing that changed hands never shows
+    the previous seller's reviews.
+    """
+    return Review.objects.filter(product_id=product.id, seller_id=product.seller_id)
+
+
+def product_rating_summary(product) -> dict:
+    """Same shape as :func:`rating_summary`, for one product's own reviews."""
+    return _summary_for(product_reviews(product))
+
+
+def _summary_for(queryset) -> dict:
+    return _summary_from_rows(queryset.values('rating').annotate(count=Count('id')))
 
 
 def rating_summaries(seller_ids) -> dict:
@@ -110,6 +122,44 @@ def order_review_state(order: Order, user) -> dict:
         'reviewed_seller_ids': sorted(reviewed_seller_ids),
         'review_ids': [review.id for review in existing],
     }
+
+
+def products_from_seller_in_order(order: Order, seller_id: int):
+    """
+    Distinct product ids the order bought from this seller, keeping only the
+    listings that seller still owns (a product moved to another shop is never
+    credited with this seller's review).
+    """
+    return list(
+        OrderItem.objects
+        .filter(
+            order=order,
+            seller_id=seller_id,
+            product__isnull=False,
+            product__seller_id=seller_id,
+        )
+        .values_list('product_id', flat=True)
+        .distinct()
+    )
+
+
+def resolve_review_product(order: Order, seller_id: int, requested_product_id=None):
+    """
+    Returns ``(product_id_or_None, error_or_None)``.
+
+    With an explicit ``requested_product_id`` the product must be one this
+    order actually bought from this seller - anything else is rejected. With
+    none, the product is filled in only when the order holds exactly one
+    product from the seller; a multi-product order stays a shop-level review.
+    """
+    candidates = products_from_seller_in_order(order, seller_id)
+    if requested_product_id is not None:
+        if requested_product_id not in candidates:
+            return None, 'That product was not bought from this seller in this order.'
+        return requested_product_id, None
+    if len(candidates) == 1:
+        return candidates[0], None
+    return None, None
 
 
 def eligibility_error(order: Order, user, seller_id: int):

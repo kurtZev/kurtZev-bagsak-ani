@@ -4,13 +4,39 @@
     {
       "name": "flutter-web",
       "runtimeExecutable": "flutter",
-      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "5173", "--web-hostname", "127.0.0.1"],
+      "runtimeArgs": [
+        "run",
+        "-d",
+        "web-server",
+        "--web-port",
+        "5173",
+        "--web-hostname",
+        "127.0.0.1"
+      ],
       "port": 5173
+    },
+    {
+      "name": "flutter-web-release",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8080",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "build/web"
+      ],
+      "port": 8080
     },
     {
       "name": "django-backend",
       "runtimeExecutable": "bagsakani_backend/venv/Scripts/python.exe",
-      "runtimeArgs": ["bagsakani_backend/manage.py", "runserver", "127.0.0.1:8000"],
+      "runtimeArgs": [
+        "bagsakani_backend/manage.py",
+        "runserver",
+        "127.0.0.1:8000"
+      ],
       "port": 8000
     }
   ]

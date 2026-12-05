@@ -1,6 +1,6 @@
 import '../../services/seller_tools_service.dart';
-import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/utils/local_image.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../widgets/app_avatar.dart';
 import 'package:provider/provider.dart';
@@ -312,8 +312,8 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  child: Image.file(
-                    File(imagePath),
+                  child: localPickedImage(
+                    imagePath,
                     height: 180,
                     width: double.infinity,
                     fit: BoxFit.cover,
@@ -408,7 +408,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                 child: Center(
                   child: imageUrl.startsWith('http')
                       ? Image.network(imageUrl)
-                      : Image.file(File(imageUrl)),
+                      : localPickedImage(imageUrl),
                 ),
               ),
               Positioned(
@@ -808,8 +808,8 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                                   child: Center(child: Icon(Icons.broken_image, color: AppColors.secondaryText)),
                                 ),
                               )
-                            : Image.file(
-                                File(msg.imageUrl!),
+                            : localPickedImage(
+                                msg.imageUrl!,
                                 width: 220,
                                 height: 160,
                                 fit: BoxFit.cover,

@@ -14,6 +14,7 @@ import '../utils/image_picking.dart';
 import '../utils/scan_debug_log.dart';
 import 'api_service.dart';
 import 'home_feed_cache.dart';
+import 'viewed_product_cache.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
 
 class ProductService {
@@ -38,6 +39,7 @@ class ProductService {
   void resetForSignOut() {
     _unansweredScanKeys.clear();
     HomeFeedCache.clear();
+    ViewedProductCache.clear();
   }
   static final Random _keyRandom = Random.secure();
 
@@ -147,8 +149,18 @@ class ProductService {
 
   /// GET /api/products/{id}/
   Future<Product> getProductDetail(int id) async {
-    final response = await _api.get('/api/products/$id/');
-    return Product.fromJson(response as Map<String, dynamic>);
+    final dynamic response;
+    try {
+      response = await _api.get('/api/products/$id/');
+    } on NetworkException {
+      // Web (PWA) only: a listing this device opened before, while offline.
+      final saved = await ViewedProductCache.load(id);
+      if (saved != null) return saved;
+      rethrow;
+    }
+    final json = response as Map<String, dynamic>;
+    ViewedProductCache.save(id, json);
+    return Product.fromJson(json);
   }
 
   /// GET /api/categories/

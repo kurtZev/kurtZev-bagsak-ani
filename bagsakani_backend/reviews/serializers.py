@@ -10,7 +10,7 @@ from .models import (
     Review,
     ReviewPhoto,
 )
-from .services import eligibility_error
+from .services import eligibility_error, resolve_review_product
 
 
 def _absolute(request, image):
@@ -61,6 +61,8 @@ class ReviewSerializer(serializers.ModelSerializer):
     seller_id = serializers.IntegerField(read_only=True)
     seller_name = serializers.CharField(source='seller.shop_name', read_only=True)
     order_id = serializers.IntegerField(read_only=True)
+    product_id = serializers.IntegerField(read_only=True, allow_null=True)
+    product_name = serializers.SerializerMethodField()
     order_number = serializers.CharField(source='order.order_number', read_only=True)
     rating_label = serializers.CharField(read_only=True)
     is_editable = serializers.BooleanField(read_only=True)
@@ -74,6 +76,8 @@ class ReviewSerializer(serializers.ModelSerializer):
             'buyer',
             'seller_id',
             'seller_name',
+            'product_id',
+            'product_name',
             'rating',
             'rating_label',
             'review_text',
@@ -84,6 +88,10 @@ class ReviewSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    def get_product_name(self, obj):
+        # The live listing name; '' once the product has been removed.
+        return obj.product.name if obj.product_id and obj.product else ''
+
 
 class ReviewCreateSerializer(serializers.Serializer):
     """
@@ -92,6 +100,9 @@ class ReviewCreateSerializer(serializers.Serializer):
     """
     order_id = serializers.IntegerField()
     seller_id = serializers.IntegerField(required=False)
+    # Optional: the exact listing. Validated against the order's own items;
+    # when omitted the server derives it from the order.
+    product_id = serializers.IntegerField(required=False, allow_null=True)
     rating = serializers.IntegerField(min_value=1, max_value=5)
     review_text = serializers.CharField(
         required=False,
@@ -136,8 +147,15 @@ class ReviewCreateSerializer(serializers.Serializer):
         if error:
             raise serializers.ValidationError({'detail': error})
 
+        product_id, product_error = resolve_review_product(
+            order, seller_id, attrs.get('product_id')
+        )
+        if product_error:
+            raise serializers.ValidationError({'product_id': product_error})
+
         attrs['order'] = order
         attrs['seller_id'] = seller_id
+        attrs['product_id'] = product_id
         return attrs
 
     @transaction.atomic
@@ -150,6 +168,7 @@ class ReviewCreateSerializer(serializers.Serializer):
                 order=validated_data['order'],
                 buyer=request.user,
                 seller_id=validated_data['seller_id'],
+                product_id=validated_data['product_id'],
                 rating=validated_data['rating'],
                 review_text=(validated_data.get('review_text') or '').strip(),
             )

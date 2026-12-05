@@ -4,6 +4,7 @@ from .views import (
     MyReviewsView,
     MyShopReviewsView,
     OrderReviewStatusView,
+    ProductReviewsView,
     ReviewCreateView,
     ReviewDetailView,
     SellerRatingSummaryView,
@@ -21,6 +22,9 @@ urlpatterns = [
     # Public seller reviews
     path('sellers/<int:seller_id>/', SellerReviewsView.as_view(), name='seller_reviews'),
     path('sellers/<int:seller_id>/summary/', SellerRatingSummaryView.as_view(), name='seller_rating_summary'),
+
+    # Public reviews of one exact product
+    path('products/<int:product_id>/', ProductReviewsView.as_view(), name='product_reviews'),
 
     # Per-transaction review status
     path('orders/<int:order_id>/', OrderReviewStatusView.as_view(), name='order_review_status'),

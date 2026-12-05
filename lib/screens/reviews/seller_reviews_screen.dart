@@ -18,10 +18,14 @@ class SellerReviewsScreen extends StatefulWidget {
   final int sellerId;
   final String shopName;
 
+  /// When set, lists only reviews of this exact product.
+  final int? productId;
+
   const SellerReviewsScreen({
     super.key,
     required this.sellerId,
     this.shopName = '',
+    this.productId,
   });
 
   @override
@@ -37,6 +41,9 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
   /// null = All; otherwise the selected star filter.
   int? _starFilter;
 
+  /// Bumped per load; replies from an older load are ignored.
+  int _loadGeneration = 0;
+
   @override
   void initState() {
     super.initState();
@@ -44,27 +51,41 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
   }
 
   Future<void> _load() async {
+    final generation = ++_loadGeneration;
+    bool isCurrent() => mounted && generation == _loadGeneration;
+    final productId = widget.productId;
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
     try {
-      final result = await reviewService.getSellerReviews(widget.sellerId);
-      if (!mounted) return;
+      final SellerRatingSummary summary;
+      final List<Review> reviews;
+      if (productId != null && productId > 0) {
+        final result = await reviewService.getProductReviews(productId);
+        summary = result.summary;
+        reviews = result.reviews;
+      } else {
+        final result = await reviewService.getSellerReviews(widget.sellerId);
+        summary = result.summary;
+        reviews = result.reviews;
+      }
+      if (!isCurrent()) return;
       setState(() {
-        _summary = result.summary;
-        _reviews = result.reviews;
+        _summary = summary;
+        _reviews = reviews;
         _isLoading = false;
       });
     } on ApiException catch (e) {
-      if (!mounted) return;
+      if (!isCurrent()) return;
       setState(() {
         _errorMessage = e.message;
         _isLoading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!isCurrent()) return;
       setState(() {
         _errorMessage = l10n.couldNotLoadReviews;
         _isLoading = false;

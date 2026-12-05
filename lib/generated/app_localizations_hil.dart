@@ -8692,4 +8692,37 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get soaColumnNet => 'Net';
+
+  @override
+  String get offlineBanner =>
+      'Offline ka. Ginapakita ang na-save nga impormasyon kon may ara.';
+
+  @override
+  String get offlineNeedsInternet =>
+      'Offline ka. Kinahanglan sini ang internet. Tilawi liwat kon online ka na.';
+
+  @override
+  String get saveDraft => 'I-save ang draft';
+
+  @override
+  String get draftSavedOnThisDevice =>
+      'Na-save ang draft sa sini nga device. Wala labot ang mga litrato sa draft.';
+
+  @override
+  String get restoreSavedDraftTitle => 'Ibalik ang imo na-save nga draft?';
+
+  @override
+  String restoreSavedDraftBody(String date) {
+    return 'Nag-save ka sang draft sang produkto sang $date. Wala na-save ang mga litrato sa draft, gani idugang liwat ini antes i-publish.';
+  }
+
+  @override
+  String get restoreDraft => 'Ibalik';
+
+  @override
+  String get discardDraft => 'Isikway ang draft';
+
+  @override
+  String get offlinePublishHint =>
+      'Offline ka. I-save anay subong draft kag i-publish kon online ka na.';
 }

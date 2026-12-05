@@ -150,10 +150,43 @@ class ReviewService {
     if (response is Map<String, dynamic>) {
       return (
         summary: SellerRatingSummary.fromJson(response),
-        reviews: _parseReviews(response['reviews']),
+        reviews: _parseReviews(response['reviews'])
+            .where((review) => review.sellerId == sellerId)
+            .toList(),
       );
     }
     return (summary: const SellerRatingSummary(), reviews: <Review>[]);
+  }
+
+  /// GET /api/reviews/products/{id}/
+  /// Reviews of exactly this product (never the shop's other listings), its
+  /// own rating, and the shop's overall rating for the header.
+  Future<({SellerRatingSummary summary, SellerRatingSummary sellerSummary, List<Review> reviews})>
+      getProductReviews(int productId, {int? limit}) async {
+    final response = await _api.get(
+      '/api/reviews/products/$productId/',
+      queryParams: {'limit': ?limit},
+    );
+
+    if (response is Map<String, dynamic> &&
+        int.tryParse(response['product_id']?.toString() ?? '') == productId) {
+      final seller = response['seller_rating'];
+      return (
+        summary: SellerRatingSummary.fromJson(response),
+        sellerSummary: seller is Map<String, dynamic>
+            ? SellerRatingSummary.fromJson(seller)
+            : const SellerRatingSummary(),
+        // Belt and braces: drop anything not tagged with this product.
+        reviews: _parseReviews(response['reviews'])
+            .where((review) => review.productId == productId)
+            .toList(),
+      );
+    }
+    return (
+      summary: const SellerRatingSummary(),
+      sellerSummary: const SellerRatingSummary(),
+      reviews: <Review>[],
+    );
   }
 
   /// GET /api/reviews/sellers/{id}/summary/

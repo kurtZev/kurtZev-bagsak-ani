@@ -14,6 +14,8 @@ import '../../services/product_service.dart';
 import '../../services/subscription_service.dart';
 import '../../services/location_service.dart';
 import '../../services/auth_provider.dart';
+import '../../services/connectivity_service.dart';
+import '../../services/listing_draft_store.dart';
 import 'product_repository_screen.dart';
 import 'seller_subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
@@ -286,7 +288,91 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     _pickedImages.clear();
     _prefillFromStoreLocation();
     _loadCategories();
+    // Web (PWA) only: offer back a draft this account saved on this device.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _offerSavedDraft());
   }
+
+  // ── Local drafts (web only, see ListingDraftStore) ────────────────────
+
+  /// Saves the typed text (not photos) on this device. Never submits it.
+  Future<void> _saveDraft() async {
+    final userId = authProvider.userId;
+    if (userId == null) return;
+    final saved = await ListingDraftStore.save(
+      userId,
+      ListingDraft(
+        name: _nameController.text,
+        price: _priceController.text,
+        stock: _stockController.text,
+        description: _descriptionController.text,
+        category: _selectedCategory,
+        unit: _selectedUnit,
+        availableForDelivery: _availableForDelivery,
+        savedAt: DateTime.now(),
+      ),
+    );
+    if (!mounted) return;
+    if (saved) {
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        SnackBar(content: Text(l10n.draftSavedOnThisDevice), backgroundColor: AppColors.primaryGreen),
+      );
+    } else {
+      _showError(l10n.couldNotSavePleaseTryAgain);
+    }
+  }
+
+  /// Asks before refilling the form; the seller then reviews and publishes
+  /// it themselves, through the normal checks.
+  Future<void> _offerSavedDraft() async {
+    final userId = authProvider.userId;
+    if (userId == null) return;
+    final draft = await ListingDraftStore.load(userId);
+    if (draft == null || !mounted || _hasUnsavedWork) return;
+    final restore = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.restoreSavedDraftTitle),
+        content: Text(l10n.restoreSavedDraftBody(formatShortDateTime(draft.savedAt))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: Text(l10n.discardDraft),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.restoreDraft),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || restore == null) return;
+    if (!restore) {
+      await ListingDraftStore.clear(userId);
+      return;
+    }
+    setState(() {
+      _nameController.text = draft.name;
+      _priceController.text = draft.price;
+      _stockController.text = draft.stock;
+      _descriptionController.text = draft.description;
+      _availableForDelivery = draft.availableForDelivery;
+      if (draft.unit != null && draft.unit!.isNotEmpty) _selectedUnit = draft.unit;
+      if (draft.category != null) {
+        // Kept only if it is still one of the server's categories.
+        final match = _apiCategories.where((c) => c.name == draft.category).firstOrNull;
+        if (match != null) {
+          _selectedCategory = match.name;
+          _selectedCategoryId = match.id;
+        } else if (_apiCategories.isEmpty) {
+          _restoredCategoryName = draft.category;
+        }
+      }
+    });
+  }
+
+  /// A restored draft's category, applied once the categories have loaded.
+  String? _restoredCategoryName;
 
   /// Starts the product at the seller's own saved store pin, when they have
   /// one. The town is only filled in when the saved address names one of the
@@ -328,8 +414,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         setState(() {
           _apiCategories = categories;
           if (_apiCategories.isNotEmpty) {
-            _selectedCategory = _apiCategories.first.name;
-            _selectedCategoryId = _apiCategories.first.id;
+            final restored = _apiCategories.where((c) => c.name == _restoredCategoryName).firstOrNull;
+            _selectedCategory = (restored ?? _apiCategories.first).name;
+            _selectedCategoryId = (restored ?? _apiCategories.first).id;
+            _restoredCategoryName = null;
           }
         });
       }
@@ -517,6 +605,10 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
         images: _pickedImages,
       );
 
+      // Published: a saved draft of it is no longer needed.
+      final draftOwner = authProvider.userId;
+      if (draftOwner != null) unawaited(ListingDraftStore.clear(draftOwner));
+
       // If Bagsak Presyo was enabled, activate it immediately after creation.
       // The product is published either way; a failed activation is
       // reported instead of hidden behind "published successfully".
@@ -590,6 +682,9 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           await SellerAgreementGate.prompt(context);
         } else if (SubscriptionErrors.isSubscriptionError(e)) {
           await showSubscriptionErrorDialog(context, e, title: l10n.cannotPublishProduct);
+        } else if (ListingDraftStore.enabled && connectivityService.isOffline) {
+          // Nothing was sent. Point the seller at the draft instead.
+          _showError(l10n.offlinePublishHint);
         } else {
           _showError(SubscriptionErrors.describe(e));
         }
@@ -816,6 +911,16 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           fontSize: AppTextSize.bodyLarge,
         ),
       ),
+      actions: [
+        // Web (PWA) only: keep the typed details on this device.
+        if (ListingDraftStore.enabled)
+          IconButton(
+            key: const Key('saveListingDraft'),
+            icon: Icon(Icons.save_outlined, color: AppColors.primaryGreen),
+            tooltip: l10n.saveDraft,
+            onPressed: _isSubmitting ? null : _saveDraft,
+          ),
+      ],
       shape: Border(
         bottom: BorderSide(color: AppColors.border, width: 1),
       ),

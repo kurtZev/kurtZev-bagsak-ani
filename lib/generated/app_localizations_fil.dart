@@ -8665,4 +8665,37 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get soaColumnNet => 'Net';
+
+  @override
+  String get offlineBanner =>
+      'Offline ka. Ipinapakita ang naka-save na impormasyon kung mayroon.';
+
+  @override
+  String get offlineNeedsInternet =>
+      'Offline ka. Kailangan nito ng internet. Subukang muli kapag online ka na.';
+
+  @override
+  String get saveDraft => 'I-save ang draft';
+
+  @override
+  String get draftSavedOnThisDevice =>
+      'Na-save ang draft sa device na ito. Hindi kasama ang mga larawan sa draft.';
+
+  @override
+  String get restoreSavedDraftTitle => 'Ibalik ang naka-save mong draft?';
+
+  @override
+  String restoreSavedDraftBody(String date) {
+    return 'Nag-save ka ng draft ng produkto noong $date. Hindi naka-save ang mga larawan sa draft, kaya idagdag muli ang mga ito bago i-publish.';
+  }
+
+  @override
+  String get restoreDraft => 'Ibalik';
+
+  @override
+  String get discardDraft => 'Itapon ang draft';
+
+  @override
+  String get offlinePublishHint =>
+      'Offline ka. I-save muna bilang draft at i-publish kapag online ka na.';
 }
