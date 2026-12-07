@@ -8824,4 +8824,119 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get earningsCouldNotLoad => 'Indi ma-load ang kita.';
+
+  @override
+  String get buyerNeedsButton => 'Ang kinahanglan ko';
+
+  @override
+  String get buyerNeedsTitle => 'Ano ang kinahanglan mo?';
+
+  @override
+  String get buyerNeedsIntro =>
+      'Una nga ipakita ang mga produkto nga nagasanto sa tanan nga ibutang mo, sa mga manugbaligya nga pareho ang kalayuon. Pirme nga una ang mas malapit nga manugbaligya.';
+
+  @override
+  String get buyerNeedsProduct => 'Produkto ukon tanom';
+
+  @override
+  String get buyerNeedsProductHint => 'hal. Kamatis';
+
+  @override
+  String get buyerNeedsQuantity => 'Kadamuon nga kinahanglan';
+
+  @override
+  String get buyerNeedsUnitHint => 'kg';
+
+  @override
+  String get buyerNeedsUnitRequired => 'Ibutang ang unit';
+
+  @override
+  String get buyerNeedsQuantityRequired => 'Ibutang ang kadamuon';
+
+  @override
+  String get buyerNeedsMaxPrice => 'Pinakamataas nga presyo kada unit (₱)';
+
+  @override
+  String get buyerNeedsDate => 'Kinahanglan tubtob sa';
+
+  @override
+  String get buyerNeedsAnyDate => 'Bisan ano nga petsa';
+
+  @override
+  String get buyerNeedsClearDate => 'Kuhaon ang petsa';
+
+  @override
+  String get buyerNeedsMinFreshness => 'Pinakamanubo nga AI freshness (%)';
+
+  @override
+  String get buyerNeedsFreshnessHelp =>
+      'Halin sa AI scan sang litrato. Indi magsanto ang mga produkto nga wala sang subong nga scan.';
+
+  @override
+  String get buyerNeedsQualityNote =>
+      'Indi mapasanto ang grado sang kalidad: wala sang grado nga nakalista sa mga listing. Ang AI freshness indi grado sang kalidad.';
+
+  @override
+  String get buyerNeedsOnlyMatches =>
+      'Ipakita lang ang mga produkto nga nagasanto sa tanan';
+
+  @override
+  String get buyerNeedsApply => 'Ipakita ang mga nagasanto';
+
+  @override
+  String get buyerNeedsInvalidNumber =>
+      'Magbutang sang numero nga labaw sa zero';
+
+  @override
+  String get buyerNeedsFreshnessRange => 'Magbutang sang 1 tubtob 100';
+
+  @override
+  String buyerNeedsLookingFor(String summary) {
+    return 'Ginapangita: $summary';
+  }
+
+  @override
+  String get buyerNeedsNoMatches =>
+      'Wala sang produkto nga nagasanto sa tanan nga kinahanglan mo';
+
+  @override
+  String buyerNeedsUpTo(String price) {
+    return 'indi magsobra sa $price';
+  }
+
+  @override
+  String buyerNeedsBy(String date) {
+    return 'tubtob $date';
+  }
+
+  @override
+  String buyerNeedsFreshAtLeast(int percent) {
+    return '$percent%+ presko';
+  }
+
+  @override
+  String get matchConfirmed => 'Nagasanto sa kinahanglan mo';
+
+  @override
+  String matchPartial(String missing) {
+    return 'Bahin lang: $missing';
+  }
+
+  @override
+  String get unmetAvailability => 'ubos na';
+
+  @override
+  String get unmetQuantity => 'kulang ang stock';
+
+  @override
+  String get unmetUnit => 'lain nga unit';
+
+  @override
+  String get unmetPrice => 'sobra sa badyet';
+
+  @override
+  String get unmetDate => 'indi makaabot sa petsa';
+
+  @override
+  String get unmetFreshness => 'indi kumpirmado ang pagkapresko';
 }

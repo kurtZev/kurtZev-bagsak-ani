@@ -4484,5 +4484,73 @@
   "earningsCalcAmount": "Sale amount",
   "earningsCalcCommission": "Estimated commission",
   "earningsCalcEarnings": "Estimated earnings",
-  "earningsCouldNotLoad": "Earnings could not be loaded."
+  "earningsCouldNotLoad": "Earnings could not be loaded.",
+  "buyerNeedsButton": "What I need",
+  "buyerNeedsTitle": "What do you need?",
+  "buyerNeedsIntro": "Products that meet everything you enter are shown first among sellers at the same distance. Nearer sellers always come first.",
+  "buyerNeedsProduct": "Product or crop",
+  "buyerNeedsProductHint": "e.g. Tomato",
+  "buyerNeedsQuantity": "Quantity needed",
+  "buyerNeedsUnitHint": "kg",
+  "buyerNeedsUnitRequired": "Enter a unit",
+  "buyerNeedsQuantityRequired": "Enter a quantity",
+  "buyerNeedsMaxPrice": "Maximum price per unit (₱)",
+  "buyerNeedsDate": "Needed by",
+  "buyerNeedsAnyDate": "Any date",
+  "buyerNeedsClearDate": "Clear date",
+  "buyerNeedsMinFreshness": "Minimum AI freshness (%)",
+  "buyerNeedsFreshnessHelp": "From the AI photo scan. Products without a current scan will not match.",
+  "buyerNeedsQualityNote": "Quality grade cannot be matched: listings do not record a grade. AI freshness is not a quality grade.",
+  "buyerNeedsOnlyMatches": "Show only products that meet everything",
+  "buyerNeedsApply": "Show matches",
+  "buyerNeedsInvalidNumber": "Enter a number above zero",
+  "buyerNeedsFreshnessRange": "Enter 1 to 100",
+  "buyerNeedsLookingFor": "Looking for: {summary}",
+  "@buyerNeedsLookingFor": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "buyerNeedsNoMatches": "No product meets everything you need",
+  "buyerNeedsUpTo": "up to {price}",
+  "@buyerNeedsUpTo": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "buyerNeedsBy": "by {date}",
+  "@buyerNeedsBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "buyerNeedsFreshAtLeast": "{percent}%+ fresh",
+  "@buyerNeedsFreshAtLeast": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "matchConfirmed": "Meets your needs",
+  "matchPartial": "Partial: {missing}",
+  "@matchPartial": {
+    "placeholders": {
+      "missing": {
+        "type": "String"
+      }
+    }
+  },
+  "unmetAvailability": "out of stock",
+  "unmetQuantity": "not enough stock",
+  "unmetUnit": "different unit",
+  "unmetPrice": "over budget",
+  "unmetDate": "not ready in time",
+  "unmetFreshness": "freshness not confirmed"
 }

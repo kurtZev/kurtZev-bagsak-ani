@@ -21,12 +21,25 @@ class BagsakAniLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: height,
+      // The width is known up front (the artwork is 719 × 828), so the text
+      // beside the logo never jumps sideways when the image finishes loading.
+      width: height * AnimatedBagsakAniLogo.aspectRatio,
       child: Image.asset(
         assetPath,
         height: height,
         fit: BoxFit.contain,
         filterQuality: FilterQuality.medium,
         semanticLabel: l10n.bagsakaniLogo,
+        // Fades in if it was not already in memory; instant otherwise.
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded) return child;
+          return AnimatedOpacity(
+            opacity: frame == null ? 0 : 1,
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            child: child,
+          );
+        },
         errorBuilder: (context, error, stackTrace) =>
             Icon(fallbackIcon, size: height * 0.65, color: AppColors.primaryGreen),
       ),

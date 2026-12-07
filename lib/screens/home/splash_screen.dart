@@ -29,6 +29,7 @@ class _SplashScreenState extends State<SplashScreen>
   static const double _actionHeight = 49;
 
   bool _isChecking = true;
+  bool _leaving = false;
 
   /// One timeline for the whole launch, in two beats. First the logo builds
   /// itself alone at the centre of the screen (its outline is drawn in, then
@@ -91,6 +92,10 @@ class _SplashScreenState extends State<SplashScreen>
     } else if (kIsWeb) {
       _intro.value = _secondBeat;
     }
+    // The login page's logo, loaded ahead so it is there the moment the
+    // page opens. Not waited for: it must never hold up the launch.
+    precacheImage(const AssetImage(BagsakAniLogo.assetPath), context)
+        .catchError((Object _) {});
     try {
       await Future.wait([
         precacheImage(const AssetImage(AnimatedBagsakAniLogo.basePath), context),
@@ -135,12 +140,18 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _onGetStarted() {
+    // A second tap while the screen is already leaving does nothing.
+    if (_leaving) return;
     final auth = context.read<AuthProvider>();
     if (auth.isLoggedIn) {
+      _leaving = true;
       openAccountHome(Navigator.of(context), auth);
     } else {
+      // Navigation starts at once. This screen fades and shrinks slightly
+      // underneath while the login page fades in and rises over it.
+      setState(() => _leaving = true);
       Navigator.of(context).pushReplacement(
-        FadeScalePageRoute(builder: (_) => const LoginScreen()),
+        RisePageRoute(builder: (_) => const LoginScreen()),
       );
     }
   }
@@ -150,6 +161,14 @@ class _SplashScreenState extends State<SplashScreen>
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
       body: SafeArea(
+        child: AnimatedOpacity(
+        opacity: _leaving ? 0 : 1,
+        duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.medium,
+        curve: Curves.easeOut,
+        child: AnimatedScale(
+        scale: _leaving ? 0.96 : 1,
+        duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.page,
+        curve: AppMotion.ease,
         child: LayoutBuilder(
           builder: (context, constraints) {
             // How far below its resting place the logo and name start, so
@@ -221,8 +240,9 @@ class _SplashScreenState extends State<SplashScreen>
                                   strokeWidth: 2.5,
                                 ),
                               )
-                            : ElevatedButton(
+                            : PressScale(
                                 key: const ValueKey('splash-get-started'),
+                                child: ElevatedButton(
                                 onPressed: _onGetStarted,
                                 style: ElevatedButton.styleFrom(
                                   padding: EdgeInsets.zero,
@@ -238,6 +258,7 @@ class _SplashScreenState extends State<SplashScreen>
                                     height: 1,
                                   ),
                                 ),
+                              ),
                               ),
                         ),
                         ),
@@ -265,6 +286,8 @@ class _SplashScreenState extends State<SplashScreen>
               ],
             );
           },
+        ),
+        ),
         ),
       ),
     );

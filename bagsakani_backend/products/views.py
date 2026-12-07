@@ -14,6 +14,7 @@ from config.pagination import StandardResultsPagination
 
 from ai_services.freshness_service import (
     FreshnessImageError,
+    FreshnessImageTooLargeError,
     FreshnessMissingImageError,
     FreshnessProductUndetectedError,
     FreshnessServiceError,
@@ -41,6 +42,7 @@ from products.services.recommendation_engine import (
     trigger_product_notification_async,
     trigger_bagsak_presyo_notification_async,
 )
+from products.services.requirement_matching import CONFIRMED, BuyerRequirements
 from products.services.freshness_verification import (
     DISCLAIMER,
     PhotoChangedDuringCheck,
@@ -97,6 +99,16 @@ class ProductListCreateView(generics.ListCreateAPIView):
 
     Newsfeed mode: add ?feed=true&lat=<lat>&lon=<lon> for location-first ranked feed.
     Buyer coordinates must be provided by the Flutter app.
+
+    Buyer requirements (newsfeed mode only, all optional):
+      need=<crop or product>      need_quantity=<number>   need_unit=<kg, pc, ...>
+      need_max_price=<per unit>   need_by=<YYYY-MM-DD>     need_min_freshness=<1-100>
+    Inside each distance tier, products meeting every stated requirement come
+    first. Each card reports requirement_match (CONFIRMED, PARTIAL or "") and
+    unmet_requirements. need_only=true returns confirmed matches only.
+    need_quantity needs need_unit. Quality grade is not recorded on listings,
+    so need_quality / need_grade are refused; need_min_freshness is the AI
+    freshness score only.
     """
     serializer_class = ProductSerializer
     permission_classes = [IsProductSellerOrAdminOrReadOnly]
@@ -199,6 +211,10 @@ class ProductListCreateView(generics.ListCreateAPIView):
             b_lat = None
             b_lon = None
 
+        # What the buyer says they need, if anything. It ranks products
+        # inside each distance tier; it never widens the result set below.
+        requirements = BuyerRequirements.from_query_params(request.query_params)
+
         queryset = self.get_queryset()
         products_list = list(queryset)
 
@@ -209,7 +225,10 @@ class ProductListCreateView(generics.ListCreateAPIView):
             buyer_lat=b_lat,
             buyer_lon=b_lon,
             buyer=buyer,
+            requirements=requirements,
         )
+        if requirements is not None and requirements.confirmed_only:
+            ranked_results = [r for r in ranked_results if r['requirement_match'] == CONFIRMED]
 
         # Annotate product instances with computed feed data for serializer
         annotated_products = []
@@ -218,6 +237,8 @@ class ProductListCreateView(generics.ListCreateAPIView):
             prod.annotated_distance_km = item['distance_km']
             prod.annotated_distance_tier = item['distance_tier']
             prod.annotated_relevance_label = item['relevance_label']
+            prod.annotated_requirement_match = item['requirement_match']
+            prod.annotated_unmet_requirements = item['unmet_requirements']
             annotated_products.append(prod)
 
         # Ranking is a Python pass over the whole match set -- distance tiers
@@ -767,8 +788,7 @@ class ProductFreshnessScanView(APIView):
 
         max_bytes = settings.FRESHNESS_MAX_IMAGE_MB * 1024 * 1024
         if upload.size and upload.size > max_bytes:
-            return failure(FreshnessImageError(
-                f'The product photo is too large. Please use a photo under {settings.FRESHNESS_MAX_IMAGE_MB}MB.'))
+            return failure(FreshnessImageTooLargeError())
 
         image_bytes = upload.read(max_bytes + 1)
         request_key = _scan_request_key(request)

@@ -1,6 +1,7 @@
 import 'subscription_widgets.dart';
 import 'package:flutter/material.dart';
 
+import '../models/buyer_requirements.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
 import 'freshness_badge.dart';
@@ -77,8 +78,40 @@ class ProductCard extends StatelessWidget {
     );
   }
 
+  /// "Meets your needs" or "Partial: over budget", set only when the buyer
+  /// stated requirements on the feed. Confirmed is shown only for the
+  /// server's CONFIRMED; anything else is never labelled a match.
+  Widget? _buildRequirementMatch() {
+    final isConfirmed = product.requirementMatch == RequirementMatch.confirmed;
+    if (!isConfirmed && product.requirementMatch != RequirementMatch.partial) return null;
+
+    final color = isConfirmed ? AppColors.success : AppColors.warning;
+    final label = isConfirmed
+        ? l10n.matchConfirmed
+        : l10n.matchPartial(product.unmetRequirements.map(unmetRequirementLabel).join(', '));
+    return Tooltip(
+      message: label,
+      child: Row(
+        key: Key(isConfirmed ? 'matchConfirmed' : 'matchPartial'),
+        children: [
+          Icon(isConfirmed ? Icons.check_circle : Icons.error_outline, size: 14, color: color),
+          const SizedBox(width: AppSpace.xxs),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: color, fontSize: AppTextSize.caption, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final requirementMatch = _buildRequirementMatch();
     // Cards fade up into place when they first appear; cards that arrive
     // together (a page of results) follow each other by a few ms.
     return Entrance(
@@ -223,7 +256,11 @@ class ProductCard extends StatelessWidget {
                 ],
               ],
             ),
-            if (product.isPreorder || product.isNewHarvest || product.bulkPrices.isNotEmpty)
+            // The match line takes the place of the listing tag, so a card
+            // never grows a line taller than the grid allows.
+            if (requirementMatch != null)
+              requirementMatch
+            else if (product.isPreorder || product.isNewHarvest || product.bulkPrices.isNotEmpty)
               Text(
                 product.isPreorder
                     ? l10n.preOrder

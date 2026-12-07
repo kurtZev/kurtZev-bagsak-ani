@@ -8750,4 +8750,116 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get earningsCouldNotLoad => 'Earnings could not be loaded.';
+
+  @override
+  String get buyerNeedsButton => 'What I need';
+
+  @override
+  String get buyerNeedsTitle => 'What do you need?';
+
+  @override
+  String get buyerNeedsIntro =>
+      'Products that meet everything you enter are shown first among sellers at the same distance. Nearer sellers always come first.';
+
+  @override
+  String get buyerNeedsProduct => 'Product or crop';
+
+  @override
+  String get buyerNeedsProductHint => 'e.g. Tomato';
+
+  @override
+  String get buyerNeedsQuantity => 'Quantity needed';
+
+  @override
+  String get buyerNeedsUnitHint => 'kg';
+
+  @override
+  String get buyerNeedsUnitRequired => 'Enter a unit';
+
+  @override
+  String get buyerNeedsQuantityRequired => 'Enter a quantity';
+
+  @override
+  String get buyerNeedsMaxPrice => 'Maximum price per unit (₱)';
+
+  @override
+  String get buyerNeedsDate => 'Needed by';
+
+  @override
+  String get buyerNeedsAnyDate => 'Any date';
+
+  @override
+  String get buyerNeedsClearDate => 'Clear date';
+
+  @override
+  String get buyerNeedsMinFreshness => 'Minimum AI freshness (%)';
+
+  @override
+  String get buyerNeedsFreshnessHelp =>
+      'From the AI photo scan. Products without a current scan will not match.';
+
+  @override
+  String get buyerNeedsQualityNote =>
+      'Quality grade cannot be matched: listings do not record a grade. AI freshness is not a quality grade.';
+
+  @override
+  String get buyerNeedsOnlyMatches => 'Show only products that meet everything';
+
+  @override
+  String get buyerNeedsApply => 'Show matches';
+
+  @override
+  String get buyerNeedsInvalidNumber => 'Enter a number above zero';
+
+  @override
+  String get buyerNeedsFreshnessRange => 'Enter 1 to 100';
+
+  @override
+  String buyerNeedsLookingFor(String summary) {
+    return 'Looking for: $summary';
+  }
+
+  @override
+  String get buyerNeedsNoMatches => 'No product meets everything you need';
+
+  @override
+  String buyerNeedsUpTo(String price) {
+    return 'up to $price';
+  }
+
+  @override
+  String buyerNeedsBy(String date) {
+    return 'by $date';
+  }
+
+  @override
+  String buyerNeedsFreshAtLeast(int percent) {
+    return '$percent%+ fresh';
+  }
+
+  @override
+  String get matchConfirmed => 'Meets your needs';
+
+  @override
+  String matchPartial(String missing) {
+    return 'Partial: $missing';
+  }
+
+  @override
+  String get unmetAvailability => 'out of stock';
+
+  @override
+  String get unmetQuantity => 'not enough stock';
+
+  @override
+  String get unmetUnit => 'different unit';
+
+  @override
+  String get unmetPrice => 'over budget';
+
+  @override
+  String get unmetDate => 'not ready in time';
+
+  @override
+  String get unmetFreshness => 'freshness not confirmed';
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/buyer_requirements.dart';
 import '../../models/paginated.dart';
 import '../../models/product.dart';
 import '../../models/category.dart';
@@ -13,6 +14,7 @@ import '../../services/location_service.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/bagsakani_banner_ad.dart';
+import '../../widgets/buyer_requirements_sheet.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/freshness_badge.dart';
 import '../../widgets/product_card.dart';
@@ -74,6 +76,10 @@ class _HomeScreenState extends State<HomeScreen> {
   // Buyer Location & Recommendation State
   LocationCoordinates? _buyerLocation;
 
+  /// What the buyer said they need, sent with every feed request while set.
+  /// Kept for this visit only; nothing is saved.
+  BuyerRequirements? _requirements;
+
   // PRODUCTS & CATEGORIES
   //
   // `allProducts` holds the pages fetched so far, not the whole catalogue:
@@ -118,7 +124,8 @@ class _HomeScreenState extends State<HomeScreen> {
   bool get _isDefaultView =>
       _searchController.text.trim().isEmpty &&
       selectedCategoryId == null &&
-      selectedMunicipality == 'All 4th District';
+      selectedMunicipality == 'All 4th District' &&
+      _requirements == null;
 
   /// Shows the feed saved on the last visit straight away, under the thin
   /// refresh bar, while [_loadInitialData] fetches the live one. Does nothing
@@ -207,6 +214,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ? null
             : selectedMunicipality,
         nearMe: isNear,
+        requirements: _requirements,
         cacheForHome: cacheForHome,
       );
       final featuredFuture = productService.getFeaturedProducts(
@@ -283,8 +291,13 @@ class _HomeScreenState extends State<HomeScreen> {
         lon: _buyerLocation?.longitude,
         municipality: targetMun,
         nearMe: isNear,
+        requirements: _requirements,
         // Returning to the unfiltered feed refreshes the saved copy too.
-        cacheForHome: (search == null || search.isEmpty) && categoryId == null && targetMun == null && !isNear,
+        cacheForHome: (search == null || search.isEmpty) &&
+            categoryId == null &&
+            targetMun == null &&
+            !isNear &&
+            _requirements == null,
       );
       if (mounted) {
         setState(() {
@@ -335,6 +348,7 @@ class _HomeScreenState extends State<HomeScreen> {
         lon: _buyerLocation?.longitude,
         municipality: targetMun,
         nearMe: isNear,
+        requirements: _requirements,
         page: _productPage + 1,
       );
       if (!mounted) return;
@@ -389,6 +403,21 @@ class _HomeScreenState extends State<HomeScreen> {
     _fetchProducts(
       search: _searchController.text.trim(),
       categoryId: categoryId,
+    );
+  }
+
+  /// Opens the "What I need" sheet and reloads the feed with the answer.
+  Future<void> _editRequirements() async {
+    final result = await BuyerRequirementsSheet.show(context, initial: _requirements);
+    if (result == null || !mounted) return;
+    _applyRequirements(result.isEmpty ? null : result);
+  }
+
+  void _applyRequirements(BuyerRequirements? requirements) {
+    setState(() => _requirements = requirements);
+    _fetchProducts(
+      search: _searchController.text.trim(),
+      categoryId: selectedCategoryId,
     );
   }
 
@@ -637,14 +666,73 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
 
-        // SEARCH BAR
-        SizedBox(
-          width: double.infinity,
-          child: AppSearchBar(
-            controller: _searchController,
-            onChanged: _onSearchChanged,
-          ),
+        // SEARCH BAR, with the "What I need" button beside it.
+        Row(
+          children: [
+            Expanded(
+              child: AppSearchBar(
+                controller: _searchController,
+                onChanged: _onSearchChanged,
+              ),
+            ),
+            const SizedBox(width: AppSpace.sm),
+            IconButton(
+              key: const Key('buyerNeedsButton'),
+              tooltip: l10n.buyerNeedsButton,
+              onPressed: _editRequirements,
+              style: IconButton.styleFrom(
+                minimumSize: const Size(52, 52),
+                backgroundColor: _requirements != null ? primary : AppColors.inputBackground,
+                foregroundColor: _requirements != null ? AppColors.onPrimary : primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  side: BorderSide(color: _requirements != null ? primary : AppColors.border),
+                ),
+              ),
+              icon: const Icon(Icons.fact_check_outlined),
+            ),
+          ],
         ),
+
+        // What the buyer is looking for, while requirements are applied.
+        if (_requirements != null) ...[
+          const SizedBox(height: AppSpace.sm),
+          Material(
+            key: const Key('buyerNeedsSummary'),
+            color: AppColors.successSoft,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _editRequirements,
+              child: Padding(
+                padding: const EdgeInsets.only(left: AppSpace.md),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.buyerNeedsLookingFor(
+                          describeBuyerRequirements(context, _requirements!),
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.bodySmall?.copyWith(
+                          color: AppColors.primaryText,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      key: const Key('buyerNeedsClear'),
+                      tooltip: l10n.clear,
+                      onPressed: () => _applyRequirements(null),
+                      icon: const Icon(Icons.close, size: 20),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
 
         const SizedBox(height: AppSpace.lg),
 
@@ -1225,7 +1313,9 @@ class _HomeScreenState extends State<HomeScreen> {
   // EMPTY PRODUCTS
   Widget _buildEmptyProductsState() {
     return StateView.empty(
-      title: l10n.noProductsYet,
+      title: (_requirements?.confirmedOnly ?? false)
+          ? l10n.buyerNeedsNoMatches
+          : l10n.noProductsYet,
       icon: Icons.shopping_basket_outlined,
     );
   }

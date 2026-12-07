@@ -190,6 +190,9 @@ class ProductSerializer(serializers.ModelSerializer):
     distance_km = serializers.SerializerMethodField()
     distance_tier = serializers.SerializerMethodField()
     relevance_label = serializers.SerializerMethodField()
+    # Set only on a feed request that states buyer requirements (need_*).
+    requirement_match = serializers.SerializerMethodField()
+    unmet_requirements = serializers.SerializerMethodField()
 
     # Bagsak Presyo computed read-only fields
     is_bagsak_currently_active = serializers.SerializerMethodField()
@@ -272,6 +275,8 @@ class ProductSerializer(serializers.ModelSerializer):
             'distance_km',
             'distance_tier',
             'relevance_label',
+            'requirement_match',
+            'unmet_requirements',
             # Bagsak Presyo fields
             'is_bagsak_presyo',
             'bagsak_is_active',
@@ -345,6 +350,8 @@ class ProductSerializer(serializers.ModelSerializer):
             'distance_km',
             'distance_tier',
             'relevance_label',
+            'requirement_match',
+            'unmet_requirements',
             'is_bagsak_currently_active',
             'effective_price',
             'bagsak_savings_amount',
@@ -403,6 +410,12 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_relevance_label(self, obj):
         return getattr(obj, 'annotated_relevance_label', '')
+
+    def get_requirement_match(self, obj):
+        return getattr(obj, 'annotated_requirement_match', '')
+
+    def get_unmet_requirements(self, obj):
+        return getattr(obj, 'annotated_unmet_requirements', [])
 
     def get_is_bagsak_currently_active(self, obj):
         return obj.is_bagsak_currently_active

@@ -14825,6 +14825,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Earnings could not be loaded.'**
   String get earningsCouldNotLoad;
+
+  /// No description provided for @buyerNeedsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'What I need'**
+  String get buyerNeedsButton;
+
+  /// No description provided for @buyerNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need?'**
+  String get buyerNeedsTitle;
+
+  /// No description provided for @buyerNeedsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Products that meet everything you enter are shown first among sellers at the same distance. Nearer sellers always come first.'**
+  String get buyerNeedsIntro;
+
+  /// No description provided for @buyerNeedsProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product or crop'**
+  String get buyerNeedsProduct;
+
+  /// No description provided for @buyerNeedsProductHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Tomato'**
+  String get buyerNeedsProductHint;
+
+  /// No description provided for @buyerNeedsQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity needed'**
+  String get buyerNeedsQuantity;
+
+  /// No description provided for @buyerNeedsUnitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get buyerNeedsUnitHint;
+
+  /// No description provided for @buyerNeedsUnitRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a unit'**
+  String get buyerNeedsUnitRequired;
+
+  /// No description provided for @buyerNeedsQuantityRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a quantity'**
+  String get buyerNeedsQuantityRequired;
+
+  /// No description provided for @buyerNeedsMaxPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum price per unit (₱)'**
+  String get buyerNeedsMaxPrice;
+
+  /// No description provided for @buyerNeedsDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed by'**
+  String get buyerNeedsDate;
+
+  /// No description provided for @buyerNeedsAnyDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Any date'**
+  String get buyerNeedsAnyDate;
+
+  /// No description provided for @buyerNeedsClearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date'**
+  String get buyerNeedsClearDate;
+
+  /// No description provided for @buyerNeedsMinFreshness.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum AI freshness (%)'**
+  String get buyerNeedsMinFreshness;
+
+  /// No description provided for @buyerNeedsFreshnessHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'From the AI photo scan. Products without a current scan will not match.'**
+  String get buyerNeedsFreshnessHelp;
+
+  /// No description provided for @buyerNeedsQualityNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality grade cannot be matched: listings do not record a grade. AI freshness is not a quality grade.'**
+  String get buyerNeedsQualityNote;
+
+  /// No description provided for @buyerNeedsOnlyMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only products that meet everything'**
+  String get buyerNeedsOnlyMatches;
+
+  /// No description provided for @buyerNeedsApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Show matches'**
+  String get buyerNeedsApply;
+
+  /// No description provided for @buyerNeedsInvalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number above zero'**
+  String get buyerNeedsInvalidNumber;
+
+  /// No description provided for @buyerNeedsFreshnessRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 1 to 100'**
+  String get buyerNeedsFreshnessRange;
+
+  /// No description provided for @buyerNeedsLookingFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for: {summary}'**
+  String buyerNeedsLookingFor(String summary);
+
+  /// No description provided for @buyerNeedsNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No product meets everything you need'**
+  String get buyerNeedsNoMatches;
+
+  /// No description provided for @buyerNeedsUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'up to {price}'**
+  String buyerNeedsUpTo(String price);
+
+  /// No description provided for @buyerNeedsBy.
+  ///
+  /// In en, this message translates to:
+  /// **'by {date}'**
+  String buyerNeedsBy(String date);
+
+  /// No description provided for @buyerNeedsFreshAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%+ fresh'**
+  String buyerNeedsFreshAtLeast(int percent);
+
+  /// No description provided for @matchConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Meets your needs'**
+  String get matchConfirmed;
+
+  /// No description provided for @matchPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial: {missing}'**
+  String matchPartial(String missing);
+
+  /// No description provided for @unmetAvailability.
+  ///
+  /// In en, this message translates to:
+  /// **'out of stock'**
+  String get unmetAvailability;
+
+  /// No description provided for @unmetQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'not enough stock'**
+  String get unmetQuantity;
+
+  /// No description provided for @unmetUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'different unit'**
+  String get unmetUnit;
+
+  /// No description provided for @unmetPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'over budget'**
+  String get unmetPrice;
+
+  /// No description provided for @unmetDate.
+  ///
+  /// In en, this message translates to:
+  /// **'not ready in time'**
+  String get unmetDate;
+
+  /// No description provided for @unmetFreshness.
+  ///
+  /// In en, this message translates to:
+  /// **'freshness not confirmed'**
+  String get unmetFreshness;
 }
 
 class _AppLocalizationsDelegate

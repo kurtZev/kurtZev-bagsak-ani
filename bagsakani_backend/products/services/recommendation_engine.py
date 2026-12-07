@@ -42,6 +42,7 @@ from config.district4_boundaries import (
     normalize_municipality_name,
 )
 from products.models import Product, ProductInteraction, Category
+from products.services.requirement_matching import MATCH_SORT, evaluate as evaluate_requirements
 from orders.models import Order, OrderItem
 from addresses.models import Address
 from notifications.models import Notification, NotificationPreference
@@ -808,10 +809,17 @@ def get_relevance_label(interest_score: int) -> str:
     return "Relevant"
 
 
-def rank_newsfeed_products(products_list, buyer_lat=None, buyer_lon=None, buyer=None) -> list[dict]:
+def rank_newsfeed_products(products_list, buyer_lat=None, buyer_lon=None, buyer=None,
+                           requirements=None) -> list[dict]:
     """
     Ranks products for the personalized newsfeed using the strict Hierarchical Ranking System:
     1. Distance Tier       — NEAREST FIRST (non-negotiable)
+    1b. Buyer Requirements — only when the buyer stated some (``requirements``,
+                             see products.services.requirement_matching): inside
+                             a distance tier, confirmed matches come first, then
+                             partial matches, then everything else. Without
+                             requirements this level is the same for every
+                             product and the order is unchanged.
     2. Bagsak Presyo       — Active surplus/discounted products get priority within tier
     3. Interest Score      — Buyer personalized interest
     4. Discount Value      — Higher Bagsak Presyo discount percentage ranks higher
@@ -824,7 +832,8 @@ def rank_newsfeed_products(products_list, buyer_lat=None, buyer_lon=None, buyer=
     Do NOT reverse this order.
 
     An 8 km product will NOT appear above a 1.2 km product simply because
-    its interest score or discount is higher.
+    its interest score or discount is higher, or because it matches the
+    buyer's requirements.
 
     Privacy Guarantee:
     Buyer coordinates are strictly preserved internally.
@@ -862,6 +871,13 @@ def rank_newsfeed_products(products_list, buyer_lat=None, buyer_lon=None, buyer=
             tier_sort_order = tier['sort_order']
             tier_label = ""
             rounded_dist = None
+
+        # 1b. Buyer requirements (constant when none were stated)
+        if requirements is not None:
+            requirement_match, unmet_requirements = evaluate_requirements(prod, requirements, now=now)
+            requirement_sort = MATCH_SORT[requirement_match]
+        else:
+            requirement_match, unmet_requirements, requirement_sort = '', [], 0
 
         # 2. Bagsak Presyo Status — 0 = active (prioritized), 1 = normal
         is_bagsak = prod.is_bagsak_currently_active
@@ -907,12 +923,14 @@ def rank_newsfeed_products(products_list, buyer_lat=None, buyer_lon=None, buyer=
         placement_sort = rank_placement_key(prod)
 
         # Composite Hierarchical Sort Key:
-        # Distance Tier (ascending), Placement (featured/promoted/priority),
+        # Distance Tier (ascending), Buyer requirement match (confirmed first),
+        # Placement (featured/promoted/priority),
         # Bagsak status (0=active first), Interest (descending),
         # Discount (descending), Freshness (descending), Supply (descending),
         # Quality (descending), Engagement (descending)
         sort_key = (
             tier_sort_order,
+            requirement_sort,
             placement_sort,
             bagsak_sort,
             -interest_score,
@@ -930,6 +948,8 @@ def rank_newsfeed_products(products_list, buyer_lat=None, buyer_lon=None, buyer=
             'distance_tier': tier_label,
             'interest_score': interest_score,
             'relevance_label': get_relevance_label(interest_score) if interest_score > 0 else "Relevant",
+            'requirement_match': requirement_match,
+            'unmet_requirements': unmet_requirements,
             'sort_key': sort_key,
         })
 

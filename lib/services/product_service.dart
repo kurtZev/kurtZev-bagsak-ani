@@ -4,6 +4,7 @@ import 'dart:math';
 // `Category` here is this app's model, not foundation's diagnostics annotation.
 import 'package:flutter/foundation.dart' hide Category;
 
+import '../models/buyer_requirements.dart';
 import '../models/freshness_check_result.dart';
 import '../models/geo_point.dart';
 import '../models/paginated.dart';
@@ -92,6 +93,10 @@ class ProductService {
     double? lon,
     String? municipality,
     bool nearMe = false,
+    // What the buyer needs. Sent only with the ranked feed, which puts
+    // products meeting every stated requirement first inside each distance
+    // tier and reports Product.requirementMatch.
+    BuyerRequirements? requirements,
     int page = 1,
     int? pageSize,
     // Saves page 1 for HomeFeedCache. Only the home screen's unfiltered
@@ -110,6 +115,7 @@ class ProductService {
       if (nearMe) queryParams['near_me'] = 'true';
       if (lat != null) queryParams['lat'] = lat.toString();
       if (lon != null) queryParams['lon'] = lon.toString();
+      if (requirements != null) queryParams.addAll(requirements.toQueryParams());
     }
     if (municipality != null &&
         municipality.isNotEmpty &&

@@ -75,6 +75,12 @@ class Product {
   final double? distanceKm;
   final String distanceTier;
   final String relevanceLabel;
+
+  /// How this product meets the requirements the buyer stated on the feed
+  /// request: 'CONFIRMED', 'PARTIAL', or '' when none were stated or it is
+  /// not the wanted item. [unmetRequirements] names what a partial match lacks.
+  final String requirementMatch;
+  final List<String> unmetRequirements;
   final int viewCount;
   final int orderCount;
 
@@ -174,6 +180,8 @@ class Product {
     this.distanceKm,
     this.distanceTier = '',
     this.relevanceLabel = '',
+    this.requirementMatch = '',
+    this.unmetRequirements = const [],
     this.viewCount = 0,
     this.orderCount = 0,
     // Bagsak Presyo
@@ -521,6 +529,10 @@ class Product {
       distanceKm: dist,
       distanceTier: json['distance_tier']?.toString() ?? '',
       relevanceLabel: json['relevance_label']?.toString() ?? '',
+      requirementMatch: json['requirement_match']?.toString() ?? '',
+      unmetRequirements: json['unmet_requirements'] is List
+          ? (json['unmet_requirements'] as List).map((e) => e.toString()).toList()
+          : const [],
       viewCount: json['view_count'] is int ? json['view_count'] : int.tryParse(json['view_count']?.toString() ?? '0') ?? 0,
       orderCount: json['order_count'] is int ? json['order_count'] : int.tryParse(json['order_count']?.toString() ?? '0') ?? 0,
       // Bagsak Presyo fields
@@ -670,6 +682,8 @@ class Product {
     double? distanceKm,
     String? distanceTier,
     String? relevanceLabel,
+    String? requirementMatch,
+    List<String>? unmetRequirements,
     int? viewCount,
     int? orderCount,
     // Bagsak Presyo
@@ -736,6 +750,8 @@ class Product {
       distanceKm: distanceKm ?? this.distanceKm,
       distanceTier: distanceTier ?? this.distanceTier,
       relevanceLabel: relevanceLabel ?? this.relevanceLabel,
+      requirementMatch: requirementMatch ?? this.requirementMatch,
+      unmetRequirements: unmetRequirements ?? this.unmetRequirements,
       viewCount: viewCount ?? this.viewCount,
       orderCount: orderCount ?? this.orderCount,
       // Bagsak Presyo

@@ -161,7 +161,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                           child: Center(
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 480),
-                              child: _card(roomy: true),
+                              child: _arrive(2, _card(roomy: true)),
                             ),
                           ),
                         ),
@@ -178,7 +178,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                           children: [
                             _CompactBrand(copy: copy, switchIn: _switchIn, roomy: constraints.maxWidth >= 600),
                             const SizedBox(height: AppSpace.lg),
-                            _card(roomy: constraints.maxWidth >= 400),
+                            _arrive(2, _card(roomy: constraints.maxWidth >= 400)),
                           ],
                         ),
                       ),
@@ -199,6 +199,15 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
     );
   }
 }
+
+/// The page's parts arrive in order when it opens: logo and name first, then
+/// the headline, then the form, then the photos. Each fades in while rising.
+Widget _arrive(int step, Widget child) => Entrance(
+      delay: Duration(milliseconds: 120 + 70 * step),
+      duration: const Duration(milliseconds: 320),
+      offsetY: 14,
+      child: child,
+    );
 
 /// Fades and slides its child in each time [animation] runs.
 class _SwitchIn extends StatelessWidget {
@@ -455,7 +464,7 @@ class _BrandPanel extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            _arrive(0, Row(
                               children: [
                                 const _LogoTile(size: 64),
                                 const SizedBox(width: AppSpace.lg),
@@ -470,9 +479,9 @@ class _BrandPanel extends StatelessWidget {
                                   ),
                                 ),
                               ],
-                            ),
+                            )),
                             const SizedBox(height: 40),
-                            switchIn(
+                            _arrive(1, switchIn(
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -502,9 +511,9 @@ class _BrandPanel extends StatelessWidget {
                                   _Highlights(items: copy.highlights),
                                 ],
                               ),
-                            ),
+                            )),
                             const SizedBox(height: 40),
-                            ExcludeSemantics(
+                            _arrive(3, ExcludeSemantics(
                               child: Row(
                                 children: [
                                   for (int i = 0; i < _photos.length; i++) ...[
@@ -526,7 +535,7 @@ class _BrandPanel extends StatelessWidget {
                                   ],
                                 ],
                               ),
-                            ),
+                            )),
                           ],
                         ),
                       ),
@@ -557,7 +566,7 @@ class _CompactBrand extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Leaves the top-right corner free for the theme switch.
-        Padding(
+        _arrive(0, Padding(
           padding: const EdgeInsetsDirectional.only(end: 64),
           child: SizedBox(
             height: 48,
@@ -580,9 +589,9 @@ class _CompactBrand extends StatelessWidget {
               ],
             ),
           ),
-        ),
+        )),
         const SizedBox(height: AppSpace.md),
-        ClipRRect(
+        _arrive(1, ClipRRect(
           borderRadius: BorderRadius.circular(24),
           child: DecoratedBox(
             decoration: _panelDecoration,
@@ -618,7 +627,7 @@ class _CompactBrand extends StatelessWidget {
               ),
             ),
           ),
-        ),
+        )),
       ],
     );
   }
