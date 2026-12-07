@@ -8652,4 +8652,38 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get offlinePublishHint =>
       'You\'re offline. Save a draft and publish it when you\'re back online.';
+
+  @override
+  String get authHeadlineCreate =>
+      'Connecting Farmers to Better Opportunities.';
+
+  @override
+  String get authBodyCreate =>
+      'BagsakAni connects local farmers with restaurants, vendors and resellers. Create your account to start selling or to find fresh produce near you.';
+
+  @override
+  String get authHeadlineSignIn => 'Welcome back to your market.';
+
+  @override
+  String get authBodySignIn =>
+      'Log in to check your orders, talk to buyers and sellers, and see today\'s fresh harvest.';
+
+  @override
+  String get authChipLocalBuyers => 'Connect with local buyers';
+
+  @override
+  String get authChipGrowBusiness => 'Grow your business';
+
+  @override
+  String get authChipTrackOrders => 'Track your orders';
+
+  @override
+  String get authChipFreshDeals => 'Fresh deals nearby';
+
+  @override
+  String get authTermsNotice =>
+      'By creating an account, you agree to the BagsakAni Terms and Privacy Policy.';
+
+  @override
+  String get authReadPolicies => 'Read the policies';
 }

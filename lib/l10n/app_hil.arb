@@ -2418,5 +2418,15 @@
   "restoreSavedDraftBody": "Nag-save ka sang draft sang produkto sang {date}. Wala na-save ang mga litrato sa draft, gani idugang liwat ini antes i-publish.",
   "restoreDraft": "Ibalik",
   "discardDraft": "Isikway ang draft",
-  "offlinePublishHint": "Offline ka. I-save anay subong draft kag i-publish kon online ka na."
+  "offlinePublishHint": "Offline ka. I-save anay subong draft kag i-publish kon online ka na.",
+  "authHeadlineCreate": "Nagaangot sang mga mangunguma sa mas maayo nga oportunidad.",
+  "authBodyCreate": "Ginaangot sang BagsakAni ang mga lokal nga mangunguma sa mga restaurant, manugbaligya kag reseller. Maghimo sang account para makabaligya ukon makakita sang lab-as nga patubas nga malapit sa imo.",
+  "authHeadlineSignIn": "Maayo nga pagbalik sa imo tiendahan.",
+  "authBodySignIn": "Mag-log in para makita ang imo mga order, makaistorya ang mga manugbakal kag manugbaligya, kag makita ang lab-as nga patubas subong nga adlaw.",
+  "authChipLocalBuyers": "Mag-angot sa mga lokal nga manugbakal",
+  "authChipGrowBusiness": "Palambuon ang imo negosyo",
+  "authChipTrackOrders": "Bantayan ang imo mga order",
+  "authChipFreshDeals": "Lab-as nga deal nga malapit sa imo",
+  "authTermsNotice": "Sa paghimo sang account, nagaugyon ka sa Mga Kasugtanan kag Polisiya sa Privacy sang BagsakAni.",
+  "authReadPolicies": "Basaha ang mga polisiya"
 }

@@ -14645,6 +14645,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'re offline. Save a draft and publish it when you\'re back online.'**
   String get offlinePublishHint;
+
+  /// No description provided for @authHeadlineCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting Farmers to Better Opportunities.'**
+  String get authHeadlineCreate;
+
+  /// No description provided for @authBodyCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'BagsakAni connects local farmers with restaurants, vendors and resellers. Create your account to start selling or to find fresh produce near you.'**
+  String get authBodyCreate;
+
+  /// No description provided for @authHeadlineSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back to your market.'**
+  String get authHeadlineSignIn;
+
+  /// No description provided for @authBodySignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to check your orders, talk to buyers and sellers, and see today\'s fresh harvest.'**
+  String get authBodySignIn;
+
+  /// No description provided for @authChipLocalBuyers.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect with local buyers'**
+  String get authChipLocalBuyers;
+
+  /// No description provided for @authChipGrowBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Grow your business'**
+  String get authChipGrowBusiness;
+
+  /// No description provided for @authChipTrackOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Track your orders'**
+  String get authChipTrackOrders;
+
+  /// No description provided for @authChipFreshDeals.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh deals nearby'**
+  String get authChipFreshDeals;
+
+  /// No description provided for @authTermsNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'By creating an account, you agree to the BagsakAni Terms and Privacy Policy.'**
+  String get authTermsNotice;
+
+  /// No description provided for @authReadPolicies.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the policies'**
+  String get authReadPolicies;
 }
 
 class _AppLocalizationsDelegate

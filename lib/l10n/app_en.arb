@@ -4447,5 +4447,15 @@
   },
   "restoreDraft": "Restore",
   "discardDraft": "Discard draft",
-  "offlinePublishHint": "You're offline. Save a draft and publish it when you're back online."
+  "offlinePublishHint": "You're offline. Save a draft and publish it when you're back online.",
+  "authHeadlineCreate": "Connecting Farmers to Better Opportunities.",
+  "authBodyCreate": "BagsakAni connects local farmers with restaurants, vendors and resellers. Create your account to start selling or to find fresh produce near you.",
+  "authHeadlineSignIn": "Welcome back to your market.",
+  "authBodySignIn": "Log in to check your orders, talk to buyers and sellers, and see today's fresh harvest.",
+  "authChipLocalBuyers": "Connect with local buyers",
+  "authChipGrowBusiness": "Grow your business",
+  "authChipTrackOrders": "Track your orders",
+  "authChipFreshDeals": "Fresh deals nearby",
+  "authTermsNotice": "By creating an account, you agree to the BagsakAni Terms and Privacy Policy.",
+  "authReadPolicies": "Read the policies"
 }

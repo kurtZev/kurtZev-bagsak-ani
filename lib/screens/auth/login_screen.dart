@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'forgot_password_screen.dart';
-import 'register_screen.dart';
+import 'auth_page.dart';
 import 'post_auth_navigation.dart';
 import '../../services/auth_provider.dart';
 import '../../services/api_service.dart';
@@ -10,23 +10,37 @@ import '../../services/cart_service.dart';
 import '../../services/address_service.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
-import '../../widgets/dark_mode_toggle.dart';
-import '../../widgets/bagsakani_logo.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
-class LoginScreen extends StatefulWidget {
+/// The authentication page opened on "Log in". Log in and Create account share
+/// one split-screen page ([AuthPage]); this opens it on the log-in side.
+class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key, this.initialEmail});
 
   /// Prefills the email, e.g. when sign-up found the address registered.
   final String? initialEmail;
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  Widget build(BuildContext context) =>
+      AuthPage(initialMode: AuthMode.signIn, initialEmail: initialEmail);
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+/// The log-in form shown inside [AuthPage].
+class LoginForm extends StatefulWidget {
+  const LoginForm({super.key, this.initialEmail, required this.onCreateAccount});
+
+  final String? initialEmail;
+
+  /// Switches the page to the Create account form.
+  final VoidCallback onCreateAccount;
+
+  @override
+  State<LoginForm> createState() => _LoginFormState();
+}
+
+class _LoginFormState extends State<LoginForm> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -203,49 +217,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-
-    return Scaffold(
-      backgroundColor: AppColors.primaryBackground,
-      body: SafeArea(
-        child: Stack(children: [
-        Positioned.fill(child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.xl),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Clears the 48dp theme switch in the top-right corner.
-                  const SizedBox(height: AppSpace.xxl),
-                  // Logo
-                  Entrance(offsetY: 12, child: SizedBox(
-                    height: 80,
-                    child: const BagsakAniLogo(height: 80, fallbackIcon: Icons.lock_outline),
-                  )),
-                  const SizedBox(height: AppSpace.lg),
-                  // Title
-                  Text(
-                    'BagsakAni',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: AppTextSize.display,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primaryGreen,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-                  Text(
-                    l10n.logIn,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: AppTextSize.title,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryText,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.xl),
-                  // Form
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
                   Entrance(delay: const Duration(milliseconds: 80), child: Shake(trigger: _shakeCount, child: Form(
                     key: _formKey,
                     child: Column(
@@ -425,14 +399,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: context.text.bodyLarge,
                       ),
                       TextButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const RegisterScreen(),
-                            ),
-                          );
-                        },
+                        onPressed: _isLoading ? null : widget.onCreateAccount,
                         child: Text(
                           l10n.signUp,
                           style: TextStyle(
@@ -444,22 +411,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpace.xl),
-                ],
-              ),
-            ),
-          ),
-        )),
-
-        // Compact theme switch in the upper-right corner; SafeArea keeps it
-        // below the status bar.
-        const Positioned(
-          top: 4,
-          right: 12,
-          child: DarkModeToggle(),
-        ),
-        ]),
-      ),
+      ],
     );
   }
 }

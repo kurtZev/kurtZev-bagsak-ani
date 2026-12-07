@@ -266,14 +266,73 @@
   }
 
   // ---------------------------------------------------------------------
+  // Tabs (device showcase, farmers / buyers steps)
+  // ---------------------------------------------------------------------
+  document.querySelectorAll('[data-tabs]').forEach(function (group) {
+    var tabs = group.querySelectorAll('[data-tab]');
+    var panels = group.querySelectorAll('[data-panel]');
+    function select(name) {
+      tabs.forEach(function (tab) {
+        var on = tab.getAttribute('data-tab') === name;
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+      });
+      panels.forEach(function (panel) { panel.hidden = panel.getAttribute('data-panel') !== name; });
+    }
+    tabs.forEach(function (tab, index) {
+      tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
+      tab.addEventListener('click', function () { select(tab.getAttribute('data-tab')); });
+      tab.addEventListener('keydown', function (event) {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        var next = tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        select(next.getAttribute('data-tab'));
+        next.focus();
+      });
+    });
+  });
+
+  // ---------------------------------------------------------------------
+  // Commission calculator. The rate is the data-rate attribute on the fees
+  // section in index.html: change that one number if the commission changes.
+  // ---------------------------------------------------------------------
+  var fees = document.querySelector('[data-fees]');
+  if (fees) {
+    var rate = Number(fees.getAttribute('data-rate')) || 0;
+    var peso = function (amount) {
+      var sign = amount < 0 ? '\u2212' : '';
+      return sign + '\u20B1' + Math.abs(amount).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+    document.querySelectorAll('[data-rate-text]').forEach(function (el) { el.textContent = rate + '%'; });
+    var keep = fees.querySelector('[data-keep-text]');
+    if (keep && rate > 0) keep.textContent = 'The remaining ' + (100 - rate) + '%';
+    var saleInput = fees.querySelector('#sale');
+    var render = function () {
+      var gross = Math.max(0, Number(saleInput.value) || 0);
+      var fee = Math.round(gross * rate) / 100;
+      fees.querySelector('[data-out="gross"]').textContent = peso(gross);
+      fees.querySelector('[data-out="fee"]').textContent = peso(fee);
+      fees.querySelector('[data-out="net"]').textContent = peso(gross - fee);
+    };
+    saleInput.addEventListener('input', render);
+    render();
+    // Keep the sample statement consistent with the same rate.
+    var soaFee = document.querySelector('[data-soa-fee]');
+    if (soaFee) {
+      var sampleFee = Math.round(8450 * rate) / 100;
+      soaFee.textContent = peso(sampleFee);
+      document.querySelector('[data-soa-net]').textContent = peso(8450 - 250 - sampleFee);
+    }
+  }
+
+  // ---------------------------------------------------------------------
   // Reveal animations and footer year
   // ---------------------------------------------------------------------
   var year = document.querySelector('[data-year]');
   if (year) year.textContent = new Date().getFullYear();
 
-  var revealEls = document.querySelectorAll('.reveal, .section-head, .features li, .steps li, .about, .final-cta');
-  document.querySelectorAll('.section-head, .features li, .steps li, .about, .final-cta')
+  document.querySelectorAll('.section-head, .features li, .about, .final-cta, .stats dl, .meet, .plans > li, .plans-note, .faq, .inside, .activate, .fees, .statement')
     .forEach(function (el) { el.classList.add('reveal'); });
+  var revealEls = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {

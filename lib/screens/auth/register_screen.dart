@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'auth_page.dart';
 import 'forgot_password_screen.dart';
 import 'login_screen.dart';
 import 'post_auth_navigation.dart';
@@ -13,7 +14,7 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/age_gate.dart';
 import '../../utils/password_rules.dart';
-import '../../widgets/bagsakani_logo.dart';
+import '../profile/policies_screen.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/password_requirements.dart';
 
@@ -21,14 +22,25 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
 /// Registration screen with real backend user persistence and password validation.
-class RegisterScreen extends StatefulWidget {
+class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});
 
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  Widget build(BuildContext context) => const AuthPage(initialMode: AuthMode.createAccount);
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+/// The sign-up form shown inside [AuthPage].
+class RegisterForm extends StatefulWidget {
+  const RegisterForm({super.key, required this.onSignIn});
+
+  /// Switches the page to the Log in form.
+  final VoidCallback onSignIn;
+
+  @override
+  State<RegisterForm> createState() => _RegisterFormState();
+}
+
+class _RegisterFormState extends State<RegisterForm> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
@@ -319,53 +331,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.primaryBackground,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xxl, AppSpace.xl, AppSpace.xl),
-              child: _ageBlocked ? _ageBlockedView() : Shake(trigger: _shakeCount, child: Form(
+    return _ageBlocked ? _ageBlockedView() : Shake(trigger: _shakeCount, child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Logo
-                    Entrance(offsetY: 12, child: Center(
-                      child: SizedBox(
-                        height: 90,
-                        child: const BagsakAniLogo(height: 90, fallbackIcon: Icons.person_add),
-                      ),
-                    )),
-                    const SizedBox(height: AppSpace.md),
-
-                    // App name
-                    Text(
-                      'BagsakAni',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: AppTextSize.display,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryGreen,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpace.md),
-
-                    // Screen title
-                    Text(
-                      l10n.createAccount,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: AppTextSize.headline,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryText,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpace.xl),
-
-                    // Account type
                     _AccountTypeSelector(
                       selected: _role,
                       enabled: !_isLoading,
@@ -658,6 +628,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: AppSpace.xl),
 
+                    // Agreement. Creating the account is the acceptance; the
+                    // policies are one tap away.
+                    Text(
+                      l10n.authTermsNotice,
+                      style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
+                    ),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const PoliciesScreen(initialSectionId: PolicySectionId.terms),
+                          ),
+                        ),
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        child: Text(
+                          l10n.authReadPolicies,
+                          style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.md),
+
                     // Register button
                     SizedBox(
                       child: PressScale(child: ElevatedButton(
@@ -699,14 +693,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           style: context.text.bodyLarge,
                         ),
                         TextButton(
-                          onPressed: () {
-                            Navigator.pushReplacement(
-                              context,
-                              FadeScalePageRoute(
-                                builder: (context) => const LoginScreen(),
-                              ),
-                            );
-                          },
+                          onPressed: _isLoading ? null : widget.onSignIn,
                           child: Text(
                             l10n.logIn,
                             style: TextStyle(
@@ -720,17 +707,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ],
                 ),
-              )),
-            ),
-          ),
-        ),
-      ),
-    );
+              ));
   }
 }
 
 // Shown instead of the form once an under-age birth date was entered here.
-extension on _RegisterScreenState {
+extension on _RegisterFormState {
   Widget _ageBlockedView() {
     return Column(
       key: const ValueKey('register-age-blocked'),
@@ -756,10 +738,7 @@ extension on _RegisterScreenState {
         ),
         const SizedBox(height: AppSpace.xl),
         OutlinedButton(
-          onPressed: () => Navigator.pushReplacement(
-            context,
-            FadeScalePageRoute(builder: (_) => const LoginScreen()),
-          ),
+          onPressed: widget.onSignIn,
           child: Text(l10n.backToLogIn),
         ),
       ],

@@ -8698,4 +8698,38 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get offlinePublishHint =>
       'Offline ka. I-save muna bilang draft at i-publish kapag online ka na.';
+
+  @override
+  String get authHeadlineCreate =>
+      'Inuugnay ang mga magsasaka sa mas magandang oportunidad.';
+
+  @override
+  String get authBodyCreate =>
+      'Inuugnay ng BagsakAni ang mga lokal na magsasaka sa mga restaurant, tindero at reseller. Gumawa ng account para makapagbenta o makahanap ng sariwang ani na malapit sa iyo.';
+
+  @override
+  String get authHeadlineSignIn => 'Maligayang pagbabalik sa iyong palengke.';
+
+  @override
+  String get authBodySignIn =>
+      'Mag-log in para makita ang iyong mga order, makausap ang mga mamimili at nagbebenta, at makita ang sariwang ani ngayong araw.';
+
+  @override
+  String get authChipLocalBuyers => 'Kumonekta sa mga lokal na mamimili';
+
+  @override
+  String get authChipGrowBusiness => 'Palaguin ang iyong negosyo';
+
+  @override
+  String get authChipTrackOrders => 'Subaybayan ang iyong mga order';
+
+  @override
+  String get authChipFreshDeals => 'Sariwang deal na malapit sa iyo';
+
+  @override
+  String get authTermsNotice =>
+      'Sa paggawa ng account, sumasang-ayon ka sa Mga Tuntunin at Patakaran sa Privacy ng BagsakAni.';
+
+  @override
+  String get authReadPolicies => 'Basahin ang mga patakaran';
 }

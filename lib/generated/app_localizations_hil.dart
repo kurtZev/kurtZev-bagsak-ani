@@ -8725,4 +8725,38 @@ class AppLocalizationsHil extends AppLocalizations {
   @override
   String get offlinePublishHint =>
       'Offline ka. I-save anay subong draft kag i-publish kon online ka na.';
+
+  @override
+  String get authHeadlineCreate =>
+      'Nagaangot sang mga mangunguma sa mas maayo nga oportunidad.';
+
+  @override
+  String get authBodyCreate =>
+      'Ginaangot sang BagsakAni ang mga lokal nga mangunguma sa mga restaurant, manugbaligya kag reseller. Maghimo sang account para makabaligya ukon makakita sang lab-as nga patubas nga malapit sa imo.';
+
+  @override
+  String get authHeadlineSignIn => 'Maayo nga pagbalik sa imo tiendahan.';
+
+  @override
+  String get authBodySignIn =>
+      'Mag-log in para makita ang imo mga order, makaistorya ang mga manugbakal kag manugbaligya, kag makita ang lab-as nga patubas subong nga adlaw.';
+
+  @override
+  String get authChipLocalBuyers => 'Mag-angot sa mga lokal nga manugbakal';
+
+  @override
+  String get authChipGrowBusiness => 'Palambuon ang imo negosyo';
+
+  @override
+  String get authChipTrackOrders => 'Bantayan ang imo mga order';
+
+  @override
+  String get authChipFreshDeals => 'Lab-as nga deal nga malapit sa imo';
+
+  @override
+  String get authTermsNotice =>
+      'Sa paghimo sang account, nagaugyon ka sa Mga Kasugtanan kag Polisiya sa Privacy sang BagsakAni.';
+
+  @override
+  String get authReadPolicies => 'Basaha ang mga polisiya';
 }

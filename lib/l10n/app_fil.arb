@@ -2418,5 +2418,15 @@
   "restoreSavedDraftBody": "Nag-save ka ng draft ng produkto noong {date}. Hindi naka-save ang mga larawan sa draft, kaya idagdag muli ang mga ito bago i-publish.",
   "restoreDraft": "Ibalik",
   "discardDraft": "Itapon ang draft",
-  "offlinePublishHint": "Offline ka. I-save muna bilang draft at i-publish kapag online ka na."
+  "offlinePublishHint": "Offline ka. I-save muna bilang draft at i-publish kapag online ka na.",
+  "authHeadlineCreate": "Inuugnay ang mga magsasaka sa mas magandang oportunidad.",
+  "authBodyCreate": "Inuugnay ng BagsakAni ang mga lokal na magsasaka sa mga restaurant, tindero at reseller. Gumawa ng account para makapagbenta o makahanap ng sariwang ani na malapit sa iyo.",
+  "authHeadlineSignIn": "Maligayang pagbabalik sa iyong palengke.",
+  "authBodySignIn": "Mag-log in para makita ang iyong mga order, makausap ang mga mamimili at nagbebenta, at makita ang sariwang ani ngayong araw.",
+  "authChipLocalBuyers": "Kumonekta sa mga lokal na mamimili",
+  "authChipGrowBusiness": "Palaguin ang iyong negosyo",
+  "authChipTrackOrders": "Subaybayan ang iyong mga order",
+  "authChipFreshDeals": "Sariwang deal na malapit sa iyo",
+  "authTermsNotice": "Sa paggawa ng account, sumasang-ayon ka sa Mga Tuntunin at Patakaran sa Privacy ng BagsakAni.",
+  "authReadPolicies": "Basahin ang mga patakaran"
 }
