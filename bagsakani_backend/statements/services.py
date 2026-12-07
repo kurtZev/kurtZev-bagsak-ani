@@ -469,6 +469,29 @@ def current_week_preview(seller, now=None):
     }
 
 
+def seller_summary(seller, now=None):
+    """
+    One seller's totals to date, for the dashboard: every finalized statement
+    plus the running week. Nothing new is calculated here -- stored statement
+    totals and the live preview are added up, so the cards always agree with
+    the Statement of Account.
+    """
+    stored = SellerStatement.objects.filter(seller=seller).aggregate(
+        gross=Sum('gross_sales'), fees=Sum('platform_fees'), adjustments=Sum('refunds_adjustments'),
+        other=Sum('other_deductions'), net=Sum('net_earnings'), orders=Sum('completed_sales_count'),
+    )
+    week = current_week_preview(seller, now)
+    return {
+        'commission_rate_percent': week['commission_rate_percent'],
+        'gross_sales': money(stored['gross']) + week['gross_sales'],
+        'platform_fees': money(stored['fees']) + week['platform_fees'],
+        'refunds_adjustments': money(stored['adjustments']) + week['refunds_adjustments'],
+        'other_deductions': money(stored['other']) + week['other_deductions'],
+        'net_earnings': money(stored['net']) + week['net_earnings'],
+        'completed_sales_count': (stored['orders'] or 0) + week['completed_sales_count'],
+    }
+
+
 # ---------------------------------------------------------------------------
 # Admin actions
 # ---------------------------------------------------------------------------

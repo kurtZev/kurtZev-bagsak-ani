@@ -162,3 +162,35 @@ class StatementList {
 double _amount(dynamic value) => double.tryParse(value?.toString() ?? '') ?? 0;
 
 DateTime? _date(dynamic value) => DateTime.tryParse(value?.toString() ?? '');
+
+/// A seller's totals to date: every finalized statement plus the running
+/// week, added up by the server (GET /api/statements/summary/).
+class SellerEarningsSummary {
+  final double commissionRatePercent;
+  final double grossSales;
+  final double platformFees;
+  final double refundsAdjustments;
+  final double otherDeductions;
+  final double netEarnings;
+  final int completedSalesCount;
+
+  const SellerEarningsSummary({
+    required this.commissionRatePercent,
+    required this.grossSales,
+    required this.platformFees,
+    required this.refundsAdjustments,
+    required this.otherDeductions,
+    required this.netEarnings,
+    required this.completedSalesCount,
+  });
+
+  factory SellerEarningsSummary.fromJson(Map<String, dynamic> json) => SellerEarningsSummary(
+        commissionRatePercent: _amount(json['commission_rate_percent']),
+        grossSales: _amount(json['gross_sales']),
+        platformFees: _amount(json['platform_fees']),
+        refundsAdjustments: _amount(json['refunds_adjustments']),
+        otherDeductions: _amount(json['other_deductions']),
+        netEarnings: _amount(json['net_earnings']),
+        completedSalesCount: (json['completed_sales_count'] as num?)?.toInt() ?? 0,
+      );
+}

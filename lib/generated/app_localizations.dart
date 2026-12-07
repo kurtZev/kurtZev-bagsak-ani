@@ -14705,6 +14705,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Read the policies'**
   String get authReadPolicies;
+
+  /// No description provided for @earningsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings and commission'**
+  String get earningsTitle;
+
+  /// No description provided for @earningsCompletedSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed sales'**
+  String get earningsCompletedSales;
+
+  /// No description provided for @earningsCompletedSalesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Before commission'**
+  String get earningsCompletedSalesHint;
+
+  /// No description provided for @earningsCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'BagsakAni commission'**
+  String get earningsCommission;
+
+  /// No description provided for @earningsCommissionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate}% of completed sales'**
+  String earningsCommissionHint(Object? rate);
+
+  /// No description provided for @earningsNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net earnings'**
+  String get earningsNet;
+
+  /// No description provided for @earningsNetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'After commission'**
+  String get earningsNetHint;
+
+  /// No description provided for @earningsCompletedOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed orders'**
+  String get earningsCompletedOrders;
+
+  /// No description provided for @earningsCompletedOrdersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders counted as sales'**
+  String get earningsCompletedOrdersHint;
+
+  /// No description provided for @earningsBreakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Commission breakdown'**
+  String get earningsBreakdownTitle;
+
+  /// No description provided for @earningsRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Commission rate'**
+  String get earningsRate;
+
+  /// No description provided for @earningsAdjustments.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunds and adjustments'**
+  String get earningsAdjustments;
+
+  /// No description provided for @earningsOpenStatements.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Statement of Account'**
+  String get earningsOpenStatements;
+
+  /// No description provided for @earningsSeparateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The commission is separate from subscription plans. A plan does not change the commission.'**
+  String get earningsSeparateNote;
+
+  /// No description provided for @earningsCalcTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Commission calculator'**
+  String get earningsCalcTitle;
+
+  /// No description provided for @earningsCalcNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate only. It does not create or change any order.'**
+  String get earningsCalcNote;
+
+  /// No description provided for @earningsCalcAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale amount'**
+  String get earningsCalcAmount;
+
+  /// No description provided for @earningsCalcCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated commission'**
+  String get earningsCalcCommission;
+
+  /// No description provided for @earningsCalcEarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated earnings'**
+  String get earningsCalcEarnings;
+
+  /// No description provided for @earningsCouldNotLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings could not be loaded.'**
+  String get earningsCouldNotLoad;
 }
 
 class _AppLocalizationsDelegate

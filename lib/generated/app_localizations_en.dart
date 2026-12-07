@@ -8686,4 +8686,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authReadPolicies => 'Read the policies';
+
+  @override
+  String get earningsTitle => 'Earnings and commission';
+
+  @override
+  String get earningsCompletedSales => 'Completed sales';
+
+  @override
+  String get earningsCompletedSalesHint => 'Before commission';
+
+  @override
+  String get earningsCommission => 'BagsakAni commission';
+
+  @override
+  String earningsCommissionHint(Object? rate) {
+    return '$rate% of completed sales';
+  }
+
+  @override
+  String get earningsNet => 'Net earnings';
+
+  @override
+  String get earningsNetHint => 'After commission';
+
+  @override
+  String get earningsCompletedOrders => 'Completed orders';
+
+  @override
+  String get earningsCompletedOrdersHint => 'Orders counted as sales';
+
+  @override
+  String get earningsBreakdownTitle => 'Commission breakdown';
+
+  @override
+  String get earningsRate => 'Commission rate';
+
+  @override
+  String get earningsAdjustments => 'Refunds and adjustments';
+
+  @override
+  String get earningsOpenStatements => 'Open Statement of Account';
+
+  @override
+  String get earningsSeparateNote =>
+      'The commission is separate from subscription plans. A plan does not change the commission.';
+
+  @override
+  String get earningsCalcTitle => 'Commission calculator';
+
+  @override
+  String get earningsCalcNote =>
+      'Estimate only. It does not create or change any order.';
+
+  @override
+  String get earningsCalcAmount => 'Sale amount';
+
+  @override
+  String get earningsCalcCommission => 'Estimated commission';
+
+  @override
+  String get earningsCalcEarnings => 'Estimated earnings';
+
+  @override
+  String get earningsCouldNotLoad => 'Earnings could not be loaded.';
 }

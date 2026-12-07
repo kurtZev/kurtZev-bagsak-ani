@@ -4457,5 +4457,32 @@
   "authChipTrackOrders": "Track your orders",
   "authChipFreshDeals": "Fresh deals nearby",
   "authTermsNotice": "By creating an account, you agree to the BagsakAni Terms and Privacy Policy.",
-  "authReadPolicies": "Read the policies"
+  "authReadPolicies": "Read the policies",
+  "earningsTitle": "Earnings and commission",
+  "earningsCompletedSales": "Completed sales",
+  "earningsCompletedSalesHint": "Before commission",
+  "earningsCommission": "BagsakAni commission",
+  "earningsCommissionHint": "{rate}% of completed sales",
+  "@earningsCommissionHint": {
+    "placeholders": {
+      "rate": {
+        "type": "Object?"
+      }
+    }
+  },
+  "earningsNet": "Net earnings",
+  "earningsNetHint": "After commission",
+  "earningsCompletedOrders": "Completed orders",
+  "earningsCompletedOrdersHint": "Orders counted as sales",
+  "earningsBreakdownTitle": "Commission breakdown",
+  "earningsRate": "Commission rate",
+  "earningsAdjustments": "Refunds and adjustments",
+  "earningsOpenStatements": "Open Statement of Account",
+  "earningsSeparateNote": "The commission is separate from subscription plans. A plan does not change the commission.",
+  "earningsCalcTitle": "Commission calculator",
+  "earningsCalcNote": "Estimate only. It does not create or change any order.",
+  "earningsCalcAmount": "Sale amount",
+  "earningsCalcCommission": "Estimated commission",
+  "earningsCalcEarnings": "Estimated earnings",
+  "earningsCouldNotLoad": "Earnings could not be loaded."
 }

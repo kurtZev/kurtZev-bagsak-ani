@@ -8732,4 +8732,68 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get authReadPolicies => 'Basahin ang mga patakaran';
+
+  @override
+  String get earningsTitle => 'Kita at komisyon';
+
+  @override
+  String get earningsCompletedSales => 'Mga natapos na benta';
+
+  @override
+  String get earningsCompletedSalesHint => 'Bago ang komisyon';
+
+  @override
+  String get earningsCommission => 'Komisyon ng BagsakAni';
+
+  @override
+  String earningsCommissionHint(Object? rate) {
+    return '$rate% ng mga natapos na benta';
+  }
+
+  @override
+  String get earningsNet => 'Netong kita';
+
+  @override
+  String get earningsNetHint => 'Pagkatapos ng komisyon';
+
+  @override
+  String get earningsCompletedOrders => 'Mga natapos na order';
+
+  @override
+  String get earningsCompletedOrdersHint => 'Mga order na binilang na benta';
+
+  @override
+  String get earningsBreakdownTitle => 'Detalye ng komisyon';
+
+  @override
+  String get earningsRate => 'Porsiyento ng komisyon';
+
+  @override
+  String get earningsAdjustments => 'Mga refund at pagsasaayos';
+
+  @override
+  String get earningsOpenStatements => 'Buksan ang Statement of Account';
+
+  @override
+  String get earningsSeparateNote =>
+      'Hiwalay ang komisyon sa mga subscription plan. Hindi binabago ng plan ang komisyon.';
+
+  @override
+  String get earningsCalcTitle => 'Calculator ng komisyon';
+
+  @override
+  String get earningsCalcNote =>
+      'Tantiya lamang. Hindi ito gumagawa o nagbabago ng anumang order.';
+
+  @override
+  String get earningsCalcAmount => 'Halaga ng benta';
+
+  @override
+  String get earningsCalcCommission => 'Tantiyang komisyon';
+
+  @override
+  String get earningsCalcEarnings => 'Tantiyang kita';
+
+  @override
+  String get earningsCouldNotLoad => 'Hindi ma-load ang kita.';
 }

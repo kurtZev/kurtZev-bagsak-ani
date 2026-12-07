@@ -59,6 +59,10 @@ class SellerFinanceService {
   Future<SellerStatement> currentWeek() async =>
       SellerStatement.fromJson(_map(await _api.get('/api/statements/current/')));
 
+  /// Sales, commission and earnings to date, as calculated by the server.
+  Future<SellerEarningsSummary> summary() async =>
+      SellerEarningsSummary.fromJson(_map(await _api.get('/api/statements/summary/')));
+
   /// A 5-minute link to the PDF that a browser can open (no token inside).
   Future<String> pdfLink(int id) async {
     final data = _map(await _api.post('/api/statements/$id/pdf-link/'));

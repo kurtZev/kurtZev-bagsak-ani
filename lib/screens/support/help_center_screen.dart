@@ -348,7 +348,8 @@ class _FaqCardState extends State<_FaqCard> {
 
               // The answer opens and closes by growing, not by popping in.
               AnimatedSize(
-                duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.medium,
+                // One millisecond, not zero: AnimatedSize asserts on a zero duration.
+                duration: AppMotion.reduced(context) ? const Duration(milliseconds: 1) : AppMotion.medium,
                 curve: AppMotion.ease,
                 alignment: Alignment.topCenter,
                 child: !expanded

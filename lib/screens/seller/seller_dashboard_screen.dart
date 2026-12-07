@@ -1,6 +1,7 @@
 import 'seller_tools_screen.dart';
 import 'seller_agreement_screen.dart';
 import 'seller_statements_screen.dart';
+import 'seller_earnings_section.dart';
 import '../../services/seller_finance_service.dart';
 import '../../utils/seller_agreement_gate.dart';
 import 'package:flutter/material.dart';
@@ -104,6 +105,16 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     );
     _checkAgreement();
   }
+
+  int _earningsReload = 0;
+
+  /// Sales, commission and net earnings as the server totals them. Shared by
+  /// the desktop, tablet and phone layouts.
+  Widget _buildEarnings(BuildContext context) => SellerEarningsSection(
+        reloadToken: _earningsReload,
+        onOpenStatements: () => _openStatements(context),
+        onOpenOrders: () => _goToOrders(context),
+      );
 
   void _openStatements(BuildContext context) {
     Navigator.push(
@@ -243,6 +254,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
 
   /// Pull-to-refresh: orders, products and reviews reload side by side.
   Future<void> _refreshAll() async {
+    setState(() => _earningsReload++);
     await Future.wait([
       _fetchSellerOrders(),
       _productRepo.fetchProducts(),
@@ -373,6 +385,8 @@ _buildWelcomeCard(context),
                                 const SizedBox(height: AppSpace.xl),
                                 _buildResponsiveStats(isDesktop: true),
                                 const SizedBox(height: AppSpace.xl),
+                                _buildEarnings(context),
+                                const SizedBox(height: AppSpace.xl),
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -449,6 +463,8 @@ _buildWelcomeCard(context),
 _buildWelcomeCard(context),
                           const SizedBox(height: AppSpace.xl),
                           _buildResponsiveStats(),
+                          const SizedBox(height: AppSpace.xl),
+                          _buildEarnings(context),
                           const SizedBox(height: AppSpace.lg),
                           _buildBagsakPresyoSection(context),
                           const SizedBox(height: AppSpace.xl),
@@ -511,6 +527,8 @@ _buildWelcomeCard(context),
               ),
               const SizedBox(height: AppSpace.md),
               _buildStatsRow(),
+              const SizedBox(height: AppSpace.lg),
+              _buildEarnings(context),
               const SizedBox(height: AppSpace.lg),
               _buildBagsakPresyoSection(context),
               _buildRecentOrdersHeader(context),

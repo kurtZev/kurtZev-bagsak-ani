@@ -93,6 +93,17 @@ class CurrentWeekSerializer(serializers.Serializer):
         return STATUS_HINTS[SellerStatement.Status.PENDING]
 
 
+class SellerSummarySerializer(serializers.Serializer):
+    """A seller's totals to date (finalized statements plus the running week)."""
+    commission_rate_percent = serializers.DecimalField(max_digits=5, decimal_places=2)
+    gross_sales = serializers.DecimalField(max_digits=14, decimal_places=2)
+    platform_fees = serializers.DecimalField(max_digits=14, decimal_places=2)
+    refunds_adjustments = serializers.DecimalField(max_digits=14, decimal_places=2)
+    other_deductions = serializers.DecimalField(max_digits=14, decimal_places=2)
+    net_earnings = serializers.DecimalField(max_digits=14, decimal_places=2)
+    completed_sales_count = serializers.IntegerField()
+
+
 class AdjustmentSerializer(serializers.ModelSerializer):
     kind_label = serializers.CharField(source='get_kind_display', read_only=True)
     applied_statement_number = serializers.CharField(source='applied_statement.statement_number', default=None)

@@ -35,6 +35,7 @@ from .serializers import (
     AuditLogSerializer,
     CurrentWeekSerializer,
     GenerationRunSerializer,
+    SellerSummarySerializer,
     StatementDetailSerializer,
     StatementSummarySerializer,
 )
@@ -92,6 +93,17 @@ class SellerCurrentWeekView(APIView):
         if seller is None:
             return Response({'detail': NOT_A_SELLER}, status=status.HTTP_403_FORBIDDEN)
         return Response(CurrentWeekSerializer(services.current_week_preview(seller)).data)
+
+
+class SellerSummaryView(APIView):
+    """GET /api/statements/summary/ -- the caller's sales, commission and earnings to date."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        seller = _seller_or_none(request.user)
+        if seller is None:
+            return Response({'detail': NOT_A_SELLER}, status=status.HTTP_403_FORBIDDEN)
+        return Response(SellerSummarySerializer(services.seller_summary(seller)).data)
 
 
 class SellerStatementDetailView(APIView):

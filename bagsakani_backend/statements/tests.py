@@ -484,3 +484,81 @@ class AdminTests(StatementTestBase):
         self.assertEqual(res.status_code, 302)
         self.mine.refresh_from_db()
         self.assertEqual(self.mine.status, SellerStatement.Status.PAID)
+
+
+class CommissionRateTests(StatementTestBase):
+    """The commission, at a 3% rate set in Financial settings."""
+
+    def setUp(self):
+        super().setUp()
+        settings_row = FinancialSettings.load()
+        settings_row.commission_rate_percent = Decimal('3.00')
+        settings_row.save()
+
+    def statement(self):
+        self.generate()
+        return SellerStatement.objects.get(seller=self.seller)
+
+    def test_sale_of_1000_gives_30_commission(self):
+        self.order(lines=((Decimal('10'), Decimal('100.00')),), completed_at=manila(2025, 3, 4))
+        s = self.statement()
+        self.assertEqual((s.gross_sales, s.platform_fees, s.net_earnings),
+                         (Decimal('1000.00'), Decimal('30.00'), Decimal('970.00')))
+
+    def test_sale_of_5000_gives_150_commission(self):
+        self.order(lines=((Decimal('50'), Decimal('100.00')),), completed_at=manila(2025, 3, 4))
+        s = self.statement()
+        self.assertEqual((s.gross_sales, s.platform_fees, s.net_earnings),
+                         (Decimal('5000.00'), Decimal('150.00'), Decimal('4850.00')))
+
+    def test_pending_and_cancelled_orders_carry_no_commission(self):
+        for status in (Order.Status.CANCELLED, Order.Status.TO_PAY, Order.Status.TO_SHIP,
+                       Order.Status.TO_RECEIVE, Order.Status.PREORDER):
+            self.order(lines=((Decimal('10'), Decimal('100.00')),), status=status)
+        self.generate()
+        self.assertFalse(SellerStatement.objects.filter(seller=self.seller).exists())
+        summary = services.seller_summary(self.seller)
+        self.assertEqual((summary['gross_sales'], summary['platform_fees'], summary['completed_sales_count']),
+                         (Decimal('0.00'), Decimal('0.00'), 0))
+
+    def test_reprocessing_or_updating_a_completed_order_charges_once(self):
+        order = self.order(lines=((Decimal('10'), Decimal('100.00')),), completed_at=manila(2025, 3, 4))
+        self.generate()
+        self.generate()
+        order.save()  # an update to an already completed order
+        self.generate()
+        self.generate(week=NEXT_WEEK)
+        lines = SellerStatementItem.objects.filter(order=order, item_type=SellerStatementItem.ItemType.SALE)
+        self.assertEqual(lines.count(), 1)
+        self.assertEqual(lines.get().fee_amount, Decimal('30.00'))
+        self.assertEqual(services.seller_summary(self.seller)['platform_fees'], Decimal('30.00'))
+
+    def test_summary_adds_finalized_statements_and_the_running_week(self):
+        self.order(lines=((Decimal('10'), Decimal('100.00')),), completed_at=manila(2025, 3, 4))
+        self.generate()
+        self.order(lines=((Decimal('50'), Decimal('100.00')),), completed_at=timezone.now())  # not finalized yet
+        self.order(seller=self.other, lines=((Decimal('1'), Decimal('999.00')),), completed_at=manila(2025, 3, 4))
+        self.client.force_authenticate(self.seller_user)
+        res = self.client.get('/api/statements/summary/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data, {
+            'commission_rate_percent': '3.00', 'gross_sales': '6000.00', 'platform_fees': '180.00',
+            'refunds_adjustments': '0.00', 'other_deductions': '0.00', 'net_earnings': '5820.00',
+            'completed_sales_count': 2,
+        })
+
+    def test_summary_is_per_seller_and_refuses_non_sellers(self):
+        self.order(lines=((Decimal('10'), Decimal('100.00')),), completed_at=manila(2025, 3, 4))
+        self.client.force_authenticate(self.other_user)
+        self.assertEqual(self.client.get('/api/statements/summary/').data['gross_sales'], '0.00')
+        self.client.force_authenticate(self.buyer)
+        self.assertEqual(self.client.get('/api/statements/summary/').status_code, 403)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get('/api/statements/summary/').status_code, 401)
+
+    def test_the_rate_cannot_be_set_through_the_seller_api(self):
+        self.client.force_authenticate(self.seller_user)
+        for method in (self.client.post, self.client.put, self.client.patch):
+            res = method('/api/statements/summary/', {'commission_rate_percent': '0'}, format='json')
+            self.assertEqual(res.status_code, 405)
+        self.assertEqual(FinancialSettings.load().commission_rate_percent, Decimal('3.00'))

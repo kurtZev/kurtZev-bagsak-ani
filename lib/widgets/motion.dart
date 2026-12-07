@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../theme/app_colors.dart';
+
 /// BagsakAni's shared motion: short, eased, and never in the way.
 ///
 /// Every animated widget here is purely visual. None of them delay a tap,
@@ -92,6 +94,36 @@ class FadeScalePageRoute<T> extends PageRouteBuilder<T> {
               opacity: curved,
               child: ScaleTransition(
                 scale: Tween<double>(begin: 0.98, end: 1).animate(curved),
+                child: child,
+              ),
+            );
+          },
+        );
+}
+
+/// The step from the launch screen into the app: the new screen fades in
+/// while rising a short way. It starts a beat late, so the launch screen's
+/// own fade-out (see SplashScreen) is seen first instead of being covered.
+class RisePageRoute<T> extends PageRouteBuilder<T> {
+  RisePageRoute({required WidgetBuilder builder, super.settings})
+      : super(
+          transitionDuration: const Duration(milliseconds: 440),
+          reverseTransitionDuration: AppMotion.pageReverse,
+          pageBuilder: (context, _, _) => builder(context),
+          transitionsBuilder: (context, animation, _, child) {
+            if (AppMotion.reduced(context)) return child;
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: const Interval(0.25, 1, curve: AppMotion.ease),
+              reverseCurve: Curves.easeIn,
+            );
+            return FadeTransition(
+              opacity: curved,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.04),
+                  end: Offset.zero,
+                ).animate(curved),
                 child: child,
               ),
             );
@@ -508,6 +540,55 @@ class AnimatedMeter extends StatelessWidget {
         minHeight: minHeight,
         backgroundColor: backgroundColor,
         color: color,
+      ),
+    );
+  }
+}
+
+/// Lifts its child a few pixels and deepens its shadow while the mouse is
+/// over it (desktop and web). Touch devices never see it; they get the
+/// press feedback of whatever is inside. Nothing around the card moves.
+class HoverLift extends StatefulWidget {
+  final Widget child;
+  final BorderRadius borderRadius;
+  final bool enabled;
+
+  const HoverLift({
+    super.key,
+    required this.child,
+    required this.borderRadius,
+    this.enabled = true,
+  });
+
+  @override
+  State<HoverLift> createState() => _HoverLiftState();
+}
+
+class _HoverLiftState extends State<HoverLift> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.child;
+    final lifted = _hovered && !AppMotion.reduced(context);
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: AppMotion.ease,
+        transform: Matrix4.translationValues(0, lifted ? -3 : 0, 0),
+        decoration: BoxDecoration(
+          borderRadius: widget.borderRadius,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadow.withValues(alpha: _hovered ? 0.14 : 0),
+              blurRadius: _hovered ? 18 : 0,
+              offset: Offset(0, _hovered ? 8 : 0),
+            ),
+          ],
+        ),
+        child: widget.child,
       ),
     );
   }

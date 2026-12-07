@@ -8759,4 +8759,69 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get authReadPolicies => 'Basaha ang mga polisiya';
+
+  @override
+  String get earningsTitle => 'Kita kag komisyon';
+
+  @override
+  String get earningsCompletedSales => 'Mga natapos nga baligya';
+
+  @override
+  String get earningsCompletedSalesHint => 'Antes ang komisyon';
+
+  @override
+  String get earningsCommission => 'Komisyon sang BagsakAni';
+
+  @override
+  String earningsCommissionHint(Object? rate) {
+    return '$rate% sang mga natapos nga baligya';
+  }
+
+  @override
+  String get earningsNet => 'Neto nga kita';
+
+  @override
+  String get earningsNetHint => 'Pagkatapos sang komisyon';
+
+  @override
+  String get earningsCompletedOrders => 'Mga natapos nga order';
+
+  @override
+  String get earningsCompletedOrdersHint =>
+      'Mga order nga gin-isip nga baligya';
+
+  @override
+  String get earningsBreakdownTitle => 'Detalye sang komisyon';
+
+  @override
+  String get earningsRate => 'Porsiyento sang komisyon';
+
+  @override
+  String get earningsAdjustments => 'Mga refund kag pag-ayos';
+
+  @override
+  String get earningsOpenStatements => 'Buksan ang Statement of Account';
+
+  @override
+  String get earningsSeparateNote =>
+      'Lain ang komisyon sa mga subscription plan. Wala ginabag-o sang plan ang komisyon.';
+
+  @override
+  String get earningsCalcTitle => 'Calculator sang komisyon';
+
+  @override
+  String get earningsCalcNote =>
+      'Banta lang. Wala ini nagahimo ukon nagabag-o sang bisan ano nga order.';
+
+  @override
+  String get earningsCalcAmount => 'Kantidad sang baligya';
+
+  @override
+  String get earningsCalcCommission => 'Banta nga komisyon';
+
+  @override
+  String get earningsCalcEarnings => 'Banta nga kita';
+
+  @override
+  String get earningsCouldNotLoad => 'Indi ma-load ang kita.';
 }
