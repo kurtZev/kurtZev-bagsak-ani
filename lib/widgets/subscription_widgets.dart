@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/widgets/motion.dart';
 
 import '../screens/seller/subscription_screen.dart';
 import '../services/api_service.dart';
@@ -133,7 +134,7 @@ class UsageMeter extends StatelessWidget {
             const SizedBox(height: AppSpace.xs),
             ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.xs),
-              child: LinearProgressIndicator(
+              child: AnimatedMeter(
                 value: ratio,
                 minHeight: 6,
                 backgroundColor: AppColors.border,

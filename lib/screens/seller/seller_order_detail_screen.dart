@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/widgets/motion.dart';
 
 import '../../models/geo_point.dart';
 import '../../models/order.dart' show OrderProgress;
@@ -221,7 +222,7 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
               children: [
                 _AppBar(status: status, transactionMethod: order.transactionMethod),
                 Expanded(
-                  child: SingleChildScrollView(
+                  child: Entrance(child: SingleChildScrollView(
                     padding: EdgeInsets.all(
                       Responsive.value(
                         context: context,
@@ -338,7 +339,7 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                         _PaymentSummary(order: order),
                       ],
                     ),
-                  ),
+                  )),
                 ),
                 _Footer(
                   status: status,

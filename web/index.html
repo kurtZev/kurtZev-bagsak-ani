@@ -54,8 +54,95 @@
 
   <title>BagsakAni</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Launch screen shown while the app's engine downloads and starts. Plain
+       HTML and CSS so it appears at once; removed on the app's first frame. -->
+  <style>
+    #launch {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #F8FAF8; color: #175B2A;
+      font-family: Poppins, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    /* The logo and name sit at the centre of the screen, exactly where the
+       app's own splash screen picks them up before gliding them into place. */
+    /* The logo builds itself, as in the app: the cart, pin and fields are
+       drawn in by a sweep from the pin's tip, then the plant grows out of
+       the fields and sways once. Two layers of the same official artwork. */
+    @property --launch-sweep { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+    #launch .logo { position: relative; height: 145px; aspect-ratio: 719 / 828; }
+    #launch .logo img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #launch .logo-base { animation: launch-fade .5s ease-out both; }
+    /* Only where the browser can animate the sweep angle (see the script). */
+    #launch.can-draw .logo-base {
+      -webkit-mask-image: conic-gradient(from 180deg, #000 var(--launch-sweep), transparent calc(var(--launch-sweep) + 14deg));
+      mask-image: conic-gradient(from 180deg, #000 var(--launch-sweep), transparent calc(var(--launch-sweep) + 14deg));
+      animation: launch-draw .72s ease-in-out forwards;
+    }
+    #launch .logo-plant { transform-origin: 54.5% 52.5%; transform: scale(0); animation: launch-grow .62s .56s ease-out forwards, launch-sway 2.6s 1.18s ease-in-out infinite; }
+    #launch strong { margin-top: 4px; font-size: 31px; line-height: 1; font-weight: 800; letter-spacing: -.7px; animation: launch-rise .4s .72s ease-out both; }
+    @keyframes launch-draw { to { --launch-sweep: 360deg; } }
+    @keyframes launch-grow {
+      0% { transform: scale(0) rotate(-7deg); }
+      60% { transform: scale(1) rotate(-7deg); }
+      78% { transform: scale(1) rotate(4deg); }
+      90% { transform: scale(1) rotate(-2deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+    /* While the app is still loading, the plant keeps moving a little. */
+    @keyframes launch-sway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(2.5deg); } 70% { transform: rotate(-2.5deg); } }
+    @keyframes launch-fade { from { opacity: 0; } }
+    @keyframes launch-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    /* Dark when the app is set to dark, or follows a dark system. */
+    #launch.is-dark { background: #0D1712; color: #3FA65A; }
+    @media (prefers-color-scheme: dark) {
+      #launch:not(.is-light) { background: #0D1712; color: #3FA65A; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #launch, #launch * { animation: none !important; transition: none !important; }
+      #launch .logo-plant { transform: none; }
+      #launch.can-draw .logo-base { -webkit-mask-image: none; mask-image: none; }
+    }
+  </style>
 </head>
 <body>
+  <div id="launch" role="status" aria-label="BagsakAni is loading">
+    <div class="logo">
+      <img class="logo-base" src="assets/assets/images/branding/bagsakani_logo_base.png" alt="">
+      <img class="logo-plant" src="assets/assets/images/branding/bagsakani_logo_plant.png" alt="">
+    </div>
+    <strong>BagsakAni</strong>
+  </div>
+  <script>
+    // The outline is drawn in only where the sweep angle can be animated;
+    // elsewhere the logo simply fades in.
+    if (window.CSS && CSS.registerProperty) document.getElementById('launch').classList.add('can-draw');
+
+    // Match the theme saved in the app's settings (light, dark or system).
+    try {
+      var savedTheme = window.localStorage.getItem('flutter.theme_mode') || '';
+      if (savedTheme.indexOf('dark') !== -1) document.getElementById('launch').classList.add('is-dark');
+      else if (savedTheme.indexOf('light') !== -1) document.getElementById('launch').classList.add('is-light');
+    } catch (e) { /* storage blocked: follow the system */ }
+
+    // The app's splash screen takes over from this one. It first asks how
+    // long the logo animation here still needs, then removes this screen.
+    var launchStarted = performance.now();
+    window.bagsakaniLaunchRemainingMs = function () {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+      return Math.max(0, 1300 - (performance.now() - launchStarted));
+    };
+    window.bagsakaniHideLaunch = function () {
+      var launch = document.getElementById('launch');
+      // No fade: the app draws the same logo in the same place, so a straight
+      // swap is seamless, where a cross-fade would show two logos at once.
+      if (launch) launch.remove();
+    };
+    // Safety net: never leave this screen up if the app does not call back.
+    window.addEventListener('flutter-first-frame', function () {
+      setTimeout(window.bagsakaniHideLaunch, 4000);
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

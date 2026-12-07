@@ -72,9 +72,9 @@ Subscription payments are generally non-refundable once a subscription has been 
 
 - A subscription provides access for its purchased period and does not automatically qualify for a prorated refund when you stop using the service.
 - Refunds may be considered for duplicate payments, incorrect charges, failed activation where payment was successfully received, or other verified technical or payment errors.
-- Refund requests must be sent to support@bagsakani.com. BagsakAni may ask for the GCash reference number and other payment details needed to verify the transaction.
+- Refund requests must be sent to bagsakani.official@gmail.com. BagsakAni may ask for the GCash reference number and other payment details needed to verify the transaction.
 - Approved refunds are handled by BagsakAni administrators using the applicable payment process.
 - Account deletion or cancellation does not by itself create a refund entitlement for an already activated subscription.
 - Promotional and trial access has no cash value and is not refundable.
 
-- Refund requests: support@bagsakani.com
+- Refund requests: bagsakani.official@gmail.com

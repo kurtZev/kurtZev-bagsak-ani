@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/widgets/motion.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:bagsak_ani/localization/l10n.dart';
@@ -142,7 +143,7 @@ class _SellerStatementsScreenState extends State<SellerStatementsScreen> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
+          child: Entrance(child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpace.lg),
             children: [
@@ -166,7 +167,7 @@ class _SellerStatementsScreenState extends State<SellerStatementsScreen> {
               else
                 for (final s in data.statements) _StatementCard(statement: s, onTap: () => _open(s)),
             ],
-          ),
+          )),
         ),
       ),
     );
@@ -325,7 +326,7 @@ class _SellerStatementDetailScreenState extends State<SellerStatementDetailScree
       return Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 960),
-          child: ListView(
+          child: Entrance(child: ListView(
             padding: const EdgeInsets.all(AppSpace.lg),
             children: [
               _header(context, s),
@@ -338,7 +339,7 @@ class _SellerStatementDetailScreenState extends State<SellerStatementDetailScree
                   child: Text(s.payoutNote, style: context.text.bodySmall),
                 ),
             ],
-          ),
+          )),
         ),
       );
     });

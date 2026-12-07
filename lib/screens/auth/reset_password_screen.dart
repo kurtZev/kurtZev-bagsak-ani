@@ -99,10 +99,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       prefixIcon: Icon(Icons.lock_outline, color: AppColors.primaryGreen),
       suffixIcon: IconButton(
         tooltip: obscured ? l10n.showPassword : l10n.hidePassword,
-        icon: Icon(
-          obscured ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-          color: AppColors.primaryGreen,
-        ),
+        icon: PasswordEyeIcon(obscured: obscured, color: AppColors.primaryGreen),
         onPressed: toggle,
       ),
     );

@@ -276,17 +276,17 @@ Keywords: delete account, remove account, burahin, close account, deactivate
 
 In the app, open **Profile → Settings → Account & data → Delete account**, enter your password and confirm. Orders in progress must be completed or cancelled first. Deletion is permanent and cannot be undone.
 
-If you cannot use the app, email support@bagsakani.com from your registered email address.
+If you cannot use the app, email bagsakani.official@gmail.com from your registered email address.
 
 ## Who made BagsakAni?
 Keywords: who made, who built, who created, developer, developers, team, gumawa, sino gumawa, owner, company, student
 
-BagsakAni is a student-developed project built by the BagsakAni Team. You can reach the team at support@bagsakani.com.
+BagsakAni is a student-developed project built by the BagsakAni Team. You can reach the team at bagsakani.official@gmail.com.
 
 ## How do I contact support?
 Keywords: support, contact, help, tulong, email, customer service, report, problem, issue, complaint, reklamo, hours
 Chip: Contact support
 
-Email **support@bagsakani.com**. Support hours are every day, 8:00 AM to 6:00 PM, and replies usually arrive within 1 to 2 business days.
+Email **bagsakani.official@gmail.com**. Support hours are every day, 8:00 AM to 6:00 PM, and replies usually arrive within 1 to 2 business days.
 
 For a problem with an order, first open the product and tap Chat to talk to the seller. In the app you can also open Help from your Profile.

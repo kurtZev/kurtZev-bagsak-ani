@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/widgets/motion.dart';
 import 'package:bagsak_ani/utils/dates.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -48,7 +49,9 @@ PreferredSizeWidget _appBar(BuildContext context, String title) => AppBar(
 Widget _page(List<Widget> children) => Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
-        child: ListView(padding: const EdgeInsets.all(AppSpace.lg), children: children),
+        child: Entrance(
+          child: ListView(padding: const EdgeInsets.all(AppSpace.lg), children: children),
+        ),
       ),
     );
 
@@ -487,7 +490,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
           // saving can never overwrite real settings with blanks.
           : _loadFailed
               ? Center(
-                  child: SingleChildScrollView(
+                  child: Entrance(child: SingleChildScrollView(
                     child: StateView.offline(
                       title: l10n.couldNotLoadYourScheduledSales,
                       onAction: () {
@@ -495,7 +498,7 @@ class _ScheduledSalesScreenState extends State<ScheduledSalesScreen> {
                         _load();
                       },
                     ),
-                  ),
+                  )),
                 )
           : _page([
               if (!_unlocked)
@@ -709,7 +712,7 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
           // saving can never overwrite real settings with blanks.
           : _loadFailed
               ? Center(
-                  child: SingleChildScrollView(
+                  child: Entrance(child: SingleChildScrollView(
                     child: StateView.offline(
                       title: l10n.couldNotLoadYourStoreSettings,
                       onAction: () {
@@ -717,7 +720,7 @@ class _StoreCustomizationScreenState extends State<StoreCustomizationScreen> {
                         _load();
                       },
                     ),
-                  ),
+                  )),
                 )
           : _page([
               if (!_unlocked)
@@ -892,7 +895,7 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
           // saving can never overwrite real settings with blanks.
           : _loadFailed
               ? Center(
-                  child: SingleChildScrollView(
+                  child: Entrance(child: SingleChildScrollView(
                     child: StateView.offline(
                       title: l10n.couldNotLoadYourShopLocations,
                       onAction: () {
@@ -900,7 +903,7 @@ class _SellerLocationsScreenState extends State<SellerLocationsScreen> {
                         _load();
                       },
                     ),
-                  ),
+                  )),
                 )
           : _page([
               if (!canManage)

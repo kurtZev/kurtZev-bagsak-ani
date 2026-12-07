@@ -16,9 +16,9 @@ Effective: October 6, 2026. Last updated: October 7, 2026.
 - Enter your password, confirm that you understand the deletion is permanent, and tap Delete my account.
 - Orders in progress must be completed or cancelled first. Admin accounts are closed by the BagsakAni team instead.
 - Deletion is permanent and cannot be undone.
-- If you cannot use the app, send a request from your registered email address to support@bagsakani.com. We may ask you to confirm your identity.
+- If you cannot use the app, send a request from your registered email address to bagsakani.official@gmail.com. We may ask you to confirm your identity.
 
-- Data Protection Officer / Privacy Contact: support@bagsakani.com
+- Data Protection Officer / Privacy Contact: bagsakani.official@gmail.com
 
 ## What is deleted
 
@@ -43,4 +43,4 @@ These records are kept only for legal, financial, security, fraud-prevention and
 - Edit your name, phone number and photo with Edit profile.
 - Manage your addresses during checkout.
 - Sellers can edit shop details in their seller profile.
-- For anything you cannot change yourself, contact support@bagsakani.com.
+- For anything you cannot change yourself, contact bagsakani.official@gmail.com.

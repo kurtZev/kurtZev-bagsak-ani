@@ -286,12 +286,7 @@ class _LoginFormState extends State<LoginForm> {
                             ),
                             suffixIcon: IconButton(
                               tooltip: _obscurePassword ? l10n.showPassword : l10n.hidePassword,
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                color: AppColors.primaryGreen,
-                              ),
+                              icon: PasswordEyeIcon(obscured: _obscurePassword, color: AppColors.primaryGreen),
                               onPressed: () {
                                 setState(
                                   () => _obscurePassword = !_obscurePassword,

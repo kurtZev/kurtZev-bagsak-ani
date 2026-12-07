@@ -12,7 +12,7 @@
 
   var GUIDE_URL = 'anita-guide.md';
   var ICON = '../assets/assets/images/anita_ai/anita_icon.png';
-  var SUPPORT_EMAIL = 'support@bagsakani.com';
+  var SUPPORT_EMAIL = 'bagsakani.official@gmail.com';
   var TEASER_KEY = 'bagsakani.landing.anitaTeaser';
   var MIN_SCORE = 3;
 

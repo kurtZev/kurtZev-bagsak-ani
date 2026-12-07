@@ -37,7 +37,7 @@ class AppInfo {
   // CONTACT
 
   /// Not yet confirmed to receive mail.
-  static const String supportEmail = 'support@bagsakani.com';
+  static const String supportEmail = 'bagsakani.official@gmail.com';
 
   /// Subject prefilled when the user taps an email address.
   static const String supportEmailSubject = 'BagsakAni Support Request';

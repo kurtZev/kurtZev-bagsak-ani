@@ -63,4 +63,4 @@ You may have rights under the Philippine Data Privacy Act of 2012 (Republic Act 
 
 ## Privacy contact
 
-- Data Protection Officer / Privacy Contact: support@bagsakani.com
+- Data Protection Officer / Privacy Contact: bagsakani.official@gmail.com

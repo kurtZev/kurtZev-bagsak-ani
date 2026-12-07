@@ -12,7 +12,7 @@ Effective: October 6, 2026. Last updated: October 7, 2026.
 
 ## Support
 
-- Support email: support@bagsakani.com
+- Support email: bagsakani.official@gmail.com
 
 - Support hours: Every day, 8:00 AM to 6:00 PM
 
@@ -20,7 +20,7 @@ Effective: October 6, 2026. Last updated: October 7, 2026.
 
 ## Privacy concerns
 
-- Data Protection Officer / Privacy Contact: support@bagsakani.com
+- Data Protection Officer / Privacy Contact: bagsakani.official@gmail.com
 
 ## Business information
 

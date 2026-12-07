@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/widgets/motion.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/app_info.dart';
@@ -341,10 +342,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
               prefixIcon: Icon(Icons.lock_outline, color: AppColors.primaryGreen),
               suffixIcon: IconButton(
                 tooltip: _obscure ? l10n.showPassword : l10n.hidePassword,
-                icon: Icon(
-                  _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                  color: AppColors.primaryGreen,
-                ),
+                icon: PasswordEyeIcon(obscured: _obscure, color: AppColors.primaryGreen),
                 onPressed: () => setState(() => _obscure = !_obscure),
               ),
               filled: true,

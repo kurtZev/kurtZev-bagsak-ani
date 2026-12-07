@@ -4,6 +4,7 @@ import 'seller_orders_screen.dart';
 import 'seller_profile_screen.dart';
 import 'seller_shop_map_screen.dart';
 import '../../widgets/app_nav_bar.dart';
+import '../../widgets/motion.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
 
 /// Seller Mode destinations. This is the SELLER navigation only — the buyer's
@@ -83,10 +84,16 @@ void openSellerTab(
   // destinations are full screens with a back arrow and keep the slide.
   if (tab == SellerNavTab.profile) {
     Navigator.of(context).push(
+      // A quick cross-fade: the bar is identical on both screens, so it
+      // appears to stay put while the content above it changes.
       PageRouteBuilder<void>(
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: Duration.zero,
+        transitionDuration: AppMotion.fast,
+        reverseTransitionDuration: AppMotion.fast,
         pageBuilder: (_, _, _) => const SellerProfileScreen(),
+        transitionsBuilder: (context, animation, _, child) =>
+            AppMotion.reduced(context)
+                ? child
+                : FadeTransition(opacity: animation, child: child),
       ),
     );
     return;

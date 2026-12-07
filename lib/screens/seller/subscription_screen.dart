@@ -634,7 +634,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             const SizedBox(height: AppSpace.xs),
             ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.xs),
-              child: LinearProgressIndicator(
+              child: AnimatedMeter(
                 value: (remaining / limit).clamp(0.0, 1.0),
                 minHeight: 6,
                 backgroundColor: AppColors.border,

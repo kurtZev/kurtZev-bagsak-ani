@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/widgets/motion.dart';
 import 'package:provider/provider.dart';
 
 import '../home/notification_screen.dart';
@@ -58,7 +59,7 @@ class SettingsScreen extends StatelessWidget {
 
                 // SETTINGS CONTENT
                 Expanded(
-                  child: SingleChildScrollView(
+                  child: Entrance(child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,7 +168,7 @@ class SettingsScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
+                  )),
                 ),
               ],
             ),

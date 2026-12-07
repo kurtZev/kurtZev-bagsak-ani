@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/widgets/motion.dart';
 import '../../config/app_info.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/contact_row.dart';
@@ -97,7 +98,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
                 // CONTENT
                 Expanded(
-                  child: SingleChildScrollView(
+                  child: Entrance(child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xl),
 
                     child: Column(
@@ -197,7 +198,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                         ),
                       ],
                     ),
-                  ),
+                  )),
                 ),
               ],
             ),
@@ -332,30 +333,41 @@ class _FaqCardState extends State<_FaqCard> {
 
                   const SizedBox(width: AppSpace.sm),
 
-                  Icon(
-                    expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                    color: AppColors.primaryGreen,
-                    size: 28,
+                  AnimatedRotation(
+                    turns: expanded ? 0.5 : 0,
+                    duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.medium,
+                    curve: AppMotion.ease,
+                    child: Icon(
+                      Icons.keyboard_arrow_down,
+                      color: AppColors.primaryGreen,
+                      size: 28,
+                    ),
                   ),
                 ],
               ),
 
-              if (expanded) ...[
-                const SizedBox(height: AppSpace.md),
-
-                Align(
-                  alignment: Alignment.centerLeft,
-
-                  child: Text(
-                    widget.faq.answer,
-                    style: TextStyle(
-                      color: AppColors.primaryText,
-                      fontSize: AppTextSize.body,
-                      height: 1.45,
-                    ),
-                  ),
-                ),
-              ],
+              // The answer opens and closes by growing, not by popping in.
+              AnimatedSize(
+                duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.medium,
+                curve: AppMotion.ease,
+                alignment: Alignment.topCenter,
+                child: !expanded
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(top: AppSpace.md),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            widget.faq.answer,
+                            style: TextStyle(
+                              color: AppColors.primaryText,
+                              fontSize: AppTextSize.body,
+                              height: 1.45,
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
             ],
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/widgets/motion.dart';
 
 import '../../models/address.dart';
 import '../../models/order.dart';
@@ -303,7 +304,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                   ),
                 ),
                 Expanded(
-                  child: SingleChildScrollView(
+                  child: Entrance(child: SingleChildScrollView(
                     padding: const EdgeInsets.all(AppSpace.lg),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -587,7 +588,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                         const SizedBox(height: AppSpace.lg),
                       ],
                     ),
-                  ),
+                  )),
                 ),
               ],
             ),

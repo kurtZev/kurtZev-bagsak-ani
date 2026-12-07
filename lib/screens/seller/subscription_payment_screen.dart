@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/widgets/motion.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -380,7 +381,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
       );
     }
 
-    return SingleChildScrollView(
+    return Entrance(child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xl, AppSpace.lg, AppSpace.xxl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -531,7 +532,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildHowToPay(double expected) {

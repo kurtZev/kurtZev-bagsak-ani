@@ -443,3 +443,72 @@ class FadeSwitcher extends StatelessWidget {
     );
   }
 }
+
+/// The show/hide eye on a password field. The icon turns and cross-fades
+/// when [obscured] flips, instead of snapping.
+class PasswordEyeIcon extends StatelessWidget {
+  final bool obscured;
+  final Color? color;
+
+  const PasswordEyeIcon({super.key, required this.obscured, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.medium,
+      switchInCurve: AppMotion.ease,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: RotationTransition(
+          turns: Tween<double>(begin: 0.85, end: 1).animate(animation),
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.7, end: 1).animate(animation),
+            child: child,
+          ),
+        ),
+      ),
+      child: Icon(
+        obscured ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+        key: ValueKey<bool>(obscured),
+        color: color,
+      ),
+    );
+  }
+}
+
+/// A thin progress bar that fills to [value] when it first appears and eases
+/// to the new value when it changes. Only the bar moves; any number shown
+/// beside it is always the real one.
+class AnimatedMeter extends StatelessWidget {
+  final double value;
+  final Color color;
+  final Color backgroundColor;
+  final double minHeight;
+
+  const AnimatedMeter({
+    super.key,
+    required this.value,
+    required this.color,
+    required this.backgroundColor,
+    this.minHeight = 6,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final target = value.clamp(0.0, 1.0);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: target),
+      duration: AppMotion.reduced(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 450),
+      curve: AppMotion.ease,
+      builder: (context, shown, _) => LinearProgressIndicator(
+        value: shown,
+        minHeight: minHeight,
+        backgroundColor: backgroundColor,
+        color: color,
+      ),
+    );
+  }
+}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/widgets/motion.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../services/api_service.dart';
@@ -213,7 +214,7 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                     ),
                   ),
                   Expanded(
-                    child: SingleChildScrollView(
+                    child: Entrance(child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.xl, AppSpace.lg, AppSpace.xxl),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -330,7 +331,7 @@ class _BuyerSubscriptionPaymentScreenState extends State<BuyerSubscriptionPaymen
                           ),
                         ],
                       ),
-                    ),
+                    )),
                   ),
                 ],
               ),
