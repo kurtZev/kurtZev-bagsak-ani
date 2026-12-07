@@ -484,6 +484,7 @@ class _FreshnessCheckPanelState extends State<FreshnessCheckPanel> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        _result = null;
         _error = FreshnessScanIssue.fromError(e);
         _analyzing = false;
       });

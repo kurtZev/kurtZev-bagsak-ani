@@ -146,6 +146,15 @@ class FreshnessImageError(FreshnessServiceError):
     user_message = 'Please choose a valid JPG, PNG or WEBP photo.'
 
 
+class FreshnessImageTooLargeError(FreshnessImageError):
+    """Same error_code as any rejected file, so the app shows it the same way; only the status differs."""
+    http_status = 413
+
+    def __init__(self):
+        super().__init__(
+            f'The product photo is too large. Please use a photo under {settings.FRESHNESS_MAX_IMAGE_MB}MB.')
+
+
 class FreshnessMissingImageError(FreshnessImageError):
     code = 'MISSING_IMAGE'
     user_message = 'This product has no photo to assess. Please add a product photo first.'
@@ -403,19 +412,24 @@ def prepare_image(image_bytes, max_bytes=None):
     if max_bytes is None:
         max_bytes = settings.FRESHNESS_MAX_IMAGE_MB * 1024 * 1024
     if len(image_bytes) > max_bytes:
-        raise FreshnessImageError(
-            f'The product photo is too large. Please use a photo under {settings.FRESHNESS_MAX_IMAGE_MB}MB.'
-        )
+        raise FreshnessImageTooLargeError()
 
     try:
         probe = Image.open(io.BytesIO(image_bytes))
         image_format = probe.format
+        declared_pixels = probe.size[0] * probe.size[1]
         probe.verify()
     except Exception:
         raise FreshnessImageError('The photo is corrupted or unreadable. Please choose a valid photo.')
 
     if image_format not in ALLOWED_IMAGE_FORMATS:
         raise FreshnessImageError('Unsupported photo format. Please choose a JPG, PNG or WEBP photo.')
+
+    # A few-MB file can declare a huge canvas; decoding it would exhaust the
+    # worker's memory. Same ceiling as every other upload.
+    from config.upload_validation import MAX_IMAGE_PIXELS
+    if declared_pixels > MAX_IMAGE_PIXELS:
+        raise FreshnessImageError('The photo dimensions are too large. Please use a smaller photo.')
 
     try:
         # verify() leaves the image unusable; reopen to decode the pixels.
@@ -573,7 +587,11 @@ def _translate_sdk_error(exc, model=''):
 
 
 def _is_fallback_worthy(exc):
+    import httpx
     from google.genai import errors as genai_errors
+    # A model that did not answer in time is as unavailable as one that said so.
+    if isinstance(exc, httpx.TimeoutException):
+        return True
     return isinstance(exc, genai_errors.APIError) and getattr(exc, 'code', None) in FALLBACK_HTTP_CODES
 
 
@@ -618,10 +636,15 @@ def _generate(client, jpeg_bytes, model):
         if index and remaining < MIN_ATTEMPT_SECONDS:
             logger.warning('Gemini time budget used up; not trying fallback model %s.', name)
             break
+        attempt_timeout = min(per_request, remaining)
+        models_left = len(models) - index
+        if models_left > 1:
+            # One hung model must not spend the fallbacks' share of the budget.
+            attempt_timeout = min(attempt_timeout, max(MIN_ATTEMPT_SECONDS, remaining / models_left))
         started = time.monotonic()
         logger.info('Gemini request started: model=%s image_bytes=%s', name, len(jpeg_bytes))
         try:
-            response = _call_gemini(client, jpeg_bytes, name, timeout_seconds=min(per_request, remaining))
+            response = _call_gemini(client, jpeg_bytes, name, timeout_seconds=attempt_timeout)
         except Exception as exc:
             last_error = _translate_sdk_error(exc, model=name)
             if _is_fallback_worthy(exc):
@@ -637,6 +660,11 @@ def _generate(client, jpeg_bytes, model):
     raise last_error or FreshnessUnavailableError()
 
 
+# JSON mode should never wrap the answer in a Markdown fence, but a fallback
+# model occasionally does; the fence is dropped, the JSON is still validated.
+_CODE_FENCE = re.compile(r'^```[A-Za-z]*\s*|\s*```$')
+
+
 def parse_assessment(raw_text, model_version=''):
     """
     Strictly validates Gemini's JSON text into a FreshnessAssessment.
@@ -647,7 +675,7 @@ def parse_assessment(raw_text, model_version=''):
         raise FreshnessResponseError()
 
     try:
-        payload = json.loads(raw_text)
+        payload = json.loads(_CODE_FENCE.sub('', raw_text.strip()))
     except (TypeError, ValueError):
         logger.warning('Gemini freshness response was not valid JSON.')
         raise FreshnessResponseError()

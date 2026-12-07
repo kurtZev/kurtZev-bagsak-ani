@@ -248,6 +248,33 @@ class FreshnessServiceTests(SimpleTestCase):
             fs.assess_freshness(b'\xff' * (1024 * 1024 + 1), client=client)
         self.assertEqual(client.calls, [])
 
+    def test_huge_canvas_is_refused_before_decoding(self):
+        # A flat 7000x7000 PNG is a few hundred KB on disk but 49 MP decoded.
+        buf = io.BytesIO()
+        PILImage.new('L', (7000, 7000), 128).save(buf, 'PNG')
+        client = FakeGeminiClient(text=gemini_json())
+        with mock.patch('PIL.ImageOps.exif_transpose') as decode:
+            with self.assertRaises(fs.FreshnessImageError) as ctx:
+                fs.assess_freshness(buf.getvalue(), client=client)
+        self.assertIn('dimensions', ctx.exception.user_message)
+        decode.assert_not_called()
+        self.assertEqual(client.calls, [])
+
+    def test_markdown_fenced_json_is_still_validated(self):
+        fenced = '```json\n' + gemini_json() + '\n```'
+        result = fs.assess_freshness(image_bytes(), client=FakeGeminiClient(text=fenced))
+        self.assertEqual(result.detected_product, 'tomato')
+        with self.assertRaises(fs.FreshnessResponseError):
+            fs.assess_freshness(image_bytes(), client=FakeGeminiClient(text='```json\n{"product_detected": tru\n```'))
+
+    def test_wrong_shapes_and_types_are_rejected(self):
+        for text in ('[]', '"fresh"', '42', gemini_json(freshness_score='very fresh'),
+                     gemini_json(confidence=140), gemini_json(image_quality='AMAZING'),
+                     gemini_json(visible_indicators='firm skin')):
+            with self.subTest(text=text[:40]):
+                with self.assertRaises(fs.FreshnessResponseError):
+                    fs.assess_freshness(image_bytes(), client=FakeGeminiClient(text=text))
+
     def test_unusable_images_are_refused_without_calling_gemini(self):
         def flat(color):
             buf = io.BytesIO()
@@ -327,6 +354,33 @@ class FreshnessServiceTests(SimpleTestCase):
         result = fs.assess_freshness(image_bytes(), client=client)
         self.assertEqual([c['model'] for c in client.calls], ['fallback-model', 'test-model'])
         self.assertEqual(result.model_version, 'test-model')
+
+    def test_model_that_times_out_falls_back_and_cools_down(self):
+        caches['default'].clear()
+        hung = {'test-model': httpx.ReadTimeout('slow')}
+        client = FakeGeminiClient(text=gemini_json(), errors_by_model=hung)
+        result = fs.assess_freshness(image_bytes(), client=client)
+        self.assertEqual([c['model'] for c in client.calls], ['test-model', 'fallback-model'])
+        self.assertEqual(result.model_version, 'fallback-model')
+
+        client = FakeGeminiClient(text=gemini_json(), errors_by_model=hung)
+        fs.assess_freshness(image_bytes(), client=client)
+        self.assertEqual([c['model'] for c in client.calls], ['fallback-model'])
+
+    @override_settings(GEMINI_FRESHNESS_FALLBACK_MODELS=['fallback-a', 'fallback-b'],
+                       GEMINI_REQUEST_TIMEOUT_SECONDS=45, GEMINI_TOTAL_TIMEOUT_SECONDS=90)
+    def test_time_budget_is_shared_between_the_models(self):
+        from google.genai import errors as genai_errors
+        caches['default'].clear()
+        busy = genai_errors.ServerError(503, {'error': {'message': 'busy'}})
+        client = FakeGeminiClient(text=gemini_json(), errors_by_model={'test-model': busy, 'fallback-a': busy})
+        fs.assess_freshness(image_bytes(), client=client)
+        timeouts = [c['config'].http_options.timeout for c in client.calls]
+        # A third of the budget for the first of three, never the whole 45s.
+        self.assertLessEqual(timeouts[0], 30_000)
+        self.assertGreater(timeouts[0], 25_000)
+        # The last model may use what is left, up to the per-request limit.
+        self.assertEqual(timeouts[2], 45_000)
 
     def test_key_and_request_errors_do_not_fall_back(self):
         from google.genai import errors as genai_errors
@@ -1271,9 +1325,44 @@ class FreshnessScanBeforePublishTests(APITestCase):
     @override_settings(FRESHNESS_MAX_IMAGE_MB=0)
     def test_oversized_image_is_rejected(self):
         response, client = self._scan(text=gemini_json())
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.status_code, status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+        self.assertEqual(response.data['error_code'], 'INVALID_IMAGE_FILE')
         self.assertIn('too large', response.data['message'])
         self.assertEqual(client.calls, [])
+
+    def test_unauthenticated_scan_is_rejected_without_calling_gemini(self):
+        client = FakeGeminiClient(text=gemini_json())
+        self.client.force_authenticate(user=None)
+        with mock.patch('ai_services.freshness_service._build_client', return_value=client):
+            response = self.client.post(
+                self.url, {'image': SimpleUploadedFile('cover.jpg', self.photo, content_type='image/jpeg')},
+                format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(client.calls, [])
+
+    def test_wrong_extension_is_judged_by_its_bytes(self):
+        # A text file named .jpg is refused; a real JPEG named .txt is scanned.
+        self.client.force_authenticate(user=self.seller_user)
+        client = FakeGeminiClient(text=gemini_json())
+        with mock.patch('ai_services.freshness_service._build_client', return_value=client):
+            bad = self.client.post(
+                self.url, {'image': SimpleUploadedFile('cover.jpg', b'hello, not a photo', content_type='image/jpeg')},
+                format='multipart')
+            good = self.client.post(
+                self.url, {'image': SimpleUploadedFile('cover.txt', self.photo, content_type='text/plain')},
+                format='multipart')
+        self.assertEqual(bad.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(good.status_code, status.HTTP_200_OK, good.data)
+        self.assertEqual(len(client.calls), 1)
+
+    def test_each_photo_gets_its_own_result(self):
+        first, _ = self._scan(text=gemini_json(detected_product='tomato'))
+        second, _ = self._scan(text=gemini_json(detected_product='eggplant', status='NOT_FRESH', freshness_score=20),
+                               photo=image_bytes(color=(90, 30, 120)))
+        self.assertEqual(first.data['product_name'], 'tomato')
+        self.assertEqual(second.data['product_name'], 'eggplant')
+        self.assertEqual(second.data['freshness_result'], 'not_fresh')
+        self.assertIsNone(second.data.get('replayed'))
 
     def test_uncertain_outcomes_return_no_scan_token(self):
         cases = [

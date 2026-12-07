@@ -398,6 +398,29 @@ void main() {
           expect(find.text('Unable to analyze the product'), findsNothing);
         }));
 
+    testWidgets('a malformed result is an error, and the previous result does not stay on screen',
+        (tester) => withBackend(tester, () async {
+              await openAddProduct(tester);
+              await takePhoto(tester, kCameraBytes);
+              await tapScan(tester);
+              expect(find.text('Status: Fresh'), findsOneWidget);
+
+              // HTTP 200, but the fields have the wrong types.
+              backend.scanResponse = (200, {
+                'success': 'yes',
+                'ai_verified': 'no',
+                'freshness_status': ['FRESH'],
+                'product_detected': 1,
+              });
+              await tapScan(tester);
+
+              expect(tester.takeException(), isNull);
+              expect(find.text('Unable to analyze the product'), findsOneWidget);
+              expect(find.text('Freshness Result'), findsNothing);
+              expect(find.text('Status: Fresh'), findsNothing);
+              await expectScanButtonVisible(tester);
+            }));
+
     testWidgets('product undetected: no result, and a new photo replaces the rejected cover',
         (tester) => withBackend(tester, () async {
               backend.scanResponse = (422, {

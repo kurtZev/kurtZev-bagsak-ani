@@ -1305,7 +1305,12 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       if (!mounted) return;
       scanLog('Scan failed unexpectedly: ${e.runtimeType}');
       _stopScanning();
-      setState(() => _scanIssue = FreshnessScanIssue.fromError(e));
+      setState(() {
+        // As above: an older photo's result must not sit beside this failure.
+        _scanResult = null;
+        _scannedImage = null;
+        _scanIssue = FreshnessScanIssue.fromError(e);
+      });
     }
   }
 
