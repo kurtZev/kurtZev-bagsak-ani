@@ -15718,6 +15718,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send ordered amount'**
   String get keepOrderedWeight;
+
+  /// No description provided for @checkoutGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods'**
+  String get checkoutGoods;
+
+  /// No description provided for @checkoutDeliveryLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery (BagsakAni Delivery)'**
+  String get checkoutDeliveryLine;
+
+  /// No description provided for @checkoutServiceFeeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Service fee (BagsakAni Delivery)'**
+  String get checkoutServiceFeeLine;
+
+  /// No description provided for @checkoutServiceFeeExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking, photos at pickup and hand-over, and payment protection.'**
+  String get checkoutServiceFeeExplain;
+
+  /// No description provided for @receiptDeliveryCollectedOnBehalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery money is collected on behalf of BagsakAni Delivery.'**
+  String get receiptDeliveryCollectedOnBehalf;
 }
 
 class _AppLocalizationsDelegate

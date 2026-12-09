@@ -286,11 +286,33 @@ class OrderConfirmationScreen extends StatelessWidget {
           SizedBox(height: AppSpace.md),
 
           if (order.shipping > 0) ...[
-            _summaryRow(context, l10n.items2, formatPeso(order.subtotal)),
+            _summaryRow(context, l10n.checkoutGoods, formatPeso(order.subtotal)),
 
             SizedBox(height: AppSpace.sm),
 
-            _summaryRow(context, l10n.deliveryFee, formatPeso(order.shipping)),
+            _summaryRow(
+              context,
+              l10n.checkoutDeliveryLine,
+              formatPeso(order.shipping >= 15.0 ? order.shipping - 15.0 : order.shipping),
+            ),
+
+            SizedBox(height: AppSpace.sm),
+
+            _summaryRow(
+              context,
+              l10n.checkoutServiceFeeLine,
+              formatPeso(order.shipping >= 15.0 ? 15.0 : 0.0),
+            ),
+
+            SizedBox(height: AppSpace.xs),
+
+            Text(
+              l10n.receiptDeliveryCollectedOnBehalf,
+              style: context.text.bodySmall?.copyWith(
+                color: AppColors.secondaryText,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
 
             SizedBox(height: AppSpace.md),
           ],

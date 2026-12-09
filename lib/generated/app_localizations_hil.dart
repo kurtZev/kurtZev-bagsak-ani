@@ -9381,4 +9381,21 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get keepOrderedWeight => 'Ipadala ang gin-order lang';
+
+  @override
+  String get checkoutGoods => 'Baligya';
+
+  @override
+  String get checkoutDeliveryLine => 'Delivery (BagsakAni Delivery)';
+
+  @override
+  String get checkoutServiceFeeLine => 'Service fee (BagsakAni Delivery)';
+
+  @override
+  String get checkoutServiceFeeExplain =>
+      'Tracking, litrato sa pagkuha kag pagtugyan, kag proteksyon sa bayad.';
+
+  @override
+  String get receiptDeliveryCollectedOnBehalf =>
+      'Ang bayad sa delivery ginakolekta para sa BagsakAni Delivery.';
 }

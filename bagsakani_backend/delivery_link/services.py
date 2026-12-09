@@ -86,6 +86,7 @@ def _base_body(order, seller, items):
         'dropoff_notes': order.delivery_notes or '',
         'package_value': float(subtotal),
         'cod_amount': float(cod),
+        'fee_payment': 'online' if order.payment_method == Order.PaymentMethod.ONLINE else 'cash',
         'require_pin': True,
         'external_reference': f'{order.order_number}:{seller.pk}',
     }
@@ -124,6 +125,11 @@ def quote_for(order, seller, mode):
     ensure_requester(seller)
     body = _base_body(order, seller, items)
     data = client.quote(body)
+    quoted, delivery_fare, service_fee = client.parse_fare_split(data)
+    if quoted is not None:
+        data['quoted_fare'] = str(quoted)
+        data['delivery_fare'] = str(delivery_fare)
+        data['service_fee'] = str(service_fee)
     riders = data.get('riders') or []
     own = [r for r in riders if r.get('own') or r.get('is_own_rider')]
     data['own_riders'] = own
@@ -163,10 +169,14 @@ def book_for(order, seller, mode):
         from market import own_vehicle
 
         fee_rate = own_vehicle.rate()
+    quoted, delivery_fare, service_fee = client.parse_fare_split(data)
     booking = DeliveryBooking(
         order=order, seller=seller, mode=mode, delivery_id=data.get('delivery_id') or data.get('id'),
         status=data.get('status') or 'requested', tracking_url=data.get('tracking_url') or '',
-        quoted_fare=data.get('quoted_fare'),
+        quoted_fare=quoted,
+        delivery_fare=delivery_fare,
+        service_fee=service_fee,
+        fee_payment=body['fee_payment'],
         delivery_pin=str(((data.get('proof') or {}).get('delivery_pin')) or '')[:8],
         own_vehicle_fee_rate=fee_rate,
     )
@@ -225,14 +235,21 @@ def apply_event(event, notification_id=None):
             return 'ignored'
         booking.status = new
         booking.rider = event.get('rider')
-        if event.get('quoted_fare') is not None:
-            booking.quoted_fare = Decimal(str(event['quoted_fare']))
+        ev_quoted, ev_delivery_fare, ev_service_fee = client.parse_fare_split(event)
+        if ev_quoted is not None:
+            booking.quoted_fare = ev_quoted
+        if event.get('delivery_fare') is not None or (isinstance(event.get('money'), dict) and event['money'].get('delivery_fare') is not None):
+            booking.delivery_fare = ev_delivery_fare
+        if event.get('service_fee') is not None or (isinstance(event.get('money'), dict) and event['money'].get('service_fee') is not None):
+            booking.service_fee = ev_service_fee
         if event.get('fare_amount') is not None:
             booking.fare_amount = Decimal(str(event['fare_amount']))
         _set_own_vehicle_fee(booking)
         booking.failure_reason = (event.get('failure_reason') or event.get('cancellation_reason')
                                   or event.get('unavailable_reason') or '')[:255]
         booking.last_event_at = parse_datetime(event.get('occurred_at') or '') or timezone.now()
+        if new in ('delivered', 'failed') and booking.finished_at is None:
+            booking.finished_at = booking.last_event_at
         booking.save()
         order = Order.objects.select_for_update().get(pk=booking.order_id)
         if new in ('picked_up', 'delivered') and order.status == Order.Status.TO_SHIP:

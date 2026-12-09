@@ -4824,5 +4824,10 @@
   },
   "pricedByWeightNotice": "Priced by weight: final price after the farmer weighs it. You only pay for what you get.",
   "approveExtraWeight": "Approve extra",
-  "keepOrderedWeight": "Send ordered amount"
+  "keepOrderedWeight": "Send ordered amount",
+  "checkoutGoods": "Goods",
+  "checkoutDeliveryLine": "Delivery (BagsakAni Delivery)",
+  "checkoutServiceFeeLine": "Service fee (BagsakAni Delivery)",
+  "checkoutServiceFeeExplain": "Tracking, photos at pickup and hand-over, and payment protection.",
+  "receiptDeliveryCollectedOnBehalf": "Delivery money is collected on behalf of BagsakAni Delivery."
 }

@@ -2475,5 +2475,10 @@
   "optionNeedsSizeOrGrade": "Kinahanglan sang Opsyon {i} sang kadakuon ukon klase.",
   "pricedByWeightNotice": "Presyo base sa timbang: ang pinal nga presyo pagkatapos timbangon sang mangunguma. Ang imo lang nabaton ang imo bayaran.",
   "approveExtraWeight": "Aprubahan",
-  "keepOrderedWeight": "Ipadala ang gin-order lang"
+  "keepOrderedWeight": "Ipadala ang gin-order lang",
+  "checkoutGoods": "Baligya",
+  "checkoutDeliveryLine": "Delivery (BagsakAni Delivery)",
+  "checkoutServiceFeeLine": "Service fee (BagsakAni Delivery)",
+  "checkoutServiceFeeExplain": "Tracking, litrato sa pagkuha kag pagtugyan, kag proteksyon sa bayad.",
+  "receiptDeliveryCollectedOnBehalf": "Ang bayad sa delivery ginakolekta para sa BagsakAni Delivery."
 }

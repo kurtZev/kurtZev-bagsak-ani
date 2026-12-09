@@ -9359,4 +9359,21 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get keepOrderedWeight => 'Ipadala ang inorder lang';
+
+  @override
+  String get checkoutGoods => 'Paninda';
+
+  @override
+  String get checkoutDeliveryLine => 'Delivery (BagsakAni Delivery)';
+
+  @override
+  String get checkoutServiceFeeLine => 'Service fee (BagsakAni Delivery)';
+
+  @override
+  String get checkoutServiceFeeExplain =>
+      'Tracking, litrato sa pagkuha at pag-abot, at proteksyon sa bayad.';
+
+  @override
+  String get receiptDeliveryCollectedOnBehalf =>
+      'Ang bayad sa delivery ay kinokolekta para sa BagsakAni Delivery.';
 }

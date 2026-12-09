@@ -21,6 +21,13 @@ class DeliveryBooking(models.Model):
     tracking_url = models.URLField(max_length=500, blank=True, default='')
     quoted_fare = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     fare_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    # Split from BagsakAni Delivery (migration 33): delivery_fare (rider) +
+    # service_fee (BagsakAni Delivery) = quoted_fare. NULL on older jobs.
+    delivery_fare = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    service_fee = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    # How the buyer paid the delivery money: 'online' or 'cash'.
+    fee_payment = models.CharField(max_length=10, default='cash', db_default='cash')
+    finished_at = models.DateTimeField(null=True, blank=True, db_index=True)
     rider = models.JSONField(null=True, blank=True)
     # Own vehicle only: BagsakAni's share of the delivery fare, the rate frozen
     # when booked (Market settings own_vehicle_delivery_commission_percent).

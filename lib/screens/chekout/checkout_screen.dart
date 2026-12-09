@@ -53,7 +53,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   /// Delivery is the only method that carries a shipping fee. Mirrors
   /// DELIVERY_SHIPPING_FEE on the Django side; the backend remains authoritative.
+  /// Split per BagsakAni Delivery migration 33: ₱30 delivery fare + ₱15 service fee = ₱45.
   static const double deliveryFee = 45.0;
+  static const double deliveryServiceFee = 15.0;
 
   bool _isPlacingOrder = false;
 
@@ -884,12 +886,34 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _summaryLine(l10n.items2, formatPeso(subtotal)),
+          _summaryLine(l10n.checkoutGoods, formatPeso(subtotal)),
 
           if (_isDelivery) ...[
             const SizedBox(height: AppSpace.sm),
-            _summaryLine(l10n.deliveryFee, formatPeso(shipping)),
+            _summaryLine(
+              l10n.checkoutDeliveryLine,
+              formatPeso(shipping >= deliveryServiceFee ? shipping - deliveryServiceFee : shipping),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            _summaryLine(
+              l10n.checkoutServiceFeeLine,
+              formatPeso(shipping >= deliveryServiceFee ? deliveryServiceFee : 0.0),
+            ),
+            const SizedBox(height: AppSpace.xxs),
+            Text(
+              l10n.checkoutServiceFeeExplain,
+              style: context.text.bodySmall?.copyWith(color: AppColors.secondaryText),
+            ),
+            const SizedBox(height: AppSpace.xs),
+            Text(
+              l10n.receiptDeliveryCollectedOnBehalf,
+              style: context.text.bodySmall?.copyWith(
+                color: AppColors.secondaryText,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
           ],
 
           const SizedBox(height: AppSpace.sm),

@@ -85,6 +85,61 @@ def goods_photos(delivery_id):
     return _call('GET', f'deliveries/{int(delivery_id)}/goods-photos')
 
 
+def settlement(from_date, to_date):
+    """GET settlement?from=YYYY-MM-DD&to=YYYY-MM-DD from BagsakAni Delivery."""
+    return _call('GET', f'settlement?from={from_date}&to={to_date}')
+
+
+def parse_fare_split(data):
+    """
+    Extracts (quoted_fare, delivery_fare, service_fee) as Decimals (or None)
+    from a BagsakAni Delivery quote, booking, or webhook payload.
+    Accepts payloads without the split (older jobs): delivery_fare falls back
+    to quoted_fare and service_fee to 0.00.
+    """
+    from decimal import Decimal, InvalidOperation
+
+    def _dec(val):
+        if val is None or val == '':
+            return None
+        try:
+            return Decimal(str(val)).quantize(Decimal('0.01'))
+        except (InvalidOperation, TypeError, ValueError):
+            return None
+
+    data = data or {}
+    money = data.get('money') if isinstance(data.get('money'), dict) else {}
+    quoted = _dec(data.get('quoted_fare'))
+    if quoted is None:
+        quoted = _dec(data.get('total_fare'))
+    if quoted is None:
+        quoted = _dec(money.get('total'))
+
+    delivery_fare = _dec(data.get('delivery_fare'))
+    if delivery_fare is None:
+        delivery_fare = _dec(money.get('delivery_fare'))
+
+    service_fee = _dec(data.get('service_fee'))
+    if service_fee is None:
+        service_fee = _dec(money.get('service_fee'))
+
+    if delivery_fare is not None and service_fee is not None:
+        if quoted is None:
+            quoted = delivery_fare + service_fee
+        return quoted, delivery_fare, service_fee
+
+    if quoted is not None:
+        if service_fee is not None and delivery_fare is None:
+            delivery_fare = max(Decimal('0.00'), quoted - service_fee)
+        elif delivery_fare is not None and service_fee is None:
+            service_fee = max(Decimal('0.00'), quoted - delivery_fare)
+        else:
+            # Older job / quote without the split: treat all of quoted_fare as delivery_fare.
+            delivery_fare = quoted
+            service_fee = Decimal('0.00')
+    return quoted, delivery_fare, service_fee
+
+
 def verify_signature(header, raw_body, now=None, tolerance=300):
     """X-SmartPath-Signature: t=<unix>,v1=<hex>; v1 = HMAC-SHA256("<t>." + body)."""
     secret = getattr(settings, 'BAGSAKANI_DELIVERY_WEBHOOK_SECRET', '') or ''

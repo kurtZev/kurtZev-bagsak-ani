@@ -9310,4 +9310,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keepOrderedWeight => 'Send ordered amount';
+
+  @override
+  String get checkoutGoods => 'Goods';
+
+  @override
+  String get checkoutDeliveryLine => 'Delivery (BagsakAni Delivery)';
+
+  @override
+  String get checkoutServiceFeeLine => 'Service fee (BagsakAni Delivery)';
+
+  @override
+  String get checkoutServiceFeeExplain =>
+      'Tracking, photos at pickup and hand-over, and payment protection.';
+
+  @override
+  String get receiptDeliveryCollectedOnBehalf =>
+      'Delivery money is collected on behalf of BagsakAni Delivery.';
 }
