@@ -84,6 +84,7 @@ INSTALLED_APPS = [
     'agreements',
     'statements',
     'catalog',
+    'prices',
 ]
 
 MIDDLEWARE = [
@@ -611,6 +612,40 @@ AI_VERIFICATION_DURATION_HOURS = int(os.getenv('AI_VERIFICATION_DURATION_HOURS',
 FRESHNESS_MAX_IMAGE_MB = int(os.getenv('FRESHNESS_MAX_IMAGE_MB', '5'))
 # How long a FRESH scan made on Add Product stays usable when publishing.
 FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES = int(os.getenv('FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES', '60'))
+
+# ── Freshness facts (the buyer-facing trust signals; the AI scan is advisory) ──
+# A listing photo without an in-app camera timestamp, or older than this, is
+# shown to buyers as "photo is old".
+PHOTO_OLD_HOURS = int(os.getenv('PHOTO_OLD_HOURS', '72'))
+# A buyer may report a delivered item as not fresh for this long after the
+# order is completed. A "not fresh" report opens a refund request for staff.
+FRESHNESS_CHECK_WINDOW_HOURS = int(os.getenv('FRESHNESS_CHECK_WINDOW_HOURS', '2'))
+# A seller's freshness rating is shown once this many buyers have answered.
+FRESHNESS_RATING_MIN_CHECKS = int(os.getenv('FRESHNESS_RATING_MIN_CHECKS', '3'))
+
+# ── Prices (prices app; see prices/README.md) ──
+# A listing priced more than this % above the DA high for its commodity gets
+# a warning (never a refusal). Above an active price ceiling / freeze = 400.
+PRICE_WARNING_ABOVE_DA_PERCENT = int(os.getenv('PRICE_WARNING_ABOVE_DA_PERCENT', '20'))
+# DA retail data older than this many days is reported as stale.
+PRICES_STALE_DAYS = int(os.getenv('PRICES_STALE_DAYS', '3'))
+# PSA farmgate data older than this many days is not used for the suggestion.
+PRICES_FARMGATE_MAX_AGE_DAYS = int(os.getenv('PRICES_FARMGATE_MAX_AGE_DAYS', '150'))
+# Starting assumption only, used when there is no recent PSA farmgate price:
+# suggested farm price = DA retail x this share, per commodity group. These
+# are NOT official figures; tune them with DA-6 / PSA data.
+PRICES_FARMGATE_SHARE_OF_RETAIL = {
+    'rice_grains': 0.70, 'vegetables': 0.60, 'leafy_greens': 0.55, 'highland_vegetables': 0.60,
+    'spices': 0.60, 'root_crops': 0.60, 'fruits': 0.60, 'fish': 0.75, 'shellfish': 0.75,
+    'dried_fish': 0.75, 'seaweed': 0.60, 'swine': 0.70, 'ruminants': 0.70, 'poultry': 0.70,
+    'eggs': 0.80, 'meat': 0.80,
+}
+# DA Western Visayas publishes its Daily Price Index as PDFs in this public
+# Google Drive folder (read through Drive's public folder view, no API key).
+DA_R6_DRIVE_FOLDER_ID = os.getenv('DA_R6_DRIVE_FOLDER_ID', '1o5p4reRemVwODKtYjR25UKOf2458NQ1N')
+DA_NATIONAL_PRICE_PAGE = os.getenv('DA_NATIONAL_PRICE_PAGE', 'https://www.da.gov.ph/price-monitoring/')
+PSA_OPENSTAT_API = os.getenv('PSA_OPENSTAT_API', 'https://openstat.psa.gov.ph/PXWeb/api/v1/en/DB/2M/NFG')
+PRICES_HTTP_TIMEOUT = int(os.getenv('PRICES_HTTP_TIMEOUT', '120'))
 
 # ==============================================================================
 # AI knowledge base: embeddings + document ingestion -- see knowledge_base/

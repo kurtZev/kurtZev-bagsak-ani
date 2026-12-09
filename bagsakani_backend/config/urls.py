@@ -27,6 +27,7 @@ urlpatterns = [
     path('api/seller-verification/', include('seller_verification.urls')),
     path('api/categories/', include('products.urls_categories')),
     path('api/catalog/', include('catalog.urls')),
+    path('api/prices/', include('prices.urls')),
     path('api/products/', include('products.urls')),
     path('api/cart/', include('cart.urls')),
     path('api/addresses/', include('addresses.urls')),

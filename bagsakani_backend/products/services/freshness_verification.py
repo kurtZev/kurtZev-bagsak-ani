@@ -238,10 +238,19 @@ def apply_decision(product, assessment, decision, image_reference, now=None):
             locked.ai_verified_at = None
             locked.ai_verification_expires_at = None
 
+        # Advisory only: a "not fresh" verdict never hides or blocks the
+        # listing. It flags it for staff to look at; any other result clears it.
+        flagged = decision.status == Status.NOT_FRESH
+        if flagged and not locked.ai_flagged:
+            locked.ai_flagged_at = now
+        elif not flagged:
+            locked.ai_flagged_at = None
+        locked.ai_flagged = flagged
+
         locked.save(update_fields=[
             'freshness_status', 'ai_verified', 'freshness_score', 'ai_confidence',
             'ai_verified_at', 'ai_verification_expires_at', 'ai_model_version',
-            'ai_image_reference', 'freshness_scanned_at', 'updated_at',
+            'ai_image_reference', 'freshness_scanned_at', 'ai_flagged', 'ai_flagged_at', 'updated_at',
         ])
     return locked
 

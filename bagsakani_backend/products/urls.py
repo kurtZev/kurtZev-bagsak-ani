@@ -1,5 +1,6 @@
 from django.urls import path
 from products.models import ProductPromotion
+from .views_receipt import ReceiptCheckView
 from .views import (
     ProductListCreateView,
     ProductDetailView,
@@ -30,6 +31,7 @@ urlpatterns = [
     path('bagsak-presyo/', BagsakPresyoListView.as_view(), name='bagsak_presyo_list'),
     path('freshness-scan/', ProductFreshnessScanView.as_view(), name='product_freshness_scan'),
     path('freshness-scans/', FreshnessScanHistoryView.as_view(), name='product_freshness_scans'),
+    path('receipt-checks/', ReceiptCheckView.as_view(), name='product_receipt_checks'),
     path('scheduled-sales/', ScheduledSaleListCreateView.as_view(), name='scheduled_sales'),
     path('scheduled-sales/<int:id>/', ScheduledSaleCancelView.as_view(), name='scheduled_sale_cancel'),
     path('<int:id>/', ProductDetailView.as_view(), name='product_detail'),
