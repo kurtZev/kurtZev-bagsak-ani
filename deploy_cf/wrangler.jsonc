@@ -48,6 +48,9 @@
     "R2_ACCOUNT_ID": "44842ed2d7fc72e97d94d9cd0c6bacfd",
     "R2_MEDIA_BUCKET": "bagsakani-media",
     "R2_PRIVATE_BUCKET": "bagsakani-private",
-    "R2_MEDIA_BASE_URL": "https://bagsakani-media.pages.dev"
+    "R2_MEDIA_BASE_URL": "https://bagsakani-media.pages.dev",
+    // Marketplace sign-in (Supabase Auth on the same "BagsakAni" project). Public address, not a secret:
+    // the backend checks logins against its public keys (JWKS).
+    "SUPABASE_URL": "https://hobfqgwsycffglgiqzin.supabase.co"
   }
 }
