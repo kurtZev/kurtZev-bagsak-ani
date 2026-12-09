@@ -364,3 +364,14 @@ class FewerRefundsTests(TestCase):
         s = DisputeInput(data={'reason': 'OTHER', 'photo': receipt()})
         self.assertFalse(s.is_valid())
         self.assertIn('message the farmer', str(s.errors['reason']))
+
+
+class SeatTrialOncePerPhoneTests(TestCase):
+
+    def test_second_account_same_number_gets_no_free_month(self):
+        a = seller('a@e.test')
+        b = seller('b@e.test')  # the fixture gives both 09171234567
+        self.assertEqual(api(a.user).post('/api/market/delivery-seat/', {'vehicle': 'tricycle'}).status_code, 200)
+        r = api(b.user).post('/api/market/delivery-seat/', {'vehicle': 'tricycle'})
+        self.assertEqual(r.status_code, 409)
+        self.assertIn('mobile number', r.data['error'])

@@ -159,6 +159,14 @@ class DeliverySeatView(APIView):
             return Response({'error': 'Choose motorcycle, tricycle, multicab or truck.'}, status=400)
         if DeliverySeatSubscription.objects.filter(seller=seller, is_trial=True).exists():
             return Response({'error': 'The free month is once per farmer. Pay the monthly fee to continue.'}, status=409)
+        # Once per phone number too: a second account on the same number gets no second free month.
+        digits = ''.join(ch for ch in (seller.phone or '') if ch.isdigit())[-10:]
+        if len(digits) == 10 and any(
+                ''.join(ch for ch in (phone or '') if ch.isdigit())[-10:] == digits
+                for phone in DeliverySeatSubscription.objects.filter(is_trial=True).exclude(seller=seller)
+                .values_list('seller__phone', flat=True)):
+            return Response({'error': 'This mobile number already had the free month. Pay the monthly fee to continue.'},
+                            status=409)
         cfg = MarketSettings.get()
         now = timezone.now()
         DeliverySeatSubscription.objects.create(
