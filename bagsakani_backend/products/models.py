@@ -47,6 +47,15 @@ class Product(models.Model):
         related_name='products',
         db_index=True
     )
+    # The standard catalogue entry this listing sells. Matching, DA prices and
+    # shelf life all use it. NULL only for listings made before the catalogue.
+    commodity = models.ForeignKey(
+        'catalog.Commodity',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='products',
+    )
     name = models.CharField(max_length=255, db_index=True)
     description = models.TextField(blank=True, default='')
     price = models.DecimalField(max_digits=10, decimal_places=2)
