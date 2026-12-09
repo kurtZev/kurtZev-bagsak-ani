@@ -31,13 +31,13 @@ def _buyer_profile(user):
 
 def is_active_women_member(user):
     bp = _buyer_profile(user)
-    return bool(bp and bp.women_member_active)
+    return bool(bp and bp.women_member_active and bp.women_link_id)
 
 
 def member_discount_percent(user, cfg=None):
     """Returns the buyer's Women's membership discount % (0 for non-members)."""
     bp = _buyer_profile(user)
-    if bp is None or not bp.women_member_active:
+    if bp is None or not (bp.women_member_active and bp.women_link_id):
         return ZERO
     cfg = cfg or MarketSettings.get()
     tier_map = {
@@ -71,8 +71,9 @@ def check_delivery_access(user, sellers, cfg=None):
     route_kind is 'women_group' | 'farmer_seat' | 'standard' | 'blocked'.
     """
     cfg = cfg or MarketSettings.get()
-    if is_active_women_member(user):
-        return True, 'women_group', ''
+    # Group delivery for members goes through the per-farm checkout
+    # (market.delivery_plan), which books the SmartPath Women leg; an order
+    # without it is an ordinary delivery.
     if sellers and all(seller_has_active_delivery_seat(s) for s in sellers):
         return True, 'farmer_seat', ''
     if not cfg.enforce_member_or_subscribed_delivery:
@@ -88,7 +89,7 @@ def compute_member_pricing(user, subtotal, cfg=None):
     """Returns (discount_amount, wowfund_amount, is_women_member)."""
     cfg = cfg or MarketSettings.get()
     bp = _buyer_profile(user)
-    if bp is None or not bp.women_member_active:
+    if bp is None or not (bp.women_member_active and bp.women_link_id):
         return ZERO, ZERO, False
     pct = member_discount_percent(user, cfg)
     discount = _q(Decimal(str(subtotal)) * pct / Decimal('100'))
@@ -101,7 +102,7 @@ def record_wowfund_for_order(order, goods_amount, cfg=None):
     """Idempotently records the per-transaction WoWFund share for an active Women's member."""
     cfg = cfg or MarketSettings.get()
     bp = _buyer_profile(order.user)
-    if bp is None or not bp.women_member_active:
+    if bp is None or not (bp.women_member_active and bp.women_link_id):
         return None
     wf_pct = Decimal(str(cfg.women_wowfund_share_percent or ZERO))
     amt = _q(Decimal(str(goods_amount)) * wf_pct / Decimal('100'))

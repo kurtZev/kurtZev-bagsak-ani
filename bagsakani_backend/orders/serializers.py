@@ -326,11 +326,30 @@ def _delivery_capacity_reached(seller):
     return booked >= cap
 
 
+FARM_REASONS = {
+    'no_subscription': "does not deliver (no BagsakAni Delivery subscription). Choose pickup.",
+    'not_offered': "does not offer delivery. Choose pickup.",
+    'full': "has no delivery room left today. Choose pickup or try tomorrow.",
+    'too_far': "does not deliver that far. Choose pickup.",
+    'too_heavy': "cannot carry that much in one trip. Choose pickup or a smaller order.",
+    'no_pin': "needs your delivery pin on the map.",
+    'not_member': "group delivery is for SmartPath Women members (link your account first).",
+    'farm_far_from_group': "is too far from your SmartPath Women group's pickup place for group delivery.",
+    'too_far_group': "your home is past your group's delivery distance.",
+}
+
+
 class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
     items = OrderItemCreateInputSerializer(many=True, write_only=True)
     delivery_instructions = serializers.CharField(
         source='delivery_notes', required=False, allow_blank=True
     )
+    # Per farm (seller id -> pickup | farmer | group); see market.delivery_plan.
+    farm_delivery = serializers.DictField(
+        child=serializers.ChoiceField(choices=['pickup', 'farmer', 'group']),
+        required=False, write_only=True)
+    # The SmartPath Women delivery day (ISO time) when any farm goes by group.
+    group_day = serializers.CharField(required=False, allow_blank=True, write_only=True)
 
     class Meta:
         model = Order
@@ -355,6 +374,12 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             'delivery_instructions',
             'for_someone_else',
             'items',
+            'farm_delivery',
+            'group_day',
+            'delivery_choices',
+            'group_slot',
+            'group_slot_label',
+            'group_extra_fee',
             'created_at',
         ]
         # Money is computed server-side, never accepted from the client.
@@ -367,6 +392,10 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             'member_discount_amount',
             'wowfund_amount',
             'total_amount',
+            'delivery_choices',
+            'group_slot',
+            'group_slot_label',
+            'group_extra_fee',
             'created_at',
         ]
 
@@ -417,6 +446,12 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             raise serializers.ValidationError({'items': 'Your order must contain at least one item.'})
 
         transaction_method = attrs.get('transaction_method') or Order.TransactionMethod.MEET_UP
+        farm_choice = attrs.get('farm_delivery')
+        if farm_choice is not None:
+            # Any farm delivered (farmer or group) makes it a delivery order.
+            transaction_method = (Order.TransactionMethod.DELIVERY
+                                  if any(v != 'pickup' for v in farm_choice.values())
+                                  else Order.TransactionMethod.PICKUP)
         attrs['transaction_method'] = transaction_method
 
         # Resolve every line against the database.
@@ -479,9 +514,10 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             })
         attrs['is_preorder'] = preorder_flags == {True}
 
-        # Delivery is only permitted when every seller in the order supports it.
+        # Delivery is only permitted when every seller in the order supports it
+        # (old apps; with farm_delivery each farm is checked in create()).
         if transaction_method == Order.TransactionMethod.DELIVERY:
-            for line in resolved:
+            for line in (resolved if farm_choice is None else []):
                 seller = line['product'].seller
                 if not seller.delivery_enabled:
                     raise serializers.ValidationError({
@@ -525,9 +561,92 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {'recipient_phone': 'Enter the mobile number of the person who will receive it.'})
 
+        if farm_choice and any(v == 'group' for v in farm_choice.values()) \
+                and (attrs.get('payment_method') or Order.PaymentMethod.COD) == Order.PaymentMethod.COD:
+            # The SmartPath Women rider never carries a BagsakAni farmer's cash.
+            raise serializers.ValidationError({'payment_method': (
+                'Group delivery is paid in the app (QR Ph, GCash or Maya), so the rider carries no cash for the farm.')})
         self._check_trust(attrs, resolved)
         attrs['resolved_items'] = resolved
         return attrs
+
+    def _plan_farms(self, user, locked_lines, farm_choice, group_day, validated_data):
+        """Check every farm's choice against market.delivery_plan; the fees are ours, never the app's."""
+        from market import delivery_plan
+
+        lat, lng = validated_data.get('delivery_latitude'), validated_data.get('delivery_longitude')
+        lines = [(p, q, pr.line_total) for p, _v, q, pr in locked_lines]
+        wants_group = any(v == 'group' for v in farm_choice.values())
+        pl = delivery_plan.plan(user, lines, lat, lng, with_group=wants_group)
+        shipping, choices, group_rows = Decimal('0.00'), [], []
+        for row in pl['farms']:
+            choice = farm_choice.get(str(row['seller_id']), 'pickup')
+            opt = row['options'][choice]
+            if not opt.get('available'):
+                reason = opt.get('reason') or ''
+                text = FARM_REASONS.get(reason) or (pl['group'] or {}).get('reason') or 'cannot deliver this.'
+                raise serializers.ValidationError({'farm_delivery': f"{row['shop_name']}: {text}"})
+            fee = Decimal(str(opt.get('fee') or '0')).quantize(Decimal('0.01'))
+            shipping += fee
+            entry = {'seller_id': row['seller_id'], 'method': choice, 'fee': str(fee),
+                     'km': row['km'], 'kg': row['kg']}
+            if choice == 'farmer':
+                entry['breakdown'] = {k: str(v) for k, v in (opt.get('breakdown') or {}).items()}
+                entry['vehicle'] = opt.get('vehicle')
+            if choice == 'group':
+                group_rows.append(row)
+                entry['farm_to_group_km'] = opt.get('farm_to_group_km')
+            choices.append(entry)
+        group, extra = pl['group'], Decimal('0.00')
+        if group_rows:
+            if not group or not group.get('available'):
+                raise serializers.ValidationError({'farm_delivery': 'Group delivery is not possible for this cart right now.'})
+            goods = sum((r['goods'] for r in group_rows), Decimal('0'))
+            if goods < Decimal(str(group.get('min_order') or 0)):
+                raise serializers.ValidationError({'farm_delivery': (
+                    f"Group delivery is for orders of P{Decimal(str(group['min_order'])):,.0f} or more "
+                    f"(this part is P{goods:,.2f}).")})
+            kg = sum(r['kg'] for r in group_rows)
+            if group.get('max_kg') and kg > float(group['max_kg']):
+                raise serializers.ValidationError({'farm_delivery': (
+                    f"About {kg:.0f} kg is more than your group's rider carries ({float(group['max_kg']):.0f} kg). "
+                    'Send part by pickup or the farmer.')})
+            from django.utils.dateparse import parse_datetime
+
+            want = parse_datetime(group_day) if group_day else None
+            day = next((d for d in group.get('days') or []
+                        if want is not None and parse_datetime(d['from']) == want), None)
+            if day is None or not day.get('open'):
+                raise serializers.ValidationError({'group_day': 'Choose one of your group\'s open delivery days.'})
+            if group.get('extra_fee'):
+                extra = Decimal(str(group['extra_fee'])).quantize(Decimal('0.01'))
+                shipping += extra
+            group['chosen_day'] = day
+            hub = (group.get('hub') or {}).get('name') or 'your group\'s pickup place'
+            for c in choices:
+                if c['method'] == 'group':
+                    c['bring_to'] = hub
+                    c['bring_by'] = day['from']
+        return shipping, choices, group_rows, group, extra
+
+    def _send_group_leg(self, order, group_rows, group, group_day):
+        """The group part goes to SmartPath Women now; a refusal undoes the whole order."""
+        from market import women_link
+
+        sellers = {r['seller_id'] for r in group_rows}
+        items = list(order.items.filter(seller_id__in=sellers).select_related('seller'))
+        kg = sum(r['kg'] for r in group_rows)
+        try:
+            w = women_link.place_group_order(order, items, group['chosen_day']['from'], kg)
+        except women_link.WomenUnavailable:
+            raise serializers.ValidationError({'farm_delivery': (
+                'SmartPath Women is not answering right now. Choose pickup or the farmer\'s delivery, or try again.')})
+        except women_link.WomenRefused as exc:
+            raise serializers.ValidationError({'farm_delivery': exc.message})
+        order.group_slot = group['chosen_day']['from']
+        order.group_slot_label = str(group['chosen_day'].get('label') or '')[:80]
+        order.women_status = str(w.get('status') or 'waiting_goods')[:20]
+        order.save(update_fields=['group_slot', 'group_slot_label', 'women_status'])
 
     @transaction.atomic
     def create(self, validated_data):
@@ -581,23 +700,28 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
         from producers.gate import check_provisional_order_value
         check_provisional_order_value((p, pr.line_total) for p, _v, _q, pr in locked_lines)
 
+        from market import women_link
         from market.models import MarketSettings
-        from market.women_membership import (
-            check_delivery_access,
-            compute_member_pricing,
-            record_wowfund_for_order,
-        )
+        from market.women_membership import check_delivery_access, compute_member_pricing
 
         cfg = MarketSettings.get()
+        farm_choice = validated_data.pop('farm_delivery', None)
+        group_day = (validated_data.pop('group_day', '') or '').strip()
         sellers_in_order = list({p.seller for p, _v, _q, _pr in locked_lines if p.seller_id})
+        # Membership as SmartPath Women says now (cached 10 minutes), never by email.
+        women_link.status(user)
         member_discount, wowfund_amount, is_women = compute_member_pricing(user, subtotal, cfg)
 
-        if transaction_method == Order.TransactionMethod.DELIVERY:
+        choices, group_rows, group = [], [], None
+        group_extra = Decimal('0.00')
+        if farm_choice is not None:
+            shipping_fee, choices, group_rows, group, group_extra = self._plan_farms(
+                user, locked_lines, farm_choice, group_day, validated_data)
+        elif transaction_method == Order.TransactionMethod.DELIVERY:
             allowed, route_kind, reason = check_delivery_access(user, sellers_in_order, cfg)
             if not allowed:
                 raise serializers.ValidationError({'transaction_method': reason})
-            # Women's org members get free local delivery (Women's group WoWFund pays the rider).
-            shipping_fee = Decimal('0.00') if route_kind == 'women_group' else DELIVERY_SHIPPING_FEE
+            shipping_fee = DELIVERY_SHIPPING_FEE
         else:
             shipping_fee = Decimal('0.00')
 
@@ -620,11 +744,11 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                 else Order.Status.PREORDER if is_preorder else Order.Status.TO_SHIP
             ),
             is_preorder=is_preorder,
+            delivery_choices=choices,
+            group_extra_fee=group_extra,
             **validated_data
         )
         order.price_savings = savings
-        if is_women and wowfund_amount > Decimal('0.00'):
-            record_wowfund_for_order(order, subtotal, cfg)
         if order.payment_method == Order.PaymentMethod.ONLINE:
             from escrow.services import ensure_order_escrow
             ensure_order_escrow(order)
@@ -669,6 +793,8 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                     pass
 
         transaction.on_commit(remind_low_stock)
+        if group_rows:
+            self._send_group_leg(order, group_rows, group, group_day)
         from market.commission import apply_to_order
         apply_to_order(order)
 

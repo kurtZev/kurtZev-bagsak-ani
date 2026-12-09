@@ -71,7 +71,12 @@ def _base_body(order, seller, items):
     single_seller = order.items.exclude(seller=seller).count() == 0
     cod = Decimal('0')
     if order.payment_method == Order.PaymentMethod.COD:
-        cod = subtotal + (order.shipping_fee if single_seller else Decimal('0'))
+        own = next((c for c in (order.delivery_choices or []) if c.get('seller_id') == seller.pk), None)
+        if own is not None:
+            # Per-farm checkout: this farm's own delivery fee only.
+            cod = subtotal + Decimal(str(own.get('fee') or '0'))
+        else:
+            cod = subtotal + (order.shipping_fee if single_seller else Decimal('0'))
         # A reservation / pre-order deposit BagsakAni holds is not collected again.
         escrow = getattr(order, 'escrow', None) if hasattr(order, 'escrow') else None
         if escrow is not None and single_seller:
@@ -114,6 +119,12 @@ def _check_order(order, seller):
 
     if order.transaction_method != Order.TransactionMethod.DELIVERY:
         raise BookingError('This order is not for delivery.')
+    own = next((c for c in (order.delivery_choices or []) if c.get('seller_id') == seller.pk), None)
+    if own is not None and own.get('method') == 'group':
+        raise BookingError(f"Bring these goods to {own.get('bring_to') or 'the SmartPath Women pickup place'} "
+                           "before the delivery day; the group's rider takes them to the buyer.")
+    if own is not None and own.get('method') == 'pickup':
+        raise BookingError('The buyer picks this up from your farm.')
     if order.status in (Order.Status.CANCELLED, Order.Status.COMPLETED):
         raise BookingError('This order is already finished.')
     if not order.has_delivery_location:
