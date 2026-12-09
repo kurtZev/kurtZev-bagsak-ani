@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/widgets/buyer_protection_line.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/api_service.dart';
@@ -890,6 +891,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
           // Cash on Delivery is the only payment method for now.
           _summaryLine(l10n.payment, l10n.cashOnDelivery),
+          // Only what is true for this order: money held for ONLINE payments,
+          // rider photos for deliveries.
+          const SizedBox(height: AppSpace.sm),
+          BuyerProtectionLine(paymentCode: payment, isDelivery: _isDelivery),
 
           Padding(
             padding: EdgeInsets.symmetric(vertical: AppSpace.md),

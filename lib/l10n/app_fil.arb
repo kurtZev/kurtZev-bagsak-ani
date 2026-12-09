@@ -2574,5 +2574,8 @@
   "salesRecordCouldNot": "Hindi nagawa ang rekord ng benta. Subukan ulit.",
   "verifiedSalesCount": "{count, plural, other{{count} beripikadong benta (natapos sa app)}}",
   "sukiOrderedTimes": "{count, plural, other{Naka-order ka na rito ng {count} beses.}}",
-  "sukiOrdersToGo": "{count, plural, other{{count} pang order para maging suki: mas mababa na ang bayad ng sakahan.}}"
+  "sukiOrdersToGo": "{count, plural, other{{count} pang order para maging suki: mas mababa na ang bayad ng sakahan.}}",
+  "protectionMoneyHeld": "Bayad sa BagsakAni: hawak namin ang pera mo hanggang matanggap mo ang paninda.",
+  "protectionPhotos": "May litrato sa pagkuha at sa pag-abot.",
+  "reorder": "Umorder ulit"
 }

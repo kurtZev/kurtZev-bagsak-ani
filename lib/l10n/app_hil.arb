@@ -2453,5 +2453,8 @@
   "salesRecordCouldNot": "Indi nahimo ang rekord sang baligya. Tilawi liwat.",
   "verifiedSalesCount": "{count, plural, other{{count} beripikado nga baligya (natapos sa app)}}",
   "sukiOrderedTimes": "{count, plural, other{Naka-order ka na diri sing {count} ka beses.}}",
-  "sukiOrdersToGo": "{count, plural, other{{count} pa ka order para mangin suki: mas manubo na ang bayad sang uma.}}"
+  "sukiOrdersToGo": "{count, plural, other{{count} pa ka order para mangin suki: mas manubo na ang bayad sang uma.}}",
+  "protectionMoneyHeld": "Bayad paagi sa BagsakAni: ginakaptan namon ang imo kwarta tubtob nga mabaton mo ang baligya.",
+  "protectionPhotos": "May litrato sa pagkuha kag sa pagtugyan.",
+  "reorder": "Mag-order liwat"
 }

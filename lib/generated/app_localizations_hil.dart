@@ -9298,4 +9298,14 @@ class AppLocalizationsHil extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get protectionMoneyHeld =>
+      'Bayad paagi sa BagsakAni: ginakaptan namon ang imo kwarta tubtob nga mabaton mo ang baligya.';
+
+  @override
+  String get protectionPhotos => 'May litrato sa pagkuha kag sa pagtugyan.';
+
+  @override
+  String get reorder => 'Mag-order liwat';
 }

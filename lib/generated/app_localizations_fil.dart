@@ -9277,4 +9277,14 @@ class AppLocalizationsFil extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get protectionMoneyHeld =>
+      'Bayad sa BagsakAni: hawak namin ang pera mo hanggang matanggap mo ang paninda.';
+
+  @override
+  String get protectionPhotos => 'May litrato sa pagkuha at sa pag-abot.';
+
+  @override
+  String get reorder => 'Umorder ulit';
 }

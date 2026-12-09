@@ -4779,5 +4779,8 @@
         "type": "int"
       }
     }
-  }
+  },
+  "protectionMoneyHeld": "Paid through BagsakAni: your money is held until you receive the goods.",
+  "protectionPhotos": "Photos at pickup and hand-over.",
+  "reorder": "Reorder"
 }

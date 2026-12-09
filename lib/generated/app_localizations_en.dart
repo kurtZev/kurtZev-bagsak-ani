@@ -9228,4 +9228,14 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get protectionMoneyHeld =>
+      'Paid through BagsakAni: your money is held until you receive the goods.';
+
+  @override
+  String get protectionPhotos => 'Photos at pickup and hand-over.';
+
+  @override
+  String get reorder => 'Reorder';
 }

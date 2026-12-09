@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../models/order.dart';
-import '../../services/cart_service.dart';
 import '../../services/order_service.dart';
 import '../../widgets/safe_network_image.dart';
-import '../cart/cart_screen.dart';
+import '../../utils/reorder.dart';
 import 'track_order_screen.dart';
 import 'order_details_screen.dart';
-import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/motion.dart';
@@ -46,7 +44,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
   bool _loading = false;
 
   /// True while Buy Again is adding items, so a second tap adds nothing twice.
-  bool _buyingAgain = false;
 
   @override
   void initState() {
@@ -469,48 +466,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
                         child: OutlinedButton(
                           onPressed: () async {
-                            // BUY AGAIN: one request per line, with the same
-                            // option and quantity, and an honest result.
+                            // REORDER: the same lines back into the cart.
                             if (order.status == OrderStatus.completed) {
-                              if (_buyingAgain) return;
-                              _buyingAgain = true;
-                              final messenger = ScaffoldMessenger.of(context);
-                              final navigator = Navigator.of(context);
-                              var added = 0;
-                              for (final item in order.items) {
-                                final ok = await cartService.add(
-                                  item.product,
-                                  quantity: item.quantity,
-                                  variant: item.variant,
-                                );
-                                if (ok) added++;
-                              }
-                              _buyingAgain = false;
-                              if (!mounted) return;
-
-                              if (added == 0) {
-                                messenger.showAppSnackBar(SnackBar(
-                                  content: Text(cartService.error ??
-                                      l10n.couldNotAddTheseItemsTo),
-                                  backgroundColor: AppColors.error,
-                                ));
-                                return;
-                              }
-                              messenger.showAppSnackBar(SnackBar(
-                                content: Text(added == order.items.length
-                                    ? l10n.addedToCart
-                                    : l10n.addedOfItemsSomeAreNo(added, order.items.length)),
-                                backgroundColor: added == order.items.length
-                                    ? AppColors.primaryGreen
-                                    : AppColors.warning,
-                              ));
-
-                              navigator.push(
-                                MaterialPageRoute(
-                                  builder: (_) => const CartScreen(),
-                                ),
-                              );
-
+                              await reorderToCart(context, order);
                               return;
                             }
 

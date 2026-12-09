@@ -160,6 +160,9 @@ class Order {
   final Address address;
   final String paymentMethod;
 
+  /// Raw backend payment method (ONLINE, COD, ...); [paymentMethod] is the label.
+  final String paymentMethodCode;
+
   /// Raw backend value: MEET_UP / PICKUP / DELIVERY.
   final String transactionMethod;
 
@@ -225,6 +228,7 @@ class Order {
     required this.items,
     required this.address,
     required this.paymentMethod,
+    this.paymentMethodCode = '',
     this.transactionMethod = 'MEET_UP',
     String? transactionMethodDisplay,
     this.meetupDetails = '',
@@ -344,6 +348,7 @@ class Order {
       items: parsedItems,
       address: address,
       paymentMethod: json['payment_method_display']?.toString() ?? json['payment_method']?.toString() ?? '',
+      paymentMethodCode: json['payment_method']?.toString() ?? '',
       transactionMethod: json['transaction_method']?.toString() ?? 'MEET_UP',
       transactionMethodDisplay: json['transaction_method_display']?.toString(),
       meetupDetails: json['meetup_details']?.toString() ?? '',

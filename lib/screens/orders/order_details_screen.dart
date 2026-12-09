@@ -1,3 +1,5 @@
+import 'package:bagsak_ani/utils/reorder.dart';
+import 'package:bagsak_ani/widgets/buyer_protection_line.dart';
 import 'package:bagsak_ani/widgets/goods_photos_card.dart';
 import 'package:flutter/material.dart';
 
@@ -542,10 +544,23 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             ],
                           ),
                         ),
+                        // What protects this order (only what is true for it).
+                        const SizedBox(height: AppSpace.md),
+                        BuyerProtectionLine(paymentCode: order.paymentMethodCode, isDelivery: order.isDelivery),
                         // BUYER REVIEW — completed transactions only
                         if (order.status == OrderStatus.completed) ...[
                           const SizedBox(height: AppSpace.lg),
                           _buildReviewSection(),
+                          const SizedBox(height: AppSpace.md),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              key: const ValueKey('reorder'),
+                              onPressed: () => reorderToCart(context, order),
+                              icon: const Icon(Icons.replay_rounded),
+                              label: Text(l10n.reorder),
+                            ),
+                          ),
                         ],
 
                         // TRACK ORDER — opens the real tracking screen (the

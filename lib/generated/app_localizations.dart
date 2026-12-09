@@ -15581,6 +15581,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 more order to become a suki: the farm then pays a lower fee.} other{{count} more orders to become a suki: the farm then pays a lower fee.}}'**
   String sukiOrdersToGo(int count);
+
+  /// No description provided for @protectionMoneyHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid through BagsakAni: your money is held until you receive the goods.'**
+  String get protectionMoneyHeld;
+
+  /// No description provided for @protectionPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos at pickup and hand-over.'**
+  String get protectionPhotos;
+
+  /// No description provided for @reorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder'**
+  String get reorder;
 }
 
 class _AppLocalizationsDelegate
