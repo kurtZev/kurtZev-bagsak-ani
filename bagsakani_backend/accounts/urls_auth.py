@@ -8,6 +8,7 @@ from .views import (
     FirebaseLoginView,
     FirebaseRegisterView,
     FirebasePhoneVerifyView,
+    SupabaseLoginView,
     RateLimitedTokenRefreshView,
     ChangePasswordView,
     VerifyEmailView,
@@ -32,6 +33,7 @@ urlpatterns = [
     path('login/', LoginView.as_view(), name='auth_login'),
     path('token/refresh/', RateLimitedTokenRefreshView.as_view(), name='token_refresh'),
     path('firebase/', FirebaseLoginView.as_view(), name='auth_firebase'),
+    path('supabase/', SupabaseLoginView.as_view(), name='auth_supabase'),
     path('firebase/register/', FirebaseRegisterView.as_view(), name='auth_firebase_register'),
     # Phone number verified with Firebase Phone Authentication (signed-in users).
     path('firebase/phone/verify/', FirebasePhoneVerifyView.as_view(), name='auth_firebase_phone_verify'),

@@ -68,10 +68,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     name = models.CharField(max_length=255)
     email = models.EmailField(unique=True, db_index=True)
     phone = models.CharField(max_length=20, blank=True, null=True)
-    # True only after /api/auth/firebase/phone/verify/ read ``phone`` from a
-    # Firebase ID token whose UID is this user's firebase_uid, i.e. Firebase
-    # Phone Authentication confirmed the SMS code. Never set from app data.
-    # Changing ``phone`` to another number clears it (see save()).
+    # True once the number is confirmed: by staff in the admin or by the
+    # agriculture office on a producer case (they call the person; no paid
+    # SMS), or -- older accounts -- Firebase Phone Authentication. Never set
+    # from app data. Changing ``phone`` to another number clears it (save()).
     phone_verified = models.BooleanField(default=False)
     phone_verified_at = models.DateTimeField(null=True, blank=True)
     profile_image = models.ImageField(upload_to='profiles/', blank=True, null=True)
@@ -91,6 +91,16 @@ class User(AbstractBaseUser, PermissionsMixin):
     # never moved to another user. NULL until the account is linked.
     firebase_uid = models.CharField(
         max_length=128,
+        unique=True,
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+    # The Supabase Auth user (its ``sub``) that signs in as this user, through
+    # /api/auth/supabase/. Set only after Supabase proved the email (or on the
+    # account's creation there), never moved to another user. NULL until linked.
+    supabase_uid = models.CharField(
+        max_length=64,
         unique=True,
         null=True,
         blank=True,

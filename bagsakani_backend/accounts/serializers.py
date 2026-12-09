@@ -347,10 +347,10 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         if not user.is_active:
             raise invalid
 
-        # Once linked, Firebase holds the password. The Django one is frozen
-        # at link time, so it would keep working after a Firebase password
-        # reset; linked accounts sign in through /api/auth/firebase/ only.
-        if user.firebase_uid:
+        # Once linked, Firebase or Supabase holds the password. The Django one
+        # is frozen at link time, so it would keep working after a password
+        # reset there; linked accounts sign in through that exchange only.
+        if user.firebase_uid or user.supabase_uid:
             raise invalid
 
         # The right password is enough to log in: whether the email was
@@ -899,6 +899,237 @@ class FirebaseLoginSerializer(serializers.Serializer):
             return False
         throttling.reset('login_account', account)
         return True
+
+
+def login_payload(user):
+    """The session + user answer shared by every login exchange."""
+    refresh = RefreshToken.for_user(user)
+    return {
+        'access': str(refresh.access_token),
+        'refresh': str(refresh),
+        'user': {
+            'id': user.id,
+            'name': user.name,
+            'email': user.email,
+            'phone': user.phone or '',
+            'phone_verified': user.phone_verified,
+            'role': user.role,
+            'is_buyer': user.is_buyer,
+            'is_seller': user.is_seller,
+            'has_seller_profile': user.has_seller_profile,
+            'seller_status': user.seller_status,
+            'seller_profile': {
+                'id': user.seller_profile.id,
+                'shop_name': user.seller_profile.shop_name,
+                'owner_name': user.seller_profile.owner_name,
+                'seller_type': user.seller_profile.seller_type,
+                'seller_type_display': user.seller_profile.get_seller_type_display(),
+                'status': user.seller_profile.status,
+                'produce_type': user.seller_profile.produce_type,
+                'phone': user.seller_profile.phone,
+                'address': user.seller_profile.address,
+                'description': user.seller_profile.description,
+                'shop_image': user.seller_profile.shop_image.url if user.seller_profile.shop_image else None,
+                'delivery_enabled': user.seller_profile.delivery_enabled,
+                'rejection_reason': user.seller_profile.rejection_reason,
+            } if hasattr(user, 'seller_profile') else None,
+        },
+    }
+
+
+class SupabaseLoginSerializer(serializers.Serializer):
+    """
+    Exchanges a Supabase Auth access token (email + password or Google, on
+    web, Android and iOS) for the app's usual SimpleJWT session.
+
+    1. A user already linked to the token's Supabase user id (``sub``) is
+       that user.
+    2. Otherwise the Django user with the token's email is linked -- once,
+       permanently -- but only when Supabase (or Google) confirmed the email,
+       so nobody can take over an account by signing up to Supabase with
+       someone else's address.
+    3. With no such user, a confirmed email gets a new account. That needs a
+       name, a birth date (18+, accounts.age) and Buyer or Seller; when one
+       is missing nothing is created and the answer is 400
+       PROFILE_REQUIRED with ``missing``, so the app asks and sends the same
+       token again with those fields.
+
+    A Supabase id is never moved between users.
+    """
+    access_token = serializers.CharField(write_only=True, trim_whitespace=True)
+    # Only used when this login creates the Django account.
+    role = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    name = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=255)
+    first_name = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=120)
+    last_name = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=120)
+    birth_date = serializers.DateField(write_only=True, required=False, allow_null=True)
+    phone = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=20)
+
+    def validate_role(self, value):
+        role = (value or '').strip().upper()
+        if not role:
+            return ''
+        if role not in (User.Role.BUYER, User.Role.SELLER):
+            raise serializers.ValidationError('Please choose an account type: Buyer or Seller.')
+        return role
+
+    def validate_phone(self, value):
+        return _clean_phone(value) if value else ''
+
+    def _name(self, attrs, claims):
+        name = (attrs.get('name') or '').strip()
+        if not name:
+            name = ' '.join(
+                part for part in ((attrs.get('first_name') or '').strip(), (attrs.get('last_name') or '').strip())
+                if part
+            )
+        if not name:
+            meta = claims.get('user_metadata') or {}
+            name = str(meta.get('full_name') or meta.get('name') or '').strip()
+        return name[:255]
+
+    def validate(self, attrs):
+        from django.contrib.auth.models import update_last_login
+        from django.db import IntegrityError, transaction
+        from rest_framework import exceptions
+
+        from .supabase_auth import (
+            InvalidSupabaseToken,
+            SupabaseAuthUnavailable,
+            email_is_verified,
+            verify_supabase_access_token,
+        )
+
+        invalid = exceptions.AuthenticationFailed(
+            'Your sign-in could not be verified. Please log in again.'
+        )
+
+        try:
+            claims = verify_supabase_access_token(attrs['access_token'])
+        except InvalidSupabaseToken:
+            raise invalid
+        except SupabaseAuthUnavailable:
+            raise SupabaseLoginUnavailable()
+
+        supabase_uid = str(claims.get('sub') or '')
+        email = (claims.get('email') or '').strip().lower()
+        if not supabase_uid or not email:
+            raise invalid
+        verified = email_is_verified(claims)
+        created = False
+
+        user = User.objects.filter(supabase_uid=supabase_uid).first()
+
+        if user is None:
+            user = User.objects.filter(email__iexact=email).first()
+
+            if user is None:
+                if not verified:
+                    raise EmailNotVerified()
+                name = self._name(attrs, claims)
+                missing = []
+                if len(name) < 2:
+                    missing.append('name')
+                if not attrs.get('birth_date'):
+                    missing.append('birth_date')
+                if not attrs.get('role'):
+                    missing.append('role')
+                if missing:
+                    raise ProfileRequired(missing)
+                try:
+                    birth_date = check_birth_date(attrs['birth_date'])
+                except serializers.ValidationError as err:
+                    raise serializers.ValidationError({'birth_date': err.detail})
+                try:
+                    with transaction.atomic():
+                        user = User.objects.create_user(
+                            email=email,
+                            name=name,
+                            password=None,  # Supabase holds the password.
+                            is_verified=True,
+                            supabase_uid=supabase_uid,
+                            birth_date=birth_date,
+                            role=attrs['role'],
+                            phone=attrs.get('phone') or None,
+                        )
+                    created = True
+                except IntegrityError:
+                    # The same person finishing sign-up on two devices at once.
+                    user = User.objects.filter(supabase_uid=supabase_uid).first()
+                    if user is None:
+                        raise SupabaseAccountConflict()
+            else:
+                # Ownership first, so an unproven caller cannot learn whether
+                # the account is linked elsewhere.
+                if not verified:
+                    raise EmailNotVerified()
+                if user.supabase_uid:
+                    raise SupabaseAccountConflict()
+                try:
+                    with transaction.atomic():
+                        # Conditional, so a concurrent link is never overwritten.
+                        linked = User.objects.filter(
+                            pk=user.pk, supabase_uid__isnull=True,
+                        ).update(supabase_uid=supabase_uid)
+                except IntegrityError:
+                    raise SupabaseAccountConflict()
+                if not linked:
+                    user.refresh_from_db(fields=['supabase_uid'])
+                    if user.supabase_uid != supabase_uid:
+                        raise SupabaseAccountConflict()
+                user.supabase_uid = supabase_uid
+
+        # Same message as a bad token: a distinct one would confirm the
+        # account exists but is disabled or deleted.
+        if not user.is_active or user.deleted_at is not None:
+            raise invalid
+
+        if verified and not user.is_verified and user.email.lower() == email:
+            user.is_verified = True
+            user.save(update_fields=['is_verified', 'updated_at'])
+
+        update_last_login(None, user)
+        payload = login_payload(user)
+        payload['created'] = created
+        # Older accounts may have no usable name; PATCH /api/users/me/ fixes it.
+        payload['needs_profile'] = len((user.name or '').strip()) < 2
+        return payload
+
+
+class ProfileRequired(APIException):
+    """400 on a first Supabase sign-in without the sign-up fields; nothing was created."""
+    status_code = 400
+
+    def __init__(self, missing):
+        super().__init__({
+            'detail': 'Please finish creating your account.',
+            'error_code': 'PROFILE_REQUIRED',
+        })
+        # After super(), which would turn the list items into ErrorDetails.
+        self.detail['needs_profile'] = True
+        self.detail['missing'] = list(missing)
+
+
+class SupabaseAccountConflict(APIException):
+    """409: the account is linked to a different Supabase user."""
+    status_code = 409
+
+    def __init__(self):
+        super().__init__({
+            'detail': 'This account is linked to a different sign-in. Please contact support.',
+            'error_code': 'SUPABASE_ACCOUNT_CONFLICT',
+        })
+
+
+class SupabaseLoginUnavailable(APIException):
+    """503: the server cannot check Supabase sign-ins (not configured or unreachable)."""
+    status_code = 503
+
+    def __init__(self):
+        super().__init__({
+            'detail': 'Sign-in is not available right now. Please try again in a few minutes.',
+            'error_code': 'SUPABASE_AUTH_UNAVAILABLE',
+        })
 
 
 class FirebaseRegistrationSerializer(UserRegistrationSerializer):

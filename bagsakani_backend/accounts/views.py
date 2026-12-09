@@ -35,6 +35,7 @@ from .serializers import (
     FirebaseLoginSerializer,
     FirebasePhoneVerifySerializer,
     FirebaseRegistrationSerializer,
+    SupabaseLoginSerializer,
     ChangePasswordSerializer,
     VerifyEmailSerializer,
     ResendVerificationSerializer,
@@ -405,6 +406,30 @@ class FirebaseLoginView(generics.GenericAPIView):
         return Response(serializer.validated_data, status=status.HTTP_200_OK)
 
 
+class SupabaseLoginView(generics.GenericAPIView):
+    """
+    POST /api/auth/supabase/
+    Body: { "access_token": "<Supabase session access token>",
+            and only for a new account: "role": "BUYER"|"SELLER",
+            "name" (or "first_name" + "last_name"), "birth_date": "YYYY-MM-DD",
+            optional "phone" }
+
+    Answers like /api/auth/login/ (access, refresh, user) plus "created" and
+    "needs_profile". A first sign-in without the sign-up fields answers 400
+    { "error_code": "PROFILE_REQUIRED", "missing": [...] } and creates
+    nothing. See SupabaseLoginSerializer.
+    """
+    serializer_class = SupabaseLoginSerializer
+    permission_classes = [permissions.AllowAny]
+    # Shares the password login's per-address budget: it is the same action.
+    throttle_classes = [LoginIPThrottle]
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.validated_data, status=status.HTTP_200_OK)
+
+
 class FirebaseRegisterView(generics.CreateAPIView):
     """
     POST /api/auth/firebase/register/
@@ -500,9 +525,11 @@ class AccountDeleteView(APIView):
     GET  /api/users/me/delete/
         Whether the account can be deleted now:
         { "can_delete": bool, "active_orders": n, "reason": str|null,
-          "error_code": str|null, "requires": "firebase"|"password" }
+          "error_code": str|null, "requires": "supabase"|"firebase"|"password" }
     POST /api/users/me/delete/
-        Body: { "confirm": "DELETE", "id_token": "<fresh Firebase ID token>" }
+        Body: { "confirm": "DELETE", "access_token": "<Supabase access token
+        from a sign-in in the last few minutes>" } for a Supabase account,
+        { "confirm": "DELETE", "id_token": "<fresh Firebase ID token>" }
         or, for an account not linked to Firebase, { "confirm": "DELETE",
         "password": "..." }. Deletes the account (see accounts.deletion) and
         answers { "deleted": true }; the app then signs out.
@@ -524,7 +551,7 @@ class AccountDeleteView(APIView):
             'active_orders': active_order_count(user),
             'reason': reason,
             'error_code': code,
-            'requires': 'firebase' if user.firebase_uid else 'password',
+            'requires': 'supabase' if user.supabase_uid else 'firebase' if user.firebase_uid else 'password',
         })
 
     def post(self, request):
@@ -541,6 +568,7 @@ class AccountDeleteView(APIView):
             user,
             id_token=request.data.get('id_token'),
             password=request.data.get('password'),
+            access_token=request.data.get('access_token'),
         )
         delete_account(user)
         return Response({'deleted': True}, status=status.HTTP_200_OK)

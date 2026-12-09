@@ -224,6 +224,9 @@ def delete_account(user):
         user.profile_image = None
         user.birth_date = None
         user.firebase_uid = None
+        # The Supabase sign-in stays (no service key here); signing in with
+        # it again starts a new, empty account, since the email is freed.
+        user.supabase_uid = None
         user.set_unusable_password()
         user.is_active = False
         user.is_verified = False
@@ -259,9 +262,11 @@ class ReauthenticationRequired(APIException):
         super().__init__({'detail': detail, 'error_code': 'REAUTH_REQUIRED'})
 
 
-def check_reauthentication(user, *, id_token=None, password=None):
+def check_reauthentication(user, *, id_token=None, password=None, access_token=None):
     """
-    Proves the person deleting is the account owner, now: a Firebase ID token
+    Proves the person deleting is the account owner, now: a Supabase access
+    token from a sign-in in the last few minutes (accounts linked to
+    Supabase), a Firebase ID token
     for this user's Firebase account from a sign-in in the last few minutes,
     or -- for an account not linked to Firebase yet -- its Django password.
     """
@@ -271,6 +276,29 @@ def check_reauthentication(user, *, id_token=None, password=None):
 
     from .firebase_auth import FirebaseAuthUnavailable, InvalidFirebaseToken, verify_firebase_id_token
     from .serializers import FirebaseLoginUnavailable
+
+    if user.supabase_uid:
+        from .serializers import SupabaseLoginUnavailable
+        from .supabase_auth import (
+            InvalidSupabaseToken,
+            SupabaseAuthUnavailable,
+            signed_in_at,
+            verify_supabase_access_token,
+        )
+
+        try:
+            claims = verify_supabase_access_token(access_token)
+        except InvalidSupabaseToken:
+            raise ReauthenticationRequired()
+        except SupabaseAuthUnavailable:
+            raise SupabaseLoginUnavailable()
+        if str(claims.get('sub') or '') != user.supabase_uid:
+            raise ReauthenticationRequired()
+        # A real sign-in in the last few minutes, not a silent token refresh.
+        when = signed_in_at(claims)
+        if when is None or time.time() - when > REAUTH_MAX_AGE_SECONDS:
+            raise ReauthenticationRequired('Please sign in again to confirm.')
+        return
 
     if user.firebase_uid:
         try:
