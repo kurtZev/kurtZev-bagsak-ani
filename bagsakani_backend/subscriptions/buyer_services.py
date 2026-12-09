@@ -195,7 +195,7 @@ def approve_buyer_request(buyer_request, admin_user):
     any other plan starts a fresh term now. Approving twice is a no-op.
     """
     with transaction.atomic():
-        req = BuyerSubscriptionRequest.objects.select_for_update().select_related('plan').get(pk=buyer_request.pk)
+        req = BuyerSubscriptionRequest.objects.select_for_update(of=('self',)).select_related('plan').get(pk=buyer_request.pk)
 
         if req.status == BuyerSubscriptionRequest.Status.APPROVED:
             return req

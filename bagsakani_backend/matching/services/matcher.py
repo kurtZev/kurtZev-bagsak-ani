@@ -514,7 +514,7 @@ def accept_offer(offer, now=None):
     now = now or timezone.now()
     cfg = MarketSettings.get()
     with transaction.atomic():
-        offer = MatchOffer.objects.select_for_update().select_related('need').get(pk=offer.pk)
+        offer = MatchOffer.objects.select_for_update(of=('self',)).select_related('need').get(pk=offer.pk)
         if offer.status != MatchOffer.Status.OFFERED:
             raise OfferStateError('This request is no longer waiting for your answer.')
         if offer.respond_by <= now:

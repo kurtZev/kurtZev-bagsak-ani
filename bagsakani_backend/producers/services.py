@@ -255,7 +255,7 @@ def _route_up(verification, reason, now):
 # ---------------------------------------------------------------------------
 
 def _lock(verification):
-    return PV.objects.select_for_update().select_related('seller', 'user', 'municipality').get(pk=verification.pk)
+    return PV.objects.select_for_update(of=('self',)).select_related('seller', 'user', 'municipality').get(pk=verification.pk)
 
 
 def _touch_mao(verification, role, now):
@@ -507,7 +507,7 @@ def escalate_overdue(now=None):
     now = now or timezone.now()
     moved = 0
     sla = ProducerSettings.get().sla_working_days
-    for v in PV.objects.select_for_update().select_related('municipality__psgc_province').filter(
+    for v in PV.objects.select_for_update(of=('self',)).select_related('municipality__psgc_province').filter(
         route__in=(PV.Route.MAO, PV.Route.PAO), status__in=PV.OPEN_STATUSES,
     ):
         reason = None
@@ -534,7 +534,7 @@ def expire_provisionals(now=None):
     """Ends lapsed provisional clearances; the seller stops selling until verified."""
     now = now or timezone.now()
     ended = 0
-    for v in PV.objects.select_for_update().select_related('seller', 'user').filter(
+    for v in PV.objects.select_for_update(of=('self',)).select_related('seller', 'user').filter(
         status=PV.Status.PROVISIONAL, provisional_until__lte=now,
     ):
         before = v.status

@@ -575,7 +575,7 @@ def _notify(verification_id, status):
 def _decide(verification, admin, *, new_status, allowed_from, action, reason='', notes=''):
     with transaction.atomic():
         verification = (
-            SellerVerification.objects.select_for_update().select_related('seller').get(pk=verification.pk)
+            SellerVerification.objects.select_for_update(of=('self',)).select_related('seller').get(pk=verification.pk)
         )
         if verification.status not in allowed_from:
             raise errors.ReviewError(

@@ -26,7 +26,7 @@ class ReservationError(Exception):
 def _locked_product(product_id):
     from products.models import Product
 
-    return Product.objects.select_for_update().select_related('seller__user').get(pk=product_id)
+    return Product.objects.select_for_update(of=('self',)).select_related('seller__user').get(pk=product_id)
 
 
 def _check_buyable(product, buyer):
@@ -329,7 +329,7 @@ def buyer_cancel_preorder(preorder, now=None):
     now = now or timezone.now()
     cfg = MarketSettings.get()
     with transaction.atomic():
-        p = PreOrder.objects.select_for_update().select_related('product__seller').get(pk=preorder.pk)
+        p = PreOrder.objects.select_for_update(of=('self',)).select_related('product__seller').get(pk=preorder.pk)
         if p.status not in PreOrder.LIVE:
             raise ReservationError('This pre-order is already finished.')
         harvest_start = timezone.make_aware(datetime.combine(p.expected_harvest_date, time(0, 0)))

@@ -503,7 +503,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
         locked_lines = []
 
         for line in resolved:
-            product = Product.objects.select_for_update().select_related('seller__user').get(id=line['product'].id)
+            product = Product.objects.select_for_update(of=('self',)).select_related('seller__user').get(id=line['product'].id)
             variant = None
             if line['variant'] is not None:
                 variant = product.variants.select_for_update().filter(id=line['variant'].id).first()
