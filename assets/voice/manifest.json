@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "about": "Recorded read-aloud clips. List a phrase id here only after its file assets/voice/<lang>/<id>.mp3 exists. See docs/READ_ALOUD.md.",
+  "clips": {
+    "hil": [],
+    "fil": [],
+    "en": []
+  }
+}

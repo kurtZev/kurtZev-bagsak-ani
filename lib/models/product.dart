@@ -130,6 +130,16 @@ class Product {
   final Map<String, dynamic>? scheduledSale;
   final String pricingRule;
 
+  /// Standard catalogue code (e.g. "tomato"); null for older listings.
+  final String? commodityCode;
+
+  /// HARVEST_DATE, CATCH_TIME, LIVE_ANIMAL or PRODUCED_DATE (from the catalogue).
+  final String? freshnessFact;
+
+  /// When it was harvested / caught, to the hour when the seller gave it.
+  final DateTime? harvestedAt;
+  final DateTime? caughtAt;
+
   Product({
     dynamic id = 0,
     required this.name,
@@ -213,6 +223,10 @@ class Product {
     this.isOverPlanLimit = false,
     this.scheduledSale,
     this.pricingRule = 'STANDARD',
+    this.commodityCode,
+    this.freshnessFact,
+    this.harvestedAt,
+    this.caughtAt,
   })  : id = id is int
             ? id
             : (id != null ? int.tryParse(id.toString()) ?? 0 : 0),
@@ -576,6 +590,11 @@ class Product {
       isOverPlanLimit: json['is_over_plan_limit'] as bool? ?? false,
       scheduledSale: json['scheduled_sale'] is Map<String, dynamic> ? json['scheduled_sale'] as Map<String, dynamic> : null,
       pricingRule: json['pricing_rule']?.toString() ?? 'STANDARD',
+      commodityCode: _commodityCode(json['commodity']) ?? json['commodity_code']?.toString(),
+      freshnessFact: json['freshness_fact']?.toString() ??
+          (json['commodity'] is Map ? json['commodity']['freshness_fact']?.toString() : null),
+      harvestedAt: json['harvested_at'] != null ? DateTime.tryParse(json['harvested_at'].toString()) : null,
+      caughtAt: json['caught_at'] != null ? DateTime.tryParse(json['caught_at'].toString()) : null,
     );
   }
 
@@ -775,7 +794,21 @@ class Product {
       isOverPlanLimit: isOverPlanLimit,
       scheduledSale: scheduledSale,
       pricingRule: pricingRule,
+      commodityCode: commodityCode,
+      freshnessFact: freshnessFact,
+      harvestedAt: harvestedAt,
+      caughtAt: caughtAt,
     );
+  }
+
+  /// `commodity` may arrive as a code string or as {code: ...}.
+  static String? _commodityCode(dynamic value) {
+    if (value == null) return null;
+    if (value is Map) return value['code']?.toString();
+    // A bare number is the row id, not the catalogue code.
+    if (value is num) return null;
+    final text = value.toString();
+    return text.isEmpty || int.tryParse(text) != null ? null : text;
   }
 
   Product copy() => copyWith();

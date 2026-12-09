@@ -1,6 +1,8 @@
 import 'subscription_widgets.dart';
 import 'package:flutter/material.dart';
 
+import 'freshness_fact_chip.dart';
+
 import '../models/product.dart';
 import '../services/api_service.dart';
 import 'freshness_badge.dart';
@@ -206,6 +208,11 @@ class ProductCard extends StatelessWidget {
                 color: AppColors.primaryText,
               ),
             ),
+            if (freshnessFactText(product) != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpace.xxs),
+                child: FreshnessFactChip(product: product),
+              ),
             if (product.seller.isNotEmpty)
             Row(
               children: [

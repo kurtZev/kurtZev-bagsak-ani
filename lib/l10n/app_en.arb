@@ -4447,5 +4447,218 @@
   },
   "restoreDraft": "Restore",
   "discardDraft": "Discard draft",
-  "offlinePublishHint": "You're offline. Save a draft and publish it when you're back online."
+  "offlinePublishHint": "You're offline. Save a draft and publish it when you're back online.",
+  "readAloud": "Read to me",
+  "readAloudStop": "Stop reading",
+  "readAloudSetting": "Read-aloud button",
+  "readAloudSettingHint": "A speaker button on each screen reads the main words aloud.",
+  "readAloudSlow": "Speak slowly",
+  "voiceInputUnavailable": "Voice input is not available on this phone. Please type instead.",
+  "voiceNumberNotHeard": "No number heard. Please try again or use the number pad.",
+  "voiceListening": "Listening… tap to stop",
+  "voiceSpeak": "Say it instead of typing",
+  "numberPadDelete": "Delete",
+  "unitKg": "kilo",
+  "unitSako": "sack",
+  "unitKaing": "basket",
+  "unitTali": "bundle",
+  "unitPiece": "piece",
+  "unitTray": "tray",
+  "unitDozen": "dozen",
+  "unitHead": "head",
+  "unitBanyera": "tub",
+  "unitCrate": "crate",
+  "unitLiter": "liter",
+  "sectorCrops": "Crops",
+  "sectorFish": "Fish",
+  "sectorLivestock": "Livestock",
+  "pickWhatYouSell": "What are you selling?",
+  "pickTapAPicture": "Tap the picture of your product.",
+  "pickSearchHint": "Search, or tap the microphone",
+  "pickCouldNotLoad": "Could not load the product list",
+  "pickNothingFound": "Nothing found. Try another word.",
+  "freshCaughtJustNow": "Caught just now",
+  "freshCaughtHoursAgo": "{count, plural, =1{Caught 1 hour ago} other{Caught {count} hours ago}}",
+  "@freshCaughtHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "freshCaughtDaysAgo": "{count, plural, =1{Caught 1 day ago} other{Caught {count} days ago}}",
+  "@freshCaughtDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "freshHarvestedToday": "Harvested today",
+  "freshHarvestedYesterday": "Harvested yesterday",
+  "freshHarvestedDaysAgo": "{count, plural, =1{Harvested 1 day ago} other{Harvested {count} days ago}}",
+  "@freshHarvestedDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quickSellTitle": "Sell",
+  "quickSellPosted": "Posted! Buyers near you can see it now.",
+  "quickSellPhotoTitle": "Take a photo",
+  "quickSellPhotoHelp": "Take a photo of what you are selling, today.",
+  "quickSellWhatHelp": "Tap the picture of what you are selling.",
+  "quickSellHowMuchTitle": "How much do you have?",
+  "quickSellHowMuchHelp": "How much do you have? Pick the unit, then the number.",
+  "quickSellPriceHelp": "What is your price for each one?",
+  "quickSellDaPriceSpoken": "The DA market price today is",
+  "quickSellYouReceiveSpoken": "You will receive",
+  "quickSellTakePhoto": "Take photo",
+  "quickSellRetake": "Take again",
+  "quickSellNext": "Next",
+  "quickSellChoose": "Choose",
+  "quickSellChange": "Change",
+  "quickSellPost": "Post",
+  "quickSellWhenHarvested": "When was it harvested?",
+  "quickSellWhenCaught": "When was it caught?",
+  "quickSellJustCaught": "Just now",
+  "quickSellCaughtThisMorning": "This morning",
+  "quickSellToday": "Today",
+  "quickSellYesterday": "Yesterday",
+  "quickSellTwoDaysAgo": "2 days ago",
+  "quickSellPriceTitle": "Price for 1 {unit}",
+  "@quickSellPriceTitle": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "quickSellNoDaPrice": "No DA price for this product today.",
+  "quickSellAboveCeiling": "Above the legal price limit of {price}. Please lower your price.",
+  "@quickSellAboveCeiling": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "quickSellStepOf": "Step {step} of {total}",
+  "@quickSellStepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "quickSellDaPrice": "DA market price: {range} per {unit}",
+  "@quickSellDaPrice": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "quickSellDaPriceDate": "DA report of {date}",
+  "@quickSellDaPriceDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "quickSellDaPriceOld": "No DA report today. Last report: {date}",
+  "@quickSellDaPriceOld": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "quickSellSuggested": "Suggested farm price: {range}",
+  "@quickSellSuggested": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "quickSellSaleTotal": "Sale: {amount}",
+  "@quickSellSaleTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "quickSellCommission": "BagsakAni {rate}: {amount}",
+  "@quickSellCommission": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "quickSellYouReceive": "You receive {amount}",
+  "@quickSellYouReceive": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "needsTitle": "What I need",
+  "needsHelp": "Say what you need, even ahead of time. We look for farmers near you who have it.",
+  "needsCouldNotLoad": "Could not load your list",
+  "needsEmpty": "Nothing yet. Tap \"Add what I need\".",
+  "needsAdd": "Add what I need",
+  "needsAddHelp": "Pick the product, how much, and when you need it.",
+  "needsPickTitle": "What do you need?",
+  "needsWhen": "When do you need it?",
+  "needsTomorrow": "Tomorrow",
+  "needsIn3Days": "In 3 days",
+  "needsNextWeek": "Next week",
+  "needsHowOften": "How often?",
+  "needsOnce": "Once",
+  "needsWeekly": "Every week",
+  "needsDaily": "Every day",
+  "needsSave": "Save",
+  "needsStatusLooking": "Looking",
+  "needsStatusPartial": "Partly found",
+  "needsStatusMatched": "Found",
+  "needsStatusClosed": "Closed",
+  "simpleHomeHello": "Hello, {name}!",
+  "@simpleHomeHello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "simpleHomeQuestion": "What do you want to do?",
+  "simpleHomeSell": "Sell",
+  "simpleHomeBuy": "Buy",
+  "simpleHomeSellSpoken": "Green button: sell your harvest or catch.",
+  "simpleHomeBuySpoken": "Orange button: buy from farmers.",
+  "simpleHomeNeed": "What I need",
+  "simpleHomeNeedHint": "Tell us ahead, we find a farmer",
+  "simpleHomeNeedSpoken": "What I need: tell us what you need and we find a farmer.",
+  "simpleHomeHarvest": "My harvest",
+  "simpleHomeHarvestHint": "Your products and orders",
+  "simpleHomeHarvestSpoken": "My harvest: your products and orders.",
+  "readAloudPrice": "Price:",
+  "readAloudPer": "per",
+  "readAloudSeller": "Seller:",
+  "buyHomeSpoken": "Tap a product picture to see it. To find a product, use the search box or the microphone.",
+  "sellerDashboardSpoken": "This is your store. Tap Add product to sell something. Orders shows who bought from you."
 }

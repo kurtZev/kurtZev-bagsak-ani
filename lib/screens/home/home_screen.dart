@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+
+import '../../services/read_aloud/read_aloud_service.dart';
+import '../../widgets/read_aloud_button.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/paginated.dart';
@@ -12,7 +15,6 @@ import '../../services/home_feed_cache.dart';
 import '../../services/location_service.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/app_snackbar.dart';
-import '../../widgets/bagsakani_banner_ad.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/freshness_badge.dart';
 import '../../widgets/product_card.dart';
@@ -591,6 +593,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             SizedBox(width: AppSpace.sm),
+            ReadAloudButton(
+              parts: () => [
+                TextPart(l10n.hello(greetingName)),
+                PhrasePart('buy.help', (s) => s.buyHomeSpoken),
+              ],
+            ),
             TopNavActions(),
           ],
         ),
@@ -832,9 +840,6 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
         _buildFeedFooter(),
-        // Below the product feed, inside the page's own scroll view, so it
-        // never covers products or the bottom navigation.
-        const BagsakAniBannerAd(),
       ],
     ];
   }

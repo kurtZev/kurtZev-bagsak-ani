@@ -14645,6 +14645,642 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'re offline. Save a draft and publish it when you\'re back online.'**
   String get offlinePublishHint;
+
+  /// No description provided for @readAloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Read to me'**
+  String get readAloud;
+
+  /// No description provided for @readAloudStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading'**
+  String get readAloudStop;
+
+  /// No description provided for @readAloudSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-aloud button'**
+  String get readAloudSetting;
+
+  /// No description provided for @readAloudSettingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A speaker button on each screen reads the main words aloud.'**
+  String get readAloudSettingHint;
+
+  /// No description provided for @readAloudSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak slowly'**
+  String get readAloudSlow;
+
+  /// No description provided for @voiceInputUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input is not available on this phone. Please type instead.'**
+  String get voiceInputUnavailable;
+
+  /// No description provided for @voiceNumberNotHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'No number heard. Please try again or use the number pad.'**
+  String get voiceNumberNotHeard;
+
+  /// No description provided for @voiceListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening… tap to stop'**
+  String get voiceListening;
+
+  /// No description provided for @voiceSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Say it instead of typing'**
+  String get voiceSpeak;
+
+  /// No description provided for @numberPadDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get numberPadDelete;
+
+  /// No description provided for @unitKg.
+  ///
+  /// In en, this message translates to:
+  /// **'kilo'**
+  String get unitKg;
+
+  /// No description provided for @unitSako.
+  ///
+  /// In en, this message translates to:
+  /// **'sack'**
+  String get unitSako;
+
+  /// No description provided for @unitKaing.
+  ///
+  /// In en, this message translates to:
+  /// **'basket'**
+  String get unitKaing;
+
+  /// No description provided for @unitTali.
+  ///
+  /// In en, this message translates to:
+  /// **'bundle'**
+  String get unitTali;
+
+  /// No description provided for @unitPiece.
+  ///
+  /// In en, this message translates to:
+  /// **'piece'**
+  String get unitPiece;
+
+  /// No description provided for @unitTray.
+  ///
+  /// In en, this message translates to:
+  /// **'tray'**
+  String get unitTray;
+
+  /// No description provided for @unitDozen.
+  ///
+  /// In en, this message translates to:
+  /// **'dozen'**
+  String get unitDozen;
+
+  /// No description provided for @unitHead.
+  ///
+  /// In en, this message translates to:
+  /// **'head'**
+  String get unitHead;
+
+  /// No description provided for @unitBanyera.
+  ///
+  /// In en, this message translates to:
+  /// **'tub'**
+  String get unitBanyera;
+
+  /// No description provided for @unitCrate.
+  ///
+  /// In en, this message translates to:
+  /// **'crate'**
+  String get unitCrate;
+
+  /// No description provided for @unitLiter.
+  ///
+  /// In en, this message translates to:
+  /// **'liter'**
+  String get unitLiter;
+
+  /// No description provided for @sectorCrops.
+  ///
+  /// In en, this message translates to:
+  /// **'Crops'**
+  String get sectorCrops;
+
+  /// No description provided for @sectorFish.
+  ///
+  /// In en, this message translates to:
+  /// **'Fish'**
+  String get sectorFish;
+
+  /// No description provided for @sectorLivestock.
+  ///
+  /// In en, this message translates to:
+  /// **'Livestock'**
+  String get sectorLivestock;
+
+  /// No description provided for @pickWhatYouSell.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you selling?'**
+  String get pickWhatYouSell;
+
+  /// No description provided for @pickTapAPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the picture of your product.'**
+  String get pickTapAPicture;
+
+  /// No description provided for @pickSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search, or tap the microphone'**
+  String get pickSearchHint;
+
+  /// No description provided for @pickCouldNotLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the product list'**
+  String get pickCouldNotLoad;
+
+  /// No description provided for @pickNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found. Try another word.'**
+  String get pickNothingFound;
+
+  /// No description provided for @freshCaughtJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Caught just now'**
+  String get freshCaughtJustNow;
+
+  /// No description provided for @freshCaughtHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Caught 1 hour ago} other{Caught {count} hours ago}}'**
+  String freshCaughtHoursAgo(int count);
+
+  /// No description provided for @freshCaughtDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Caught 1 day ago} other{Caught {count} days ago}}'**
+  String freshCaughtDaysAgo(int count);
+
+  /// No description provided for @freshHarvestedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvested today'**
+  String get freshHarvestedToday;
+
+  /// No description provided for @freshHarvestedYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvested yesterday'**
+  String get freshHarvestedYesterday;
+
+  /// No description provided for @freshHarvestedDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Harvested 1 day ago} other{Harvested {count} days ago}}'**
+  String freshHarvestedDaysAgo(int count);
+
+  /// No description provided for @quickSellTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell'**
+  String get quickSellTitle;
+
+  /// No description provided for @quickSellPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted! Buyers near you can see it now.'**
+  String get quickSellPosted;
+
+  /// No description provided for @quickSellPhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get quickSellPhotoTitle;
+
+  /// No description provided for @quickSellPhotoHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo of what you are selling, today.'**
+  String get quickSellPhotoHelp;
+
+  /// No description provided for @quickSellWhatHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the picture of what you are selling.'**
+  String get quickSellWhatHelp;
+
+  /// No description provided for @quickSellHowMuchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How much do you have?'**
+  String get quickSellHowMuchTitle;
+
+  /// No description provided for @quickSellHowMuchHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How much do you have? Pick the unit, then the number.'**
+  String get quickSellHowMuchHelp;
+
+  /// No description provided for @quickSellPriceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'What is your price for each one?'**
+  String get quickSellPriceHelp;
+
+  /// No description provided for @quickSellDaPriceSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'The DA market price today is'**
+  String get quickSellDaPriceSpoken;
+
+  /// No description provided for @quickSellYouReceiveSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'You will receive'**
+  String get quickSellYouReceiveSpoken;
+
+  /// No description provided for @quickSellTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get quickSellTakePhoto;
+
+  /// No description provided for @quickSellRetake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take again'**
+  String get quickSellRetake;
+
+  /// No description provided for @quickSellNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get quickSellNext;
+
+  /// No description provided for @quickSellChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get quickSellChoose;
+
+  /// No description provided for @quickSellChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get quickSellChange;
+
+  /// No description provided for @quickSellPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post'**
+  String get quickSellPost;
+
+  /// No description provided for @quickSellWhenHarvested.
+  ///
+  /// In en, this message translates to:
+  /// **'When was it harvested?'**
+  String get quickSellWhenHarvested;
+
+  /// No description provided for @quickSellWhenCaught.
+  ///
+  /// In en, this message translates to:
+  /// **'When was it caught?'**
+  String get quickSellWhenCaught;
+
+  /// No description provided for @quickSellJustCaught.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get quickSellJustCaught;
+
+  /// No description provided for @quickSellCaughtThisMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'This morning'**
+  String get quickSellCaughtThisMorning;
+
+  /// No description provided for @quickSellToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get quickSellToday;
+
+  /// No description provided for @quickSellYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get quickSellYesterday;
+
+  /// No description provided for @quickSellTwoDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'2 days ago'**
+  String get quickSellTwoDaysAgo;
+
+  /// No description provided for @quickSellPriceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Price for 1 {unit}'**
+  String quickSellPriceTitle(String unit);
+
+  /// No description provided for @quickSellNoDaPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'No DA price for this product today.'**
+  String get quickSellNoDaPrice;
+
+  /// No description provided for @quickSellAboveCeiling.
+  ///
+  /// In en, this message translates to:
+  /// **'Above the legal price limit of {price}. Please lower your price.'**
+  String quickSellAboveCeiling(String price);
+
+  /// No description provided for @quickSellStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String quickSellStepOf(int step, int total);
+
+  /// No description provided for @quickSellDaPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'DA market price: {range} per {unit}'**
+  String quickSellDaPrice(String range, String unit);
+
+  /// No description provided for @quickSellDaPriceDate.
+  ///
+  /// In en, this message translates to:
+  /// **'DA report of {date}'**
+  String quickSellDaPriceDate(String date);
+
+  /// No description provided for @quickSellDaPriceOld.
+  ///
+  /// In en, this message translates to:
+  /// **'No DA report today. Last report: {date}'**
+  String quickSellDaPriceOld(String date);
+
+  /// No description provided for @quickSellSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested farm price: {range}'**
+  String quickSellSuggested(String range);
+
+  /// No description provided for @quickSellSaleTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale: {amount}'**
+  String quickSellSaleTotal(String amount);
+
+  /// No description provided for @quickSellCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'BagsakAni {rate}: {amount}'**
+  String quickSellCommission(String rate, String amount);
+
+  /// No description provided for @quickSellYouReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'You receive {amount}'**
+  String quickSellYouReceive(String amount);
+
+  /// No description provided for @needsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What I need'**
+  String get needsTitle;
+
+  /// No description provided for @needsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what you need, even ahead of time. We look for farmers near you who have it.'**
+  String get needsHelp;
+
+  /// No description provided for @needsCouldNotLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your list'**
+  String get needsCouldNotLoad;
+
+  /// No description provided for @needsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet. Tap \"Add what I need\".'**
+  String get needsEmpty;
+
+  /// No description provided for @needsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what I need'**
+  String get needsAdd;
+
+  /// No description provided for @needsAddHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the product, how much, and when you need it.'**
+  String get needsAddHelp;
+
+  /// No description provided for @needsPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need?'**
+  String get needsPickTitle;
+
+  /// No description provided for @needsWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When do you need it?'**
+  String get needsWhen;
+
+  /// No description provided for @needsTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get needsTomorrow;
+
+  /// No description provided for @needsIn3Days.
+  ///
+  /// In en, this message translates to:
+  /// **'In 3 days'**
+  String get needsIn3Days;
+
+  /// No description provided for @needsNextWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week'**
+  String get needsNextWeek;
+
+  /// No description provided for @needsHowOften.
+  ///
+  /// In en, this message translates to:
+  /// **'How often?'**
+  String get needsHowOften;
+
+  /// No description provided for @needsOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get needsOnce;
+
+  /// No description provided for @needsWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get needsWeekly;
+
+  /// No description provided for @needsDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get needsDaily;
+
+  /// No description provided for @needsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get needsSave;
+
+  /// No description provided for @needsStatusLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking'**
+  String get needsStatusLooking;
+
+  /// No description provided for @needsStatusPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly found'**
+  String get needsStatusPartial;
+
+  /// No description provided for @needsStatusMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Found'**
+  String get needsStatusMatched;
+
+  /// No description provided for @needsStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get needsStatusClosed;
+
+  /// No description provided for @simpleHomeHello.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello, {name}!'**
+  String simpleHomeHello(String name);
+
+  /// No description provided for @simpleHomeQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to do?'**
+  String get simpleHomeQuestion;
+
+  /// No description provided for @simpleHomeSell.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell'**
+  String get simpleHomeSell;
+
+  /// No description provided for @simpleHomeBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy'**
+  String get simpleHomeBuy;
+
+  /// No description provided for @simpleHomeSellSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Green button: sell your harvest or catch.'**
+  String get simpleHomeSellSpoken;
+
+  /// No description provided for @simpleHomeBuySpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange button: buy from farmers.'**
+  String get simpleHomeBuySpoken;
+
+  /// No description provided for @simpleHomeNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'What I need'**
+  String get simpleHomeNeed;
+
+  /// No description provided for @simpleHomeNeedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us ahead, we find a farmer'**
+  String get simpleHomeNeedHint;
+
+  /// No description provided for @simpleHomeNeedSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'What I need: tell us what you need and we find a farmer.'**
+  String get simpleHomeNeedSpoken;
+
+  /// No description provided for @simpleHomeHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'My harvest'**
+  String get simpleHomeHarvest;
+
+  /// No description provided for @simpleHomeHarvestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your products and orders'**
+  String get simpleHomeHarvestHint;
+
+  /// No description provided for @simpleHomeHarvestSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'My harvest: your products and orders.'**
+  String get simpleHomeHarvestSpoken;
+
+  /// No description provided for @readAloudPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price:'**
+  String get readAloudPrice;
+
+  /// No description provided for @readAloudPer.
+  ///
+  /// In en, this message translates to:
+  /// **'per'**
+  String get readAloudPer;
+
+  /// No description provided for @readAloudSeller.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller:'**
+  String get readAloudSeller;
+
+  /// No description provided for @buyHomeSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a product picture to see it. To find a product, use the search box or the microphone.'**
+  String get buyHomeSpoken;
+
+  /// No description provided for @sellerDashboardSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your store. Tap Add product to sell something. Orders shows who bought from you.'**
+  String get sellerDashboardSpoken;
 }
 
 class _AppLocalizationsDelegate

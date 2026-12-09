@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bagsak_ani/screens/auth/login_screen.dart';
 import 'package:bagsak_ani/screens/auth/register_screen.dart';
 import 'package:bagsak_ani/screens/auth/verify_email_screen.dart';
-import 'package:bagsak_ani/screens/home/home_screen.dart';
+import 'package:bagsak_ani/screens/simple/simple_home_screen.dart';
 import 'package:bagsak_ani/screens/seller/become_a_seller_screen.dart';
 import 'package:bagsak_ani/services/api_service.dart';
 import 'package:bagsak_ani/services/auth_provider.dart';
@@ -279,7 +279,7 @@ void main() {
     await _signUp(tester, auth);
 
     expect(auth.roles, [AccountRole.buyer]);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(SimpleHomeScreen), findsOneWidget);
     expect(find.byType(BecomeASellerScreen), findsNothing);
   });
 
@@ -297,7 +297,7 @@ void main() {
     final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
     navigator.pop();
     await _settle(tester);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(SimpleHomeScreen), findsOneWidget);
     expect(find.byType(RegisterScreen), findsNothing);
   });
 
@@ -321,12 +321,12 @@ void main() {
       await _settle(tester);
       expect(find.textContaining('not verified yet'), findsOneWidget);
       expect(find.byType(VerifyEmailScreen), findsOneWidget);
-      expect(find.byType(HomeScreen), findsNothing);
+      expect(find.byType(SimpleHomeScreen), findsNothing);
 
       auth.linkOpened = true;
       await tester.tap(_verifiedButton);
       await _settle(tester);
-      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(SimpleHomeScreen), findsOneWidget);
       await _finishCooldown(tester);
     });
 

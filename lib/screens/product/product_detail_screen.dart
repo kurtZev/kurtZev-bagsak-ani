@@ -1,6 +1,10 @@
 import '../../widgets/product_offers_panel.dart';
 import '../../widgets/subscription_widgets.dart';
 import 'package:flutter/material.dart';
+
+import '../../services/read_aloud/read_aloud_service.dart';
+import '../../widgets/freshness_fact_chip.dart';
+import '../../widgets/read_aloud_button.dart';
 import '../../models/geo_point.dart';
 import '../../models/product.dart';
 import '../../models/review.dart';
@@ -129,6 +133,28 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       return formatPeso(resolved.currentEffectivePrice);
     }
     return widget.productPrice;
+  }
+
+  /// What the speaker button reads: name, price per unit, freshness, seller.
+  List<SpeechPart> _speech() {
+    final p = _resolvedProduct;
+    final fresh = p == null ? null : freshnessFactText(p);
+    return [
+      if (_name.isNotEmpty) TextPart('$_name.'),
+      if (p != null && p.id > 0) ...[
+        PhrasePart('product.price', (s) => s.readAloudPrice),
+        PesoPart(p.currentEffectivePrice),
+        if (_unit.isNotEmpty) ...[
+          PhrasePart('product.per', (s) => s.readAloudPer),
+          TextPart('$_unit.'),
+        ],
+      ],
+      if (fresh != null) TextPart('$fresh.'),
+      if (_sellerName.isNotEmpty) ...[
+        PhrasePart('product.seller', (s) => s.readAloudSeller),
+        TextPart(_sellerName),
+      ],
+    ];
   }
 
   String get _stock {
@@ -635,7 +661,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                       const SizedBox(width: AppSpace.xs),
 
-                      Flexible(
+                      Expanded(
                         child: Text(
                           l10n.product,
                           style: context.text.titleLarge!.copyWith(
@@ -643,6 +669,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ),
                         ),
                       ),
+                      ReadAloudButton(parts: _speech),
                     ],
                   ),
                 ),

@@ -9,8 +9,8 @@ import 'localization/l10n.dart';
 
 import 'screens/auth/login_screen.dart';
 import 'screens/home/splash_screen.dart';
-import 'services/ads_service.dart';
 import 'services/auth_provider.dart';
+import 'services/read_aloud/read_aloud_service.dart';
 import 'services/cart_service.dart';
 import 'services/connectivity_service.dart';
 import 'services/notification_service.dart';
@@ -43,6 +43,8 @@ void main() async {
   // The saved language is read before the first frame so the app never
   // flashes English before switching.
   await localeController.load();
+  // Read-aloud settings and the recorded-clip list; never blocks the start.
+  unawaited(readAloud.load());
   // Lets "System default" follow the phone's light/dark setting live.
   WidgetsBinding.instance.addObserver(themeController);
   if (kIsWeb) {
@@ -52,7 +54,6 @@ void main() async {
   } else {
     await notificationService.initialize();
   }
-  await adsService.initialize();
 
   runApp(
     MultiProvider(

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../config/feature_flags.dart';
+
+import '../simple/simple_home_screen.dart';
 import 'seller_agreement_screen.dart';
 import 'seller_statements_screen.dart';
 import 'package:provider/provider.dart';
@@ -10,7 +13,6 @@ import '../../services/subscription_service.dart';
 import '../../services/auth_provider.dart';
 import '../../services/review_service.dart';
 import '../../widgets/shop_profile_header.dart';
-import '../home/home_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
 import '../product/seller_shop_screen.dart';
 import '../profile/settings_screen.dart';
@@ -233,7 +235,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     if (mounted) {
       Navigator.pushAndRemoveUntil(
         context,
-        FadeScalePageRoute(builder: (_) => const HomeScreen()),
+        FadeScalePageRoute(builder: (_) => const SimpleHomeScreen()),
         (route) => false,
       );
     }
@@ -700,12 +702,14 @@ class _ActionsCard extends StatelessWidget {
             onTap: onEditProfile,
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
-          _ActionTile(
-            icon: Icons.card_membership_outlined,
-            label: l10n.myPlan,
-            onTap: onSubscription,
-          ),
-          const Divider(height: 1, indent: 16, endIndent: 16),
+          if (FeatureFlags.subscriptions) ...[
+            _ActionTile(
+              icon: Icons.card_membership_outlined,
+              label: l10n.myPlan,
+              onTap: onSubscription,
+            ),
+            const Divider(height: 1, indent: 16, endIndent: 16),
+          ],
           _ActionTile(
             icon: Icons.bar_chart_rounded,
             label: l10n.sellerTools2,

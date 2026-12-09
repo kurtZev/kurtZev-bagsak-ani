@@ -4,6 +4,11 @@ import 'seller_statements_screen.dart';
 import '../../services/seller_finance_service.dart';
 import '../../utils/seller_agreement_gate.dart';
 import 'package:flutter/material.dart';
+import '../../config/feature_flags.dart';
+
+import '../simple/simple_home_screen.dart';
+import '../../services/read_aloud/read_aloud_service.dart';
+import '../../widgets/read_aloud_button.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 
@@ -11,7 +16,6 @@ import '../../services/subscription_service.dart';
 import '../../services/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/notification_service.dart';
-import '../home/home_screen.dart';
 import '../home/notification_screen.dart';
 import 'product_repository_screen.dart';
 import 'seller_add_product_screen.dart';
@@ -652,16 +656,17 @@ _buildWelcomeCard(context),
                   badgeColor: AppColors.warning,
                   onTap: () => _goToOrders(context),
                 ),
-                _sidebarItem(
-                  icon: Icons.card_membership_rounded,
-                  label: l10n.myPlan,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SellerSubscriptionScreen()),
-                    );
-                  },
-                ),
+                if (FeatureFlags.subscriptions)
+                  _sidebarItem(
+                    icon: Icons.card_membership_rounded,
+                    label: l10n.myPlan,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const SellerSubscriptionScreen()),
+                      );
+                    },
+                  ),
                 _sidebarItem(
                   icon: Icons.add_location_alt_outlined,
                   label: l10n.shopLocationMap,
@@ -791,6 +796,7 @@ _buildWelcomeCard(context),
           SizedBox(width: AppSpace.md),
           _buildSwitchToBuyerButton(context, fontSize: AppTextSize.body),
           SizedBox(width: AppSpace.sm),
+          ReadAloudButton(parts: _speech),
           _buildChatButton(context),
           _buildNotificationButton(context),
         ],
@@ -866,15 +872,21 @@ _buildWelcomeCard(context),
 
   /// The one and only Seller -> Buyer switch on this screen. The mobile header
   /// and the desktop/tablet top bar both render this same control.
+  List<SpeechPart> _speech() => [
+        PhrasePart('dashboard.help', (s) => s.sellerDashboardSpoken),
+      ];
+
   Widget _buildSwitchToBuyerButton(BuildContext context, {double fontSize = 11}) {
     final auth = context.read<AuthProvider>();
     return PressScale(child: OutlinedButton.icon(
       onPressed: () async {
         await auth.switchMode('buyer');
         if (context.mounted) {
-          Navigator.pushReplacement(
+          // Back to the one home (Sell / Buy), not the old buyer feed.
+          Navigator.pushAndRemoveUntil(
             context,
-            FadeScalePageRoute(builder: (_) => const HomeScreen()),
+            FadeScalePageRoute(builder: (_) => const SimpleHomeScreen()),
+            (route) => false,
           );
         }
       },
@@ -970,6 +982,7 @@ _buildWelcomeCard(context),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ReadAloudButton(parts: _speech),
             _buildChatButton(context),
             _buildNotificationButton(context),
           ],

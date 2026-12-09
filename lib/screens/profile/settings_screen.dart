@@ -6,6 +6,7 @@ import '../../services/auth_provider.dart';
 import '../../widgets/anita_avatar.dart';
 import '../../widgets/bagsakani_logo.dart';
 import '../../widgets/dark_mode_toggle.dart';
+import '../../widgets/read_aloud_settings.dart';
 import '../../theme/app_colors.dart';
 import 'delete_account_screen.dart';
 import 'language_screen.dart';
@@ -81,6 +82,12 @@ class SettingsScreen extends StatelessWidget {
                             MaterialPageRoute(builder: (_) => const LanguageScreen()),
                           ),
                         ),
+
+                        const SizedBox(height: AppSpace.xl),
+
+                        _sectionTitle(l10n.readAloud),
+
+                        const ReadAloudSettings(),
 
                         const SizedBox(height: AppSpace.xl),
 

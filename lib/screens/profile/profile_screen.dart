@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../../config/feature_flags.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -469,18 +470,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           },
                         ),
 
-                        _ProfileMenuItem(
-                          icon: Icons.workspace_premium_outlined,
-                          label: l10n.plan,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const BuyerSubscriptionScreen(),
-                              ),
-                            );
-                          },
-                        ),
+                        if (FeatureFlags.subscriptions)
+                          _ProfileMenuItem(
+                            icon: Icons.workspace_premium_outlined,
+                            label: l10n.plan,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const BuyerSubscriptionScreen(),
+                                ),
+                              );
+                            },
+                          ),
 
                         _ProfileMenuItem(
                           icon: Icons.help_outline,

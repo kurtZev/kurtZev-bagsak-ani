@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'package:bagsak_ani/screens/auth/login_screen.dart';
 import 'package:bagsak_ani/screens/auth/verify_email_screen.dart';
-import 'package:bagsak_ani/screens/home/home_screen.dart';
+import 'package:bagsak_ani/screens/simple/simple_home_screen.dart';
 import 'package:bagsak_ani/services/api_service.dart';
 import 'package:bagsak_ani/services/auth_provider.dart';
 import 'package:bagsak_ani/services/cart_service.dart';
@@ -83,13 +83,13 @@ void main() {
     await tester.tap(_verifiedButton);
     await _settle(tester);
     expect(find.textContaining('not verified yet'), findsOneWidget);
-    expect(find.byType(HomeScreen), findsNothing);
+    expect(find.byType(SimpleHomeScreen), findsNothing);
 
     auth.linkOpened = true;
     await tester.tap(_verifiedButton);
     await _settle(tester);
     expect(auth.completions, 2);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(SimpleHomeScreen), findsOneWidget);
     await _finishCooldown(tester);
   });
 
@@ -107,7 +107,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await _settle(tester);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(SimpleHomeScreen), findsOneWidget);
     await _finishCooldown(tester);
   });
 
@@ -123,7 +123,7 @@ void main() {
 
     await tester.tap(_verifiedButton);
     await _settle(tester);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(SimpleHomeScreen), findsOneWidget);
     await _finishCooldown(tester);
   });
 
