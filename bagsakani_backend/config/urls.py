@@ -13,6 +13,7 @@ from django.conf.urls.static import static
 from config.cron import run_cron
 from config.health import healthz
 from config.throttling import rate_limit_admin_login
+from statements import views as statements_views
 
 # The admin login form is plain Django, outside DRF throttling.
 admin.site.login = rate_limit_admin_login(admin.site.login)
@@ -45,6 +46,7 @@ urlpatterns = [
     path('api/ai/', include('assistant.urls')),
     path('api/seller-agreement/', include('agreements.urls')),
     path('api/statements/', include('statements.urls')),
+    path('verify/', statements_views.sales_record_verify, name='sales_record_verify'),
     path('api/admin/statements/', include('statements.urls_admin')),
     path('api/producers/', include('producers.urls')),
     path('mao/', include('producers.urls_mao')),

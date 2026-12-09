@@ -369,3 +369,48 @@ class StatementGenerationRun(models.Model):
 
     def __str__(self):
         return f'Week of {self.period_start}: {self.get_status_display()} ({self.created_count} created)'
+
+
+class SalesRecord(models.Model):
+    """
+    A farm's "Sales record" for one month or one year: totals of orders
+    completed in the app, by product. Kept exactly as issued so the check code
+    printed on the PDF can be verified later by a lender or the MAO on the
+    public /verify/ page (which shows only the farm name, period and totals).
+    """
+
+    class Period(models.TextChoices):
+        MONTH = 'MONTH', _('Month')
+        YEAR = 'YEAR', _('Year')
+
+    code = models.CharField(max_length=20, unique=True)
+    seller = models.ForeignKey('sellers.SellerProfile', on_delete=models.SET_NULL, null=True,
+                               related_name='sales_records')
+    period_kind = models.CharField(max_length=5, choices=Period.choices)
+    period_start = models.DateField()
+    period_end = models.DateField()
+    as_of = models.DateTimeField(help_text=_('Counted up to this moment (a period still running says "so far").'))
+    farm_name = models.CharField(max_length=200)
+    owner_name = models.CharField(max_length=200, blank=True, default='')
+    place = models.CharField(max_length=200, blank=True, default='')
+    orders_count = models.PositiveIntegerField(default=0)
+    gross_sales = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('0.00'))
+    refunds = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('0.00'))
+    total_sales = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('0.00'))
+    products = models.JSONField(default=list, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['seller', 'period_kind', 'period_start'])]
+
+    def __str__(self):
+        return f'{self.code} {self.farm_name} {self.period_label}'
+
+    @property
+    def period_label(self):
+        if self.period_kind == self.Period.YEAR:
+            return str(self.period_start.year)
+        return self.period_start.strftime('%B %Y')

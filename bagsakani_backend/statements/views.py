@@ -352,3 +352,103 @@ class AdminAuditLogView(_AdminView):
         if request.query_params.get('statement_id', '').isdigit():
             rows = rows.filter(statement_id=int(request.query_params['statement_id']))
         return Response(AuditLogSerializer(rows[:200], many=True).data)
+
+
+# ---------------------------------------------------------------------------
+# Sales record (farm income record) and its public check page
+# ---------------------------------------------------------------------------
+
+RECORD_LINK_SALT = 'statements.sales-record-link'
+
+
+def verify_url(request):
+    return request.build_absolute_uri(reverse('sales_record_verify'))
+
+
+class SalesRecordView(APIView):
+    """
+    POST /api/statements/sales-record/ {period: MONTH|YEAR, value: '2026-11'|'2026'} (seller)
+    -> the totals, the check code, the public check address and a 5-minute PDF link.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'sales_record'
+
+    def post(self, request):
+        from . import sales_record
+
+        seller = _seller_or_none(request.user)
+        if seller is None:
+            return Response({'detail': NOT_A_SELLER}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            record = sales_record.issue(seller, request.data.get('period'), request.data.get('value'),
+                                        user=request.user)
+        except sales_record.SalesRecordError as e:
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        token = signing.dumps({'u': request.user.pk, 'r': record.pk}, salt=RECORD_LINK_SALT)
+        return Response({
+            **sales_record.public_view(record),
+            'gross_sales': str(record.gross_sales),
+            'refunds': str(record.refunds),
+            'products': record.products,
+            'verify_url': verify_url(request),
+            'pdf_url': request.build_absolute_uri(reverse('sales_record_pdf')) + f'?t={token}',
+            'expires_in': PDF_LINK_MAX_AGE_SECONDS,
+        }, status=status.HTTP_201_CREATED)
+
+
+class SalesRecordPdfView(APIView):
+    """GET /api/statements/sales-record/pdf/?t=<signed link> (the browser cannot send the token)."""
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        from django.contrib.auth import get_user_model
+
+        from .models import SalesRecord
+        from .pdf import sales_record_pdf
+
+        User = get_user_model()
+        try:
+            payload = signing.loads(request.query_params.get('t', ''), salt=RECORD_LINK_SALT,
+                                    max_age=PDF_LINK_MAX_AGE_SECONDS)
+            user = User.objects.get(pk=payload['u'], is_active=True)
+            record = SalesRecord.objects.get(pk=payload['r'])
+        except (signing.BadSignature, KeyError, TypeError, User.DoesNotExist, SalesRecord.DoesNotExist):
+            return Response({'detail': 'This download link is invalid or has expired.'}, status=403)
+        seller = _seller_or_none(user)
+        if not user.is_admin_user and (seller is None or record.seller_id != seller.pk):
+            return Response({'detail': 'This download link is invalid or has expired.'}, status=403)
+        response = HttpResponse(sales_record_pdf(record, verify_url(request)), content_type='application/pdf')
+        response['Content-Disposition'] = f'inline; filename="Sales-record-{record.code}.pdf"'
+        response['Cache-Control'] = 'private, no-store'
+        return response
+
+
+def sales_record_verify(request):
+    """
+    /verify/ (public, no sign-in): type the check code from a Sales record.
+    Shows only the farm name, the period and the totals.
+    """
+    from django.shortcuts import render
+
+    from config.throttling import get_client_ip, hit, rate_limited_response
+
+    from . import sales_record
+    from .models import SalesRecord
+
+    raw = (request.GET.get('code') or '').strip()
+    context = {'code': raw, 'result': None, 'not_found': False}
+    if raw:
+        allowed, wait = hit('sales_record_verify', get_client_ip(request))
+        if not allowed:
+            return rate_limited_response(wait)
+        code = sales_record.normalize_code(raw)
+        record = SalesRecord.objects.filter(code=code).first() if code else None
+        if record is None:
+            context['not_found'] = True
+        else:
+            context['result'] = sales_record.public_view(record)
+    response = render(request, 'statements/verify.html', context)
+    response['Cache-Control'] = 'no-store'
+    response['X-Robots-Tag'] = 'noindex'
+    return response

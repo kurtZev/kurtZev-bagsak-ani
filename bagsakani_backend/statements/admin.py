@@ -29,6 +29,7 @@ from .models import (
     FinancialAdjustment,
     FinancialAuditLog,
     FinancialSettings,
+    SalesRecord,
     SellerStatement,
     SellerStatementItem,
     StatementGenerationRun,
@@ -356,3 +357,21 @@ class FinancialSettingsAdmin(admin.ModelAdmin):
         services._audit(FinancialAuditLog.Action.SETTINGS_CHANGED, request.user, request=request, details={
             'changed': {f: {'from': before.get(f), 'to': str(getattr(obj, f))} for f in form.changed_data},
         })
+
+
+@admin.register(SalesRecord)
+class SalesRecordAdmin(admin.ModelAdmin):
+    """Read-only: a Sales record is kept exactly as issued so its check code stays true."""
+    list_display = ('code', 'farm_name', 'period_kind', 'period_start', 'orders_count', 'total_sales', 'created_at')
+    list_filter = ('period_kind',)
+    search_fields = ('code', 'farm_name', 'owner_name')
+    readonly_fields = [f.name for f in SalesRecord._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

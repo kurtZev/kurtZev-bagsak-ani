@@ -510,6 +510,9 @@ REST_FRAMEWORK = {
         # Chat (REST and WebSocket share chat_message)
         'chat_conversation': '30/h',
         'chat_message': '30/m',
+        # Farm Sales record: making one (seller) and the public check page.
+        'sales_record': '30/h',
+        'sales_record_verify': '60/h',
         # Typing indicators over the WebSocket (dropped beyond this).
         'chat_typing': '60/m',
 
