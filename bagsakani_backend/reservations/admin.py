@@ -1,4 +1,6 @@
 from django.contrib import admin, messages
+
+from accounts.roles import MoneyAdminMixin
 from django.utils import timezone
 
 from . import services
@@ -13,7 +15,7 @@ class HoldAdmin(admin.ModelAdmin):
 
 
 @admin.register(PreOrder)
-class PreOrderAdmin(admin.ModelAdmin):
+class PreOrderAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('id', 'buyer', 'product', 'quantity', 'deposit_amount', 'status', 'payment_reference',
                     'refund_amount', 'refund_paid_at', 'expected_harvest_date')
     list_filter = ('status', 'expected_harvest_date')
@@ -40,7 +42,7 @@ class PreOrderAdmin(admin.ModelAdmin):
 
 
 @admin.register(HarvestOutcome)
-class HarvestOutcomeAdmin(admin.ModelAdmin):
+class HarvestOutcomeAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('product', 'expected_harvest_date', 'result', 'actual_quantity', 'created_at')
     list_filter = ('result',)
     raw_id_fields = ('product',)

@@ -1,4 +1,6 @@
 from django.contrib import admin, messages
+
+from accounts.roles import MoneyAdminMixin
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
@@ -35,7 +37,7 @@ from .services import (
 
 
 @admin.register(SellerSubscription)
-class SellerSubscriptionAdmin(admin.ModelAdmin):
+class SellerSubscriptionAdmin(MoneyAdminMixin, admin.ModelAdmin):
     """
     The entitlement each user currently holds. Plan, term, trial and usage are
     read-only here: paid plans are granted only by approving a Subscription
@@ -195,7 +197,7 @@ class SellerSubscriptionAdmin(admin.ModelAdmin):
 
 
 @admin.register(TrialRedemption)
-class TrialRedemptionAdmin(admin.ModelAdmin):
+class TrialRedemptionAdmin(MoneyAdminMixin, admin.ModelAdmin):
     """Who has used their one trial. Read-only: deleting a row would re-open the trial."""
     list_display = ('email', 'user', 'started_at', 'ends_at')
     search_fields = ('email',)
@@ -209,7 +211,7 @@ class TrialRedemptionAdmin(admin.ModelAdmin):
 
 
 @admin.register(AIScanUsage)
-class AIScanUsageAdmin(admin.ModelAdmin):
+class AIScanUsageAdmin(MoneyAdminMixin, admin.ModelAdmin):
     """Every AI freshness analysis charged to a plan, with its result."""
     list_display = ('user', 'plan_id', 'kind', 'status_badge', 'freshness_status', 'freshness_score', 'product',
                     'created_at')
@@ -397,7 +399,7 @@ class _RequestReviewMixin:
 
 
 @admin.register(SubscriptionRequest)
-class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
+class SubscriptionRequestAdmin(MoneyAdminMixin, _RequestReviewMixin, admin.ModelAdmin):
     """
     Subscription payments: open a GCash payment, check the receipt, reference
     number and amount against the GCash account, then approve or reject it.
@@ -574,7 +576,7 @@ class SubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
 # ---------------------------------------------------------------------------
 
 @admin.register(SubscriptionPaymentAccount)
-class SubscriptionPaymentAccountAdmin(admin.ModelAdmin):
+class SubscriptionPaymentAccountAdmin(MoneyAdminMixin, admin.ModelAdmin):
     """
     The GCash account subscribers pay into. One row; edit it to change the
     number or QR - the app reads it on every payment screen, so no app update
@@ -614,7 +616,7 @@ class SubscriptionPaymentAccountAdmin(admin.ModelAdmin):
 
 
 @admin.register(BuyerPlan)
-class BuyerPlanAdmin(admin.ModelAdmin):
+class BuyerPlanAdmin(MoneyAdminMixin, admin.ModelAdmin):
     """
     Plans offered to buyers. The price, term, benefits and badge entered here
     are exactly what the app shows. A plan priced at 0 is the Free plan.
@@ -642,7 +644,7 @@ class BuyerPlanAdmin(admin.ModelAdmin):
 
 
 @admin.register(BuyerSubscription)
-class BuyerSubscriptionAdmin(admin.ModelAdmin):
+class BuyerSubscriptionAdmin(MoneyAdminMixin, admin.ModelAdmin):
     """Buyer plans currently held. Granted only by approving a Buyer Subscription Request."""
     list_display = ('user', 'plan', 'price', 'status_badge', 'start_date', 'end_date', 'is_currently_active')
     list_filter = ('status', 'plan')
@@ -672,7 +674,7 @@ class BuyerSubscriptionAdmin(admin.ModelAdmin):
 
 
 @admin.register(BuyerSubscriptionRequest)
-class BuyerSubscriptionRequestAdmin(_RequestReviewMixin, admin.ModelAdmin):
+class BuyerSubscriptionRequestAdmin(MoneyAdminMixin, _RequestReviewMixin, admin.ModelAdmin):
     """Review buyer plan requests: check the GCash receipt, then approve or reject."""
     list_display = (
         'user',

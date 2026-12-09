@@ -1,5 +1,7 @@
 from django import forms
 from django.contrib import admin, messages
+
+from accounts.roles import MoneyAdminMixin
 from django.shortcuts import redirect, render
 
 from django.utils.html import format_html
@@ -55,7 +57,7 @@ class ReceiptWaitingFilter(admin.SimpleListFilter):
 
 
 @admin.register(Payment)
-class PaymentAdmin(admin.ModelAdmin):
+class PaymentAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('reference', 'purpose', 'buyer', 'amount', 'status', 'provider', 'proof_reference',
                     'proof_submitted_at', 'receipt_link', 'paid_at', 'refunded_amount')
     list_filter = (ReceiptWaitingFilter, 'status', 'purpose', 'provider')
@@ -105,7 +107,7 @@ class PaymentAdmin(admin.ModelAdmin):
 
 
 @admin.register(OrderEscrow)
-class OrderEscrowAdmin(admin.ModelAdmin):
+class OrderEscrowAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('order', 'state', 'amount_paid', 'deposit_applied', 'released_amount', 'refunded_amount',
                     'release_after', 'released_at')
     list_filter = ('state',)
@@ -115,7 +117,7 @@ class OrderEscrowAdmin(admin.ModelAdmin):
 
 
 @admin.register(Refund)
-class RefundAdmin(admin.ModelAdmin):
+class RefundAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('created_at', 'buyer', 'amount', 'status', 'reason', 'provider_refund_id', 'staff_reference')
     list_filter = ('status',)
     search_fields = ('buyer__email', 'provider_refund_id', 'staff_reference', 'key')
@@ -130,7 +132,7 @@ class RefundAdmin(admin.ModelAdmin):
 
 
 @admin.register(Dispute)
-class DisputeAdmin(admin.ModelAdmin):
+class DisputeAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('created_at', 'order', 'buyer', 'reason', 'status', 'refund_amount', 'resolved_by')
     list_filter = ('status', 'reason')
     search_fields = ('order__order_number', 'buyer__email')
@@ -152,7 +154,7 @@ class DisputeAdmin(admin.ModelAdmin):
 
 
 @admin.register(WebhookEvent)
-class WebhookEventAdmin(admin.ModelAdmin):
+class WebhookEventAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('received_at', 'event_type', 'event_id', 'result')
     list_filter = ('event_type',)
     search_fields = ('event_id',)

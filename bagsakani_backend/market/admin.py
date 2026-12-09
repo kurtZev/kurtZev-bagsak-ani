@@ -1,5 +1,7 @@
 from django.contrib import admin, messages
 
+from accounts.roles import MoneyAdminMixin
+
 from .models import (
     AbuseSignal, AgentEarning, AgentFarmerLink, BuyerProfile, DeliverySeatSubscription, DeviceSighting, MarketSettings,
     NoShowEvent, OnboardingAgent, PickupPoint, PickupPointParcel, ReliabilityEvent, SellerBalanceEntry,
@@ -8,7 +10,7 @@ from .models import (
 
 
 @admin.register(MarketSettings)
-class MarketSettingsAdmin(admin.ModelAdmin):
+class MarketSettingsAdmin(MoneyAdminMixin, admin.ModelAdmin):
     fieldsets = (
         ('Money', {'fields': ('seller_commission_percent', 'rider_commission_percent',
                                'suki_min_completed_orders', 'suki_commission_percent',
@@ -181,7 +183,7 @@ class ReliabilityEventAdmin(admin.ModelAdmin):
 
 
 @admin.register(SellerBalanceEntry)
-class SellerBalanceEntryAdmin(admin.ModelAdmin):
+class SellerBalanceEntryAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('seller', 'kind', 'amount', 'order', 'note', 'created_at')
     list_filter = ('kind',)
     search_fields = ('seller__shop_name', 'idempotency_key')
@@ -198,7 +200,7 @@ class SellerBalanceEntryAdmin(admin.ModelAdmin):
 
 
 @admin.register(SellerTaxProfile)
-class SellerTaxProfileAdmin(admin.ModelAdmin):
+class SellerTaxProfileAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('seller', 'tin', 'sworn_declaration_year', 'updated_at')
     search_fields = ('seller__shop_name', 'tin')
     raw_id_fields = ('seller',)
@@ -219,7 +221,7 @@ class PickupPointParcelAdmin(admin.ModelAdmin):
 
 
 @admin.register(OnboardingAgent)
-class OnboardingAgentAdmin(admin.ModelAdmin):
+class OnboardingAgentAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('name', 'code', 'phone', 'first_sale_bonus', 'sales_share_percent', 'share_months', 'is_active')
     list_filter = ('is_active',)
     search_fields = ('name', 'code', 'phone')
@@ -232,21 +234,21 @@ class AgentFarmerLinkAdmin(admin.ModelAdmin):
 
 
 @admin.register(AgentEarning)
-class AgentEarningAdmin(admin.ModelAdmin):
+class AgentEarningAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('agent', 'seller', 'order', 'kind', 'amount', 'created_at')
     list_filter = ('kind',)
     raw_id_fields = ('agent', 'seller', 'order')
 
 
 @admin.register(StoreBoost)
-class StoreBoostAdmin(admin.ModelAdmin):
+class StoreBoostAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('seller', 'starts_at', 'ends_at', 'amount_paid', 'priority', 'is_active')
     list_filter = ('is_active',)
     raw_id_fields = ('seller',)
 
 
 @admin.register(DeliverySeatSubscription)
-class DeliverySeatSubscriptionAdmin(admin.ModelAdmin):
+class DeliverySeatSubscriptionAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('kind', 'seller', 'group_name', 'municipality', 'monthly_fee', 'starts_at', 'ends_at', 'is_active')
     list_filter = ('kind', 'is_active')
     search_fields = ('group_name', 'municipality', 'seller__shop_name', 'payment_reference')
@@ -254,7 +256,7 @@ class DeliverySeatSubscriptionAdmin(admin.ModelAdmin):
 
 
 @admin.register(WoWFundEntry)
-class WoWFundEntryAdmin(admin.ModelAdmin):
+class WoWFundEntryAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('area_name', 'order', 'buyer', 'goods_amount', 'share_percent', 'amount', 'created_at')
     list_filter = ('area_name',)
     raw_id_fields = ('order', 'buyer')

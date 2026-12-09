@@ -14,6 +14,8 @@ from datetime import timedelta
 
 from django import forms
 from django.contrib import admin, messages
+
+from accounts.roles import MoneyAdminMixin
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -90,7 +92,7 @@ class WeekFilter(admin.SimpleListFilter):
 
 
 @admin.register(SellerStatement)
-class SellerStatementAdmin(_ReadOnlyAdmin):
+class SellerStatementAdmin(MoneyAdminMixin, _ReadOnlyAdmin):
     list_display = ('statement_number', 'seller_name', 'seller_id', 'period', 'status_badge',
                     'completed_sales_count', 'gross_sales', 'platform_fees', 'refunds_adjustments',
                     'net_earnings', 'paid_at', 'row_actions')
@@ -280,7 +282,7 @@ class FinancialAdjustmentForm(forms.ModelForm):
 
 
 @admin.register(FinancialAdjustment)
-class FinancialAdjustmentAdmin(admin.ModelAdmin):
+class FinancialAdjustmentAdmin(MoneyAdminMixin, admin.ModelAdmin):
     """Record refunds, disputes and corrections; they go into the seller's next statement."""
     form = FinancialAdjustmentForm
     list_display = ('effective_at', 'seller', 'kind', 'order_number', 'gross_amount', 'fee_amount',
@@ -313,7 +315,7 @@ class FinancialAdjustmentAdmin(admin.ModelAdmin):
 
 
 @admin.register(FinancialAuditLog)
-class FinancialAuditLogAdmin(_ReadOnlyAdmin):
+class FinancialAuditLogAdmin(MoneyAdminMixin, _ReadOnlyAdmin):
     list_display = ('created_at', 'action', 'actor_email', 'seller', 'statement', 'ip_address')
     list_filter = ('action',)
     search_fields = ('actor_email', 'statement__statement_number', 'seller__shop_name')
@@ -324,7 +326,7 @@ class FinancialAuditLogAdmin(_ReadOnlyAdmin):
 
 
 @admin.register(StatementGenerationRun)
-class StatementGenerationRunAdmin(_ReadOnlyAdmin):
+class StatementGenerationRunAdmin(MoneyAdminMixin, _ReadOnlyAdmin):
     list_display = ('started_at', 'period_start', 'trigger', 'status', 'created_count', 'skipped_count',
                     'failed_count', 'triggered_by')
     list_filter = ('status', 'trigger')
@@ -334,7 +336,7 @@ class StatementGenerationRunAdmin(_ReadOnlyAdmin):
 
 
 @admin.register(FinancialSettings)
-class FinancialSettingsAdmin(admin.ModelAdmin):
+class FinancialSettingsAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('__str__', 'auto_generate', 'updated_at', 'updated_by')
     readonly_fields = ('updated_at', 'updated_by')
     # commission_rate_percent is retired: the fee comes from each order line.
@@ -360,7 +362,7 @@ class FinancialSettingsAdmin(admin.ModelAdmin):
 
 
 @admin.register(SalesRecord)
-class SalesRecordAdmin(admin.ModelAdmin):
+class SalesRecordAdmin(MoneyAdminMixin, admin.ModelAdmin):
     """Read-only: a Sales record is kept exactly as issued so its check code stays true."""
     list_display = ('code', 'farm_name', 'period_kind', 'period_start', 'orders_count', 'total_sales', 'created_at')
     list_filter = ('period_kind',)

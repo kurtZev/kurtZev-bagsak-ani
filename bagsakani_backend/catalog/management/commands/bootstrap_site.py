@@ -26,6 +26,7 @@ class Command(BaseCommand):
         # The admin account first: it is quick, and must not wait behind the
         # slow first-run seeds (a restart mid-seed would undo them and it).
         self._superadmin()
+        self._support()
         call_command('seed_categories', stdout=self.stdout)
         if not Commodity.objects.exists():
             call_command('seed_commodities', stdout=self.stdout)
@@ -57,3 +58,62 @@ class Command(BaseCommand):
             user.set_password(password)
             user.save(update_fields=['password'])
             self.stdout.write('super admin password set from the Worker secret (remove the secret now)')
+
+    # Apps and models SmartPath support may only look at (money, rights, settings).
+    _VIEW_ONLY_APPS = {
+        'admin', 'auth', 'contenttypes', 'sessions', 'escrow', 'statements', 'subscriptions',
+        'orders', 'agreements', 'payments', 'delivery_link',
+    }
+    _VIEW_ONLY_MODELS = {
+        'accounts.emailverificationcode', 'producers.officestaff', 'producers.producersettings',
+        'market.marketsettings', 'market.sellerbalanceentry', 'market.sellertaxprofile',
+        'market.onboardingagent', 'market.agentearning', 'market.storeboost',
+        'market.deliveryseatsubscription', 'market.wowfundentry', 'market.trustlevelrule',
+        'reservations.preorder', 'reservations.harvestoutcome',
+    }
+
+    def _support(self):
+        from django.contrib.auth.models import Group, Permission
+
+        from accounts.roles import SUPPORT_GROUP
+
+        group, _ = Group.objects.get_or_create(name=SUPPORT_GROUP)
+        wanted = []
+        for perm in Permission.objects.select_related('content_type'):
+            ct = perm.content_type
+            action = perm.codename.split('_', 1)[0]
+            key = f'{ct.app_label}.{ct.model}'
+            if action == 'view':
+                wanted.append(perm)
+            elif action == 'delete':
+                continue
+            elif ct.app_label in self._VIEW_ONLY_APPS or key in self._VIEW_ONLY_MODELS:
+                continue
+            elif key == 'accounts.user' and action != 'change':
+                continue  # help people, never make accounts (rights fields stay read-only too)
+            elif action in ('add', 'change'):
+                wanted.append(perm)
+        group.permissions.set(wanted)
+
+        emails = [e.strip().lower() for e in os.getenv('BAGSAKANI_SUPPORT_EMAILS', '').split(',') if e.strip()]
+        if not emails:
+            return
+        owner = os.getenv('BAGSAKANI_SUPERADMIN_EMAIL', '').strip().lower()
+        User = get_user_model()
+        for user in User.objects.filter(email__in=[e for e in emails if e != owner]):
+            fields = []
+            if not user.is_staff:
+                user.is_staff = True
+                fields.append('is_staff')
+            if user.is_superuser:
+                others = [u for u in User.objects.filter(is_superuser=True, is_active=True).exclude(pk=user.pk)
+                          if u.has_usable_password()]
+                if others:
+                    user.is_superuser = False
+                    fields.append('is_superuser')
+                    self.stdout.write('a support account stopped being super admin')
+                else:
+                    self.stdout.write('support account kept as super admin: no other super admin can sign in yet')
+            if fields:
+                user.save(update_fields=fields)
+            user.groups.add(group)

@@ -1,11 +1,13 @@
 from django.contrib import admin, messages
+
+from accounts.roles import MoneyAdminMixin
 from django.core.exceptions import ValidationError
 
 from .models import SellerAgreement, SellerAgreementAcceptance
 
 
 @admin.register(SellerAgreement)
-class SellerAgreementAdmin(admin.ModelAdmin):
+class SellerAgreementAdmin(MoneyAdminMixin, admin.ModelAdmin):
     """
     Write a new version as a draft, then publish it with the action. A
     published version is read-only: changing the agreement means adding a

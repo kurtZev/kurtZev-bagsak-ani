@@ -73,6 +73,30 @@ class UserAdmin(BaseUserAdmin):
         ),
     )
 
+    # SmartPath support may help people (name, phone check, sign-in links) but
+    # never changes who has which rights, and cannot open a super admin's account.
+    _RIGHTS = ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions', 'role', 'password')
+
+    def get_readonly_fields(self, request, obj=None):
+        from .roles import is_support
+
+        fields = tuple(super().get_readonly_fields(request, obj))
+        if is_support(request.user):
+            fields += tuple(f for f in self._RIGHTS if f not in fields)
+        return fields
+
+    def has_change_permission(self, request, obj=None):
+        from .roles import is_support
+
+        if obj is not None and obj.is_superuser and is_support(request.user):
+            return False
+        return super().has_change_permission(request, obj)
+
+    def has_add_permission(self, request):
+        from .roles import is_support
+
+        return False if is_support(request.user) else super().has_add_permission(request)
+
     def save_model(self, request, obj, form, change):
         from django.utils import timezone
 

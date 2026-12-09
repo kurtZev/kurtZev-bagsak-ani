@@ -196,6 +196,15 @@ def filter_statements(queryset, params):
 class _AdminView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsAdminRole]
 
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        # Marking paid, reverting, generating and adjusting are money:
+        # SmartPath support may read statements but not change them.
+        from accounts.roles import SUPPORT_SAYS, refuse_money_write
+        if refuse_money_write(request):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied(SUPPORT_SAYS)
+
     def handle_exception(self, exc):
         if isinstance(exc, services.StatementError):
             return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)

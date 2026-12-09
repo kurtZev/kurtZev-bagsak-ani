@@ -1,4 +1,6 @@
 from django.contrib import admin
+
+from accounts.roles import MoneyAdminMixin
 from django.utils.translation import gettext_lazy as _
 
 from admin_ui.display import model_status_badge
@@ -13,7 +15,7 @@ class OrderItemInline(admin.TabularInline):
 
 
 @admin.register(Order)
-class OrderAdmin(admin.ModelAdmin):
+class OrderAdmin(MoneyAdminMixin, admin.ModelAdmin):
     list_display = (
         'order_number',
         'get_buyer_email',
