@@ -57,6 +57,9 @@ def save_report(data, user, level, source):
             'source': source, 'reported_by': user, 'reporter_level': level,
         },
     )
+    # The farmer's price screen reads prices, not this table.
+    from .price_area import publish_local_report
+    publish_local_report(report)
     return report
 
 

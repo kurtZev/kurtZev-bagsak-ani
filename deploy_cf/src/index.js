@@ -22,7 +22,8 @@ const backend = (env) => getContainer(env.BACKEND, 'main');
 
 // Cron expression (UTC) -> Django job in config/cron.py.
 const SCHEDULE = {
-  '0 2 * * *': 'fetch-prices',            // 10:00 Manila, after DA posts
+  '0 2,7 * * *': 'fetch-prices',          // 10:00 and 15:00 Manila (DA posts mid-morning)
+  '0 3 * * 1': 'fetch-prices-psa',        // Monday 11:00 Manila, PSA farmgate (monthly data)
   '15 * * * *': 'escalate-verifications', // hourly
   '*/10 * * * *': 'run-matching',         // also releases expired holds
 };

@@ -11,8 +11,9 @@
   "containers": [
     {
       "class_name": "Backend",
-      "image": "../bagsakani_backend/Dockerfile",
-      "image_build_context": "../bagsakani_backend",
+      // Built from ../bagsakani_backend/Dockerfile and pushed with
+      // `wrangler containers push` (see README.md: this Mac's Docker has no buildx).
+      "image": "registry.cloudflare.com/44842ed2d7fc72e97d94d9cd0c6bacfd/bagsakani-api:v202612091042",
       "instance_type": "basic",
       "max_instances": 1
     }
@@ -21,17 +22,29 @@
     "bindings": [{ "name": "BACKEND", "class_name": "Backend" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Backend"] }],
-  "triggers": { "crons": ["0 2 * * *", "15 * * * *", "*/10 * * * *"] },
+  // smartpathtech.app is a zone in this account, so the Worker owns the
+  // hostname directly (Cloudflare creates the DNS record and certificate).
+  "routes": [{ "pattern": "bagsakani-api.smartpathtech.app", "custom_domain": true }],
+  "triggers": { "crons": ["0 2,7 * * *", "0 3 * * 1", "15 * * * *", "*/10 * * * *"] },
   // Non-secret settings. Secrets (SECRET_KEY, DATABASE_URL, R2 keys,
   // CRON_SECRET, FIREBASE_SERVICE_ACCOUNT_JSON, ...) go in with `secret put`.
   "vars": {
     "DEBUG": "False",
     "TIME_ZONE": "Asia/Manila",
+    "BAGSAKANI_SUPERADMIN_EMAIL": "sptech.corp@gmail.com",
     "ALLOWED_HOSTS": "bagsakani-api.smartpathtech.app,bagsakani-api.sptech-corp.workers.dev,container,localhost",
     "CSRF_TRUSTED_ORIGINS": "https://bagsakani-api.smartpathtech.app",
     "CORS_ALLOWED_ORIGINS": "https://bagsakani.smartpathtech.app",
     "CORS_ALLOW_ALL_ORIGINS": "False",
     "TRUSTED_PROXY_COUNT": "1",
+    // Supabase project "BagsakAni" (hobfqgwsycffglgiqzin), transaction pooler.
+    // DB_PASSWORD is a secret.
+    "DB_HOST": "aws-1-ap-southeast-1.pooler.supabase.com",
+    "DB_PORT": "6543",
+    "DB_NAME": "postgres",
+    "DB_USER": "postgres.hobfqgwsycffglgiqzin",
+    "DB_SSLMODE": "require",
+    "SECURE_SSL_REDIRECT": "False",
     "R2_ACCOUNT_ID": "44842ed2d7fc72e97d94d9cd0c6bacfd",
     "R2_MEDIA_BUCKET": "bagsakani-media",
     "R2_PRIVATE_BUCKET": "bagsakani-private",

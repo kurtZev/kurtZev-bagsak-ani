@@ -19,16 +19,14 @@ from django.views.decorators.http import require_POST
 logger = logging.getLogger(__name__)
 
 JOBS = {
-    'fetch-prices': [('fetch_prices', [])],
+    # DA daily feeds only; PSA farmgate (slow, monthly data) runs weekly.
+    'fetch-prices': [('fetch_prices', ['--feed', f]) for f in ('da_ncr', 'da_car', 'da_r2', 'da_r3', 'da_r4b', 'da_r6')],
+    'fetch-prices-psa': [('fetch_prices', ['--feed', 'psa'])],
     'escalate-verifications': [('escalate_producer_verifications', [])],
     'run-matching': [('run_matching', [])],
     'release-holds': [('release_expired_holds', [])],
     # One-off after the first deploy; every command in it is idempotent.
-    'bootstrap': [
-        ('seed_categories', []),
-        ('seed_commodities', []),
-        ('seed_municipalities', []),
-    ],
+    'bootstrap': [('bootstrap_site', [])],
 }
 
 

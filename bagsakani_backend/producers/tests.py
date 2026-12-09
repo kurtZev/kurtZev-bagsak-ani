@@ -962,3 +962,27 @@ class OfficeStaffMigrationTests(TransactionTestCase):
         executor.migrate(executor.loader.graph.leaf_nodes())
         staff = OfficeStaff.objects.get(user_id=user.pk)
         self.assertEqual((staff.level, staff.municipality_id, staff.role, staff.is_active), ('MAO', town.pk, 'HEAD', True))
+
+
+class PriceBridgeTests(TestCase):
+    """MAO market reports reach the price service as town-level prices."""
+
+    def test_report_becomes_a_town_price(self):
+        from catalog.models import Commodity
+        from prices.models import PriceObservation
+        from producers.local_prices import save_report
+        from producers.models import Municipality, Province, Region
+        from producers.price_area import resolve
+
+        region = Region.objects.create(code='0600000000', name='Region VI (Western Visayas)')
+        province = Province.objects.create(code='0603000000', name='Iloilo', region=region)
+        town = Municipality.objects.create(name='Dingle', province='Iloilo', psgc_code='0603016000',
+                                           psgc_region=region, psgc_province=province, is_active=True)
+        area = resolve('0603016000')
+        self.assertEqual((area.municipality_name, area.province_name, area.region_code), ('Dingle', 'Iloilo', '0600000000'))
+        tomato = Commodity.objects.get(code='tomato')
+        save_report({'municipality': town, 'commodity': tomato, 'market_name': 'Dingle Public Market',
+                     'observed_on': timezone.localdate(), 'unit': 'kg', 'price_prevailing': Decimal('60')},
+                    None, 'MAO', 'PORTAL')
+        obs = PriceObservation.objects.get(commodity=tomato, municipality_code='0603016000')
+        self.assertEqual(obs.prevailing, Decimal('60'))

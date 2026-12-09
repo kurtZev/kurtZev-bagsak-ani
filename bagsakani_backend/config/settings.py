@@ -679,7 +679,7 @@ PRICES_MARKETPLACE_MIN_ORDERS = int(os.getenv('PRICES_MARKETPLACE_MIN_ORDERS', '
 PRICES_DA_DRIVE_FOLDERS = {}
 # Dotted path to function(psgc_code) -> prices.areas.Area | None, for the
 # official PSGC tables once they exist; until then the bundled list answers.
-PRICES_AREA_RESOLVER = os.getenv('PRICES_AREA_RESOLVER', '')
+PRICES_AREA_RESOLVER = os.getenv('PRICES_AREA_RESOLVER', 'producers.price_area.resolve')
 PRICES_PSA_PAUSE_SECONDS = float(os.getenv('PRICES_PSA_PAUSE_SECONDS', '0.5'))
 # PSA farmgate months kept per fetch (each table's newest period and the N-1 before it).
 PRICES_PSA_MONTHS_KEPT = int(os.getenv('PRICES_PSA_MONTHS_KEPT', '6'))
