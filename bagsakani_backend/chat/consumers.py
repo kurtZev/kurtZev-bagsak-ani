@@ -174,6 +174,11 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
         # Dispatch push notification if recipient is not actively viewing this room
         await self._dispatch_push_if_recipient_absent(saved_msg['id'])
 
+        # Contact details hidden from the other person: a gentle note to the sender only.
+        warning = await self._record_attempts(saved_msg['id'])
+        if warning:
+            await self.send_json({'type': 'notice', 'code': 'CONTACT_HIDDEN', 'message': warning})
+
 
     async def _handle_typing_event(self, content):
         is_typing = bool(content.get('is_typing', False))
@@ -286,6 +291,13 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
             'is_read': msg.is_read,
             'read_at': msg.read_at.isoformat() if msg.read_at else None,
         }
+
+    @database_sync_to_async
+    def _record_attempts(self, message_id):
+        from .contact_mask import record_attempts
+
+        msg = Message.objects.select_related('conversation').filter(id=message_id).first()
+        return record_attempts(msg) if msg else ''
 
     @database_sync_to_async
     def _mark_messages_read(self, conversation_id, user_id, message_ids):

@@ -309,6 +309,8 @@ def _quick_links(user):
         ('Towns', 'producers_ops:municipalities'),
         ('Office staff', 'producers_ops:staff'),
         ('Verification settings', 'producers_ops:settings'),
+        ('Contact details typed before paying (30 days)', 'admin:chat_contactshareattempt_top'),
+        ('Deals that may have left the app', 'admin:chat_contactshareattempt_leakage'),
     ]
     return [{'label': label, 'url': url} for label, name in links if (url := _url(name))]
 

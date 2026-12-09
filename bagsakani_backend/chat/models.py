@@ -148,3 +148,29 @@ class Message(models.Model):
             self.is_read = True
             self.read_at = timezone.now()
             self.save(update_fields=['is_read', 'read_at', 'updated_at'])
+
+
+class ContactShareAttempt(models.Model):
+    """
+    Someone typed contact details in a chat before the pair had a paid order
+    (the message was shown with them hidden). Only the kind is kept, never
+    the text. Used for a gentle warning and the staff overview; never a ban.
+    """
+
+    class Kind(models.TextChoices):
+        PHONE = 'phone', 'Phone number'
+        EMAIL = 'email', 'Email'
+        SOCIAL = 'social', 'Chat app / social contact'
+        NUMBER_WORDS = 'number_words', 'Number written in words'
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='contact_share_attempts')
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name='contact_share_attempts')
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['user', '-created_at'])]
+
+    def __str__(self):
+        return f'{self.user_id} {self.kind} in chat {self.conversation_id}'

@@ -12,7 +12,9 @@ from config.asgi import application
 from market.testing import commodity, product, seller, user
 from orders.models import Order, OrderItem
 
-from .contact_mask import EMAIL_HIDDEN, PHONE_HIDDEN, mask_contacts, paid_order_between
+from .contact_mask import (
+    CONTACT_HIDDEN, EMAIL_HIDDEN, PHONE_HIDDEN, find_kinds, mask_contacts, paid_order_between,
+)
 from .models import Conversation, Message
 
 MOBILE = [
@@ -35,7 +37,53 @@ NOT_CONTACTS = [
 ]
 
 
+SOCIAL = [
+    'facebook.com/juan.delacruz', 'https://www.facebook.com/profile.php?id=1000', 'm.me/juanfarm', 'fb.com/juan',
+    'wa.me/639171234567', 'https://t.me/juanfarm', 'instagram.com/juan_farm', 'tiktok.com/@juanfarm',
+    'invite.viber.com/?g2=AQB', 'FB: Juan Dela Cruz', 'fb: juan.delacruz', 'Viber: 09171234567',
+    'WhatsApp: 09171234567', 'GCash: Juan D.', 'Telegram=@juanfarm', 'IG: @juan.farm', '@juan.farm',
+    'Maya account: 09171234567', 'FB name: Juan Farm',
+]
+NUMBER_WORDS = [
+    'zero nine one seven one two three four five six seven',
+    'sero siyam isa pito isa duha tatlo apat lima anom pito',
+    'sero siyam isa pito, dalawa tatlo apat lima anim pito walo',
+    'zero nine one seven 123 4567',
+    'oh nine one seven one two three four five six seven',
+]
+NOT_SOCIAL = [
+    'ok @ 5pm', 'isa ka kilo, duha ka sako', 'I have two sacks and three trays', 'lima ka kilo',
+    'one two three four', 'Fb page namon BagsakAni', 'payment via gcash ok', 'GCash or cash on delivery?',
+    'How much is one kilo, two kilos, three kilos?', 'order #12 one two three', 'I am on facebook',
+    'Nagbaligya ako sa Facebook', 'We can do it at 7 am, isa ka sako lang', 'Price list: 100 200 300 400 500',
+    'duha ka kilo kag tatlo ka sako', 'apat lima', 'Ang presyo: 120',
+]
+
+
 class MaskTextTests(SimpleTestCase):
+
+    def test_chat_app_links_and_handles(self):
+        for text in SOCIAL:
+            with self.subTest(text=text):
+                masked = mask_contacts(f'Message me {text} po')
+                self.assertNotEqual(masked, f'Message me {text} po')
+                self.assertNotIn('juan', masked.lower())
+                self.assertFalse(any(c.isdigit() for c in masked))
+
+    def test_numbers_in_words(self):
+        for text in NUMBER_WORDS:
+            with self.subTest(text=text):
+                self.assertEqual(mask_contacts(f'Text {text} salamat'), f'Text {CONTACT_HIDDEN} salamat')
+
+    def test_ordinary_talk_about_apps_and_counting_is_left_alone(self):
+        for text in NOT_SOCIAL:
+            with self.subTest(text=text):
+                self.assertEqual(mask_contacts(text), text)
+
+    def test_kinds(self):
+        self.assertEqual(find_kinds('FB: juan, 0917 123 4567, juan@gmail.com, sero siyam isa pito isa duha tatlo'),
+                         {'social', 'phone', 'email', 'number_words'})
+        self.assertEqual(find_kinds('₱120 per kilo'), set())
 
     def test_mobile_numbers_in_every_shape(self):
         for number in MOBILE:
@@ -179,8 +227,63 @@ class ChatSocketMaskTests(APITestCase):
         await ws.receive_json_from()
         with mock.patch('notifications.services.NotificationService.send_notification'):
             await ws.send_json_to({'type': 'message', 'message_type': 'text', 'content': 'Call 0917-123-4567'})
-            got = await ws.receive_json_from(timeout=5)
-        self.assertEqual(got['message']['content'], f'Call {PHONE_HIDDEN}')
+            got = [await ws.receive_json_from(timeout=5), await ws.receive_json_from(timeout=5)]
+        by_type = {g['type']: g for g in got}
+        self.assertEqual(by_type['message']['message']['content'], f'Call {PHONE_HIDDEN}')
+        # The sender alone gets a gentle one-line notice; never a ban.
+        self.assertEqual(by_type['notice']['code'], 'CONTACT_HIDDEN')
+        self.assertTrue(await sync_to_async(lambda: self.buyer.contact_share_attempts.filter(kind='phone').exists())())
         await ws.disconnect()
         saved = await sync_to_async(lambda: Message.objects.get().content)()
         self.assertEqual(saved, 'Call 0917-123-4567')
+
+
+class AttemptAndReportTests(TestCase):
+
+    def setUp(self):
+        self.farm = seller('farm5@mask.test')
+        self.p = product(self.farm, commodity())
+        self.buyer = user('buyer5@mask.test')
+        self.conv = Conversation.objects.create(buyer=self.buyer, farmer=self.farm.user)
+        self.api = APIClient()
+        self.api.force_authenticate(self.buyer)
+
+    def _send(self, text):
+        with mock.patch('notifications.services.NotificationService.send_notification'):
+            return self.api.post(f'/api/chat/conversations/{self.conv.pk}/messages/', {'content': text}, format='json')
+
+    def test_attempt_is_counted_without_text_and_the_sender_is_warned(self):
+        from .contact_mask import CONTACT_WARNING
+        from .models import ContactShareAttempt
+
+        r = self._send('FB: Juan Dela Cruz or 0917 123 4567')
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.data['contact_warning'], CONTACT_WARNING)
+        rows = ContactShareAttempt.objects.filter(user=self.buyer)
+        self.assertEqual(sorted(rows.values_list('kind', flat=True)), ['phone', 'social'])
+        self.assertNotIn('contact_warning', self._send('How fresh is it?').data)
+        make_order(self.buyer, self.farm, self.p, Order.Status.COMPLETED)
+        self.assertNotIn('contact_warning', self._send('Text me 09171234567').data)  # unlocked: not counted
+        self.assertEqual(rows.count(), 2)
+
+    def test_staff_pages_render_and_export(self):
+        from django.utils import timezone
+
+        self._send('IG: @juan.farm')
+        make_order(self.buyer, self.farm, self.p, Order.Status.COMPLETED)
+        Order.objects.filter(user=self.buyer).update(completed_at=timezone.now() - timezone.timedelta(days=60),
+                                                    created_at=timezone.now() - timezone.timedelta(days=60))
+        type(self.buyer).objects.filter(pk__in=[self.buyer.pk, self.farm.user_id]).update(last_login=timezone.now())
+        staff = user('boss@mask.test', is_staff=True, is_superuser=True)
+        c = APIClient()
+        c.force_login(staff)
+        top = c.get('/admin/chat/contactshareattempt/top/')
+        self.assertEqual(top.status_code, 200)
+        self.assertContains(top, 'buyer5@mask.test')
+        self.assertNotContains(top, 'juan.farm')  # the text is never kept
+        leak = c.get('/admin/chat/contactshareattempt/leakage/')
+        self.assertContains(leak, self.farm.shop_name)
+        csv = c.get('/admin/chat/contactshareattempt/leakage/?format=csv')
+        self.assertEqual(csv['Content-Type'], 'text/csv; charset=utf-8')
+        self.assertIn(self.farm.shop_name, csv.content.decode('utf-8'))
+        self.assertEqual(APIClient().get('/admin/chat/contactshareattempt/top/').status_code, 302)

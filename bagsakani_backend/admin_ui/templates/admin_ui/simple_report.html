@@ -1,0 +1,31 @@
+{% extends "admin/base_site.html" %}
+{% comment %}A plain staff report: intro, optional filters, one table, optional CSV link. Context:
+  title, intro, rows (list of lists), columns (list), csv_url, filters (list of {name,label,value,options}).{% endcomment %}
+{% block content %}
+<div id="content-main">
+  {% if intro %}<p style="max-width:60em">{{ intro }}</p>{% endif %}
+  {% if filters %}
+  <form method="get" style="margin:12px 0">
+    {% for f in filters %}
+      <label>{{ f.label }}
+        {% if f.options %}
+        <select name="{{ f.name }}">{% for o in f.options %}<option value="{{ o.0 }}" {% if o.0|stringformat:"s" == f.value|stringformat:"s" %}selected{% endif %}>{{ o.1 }}</option>{% endfor %}</select>
+        {% else %}<input name="{{ f.name }}" value="{{ f.value }}" size="10">{% endif %}
+      </label>
+    {% endfor %}
+    <button type="submit" class="button">Show</button>
+  </form>
+  {% endif %}
+  {% if csv_url %}<p><a class="button" href="{{ csv_url }}">Download CSV</a>{% if pdf_url %} <a class="button" href="{{ pdf_url }}">Download PDF</a>{% endif %}</p>{% endif %}
+  {% for section in sections %}
+    {% if section.title %}<h2>{{ section.title }}</h2>{% endif %}
+    <table>
+      <thead><tr>{% for c in section.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in section.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+        {% empty %}<tr><td colspan="{{ section.columns|length }}">Nothing to show.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  {% endfor %}
+</div>
+{% endblock %}

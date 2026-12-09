@@ -1,6 +1,8 @@
 """
-Phone numbers and email addresses in chat stay hidden until the two people
-have one paid order together.
+Phone numbers, email addresses and chat-app contacts (Facebook / Messenger,
+WhatsApp, Viber, Telegram, Instagram, TikTok links and "FB: ..." handles, and
+numbers written out in words) in chat stay hidden until the two people have
+one paid order together.
 
 Why: a buyer and a farmer who swap numbers before any order is paid can
 take the deal outside BagsakAni, where nobody protects the buyer's money or
@@ -62,12 +64,78 @@ _EMAIL_RE = re.compile(
 )
 
 
+CONTACT_HIDDEN = '[contact hidden until an order is paid]'
+
+# Links to chat apps and social profiles: facebook.com/juan, m.me/juan,
+# wa.me/63917..., t.me/juan, viber invite links, instagram, tiktok.
+_SOCIAL_LINK_RE = re.compile(
+    r'(?:https?://)?(?:www\.|web\.|m\.)?'
+    r'(?:facebook\.com|fb\.com|fb\.me|m\.me|messenger\.com|wa\.me|(?:api|chat)\.whatsapp\.com|whatsapp\.com'
+    r'|(?:invite\.)?viber\.com|vb\.me|t\.me|telegram\.me|instagram\.com|instagr\.am|(?:vm\.)?tiktok\.com)'
+    r'(?:/[^\s]*)?',
+    re.IGNORECASE,
+)
+# "FB: Juan Dela Cruz", "IG - juan.farm", "Viber=0917...", "GCash: Juan D."
+_APPS = (r'(?:fb|facebook|messenger|ig|insta|instagram|viber|whats\s?app|wa|telegram|tg|tiktok|tik\s?tok'
+         r'|gcash|g-cash|maya|paymaya|e-?mail)')
+_HANDLE_RE = re.compile(
+    r'\b' + _APPS + r'\s*(?:acc(?:oun)?t|name|id|no\.?|number)?\s*[:=]\s*'
+    r'@?[\w.\-]+(?:[ \t]+(?![\d])[A-Za-z][\w.\-]*){0,2}',
+    re.IGNORECASE,
+)
+# @juan.farm (not "@ 5pm", not an email: those go first).
+_AT_HANDLE_RE = re.compile(r'(?<![\w@])@(?=[\w.]*[A-Za-z])[A-Za-z0-9_.]{3,30}\b')
+
+# Numbers said in words, English, Filipino and Hiligaynon:
+# "zero nine one seven one two three ...", "sero siyam isa pito ...".
+_DIGIT_WORDS = {
+    'zero': 1, 'oh': 1, 'one': 1, 'two': 1, 'three': 1, 'four': 1, 'five': 1, 'six': 1, 'seven': 1,
+    'eight': 1, 'nine': 1,
+    'sero': 1, 'isa': 1, 'dalawa': 1, 'tatlo': 1, 'apat': 1, 'lima': 1, 'anim': 1, 'pito': 1, 'walo': 1,
+    'siyam': 1, 'syam': 1,
+    'duha': 1, 'anom': 1,
+}
+_WORD = r'(?:' + '|'.join(sorted(_DIGIT_WORDS, key=len, reverse=True)) + r')'
+_NUMBER_WORDS_RE = re.compile(
+    r'\b(?:' + _WORD + r'|\d+)(?:[\s,\-]+(?:' + _WORD + r'|\d+)){3,}\b', re.IGNORECASE)
+
+
+def _number_words(match):
+    tokens = re.findall(r'[A-Za-z]+|\d+', match.group(0))
+    words = sum(1 for t in tokens if not t.isdigit())
+    digits = sum(len(t) if t.isdigit() else 1 for t in tokens)
+    # Seven or more digits, at least three said as words (plain digits are the phone rule's job).
+    return CONTACT_HIDDEN if digits >= 7 and words >= 3 else match.group(0)
+
+
+def find_kinds(text):
+    """Which kinds of contact detail ``text`` holds: a subset of phone, email, social, number_words."""
+    kinds = set()
+    if not text:
+        return kinds
+    if _EMAIL_RE.search(text):
+        kinds.add('email')
+    rest = _EMAIL_RE.sub(' ', text)
+    if _SOCIAL_LINK_RE.search(rest) or _HANDLE_RE.search(rest) or _AT_HANDLE_RE.search(rest):
+        kinds.add('social')
+    rest = _AT_HANDLE_RE.sub(' ', _HANDLE_RE.sub(' ', _SOCIAL_LINK_RE.sub(' ', rest)))
+    if _PHONE_RE.search(rest):
+        kinds.add('phone')
+    if _NUMBER_WORDS_RE.sub(_number_words, rest) != rest:
+        kinds.add('number_words')
+    return kinds
+
+
 def mask_contacts(text):
-    """The text with every phone number and email replaced by a short notice."""
+    """The text with every phone number, email and chat-app contact replaced by a short notice."""
     if not text:
         return text
     text = _EMAIL_RE.sub(EMAIL_HIDDEN, text)
-    return _PHONE_RE.sub(PHONE_HIDDEN, text)
+    text = _SOCIAL_LINK_RE.sub(CONTACT_HIDDEN, text)
+    text = _HANDLE_RE.sub(CONTACT_HIDDEN, text)
+    text = _AT_HANDLE_RE.sub(CONTACT_HIDDEN, text)
+    text = _PHONE_RE.sub(PHONE_HIDDEN, text)
+    return _NUMBER_WORDS_RE.sub(_number_words, text)
 
 
 def has_contacts(text):
@@ -98,6 +166,27 @@ def contacts_visible(conversation, cache=None):
     if cache is not None:
         cache[key] = visible
     return visible
+
+
+CONTACT_WARNING = 'For your safety, contact details show after the first paid order.'
+
+
+def record_attempts(message):
+    """
+    After a message is saved: if it holds contact details the other person
+    cannot see yet, keep one ContactShareAttempt per kind (no text) and return
+    the warning for the sender; else ''. Never blocks the message.
+    """
+    from .models import ContactShareAttempt
+
+    kinds = find_kinds(message.content)
+    if not kinds or contacts_visible(message.conversation):
+        return ''
+    ContactShareAttempt.objects.bulk_create([
+        ContactShareAttempt(user_id=message.sender_id, conversation_id=message.conversation_id, kind=k)
+        for k in sorted(kinds)
+    ])
+    return CONTACT_WARNING
 
 
 def shown_text(message, viewer=None, cache=None):

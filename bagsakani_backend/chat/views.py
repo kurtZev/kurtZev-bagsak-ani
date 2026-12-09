@@ -139,6 +139,9 @@ class MessageListCreateView(generics.ListCreateAPIView):
 
         read_serializer = MessageSerializer(msg, context={'request': request})
         serialized_data = read_serializer.data
+        from .contact_mask import record_attempts
+
+        warning = record_attempts(msg)
 
         # Broadcast message to Channels group so WebSocket connected clients receive it
         channel_layer = get_channel_layer()
@@ -185,6 +188,8 @@ class MessageListCreateView(generics.ListCreateAPIView):
                 msg.id,
             )
 
+        if warning:
+            serialized_data = {**serialized_data, 'contact_warning': warning}
         return Response(serialized_data, status=status.HTTP_201_CREATED)
 
 
