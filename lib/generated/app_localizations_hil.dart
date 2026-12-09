@@ -9435,7 +9435,7 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get checkoutReviewedTick =>
-      'Gin-usisa ko ang order ko: ang mga butang, kadamuon, paano ini maabot, kag pila ka adlaw magdugay ang presko nga produkto.';
+      'Gin-usisa ko ang order ko kag ang mga pahanumdom sa ibabaw.';
 
   @override
   String get checkoutBeforeYouOrder => 'Antes ka mag-order';

@@ -1071,7 +1071,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                   const SizedBox(width: AppSpace.sm),
 
-                  // 🏪 VISIT SHOP
+                  // 🏪 VISIT SHOP. With large text only the shop icon (named for
+                  // screen readers), so the farm's name keeps its room.
+                  if (MediaQuery.textScalerOf(context).scale(10) > 13)
+                    IconButton.filledTonal(
+                      onPressed: _visitShop,
+                      tooltip: l10n.shop,
+                      icon: const Icon(Icons.storefront_outlined),
+                    )
+                  else
                   PressScale(child: TextButton.icon(
                     onPressed: _visitShop,
                     style: TextButton.styleFrom(

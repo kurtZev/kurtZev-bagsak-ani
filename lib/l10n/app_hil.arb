@@ -2486,7 +2486,7 @@
   "quickSellSrp": "SRP sang gobyerno (pinakamataas nga presyo): {price} kada {unit}",
   "productMarketCompare": "Presyo sa merkado {market} kada {unit}. Makatipid ka sang {save}.",
   "productConditionNote": "Halin sa mangunguma: {note}",
-  "checkoutReviewedTick": "Gin-usisa ko ang order ko: ang mga butang, kadamuon, paano ini maabot, kag pila ka adlaw magdugay ang presko nga produkto.",
+  "checkoutReviewedTick": "Gin-usisa ko ang order ko kag ang mga pahanumdom sa ibabaw.",
   "checkoutBeforeYouOrder": "Antes ka mag-order",
   "checkoutKeeps": "{name}: {keeps}",
   "payToAccount": "Magbayad sa account (GCash)",

@@ -4885,7 +4885,7 @@
       }
     }
   },
-  "checkoutReviewedTick": "I checked my order: the items, the amounts, how it reaches me, and how long fresh goods keep.",
+  "checkoutReviewedTick": "I checked my order and the notes above.",
   "checkoutBeforeYouOrder": "Before you order",
   "checkoutKeeps": "{name}: {keeps}",
   "@checkoutKeeps": {

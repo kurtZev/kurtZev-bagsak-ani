@@ -9404,7 +9404,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get checkoutReviewedTick =>
-      'Nasuri ko ang order ko: ang mga item, dami, paano ito darating, at gaano katagal tatagal ang sariwang paninda.';
+      'Nasuri ko ang order ko at ang mga paalala sa itaas.';
 
   @override
   String get checkoutBeforeYouOrder => 'Bago ka mag-order';

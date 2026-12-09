@@ -15782,7 +15782,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkoutReviewedTick.
   ///
   /// In en, this message translates to:
-  /// **'I checked my order: the items, the amounts, how it reaches me, and how long fresh goods keep.'**
+  /// **'I checked my order and the notes above.'**
   String get checkoutReviewedTick;
 
   /// No description provided for @checkoutBeforeYouOrder.

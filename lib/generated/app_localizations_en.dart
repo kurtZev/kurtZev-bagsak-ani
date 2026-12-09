@@ -9354,8 +9354,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get checkoutReviewedTick =>
-      'I checked my order: the items, the amounts, how it reaches me, and how long fresh goods keep.';
+  String get checkoutReviewedTick => 'I checked my order and the notes above.';
 
   @override
   String get checkoutBeforeYouOrder => 'Before you order';

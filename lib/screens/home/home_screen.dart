@@ -1,3 +1,4 @@
+import '../../widgets/no_break_text.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 
@@ -581,14 +582,29 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // HEADER — greeting, then Cart, Messages and Notifications.
+        // HEADER — greeting, then Cart, Messages and Notifications. With
+        // large text (older eyes) the icons go on top and the greeting gets
+        // the whole width, instead of "Kamu/sta, L…".
+        if (MediaQuery.textScalerOf(context).scale(10) > 13) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              ReadAloudButton(
+                parts: () => [
+                  TextPart(l10n.hello(greetingName)),
+                  PhrasePart('buy.help', (s) => s.buyHomeSpoken),
+                ],
+              ),
+              TopNavActions(),
+            ],
+          ),
+          NoBreakText(l10n.hello(greetingName), style: context.text.titleLarge),
+        ] else
         Row(
           children: [
             Expanded(
-              child: Text(
+              child: NoBreakText(
                 l10n.hello(greetingName),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: context.text.titleLarge,
               ),
             ),

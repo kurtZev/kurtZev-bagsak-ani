@@ -1,3 +1,4 @@
+import '../../widgets/no_break_text.dart';
 import '../../widgets/freshness_fact_chip.dart';
 import '../../repositories/women_repository.dart';
 import 'package:flutter/material.dart';
@@ -145,6 +146,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final total = subtotal - memberDiscount + shipping;
 
     final isDesktop = Responsive.isDesktop(context);
+    // Pinned on a phone, except with large text: there the tick and button
+    // would cover half the screen, so they end the page instead.
+    final pinButton = !isDesktop && MediaQuery.textScalerOf(context).scale(10) <= 13;
 
     // While the order is being placed, Back waits: leaving mid-request would
     // place the order without ever showing its confirmation.
@@ -153,7 +157,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: Scaffold(
       backgroundColor: AppColors.primaryBackground,
       // On phones Place Order stays pinned at the bottom, always in reach.
-      bottomNavigationBar: isDesktop
+      bottomNavigationBar: !pinButton
           ? null
           : SafeArea(
               top: false,
@@ -265,6 +269,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 total: total,
                                 hasWeightedItems: selectedItems.any((i) => isWeightUnit(i.product.unit)),
                               ),
+                              if (!pinButton) ...[
+                                const SizedBox(height: AppSpace.lg),
+                                _buildPlaceOrderButton(context, cart, addresses),
+                              ],
                             ],
                           ),
                   ),
@@ -1026,7 +1034,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(
-                child: Text(
+                child: NoBreakText(
                   l10n.total,
                   style: context.text.titleLarge,
                 ),
@@ -1052,7 +1060,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
-          child: Text(label, style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body)),
+          child: NoBreakText(label, maxLines: 3, style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body)),
         ),
         const SizedBox(width: AppSpace.md),
         Flexible(
