@@ -314,6 +314,9 @@ R2_ENDPOINT = f'https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com' if R2_ACCOUNT_
 R2_MEDIA_BUCKET = os.getenv('R2_MEDIA_BUCKET', 'bagsakani-media')
 R2_PRIVATE_BUCKET = os.getenv('R2_PRIVATE_BUCKET', 'bagsakani-private')
 R2_MEDIA_BASE_URL = os.getenv('R2_MEDIA_BASE_URL', 'https://bagsakani-media.pages.dev')
+# Shared with the Cloudflare Worker that triggers timed jobs (config.cron).
+CRON_SECRET = os.getenv('CRON_SECRET', '')
+
 R2_STORAGE_CONFIGURED = bool(R2_ACCOUNT_ID and R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY)
 
 # Tests always use a throwaway local MEDIA_ROOT (see accounts/products

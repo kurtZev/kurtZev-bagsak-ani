@@ -1,0 +1,40 @@
+{
+  // BagsakAni backend (Django) on Cloudflare Containers.
+  // Account: sptech.corp (44842ed2...). Needs the Workers Paid plan.
+  // Deploy: HOME=$HOME/.cf-sptech npx wrangler deploy   (Docker must be running)
+  // Secrets: HOME=$HOME/.cf-sptech npx wrangler secret put NAME  (see README.md)
+  "name": "bagsakani-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "account_id": "44842ed2d7fc72e97d94d9cd0c6bacfd",
+  "observability": { "enabled": true },
+  "containers": [
+    {
+      "class_name": "Backend",
+      "image": "../bagsakani_backend/Dockerfile",
+      "image_build_context": "../bagsakani_backend",
+      "instance_type": "basic",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "BACKEND", "class_name": "Backend" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Backend"] }],
+  "triggers": { "crons": ["0 2 * * *", "15 * * * *", "*/10 * * * *"] },
+  // Non-secret settings. Secrets (SECRET_KEY, DATABASE_URL, R2 keys,
+  // CRON_SECRET, FIREBASE_SERVICE_ACCOUNT_JSON, ...) go in with `secret put`.
+  "vars": {
+    "DEBUG": "False",
+    "TIME_ZONE": "Asia/Manila",
+    "ALLOWED_HOSTS": "bagsakani-api.smartpathtech.app,bagsakani-api.sptech-corp.workers.dev,container,localhost",
+    "CSRF_TRUSTED_ORIGINS": "https://bagsakani-api.smartpathtech.app",
+    "CORS_ALLOWED_ORIGINS": "https://bagsakani.smartpathtech.app",
+    "CORS_ALLOW_ALL_ORIGINS": "False",
+    "TRUSTED_PROXY_COUNT": "1",
+    "R2_ACCOUNT_ID": "44842ed2d7fc72e97d94d9cd0c6bacfd",
+    "R2_MEDIA_BUCKET": "bagsakani-media",
+    "R2_PRIVATE_BUCKET": "bagsakani-private",
+    "R2_MEDIA_BASE_URL": "https://bagsakani-media.pages.dev"
+  }
+}

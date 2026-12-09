@@ -10,6 +10,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+from config.cron import run_cron
 from config.health import healthz
 from config.throttling import rate_limit_admin_login
 
@@ -18,6 +19,7 @@ admin.site.login = rate_limit_admin_login(admin.site.login)
 
 urlpatterns = [
     path('healthz', healthz, name='healthz'),
+    path('internal/cron/<slug:job>/', run_cron, name='internal-cron'),
     path('admin/', admin.site.urls),
     path('api/auth/', include('accounts.urls_auth')),
     path('api/users/', include('accounts.urls_users')),
