@@ -1,7 +1,7 @@
 {% extends "producers/base.html" %}
 {% block title %}Official list{% endblock %}
 {% block content %}
-<h1>Official list{% if mao %}: {{ mao.municipality.name }}{% endif %}</h1>
+<h1>Official list{% if mao %}: {{ mao.scope_name }}{% endif %}</h1>
 <div class="card">
   <strong>Upload a list</strong>
   <p class="muted">RSBSA, FishR, BoatR or a co-op roster, as a CSV file. Uploading the same list again only adds new names and updates changed ones; nothing is duplicated.
@@ -9,7 +9,8 @@
   <p class="muted"><strong>Data privacy:</strong> these lists are personal data. Upload them only under a data-sharing agreement between your LGU / DA and BagsakAni (Data Privacy Act, RA 10173). The list is never shown in the BagsakAni app; only your office{% if portal == 'ops' %} and the BagsakAni admin{% endif %} can see it here.</p>
   <form method="post" enctype="multipart/form-data">{% csrf_token %}
     {{ form.non_field_errors }}
-    {% if portal == 'ops' %}<label>Town</label>{{ form.municipality }}<label>Source</label>{{ form.source }}{% endif %}
+    {% if form.municipality.is_hidden %}{{ form.municipality }}{% else %}<label>Town</label>{{ form.municipality }}{% endif %}
+    {% if portal == 'ops' %}<label>Source</label>{{ form.source }}{% endif %}
     <label>Which list</label>{{ form.registry_type }}
     <label>CSV file</label>{{ form.file }}
     <p><button class="btn primary">Upload</button></p>
@@ -24,8 +25,8 @@
 <form method="get" class="row" style="justify-content:flex-start"><input type="search" name="q" value="{{ q }}" placeholder="Name or number"><button class="btn plain">Search</button></form>
 <p class="muted">{{ total }} on the list{% if q %} matching "{{ q }}"{% endif %}{% if total > 100 %}; showing the first 100{% endif %}.</p>
 <table>
-  <tr><th>Name</th><th>List</th><th>Number</th><th>Barangay</th>{% if portal == 'ops' %}<th>Town</th>{% endif %}</tr>
-  {% for e in entries %}<tr><td>{{ e.full_name }}</td><td>{{ e.registry_type }}</td><td>{{ e.reference_number }}</td><td>{{ e.barangay }}</td>{% if portal == 'ops' %}<td>{{ e.municipality.name }}</td>{% endif %}</tr>{% endfor %}
+  <tr><th>Name</th><th>List</th><th>Number</th><th>Barangay</th>{% if portal == 'ops' or mao.level != 'MAO' %}<th>Town</th>{% endif %}</tr>
+  {% for e in entries %}<tr><td>{{ e.full_name }}</td><td>{{ e.registry_type }}</td><td>{{ e.reference_number }}</td><td>{{ e.barangay }}</td>{% if portal == 'ops' or mao.level != 'MAO' %}<td>{{ e.municipality.name }}</td>{% endif %}</tr>{% endfor %}
 </table>
 
 {% if imports %}

@@ -1,0 +1,30 @@
+{% extends "producers/base.html" %}
+{% block title %}Market prices{% endblock %}
+{% block content %}
+<h1>Local market prices</h1>
+<p class="muted">Prices you see in the markets of your area. BagsakAni shows them to farmers as the local price, next to the DA price.</p>
+<div class="card">
+  <strong>Add a price</strong>
+  <form method="post">{% csrf_token %}<input type="hidden" name="do" value="add">
+    {{ form.non_field_errors }}
+    {% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field.errors }}{{ field }}{% endif %}{% endfor %}
+    <p><button class="btn primary">Save price</button></p>
+  </form>
+</div>
+<div class="card">
+  <strong>Upload many prices (CSV)</strong>
+  <p class="muted">Columns: commodity_code, market_name, date (YYYY-MM-DD), unit, low, high, prevailing, note. <a href="{% url 'producers_portal:prices_template' %}">Download the template</a>. The same product, market, day and unit again updates the price.</p>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="do" value="upload">
+    {% for field in upload %}{% if field.is_hidden %}{{ field }}{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field.errors }}{{ field }}{% endif %}{% endfor %}
+    <p><button class="btn plain">Upload</button></p>
+  </form>
+</div>
+<h2>Recent</h2>
+<table>
+  <tr><th>Date</th><th>Product</th><th>Market</th><th>Town</th><th>Low</th><th>High</th><th>Most common</th><th>By</th></tr>
+  {% for r in reports %}
+  <tr><td>{{ r.observed_on|date:"M d" }}</td><td>{{ r.commodity.name_en }}</td><td>{{ r.market_name }}</td><td>{{ r.municipality.name }}</td>
+  <td>{{ r.price_low|default:"" }}</td><td>{{ r.price_high|default:"" }}</td><td>{{ r.price_prevailing|default:"" }}</td><td>per {{ r.unit }} · {{ r.reporter_level }}</td></tr>
+  {% empty %}<tr><td colspan="8">No prices yet.</td></tr>{% endfor %}
+</table>
+{% endblock %}

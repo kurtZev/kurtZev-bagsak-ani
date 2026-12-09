@@ -1,4 +1,5 @@
 import io
+import os
 import shutil
 import tempfile
 from datetime import date, datetime, timedelta
@@ -8,7 +9,7 @@ from unittest import mock
 from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import serializers
@@ -20,7 +21,8 @@ from sellers.models import SellerProfile
 
 from . import gate, registry, services
 from .models import (
-    MAOStaff, Municipality, ProducerSettings, ProducerVerification as PV, RegistryEntry,
+    Barangay, LocalPriceReport, Municipality, OfficeStaff, ProducerSettings, ProducerVerification as PV,
+    Province, Region, RegistryEntry,
 )
 
 _MEDIA = tempfile.mkdtemp(prefix='producers-tests-')
@@ -45,15 +47,37 @@ class Base(TestCase):
         shutil.rmtree(_MEDIA, ignore_errors=True)
 
     def setUp(self):
-        self.dingle = Municipality.objects.create(name='Dingle', province='Iloilo', is_active=True)
-        self.dumangas = Municipality.objects.create(name='Dumangas', province='Iloilo', is_active=True)
-        self.closed = Municipality.objects.create(name='Malay', province='Aklan', is_active=False)
+        self.wv = Region.objects.create(code='0600000000', name='Region VI (Western Visayas)')
+        self.nir = Region.objects.create(code='1800000000', name='Negros Island Region (NIR)')
+        self.iloilo = Province.objects.create(code='0603000000', name='Iloilo', region=self.wv)
+        self.aklan = Province.objects.create(code='0600400000', name='Aklan', region=self.wv)
+        self.negocc = Province.objects.create(code='1804500000', name='Negros Occidental', region=self.nir)
+        self.dingle = self.town('Dingle', '0603018000', self.iloilo, True)
+        self.dumangas = self.town('Dumangas', '0603020000', self.iloilo, True)
+        self.closed = self.town('Malay', '0600413000', self.aklan, False)
+        self.iloilo_city = Municipality.objects.create(
+            name='City of Iloilo', province='Iloilo', region=self.wv.name, psgc_code='0631000000',
+            psgc_region=self.wv, psgc_province=None, kind=Municipality.Kind.HUC, is_active=True,
+        )
+        self.bago = self.town('City of Bago', '1804502000', self.negocc, True)
+        self.poblacion = Barangay.objects.create(code='0603018001', name='Poblacion', municipality=self.dingle)
         self.mao_user = User.objects.create_user(email='mao@dingle.gov.ph', name='Dingle MAO', password='pw-Strong-123')
-        self.mao = MAOStaff.objects.create(user=self.mao_user, municipality=self.dingle, role=MAOStaff.Role.HEAD)
+        self.mao = OfficeStaff.objects.create(user=self.mao_user, municipality=self.dingle, role=OfficeStaff.Role.HEAD)
         self.other_mao_user = User.objects.create_user(email='mao@dumangas.gov.ph', name='Dumangas MAO', password='pw-Strong-123')
-        MAOStaff.objects.create(user=self.other_mao_user, municipality=self.dumangas)
+        OfficeStaff.objects.create(user=self.other_mao_user, municipality=self.dumangas)
         self.admin = User.objects.create_superuser(email='boss@bagsakani.ph', name='Boss', password='pw-Strong-123')
         self.farmer, self.seller = self.make_farmer('juan@example.com', 'Juan Dela Cruz')
+
+    def town(self, name, code, province, active):
+        return Municipality.objects.create(
+            name=name, province=province.name, region=province.region.name, psgc_code=code,
+            psgc_region=province.region, psgc_province=province, is_active=active,
+        )
+
+    def office(self, email, **scope):
+        user = User.objects.create_user(email=email, name=email.split('@')[0], password='pw-Strong-123')
+        OfficeStaff.objects.create(user=user, **scope)
+        return user
 
     def make_farmer(self, email, name):
         user = User.objects.create_user(email=email, name=name, password='pw-Strong-123')
@@ -87,10 +111,11 @@ class RoutingAndMatchingTests(Base):
         self.assertEqual(v.reference_last4, '0001')
 
     def test_town_without_mao_goes_straight_to_admin(self):
-        quiet = Municipality.objects.create(name='Banate', province='Iloilo', is_active=True)
+        quiet = self.town('Banate', '0603007000', self.iloilo, True)
         v = self.submit(municipality=quiet)
         self.assertEqual(v.route, PV.Route.ADMIN)
-        self.assertEqual(v.escalation_reason, PV.EscalationReason.NO_MAO)
+        # No MAO and Iloilo has no PAO in this test either: the admin is told both were missing.
+        self.assertEqual(v.escalation_reason, PV.EscalationReason.NO_PAO)
 
     def test_one_open_case_per_person(self):
         self.submit()
@@ -236,10 +261,11 @@ class EscalationAndExpiryTests(Base):
         self.mao.save()
         services.escalate_overdue()
         v.refresh_from_db()
-        self.assertEqual(v.escalation_reason, PV.EscalationReason.NO_MAO)
+        self.assertEqual((v.route, v.escalation_reason), (PV.Route.ADMIN, PV.EscalationReason.NO_PAO))
 
     def test_mao_can_send_to_admin(self):
-        v = services.send_to_admin(self.submit(), self.mao_user, 'Farms in Pototan.')
+        v = services.send_up(self.submit(), self.mao_user, 'Farms in Pototan.')
+        self.assertEqual(v.route, PV.Route.ADMIN)  # no PAO in Iloilo in this test
         self.assertEqual(v.escalation_reason, PV.EscalationReason.MAO_REQUEST)
 
     def test_provisional_expiry_pauses_selling(self):
@@ -357,7 +383,10 @@ class AppApiTests(Base):
 
     def test_municipalities_only_open_towns(self):
         names = {m['name'] for m in APIClient().get('/api/producers/municipalities/').json()}
-        self.assertEqual(names, {'Dingle', 'Dumangas'})
+        self.assertEqual(names, {'Dingle', 'Dumangas', 'City of Iloilo', 'City of Bago'})
+        body = APIClient().get(f'/api/producers/municipalities/?province_id={self.iloilo.pk}').json()
+        self.assertEqual({m['name'] for m in body}, {'Dingle', 'Dumangas'})
+        self.assertEqual(body[0]['region_id'], self.wv.pk)
 
     def test_status_before_anything(self):
         body = self.client.get('/api/producers/verification/').json()
@@ -481,11 +510,15 @@ class PortalTests(Base):
 
     def test_mao_registry_upload_is_own_town(self):
         self.client.force_login(self.mao_user)
-        response = self.client.post('/mao/official-list/', {
-            'registry_type': 'RSBSA',
-            'file': csv_file('reference_number,full_name\nA-1,Ana Lim\n'),
-            # A municipality field is ignored for the MAO form.
+        # Another town's id (tampered hidden field) is refused.
+        self.client.post('/mao/official-list/', {
+            'registry_type': 'RSBSA', 'file': csv_file('reference_number,full_name\nA-1,Ana Lim\n'),
             'municipality': self.dumangas.pk,
+        })
+        self.assertFalse(RegistryEntry.objects.exists())
+        response = self.client.post('/mao/official-list/', {
+            'registry_type': 'RSBSA', 'file': csv_file('reference_number,full_name\nA-1,Ana Lim\n'),
+            'municipality': self.dingle.pk,
         })
         self.assertEqual(response.status_code, 200)
         entry = RegistryEntry.objects.get()
@@ -495,19 +528,19 @@ class PortalTests(Base):
     def test_ops_invites_staff_with_set_password_link(self):
         self.client.force_login(self.admin)
         response = self.client.post('/ops/producers/staff/', {
-            'do': 'invite', 'email': 'NEW@Banate.gov.ph', 'name': 'New Officer',
+            'do': 'invite', 'email': 'NEW@Banate.gov.ph', 'name': 'New Officer', 'level': 'MAO',
             'municipality': self.closed.pk, 'role': 'OFFICER',
         })
         self.assertEqual(response.status_code, 200)
         self.assertIn('/mao/set-password/', response.content.decode())
-        member = MAOStaff.objects.get(user__email='new@banate.gov.ph')
+        member = OfficeStaff.objects.get(user__email='new@banate.gov.ph')
         self.assertEqual(member.municipality, self.closed)
         self.assertFalse(member.user.is_staff)
 
     def test_invite_never_resets_an_existing_password(self):
         self.client.force_login(self.admin)
         response = self.client.post('/ops/producers/staff/', {
-            'do': 'invite', 'email': self.farmer.email, 'name': 'Juan', 'municipality': self.closed.pk, 'role': 'OFFICER',
+            'do': 'invite', 'email': self.farmer.email, 'name': 'Juan', 'level': 'MAO', 'municipality': self.closed.pk, 'role': 'OFFICER',
         }, follow=True)
         self.assertNotIn('/mao/set-password/', response.content.decode())
 
@@ -556,21 +589,375 @@ class AccountDeletionTests(Base):
     def test_deleted_mao_loses_access(self):
         from accounts.deletion import delete_account
         delete_account(self.mao_user)
-        self.assertFalse(MAOStaff.objects.get(pk=self.mao.pk).is_active)
+        self.assertFalse(OfficeStaff.objects.get(pk=self.mao.pk).is_active)
 
 
-class SeedTests(TestCase):
+class OfficeChainTests(Base):
+    """MAO -> PAO -> admin, plus the DA regional office."""
 
-    def test_seed_is_idempotent_and_opens_pilot_towns(self):
-        call_command('seed_municipalities', stdout=io.StringIO())
-        count = Municipality.objects.count()
-        call_command('seed_municipalities', stdout=io.StringIO())
-        self.assertEqual(Municipality.objects.count(), count)
-        self.assertEqual(Municipality.objects.filter(province='Iloilo').count(), 44)
-        self.assertEqual(Municipality.objects.filter(province='Aklan').count(), 17)
-        self.assertEqual(Municipality.objects.filter(province='Antique').count(), 18)
-        self.assertEqual(Municipality.objects.filter(province='Capiz').count(), 17)
-        self.assertEqual(Municipality.objects.filter(province='Guimaras').count(), 5)
-        open_towns = set(Municipality.objects.filter(is_active=True).values_list('name', flat=True))
-        from config.district4_boundaries import ILOILO_4TH_DISTRICT_NAMES
-        self.assertEqual(open_towns, set(ILOILO_4TH_DISTRICT_NAMES))
+    def setUp(self):
+        super().setUp()
+        self.pao_user = self.office('pao@iloilo.gov.ph', level='PAO', province=self.iloilo)
+        self.da_user = self.office('da6@da.gov.ph', level='DA_REGION', region=self.wv)
+        self.banate = self.town('Banate', '0603007000', self.iloilo, True)
+
+    def test_town_without_mao_goes_to_the_pao(self):
+        v = self.submit(municipality=self.banate)
+        self.assertEqual((v.route, v.escalation_reason), (PV.Route.PAO, PV.EscalationReason.NO_MAO))
+        self.assertEqual(services.decide(v, self.pao_user, 'VERIFY').decided_by_role, 'PAO')
+
+    def test_no_mao_and_no_pao_goes_to_admin(self):
+        lezo = self.town('Lezo', '0600408000', self.aklan, True)
+        v = self.submit(municipality=lezo)
+        self.assertEqual((v.route, v.escalation_reason), (PV.Route.ADMIN, PV.EscalationReason.NO_PAO))
+
+    def test_independent_city_skips_the_pao(self):
+        v = self.submit(municipality=self.iloilo_city)
+        self.assertEqual((v.route, v.escalation_reason), (PV.Route.ADMIN, PV.EscalationReason.NO_MAO))
+        with self.assertRaises(services.NotAllowed):
+            services.decide(v, self.pao_user, 'VERIFY')  # the PAO does not cover a HUC
+        self.assertEqual(services.decide(v, self.da_user, 'VERIFY').decided_by_role, 'DA')
+
+    def test_sla_moves_one_level_per_run(self):
+        v = self.submit()
+        PV.objects.filter(pk=v.pk).update(submitted_at=timezone.now() - timedelta(days=8))
+        services.escalate_overdue()
+        v.refresh_from_db()
+        self.assertEqual((v.route, v.escalation_reason), (PV.Route.PAO, PV.EscalationReason.SLA))
+        self.assertEqual(services.escalate_overdue(), 0)  # the PAO gets its own SLA
+        PV.objects.filter(pk=v.pk).update(escalated_at=timezone.now() - timedelta(days=8))
+        services.escalate_overdue()
+        v.refresh_from_db()
+        self.assertEqual(v.route, PV.Route.ADMIN)
+
+    def test_pao_action_restarts_its_clock(self):
+        v = self.submit(municipality=self.banate)
+        PV.objects.filter(pk=v.pk).update(escalated_at=timezone.now() - timedelta(days=8))
+        services.start_review(v, self.pao_user)
+        self.assertEqual(services.escalate_overdue(), 0)
+
+    def test_send_up_twice(self):
+        v = services.send_up(self.submit(), self.mao_user)
+        self.assertEqual((v.route, v.escalation_reason), (PV.Route.PAO, PV.EscalationReason.MAO_REQUEST))
+        with self.assertRaises(services.InvalidAction):
+            services.send_up(v, self.mao_user)  # no longer the MAO's
+        v = services.send_up(v, self.pao_user)
+        self.assertEqual((v.route, v.escalation_reason), (PV.Route.ADMIN, PV.EscalationReason.PAO_REQUEST))
+
+    def test_pao_and_da_scopes(self):
+        aklan_pao = self.office('pao@aklan.gov.ph', level='PAO', province=self.aklan)
+        nir_da = self.office('da@nir.gov.ph', level='DA_REGION', region=self.nir)
+        v = self.submit()
+        for outsider in (aklan_pao, nir_da):
+            with self.assertRaises(services.NotAllowed):
+                services.decide(v, outsider, 'VERIFY')
+        other_user, other_seller = self.make_farmer('negros@example.com', 'Nena Negros')
+        bago_case = self.submit(user=other_user, seller=other_seller, municipality=self.bago)
+        self.assertEqual(services.decide(bago_case, nir_da, 'VERIFY').decided_by_role, 'DA')
+
+    def test_one_scope_per_level_enforced(self):
+        from django.db import IntegrityError
+        user = User.objects.create_user(email='x@x.ph', name='X', password='pw-Strong-123')
+        with self.assertRaises(IntegrityError):
+            OfficeStaff.objects.create(user=user, level='PAO', municipality=self.dingle)
+
+    def test_portal_scoping_by_level(self):
+        other_user, other_seller = self.make_farmer('aklan@example.com', 'Ana Aklan')
+        aklan_case = self.submit(user=other_user, seller=other_seller, municipality=self.closed, full_name='Ana Aklan')
+        dumangas_user, dumangas_seller = self.make_farmer('d@example.com', 'Dodong Dumangas')
+        dumangas_case = self.submit(
+            user=dumangas_user, seller=dumangas_seller, municipality=self.dumangas, full_name='Dodong Dumangas',
+        )
+        mine = self.submit()
+        self.client.force_login(self.pao_user)
+        page = self.client.get('/mao/').content.decode()
+        self.assertIn('Juan Dela Cruz', page)
+        self.assertIn('Dodong Dumangas', page)
+        self.assertNotIn('Ana Aklan', page)
+        self.assertEqual(self.client.get(f'/mao/case/{aklan_case.pk}/').status_code, 404)
+        self.assertEqual(self.client.get(f'/mao/case/{dumangas_case.pk}/').status_code, 200)
+        self.client.force_login(self.da_user)
+        page = self.client.get('/mao/').content.decode()
+        self.assertIn('Ana Aklan', page)
+        self.client.force_login(self.mao_user)
+        self.assertEqual(self.client.get(f'/mao/case/{dumangas_case.pk}/').status_code, 404)
+        self.assertEqual(self.client.get(f'/mao/case/{mine.pk}/').status_code, 200)
+
+    def test_portal_send_up(self):
+        v = self.submit()
+        self.client.force_login(self.mao_user)
+        self.client.post(f'/mao/case/{v.pk}/act/', {'action': 'SEND_UP', 'notes': 'Not sure.'})
+        v.refresh_from_db()
+        self.assertEqual(v.route, PV.Route.PAO)
+
+    def test_invite_pao_and_da(self):
+        self.client.force_login(self.admin)
+        self.client.post('/ops/producers/staff/', {
+            'do': 'invite', 'email': 'pao@capiz.gov.ph', 'name': 'Capiz PAO', 'level': 'PAO',
+            'province': self.aklan.pk, 'role': 'HEAD',
+        })
+        self.assertEqual(OfficeStaff.objects.get(user__email='pao@capiz.gov.ph').province, self.aklan)
+        response = self.client.post('/ops/producers/staff/', {
+            'do': 'invite', 'email': 'da@x.gov.ph', 'name': 'DA', 'level': 'DA_REGION', 'role': 'HEAD',
+        })
+        self.assertFalse(OfficeStaff.objects.filter(user__email='da@x.gov.ph').exists())
+        self.assertIn('Choose the area', response.content.decode())
+
+
+@override_settings(MEDIA_ROOT=_MEDIA)
+class GeographyApiTests(Base):
+
+    def test_regions_provinces_barangays(self):
+        client = APIClient()
+        self.assertEqual(len(client.get('/api/producers/regions/').json()), 2)
+        provinces = client.get(f'/api/producers/provinces/?region={self.nir.pk}').json()
+        self.assertEqual([p['name'] for p in provinces], ['Negros Occidental'])
+        barangays = client.get(f'/api/producers/barangays/?municipality={self.dingle.pk}&q=pob').json()
+        self.assertEqual(barangays, [{'id': self.poblacion.pk, 'code': '0603018001', 'name': 'Poblacion'}])
+        self.assertEqual(client.get('/api/producers/barangays/').json(), [])
+
+    def test_all_towns_needs_an_area_or_search(self):
+        client = APIClient()
+        self.assertEqual(client.get('/api/producers/municipalities/?all=1').json(), [])
+        names = {m['name'] for m in client.get(f'/api/producers/municipalities/?all=1&province_id={self.aklan.pk}').json()}
+        self.assertEqual(names, {'Malay'})
+
+    def _post(self, client, **extra):
+        data = {
+            'sectors': 'CROPS', 'id_type': 'RSBSA', 'reference_number': '06-30-1', 'full_name': 'Juan Dela Cruz',
+            'municipality_id': self.dingle.pk, 'id_photo': jpeg('id.jpg'), 'place_photo': jpeg('farm.jpg'),
+        }
+        data.update(extra)
+        return client.post('/api/producers/verification/', data, format='multipart')
+
+    def test_barangay_from_the_list(self):
+        client = APIClient()
+        client.force_authenticate(self.farmer)
+        bad = self.town('Zarraga', '0603047000', self.iloilo, True)
+        other = Barangay.objects.create(code='0603047001', name='Balud', municipality=bad)
+        self.assertEqual(self._post(client, barangay_id=other.pk).status_code, 400)
+        self.assertEqual(self._post(client).status_code, 400)  # neither picked nor typed
+        response = self._post(client, barangay_id=self.poblacion.pk)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()['verification']['barangay_id'], self.poblacion.pk)
+        self.assertEqual(PV.objects.get().barangay, 'Poblacion')
+
+    def test_barangay_typed_when_missing(self):
+        client = APIClient()
+        client.force_authenticate(self.farmer)
+        response = self._post(client, barangay='Bagong Sitio')
+        self.assertEqual(response.status_code, 201, response.content)
+        v = PV.objects.get()
+        self.assertIsNone(v.barangay_ref)
+        self.assertEqual(v.barangay, 'Bagong Sitio')
+
+
+class TownRolloutTests(Base):
+
+    def test_bulk_open_and_close_by_province_and_region(self):
+        self.client.force_login(self.admin)
+        self.client.post('/ops/producers/towns/', {'do': 'bulk', 'province': self.aklan.pk, 'is_active': '1'})
+        self.closed.refresh_from_db()
+        self.assertTrue(self.closed.is_active)
+        self.client.post('/ops/producers/towns/', {'do': 'bulk', 'region': self.wv.pk, 'is_active': '0'})
+        self.assertEqual(Municipality.objects.filter(psgc_region=self.wv, is_active=True).count(), 0)
+        self.assertTrue(Municipality.objects.get(pk=self.bago.pk).is_active)  # other region untouched
+        for url in ('/ops/producers/towns/', f'/ops/producers/towns/?region={self.wv.pk}',
+                    f'/ops/producers/towns/?region={self.wv.pk}&province={self.iloilo.pk}', '/ops/producers/towns/?q=din'):
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_office_staff_cannot_bulk_open(self):
+        self.client.force_login(self.mao_user)
+        self.assertEqual(
+            self.client.post('/ops/producers/towns/', {'do': 'bulk', 'region': self.wv.pk, 'is_active': '1'}).status_code, 403,
+        )
+
+
+class LocalPriceTests(Base):
+
+    def setUp(self):
+        super().setUp()
+        from catalog.models import Commodity
+        self.tomato = Commodity.objects.create(code='tomato', sector='CROPS', group='vegetables', name_en='Tomato')
+
+    def test_add_price_in_portal(self):
+        self.client.force_login(self.mao_user)
+        self.assertEqual(self.client.get('/mao/prices/').status_code, 200)
+        data = {'do': 'add', 'municipality': self.dingle.pk, 'commodity': self.tomato.pk, 'market_name': 'Dingle Market',
+                'observed_on': '2026-12-01', 'unit': 'kg', 'price_low': '60', 'price_high': '80', 'price_prevailing': '70'}
+        self.client.post('/mao/prices/', data)
+        self.client.post('/mao/prices/', {**data, 'price_prevailing': '75'})
+        report = LocalPriceReport.objects.get()
+        self.assertEqual((report.price_prevailing, report.reporter_level), (Decimal('75.00'), 'MAO'))
+
+    def test_mao_cannot_report_for_another_town(self):
+        self.client.force_login(self.mao_user)
+        self.client.post('/mao/prices/', {
+            'do': 'add', 'municipality': self.dumangas.pk, 'commodity': self.tomato.pk, 'market_name': 'X',
+            'observed_on': '2026-12-01', 'unit': 'kg', 'price_prevailing': '70',
+        })
+        self.assertFalse(LocalPriceReport.objects.exists())
+
+    def test_bad_price_order_refused(self):
+        self.client.force_login(self.mao_user)
+        self.client.post('/mao/prices/', {
+            'do': 'add', 'municipality': self.dingle.pk, 'commodity': self.tomato.pk, 'market_name': 'X',
+            'observed_on': '2026-12-01', 'unit': 'kg', 'price_low': '90', 'price_high': '80',
+        })
+        self.assertFalse(LocalPriceReport.objects.exists())
+
+    def test_csv_upload_by_pao_for_a_town_in_the_province(self):
+        pao = self.office('pao2@iloilo.gov.ph', level='PAO', province=self.iloilo)
+        self.client.force_login(pao)
+        text = ('commodity_code,market_name,date,unit,low,high,prevailing\n'
+                'tomato,Dumangas Market,2026-12-01,kg,55,75,65\n'
+                'unknown,Dumangas Market,2026-12-01,kg,1,2,1\n'
+                'tomato,Dumangas Market,2099-01-01,kg,1,2,1\n')
+        for _ in range(2):
+            self.client.post('/mao/prices/', {'do': 'upload', 'municipality': self.dumangas.pk, 'file': csv_file(text)})
+        report = LocalPriceReport.objects.get()
+        self.assertEqual((report.municipality, report.source, report.reporter_level), (self.dumangas, 'CSV', 'PAO'))
+        self.client.post('/mao/prices/', {'do': 'upload', 'municipality': self.closed.pk, 'file': csv_file(text)})
+        self.assertEqual(LocalPriceReport.objects.count(), 1)  # Aklan is outside this PAO's province
+        self.assertEqual(self.client.get('/mao/local-prices-template.csv').status_code, 200)
+
+
+class PsgcImportTests(TestCase):
+
+    ROWS = [
+        {'code': '0600000000', 'level': 'Reg', 'name': 'Region VI (Western Visayas)'},
+        {'code': '0603000000', 'level': 'Prov', 'name': 'Iloilo'},
+        {'code': '0603018000', 'level': 'Mun', 'name': 'Dingle', 'display_province': 'Iloilo'},
+        {'code': '0603018001', 'level': 'Bgy', 'name': 'Abangay', 'urban_rural': 'R'},
+        {'code': '0631000000', 'level': 'City', 'name': 'City of Iloilo', 'city_class': 'HUC', 'display_province': 'Iloilo'},
+        {'code': '0631000001', 'level': 'Bgy', 'name': 'Arevalo', 'urban_rural': 'U'},
+        {'code': '0603037000', 'level': 'City', 'name': 'City of Passi', 'city_class': 'CC', 'display_province': 'Iloilo'},
+        {'code': '0600600000', 'level': 'Prov', 'name': 'Antique'},
+        {'code': '0600618000', 'level': 'Mun', 'name': 'San Jose', 'display_province': 'Antique'},
+        {'code': '1300000000', 'level': 'Reg', 'name': 'National Capital Region (NCR)'},
+        {'code': '1380600000', 'level': 'City', 'name': 'City of Manila', 'city_class': 'HUC', 'display_province': 'Metro Manila'},
+        {'code': '1380601000', 'level': 'SubMun', 'name': 'Tondo I/II'},
+        {'code': '1380601001', 'level': 'Bgy', 'name': 'Barangay 1', 'urban_rural': 'U'},
+    ]
+
+    def rows(self, **changes):
+        out = []
+        for r in self.ROWS:
+            row = {'city_class': '', 'display_province': '', 'urban_rural': '', **r}
+            row.update(changes.get(r['code'], {}))
+            out.append(row)
+        return out
+
+    def test_levels_parents_and_special_cases(self):
+        from . import psgc
+        report = psgc.import_rows(self.rows(), '3Q-2026')
+        self.assertEqual((report['regions'], report['provinces'], report['towns'], report['barangays']), (2, 2, 5, 3))
+        iloilo_city = Municipality.objects.get(psgc_code='0631000000')
+        self.assertIsNone(iloilo_city.psgc_province)
+        self.assertEqual((iloilo_city.province, iloilo_city.kind), ('Iloilo', 'HUC'))
+        self.assertEqual(Municipality.objects.get(psgc_code='0603018000').psgc_province.name, 'Iloilo')
+        self.assertEqual(Barangay.objects.get(code='1380601001').municipality.name, 'City of Manila')
+        self.assertFalse(Municipality.objects.filter(name='Tondo I/II').exists())
+
+    def test_idempotent_and_updates_names(self):
+        from . import psgc
+        psgc.import_rows(self.rows(), '3Q-2026')
+        again = psgc.import_rows(self.rows(), '3Q-2026')
+        self.assertEqual((again['towns_created'], again['towns_updated'], again['barangays_created'], again['barangays_updated']), (0, 0, 0, 0))
+        renamed = psgc.import_rows(self.rows(**{'0603018001': {'name': 'Abang-ay'}}), '4Q-2026')
+        self.assertEqual(Barangay.objects.get(code='0603018001').name, 'Abang-ay')
+        self.assertEqual(Municipality.objects.count(), 5)
+        self.assertGreater(renamed['towns_updated'], 0)  # release label changed
+
+    def test_existing_hand_typed_rows_are_matched_by_name(self):
+        from . import psgc
+        alias = Municipality.objects.create(name='San Jose de Buenavista', province='Antique')
+        passi = Municipality.objects.create(name='Passi City', province='Iloilo', is_active=True)
+        city = Municipality.objects.create(name='Iloilo City', province='Iloilo', kind='HUC')
+        odd = Municipality.objects.create(name='Unknown (set by admin)', province='Unknown')
+        report = psgc.import_rows(self.rows(), '3Q-2026')
+        passi.refresh_from_db()
+        city.refresh_from_db()
+        self.assertEqual((passi.psgc_code, passi.name, passi.is_active), ('0603037000', 'City of Passi', True))
+        self.assertEqual(city.psgc_code, '0631000000')
+        self.assertEqual(len(report['matched_by_name']), 3)
+        alias.refresh_from_db()
+        self.assertEqual((alias.psgc_code, alias.name), ('0600618000', 'San Jose'))
+        self.assertEqual(report['unmatched_existing'], [f'Unknown (set by admin), Unknown (id {odd.pk})'])
+
+    def test_xlsx_reader(self):
+        """A tiny workbook in the PSA layout goes through rows_from_xlsx."""
+        import zipfile
+        from . import psgc
+        cells = [
+            ['', '10-digit PSGC', 'Name', 'Correspondence Code', 'Geographic Level', 'Old names', 'City Class'],
+            ['', '0600000000', 'Region VI (Western Visayas)', '060000000', 'Reg', '', ''],
+            ['', '0603000000', 'Iloilo', '063000000', 'Prov', '', ''],
+            ['', '0631000000', 'City of Iloilo', '063022000', 'City', '', 'HUC'],
+        ]
+
+        def cell(ref, value):
+            return f'<c r="{ref}" t="inlineStr"><is><t>{value}</t></is></c>'
+        rows_xml = ''.join(
+            f'<row r="{i + 1}">' + ''.join(cell(f'{chr(65 + j)}{i + 1}', v) for j, v in enumerate(r) if v) + '</row>'
+            for i, r in enumerate(cells)
+        )
+        path = os.path.join(_MEDIA, 'tiny.xlsx')
+        os.makedirs(_MEDIA, exist_ok=True)
+        ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+        rel_ns = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+        with zipfile.ZipFile(path, 'w') as z:
+            z.writestr('xl/workbook.xml', f'<workbook xmlns="{ns}" xmlns:r="{rel_ns}"><sheets><sheet name="PSGC" sheetId="1" r:id="rId1"/></sheets></workbook>')
+            z.writestr('xl/_rels/workbook.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>')
+            z.writestr('xl/worksheets/sheet1.xml', f'<worksheet xmlns="{ns}"><sheetData>{rows_xml}</sheetData></worksheet>')
+        rows = psgc.rows_from_xlsx(path)
+        city = [r for r in rows if r['code'] == '0631000000'][0]
+        self.assertEqual((city['level'], city['city_class'], city['display_province']), ('City', 'HUC', 'Iloilo'))
+
+
+class BundledPsgcTests(TestCase):
+    """The committed fixture: the whole country, no network."""
+
+    def test_full_import_counts_and_pilot(self):
+        out = io.StringIO()
+        call_command('seed_municipalities', stdout=out)
+        self.assertEqual(Region.objects.count(), 18)
+        self.assertEqual(Province.objects.count(), 82)
+        self.assertEqual(Municipality.objects.exclude(psgc_code='').count(), 1642)
+        self.assertEqual(Barangay.objects.count(), 42010)
+        nir = Region.objects.get(code='1800000000')
+        self.assertEqual(
+            set(nir.provinces.values_list('name', flat=True)), {'Negros Occidental', 'Negros Oriental', 'Siquijor'},
+        )
+        bacolod = Municipality.objects.get(name='City of Bacolod')
+        self.assertEqual((bacolod.psgc_region, bacolod.psgc_province, bacolod.province), (nir, None, 'Negros Occidental'))
+        # Region VI after Negros Occidental moved to NIR: Aklan 17, Antique 18, Capiz 17,
+        # Guimaras 5, Iloilo 43, City of Iloilo.
+        self.assertEqual(Municipality.objects.filter(psgc_region__code='0600000000').count(), 101)
+        opened = set(Municipality.objects.filter(is_active=True).values_list('name', flat=True))
+        self.assertEqual(opened, {'City of Passi', 'Anilao', 'Banate', 'Barotac Nuevo', 'Dingle', 'Dueñas', 'Dumangas', 'San Enrique'})
+        # Idempotent: a second run changes nothing and opens nothing new.
+        out = io.StringIO()
+        call_command('import_psgc', open_pilot=True, stdout=out)
+        self.assertIn('0 new, 0 updated', out.getvalue())
+        self.assertEqual(Municipality.objects.filter(is_active=True).count(), 8)
+
+
+class OfficeStaffMigrationTests(TransactionTestCase):
+    """0002 turns every MAOStaff row into an OfficeStaff row (level MAO) before dropping the table."""
+
+    def test_existing_mao_staff_survive(self):
+        from django.db import connection
+        from django.db.migrations.executor import MigrationExecutor
+        executor = MigrationExecutor(connection)
+        executor.migrate([('producers', '0001_initial')])
+        old_apps = executor.loader.project_state([('producers', '0001_initial')]).apps
+        UserOld = old_apps.get_model('accounts', 'User')
+        user = UserOld.objects.create(email='old-mao@dingle.gov.ph', name='Old MAO', password='!')
+        town = old_apps.get_model('producers', 'Municipality').objects.create(name='Dingle', province='Iloilo')
+        old_apps.get_model('producers', 'MAOStaff').objects.create(user=user, municipality=town, role='HEAD')
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+        staff = OfficeStaff.objects.get(user_id=user.pk)
+        self.assertEqual((staff.level, staff.municipality_id, staff.role, staff.is_active), ('MAO', town.pk, 'HEAD', True))

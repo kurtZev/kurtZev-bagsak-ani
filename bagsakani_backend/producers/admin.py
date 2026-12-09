@@ -1,23 +1,50 @@
 from django.contrib import admin
 
 from .models import (
-    MAOStaff, Municipality, ProducerSettings, ProducerVerification, ProducerVerificationEvent,
-    RegistryEntry, RegistryImport,
+    Barangay, LocalPriceReport, Municipality, OfficeStaff, ProducerSettings, ProducerVerification,
+    ProducerVerificationEvent, Province, Region, RegistryEntry, RegistryImport,
 )
+
+
+@admin.register(Region)
+class RegionAdmin(admin.ModelAdmin):
+    list_display = ('code', 'name', 'psgc_release')
+
+
+@admin.register(Province)
+class ProvinceAdmin(admin.ModelAdmin):
+    list_display = ('code', 'name', 'region', 'psgc_release')
+    list_filter = ('region',)
+    search_fields = ('name', 'code')
 
 
 @admin.register(Municipality)
 class MunicipalityAdmin(admin.ModelAdmin):
-    list_display = ('name', 'province', 'kind', 'is_active')
-    list_filter = ('province', 'kind', 'is_active')
-    search_fields = ('name',)
+    list_display = ('name', 'province', 'psgc_code', 'kind', 'is_active')
+    list_filter = ('psgc_region', 'kind', 'is_active')
+    search_fields = ('name', 'psgc_code', 'province')
+    raw_id_fields = ('psgc_region', 'psgc_province')
 
 
-@admin.register(MAOStaff)
-class MAOStaffAdmin(admin.ModelAdmin):
-    list_display = ('user', 'municipality', 'role', 'is_active', 'created_at')
-    list_filter = ('is_active', 'role', 'municipality__province')
-    raw_id_fields = ('user', 'invited_by')
+@admin.register(Barangay)
+class BarangayAdmin(admin.ModelAdmin):
+    list_display = ('name', 'code', 'municipality')
+    search_fields = ('name', 'code')
+    raw_id_fields = ('municipality',)
+
+
+@admin.register(OfficeStaff)
+class OfficeStaffAdmin(admin.ModelAdmin):
+    list_display = ('user', 'level', 'scope_name', 'role', 'is_active', 'created_at')
+    list_filter = ('is_active', 'level', 'role')
+    raw_id_fields = ('user', 'invited_by', 'municipality', 'province', 'region')
+
+
+@admin.register(LocalPriceReport)
+class LocalPriceReportAdmin(admin.ModelAdmin):
+    list_display = ('observed_on', 'commodity', 'market_name', 'municipality', 'price_low', 'price_high', 'price_prevailing', 'unit')
+    list_filter = ('observed_on',)
+    raw_id_fields = ('municipality', 'commodity', 'reported_by')
 
 
 class EventInline(admin.TabularInline):

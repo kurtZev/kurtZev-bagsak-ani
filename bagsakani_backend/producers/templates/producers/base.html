@@ -40,7 +40,7 @@
 <body>
 <header>
   <div class="row">
-    <strong>{% if portal == 'ops' %}BagsakAni admin: producer checks{% else %}BagsakAni: Municipal Agriculture Office{% if mao %}, {{ mao.municipality.name }}{% endif %}{% endif %}</strong>
+    <strong>{% if portal == 'ops' %}BagsakAni admin: producer checks{% else %}BagsakAni: {% if mao %}{{ mao.get_level_display }}, {{ mao.scope_name }}{% else %}agriculture office{% endif %}{% endif %}</strong>
     {% if user.is_authenticated %}
       <form method="post" action="{% url 'producers_portal:logout' %}">{% csrf_token %}<span class="who">{{ user.email }}</span> <button class="btn plain" style="min-height:36px;padding:4px 10px;font-size:15px">Sign out</button></form>
     {% endif %}
@@ -50,9 +50,10 @@
     <a href="{% url ns|add:':queue' %}">Waiting</a>
     <a href="{% url ns|add:':producers' %}">Verified producers</a>
     <a href="{% url ns|add:':registry' %}">Official list</a>
+    <a href="{% url ns|add:':prices' %}">Market prices</a>
     {% if portal == 'ops' %}
       <a href="{% url 'producers_ops:municipalities' %}">Towns</a>
-      <a href="{% url 'producers_ops:staff' %}">MAO staff</a>
+      <a href="{% url 'producers_ops:staff' %}">Office staff</a>
       <a href="{% url 'producers_ops:settings' %}">Settings</a>
     {% endif %}
   </nav>

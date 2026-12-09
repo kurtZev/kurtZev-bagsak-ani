@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
 from .models import (
-    MAOStaff,
+    OfficeStaff,
     Municipality,
     ProducerSettings,
     ProducerVerification as PV,
@@ -94,23 +94,57 @@ def is_backup_reviewer(user):
     )
 
 
-def active_mao_membership(user):
+def active_office_membership(user):
+    """The user's active agriculture-office membership (MAO, PAO or DA region), or None."""
     if not (user and user.is_authenticated and user.is_active):
         return None
     return (
-        MAOStaff.objects.select_related('municipality')
+        OfficeStaff.objects.select_related('municipality', 'province', 'region')
         .filter(user=user, is_active=True).first()
     )
 
 
+# Kept for callers written before PAO / DA levels existed.
+active_mao_membership = active_office_membership
+
+_ROLE_FOR_LEVEL = {
+    OfficeStaff.Level.MAO: Event.ActorRole.MAO,
+    OfficeStaff.Level.PAO: Event.ActorRole.PAO,
+    OfficeStaff.Level.DA_REGION: Event.ActorRole.DA,
+}
+
+
+def office_covers(membership, municipality):
+    """True when the office's area contains this city / municipality."""
+    if membership is None or municipality is None:
+        return False
+    if membership.level == OfficeStaff.Level.MAO:
+        return membership.municipality_id == municipality.pk
+    if membership.level == OfficeStaff.Level.PAO:
+        return municipality.psgc_province_id is not None and membership.province_id == municipality.psgc_province_id
+    if membership.level == OfficeStaff.Level.DA_REGION:
+        return municipality.psgc_region_id is not None and membership.region_id == municipality.psgc_region_id
+    return False
+
+
+def municipalities_for(membership):
+    """Queryset of towns an office covers."""
+    qs = Municipality.objects.all()
+    if membership.level == OfficeStaff.Level.MAO:
+        return qs.filter(pk=membership.municipality_id)
+    if membership.level == OfficeStaff.Level.PAO:
+        return qs.filter(psgc_province_id=membership.province_id)
+    return qs.filter(psgc_region_id=membership.region_id)
+
+
 def actor_role_for(user, verification):
-    """'ADMIN', 'MAO' or raises NotAllowed."""
+    """'ADMIN', 'MAO', 'PAO', 'DA' or raises NotAllowed."""
     if is_backup_reviewer(user):
         return Event.ActorRole.ADMIN
-    membership = active_mao_membership(user)
-    if membership and membership.municipality_id == verification.municipality_id:
-        return Event.ActorRole.MAO
-    raise NotAllowed('You cannot act on producers from another town.')
+    membership = active_office_membership(user)
+    if office_covers(membership, verification.municipality):
+        return _ROLE_FOR_LEVEL[membership.level]
+    raise NotAllowed('You cannot act on producers outside your area.')
 
 
 def _log(verification, actor, role, action, from_status, note=''):
@@ -140,7 +174,7 @@ def working_days_between(start, end):
 
 
 def sla_clock_start(verification):
-    return verification.last_mao_action_at or verification.submitted_at
+    return verification.last_office_action_at or verification.escalated_at or verification.submitted_at
 
 
 def working_days_left(verification, now=None):
@@ -176,6 +210,7 @@ def submit(user, seller, data):
         birth_date=data.get('birth_date'),
         municipality=data['municipality'],
         barangay=data['barangay'].strip(),
+        barangay_ref=data.get('barangay_ref'),
         id_photo=data.get('id_photo'),
         place_photo=data.get('place_photo'),
         place_latitude=data.get('place_latitude'),
@@ -186,13 +221,33 @@ def submit(user, seller, data):
     )
     match_registry(verification)
     if not verification.municipality.has_active_mao:
-        verification.route = PV.Route.ADMIN
-        verification.escalation_reason = PV.EscalationReason.NO_MAO
-        verification.escalated_at = timezone.now()
+        _route_up(verification, PV.EscalationReason.NO_MAO, timezone.now())
     verification.save()
     _log(verification, user, Event.ActorRole.PRODUCER, 'SUBMITTED', '',
-         'Sent to the admin: the town has no MAO on BagsakAni yet.' if verification.route == PV.Route.ADMIN else '')
+         '' if verification.route == PV.Route.MAO else f'Sent to {verification.get_route_display()}: the town has no MAO on BagsakAni yet.')
     return verification
+
+
+def _next_route(verification):
+    """Where a case goes from its current level: MAO -> PAO (if the province has one) -> ADMIN."""
+    if verification.route == PV.Route.MAO:
+        province = verification.municipality.psgc_province
+        if province is not None and province.has_active_pao:
+            return PV.Route.PAO
+    return PV.Route.ADMIN
+
+
+def _route_up(verification, reason, now):
+    """Moves an open case one level up (in memory; the caller saves)."""
+    target = _next_route(verification)
+    if verification.route == PV.Route.MAO and target == PV.Route.ADMIN and reason == PV.EscalationReason.NO_MAO:
+        province = verification.municipality.psgc_province
+        if province is not None:
+            reason = PV.EscalationReason.NO_PAO  # skipped the PAO too: say why it reached the admin
+    verification.route = target
+    verification.escalation_reason = reason
+    verification.escalated_at = now
+    verification.last_office_action_at = None
 
 
 # ---------------------------------------------------------------------------
@@ -204,8 +259,9 @@ def _lock(verification):
 
 
 def _touch_mao(verification, role, now):
-    if role == Event.ActorRole.MAO:
-        verification.last_mao_action_at = now
+    """An action by the office the case is routed to restarts its SLA clock."""
+    if (role, verification.route) in (('MAO', 'MAO'), ('PAO', 'PAO')):
+        verification.last_office_action_at = now
 
 
 @transaction.atomic
@@ -258,19 +314,26 @@ def record_field_visit(verification, actor, note=''):
 
 
 @transaction.atomic
-def send_to_admin(verification, actor, note=''):
+def send_up(verification, actor, note=''):
+    """The office the case sits with passes it to the next level (PAO, then the admin)."""
     v = _lock(verification)
     role = actor_role_for(actor, v)
     if not v.is_open:
         raise InvalidAction('This case is already decided.')
+    if v.route == PV.Route.ADMIN:
+        raise InvalidAction('This case is already with the BagsakAni admin.')
+    if role not in (Event.ActorRole.MAO, Event.ActorRole.PAO) or role != v.route:
+        raise InvalidAction('Only the office the case is with can send it up.')
     before = v.status
-    v.route = PV.Route.ADMIN
-    v.escalation_reason = PV.EscalationReason.MAO_REQUEST
-    v.escalated_at = timezone.now()
-    _touch_mao(v, role, v.escalated_at)
+    reason = PV.EscalationReason.MAO_REQUEST if role == Event.ActorRole.MAO else PV.EscalationReason.PAO_REQUEST
+    _route_up(v, reason, timezone.now())
+    v.escalation_reason = reason
     v.save()
-    _log(v, actor, role, 'SENT_TO_ADMIN', before, note)
+    _log(v, actor, role, 'SENT_UP', before, f'To {v.get_route_display()}. {note}'.strip())
     return v
+
+
+send_to_admin = send_up
 
 
 def provisional_evidence(v):
@@ -436,26 +499,32 @@ def _municipality_for_seller(seller):
 
 @transaction.atomic
 def escalate_overdue(now=None):
-    """Moves MAO cases past the SLA (or in a town that lost its MAO) to the admin."""
+    """
+    MAO -> PAO -> admin. A case moves up when its office is missing (the town
+    lost its MAO, the province its PAO) or has not acted within the SLA. One
+    level per run, so a PAO that just received a case gets its own SLA.
+    """
     now = now or timezone.now()
     moved = 0
     sla = ProducerSettings.get().sla_working_days
-    for v in PV.objects.select_for_update().select_related('municipality').filter(
-        route=PV.Route.MAO, status__in=PV.OPEN_STATUSES,
+    for v in PV.objects.select_for_update().select_related('municipality__psgc_province').filter(
+        route__in=(PV.Route.MAO, PV.Route.PAO), status__in=PV.OPEN_STATUSES,
     ):
         reason = None
-        if not v.municipality.has_active_mao:
+        if v.route == PV.Route.MAO and not v.municipality.has_active_mao:
             reason = PV.EscalationReason.NO_MAO
+        elif v.route == PV.Route.PAO and not (
+            v.municipality.psgc_province and v.municipality.psgc_province.has_active_pao
+        ):
+            reason = PV.EscalationReason.NO_PAO
         elif working_days_between(sla_clock_start(v), now) >= sla:
             reason = PV.EscalationReason.SLA
         if reason is None:
             continue
-        before = v.status
-        v.route = PV.Route.ADMIN
-        v.escalation_reason = reason
-        v.escalated_at = now
-        v.save(update_fields=['route', 'escalation_reason', 'escalated_at', 'updated_at'])
-        _log(v, None, Event.ActorRole.SYSTEM, 'ESCALATED', before, reason)
+        before_route = v.route
+        _route_up(v, reason, now)
+        v.save(update_fields=['route', 'escalation_reason', 'escalated_at', 'last_office_action_at', 'updated_at'])
+        _log(v, None, Event.ActorRole.SYSTEM, 'ESCALATED', v.status, f'{before_route} -> {v.route}: {v.escalation_reason}')
         moved += 1
     return moved
 
@@ -549,7 +618,7 @@ def erase_for_deleted_user(user):
     decided what, when) as the audit record. Open cases are closed. MAO
     access ends.
     """
-    MAOStaff.objects.filter(user=user, is_active=True).update(is_active=False)
+    OfficeStaff.objects.filter(user=user, is_active=True).update(is_active=False)
     for v in PV.objects.select_for_update().filter(user=user):
         for field in (v.id_photo, v.place_photo, v.endorsement_photo):
             if field:

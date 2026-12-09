@@ -3,13 +3,35 @@ from rest_framework import serializers
 
 from config.upload_validation import validate_image_upload, validate_verification_upload
 
-from .models import Municipality, ProducerVerification as PV, Sector
+from .models import Barangay, Municipality, ProducerVerification as PV, Province, Region, Sector
+
+
+class RegionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Region
+        fields = ['id', 'code', 'name']
+
+
+class ProvinceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Province
+        fields = ['id', 'code', 'name', 'region_id']
 
 
 class MunicipalitySerializer(serializers.ModelSerializer):
+    # province / region: display names (for an independent city, its geographic province).
     class Meta:
         model = Municipality
-        fields = ['id', 'name', 'province', 'region', 'kind']
+        fields = ['id', 'name', 'province', 'region', 'kind', 'psgc_code', 'province_id', 'region_id']
+
+    province_id = serializers.IntegerField(source='psgc_province_id', read_only=True)
+    region_id = serializers.IntegerField(source='psgc_region_id', read_only=True)
+
+
+class BarangaySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Barangay
+        fields = ['id', 'code', 'name']
 
 
 class _SectorsField(serializers.Field):
@@ -47,7 +69,11 @@ class ProducerVerificationCreateSerializer(serializers.Serializer):
         source='municipality', queryset=Municipality.objects.filter(is_active=True),
         error_messages={'does_not_exist': 'BagsakAni is not open in this town yet.'},
     )
-    barangay = serializers.CharField(max_length=120)
+    # Pick from the PSGC list (barangay_id); type it only if it is missing there.
+    barangay_id = serializers.PrimaryKeyRelatedField(
+        source='barangay_ref', queryset=Barangay.objects.all(), required=False, allow_null=True,
+    )
+    barangay = serializers.CharField(max_length=120, required=False, allow_blank=True, default='')
     id_photo = serializers.FileField(required=False, allow_null=True)
     place_photo = serializers.FileField()
     place_latitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
@@ -82,6 +108,13 @@ class ProducerVerificationCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError({'endorsement_photo': 'Take a photo of your barangay certification.'})
         if attrs.get('endorsement_type') and not attrs.get('endorsement_photo'):
             raise serializers.ValidationError({'endorsement_photo': 'Take a photo of the certification or endorsement.'})
+        ref = attrs.get('barangay_ref')
+        if ref is not None:
+            if ref.municipality_id != attrs['municipality'].pk:
+                raise serializers.ValidationError({'barangay_id': 'This barangay is not in the chosen town.'})
+            attrs['barangay'] = ref.name
+        elif not attrs.get('barangay', '').strip():
+            raise serializers.ValidationError({'barangay_id': 'Choose your barangay.'})
         if (attrs.get('place_latitude') is None) != (attrs.get('place_longitude') is None):
             raise serializers.ValidationError({'place_latitude': 'Send both latitude and longitude.'})
         return attrs
@@ -110,13 +143,14 @@ class ProducerVerificationSerializer(serializers.ModelSerializer):
     municipality = MunicipalitySerializer(read_only=True)
     reference_number_masked = serializers.CharField(source='reference_masked', read_only=True)
     status_label = serializers.CharField(source='get_status_display', read_only=True)
+    barangay_id = serializers.IntegerField(source='barangay_ref_id', read_only=True)
     id_type_label = serializers.CharField(source='get_id_type_display', read_only=True)
 
     class Meta:
         model = PV
         fields = [
             'id', 'status', 'status_label', 'sectors', 'id_type', 'id_type_label', 'reference_number_masked',
-            'full_name', 'municipality', 'barangay', 'endorsement_type', 'field_visit_date',
+            'full_name', 'municipality', 'barangay', 'barangay_id', 'endorsement_type', 'field_visit_date',
             'decision_reason', 'provisional_until', 'submitted_at', 'decided_at',
         ]
 
