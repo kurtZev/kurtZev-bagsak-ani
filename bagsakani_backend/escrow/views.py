@@ -213,6 +213,14 @@ class DisputeInput(serializers.Serializer):
     def validate_photo(self, value):
         return validate_image_upload(value, max_mb=8, field_label='Photo')
 
+    def validate_reason(self, value):
+        # Refunds are for real problems with the goods (owner 2026-12-09), not a change of mind.
+        if value == Dispute.Reason.OTHER:
+            raise serializers.ValidationError(
+                'Refunds are for goods that arrived spoiled, damaged, wrong or short. '
+                'For anything else, message the farmer.')
+        return value
+
 
 class OrderDisputeView(APIView):
     """POST /api/payments/orders/<id>/dispute/ (multipart: reason, photo, details) — freezes the payout."""

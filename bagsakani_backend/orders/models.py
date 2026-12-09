@@ -77,6 +77,8 @@ class Order(models.Model):
     subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     shipping_fee = models.DecimalField(max_digits=10, decimal_places=2, default=50.00)
     buyer_platform_fee = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('0.00'), db_default=Decimal('0.00'))
+    # The buyer ticked "I checked my order" at checkout (fewer refunds).
+    reviewed_at = models.DateTimeField(null=True, blank=True)
     member_discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), db_default=Decimal('0.00'))
     wowfund_amount = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), db_default=Decimal('0.00'))
     # Per farm: [{seller_id, method: pickup|farmer|group, fee, km, kg, ...}] (owner 2026-12-09).

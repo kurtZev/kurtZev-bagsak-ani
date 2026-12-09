@@ -63,6 +63,9 @@ class Product(models.Model):
     unit = models.CharField(max_length=50, default='kg')
     image = models.ImageField(upload_to='products/', blank=True, null=True)
     harvest_date = models.DateField(blank=True, null=True)
+    # Honest words about the goods (size, small marks, ripeness), shown to
+    # buyers before they order (owner 2026-12-09: farmers are transparent).
+    condition_note = models.CharField(max_length=200, blank=True, default='', db_default='')
     available_for_delivery = models.BooleanField(default=True)
     is_available = models.BooleanField(default=True, db_index=True)
     # Last time any price of this listing changed (ProductPriceChange); buyers see "Price updated today".

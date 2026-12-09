@@ -85,7 +85,38 @@ class DeliveryOptionsView(APIView):
         if not lines:
             return Response({'error': 'Your cart is empty.'}, status=400)
         lat, lng = request.data.get('lat'), request.data.get('lng')
-        return Response(_json(delivery_plan.plan(request.user, lines, lat, lng)))
+        out = delivery_plan.plan(request.user, lines, lat, lng)
+        out['before_you_order'] = before_you_order([p for p, _q, _t in lines])
+        return Response(_json(out))
+
+
+def before_you_order(products):
+    """What the buyer reads and ticks before ordering (owner 2026-12-09: fewer refunds)."""
+    from .models import MarketSettings
+
+    cfg = MarketSettings.get()
+    items = []
+    for p in products:
+        start = p.freshness_start() if hasattr(p, 'freshness_start') else None
+        end = getattr(p, 'expires_at', None)
+        line = {'product_id': p.pk, 'name': p.name,
+                'harvested': start.date().isoformat() if start else None,
+                'best_before': end.date().isoformat() if end else None,
+                'condition_note': getattr(p, 'condition_note', '') or ''}
+        if end:
+            days = max(0, (end - timezone.now()).days)
+            line['keeps'] = 'Use today' if days == 0 else f'Keeps about {days} more day{"s" if days != 1 else ""}'
+        items.append(line)
+    rules = [
+        'Check the items, amounts and how your order reaches you before you pay.',
+        'Most goods are fresh: use them within the days shown. Keep them cool and dry.',
+        f'Check your order when it arrives. Report spoiled, damaged, wrong or short goods with a photo '
+        f'within {cfg.complaint_window_hours} hours.',
+        'Changing your mind is not a reason for a refund.',
+    ]
+    if cfg.buyer_cancel_minutes:
+        rules.insert(1, f'A paid order can be cancelled within {cfg.buyer_cancel_minutes} minutes of ordering.')
+    return {'items': items, 'rules': rules, 'must_tick': cfg.require_order_review}
 
 
 def _seller(request):

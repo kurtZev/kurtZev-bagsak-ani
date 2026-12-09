@@ -287,6 +287,7 @@ class ProductSerializer(serializers.ModelSerializer):
             'freshness_scan_token',
             'variants',
             'harvest_date',
+            'condition_note',
             'commodity',
             'commodity_info',
             'fresh_since',

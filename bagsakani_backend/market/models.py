@@ -180,6 +180,14 @@ class MarketSettings(models.Model):
         help_text='Shown under the account to pay into, so the buyer knows who receives the money and for whom.')
     complaint_window_hours = models.PositiveIntegerField(
         default=24, help_text='The buyer may report bad produce this long after it arrives; the farmer is paid after.')
+    # Fewer refunds (owner 2026-12-09): fresh goods are picked for the order,
+    # so a paid order can be cancelled only shortly after it was placed; after
+    # that the buyer talks to the farmer, and only real problems are refunded.
+    buyer_cancel_minutes = models.PositiveIntegerField(
+        default=60, help_text='A buyer may cancel a paid order only this long after placing it (0 = until it is sent).')
+    require_order_review = models.BooleanField(
+        default=False, db_default=False,
+        help_text='Checkout needs reviewed=true (the buyer ticked "I checked my order"). Turn on once the app sends it.')
     hold_deposit_percent = _pct('20.00')
     hold_deposit_min = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('20.00'))
     no_show_fee_percent = _pct('20.00')

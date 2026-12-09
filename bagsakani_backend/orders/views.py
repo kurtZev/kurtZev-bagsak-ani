@@ -1,3 +1,4 @@
+from datetime import timedelta
 from rest_framework import generics, status, permissions
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -238,8 +239,21 @@ class OrderCancelView(APIView):
                 )
 
             from escrow.services import refund_cancelled_order
+            from market.models import MarketSettings
             from .stock import cancel
 
+            # Fresh goods are picked for the order: a paid order can be called
+            # off only shortly after it was placed (owner 2026-12-09).
+            minutes = MarketSettings.get().buyer_cancel_minutes
+            if (order.status == Order.Status.TO_SHIP and order.payment_method == Order.PaymentMethod.ONLINE
+                    and minutes and timezone.now() > order.created_at + timedelta(minutes=minutes)):
+                return Response({
+                    'error': (f'Paid orders can be cancelled within {minutes} minutes of ordering. '
+                              'The farmer is already preparing your fresh goods. Message the farmer if '
+                              'something must change.'),
+                    'code': 'CANCEL_WINDOW_OVER',
+                    'order': OrderSerializer(order, context={'request': request}).data,
+                }, status=status.HTTP_400_BAD_REQUEST)
             cancel(order, Order.CancelledBy.BUYER)
             refund_cancelled_order(order, 'Cancelled by the buyer before it was sent.')
 

@@ -285,3 +285,82 @@ class AiFreshnessOffTests(TestCase):
         p = product(farmer, commodity())
         r = api(farmer.user).post(f'/api/products/{p.pk}/freshness-check/')
         self.assertEqual(r.status_code, 503)
+
+
+class DeliverySeatPerkTests(TestCase):
+    """Owner 2026-12-09: farmers with BagsakAni Delivery are shown first in the market."""
+
+    def test_seat_farmer_listed_first(self):
+        tomato = commodity()
+        plain = seller('plain@e.test')
+        delivers = seller('delivers@e.test')
+        older = product(delivers, tomato)
+        product(plain, tomato)  # newer: would be first by date
+        now = timezone.now()
+        DeliverySeatSubscription.objects.create(kind='FARMER_OWN_VEHICLE', seller=delivers, vehicle='tricycle',
+                                                is_trial=True, monthly_fee=0, starts_at=now,
+                                                ends_at=now + timedelta(days=30))
+        r = APIClient().get('/api/products/')
+        rows = r.data['results'] if isinstance(r.data, dict) else r.data
+        self.assertEqual(rows[0]['id'], older.pk)
+        DeliverySeatSubscription.objects.update(ends_at=now - timedelta(minutes=1))
+        r = APIClient().get('/api/products/')
+        rows = r.data['results'] if isinstance(r.data, dict) else r.data
+        self.assertNotEqual(rows[0]['id'], older.pk)
+
+
+@override_settings(**OFF)
+class FewerRefundsTests(TestCase):
+    """Owner 2026-12-09: buyers review first, fresh goods are picked for them, refunds only for real problems."""
+
+    def setUp(self):
+        relax_trust()
+        account()
+        self.tomato = commodity()
+        self.farmer = seller('farm@e.test')
+        self.p = product(self.farmer, self.tomato, qty='100', price='100.00', condition_note='Small, some marks')
+        self.buyer = user('buyer@e.test', name='Buyer')
+        self.staff = user('staff@e.test', name='Staff', is_staff=True)
+
+    def order(self, **extra):
+        return api(self.buyer).post('/api/orders/', {'items': [{'product_id': self.p.pk, 'quantity': '1'}],
+                                                     'transaction_method': 'PICKUP', 'payment_method': 'ONLINE',
+                                                     **extra}, format='json')
+
+    def test_review_is_recorded_and_can_be_required(self):
+        r = self.order(reviewed=True)
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertIsNotNone(Payment.objects.get(pk=r.data['payment']['id']).order.reviewed_at)
+        cfg = MarketSettings.get()
+        cfg.require_order_review = True
+        cfg.save()
+        r = self.order()
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('I checked my order', str(r.data['reviewed']))
+
+    def test_checkout_preview_lists_freshness_notes_and_rules(self):
+        r = api(self.buyer).post('/api/market/delivery-options/',
+                                 {'items': [{'product_id': self.p.pk, 'quantity': '1'}]}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        notes = r.data['before_you_order']
+        self.assertEqual(notes['items'][0]['condition_note'], 'Small, some marks')
+        self.assertTrue(any('not a reason for a refund' in x for x in notes['rules']))
+
+    def test_paid_order_cancel_only_within_the_window(self):
+        r = self.order()
+        p = Payment.objects.get(pk=r.data['payment']['id'])
+        api(self.buyer).post(f'/api/payments/{p.pk}/proof/', {'reference': '3333333333', 'receipt': receipt()},
+                             format='multipart')
+        services.confirm_manually(p, self.staff)
+        Order.objects.filter(pk=p.order_id).update(created_at=timezone.now() - timedelta(minutes=61))
+        r = api(self.buyer).post(f'/api/orders/{p.order_id}/cancel/')
+        self.assertEqual((r.status_code, r.data.get('code')), (400, 'CANCEL_WINDOW_OVER'))
+        Order.objects.filter(pk=p.order_id).update(created_at=timezone.now() - timedelta(minutes=10))
+        self.assertEqual(api(self.buyer).post(f'/api/orders/{p.order_id}/cancel/').status_code, 200)
+
+    def test_other_is_not_a_refund_reason(self):
+        from .views import DisputeInput
+
+        s = DisputeInput(data={'reason': 'OTHER', 'photo': receipt()})
+        self.assertFalse(s.is_valid())
+        self.assertIn('message the farmer', str(s.errors['reason']))

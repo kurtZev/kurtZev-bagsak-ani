@@ -1,5 +1,6 @@
 from decimal import Decimal
 from django.db import transaction
+from django.utils import timezone
 from rest_framework import serializers
 from accounts.serializers import UserSummarySerializer
 from config.geo import (
@@ -351,6 +352,9 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
         required=False, write_only=True)
     # The SmartPath Women delivery day (ISO time) when any farm goes by group.
     group_day = serializers.CharField(required=False, allow_blank=True, allow_null=True, write_only=True)
+    # "I checked my order: items, amounts, how it comes, and that fresh goods
+    # keep only a few days." Required when MarketSettings.require_order_review.
+    reviewed = serializers.BooleanField(required=False, default=False, write_only=True)
 
     class Meta:
         model = Order
@@ -377,6 +381,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             'items',
             'farm_delivery',
             'group_day',
+            'reviewed',
             'delivery_choices',
             'group_slot',
             'group_slot_label',
@@ -575,6 +580,12 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             message = check_cash_order(sellers.values())
             if message:
                 raise serializers.ValidationError({'payment_method': message})
+        from market.models import MarketSettings
+
+        if MarketSettings.get().require_order_review and not attrs.get('reviewed'):
+            raise serializers.ValidationError({'reviewed': (
+                'Please check your order first: the items, the amounts, how it reaches you, and how long '
+                'fresh goods keep. Then tick "I checked my order".')})
         self._check_trust(attrs, resolved)
         attrs['resolved_items'] = resolved
         return attrs
@@ -722,6 +733,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
         cfg = MarketSettings.get()
         farm_choice = validated_data.pop('farm_delivery', None)
         group_day = (validated_data.pop('group_day', '') or '').strip()
+        reviewed = bool(validated_data.pop('reviewed', False))
         sellers_in_order = list({p.seller for p, _v, _q, _pr in locked_lines if p.seller_id})
         # Membership as SmartPath Women says now (cached 10 minutes), never by email.
         women_link.status(user)
@@ -761,6 +773,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             is_preorder=is_preorder,
             delivery_choices=choices,
             group_extra_fee=group_extra,
+            reviewed_at=timezone.now() if reviewed else None,
             **validated_data
         )
         order.price_savings = savings
