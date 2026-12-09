@@ -627,9 +627,10 @@ FRESHNESS_RATING_MIN_CHECKS = int(os.getenv('FRESHNESS_RATING_MIN_CHECKS', '3'))
 # A listing priced more than this % above the DA high for its commodity gets
 # a warning (never a refusal). Above an active price ceiling / freeze = 400.
 PRICE_WARNING_ABOVE_DA_PERCENT = int(os.getenv('PRICE_WARNING_ABOVE_DA_PERCENT', '20'))
-# DA retail data older than this many days is reported as stale.
-PRICES_STALE_DAYS = int(os.getenv('PRICES_STALE_DAYS', '3'))
-# PSA farmgate data older than this many days is not used for the suggestion.
+# A market (retail) report older than this many days is "stale": the API
+# falls back to a wider area with a fresher report, and no warning is given.
+PRICES_RETAIL_MAX_AGE_DAYS = int(os.getenv('PRICES_RETAIL_MAX_AGE_DAYS', '7'))
+# The same for PSA farmgate (monthly/quarterly, published ~2 months late).
 PRICES_FARMGATE_MAX_AGE_DAYS = int(os.getenv('PRICES_FARMGATE_MAX_AGE_DAYS', '150'))
 # Starting assumption only, used when there is no recent PSA farmgate price:
 # suggested farm price = DA retail x this share, per commodity group. These
@@ -640,9 +641,19 @@ PRICES_FARMGATE_SHARE_OF_RETAIL = {
     'dried_fish': 0.75, 'seaweed': 0.60, 'swine': 0.70, 'ruminants': 0.70, 'poultry': 0.70,
     'eggs': 0.80, 'meat': 0.80,
 }
-# DA Western Visayas publishes its Daily Price Index as PDFs in this public
-# Google Drive folder (read through Drive's public folder view, no API key).
-DA_R6_DRIVE_FOLDER_ID = os.getenv('DA_R6_DRIVE_FOLDER_ID', '1o5p4reRemVwODKtYjR25UKOf2458NQ1N')
+# BagsakAni's own price per town: median of orders completed in the last
+# N days, shown only when at least MIN orders were completed there.
+PRICES_MARKETPLACE_DAYS = int(os.getenv('PRICES_MARKETPLACE_DAYS', '14'))
+PRICES_MARKETPLACE_MIN_ORDERS = int(os.getenv('PRICES_MARKETPLACE_MIN_ORDERS', '5'))
+# The DA regional offices' Drive folders are listed in prices/regions.py;
+# override one here ({'da_r6': '<folder id>'}) if an office moves its folder.
+PRICES_DA_DRIVE_FOLDERS = {}
+# Dotted path to function(psgc_code) -> prices.areas.Area | None, for the
+# official PSGC tables once they exist; until then the bundled list answers.
+PRICES_AREA_RESOLVER = os.getenv('PRICES_AREA_RESOLVER', '')
+PRICES_PSA_PAUSE_SECONDS = float(os.getenv('PRICES_PSA_PAUSE_SECONDS', '0.5'))
+# PSA farmgate months kept per fetch (each table's newest period and the N-1 before it).
+PRICES_PSA_MONTHS_KEPT = int(os.getenv('PRICES_PSA_MONTHS_KEPT', '6'))
 DA_NATIONAL_PRICE_PAGE = os.getenv('DA_NATIONAL_PRICE_PAGE', 'https://www.da.gov.ph/price-monitoring/')
 PSA_OPENSTAT_API = os.getenv('PSA_OPENSTAT_API', 'https://openstat.psa.gov.ph/PXWeb/api/v1/en/DB/2M/NFG')
 PRICES_HTTP_TIMEOUT = int(os.getenv('PRICES_HTTP_TIMEOUT', '120'))

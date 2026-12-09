@@ -7,9 +7,10 @@ Rules kept on purpose:
 * unit_kg only where the unit has a standard weight (milled rice: 50 kg sako).
   A kaing, banyera or palay sack varies, so it does not convert.
 * price_aliases say where each commodity appears in price reports:
-    "DA:<text>"  DA national Daily Price Index (NCR). Matched as a substring of
-                 "<SECTION> > <row>", case-insensitive.
-    "R6:<text>"  DA Western Visayas Daily Price Index. Substring of the row.
+    "DA:<text>"  any DA Daily Price Index (NCR and the regions). Matched as a
+                 substring of "<SECTION> > <row>", case-insensitive.
+    "R6:<text>"  any DA Daily Price Index: the row (without its section) starts
+                 with <text>. Written against Western Visayas' short names.
     "PSA:<text>" PSA OpenSTAT farmgate commodity label, exact (dots stripped).
   Rows saying "Imported" never match unless the alias says "Imported", so a
   local farmer is compared with local prices.

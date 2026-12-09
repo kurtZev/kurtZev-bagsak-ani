@@ -108,6 +108,23 @@ class CreateRulesTests(Base):
         self.assertFalse(res.data['photo_is_old'])
         self.assertIn('price_check', res.data)
 
+    def test_price_freeze_in_the_listing_province_refuses_the_price(self):
+        from prices.models import PriceCeiling
+
+        tomato = Commodity.objects.get(code='tomato')
+        payload = {'name': 'Kamatis', 'commodity': 'tomato', 'price': '80', 'quantity': '5', 'unit': 'kg',
+                   'harvest_date': str(timezone.localdate()), 'municipality': 'Dumangas'}
+        PriceCeiling.objects.create(commodity=tomato, kind=PriceCeiling.Kind.PRICE_FREEZE, max_price=Decimal('60'),
+                                    unit='kg', area_code='0601900000', area_name='Capiz',
+                                    valid_from=timezone.localdate(), source_note='Capiz calamity')
+        self.assertEqual(self.create(payload).status_code, 201)  # Dumangas is in Iloilo, not Capiz
+        PriceCeiling.objects.create(commodity=tomato, kind=PriceCeiling.Kind.PRICE_FREEZE, max_price=Decimal('60'),
+                                    unit='kg', area_code='0603000000', area_name='Iloilo',
+                                    valid_from=timezone.localdate(), source_note='Iloilo calamity')
+        res = self.create(payload)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('Iloilo', str(res.data['price']))
+
     def test_unit_must_fit_the_commodity(self):
         res = self.create({'name': 'Kamatis', 'commodity': 'tomato', 'price': '80', 'quantity': '5',
                            'unit': 'tray', 'harvest_date': str(timezone.localdate())})

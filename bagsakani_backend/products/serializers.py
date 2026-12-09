@@ -881,13 +881,18 @@ class ProductSerializer(serializers.ModelSerializer):
         unit = attrs.get('unit', getattr(instance, 'unit', None))
         if price is None or unit is None:
             return
+        from types import SimpleNamespace
+
+        from prices.areas import for_product
         from prices.services import check_listing_price
 
-        areas = (
-            attrs.get('province', getattr(instance, 'province', '')) or '',
-            attrs.get('municipality', getattr(instance, 'municipality', '')) or '',
-        )
-        result = check_listing_price(commodity, price, unit, areas=areas)
+        # The listing's own town decides which SRP/freeze and which market price apply.
+        place = SimpleNamespace(**{
+            name: attrs.get(name, getattr(instance, name, None) if instance is not None
+                            else Product._meta.get_field(name).get_default()) or ''
+            for name in ('municipality', 'city', 'province')
+        })
+        result = check_listing_price(commodity, price, unit, area=for_product(place))
         if result.get('ceiling_exceeded'):
             raise serializers.ValidationError({'price': result['ceiling_message']})
         self._price_check = result
