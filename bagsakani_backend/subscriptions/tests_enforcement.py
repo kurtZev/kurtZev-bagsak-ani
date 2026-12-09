@@ -52,6 +52,7 @@ PASSWORD = 'StrongPassword123!'
     GEMINI_API_KEY='test-key',
     GEMINI_FRESHNESS_MODEL='test-model',
 )
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class EnforcementTestCase(APITestCase):
 
     @classmethod
@@ -176,6 +177,7 @@ class EnforcementTestCase(APITestCase):
 # Subscription states
 # ─────────────────────────────────────────────────────────────────────────
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class SubscriptionStateTests(EnforcementTestCase):
 
     def state(self, user):
@@ -265,6 +267,7 @@ class SubscriptionStateTests(EnforcementTestCase):
 # Trial abuse
 # ─────────────────────────────────────────────────────────────────────────
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class TrialCannotBeRepeatedTests(EnforcementTestCase):
 
     def test_reapplying_as_a_seller_does_not_restart_the_trial(self):
@@ -305,6 +308,7 @@ class TrialCannotBeRepeatedTests(EnforcementTestCase):
 # Product limits
 # ─────────────────────────────────────────────────────────────────────────
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class ProductLimitTests(EnforcementTestCase):
 
     def assert_limit(self, user, limit):
@@ -364,6 +368,7 @@ class ProductLimitTests(EnforcementTestCase):
         self.assert_denied(self.create_product(seller), 'PRODUCT_LIMIT_REACHED')
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class DowngradeSafetyTests(EnforcementTestCase):
 
     def public_ids(self, seller):
@@ -438,6 +443,7 @@ class DowngradeSafetyTests(EnforcementTestCase):
 # AI freshness allowance
 # ─────────────────────────────────────────────────────────────────────────
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class AIScanLimitTests(EnforcementTestCase):
     """
     Free 5 / calendar month, Trial 30, Pro 30 / monthly cycle, Premium 150 per
@@ -721,6 +727,7 @@ class AIScanLimitTests(EnforcementTestCase):
 # Premium locations and map separation
 # ─────────────────────────────────────────────────────────────────────────
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class LocationTests(EnforcementTestCase):
 
     def add_location(self, user, name='Pickup'):
@@ -767,6 +774,7 @@ class LocationTests(EnforcementTestCase):
 # Pro features
 # ─────────────────────────────────────────────────────────────────────────
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class ProFeatureTests(EnforcementTestCase):
 
     def test_trial_cannot_call_promote_or_feature(self):
@@ -901,6 +909,7 @@ def call_command_quiet(name):
     call_command(name, stdout=io.StringIO())
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class PremiumReportTests(EnforcementTestCase):
 
     def test_trial_and_pro_cannot_download(self):
@@ -947,6 +956,7 @@ class PremiumReportTests(EnforcementTestCase):
 # Open marketplace features: bulk pricing, pre-orders, alerts, verification
 # ─────────────────────────────────────────────────────────────────────────
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class MarketplaceFeatureTests(EnforcementTestCase):
 
     def test_bulk_price_is_recalculated_on_the_server(self):
@@ -1044,6 +1054,7 @@ class MarketplaceFeatureTests(EnforcementTestCase):
 # Direct API bypass attempts
 # ─────────────────────────────────────────────────────────────────────────
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class DirectApiBypassTests(EnforcementTestCase):
 
     def test_pending_and_expired_pro_cannot_use_any_pro_api(self):

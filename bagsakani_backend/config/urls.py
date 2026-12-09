@@ -47,6 +47,10 @@ urlpatterns = [
     path('api/producers/', include('producers.urls')),
     path('mao/', include('producers.urls_mao')),
     path('ops/producers/', include('producers.urls_ops')),
+    path('api/market/', include('market.urls')),
+    path('api/matching/', include('matching.urls')),
+    path('api/reservations/', include('reservations.urls')),
+    path('api/delivery/', include('delivery_link.urls')),
 ]
 
 # Serve media and static files during development

@@ -80,6 +80,18 @@ def check_can_delete(user):
             'before deleting your account.',
             'ACTIVE_ORDERS',
         )
+    from reservations.models import PreOrder
+
+    seller = getattr(user, 'seller_profile', None)
+    live = PreOrder.objects.filter(status__in=PreOrder.LIVE).filter(
+        Q(buyer=user) | Q(product__seller=seller) if seller is not None else Q(buyer=user)
+    ).count()
+    if live:
+        raise AccountDeletionRefused(
+            f'You have {live} pre-order deposit(s) waiting for a harvest. Cancel them or wait '
+            'for the harvest before deleting your account.',
+            'ACTIVE_PREORDERS',
+        )
 
 
 def _delete_file(field):
@@ -159,6 +171,20 @@ def delete_account(user):
         Notification.objects.filter(recipient=user).delete()
         DeviceToken.objects.filter(user=user).delete()
         NotificationPreference.objects.filter(user=user).delete()
+        # Market: the buyer profile holds an address; needs and reservations
+        # stop, and a need keeps no location. Pre-order money rows stay.
+        from market.models import BuyerProfile
+        from matching.models import Need
+        from matching.services.needs import cancel as cancel_need
+        from reservations.models import Hold
+        from reservations.services import cancel_hold
+
+        BuyerProfile.objects.filter(user=user).delete()
+        for need in Need.objects.filter(buyer=user, status__in=Need.LIVE_STATUSES):
+            cancel_need(need, stop_series=True)
+        Need.objects.filter(buyer=user).update(address='', latitude=None, longitude=None, notes='')
+        for hold in Hold.objects.filter(buyer=user, status=Hold.Status.ACTIVE):
+            cancel_hold(hold)
         # Both directions: nobody follows a deleted account, and it follows nobody.
         Follow.objects.filter(Q(follower=user) | Q(following=user)).delete()
         EmailVerificationCode.objects.filter(email__iexact=old_email).delete()

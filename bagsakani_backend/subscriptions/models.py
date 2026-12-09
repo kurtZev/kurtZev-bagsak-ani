@@ -179,6 +179,8 @@ class SellerSubscription(models.Model):
         The plan whose limits apply right now, trial included: an active paid
         plan wins, then an unexpired trial, otherwise Free.
         """
+        if not plans.seller_plans_enabled():
+            return plans.COMMISSION
         if self.is_paid_plan_active:
             return str(self.plan_id)
         if self.is_trial_active:

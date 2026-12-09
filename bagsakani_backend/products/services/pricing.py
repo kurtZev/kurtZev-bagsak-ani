@@ -48,6 +48,9 @@ def seller_has_paid_feature(seller, feature):
     user = getattr(seller, 'user', None)
     if user is None:
         return False
+    if not plans.seller_plans_enabled():
+        # Commission-only: every seller has every seller tool.
+        return plans.plan_has_feature(plans.COMMISSION, feature)
     try:
         sub = user.subscription
     except SellerSubscription.DoesNotExist:

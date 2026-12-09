@@ -1,0 +1,46 @@
+from django.db import models
+
+
+class DeliveryBooking(models.Model):
+    """One delivery for one seller's part of an order."""
+
+    class Mode(models.TextChoices):
+        OWN_VEHICLE = 'OWN_VEHICLE', "Farmer's own vehicle"
+        OPEN_RIDER = 'OPEN_RIDER', 'BagsakAni rider'
+
+    # Delivery-system statuses, in the order they happen.
+    RANK = {'requested': 1, 'accepted': 2, 'at_pickup': 3, 'picked_up': 4,
+            'delivered': 9, 'failed': 9, 'cancelled': 9, 'unavailable': 9}
+    FINAL = ('delivered', 'failed', 'cancelled', 'unavailable')
+
+    order = models.ForeignKey('orders.Order', on_delete=models.CASCADE, related_name='delivery_bookings')
+    seller = models.ForeignKey('sellers.SellerProfile', on_delete=models.CASCADE, related_name='delivery_bookings')
+    mode = models.CharField(max_length=12, choices=Mode.choices)
+    delivery_id = models.BigIntegerField(null=True, blank=True, unique=True)
+    status = models.CharField(max_length=16, default='requested', db_index=True)
+    tracking_url = models.URLField(max_length=500, blank=True, default='')
+    quoted_fare = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    fare_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    rider = models.JSONField(null=True, blank=True)
+    failure_reason = models.CharField(max_length=255, blank=True, default='')
+    last_event_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'Delivery for {self.order_id}/{self.seller_id} [{self.status}]'
+
+    @property
+    def is_live(self):
+        return self.status not in self.FINAL
+
+
+class WebhookReceipt(models.Model):
+    """De-duplicates webhook pushes (they can arrive twice)."""
+    notification_id = models.CharField(max_length=80, unique=True)
+    event = models.CharField(max_length=40)
+    delivery_id = models.BigIntegerField(null=True, blank=True)
+    received_at = models.DateTimeField(auto_now_add=True)

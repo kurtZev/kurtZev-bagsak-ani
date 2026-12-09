@@ -98,6 +98,11 @@ class Order(models.Model):
     tracking_number = models.CharField(max_length=100, blank=True, default='')
     is_preorder = models.BooleanField(default=False, db_default=False, db_index=True)
 
+    # BagsakAni's commission on the whole order and what the sellers receive,
+    # set once at creation (market.commission). NULL on orders made before it.
+    commission_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    seller_net = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+
     # When the order last became COMPLETED; cleared if it leaves that status.
     # The weekly Statement of Account attributes a sale to the week of this
     # timestamp (Asia/Manila), so it is set by save() on every status path.
@@ -178,6 +183,10 @@ class OrderItem(models.Model):
     expected_harvest_date = models.DateField(null=True, blank=True)
     unit = models.CharField(max_length=50, default='kg')
     image_url = models.CharField(max_length=500, blank=True, default='')
+    # The farmer's commission on this line ("Sale ₱1,000 · 5% ₱50 · You receive ₱950").
+    commission_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    commission_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    seller_net = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
     class Meta:
         verbose_name = _('Order Item')

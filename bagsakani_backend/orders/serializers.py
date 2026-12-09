@@ -49,6 +49,9 @@ class OrderItemSerializer(serializers.ModelSerializer):
             'unit',
             'image_url',
             'total_price',
+            'commission_rate',
+            'commission_amount',
+            'seller_net',
         ]
 
     def get_distance_km(self, obj):
@@ -191,6 +194,8 @@ class OrderSerializer(serializers.ModelSerializer):
         seller = self._viewing_seller(instance)
         if seller is not None:
             data['items'] = [item for item in data.get('items', []) if item.get('seller_id') == seller.id]
+            # The farmer's own money in this order, in pesos.
+            data['seller_summary'] = _seller_money(data['items'])
             # The buyer's name and the checkout recipient/phone are what a
             # seller needs to fulfil; the account email is not theirs to see.
             if isinstance(data.get('user'), dict):
@@ -206,6 +211,24 @@ class OrderSerializer(serializers.ModelSerializer):
 
         request = self.context.get('request')
         return order_review_state(obj, request.user if request else None)
+
+
+def _seller_money(items):
+    sale = commission = net = Decimal('0.00')
+    known = False
+    for item in items:
+        sale += Decimal(str(item.get('total_price') or '0'))
+        if item.get('commission_amount') is not None:
+            known = True
+            commission += Decimal(str(item['commission_amount']))
+            net += Decimal(str(item['seller_net']))
+    if not known:
+        return None
+    return {
+        'sale': str(sale.quantize(Decimal('0.01'))),
+        'commission': str(commission),
+        'you_receive': str(net),
+    }
 
 
 class OrderItemCreateInputSerializer(serializers.Serializer):
@@ -511,6 +534,8 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                     pass
 
         transaction.on_commit(remind_low_stock)
+        from market.commission import apply_to_order
+        apply_to_order(order)
         return order
 
 

@@ -211,6 +211,23 @@ class ExistingAccountMigrationTests(APITestCase):
             barangay='Poblacion', status='VERIFIED', decided_by=juan,
         )
         ProducerVerificationEvent.objects.create(verification=producer_case, actor=juan, actor_role='MAO', action='VERIFY')
+        # Market: buyer type, a need, a hold, a pre-order deposit and a ledger row.
+        from catalog.models import Commodity
+        from market.models import BuyerProfile, SellerBalanceEntry
+        from matching.models import Need
+        from reservations.models import Hold, PreOrder
+
+        BuyerProfile.objects.create(user=juan)
+        rice = Commodity.objects.create(code='test-rice', sector='CROPS', group='grains', name_en='Rice')
+        Need.objects.create(buyer=juan, commodity=rice, quantity=Decimal('5'), unit='kg', needed_by=now.date())
+        Hold.objects.create(buyer=juan, product=maria_product, quantity=Decimal('1'), hold_until=now)
+        PreOrder.objects.create(
+            buyer=juan, product=maria_product, quantity=Decimal('1'), unit_price=Decimal('50'), total=Decimal('50'),
+            deposit_percent=Decimal('20'), deposit_amount=Decimal('10'), expected_harvest_date=now.date(),
+            deposit_verified_by=juan,
+        )
+        SellerBalanceEntry.objects.create(seller=shop, kind='ADJUSTMENT', amount=Decimal('1'),
+                                          idempotency_key='test-juan', created_by=juan)
 
     def ownership(self):
         """{'app.Model.field': sorted pks of rows pointing at Juan} for every relation."""

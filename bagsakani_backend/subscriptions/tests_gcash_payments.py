@@ -106,6 +106,7 @@ def gcash_payment_form(plan_id, **overrides):
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix='bagsakani-test-media-gcash-'))
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class GCashPaymentTestCase(APITestCase):
 
     @classmethod
@@ -172,6 +173,7 @@ class GCashPaymentTestCase(APITestCase):
 
 
 # 1, 17 — payment settings come from the database
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class PaymentSettingsTests(GCashPaymentTestCase):
 
     def test_user_retrieves_active_gcash_settings(self):
@@ -272,6 +274,7 @@ class PaymentSettingsTests(GCashPaymentTestCase):
 
 
 # 2, 3, 8, 9, 10, 16 — submitting a payment
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class SubmissionTests(GCashPaymentTestCase):
 
     def test_unauthenticated_user_cannot_submit(self):
@@ -449,6 +452,7 @@ class SubmissionTests(GCashPaymentTestCase):
 
 
 # 4, 5, 6, 7, 19 — ownership and admin-only actions
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class AuthorizationTests(GCashPaymentTestCase):
 
     def test_user_sees_only_their_own_payments(self):
@@ -519,6 +523,7 @@ class AuthorizationTests(GCashPaymentTestCase):
 
 
 # 11, 12, 13, 14, 15 — admin review
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class ReviewTests(GCashPaymentTestCase):
 
     def test_admin_approval_verifies_the_payment_and_activates_pro(self):
@@ -691,6 +696,7 @@ class ReviewTests(GCashPaymentTestCase):
 
 
 # 18 — history keeps the account each payment was sent to
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class HistoryTests(GCashPaymentTestCase):
 
     def test_old_payments_keep_the_original_account(self):
@@ -727,6 +733,7 @@ class HistoryTests(GCashPaymentTestCase):
 
 
 # 20 — the end-to-end scenario, and the rest of the plan system still works
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class EndToEndTests(GCashPaymentTestCase):
 
     def test_pro_payment_from_submission_to_activation_then_a_rejected_one(self):
@@ -788,6 +795,7 @@ class EndToEndTests(GCashPaymentTestCase):
 
 
 # 7, 9, 10, 11, 12 — the admin receipt override
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class ReceiptOverrideTests(GCashPaymentTestCase):
 
     def staff(self, email, *, can_override, can_review=True):

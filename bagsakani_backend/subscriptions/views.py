@@ -83,6 +83,15 @@ class SubscribePlanView(APIView):
     throttle_scope = 'subscription_change'
 
     def post(self, request):
+        from . import plans as _plans
+        if not _plans.seller_plans_enabled():
+            return Response(
+                {
+                    'error_code': 'SELLER_PLANS_OFF',
+                    'detail': 'Seller plans are off. BagsakAni charges no monthly fee, only 5% of each sale.',
+                },
+                status=status.HTTP_410_GONE,
+            )
         serializer = SubscribeRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data

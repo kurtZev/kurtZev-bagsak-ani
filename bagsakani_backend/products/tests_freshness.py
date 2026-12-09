@@ -444,6 +444,7 @@ class FreshnessDecisionTests(SimpleTestCase):
     FRESHNESS_MIN_CONFIDENCE=0.80,
     AI_VERIFICATION_DURATION_HOURS=24,
 )
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class FreshnessCheckEndpointTests(APITestCase):
 
     @classmethod
@@ -1189,6 +1190,7 @@ class FreshnessCheckEndpointTests(APITestCase):
     FRESHNESS_SCAN_TOKEN_MAX_AGE_MINUTES=60,
     FRESHNESS_MAX_IMAGE_MB=5,
 )
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class FreshnessScanBeforePublishTests(APITestCase):
     url = '/api/products/freshness-scan/'
 
