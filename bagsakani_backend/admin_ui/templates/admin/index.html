@@ -1,7 +1,41 @@
 {% extends "admin/index.html" %}
-{% load admin_ui %}
+{% load i18n admin_ui log %}
+
+{# One full-width column: the dashboard on top, then the model list and recent #}
+{# actions side by side on wide screens, stacked on phones. #}
+{% block coltype %}colM{% endblock %}
+
+{# The dashboard has its own heading. #}
+{% block content_title %}{% endblock %}
 
 {% block content %}
 {% admin_dashboard %}
-{{ block.super }}
+<div class="ba-dash-lower">
+  <section class="ba-manage" aria-labelledby="ba-manage-title">
+    <h2 id="ba-manage-title" class="ba-section-title">Everything else</h2>
+    <div id="content-main" class="app-list">
+      {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+    </div>
+  </section>
+  <aside class="ba-recent" aria-labelledby="ba-recent-title">
+    <h2 id="ba-recent-title" class="ba-section-title">{% translate 'Recent actions' %}</h2>
+    <div class="module" id="recent-actions-module">
+      {% get_admin_log 10 as admin_log for_user user %}
+      {% if not admin_log %}
+        <p>{% translate 'None available' %}</p>
+      {% else %}
+        <ul class="actionlist">
+        {% for entry in admin_log %}
+          <li class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
+            {% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr }}{% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% endif %}
+            <br><span class="mini quiet">{% if entry.content_type %}{% filter capfirst %}{{ entry.content_type.name }}{% endfilter %}{% else %}{% translate 'Unknown content' %}{% endif %}</span>
+          </li>
+        {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </aside>
+</div>
 {% endblock %}
+
+{% block sidebar %}{% endblock %}

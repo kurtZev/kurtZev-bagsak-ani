@@ -1,0 +1,5 @@
+<a class="ba-card ba-tone-{{ card.tone }}{% if card.attention %} ba-card-attention{% endif %}" href="{{ card.url|default:'#' }}">
+  <span class="ba-card-label">{{ card.label }}</span>
+  <span class="ba-card-count">{{ card.value }}</span>
+  {% if card.hint %}<span class="ba-card-hint">{% if card.tone != 'info' %}<span class="ba-dot" aria-hidden="true"></span>{% endif %}{{ card.hint }}</span>{% endif %}
+</a>

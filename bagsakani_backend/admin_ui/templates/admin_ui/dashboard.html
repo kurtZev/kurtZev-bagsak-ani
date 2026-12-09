@@ -1,34 +1,51 @@
-{% if queue %}
-<section class="ba-section" aria-labelledby="ba-queue-title">
-  <h2 id="ba-queue-title" class="ba-section-title">Needs review</h2>
-  <div class="ba-cards">
-    {% for card in queue %}
-      <a class="ba-card{% if card.attention %} ba-card-attention{% endif %}" href="{{ card.url }}">
-        <span class="ba-card-label">{{ card.label }}</span>
-        <span class="ba-card-count">{{ card.count }}</span>
-        <span class="ba-card-hint">
-          {% if card.attention %}<span class="ba-card-flag"><span aria-hidden="true">●</span> {{ card.hint }}</span>
-          {% else %}<span aria-hidden="true">✓</span> Nothing waiting{% endif %}
-        </span>
-      </a>
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
+{% load i18n %}
+<div class="ba-dash">
+  <header class="ba-dash-head">
+    <div>
+      <h1 class="ba-dash-title">BagsakAni today</h1>
+      <p class="ba-dash-date">{{ today|date:"l, F j, Y" }}</p>
+    </div>
+    {% if queue %}
+      <p class="ba-dash-status {% if waiting %}is-waiting{% else %}is-clear{% endif %}" role="status">
+        <span class="ba-dot" aria-hidden="true"></span>
+        {% if waiting %}{{ waiting }} thing{{ waiting|pluralize }} waiting for you{% else %}All clear: nothing waiting{% endif %}
+      </p>
+    {% endif %}
+  </header>
 
-{% if overview %}
-<section class="ba-section" aria-labelledby="ba-overview-title">
-  <h2 id="ba-overview-title" class="ba-section-title">Marketplace</h2>
-  <div class="ba-cards">
-    {% for card in overview %}
-      <a class="ba-card" href="{{ card.url }}">
-        <span class="ba-card-label">{{ card.label }}</span>
-        <span class="ba-card-count">{{ card.count }}</span>
-        {% if card.hint %}<span class="ba-card-hint">{{ card.hint }}</span>{% endif %}
-      </a>
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
+  {% if queue %}
+  <section class="ba-section" aria-labelledby="ba-queue-title">
+    <h2 id="ba-queue-title" class="ba-section-title">Needs you</h2>
+    <div class="ba-cards">
+      {% for card in queue %}{% include "admin_ui/dashboard_card.html" %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
 
-{% if queue or overview %}<h2 class="ba-section-title">Manage</h2>{% endif %}
+  {% if overview %}
+  <section class="ba-section" aria-labelledby="ba-overview-title">
+    <h2 id="ba-overview-title" class="ba-section-title">Marketplace</h2>
+    <div class="ba-cards">
+      {% for card in overview %}{% include "admin_ui/dashboard_card.html" %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if coverage %}
+  <section class="ba-section" aria-labelledby="ba-coverage-title">
+    <h2 id="ba-coverage-title" class="ba-section-title">Coverage and prices</h2>
+    <div class="ba-cards">
+      {% for card in coverage %}{% include "admin_ui/dashboard_card.html" %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if links %}
+  <nav class="ba-section" aria-labelledby="ba-links-title">
+    <h2 id="ba-links-title" class="ba-section-title">Farmer verification desk</h2>
+    <ul class="ba-links">
+      {% for link in links %}<li><a class="ba-link" href="{{ link.url }}">{{ link.label }}</a></li>{% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>

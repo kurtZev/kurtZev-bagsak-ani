@@ -56,31 +56,81 @@ class AdminTestBase(TestCase):
 
 class DashboardTests(AdminTestBase):
 
+    def page(self, user=None):
+        self.client.force_login(user or self.admin)
+        return self.client.get(reverse('admin:index'))
+
+    def card(self, page, group, label):
+        return next(c for c in page.context[group] if c['label'] == label)
+
     def test_cards_count_real_rows_and_link_to_the_queue(self):
-        self.client.force_login(self.admin)
-        page = self.client.get(reverse('admin:index'))
+        page = self.page()
 
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, 'Needs review')
+        self.assertContains(page, 'Needs you')
         self.assertContains(page, 'Seller applications')
         self.assertContains(page, reverse('admin:sellers_sellerprofile_changelist') + '?status__exact=PENDING')
-        cards = page.context['queue']
-        self.assertEqual(next(c for c in cards if c['label'] == 'Seller applications')['count'], 1)
-        overview = {c['label']: c['count'] for c in page.context['overview']}
-        self.assertEqual(overview['Total users'], User.objects.count())
-        self.assertEqual(overview['Buyers'], 1)
+        self.assertEqual(self.card(page, 'queue', 'Seller applications')['count'], 1)
+        self.assertEqual(self.card(page, 'queue', 'Seller applications')['tone'], 'attention')
+        self.assertEqual(self.card(page, 'overview', 'Accounts')['count'], User.objects.count())
 
         self.profile.approve()
-        cards = self.client.get(reverse('admin:index')).context['queue']
-        self.assertEqual(next(c for c in cards if c['label'] == 'Seller applications')['count'], 0)
+        page = self.page()
+        card = self.card(page, 'queue', 'Seller applications')
+        self.assertEqual((card['count'], card['tone']), (0, 'ok'))
+        self.assertEqual(self.card(page, 'overview', 'Farmers selling')['count'], 1)
 
     def test_cards_follow_view_permissions(self):
-        self.client.force_login(self.staff('view_sellerprofile'))
-        page = self.client.get(reverse('admin:index'))
+        page = self.page(self.staff('view_sellerprofile'))
 
         self.assertEqual([c['label'] for c in page.context['queue']], ['Seller applications'])
-        self.assertEqual(page.context['overview'], [])
-        self.assertNotContains(page, 'Total users')
+        self.assertEqual([c['label'] for c in page.context['overview']], ['Farmers selling'])
+        self.assertEqual(page.context['coverage'], [])
+        self.assertEqual(page.context['links'], [])
+        self.assertNotContains(page, 'Accounts')
+
+    def test_new_sections_and_verification_desk_links(self):
+        page = self.page()
+        for text in ('BagsakAni today', 'Farmers waiting for you', 'Open disputes', 'Refunds to send by hand',
+                     'Possible scams to check', 'Marketplace', 'Coverage and prices', 'Towns open',
+                     'Open towns with no MAO', 'DA prices', 'Farmer verification desk'):
+            self.assertContains(page, text)
+        self.assertContains(page, reverse('producers_ops:queue'))
+        self.assertContains(page, reverse('producers_ops:registry'))
+        # No price fetch has run yet: the price card says so.
+        self.assertEqual(self.card(page, 'coverage', 'DA prices')['tone'], 'attention')
+
+    def test_farmers_waiting_counts_the_backup_desk_only(self):
+        from producers.models import Municipality, ProducerVerification as PV
+        town = Municipality.objects.create(name='Dingle', province='Iloilo', psgc_code='0603016000', is_active=True)
+        PV.objects.create(user=self.applicant, seller=self.profile, municipality=town,
+                          route=PV.Route.ADMIN, status=PV.Status.SUBMITTED,
+                          id_type=PV.IdType.RSBSA, full_name='Farmer Juan', barangay='Poblacion')
+        page = self.page()
+        self.assertEqual(self.card(page, 'queue', 'Farmers waiting for you')['count'], 1)
+        self.assertEqual(self.card(page, 'queue', 'Farmers with their town office')['count'], 0)
+        self.assertEqual(self.card(page, 'coverage', 'Open towns with no MAO')['count'], 1)
+
+    def test_plan_cards_only_when_plans_are_on(self):
+        with self.settings(SELLER_PLANS_ENABLED=False):
+            page = self.page()
+            self.assertNotContains(page, 'Seller plan payments')
+            self.assertNotContains(page, 'Buyer plan payments')
+        with self.settings(SELLER_PLANS_ENABLED=True):
+            self.assertContains(self.page(), 'Seller plan payments')
+
+    def test_sales_and_commission_this_month(self):
+        from decimal import Decimal
+        from orders.models import Order
+        Order.objects.create(user=self.applicant, total_amount=Decimal('1000.00'),
+                             commission_amount=Decimal('50.00'))
+        Order.objects.create(user=self.applicant, total_amount=Decimal('400.00'),
+                             commission_amount=Decimal('20.00'), status=Order.Status.CANCELLED)
+        page = self.page()
+        sales = next(c for c in page.context['overview'] if c['label'].startswith('Sales in'))
+        commission = next(c for c in page.context['overview'] if c['label'].startswith('BagsakAni 5%'))
+        self.assertEqual((sales['value'], sales['count']), ('₱1,000', 1))
+        self.assertEqual(commission['value'], '₱50.00')
 
 
 class SellerApplicationReviewTests(AdminTestBase):

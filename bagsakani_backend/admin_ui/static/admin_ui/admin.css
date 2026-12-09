@@ -13,19 +13,24 @@
 /* ── Tokens: light ─────────────────────────────────────────────────────── */
 :root,
 html[data-theme="light"] {
-  --ba-blue: #1d4ed8;          /* 6.7:1 on white */
-  --ba-blue-hover: #1e40af;
-  --ba-blue-soft: #eff6ff;
+  /* BagsakAni farm green. The --ba-blue names are kept so every rule below
+     still applies; the colour is the brand's. */
+  --ba-blue: #166534;          /* 7.1:1 on white */
+  --ba-blue-hover: #14532d;
+  --ba-blue-soft: #f0fdf4;
   --ba-red: #b91c1c;           /* 6.5:1 on white */
   --ba-red-hover: #991b1b;
   --ba-red-soft: #fef2f2;
   --ba-amber-soft: #fffbeb;
   --ba-amber-line: #f59e0b;
-  --ba-focus: #2563eb;
+  --ba-focus: #15803d;
+  --ba-brand-deep: #14532d;     /* header bar; white text 10:1 */
+  --ba-ok-line: #16a34a;
+  --ba-ok-fg: #166534;
 
   --ba-surface: #ffffff;
-  --ba-surface-2: #f8fafc;
-  --ba-surface-3: #f1f5f9;
+  --ba-surface-2: #f7faf7;
+  --ba-surface-3: #eef4ef;
   --ba-line: #e2e8f0;
   --ba-line-strong: #cbd5e1;
   --ba-text: #0f172a;
@@ -33,7 +38,7 @@ html[data-theme="light"] {
   --ba-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 1px 3px rgba(15, 23, 42, .08);
 
   --ba-badge-pending-bg: #fef3c7;  --ba-badge-pending-fg: #92400e;
-  --ba-badge-approved-bg: #dbeafe; --ba-badge-approved-fg: #1e40af;
+  --ba-badge-approved-bg: #dcfce7; --ba-badge-approved-fg: #166534;
   --ba-badge-active-bg: #dcfce7;   --ba-badge-active-fg: #166534;
   --ba-badge-progress-bg: #e0f2fe; --ba-badge-progress-fg: #075985;
   --ba-badge-rejected-bg: #fee2e2; --ba-badge-rejected-fg: #991b1b;
@@ -43,18 +48,18 @@ html[data-theme="light"] {
   --ba-radius-sm: 8px;
 
   /* Django admin variables */
-  --primary: #2563eb;
-  --secondary: #1e40af;
-  --accent: #1d4ed8;
+  --primary: #166534;
+  --secondary: #14532d;
+  --accent: #15803d;
   --primary-fg: #ffffff;
   --body-fg: var(--ba-text);
   --body-quiet-color: var(--ba-text-2);
   --body-medium-color: #334155;
   --body-loud-color: var(--ba-text);
-  --header-color: var(--ba-text-2);
-  --header-branding-color: var(--ba-text);
-  --header-bg: var(--ba-surface);
-  --header-link-color: var(--ba-blue);
+  --header-color: #dcfce7;
+  --header-branding-color: #ffffff;
+  --header-bg: var(--ba-brand-deep);
+  --header-link-color: #ffffff;
   --breadcrumbs-fg: var(--ba-text-2);
   --breadcrumbs-link-fg: var(--ba-blue);
   --breadcrumbs-bg: var(--ba-surface-3);
@@ -67,10 +72,10 @@ html[data-theme="light"] {
   --message-success-bg: #ecfdf5;
   --message-warning-bg: #fffbeb;
   --message-error-bg: #fef2f2;
-  --message-info-bg: #eff6ff;
+  --message-info-bg: #f0fdf4;
   --darkened-bg: var(--ba-surface-2);
   --selected-bg: #e2e8f0;
-  --selected-row: #eff6ff;
+  --selected-row: #f0fdf4;
   --button-fg: #ffffff;
   --button-bg: var(--ba-blue);
   --button-hover-bg: var(--ba-blue-hover);
@@ -87,15 +92,18 @@ html[data-theme="light"] {
 /* ── Tokens: dark (same two entry points Django uses) ──────────────────── */
 @media (prefers-color-scheme: dark) {
   :root {
-    --ba-blue: #2563eb;          /* white text 5.2:1 */
-    --ba-blue-hover: #1d4ed8;
-    --ba-blue-soft: #172554;
+    --ba-blue: #15803d;          /* white text 5.0:1 */
+    --ba-blue-hover: #166534;
+    --ba-blue-soft: #0f2e1b;
     --ba-red: #dc2626;           /* white text 4.8:1 */
     --ba-red-hover: #b91c1c;
     --ba-red-soft: #2a0f0f;
     --ba-amber-soft: #2a1d05;
     --ba-amber-line: #d97706;
-    --ba-focus: #93c5fd;
+    --ba-focus: #86efac;
+    --ba-brand-deep: #0f2e1b;
+    --ba-ok-line: #22c55e;
+    --ba-ok-fg: #86efac;
     --ba-surface: #161b22;
     --ba-surface-2: #1b2129;
     --ba-surface-3: #222a33;
@@ -105,28 +113,28 @@ html[data-theme="light"] {
     --ba-text-2: #9aa7b4;
     --ba-shadow: none;
     --ba-badge-pending-bg: #3b2a07;  --ba-badge-pending-fg: #fcd34d;
-    --ba-badge-approved-bg: #172554; --ba-badge-approved-fg: #93c5fd;
+    --ba-badge-approved-bg: #0f2e1b; --ba-badge-approved-fg: #86efac;
     --ba-badge-active-bg: #0f2e1b;   --ba-badge-active-fg: #86efac;
     --ba-badge-progress-bg: #0c2a3d; --ba-badge-progress-fg: #7dd3fc;
     --ba-badge-rejected-bg: #3a1212; --ba-badge-rejected-fg: #fca5a5;
     --ba-badge-neutral-bg: #262d36;  --ba-badge-neutral-fg: #cbd5e1;
 
-    --primary: #2563eb;
+    --primary: #15803d;
     --body-bg: #0f1318;
     --body-fg: var(--ba-text);
     --body-quiet-color: var(--ba-text-2);
     --body-medium-color: #c5ced8;
     --body-loud-color: #ffffff;
-    --header-bg: var(--ba-surface);
-    --header-color: var(--ba-text-2);
-    --header-branding-color: var(--ba-text);
-    --header-link-color: #93c5fd;
+    --header-bg: var(--ba-brand-deep);
+    --header-color: #bbf7d0;
+    --header-branding-color: #ffffff;
+    --header-link-color: #ffffff;
     --breadcrumbs-bg: var(--ba-surface-2);
     --breadcrumbs-fg: var(--ba-text-2);
-    --breadcrumbs-link-fg: #93c5fd;
-    --link-fg: #93c5fd;
-    --link-hover-color: #bfdbfe;
-    --link-selected-fg: #bfdbfe;
+    --breadcrumbs-link-fg: #86efac;
+    --link-fg: #86efac;
+    --link-hover-color: #bbf7d0;
+    --link-selected-fg: #bbf7d0;
     --hairline-color: var(--ba-line);
     --border-color: var(--ba-line-strong);
     --error-fg: #f87171;
@@ -147,15 +155,18 @@ html[data-theme="light"] {
 }
 
 html[data-theme="dark"] {
-  --ba-blue: #2563eb;
-  --ba-blue-hover: #1d4ed8;
-  --ba-blue-soft: #172554;
+  --ba-blue: #15803d;
+  --ba-blue-hover: #166534;
+  --ba-blue-soft: #0f2e1b;
   --ba-red: #dc2626;
   --ba-red-hover: #b91c1c;
   --ba-red-soft: #2a0f0f;
   --ba-amber-soft: #2a1d05;
   --ba-amber-line: #d97706;
-  --ba-focus: #93c5fd;
+  --ba-focus: #86efac;
+  --ba-brand-deep: #0f2e1b;
+  --ba-ok-line: #22c55e;
+  --ba-ok-fg: #86efac;
   --ba-surface: #161b22;
   --ba-surface-2: #1b2129;
   --ba-surface-3: #222a33;
@@ -165,28 +176,28 @@ html[data-theme="dark"] {
   --ba-text-2: #9aa7b4;
   --ba-shadow: none;
   --ba-badge-pending-bg: #3b2a07;  --ba-badge-pending-fg: #fcd34d;
-  --ba-badge-approved-bg: #172554; --ba-badge-approved-fg: #93c5fd;
+  --ba-badge-approved-bg: #0f2e1b; --ba-badge-approved-fg: #86efac;
   --ba-badge-active-bg: #0f2e1b;   --ba-badge-active-fg: #86efac;
   --ba-badge-progress-bg: #0c2a3d; --ba-badge-progress-fg: #7dd3fc;
   --ba-badge-rejected-bg: #3a1212; --ba-badge-rejected-fg: #fca5a5;
   --ba-badge-neutral-bg: #262d36;  --ba-badge-neutral-fg: #cbd5e1;
 
-  --primary: #2563eb;
+  --primary: #15803d;
   --body-bg: #0f1318;
   --body-fg: var(--ba-text);
   --body-quiet-color: var(--ba-text-2);
   --body-medium-color: #c5ced8;
   --body-loud-color: #ffffff;
-  --header-bg: var(--ba-surface);
-  --header-color: var(--ba-text-2);
-  --header-branding-color: var(--ba-text);
-  --header-link-color: #93c5fd;
+  --header-bg: var(--ba-brand-deep);
+  --header-color: #bbf7d0;
+  --header-branding-color: #ffffff;
+  --header-link-color: #ffffff;
   --breadcrumbs-bg: var(--ba-surface-2);
   --breadcrumbs-fg: var(--ba-text-2);
-  --breadcrumbs-link-fg: #93c5fd;
-  --link-fg: #93c5fd;
-  --link-hover-color: #bfdbfe;
-  --link-selected-fg: #bfdbfe;
+  --breadcrumbs-link-fg: #86efac;
+  --link-fg: #86efac;
+  --link-hover-color: #bbf7d0;
+  --link-selected-fg: #bbf7d0;
   --hairline-color: var(--ba-line);
   --border-color: var(--ba-line-strong);
   --error-fg: #f87171;
@@ -243,6 +254,8 @@ h1 {
   border-bottom: 1px solid var(--ba-line);
   padding: 10px 24px;
   min-height: 56px;
+  height: auto;          /* grows when the user tools wrap on a phone */
+  flex-shrink: 0;        /* #container is a flex column; never squeeze the bar */
 }
 
 #site-name a.ba-brand,
@@ -281,7 +294,7 @@ h1 {
 
 #user-tools a:focus, #user-tools a:hover,
 #logout-form button:active, #logout-form button:hover {
-  color: var(--link-hover-color);
+  color: var(--header-link-color);   /* the header is deep green: stay white */
   text-decoration: underline;
 }
 
@@ -728,51 +741,73 @@ ul.messagelist li.error::before { content: "✕"; background: var(--ba-red); }
 ul.messagelist li.info { background-image: none; background-color: var(--message-info-bg); border-left-color: var(--ba-blue); }
 
 /* ── Dashboard ─────────────────────────────────────────────────────────── */
-.ba-section { margin-bottom: 24px; }
+/* Full width, one column; cards flow in a grid that fits any screen. */
+.dashboard #content { max-width: 1600px; width: auto; margin: 0 auto; padding: 24px 32px 40px; }
+.dashboard.colM #content-main, .dashboard #content-main { float: none; width: auto; margin: 0; }
 
+.ba-dash-head {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: 12px 24px; margin: 0 0 24px;
+}
+.ba-dash-title { font-size: 1.75rem; font-weight: 800; line-height: 1.2; margin: 0; padding: 0; color: var(--ba-text); }
+.ba-dash-date { margin: 4px 0 0; padding: 0; font-size: 0.9375rem; color: var(--ba-text-2); }
+.ba-dash-status {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 8px 14px;
+  border-radius: 999px; font-size: 0.9375rem; font-weight: 700;
+}
+.ba-dash-status.is-waiting { background: var(--ba-badge-pending-bg); color: var(--ba-badge-pending-fg); }
+.ba-dash-status.is-clear { background: var(--ba-badge-active-bg); color: var(--ba-badge-active-fg); }
+
+.ba-section { margin-bottom: 28px; }
 .ba-section-title {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--ba-text-2);
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  margin: 0 0 10px;
-  padding: 0;
-  background: none;
+  font-size: 0.875rem; font-weight: 800; color: var(--ba-text-2);
+  text-transform: uppercase; letter-spacing: .05em;
+  margin: 0 0 12px; padding: 0; background: none;
 }
 
 .ba-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
 }
 
-a.ba-card, a.ba-card:link, a.ba-card:visited {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
+#container a.ba-card, a.ba-card:link, a.ba-card:visited {
+  display: flex; flex-direction: column; gap: 6px;
+  min-height: 132px; padding: 16px 18px;
   background: var(--ba-surface);
-  border: 1px solid var(--ba-line);
-  border-radius: var(--ba-radius);
-  box-shadow: var(--ba-shadow);
-  color: var(--ba-text);
-  text-decoration: none;
-  transition: border-color .15s ease;
+  border: 1px solid var(--ba-line); border-left: 5px solid var(--ba-line-strong);
+  border-radius: var(--ba-radius); box-shadow: var(--ba-shadow);
+  color: var(--ba-text); text-decoration: none;
+  transition: border-color .15s ease, transform .15s ease;
 }
+#container a.ba-card:hover, #container a.ba-card:focus-visible { border-color: var(--ba-blue); color: var(--ba-text); }
+#container a.ba-card.ba-tone-attention { border-left-color: var(--ba-amber-line); background: var(--ba-amber-soft); }
+#container a.ba-card.ba-tone-ok { border-left-color: var(--ba-ok-line); }
+#container a.ba-card.ba-tone-info { border-left-color: var(--ba-blue); }
 
-a.ba-card:hover { border-color: var(--ba-blue); color: var(--ba-text); }
+.ba-card-label { font-size: 0.9375rem; font-weight: 700; color: var(--ba-text); }
+.ba-card-count { font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ba-text); }
+.ba-tone-attention .ba-card-count { color: var(--ba-badge-pending-fg); }
+.ba-card-hint { display: flex; gap: 8px; align-items: baseline; font-size: 0.875rem; line-height: 1.45; color: var(--ba-text-2); }
+.ba-tone-attention .ba-card-hint { color: var(--ba-badge-pending-fg); font-weight: 600; }
+.ba-tone-ok .ba-card-hint { color: var(--ba-ok-fg); }
 
-a.ba-card-attention { border-left: 4px solid var(--ba-amber-line); background: var(--ba-amber-soft); }
+.ba-dot { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; transform: translateY(-1px); }
 
-.ba-card-label { font-size: 0.8125rem; font-weight: 600; color: var(--ba-text-2); }
-.ba-card-count { font-size: 1.75rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.ba-card-hint { font-size: 0.75rem; color: var(--ba-text-2); }
-.ba-card-flag { color: var(--ba-badge-pending-fg); font-weight: 700; }
-.ba-card-attention .ba-card-count { color: var(--ba-badge-pending-fg); }
+.ba-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ba-links li { margin: 0; padding: 0; list-style: none; }
+#container .ba-links a.ba-link, #container .ba-links a.ba-link:link, #container .ba-links a.ba-link:visited {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+  border-radius: var(--ba-radius-sm); border: 1px solid var(--ba-blue);
+  background: var(--ba-blue-soft); color: var(--ba-blue); font-weight: 700; text-decoration: none;
+}
+#container .ba-links a.ba-link:focus-visible { outline: 3px solid var(--ba-focus); outline-offset: 2px; }
+#container .ba-links a.ba-link:hover { background: var(--ba-blue); color: #ffffff; text-decoration: none; }
 
-/* The stock app list under the dashboard */
-.dashboard #content { max-width: 1280px; }
+/* Below the cards: the model list and recent actions. */
+.ba-dash-lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 24px; align-items: start; }
+.ba-recent .module { margin: 0; }
+.dashboard .module table { width: 100%; }
 .dashboard .module table th { padding: 10px 14px; }
 .dashboard .module table td { padding: 10px 14px; }
 .dashboard .module tr:hover { background: var(--ba-surface-2); }
@@ -978,7 +1013,9 @@ a.ba-thumb-pdf, a.ba-thumb-pdf:link, a.ba-thumb-pdf:visited {
 
 /* ── Responsive (tablet and down) ──────────────────────────────────────── */
 @media (max-width: 1024px) {
-  #header { padding: 10px 16px; }
+  .ba-dash-lower { grid-template-columns: 1fr; }
+  #header { padding: 10px 16px; gap: 6px; }
+  #user-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; line-height: 1.6; }
   div.breadcrumbs { padding: 10px 16px; }
   ul.messagelist { padding: 0 16px; }
   .ba-request-body { grid-template-columns: 1fr; }
@@ -1012,6 +1049,10 @@ a.ba-thumb-pdf, a.ba-thumb-pdf:link, a.ba-thumb-pdf:visited {
 @media (max-width: 767px) {
   .ba-request-head { flex-direction: column; }
   .ba-form-actions .ba-btn { flex: 1 1 auto; }
-  .ba-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ba-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 10px; }
+  .dashboard #content { padding: 16px; }
+  #container a.ba-card { min-height: 0; padding: 14px; }
+  .ba-card-count { font-size: 1.625rem; }
+  .ba-dash-title { font-size: 1.375rem; }
   a.ba-preview img { max-width: 100%; }
 }
