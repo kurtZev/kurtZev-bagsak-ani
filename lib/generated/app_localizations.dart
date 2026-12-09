@@ -15676,6 +15676,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Good news: the price went down'**
   String get priceSavingsTitle;
+
+  /// No description provided for @sizeOrGrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Size or grade'**
+  String get sizeOrGrade;
+
+  /// No description provided for @optionalAddSizeOrGradeChoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: add sizes or grades (like Small / Medium / Large fish, Class A / Class B mango, or rice grades), each with its own stock and price.'**
+  String get optionalAddSizeOrGradeChoices;
+
+  /// No description provided for @sizeOrGradeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Size or grade (e.g. Small, Class A, Sinandomeng)'**
+  String get sizeOrGradeHint;
+
+  /// No description provided for @optionNeedsSizeOrGrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Option {i} needs a size or grade.'**
+  String optionNeedsSizeOrGrade(Object? i);
 }
 
 class _AppLocalizationsDelegate

@@ -9284,4 +9284,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get priceSavingsTitle => 'Good news: the price went down';
+
+  @override
+  String get sizeOrGrade => 'Size or grade';
+
+  @override
+  String get optionalAddSizeOrGradeChoices =>
+      'Optional: add sizes or grades (like Small / Medium / Large fish, Class A / Class B mango, or rice grades), each with its own stock and price.';
+
+  @override
+  String get sizeOrGradeHint =>
+      'Size or grade (e.g. Small, Class A, Sinandomeng)';
+
+  @override
+  String optionNeedsSizeOrGrade(Object? i) {
+    return 'Option $i needs a size or grade.';
+  }
 }

@@ -9355,4 +9355,20 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get priceSavingsTitle => 'Maayo nga balita: nagnubo ang presyo';
+
+  @override
+  String get sizeOrGrade => 'Kadakuon ukon klase';
+
+  @override
+  String get optionalAddSizeOrGradeChoices =>
+      'Opsyonal: magdugang sang kadakuon ukon klase (pareho sang Gamay / Tunga-tunga / Dako nga isda, Class A / B nga mangga, ukon klase sang bugas), nga may kaugalingon nga stock kag presyo.';
+
+  @override
+  String get sizeOrGradeHint =>
+      'Kadakuon ukon klase (hal. Gamay, Class A, Sinandomeng)';
+
+  @override
+  String optionNeedsSizeOrGrade(Object? i) {
+    return 'Kinahanglan sang Opsyon $i sang kadakuon ukon klase.';
+  }
 }

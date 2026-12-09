@@ -4810,5 +4810,16 @@
     }
   },
   "priceChangedContinue": "Continue",
-  "priceSavingsTitle": "Good news: the price went down"
+  "priceSavingsTitle": "Good news: the price went down",
+  "sizeOrGrade": "Size or grade",
+  "optionalAddSizeOrGradeChoices": "Optional: add sizes or grades (like Small / Medium / Large fish, Class A / Class B mango, or rice grades), each with its own stock and price.",
+  "sizeOrGradeHint": "Size or grade (e.g. Small, Class A, Sinandomeng)",
+  "optionNeedsSizeOrGrade": "Option {i} needs a size or grade.",
+  "@optionNeedsSizeOrGrade": {
+    "placeholders": {
+      "i": {
+        "type": "Object?"
+      }
+    }
+  }
 }

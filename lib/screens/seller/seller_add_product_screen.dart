@@ -2304,6 +2304,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
   // PRODUCT OPTIONS / VARIANTS
   Widget _buildVariantsSection() {
+    final isFarm = isFarmProduceCategory(_selectedCategory);
     return Container(
       padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
@@ -2320,7 +2321,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
-                  l10n.productOptions,
+                  isFarm ? l10n.sizeOrGrade : l10n.productOptions,
                   style: TextStyle(
                     fontSize: AppTextSize.body,
                     fontWeight: FontWeight.bold,
@@ -2343,7 +2344,9 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
           ),
           const SizedBox(height: AppSpace.xs),
           Text(
-            l10n.optionalAddColourOrSizeChoices,
+            isFarm
+                ? l10n.optionalAddSizeOrGradeChoices
+                : l10n.optionalAddColourOrSizeChoices,
             style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText, height: 1.4),
           ),
 
@@ -2395,23 +2398,29 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                         ],
                       ),
                       const SizedBox(height: AppSpace.sm),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _variantField(
-                              controller: draft.color,
-                              hint: l10n.colourEGRed,
+                      if (isFarm)
+                        _variantField(
+                          controller: draft.size,
+                          hint: l10n.sizeOrGradeHint,
+                        )
+                      else
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _variantField(
+                                controller: draft.color,
+                                hint: l10n.colourEGRed,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: AppSpace.sm),
-                          Expanded(
-                            child: _variantField(
-                              controller: draft.size,
-                              hint: l10n.sizeEG1kg,
+                            const SizedBox(width: AppSpace.sm),
+                            Expanded(
+                              child: _variantField(
+                                controller: draft.size,
+                                hint: l10n.sizeEG1kg,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                       const SizedBox(height: AppSpace.sm),
                       Row(
                         children: [
@@ -2478,15 +2487,20 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   /// Validates the option rows and returns them ready for the API.
   /// Returns null when a row is invalid (an error is shown to the seller).
   List<Map<String, dynamic>>? _collectVariants() {
+    final isFarm = isFarmProduceCategory(_selectedCategory);
     final payload = <Map<String, dynamic>>[];
 
     for (var i = 0; i < _variants.length; i++) {
       final draft = _variants[i];
-      final color = draft.color.text.trim();
+      final color = isFarm ? '' : draft.color.text.trim();
       final size = draft.size.text.trim();
 
       if (color.isEmpty && size.isEmpty) {
-        _showError(l10n.optionNeedsAtLeastAColour(i + 1));
+        _showError(
+          isFarm
+              ? l10n.optionNeedsSizeOrGrade(i + 1)
+              : l10n.optionNeedsAtLeastAColour(i + 1),
+        );
         return null;
       }
 

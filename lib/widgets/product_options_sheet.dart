@@ -137,11 +137,14 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
     _quantity = widget.initialQuantity.clamp(1, _maxQuantity);
   }
 
+  bool get _showColorGroup =>
+      !product.isFarmCategory && product.availableColors.isNotEmpty;
+
   /// The variant matching the current colour + size selection.
   ProductVariant? get _selectedVariant {
     if (!product.hasVariants) return null;
     for (final v in product.activeVariants) {
-      final colorOk = product.availableColors.isEmpty || v.color == _selectedColor;
+      final colorOk = !_showColorGroup || v.color == _selectedColor;
       final sizeOk = product.availableSizes.isEmpty || v.size == _selectedSize;
       if (colorOk && sizeOk) return v;
     }
@@ -335,11 +338,12 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                       children: [
                         _buildSummaryHeader(),
                         const SizedBox(height: AppSpace.lg),
-                        if (product.availableColors.isNotEmpty) ...[
+                        if (_showColorGroup) ...[
                           Divider(color: AppColors.border, height: 1),
                           const SizedBox(height: AppSpace.md),
                           _buildOptionGroup(
                             title: l10n.color,
+                            isColorGroup: true,
                             options: product.availableColors,
                             selected: _selectedColor,
                             onSelected: _onColorSelected,
@@ -348,7 +352,8 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                         if (product.availableSizes.isNotEmpty) ...[
                           const SizedBox(height: AppSpace.lg),
                           _buildOptionGroup(
-                            title: l10n.size,
+                            title: product.isFarmCategory ? l10n.sizeOrGrade : l10n.size,
+                            isColorGroup: false,
                             options: _sizesForSelectedColor(),
                             selected: _selectedSize,
                             onSelected: _onSizeSelected,
@@ -508,6 +513,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
 
   Widget _buildOptionGroup({
     required String title,
+    required bool isColorGroup,
     required List<String> options,
     required String? selected,
     required ValueChanged<String> onSelected,
@@ -529,7 +535,11 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
           runSpacing: 8,
           children: options.map((option) {
             final isSelected = option == selected;
-            final isSoldOut = _isOptionSoldOut(title, option);
+            final isSoldOut = _isOptionSoldOut(isColorGroup, option);
+            final priceSuffix = !isColorGroup ? _sizeOptionPriceSuffix(option) : '';
+            final label = isSoldOut
+                ? l10n.soldOut(option)
+                : (priceSuffix.isNotEmpty ? '$option · $priceSuffix' : option);
 
             return GestureDetector(
               onTap: isSoldOut || _isSubmitting ? null : () => onSelected(option),
@@ -545,7 +555,7 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
                   ),
                 ),
                 child: Text(
-                  isSoldOut ? l10n.soldOut(option) : option,
+                  label,
                   style: TextStyle(
                     fontSize: AppTextSize.body,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -562,10 +572,22 @@ class _ProductOptionsSheetState extends State<ProductOptionsSheet> {
     );
   }
 
+  /// Shows the option's own price on the chip when it differs or is explicitly
+  /// set on a size/grade variant (e.g. "Class A · ₱120").
+  String _sizeOptionPriceSuffix(String sizeOption) {
+    final matching = product.activeVariants.where((v) =>
+        v.size == sizeOption &&
+        (!_showColorGroup || _selectedColor == null || v.color == _selectedColor));
+    if (matching.length != 1) return '';
+    final v = matching.first;
+    if (v.price == null) return '';
+    return formatPeso(v.effectivePrice);
+  }
+
   /// An option is sold out when every variant offering it has no stock left.
-  bool _isOptionSoldOut(String group, String option) {
+  bool _isOptionSoldOut(bool isColorGroup, String option) {
     final matching = product.activeVariants.where(
-      (v) => group == l10n.color ? v.color == option : v.size == option,
+      (v) => isColorGroup ? v.color == option : v.size == option,
     );
     if (matching.isEmpty) return false;
     return matching.every((v) => !v.inStock);

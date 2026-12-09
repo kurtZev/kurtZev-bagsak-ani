@@ -22,6 +22,30 @@ class BulkPriceTier {
       };
 }
 
+/// Non-farm categories where clothing-style Colour + Size still makes sense.
+const _nonFarmCategoryKeywords = [
+  'cloth',
+  'apparel',
+  'shirt',
+  'dress',
+  'shoe',
+  'bag',
+  'craft',
+  'handicraft',
+  'woven',
+  'tool',
+  'equip',
+  'merch',
+];
+
+/// Returns true for farm produce, fish, livestock, grains and other
+/// agricultural categories (the default on BagsakAni).
+bool isFarmProduceCategory(String? category) {
+  final c = (category ?? '').trim().toLowerCase();
+  if (c.isEmpty) return true;
+  return !_nonFarmCategoryKeywords.any(c.contains);
+}
+
 class Product {
   final int id;
   final String name;
@@ -266,6 +290,11 @@ class Product {
 
   /// True when the buyer must pick an option before adding to cart.
   bool get hasVariants => activeVariants.isNotEmpty;
+
+  /// True for farm produce, fish, livestock, grains, etc. — where variant
+  /// options are "Size or grade" (e.g. Small/Medium/Large, Class A/B) rather
+  /// than clothing colour + size.
+  bool get isFarmCategory => isFarmProduceCategory(category);
 
   List<ProductVariant> get activeVariants =>
       variants.where((v) => v.isActive).toList();

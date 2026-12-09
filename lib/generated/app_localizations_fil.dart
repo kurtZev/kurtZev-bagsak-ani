@@ -9333,4 +9333,20 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get priceSavingsTitle => 'Magandang balita: bumaba ang presyo';
+
+  @override
+  String get sizeOrGrade => 'Laki o klase';
+
+  @override
+  String get optionalAddSizeOrGradeChoices =>
+      'Opsyonal: magdagdag ng laki o klase (gaya ng Maliit / Katamtaman / Malaki na isda, Class A / B na mangga, o uri ng bigas), na may sariling stock at presyo.';
+
+  @override
+  String get sizeOrGradeHint =>
+      'Laki o klase (hal. Maliit, Class A, Sinandomeng)';
+
+  @override
+  String optionNeedsSizeOrGrade(Object? i) {
+    return 'Kailangan ng Opsyon $i ng laki o klase.';
+  }
 }
