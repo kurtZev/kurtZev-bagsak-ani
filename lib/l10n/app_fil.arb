@@ -2571,5 +2571,8 @@
   "salesRecordSummary": "{period}: {total} mula sa {orders} natapos na order",
   "salesRecordCode": "Check code: {code}",
   "salesRecordCheckAt": "Masusuri ito ng nagpapautang o ng MAO sa {url}",
-  "salesRecordCouldNot": "Hindi nagawa ang rekord ng benta. Subukan ulit."
+  "salesRecordCouldNot": "Hindi nagawa ang rekord ng benta. Subukan ulit.",
+  "verifiedSalesCount": "{count, plural, other{{count} beripikadong benta (natapos sa app)}}",
+  "sukiOrderedTimes": "{count, plural, other{Naka-order ka na rito ng {count} beses.}}",
+  "sukiOrdersToGo": "{count, plural, other{{count} pang order para maging suki: mas mababa na ang bayad ng sakahan.}}"
 }

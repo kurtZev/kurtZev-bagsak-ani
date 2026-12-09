@@ -46,7 +46,17 @@ class SukiLine extends StatefulWidget {
   /// For tests: replaces the server call.
   final Future<SukiStatus?> Function(int sellerId)? load;
 
-  const SukiLine({super.key, required this.sellerId, this.padding = EdgeInsets.zero, this.load});
+  /// Store page: before the buyer is a suki, say how many orders they have
+  /// finished here and how many more make them one.
+  final bool showProgress;
+
+  const SukiLine({
+    super.key,
+    required this.sellerId,
+    this.padding = EdgeInsets.zero,
+    this.load,
+    this.showProgress = false,
+  });
 
   @override
   State<SukiLine> createState() => _SukiLineState();
@@ -54,6 +64,7 @@ class SukiLine extends StatefulWidget {
 
 class _SukiLineState extends State<SukiLine> {
   bool _isSuki = false;
+  SukiStatus? _status;
 
   @override
   void initState() {
@@ -69,11 +80,36 @@ class _SukiLineState extends State<SukiLine> {
 
   Future<void> _fetch() async {
     final status = await (widget.load ?? marketRepository.sukiStatus)(widget.sellerId);
-    if (mounted) setState(() => _isSuki = status?.isSuki ?? false);
+    if (mounted) {
+      setState(() {
+        _isSuki = status?.isSuki ?? false;
+        _status = status;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = _status;
+    if (!_isSuki && widget.showProgress && s != null && s.completedOrders > 0 && (s.ordersToGo ?? 0) > 0) {
+      // Only what the code does: a suki buyer's orders cost the farm a lower fee.
+      return Padding(
+        padding: widget.padding,
+        child: Row(
+          key: const ValueKey('suki-progress'),
+          children: [
+            Icon(Icons.handshake_outlined, size: 20, color: AppColors.primaryGreen),
+            const SizedBox(width: AppSpace.sm),
+            Expanded(
+              child: Text(
+                '${l10n.sukiOrderedTimes(s.completedOrders)} ${l10n.sukiOrdersToGo(s.ordersToGo!)}',
+                style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     if (!_isSuki) return const SizedBox.shrink();
     return Padding(padding: widget.padding, child: Row(
       crossAxisAlignment: CrossAxisAlignment.center,

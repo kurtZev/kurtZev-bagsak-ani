@@ -15563,6 +15563,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not make the Sales record. Please try again.'**
   String get salesRecordCouldNot;
+
+  /// No description provided for @verifiedSalesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 verified sale (completed in the app)} other{{count} verified sales (completed in the app)}}'**
+  String verifiedSalesCount(int count);
+
+  /// No description provided for @sukiOrderedTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You have ordered here 1 time.} other{You have ordered here {count} times.}}'**
+  String sukiOrderedTimes(int count);
+
+  /// No description provided for @sukiOrdersToGo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more order to become a suki: the farm then pays a lower fee.} other{{count} more orders to become a suki: the farm then pays a lower fee.}}'**
+  String sukiOrdersToGo(int count);
 }
 
 class _AppLocalizationsDelegate

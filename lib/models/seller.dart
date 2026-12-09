@@ -125,6 +125,10 @@ class Seller {
   /// Tue, Fri · order by 5 PM the day before". Empty when not set: hidden.
   final String deliverySchedule;
 
+  /// Orders with this farm's goods completed in the app ("verified sales").
+  /// Null when the server did not send it.
+  final int? verifiedSales;
+
   Seller({
     required this.id,
     this.userId,
@@ -147,6 +151,7 @@ class Seller {
     this.isVerified,
     this.paidPlan,
     this.deliverySchedule = '',
+    this.verifiedSales,
   });
 
   /// The shop bio exactly as the seller saved it, with surrounding whitespace
@@ -182,6 +187,7 @@ class Seller {
       isVerified: isVerified,
       paidPlan: paidPlan,
       deliverySchedule: deliverySchedule,
+      verifiedSales: verifiedSales,
     );
   }
 
@@ -216,6 +222,7 @@ class Seller {
       isVerified: json['is_verified'] is bool ? json['is_verified'] as bool : null,
       paidPlan: parsePaidPlan(json['paid_plan']),
       deliverySchedule: json['delivery_schedule']?.toString().trim() ?? '',
+      verifiedSales: int.tryParse(json['verified_sales_count']?.toString() ?? ''),
     );
   }
 

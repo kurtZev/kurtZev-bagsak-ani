@@ -88,6 +88,27 @@ void main() {
       expect(find.text(l10n.sukiBuyerLine), findsNothing);
     });
 
+    testWidgets('store page shows progress toward suki; the cart does not', (tester) async {
+      Future<SukiStatus?> two(int _) async => const SukiStatus(isSuki: false, completedOrders: 2, ordersToGo: 1);
+      await tester.pumpWidget(_app(SukiLine(sellerId: 5, load: two, showProgress: true)));
+      await tester.pump();
+      expect(
+        find.text('You have ordered here 2 times. 1 more order to become a suki: the farm then pays a lower fee.'),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(_app(SukiLine(sellerId: 6, load: two)));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('suki-progress')), findsNothing);
+      // No orders yet: nothing to count.
+      await tester.pumpWidget(_app(SukiLine(
+        sellerId: 7,
+        showProgress: true,
+        load: (_) async => const SukiStatus(isSuki: false, completedOrders: 0, ordersToGo: 3),
+      )));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('suki-progress')), findsNothing);
+    });
+
     testWidgets('farmer picks days and a cut-off; save sends the codes in week order', (tester) async {
       Map<String, dynamic>? sent;
       await tester.pumpWidget(MaterialApp(

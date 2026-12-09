@@ -4755,5 +4755,29 @@
       }
     }
   },
-  "salesRecordCouldNot": "Could not make the Sales record. Please try again."
+  "salesRecordCouldNot": "Could not make the Sales record. Please try again.",
+  "verifiedSalesCount": "{count, plural, =1{1 verified sale (completed in the app)} other{{count} verified sales (completed in the app)}}",
+  "@verifiedSalesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sukiOrderedTimes": "{count, plural, =1{You have ordered here 1 time.} other{You have ordered here {count} times.}}",
+  "@sukiOrderedTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sukiOrdersToGo": "{count, plural, =1{1 more order to become a suki: the farm then pays a lower fee.} other{{count} more orders to become a suki: the farm then pays a lower fee.}}",
+  "@sukiOrdersToGo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

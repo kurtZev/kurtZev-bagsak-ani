@@ -9267,4 +9267,35 @@ class AppLocalizationsHil extends AppLocalizations {
   @override
   String get salesRecordCouldNot =>
       'Indi nahimo ang rekord sang baligya. Tilawi liwat.';
+
+  @override
+  String verifiedSalesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count beripikado nga baligya (natapos sa app)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sukiOrderedTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Naka-order ka na diri sing $count ka beses.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sukiOrdersToGo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count pa ka order para mangin suki: mas manubo na ang bayad sang uma.',
+    );
+    return '$_temp0';
+  }
 }

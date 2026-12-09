@@ -9194,4 +9194,38 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get salesRecordCouldNot =>
       'Could not make the Sales record. Please try again.';
+
+  @override
+  String verifiedSalesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count verified sales (completed in the app)',
+      one: '1 verified sale (completed in the app)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sukiOrderedTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You have ordered here $count times.',
+      one: 'You have ordered here 1 time.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sukiOrdersToGo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count more orders to become a suki: the farm then pays a lower fee.',
+      one: '1 more order to become a suki: the farm then pays a lower fee.',
+    );
+    return '$_temp0';
+  }
 }

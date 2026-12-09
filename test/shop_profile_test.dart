@@ -23,6 +23,7 @@ Map<String, dynamic> _shopJson({
   bool isVerified = true,
   Object? followingCount = 37,
   Object? followersCount = 1204,
+  Object? verifiedSales = 128,
 }) =>
     {
       'id': 7,
@@ -39,6 +40,7 @@ Map<String, dynamic> _shopJson({
       'is_following': false,
       'average_rating': 0,
       'review_count': 0,
+      'verified_sales_count': verifiedSales,
     };
 
 http.Response _json(Object body, [int status = 200]) => http.Response(
@@ -129,6 +131,8 @@ void main() {
       expect(find.text('Verified'), findsOneWidget);
       expect(find.text('Premium Seller'), findsOneWidget);
       expect(find.text('No reviews yet'), findsWidgets);
+      // Orders completed in the app, beside the rating.
+      expect(find.text('128 verified sales (completed in the app)'), findsOneWidget);
       expect(find.text('37'), findsOneWidget);
       expect(find.text('1,204'), findsOneWidget);
       expect(find.text('Estancia, Iloilo'), findsOneWidget);

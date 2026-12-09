@@ -412,6 +412,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                 // Left out until the real figure arrives — never "No reviews
                 // yet" while it is still loading.
                 rating: seller == null && _ratingSummary == null ? null : ratingSummary,
+                verifiedSales: seller?.verifiedSales,
                 followingCount: seller?.followingCount,
                 followersCount: _followerCount,
                 onFollowingTap: seller?.userId == null
@@ -448,6 +449,7 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                               SukiLine(
                                 sellerId: widget.sellerId!,
                                 padding: const EdgeInsets.only(top: AppSpace.md),
+                                showProgress: true,
                               ),
                             // SHOP BIO — only ever the text this seller wrote.
                             if (shopBio.isNotEmpty) ...[

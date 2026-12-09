@@ -37,6 +37,9 @@ class ShopProfileHeader extends StatelessWidget {
 
   /// Null while the rating is not known; the line is then left out.
   final SellerRatingSummary? rating;
+
+  /// Orders completed in the app; shown beside the rating when 1 or more.
+  final int? verifiedSales;
   final VoidCallback? onRatingTap;
 
   final int? followingCount;
@@ -81,6 +84,7 @@ class ShopProfileHeader extends StatelessWidget {
     this.paidPlanLabel,
     this.planNote,
     this.rating,
+    this.verifiedSales,
     this.onRatingTap,
     this.followingCount,
     this.followersCount,
@@ -236,6 +240,23 @@ class ShopProfileHeader extends StatelessWidget {
                   if (rating != null) ...[
                     const SizedBox(height: AppSpace.sm),
                     _RatingLine(summary: rating!, onTap: onRatingTap),
+                  ],
+                  if ((verifiedSales ?? 0) > 0) ...[
+                    const SizedBox(height: AppSpace.xs),
+                    Row(
+                      key: const ValueKey('verified-sales'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.verified_outlined, size: 20, color: AppColors.primaryGreen),
+                        const SizedBox(width: AppSpace.xs),
+                        Flexible(
+                          child: Text(
+                            l10n.verifiedSalesCount(verifiedSales!),
+                            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.primaryText),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ],
               ),
