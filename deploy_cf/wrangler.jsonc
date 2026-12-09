@@ -53,6 +53,9 @@
     // the backend checks logins against its public keys (JWKS).
     "SUPABASE_URL": "https://hobfqgwsycffglgiqzin.supabase.co",
     // Publishable key (public by design): used to ask Supabase whether an email is confirmed.
-    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_5zcsGDiC2eHoLqjSarOikQ_xX4BbqZl"
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_5zcsGDiC2eHoLqjSarOikQ_xX4BbqZl",
+    // SmartPath Women link (member discounts, WoWFund). The address is public;
+    // WOMEN_BAGSAKANI_KEY is a secret set by link_women.sh.
+    "WOMEN_BAGSAKANI_URL": "https://tfqlrqalkbtmjfpqizdt.supabase.co/functions/v1/bagsakani"
   }
 }
