@@ -333,6 +333,7 @@ FARM_REASONS = {
     'too_far': "does not deliver that far. Choose pickup.",
     'too_heavy': "cannot carry that much in one trip. Choose pickup or a smaller order.",
     'no_pin': "needs your delivery pin on the map.",
+    'group_off': "group delivery is not offered. Choose pickup or the farmer's delivery.",
     'not_member': "group delivery is for SmartPath Women members (link your account first).",
     'farm_far_from_group': "is too far from your SmartPath Women group's pickup place for group delivery.",
     'too_far_group': "your home is past your group's delivery distance.",
@@ -629,12 +630,18 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             if group.get('extra_fee'):
                 extra = Decimal(str(group['extra_fee'])).quantize(Decimal('0.01'))
                 shipping += extra
+            # PHP 30 per drop, free from PHP 2,000 of goods (BagsakAni's, toward the group fare).
+            drop = delivery_plan.drop_fee(goods)
+            shipping += drop
+            group['drop_fee_charged'] = str(drop)
             group['chosen_day'] = day
             hub = (group.get('hub') or {}).get('name') or 'your group\'s pickup place'
             for c in choices:
                 if c['method'] == 'group':
                     c['bring_to'] = hub
                     c['bring_by'] = day['from']
+            first = next(c for c in choices if c['method'] == 'group')
+            first['drop_fee'] = str(drop)
         return shipping, choices, group_rows, group, extra
 
     def _send_group_leg(self, order, group_rows, group, group_day):

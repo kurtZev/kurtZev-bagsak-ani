@@ -34,6 +34,11 @@ def _with_prices(user, out):
     out = dict(out)
     out['discount_percent'] = str(member_discount_percent(user, cfg)) if out.get('active') else '0'
     out['wowfund_percent'] = str(cfg.women_wowfund_share_percent or 0)
+    out['group_delivery'] = bool(cfg.women_group_delivery_enabled)
+    # One sentence the app can show as is (owner 2026-12-09: easy to explain).
+    if out.get('active'):
+        out['benefit_text'] = (f"{out['discount_percent'].rstrip('0').rstrip('.')}% off every BagsakAni order. "
+                               f"{out['wowfund_percent'].rstrip('0').rstrip('.')}% of it goes to your group's WoWFund.")
     return out
 
 

@@ -11,7 +11,8 @@ A cart can hold goods from several farms. Each farm gets its own choice:
 - group    SmartPath Women members only: the farmer brings the goods to the
            member's group pickup place (only farms within his
            bring_to_group_km of it), and the group's rider brings everything
-           home in ONE trip on the group's delivery day. Free to 7 km from the
+           home in ONE trip on the group's delivery day. PHP 30 per drop, free
+           when the goods sent this way reach PHP 2,000; to 7 km from the
            pickup place, P10 a started km after, none over 20 km; P300 minimum
            of goods sent this way; the group's biggest vehicle limits the kg.
 
@@ -64,6 +65,22 @@ def _farms(lines):
     return farms
 
 
+def drop_fee_terms(cfg=None):
+    """What a member pays for one group delivery, in pesos (owner 2026-12-09)."""
+    from .models import MarketSettings
+
+    cfg = cfg or MarketSettings.get()
+    return {'drop_fee': cfg.women_group_drop_fee, 'free_from': cfg.women_group_free_from}
+
+
+def drop_fee(goods, cfg=None):
+    """PHP 30 per group drop; free when the goods sent through the group reach PHP 2,000."""
+    t = drop_fee_terms(cfg)
+    if t['free_from'] and Decimal(goods) >= t['free_from']:
+        return Decimal('0.00')
+    return Decimal(t['drop_fee']).quantize(Decimal('0.01'))
+
+
 def plan(user, lines, lat, lng, with_group=True):
     """Every farm's options for this buyer and pin.
 
@@ -72,6 +89,10 @@ def plan(user, lines, lat, lng, with_group=True):
     """
     from orders.serializers import _delivery_capacity_reached
 
+    from .models import MarketSettings
+
+    group_on = MarketSettings.get().women_group_delivery_enabled
+    with_group = with_group and group_on
     farms = _farms(lines)
     member = women_link.status(user) if user is not None and user.is_authenticated else {'active': False}
     area = member.get('area') or {}
@@ -91,7 +112,9 @@ def plan(user, lines, lat, lng, with_group=True):
             opts[FARMER] = {'available': False, 'reason': 'full'}
         else:
             opts[FARMER] = farmer_delivery.quote(s, seat.vehicle, km, f['kg'])
-        if not member.get('active'):
+        if not group_on:
+            opts[GROUP] = {'available': False, 'reason': 'group_off'}
+        elif not member.get('active'):
             opts[GROUP] = {'available': False, 'reason': 'not_member'}
         else:
             hub_km = farmer_delivery.road_km(s.latitude, s.longitude, hub[0], hub[1])
@@ -110,6 +133,7 @@ def plan(user, lines, lat, lng, with_group=True):
                                        'free_km', 'km_rate', 'max_km', 'min_order', 'days')}
         group['hub'] = {'name': (g.get('area') or {}).get('pickup_place') or (g.get('area') or {}).get('name'),
                         'lat': hub[0], 'lng': hub[1]}
+        group.update(drop_fee_terms())
         if not g.get('available'):
             for row in out:
                 if row['options'][GROUP].get('available'):

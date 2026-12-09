@@ -187,6 +187,9 @@ class ProductSerializer(serializers.ModelSerializer):
     is_expired = serializers.SerializerMethodField()
     photo_is_old = serializers.SerializerMethodField()
     seller_freshness = serializers.SerializerMethodField()
+    # "Market PHP 100/kg - you save PHP 34" from the DA price for the listing's
+    # area (owner 2026-12-09). None when there is no recent price or no saving.
+    market_compare = serializers.SerializerMethodField()
     # Proof for meat from an NMIS-accredited slaughterhouse. Write-only: it is
     # for staff, not buyers.
     accreditation_proof = serializers.FileField(write_only=True, required=False, allow_null=True)
@@ -300,6 +303,7 @@ class ProductSerializer(serializers.ModelSerializer):
             'accreditation_status',
             'accreditation_note',
             'seller_freshness',
+            'market_compare',
             'available_for_delivery',
             'is_available',
             'latitude',
@@ -552,6 +556,36 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_photo_is_old(self, obj):
         return obj.photo_is_old
+
+    def get_market_compare(self, obj):
+        commodity = getattr(obj, 'commodity', None)
+        if commodity is None or obj.price is None:
+            return None
+        from prices.areas import for_product
+        from prices.models import PriceType
+        from prices.services import _mid, local_price, per_reference_unit
+
+        area = for_product(obj)
+        key = (commodity.pk, getattr(area, 'code', None))
+        cache = self.context.setdefault('_market_price_cache', {})
+        if key not in cache:
+            retail = local_price(commodity, PriceType.RETAIL, area) if area else None
+            cache[key] = retail if retail and not retail['stale'] else None
+        retail = cache[key]
+        if retail is None:
+            return None
+        market = _mid(retail)
+        mine = per_reference_unit(commodity, obj.price, obj.unit, retail['unit'])
+        if market is None or mine is None or mine >= market:
+            return None
+        save = (market - mine).quantize(Decimal('0.01'))
+        unit = retail['unit']
+        return {
+            'market_price': str(market.quantize(Decimal('0.01'))), 'unit': unit, 'you_save': str(save),
+            'save_percent': int((save / market * 100).quantize(Decimal('1'))),
+            'label': f'Market ₱{market:.2f}/{unit}. You save ₱{save}/{unit}.',
+            'source': retail['label'],
+        }
 
     def get_seller_freshness(self, obj):
         from products.services.freshness_checks import seller_freshness_summary

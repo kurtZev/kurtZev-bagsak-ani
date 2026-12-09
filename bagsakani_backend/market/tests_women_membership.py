@@ -89,7 +89,7 @@ class WomenTestCase(PurchaseFlowTestCase):
         super().setUp()
         from market.testing import use_rates_of_2026_11
 
-        use_rates_of_2026_11()
+        use_rates_of_2026_11(women_group_delivery_enabled=True)
         cache.clear()
         self.women = FakeWomen()
         p = mock.patch('market.women_link.call', side_effect=self.women)
@@ -316,6 +316,37 @@ class CheckoutTests(WomenTestCase):
         self.assertEqual(r.status_code, 201, r.data)
         order = Order.objects.get(pk=r.data['order']['id'])
         self.assertEqual((order.shipping_fee, order.group_extra_fee), (Decimal('30.00'), Decimal('30.00')))
+
+    def test_group_delivery_is_off_unless_switched_on(self):
+        """Owner 2026-12-09: no group delivery; members keep the discount."""
+        cfg = MarketSettings.get()
+        cfg.women_group_delivery_enabled = False
+        cfg.save()
+        self.link()
+        r = self.checkout({str(self.seller.pk): 'group', str(self.farm_b.pk): 'pickup'})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('group delivery is not offered', str(r.data))
+        r = self.checkout({str(self.seller.pk): 'pickup', str(self.farm_b.pk): 'pickup'})
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertGreater(Order.objects.get(pk=r.data['order']['id']).member_discount_amount, 0)
+
+    def test_group_drop_costs_p30_and_is_free_from_p2000(self):
+        """Owner 2026-12-09: simple, in pesos. P30 per group drop; free when the group part is P2,000+."""
+        cfg = MarketSettings.get()
+        cfg.women_group_drop_fee, cfg.women_group_free_from = Decimal('30.00'), Decimal('2000.00')
+        cfg.save()
+        self.link()
+        r = self.checkout({str(self.seller.pk): 'group', str(self.farm_b.pk): 'pickup'})
+        self.assertEqual(r.status_code, 201, r.data)
+        order = Order.objects.get(pk=r.data['order']['id'])
+        self.assertEqual(order.shipping_fee, Decimal('30.00'))  # P400 of goods by group
+        self.assertEqual(order.group_extra_fee, Decimal('0.00'))  # the P30 is not the group's km fee
+        self.assertEqual(next(c for c in order.delivery_choices if c['method'] == 'group')['drop_fee'], '30.00')
+        cfg.women_group_free_from = Decimal('400.00')
+        cfg.save()
+        r = self.checkout({str(self.seller.pk): 'group', str(self.farm_b.pk): 'pickup'})
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(Order.objects.get(pk=r.data['order']['id']).shipping_fee, Decimal('0.00'))
 
     def test_group_needs_p300_open_day_and_light_enough(self):
         self.link()

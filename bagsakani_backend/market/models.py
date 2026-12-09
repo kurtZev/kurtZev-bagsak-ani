@@ -77,6 +77,12 @@ class MarketSettings(models.Model):
     women_discount_galante_percent = _pct('3.00')
     women_discount_senior_percent = _pct('5.00')
     women_wowfund_share_percent = _pct('2.00')
+    # Owner 2026-12-09: "remove group delivery, keep it straightforward".
+    # Off: members get the discount (and the group its 2%), and every farm
+    # is pickup or the farmer's own delivery. On brings back the group rider.
+    women_group_delivery_enabled = models.BooleanField(
+        default=False, db_default=False,
+        help_text='SmartPath Women group riders deliver BagsakAni orders. Off = pickup or farmer delivery only.')
     # Group delivery for members (owner 2026-12-09): a small fee per group
     # drop, free when the goods going to the group's pickup place reach
     # women_group_free_from. 0 = always free.
