@@ -2,7 +2,7 @@ from django.contrib import admin, messages
 
 from .models import (
     AbuseSignal, BuyerProfile, DeviceSighting, MarketSettings, NoShowEvent, ReliabilityEvent, SellerBalanceEntry,
-    SellerPause, StarterItem, TrustLevelRule,
+    SellerPause, SellerTaxProfile, StarterItem, TrustLevelRule,
 )
 
 
@@ -11,7 +11,14 @@ class MarketSettingsAdmin(admin.ModelAdmin):
     fieldsets = (
         ('Money', {'fields': ('seller_commission_percent', 'rider_commission_percent',
                                'suki_min_completed_orders', 'suki_commission_percent',
-                               'own_vehicle_delivery_commission_percent')}),
+                               'own_vehicle_delivery_commission_percent',
+                               'weight_over_tolerance_percent',
+                               'delivery_referral_fee_fixed', 'delivery_referral_fee_percent',
+                               'delivery_payment_share_percent')}),
+        ('BIR RR 16-2023 Withholding (OFF until accountant confirms)', {
+            'fields': ('withholding_enabled', 'withholding_rate_percent',
+                       'withholding_half_base_percent', 'withholding_exempt_annual_limit'),
+        }),
         ('Reservations', {'fields': ('hold_default_minutes', 'hold_max_hours', 'no_show_limit',
                                      'preorder_deposit_percent', 'buyer_cancel_forfeit_hours')}),
         ('Matching', {'fields': ('offer_response_minutes', 'max_sellers_per_need', 'seller_reach_km',
@@ -180,3 +187,10 @@ class SellerBalanceEntryAdmin(admin.ModelAdmin):
 
             obj.idempotency_key = f'staff:{uuid.uuid4().hex}'
         super().save_model(request, obj, form, change)
+
+
+@admin.register(SellerTaxProfile)
+class SellerTaxProfileAdmin(admin.ModelAdmin):
+    list_display = ('seller', 'tin', 'sworn_declaration_year', 'updated_at')
+    search_fields = ('seller__shop_name', 'tin')
+    raw_id_fields = ('seller',)

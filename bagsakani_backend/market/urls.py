@@ -12,4 +12,6 @@ urlpatterns = [
     path('balance/', views.SellerBalanceView.as_view(), name='market_balance'),
     path('trust/', views.TrustView.as_view(), name='market_trust'),
     path('orders/<int:id>/no-show/', views.SellerOrderNoShowView.as_view(), name='market_order_no_show'),
+    path('tax-profile/', views.SellerTaxProfileView.as_view(), name='market_tax_profile'),
+    path('withholding/quarterly/', views.QuarterlyWithholdingView.as_view(), name='market_withholding_quarterly'),
 ]

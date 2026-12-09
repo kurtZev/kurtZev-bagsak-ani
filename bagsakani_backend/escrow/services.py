@@ -472,11 +472,13 @@ def release_order(order, now=None, reason='received'):
         if order.payment_method == Order.PaymentMethod.ONLINE:
             from market.commission import line_rate
             from market.suki import fmt_rate
+            from market.withholding import apply_order_withholding
 
-            for seller, (_g, c, n) in lines.items():
+            for seller, (g, c, n) in lines.items():
                 _credit(seller, SellerBalanceEntry.Kind.SALE_CREDIT, n, order,
                         f'escrow:{order.pk}:sale:{seller.pk}',
                         f'Online sale {order.order_number} (after {fmt_rate(line_rate(order, seller))}% fee)')
+                apply_order_withholding(order, seller, g, now=now)
                 released += n
                 commission += c
             escrow.rider_amount = _q(order.shipping_fee or ZERO) if order.transaction_method == 'DELIVERY' else ZERO

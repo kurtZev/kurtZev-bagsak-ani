@@ -237,3 +237,96 @@ class SellerOrderNoShowView(APIView):
         order.refresh_from_db()
         return Response({'order_id': order.pk, 'status': order.status, 'cancelled_by': order.cancelled_by,
                          'message': 'Noted. The goods are back in your stock.'})
+
+
+class SellerTaxProfileView(APIView):
+    """
+    GET   /api/market/tax-profile/
+    PATCH /api/market/tax-profile/ (multipart or JSON: tin, bir_2303, sworn_declaration, sworn_declaration_year)
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def _serialize(self, profile, request):
+        def _url(f):
+            if not f:
+                return ''
+            return request.build_absolute_uri(f.url) if request else f.url
+
+        from django.utils import timezone
+        from .withholding import MANILA
+
+        year = timezone.now().astimezone(MANILA).year
+        return {
+            'tin': profile.tin,
+            'bir_2303_url': _url(profile.bir_2303),
+            'sworn_declaration_url': _url(profile.sworn_declaration),
+            'sworn_declaration_year': profile.sworn_declaration_year,
+            'exempt_this_year': profile.is_exempt_for_year(year),
+            'withholding_enabled': MarketSettings.get().withholding_enabled,
+        }
+
+    def get(self, request):
+        from .models import SellerTaxProfile
+
+        seller = getattr(request.user, 'seller_profile', None)
+        if seller is None:
+            return Response({'detail': 'Only sellers have a tax profile.'}, status=status.HTTP_403_FORBIDDEN)
+        profile, _ = SellerTaxProfile.objects.get_or_create(seller=seller)
+        return Response(self._serialize(profile, request))
+
+    def patch(self, request):
+        from .models import SellerTaxProfile
+
+        seller = getattr(request.user, 'seller_profile', None)
+        if seller is None:
+            return Response({'detail': 'Only sellers have a tax profile.'}, status=status.HTTP_403_FORBIDDEN)
+        profile, _ = SellerTaxProfile.objects.get_or_create(seller=seller)
+        if 'tin' in request.data:
+            profile.tin = str(request.data.get('tin') or '').strip()[:32]
+        if 'bir_2303' in request.FILES:
+            profile.bir_2303 = request.FILES['bir_2303']
+        if 'sworn_declaration' in request.FILES:
+            profile.sworn_declaration = request.FILES['sworn_declaration']
+        if 'sworn_declaration_year' in request.data:
+            raw_yr = request.data.get('sworn_declaration_year')
+            if raw_yr in (None, ''):
+                profile.sworn_declaration_year = None
+            else:
+                try:
+                    yr = int(raw_yr)
+                    if yr < 2020 or yr > 2100:
+                        raise ValueError()
+                    profile.sworn_declaration_year = yr
+                except ValueError:
+                    return Response({'detail': 'Enter a valid calendar year.'}, status=status.HTTP_400_BAD_REQUEST)
+        profile.save()
+        return Response(self._serialize(profile, request))
+
+
+class QuarterlyWithholdingView(APIView):
+    """
+    GET /api/market/withholding/quarterly/?year=2026&quarter=4
+    GET /api/market/withholding/quarterly/?year=2026&quarter=4&fmt=csv
+    Staff only. Per-seller summary for BIR Form 2307.
+    """
+    permission_classes = [permissions.IsAdminUser]
+
+    def get(self, request):
+        from django.http import HttpResponse
+        from django.utils import timezone
+        from .withholding import MANILA, quarterly_csv, quarterly_summary
+
+        now = timezone.now().astimezone(MANILA)
+        default_q = (now.month - 1) // 3 + 1
+        try:
+            year = int(request.query_params.get('year', now.year))
+            quarter = int(request.query_params.get('quarter', default_q))
+            summary = quarterly_summary(year, quarter)
+        except ValueError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        if (request.query_params.get('fmt') or '').lower() == 'csv':
+            resp = HttpResponse(quarterly_csv(summary), content_type='text/csv; charset=utf-8')
+            resp['Content-Disposition'] = f'attachment; filename="bir-2307-summary-{year}-Q{quarter}.csv"'
+            return resp
+        return Response(summary)

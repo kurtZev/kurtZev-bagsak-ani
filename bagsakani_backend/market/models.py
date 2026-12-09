@@ -48,6 +48,16 @@ class MarketSettings(models.Model):
         help_text='Fixed peso referral fee BagsakAni Delivery pays BagsakAni per delivered job (0 = none).')
     delivery_referral_fee_percent = _pct('0.00')
     delivery_payment_share_percent = _pct('2.50')
+    # BIR RR 16-2023 withholding tax (1% of half of seller payouts, goods only).
+    # Switched OFF by default until the owner's accountant confirms.
+    withholding_enabled = models.BooleanField(
+        default=False, db_default=False,
+        help_text='BIR RR 16-2023: withhold 1% of half of seller payouts (goods only). Keep OFF until accountant confirms.')
+    withholding_rate_percent = _pct('1.00')
+    withholding_half_base_percent = _pct('50.00')
+    withholding_exempt_annual_limit = models.DecimalField(
+        max_digits=12, decimal_places=2, default=Decimal('500000.00'),
+        help_text='Sworn declaration annual gross remittance threshold (PHP 500,000).')
 
     # Reservations
     hold_default_minutes = models.PositiveIntegerField(default=120)
@@ -237,6 +247,7 @@ class SellerBalanceEntry(models.Model):
         SETTLEMENT = 'SETTLEMENT', 'Settled'
         ADJUSTMENT = 'ADJUSTMENT', 'Adjustment by staff'
         OWN_VEHICLE_FEE = 'OWN_VEHICLE_FEE', 'Fee on an own-vehicle delivery fare'
+        WITHHOLDING_TAX = 'WITHHOLDING_TAX', 'BIR RR 16-2023 withholding tax'
 
     seller = models.ForeignKey('sellers.SellerProfile', on_delete=models.CASCADE, related_name='balance_entries')
     kind = models.CharField(max_length=20, choices=Kind.choices)
@@ -345,3 +356,29 @@ class AbuseSignal(models.Model):
 
     class Meta:
         ordering = ['reviewed', '-created_at']
+
+
+class SellerTaxProfile(models.Model):
+    """
+    BIR RR 16-2023 tax details for a seller: TIN, BIR Form 2303 upload, and
+    Sworn Declaration of gross remittances <= PHP 500,000/year.
+    """
+    seller = models.OneToOneField(
+        'sellers.SellerProfile', on_delete=models.CASCADE, related_name='tax_profile'
+    )
+    tin = models.CharField(max_length=32, blank=True, default='', help_text='Taxpayer Identification Number (TIN)')
+    bir_2303 = models.FileField(upload_to='sellers/tax/bir2303/', null=True, blank=True)
+    sworn_declaration = models.FileField(upload_to='sellers/tax/declarations/', null=True, blank=True)
+    sworn_declaration_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Seller tax profile'
+        verbose_name_plural = 'Seller tax profiles'
+
+    def __str__(self):
+        return f'Tax profile: {self.seller.shop_name} (TIN {self.tin or "none"})'
+
+    def is_exempt_for_year(self, year):
+        """True when the seller uploaded a sworn declaration (<= PHP 500,000/yr) for this year."""
+        return bool(self.sworn_declaration) and self.sworn_declaration_year == int(year)
