@@ -125,6 +125,8 @@ class Product {
   final bool isFeatured;
   final bool isPromoted;
   final bool sellerIsVerified;
+  /// The farm's delivery days line ("Delivers: Tue, Fri · ..."); '' = hidden.
+  final String sellerDeliverySchedule;
   /// Owner-only: hidden from buyers because the plan's product limit is exceeded.
   final bool isOverPlanLimit;
   final Map<String, dynamic>? scheduledSale;
@@ -220,6 +222,7 @@ class Product {
     this.isFeatured = false,
     this.isPromoted = false,
     this.sellerIsVerified = false,
+    this.sellerDeliverySchedule = '',
     this.isOverPlanLimit = false,
     this.scheduledSale,
     this.pricingRule = 'STANDARD',
@@ -587,6 +590,7 @@ class Product {
       isPromoted: json['is_promoted'] as bool? ?? false,
       sellerIsVerified: json['seller_is_verified'] as bool? ??
           (json['seller'] is Map ? (json['seller']['is_verified'] as bool? ?? false) : false),
+      sellerDeliverySchedule: json['seller_delivery_schedule']?.toString().trim() ?? '',
       isOverPlanLimit: json['is_over_plan_limit'] as bool? ?? false,
       scheduledSale: json['scheduled_sale'] is Map<String, dynamic> ? json['scheduled_sale'] as Map<String, dynamic> : null,
       pricingRule: json['pricing_rule']?.toString() ?? 'STANDARD',
@@ -791,6 +795,7 @@ class Product {
       isFeatured: isFeatured,
       isPromoted: isPromoted,
       sellerIsVerified: sellerIsVerified,
+      sellerDeliverySchedule: sellerDeliverySchedule,
       isOverPlanLimit: isOverPlanLimit,
       scheduledSale: scheduledSale,
       pricingRule: pricingRule,

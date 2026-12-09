@@ -2539,5 +2539,20 @@
   "setANewPassword": "Maglagay ng bagong password",
   "setANewPasswordHint": "I-type ang bagong password nang dalawang beses.",
   "phoneCheckedByTownOffice": "Ang agriculture office ng inyong bayan (MAO) ang magche-check ng iyong numero kapag bine-verify ka nila. Hindi kailangan ng text message.",
-  "phoneNotCheckedYet": "Hindi pa nache-check ng inyong munisipyo"
+  "phoneNotCheckedYet": "Hindi pa nache-check ng inyong munisipyo",
+  "chatNumbersHiddenHint": "Lalabas ang mga numero ng telepono pagkatapos ng unang bayad na order. Para ito sa kaligtasan mo.",
+  "sukiBadge": "Suki",
+  "sukiBuyerLine": "Suki ka ng farm na ito. Mas mababa ang bayad ng magsasaka.",
+  "sukiOrderLine": "Order ng suki · bayad {rate}%",
+  "deliveryDays": "Mga araw ng delivery",
+  "deliveryDaysHint": "Piliin ang mga araw na nagde-deliver o nagpapadala ka. Makikita ito ng mamimili sa iyong tindahan.",
+  "deliveryDaysNotSet": "Wala pa. Hindi pa nakikita ng mamimili ang mga araw ng delivery.",
+  "setDeliveryDays": "Itakda ang mga araw ng delivery",
+  "lastTimeToOrder": "Huling oras ng pag-order",
+  "noLastTime": "Walang limitasyon sa oras",
+  "theDayBefore": "Isang araw bago",
+  "theSameDay": "Sa mismong araw",
+  "deliveryDaysNoteLabel": "Maikling paalala (halimbawa: Pototan at Dingle lang)",
+  "removeTime": "Alisin ang oras",
+  "deliveryDaysSaved": "Na-save ang mga araw ng delivery."
 }

@@ -51,6 +51,9 @@ class SellerOrder {
   /// summary; the detail screen shows all of these.
   final List<Map<String, dynamic>> lines;
 
+  /// This farm's money in the order (fee, you receive, suki), from the backend.
+  final Map<String, dynamic>? sellerSummary;
+
   SellerOrder({
     this.rawId,
     required this.id,
@@ -72,6 +75,7 @@ class SellerOrder {
     this.paymentMethod = '',
     this.unit = '',
     this.lines = const [],
+    this.sellerSummary,
   });
 }
 
@@ -188,6 +192,9 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
               for (final line in itemsList ?? const [])
                 if (line is Map<String, dynamic>) line,
             ],
+            sellerSummary: item['seller_summary'] is Map
+                ? Map<String, dynamic>.from(item['seller_summary'] as Map)
+                : null,
           ));
         }
 
@@ -498,6 +505,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
       deliveryFee: order.shippingFee,
       paymentMethod: order.paymentMethod,
       totalOverride: order.total,
+      sellerSummary: order.sellerSummary,
     );
 
     await Navigator.push(

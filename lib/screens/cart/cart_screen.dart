@@ -1,3 +1,4 @@
+import 'package:bagsak_ani/widgets/farm_info_lines.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -244,11 +245,26 @@ class _CartScreenState extends State<CartScreen> {
               itemCount: cart.items.length,
               itemBuilder: (context, index) {
                 final CartItem item = cart.items[index];
+                final sellerId = item.product.sellerId;
+                // Once per farm: the suki line above that farm's first item.
+                final firstOfFarm = sellerId != null &&
+                    sellerId > 0 &&
+                    cart.items.indexWhere((i) => i.product.sellerId == sellerId) == index;
                 return Entrance(
                   stagger: true,
-                  child: CartItemCard(
-                    item: item,
-                    onRemove: () => _removeWithUndo(cart, item),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (firstOfFarm)
+                        SukiLine(
+                          sellerId: sellerId,
+                          padding: const EdgeInsets.only(top: AppSpace.sm, bottom: AppSpace.xs),
+                        ),
+                      CartItemCard(
+                        item: item,
+                        onRemove: () => _removeWithUndo(cart, item),
+                      ),
+                    ],
                   ),
                 );
               },

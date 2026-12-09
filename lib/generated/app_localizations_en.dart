@@ -9076,4 +9076,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneNotCheckedYet => 'Not checked yet by your town office';
+
+  @override
+  String get chatNumbersHiddenHint =>
+      'Phone numbers show after the first paid order. This keeps you safe.';
+
+  @override
+  String get sukiBadge => 'Suki';
+
+  @override
+  String get sukiBuyerLine =>
+      'You are a suki of this farm. The farmer pays a lower fee.';
+
+  @override
+  String sukiOrderLine(String rate) {
+    return 'Suki order · fee $rate%';
+  }
+
+  @override
+  String get deliveryDays => 'Delivery days';
+
+  @override
+  String get deliveryDaysHint =>
+      'Pick the days you deliver or send orders. Buyers see this on your store.';
+
+  @override
+  String get deliveryDaysNotSet =>
+      'Not set yet. Buyers do not see delivery days.';
+
+  @override
+  String get setDeliveryDays => 'Set delivery days';
+
+  @override
+  String get lastTimeToOrder => 'Last time to order';
+
+  @override
+  String get noLastTime => 'No time limit';
+
+  @override
+  String get theDayBefore => 'The day before';
+
+  @override
+  String get theSameDay => 'The same day';
+
+  @override
+  String get deliveryDaysNoteLabel =>
+      'Short note (example: Pototan and Dingle only)';
+
+  @override
+  String get removeTime => 'Remove time';
+
+  @override
+  String get deliveryDaysSaved => 'Delivery days saved.';
 }

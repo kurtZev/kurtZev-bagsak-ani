@@ -1,3 +1,4 @@
+import 'package:bagsak_ani/widgets/farm_info_lines.dart';
 import '../../widgets/product_offers_panel.dart';
 import '../../widgets/subscription_widgets.dart';
 import 'package:flutter/material.dart';
@@ -1042,6 +1043,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
               // FARM LOCATION
               _buildFarmLocation(),
+
+              // DELIVERY DAYS — only when the farmer set them.
+              if ((_resolvedProduct?.sellerDeliverySchedule ?? '').isNotEmpty) ...[
+                const SizedBox(height: AppSpace.md),
+                DeliveryScheduleLine(text: _resolvedProduct!.sellerDeliverySchedule),
+              ],
             ],
           ),
         ),

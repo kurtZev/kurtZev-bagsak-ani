@@ -9128,4 +9128,56 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get phoneNotCheckedYet => 'Hindi pa nache-check ng inyong munisipyo';
+
+  @override
+  String get chatNumbersHiddenHint =>
+      'Lalabas ang mga numero ng telepono pagkatapos ng unang bayad na order. Para ito sa kaligtasan mo.';
+
+  @override
+  String get sukiBadge => 'Suki';
+
+  @override
+  String get sukiBuyerLine =>
+      'Suki ka ng farm na ito. Mas mababa ang bayad ng magsasaka.';
+
+  @override
+  String sukiOrderLine(String rate) {
+    return 'Order ng suki · bayad $rate%';
+  }
+
+  @override
+  String get deliveryDays => 'Mga araw ng delivery';
+
+  @override
+  String get deliveryDaysHint =>
+      'Piliin ang mga araw na nagde-deliver o nagpapadala ka. Makikita ito ng mamimili sa iyong tindahan.';
+
+  @override
+  String get deliveryDaysNotSet =>
+      'Wala pa. Hindi pa nakikita ng mamimili ang mga araw ng delivery.';
+
+  @override
+  String get setDeliveryDays => 'Itakda ang mga araw ng delivery';
+
+  @override
+  String get lastTimeToOrder => 'Huling oras ng pag-order';
+
+  @override
+  String get noLastTime => 'Walang limitasyon sa oras';
+
+  @override
+  String get theDayBefore => 'Isang araw bago';
+
+  @override
+  String get theSameDay => 'Sa mismong araw';
+
+  @override
+  String get deliveryDaysNoteLabel =>
+      'Maikling paalala (halimbawa: Pototan at Dingle lang)';
+
+  @override
+  String get removeTime => 'Alisin ang oras';
+
+  @override
+  String get deliveryDaysSaved => 'Na-save ang mga araw ng delivery.';
 }

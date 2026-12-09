@@ -15371,6 +15371,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not checked yet by your town office'**
   String get phoneNotCheckedYet;
+
+  /// No description provided for @chatNumbersHiddenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone numbers show after the first paid order. This keeps you safe.'**
+  String get chatNumbersHiddenHint;
+
+  /// No description provided for @sukiBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Suki'**
+  String get sukiBadge;
+
+  /// No description provided for @sukiBuyerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'You are a suki of this farm. The farmer pays a lower fee.'**
+  String get sukiBuyerLine;
+
+  /// No description provided for @sukiOrderLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Suki order · fee {rate}%'**
+  String sukiOrderLine(String rate);
+
+  /// No description provided for @deliveryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery days'**
+  String get deliveryDays;
+
+  /// No description provided for @deliveryDaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the days you deliver or send orders. Buyers see this on your store.'**
+  String get deliveryDaysHint;
+
+  /// No description provided for @deliveryDaysNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set yet. Buyers do not see delivery days.'**
+  String get deliveryDaysNotSet;
+
+  /// No description provided for @setDeliveryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Set delivery days'**
+  String get setDeliveryDays;
+
+  /// No description provided for @lastTimeToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time to order'**
+  String get lastTimeToOrder;
+
+  /// No description provided for @noLastTime.
+  ///
+  /// In en, this message translates to:
+  /// **'No time limit'**
+  String get noLastTime;
+
+  /// No description provided for @theDayBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'The day before'**
+  String get theDayBefore;
+
+  /// No description provided for @theSameDay.
+  ///
+  /// In en, this message translates to:
+  /// **'The same day'**
+  String get theSameDay;
+
+  /// No description provided for @deliveryDaysNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Short note (example: Pototan and Dingle only)'**
+  String get deliveryDaysNoteLabel;
+
+  /// No description provided for @removeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove time'**
+  String get removeTime;
+
+  /// No description provided for @deliveryDaysSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery days saved.'**
+  String get deliveryDaysSaved;
 }
 
 class _AppLocalizationsDelegate

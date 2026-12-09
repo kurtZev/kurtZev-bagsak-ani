@@ -4675,5 +4675,27 @@
   "setANewPassword": "Set a new password",
   "setANewPasswordHint": "Type your new password two times.",
   "phoneCheckedByTownOffice": "Your town agriculture office (MAO) checks your phone number when they verify you. No text message is needed.",
-  "phoneNotCheckedYet": "Not checked yet by your town office"
+  "phoneNotCheckedYet": "Not checked yet by your town office",
+  "chatNumbersHiddenHint": "Phone numbers show after the first paid order. This keeps you safe.",
+  "sukiBadge": "Suki",
+  "sukiBuyerLine": "You are a suki of this farm. The farmer pays a lower fee.",
+  "sukiOrderLine": "Suki order · fee {rate}%",
+  "@sukiOrderLine": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryDays": "Delivery days",
+  "deliveryDaysHint": "Pick the days you deliver or send orders. Buyers see this on your store.",
+  "deliveryDaysNotSet": "Not set yet. Buyers do not see delivery days.",
+  "setDeliveryDays": "Set delivery days",
+  "lastTimeToOrder": "Last time to order",
+  "noLastTime": "No time limit",
+  "theDayBefore": "The day before",
+  "theSameDay": "The same day",
+  "deliveryDaysNoteLabel": "Short note (example: Pototan and Dingle only)",
+  "removeTime": "Remove time",
+  "deliveryDaysSaved": "Delivery days saved."
 }

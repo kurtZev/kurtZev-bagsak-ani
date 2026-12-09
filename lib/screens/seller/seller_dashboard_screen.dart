@@ -1814,6 +1814,9 @@ _buildWelcomeCard(context),
       deliveryFee: double.tryParse(orderMap['shipping_fee']?.toString() ?? '') ?? 0.0,
       paymentMethod: (orderMap['payment_method_display'] ?? orderMap['payment_method'] ?? '').toString(),
       totalOverride: double.tryParse(orderMap['total_amount']?.toString() ?? ''),
+      sellerSummary: orderMap['seller_summary'] is Map
+          ? Map<String, dynamic>.from(orderMap['seller_summary'] as Map)
+          : null,
     );
 
     _openingOrderDetail = true;

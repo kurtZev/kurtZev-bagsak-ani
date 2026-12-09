@@ -8,6 +8,7 @@ import '../../services/auth_provider.dart';
 import '../../services/directions_service.dart';
 import '../../services/follow_service.dart';
 import '../../services/product_service.dart';
+import '../../widgets/farm_info_lines.dart';
 import '../../widgets/follow_widgets.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/seller_reviews_section.dart';
@@ -438,6 +439,16 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                         children: [
                           if (!_showHeaderSkeleton) ...[
                             _buildActions(),
+                            // Delivery days, only when the farmer set them.
+                            if ((seller?.deliverySchedule ?? '').isNotEmpty) ...[
+                              const SizedBox(height: AppSpace.lg),
+                              DeliveryScheduleLine(text: seller!.deliverySchedule),
+                            ],
+                            if (_canFollow)
+                              SukiLine(
+                                sellerId: widget.sellerId!,
+                                padding: const EdgeInsets.only(top: AppSpace.md),
+                              ),
                             // SHOP BIO — only ever the text this seller wrote.
                             if (shopBio.isNotEmpty) ...[
                               const SizedBox(height: AppSpace.lg),

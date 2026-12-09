@@ -121,6 +121,10 @@ class Seller {
   /// null. Drives the paid-plan badge; trial and free sellers get none.
   final String? paidPlan;
 
+  /// The farm's delivery days as one line from the backend, e.g. "Delivers:
+  /// Tue, Fri · order by 5 PM the day before". Empty when not set: hidden.
+  final String deliverySchedule;
+
   Seller({
     required this.id,
     this.userId,
@@ -142,6 +146,7 @@ class Seller {
     this.bannerImage = '',
     this.isVerified,
     this.paidPlan,
+    this.deliverySchedule = '',
   });
 
   /// The shop bio exactly as the seller saved it, with surrounding whitespace
@@ -176,6 +181,7 @@ class Seller {
       bannerImage: bannerImage,
       isVerified: isVerified,
       paidPlan: paidPlan,
+      deliverySchedule: deliverySchedule,
     );
   }
 
@@ -209,6 +215,7 @@ class Seller {
       bannerImage: resolveMediaUrl(json['banner_image']?.toString()),
       isVerified: json['is_verified'] is bool ? json['is_verified'] as bool : null,
       paidPlan: parsePaidPlan(json['paid_plan']),
+      deliverySchedule: json['delivery_schedule']?.toString().trim() ?? '',
     );
   }
 

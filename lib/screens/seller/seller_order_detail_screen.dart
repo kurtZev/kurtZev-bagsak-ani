@@ -117,6 +117,10 @@ class SellerOrder {
   /// instead of being rebuilt from the item lines.
   final double? totalOverride;
 
+  /// This farm's own money in the order, from the backend's `seller_summary`:
+  /// {sale, commission, you_receive, rate, suki}. Null on old orders.
+  final Map<String, dynamic>? sellerSummary;
+
   const SellerOrder({
     required this.orderId,
     this.rawId,
@@ -136,7 +140,24 @@ class SellerOrder {
     required this.deliveryFee,
     required this.paymentMethod,
     this.totalOverride,
+    this.sellerSummary,
   });
+
+  double? _money(String key) => double.tryParse(sellerSummary?[key]?.toString() ?? '');
+
+  /// What the farmer gets after the BagsakAni fee; null when not known.
+  double? get youReceive => _money('you_receive');
+  double? get feeAmount => _money('commission');
+
+  /// "5%", "3%"; null when not known.
+  String? get feePercent {
+    final rate = double.tryParse(sellerSummary?['rate']?.toString() ?? '');
+    if (rate == null) return null;
+    return rate == rate.roundToDouble() ? '${rate.round()}%' : '${rate.toStringAsFixed(1)}%';
+  }
+
+  /// The buyer was this farm's suki, so the lower fee applied.
+  bool get isSuki => sellerSummary?['suki'] == true;
 
   /// True once the buyer has pinned a drop-off the seller can navigate to.
   bool get hasDeliveryLocation => deliveryLocation != null;
@@ -721,6 +742,41 @@ class _PaymentSummary extends StatelessWidget {
             formatPeso(order.total),
             bold: true,
           ),
+          // The farmer's own money: the fee and what they keep, in pesos.
+          if (order.youReceive != null) ...[
+            const Divider(),
+            if (order.isSuki && order.feePercent != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpace.xs),
+                child: Row(
+                  children: [
+                    Icon(Icons.handshake_outlined, size: 20, color: AppColors.primaryGreen),
+                    const SizedBox(width: AppSpace.sm),
+                    Expanded(
+                      child: Text(
+                        l10n.sukiOrderLine(order.feePercent!.replaceAll('%', '')),
+                        style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primaryGreen),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (order.feeAmount != null && order.feePercent != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+                child: Text(
+                  l10n.quickSellCommission(order.feePercent!, formatPeso(order.feeAmount!)),
+                  style: TextStyle(fontSize: 15, color: AppColors.secondaryText),
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                l10n.quickSellYouReceive(formatPeso(order.youReceive!)),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+              ),
+            ),
+          ],
         ],
       ),
     );

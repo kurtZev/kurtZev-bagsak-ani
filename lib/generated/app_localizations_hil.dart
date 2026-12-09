@@ -9149,4 +9149,56 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get phoneNotCheckedYet => 'Not checked yet by your town office';
+
+  @override
+  String get chatNumbersHiddenHint =>
+      'Makita ang mga numero sang telepono pagkatapos sang una nga bayad nga order. Para ini sa imo kaluwasan.';
+
+  @override
+  String get sukiBadge => 'Suki';
+
+  @override
+  String get sukiBuyerLine =>
+      'Suki ka sini nga uma. Mas manubo ang bayad sang mangunguma.';
+
+  @override
+  String sukiOrderLine(String rate) {
+    return 'Order sang suki · bayad $rate%';
+  }
+
+  @override
+  String get deliveryDays => 'Mga adlaw sang delivery';
+
+  @override
+  String get deliveryDaysHint =>
+      'Pilia ang mga adlaw nga nagadeliver ukon nagapadala ka. Makita ini sang manugbakal sa imo tindahan.';
+
+  @override
+  String get deliveryDaysNotSet =>
+      'Wala pa. Indi pa makita sang manugbakal ang mga adlaw sang delivery.';
+
+  @override
+  String get setDeliveryDays => 'Ibutang ang mga adlaw sang delivery';
+
+  @override
+  String get lastTimeToOrder => 'Katapusan nga oras sang pag-order';
+
+  @override
+  String get noLastTime => 'Wala sang limitasyon sa oras';
+
+  @override
+  String get theDayBefore => 'Isa ka adlaw antes';
+
+  @override
+  String get theSameDay => 'Sa amo man nga adlaw';
+
+  @override
+  String get deliveryDaysNoteLabel =>
+      'Malip-ot nga nota (halimbawa: Pototan kag Dingle lang)';
+
+  @override
+  String get removeTime => 'Kuhaa ang oras';
+
+  @override
+  String get deliveryDaysSaved => 'Na-save ang mga adlaw sang delivery.';
 }

@@ -19,7 +19,9 @@ import '../profile/settings_screen.dart';
 import '../reviews/seller_reviews_screen.dart';
 import '../social/follow_list_screen.dart';
 import '../support/help_center_screen.dart';
+import 'delivery_days_screen.dart';
 import 'seller_edit_profile_screen.dart';
+import '../../widgets/farm_info_lines.dart';
 import 'seller_navigation.dart';
 import 'seller_subscription_screen.dart';
 import 'seller_tools_screen.dart';
@@ -561,6 +563,29 @@ class _DeliveryCapabilityCardState extends State<DeliveryCapabilityCard> {
               fontWeight: FontWeight.w600,
               color: enabled ? AppColors.primaryGreen : AppColors.secondaryText,
             ),
+          ),
+          // Delivery days: free on every plan, shown to buyers as one line.
+          const Divider(height: AppSpace.xl),
+          Text(
+            l10n.deliveryDays,
+            style: TextStyle(fontSize: AppTextSize.bodyLarge, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+          ),
+          const SizedBox(height: AppSpace.xs),
+          Builder(builder: (context) {
+            final line = auth.sellerProfile?['delivery_schedule']?.toString().trim() ?? '';
+            return line.isEmpty
+                ? Text(l10n.deliveryDaysNotSet,
+                    style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText))
+                : DeliveryScheduleLine(text: line);
+          }),
+          const SizedBox(height: AppSpace.sm),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const DeliveryDaysScreen()),
+            ),
+            icon: const Icon(Icons.calendar_month_outlined),
+            label: Text(l10n.setDeliveryDays),
           ),
         ],
       ),

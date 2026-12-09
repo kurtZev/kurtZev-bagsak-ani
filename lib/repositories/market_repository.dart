@@ -35,6 +35,22 @@ class CommissionPreview {
   }
 }
 
+/// Whether the signed-in buyer is a farm's suki (repeat buyer; the farm then
+/// pays a lower fee). From GET /api/market/suki/?seller_id=.
+class SukiStatus {
+  final bool isSuki;
+  final int completedOrders;
+  final int? ordersToGo;
+
+  const SukiStatus({required this.isSuki, this.completedOrders = 0, this.ordersToGo});
+
+  factory SukiStatus.fromJson(Map<String, dynamic> json) => SukiStatus(
+        isSuki: json['is_suki'] == true,
+        completedOrders: int.tryParse(json['completed_orders']?.toString() ?? '') ?? 0,
+        ordersToGo: int.tryParse(json['orders_to_go']?.toString() ?? ''),
+      );
+}
+
 /// Marketplace money and matching calls.
 ///
 /// STUB until the backend `market` work ships
@@ -53,6 +69,19 @@ class MarketRepository {
       if (response is! Map) return null;
       return CommissionPreview.fromJson(Map<String, dynamic>.from(response));
     } on ApiException {
+      return null;
+    }
+  }
+
+  /// Null when not signed in, offline or unknown: the suki line is then left out.
+  Future<SukiStatus?> sukiStatus(int sellerId) async {
+    if (sellerId <= 0) return null;
+    try {
+      final response = await (_api ?? ApiService())
+          .get('/api/market/suki/', queryParams: {'seller_id': '$sellerId'});
+      if (response is! Map) return null;
+      return SukiStatus.fromJson(Map<String, dynamic>.from(response));
+    } catch (_) {
       return null;
     }
   }

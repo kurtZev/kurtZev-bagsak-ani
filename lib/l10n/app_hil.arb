@@ -2418,5 +2418,20 @@
   "restoreSavedDraftBody": "Nag-save ka sang draft sang produkto sang {date}. Wala na-save ang mga litrato sa draft, gani idugang liwat ini antes i-publish.",
   "restoreDraft": "Ibalik",
   "discardDraft": "Isikway ang draft",
-  "offlinePublishHint": "Offline ka. I-save anay subong draft kag i-publish kon online ka na."
+  "offlinePublishHint": "Offline ka. I-save anay subong draft kag i-publish kon online ka na.",
+  "chatNumbersHiddenHint": "Makita ang mga numero sang telepono pagkatapos sang una nga bayad nga order. Para ini sa imo kaluwasan.",
+  "sukiBadge": "Suki",
+  "sukiBuyerLine": "Suki ka sini nga uma. Mas manubo ang bayad sang mangunguma.",
+  "sukiOrderLine": "Order sang suki · bayad {rate}%",
+  "deliveryDays": "Mga adlaw sang delivery",
+  "deliveryDaysHint": "Pilia ang mga adlaw nga nagadeliver ukon nagapadala ka. Makita ini sang manugbakal sa imo tindahan.",
+  "deliveryDaysNotSet": "Wala pa. Indi pa makita sang manugbakal ang mga adlaw sang delivery.",
+  "setDeliveryDays": "Ibutang ang mga adlaw sang delivery",
+  "lastTimeToOrder": "Katapusan nga oras sang pag-order",
+  "noLastTime": "Wala sang limitasyon sa oras",
+  "theDayBefore": "Isa ka adlaw antes",
+  "theSameDay": "Sa amo man nga adlaw",
+  "deliveryDaysNoteLabel": "Malip-ot nga nota (halimbawa: Pototan kag Dingle lang)",
+  "removeTime": "Kuhaa ang oras",
+  "deliveryDaysSaved": "Na-save ang mga adlaw sang delivery."
 }
