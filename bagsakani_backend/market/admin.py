@@ -1,9 +1,9 @@
 from django.contrib import admin, messages
 
 from .models import (
-    AbuseSignal, AgentEarning, AgentFarmerLink, BuyerProfile, DeviceSighting, MarketSettings, NoShowEvent,
-    OnboardingAgent, PickupPoint, PickupPointParcel, ReliabilityEvent, SellerBalanceEntry,
-    SellerPause, SellerTaxProfile, StarterItem, StoreBoost, TrustLevelRule,
+    AbuseSignal, AgentEarning, AgentFarmerLink, BuyerProfile, DeliverySeatSubscription, DeviceSighting, MarketSettings,
+    NoShowEvent, OnboardingAgent, PickupPoint, PickupPointParcel, ReliabilityEvent, SellerBalanceEntry,
+    SellerPause, SellerTaxProfile, StarterItem, StoreBoost, TrustLevelRule, WoWFundEntry,
 )
 
 
@@ -20,6 +20,12 @@ class MarketSettingsAdmin(admin.ModelAdmin):
         ('BIR RR 16-2023 Withholding (OFF until accountant confirms)', {
             'fields': ('withholding_enabled', 'withholding_rate_percent',
                        'withholding_half_base_percent', 'withholding_exempt_annual_limit'),
+        }),
+        ('SmartPath Women Membership & Delivery Seats', {
+            'fields': ('women_discount_basic_percent', 'women_discount_bastante_percent',
+                       'women_discount_galante_percent', 'women_discount_senior_percent',
+                       'women_wowfund_share_percent', 'delivery_seat_monthly_fee',
+                       'enforce_member_or_subscribed_delivery'),
         }),
         ('Reservations', {'fields': ('hold_default_minutes', 'hold_max_hours', 'no_show_limit',
                                      'preorder_deposit_percent', 'buyer_cancel_forfeit_hours')}),
@@ -237,3 +243,18 @@ class StoreBoostAdmin(admin.ModelAdmin):
     list_display = ('seller', 'starts_at', 'ends_at', 'amount_paid', 'priority', 'is_active')
     list_filter = ('is_active',)
     raw_id_fields = ('seller',)
+
+
+@admin.register(DeliverySeatSubscription)
+class DeliverySeatSubscriptionAdmin(admin.ModelAdmin):
+    list_display = ('kind', 'seller', 'group_name', 'municipality', 'monthly_fee', 'starts_at', 'ends_at', 'is_active')
+    list_filter = ('kind', 'is_active')
+    search_fields = ('group_name', 'municipality', 'seller__shop_name', 'payment_reference')
+    raw_id_fields = ('seller',)
+
+
+@admin.register(WoWFundEntry)
+class WoWFundEntryAdmin(admin.ModelAdmin):
+    list_display = ('area_name', 'order', 'buyer', 'goods_amount', 'share_percent', 'amount', 'created_at')
+    list_filter = ('area_name',)
+    raw_id_fields = ('order', 'buyer')

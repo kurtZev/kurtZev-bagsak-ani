@@ -157,6 +157,8 @@ class OrderSerializer(serializers.ModelSerializer):
             'subtotal',
             'shipping_fee',
             'buyer_platform_fee',
+            'member_discount_amount',
+            'wowfund_amount',
             'total_amount',
             'recipient_name',
             'recipient_phone',
@@ -341,6 +343,8 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             'subtotal',
             'shipping_fee',
             'buyer_platform_fee',
+            'member_discount_amount',
+            'wowfund_amount',
             'total_amount',
             'recipient_name',
             'recipient_phone',
@@ -360,6 +364,8 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             'subtotal',
             'shipping_fee',
             'buyer_platform_fee',
+            'member_discount_amount',
+            'wowfund_amount',
             'total_amount',
             'created_at',
         ]
@@ -575,20 +581,40 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
         from producers.gate import check_provisional_order_value
         check_provisional_order_value((p, pr.line_total) for p, _v, _q, pr in locked_lines)
 
-        shipping_fee = (
-            DELIVERY_SHIPPING_FEE
-            if transaction_method == Order.TransactionMethod.DELIVERY
-            else Decimal('0.00')
-        )
         from market.models import MarketSettings
-        buyer_platform_fee = (MarketSettings.get().buyer_platform_fee or Decimal('0.00')).quantize(Decimal('0.01'))
+        from market.women_membership import (
+            check_delivery_access,
+            compute_member_pricing,
+            record_wowfund_for_order,
+        )
+
+        cfg = MarketSettings.get()
+        sellers_in_order = list({p.seller for p, _v, _q, _pr in locked_lines if p.seller_id})
+        member_discount, wowfund_amount, is_women = compute_member_pricing(user, subtotal, cfg)
+
+        if transaction_method == Order.TransactionMethod.DELIVERY:
+            allowed, route_kind, reason = check_delivery_access(user, sellers_in_order, cfg)
+            if not allowed:
+                raise serializers.ValidationError({'transaction_method': reason})
+            # Women's org members get free local delivery (Women's group WoWFund pays the rider).
+            shipping_fee = Decimal('0.00') if route_kind == 'women_group' else DELIVERY_SHIPPING_FEE
+        else:
+            shipping_fee = Decimal('0.00')
+
+        buyer_platform_fee = (cfg.buyer_platform_fee or Decimal('0.00')).quantize(Decimal('0.01'))
+        total_amount = max(
+            Decimal('0.00'),
+            (subtotal - member_discount + shipping_fee + buyer_platform_fee).quantize(Decimal('0.01')),
+        )
 
         order = Order.objects.create(
             user=user,
             subtotal=subtotal.quantize(Decimal('0.01')),
             shipping_fee=shipping_fee,
             buyer_platform_fee=buyer_platform_fee,
-            total_amount=(subtotal + shipping_fee + buyer_platform_fee).quantize(Decimal('0.01')),
+            member_discount_amount=member_discount,
+            wowfund_amount=wowfund_amount,
+            total_amount=total_amount,
             status=(
                 Order.Status.TO_PAY if validated_data.get('payment_method') == Order.PaymentMethod.ONLINE
                 else Order.Status.PREORDER if is_preorder else Order.Status.TO_SHIP
@@ -597,6 +623,8 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             **validated_data
         )
         order.price_savings = savings
+        if is_women and wowfund_amount > Decimal('0.00'):
+            record_wowfund_for_order(order, subtotal, cfg)
         if order.payment_method == Order.PaymentMethod.ONLINE:
             from escrow.services import ensure_order_escrow
             ensure_order_escrow(order)

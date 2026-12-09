@@ -67,6 +67,20 @@ class MarketSettings(models.Model):
         max_digits=8, decimal_places=2, default=Decimal('0.00'),
         validators=[MinValueValidator(Decimal('0'))],
         help_text='Minimum commission per order (e.g. PHP 15.00; 0 = no floor, capped at order subtotal).')
+    # SmartPath Women membership integration (read-only tier sync + WoWFund share):
+    # Tiers mirror Basic / Bastante / Galante + Senior/PWD (takes higher, never stacked).
+    women_discount_basic_percent = _pct('2.00')
+    women_discount_bastante_percent = _pct('4.00')
+    women_discount_galante_percent = _pct('6.00')
+    women_discount_senior_percent = _pct('5.00')
+    women_wowfund_share_percent = _pct('2.00')
+    delivery_seat_monthly_fee = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('500.00'),
+        validators=[MinValueValidator(Decimal('0'))],
+        help_text='Monthly software subscription per delivery seat (PHP 500/month).')
+    enforce_member_or_subscribed_delivery = models.BooleanField(
+        default=False, db_default=False,
+        help_text='When ON: delivery is unlocked only for active Women members (free local delivery) or farmers with an active own-vehicle seat subscription.')
 
     # Reservations
     hold_default_minutes = models.PositiveIntegerField(default=120)
@@ -185,6 +199,17 @@ class BuyerProfile(models.Model):
     blocked_reason = models.CharField(max_length=255, blank=True, default='')
     # No-shows before this moment no longer count (set when staff unblock).
     trust_reset_at = models.DateTimeField(null=True, blank=True)
+    # SmartPath Women membership (synced by email/member ID; same account, no confusion).
+    women_member_active = models.BooleanField(default=False, db_default=False, db_index=True)
+    women_package = models.CharField(
+        max_length=16,
+        choices=[('NONE', 'None'), ('BASIC', 'Basic'), ('BASTANTE', 'Bastante'), ('GALANTE', 'Galante')],
+        default='NONE',
+        db_default='NONE',
+    )
+    women_is_senior = models.BooleanField(default=False, db_default=False)
+    women_area_name = models.CharField(max_length=120, blank=True, default='', db_default='')
+    women_synced_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -510,3 +535,55 @@ class StoreBoost(models.Model):
 
     def __str__(self):
         return f'Boost: {self.seller.shop_name} ({self.starts_at.date()}..{self.ends_at.date()})'
+
+
+class DeliverySeatSubscription(models.Model):
+    """
+    Monthly software seat subscription (default PHP 500/month) for:
+    - Women's group rider seat (paid from their WoWFund)
+    - Farmer own-vehicle seat (farmer delivers their own goods using BagsakAni Delivery)
+    """
+
+    class SeatKind(models.TextChoices):
+        WOMEN_GROUP = 'WOMEN_GROUP', "Women's group rider seat"
+        FARMER_OWN_VEHICLE = 'FARMER_OWN_VEHICLE', 'Farmer own-vehicle seat'
+
+    kind = models.CharField(max_length=24, choices=SeatKind.choices, db_index=True)
+    seller = models.ForeignKey(
+        'sellers.SellerProfile', on_delete=models.CASCADE, null=True, blank=True, related_name='delivery_seats'
+    )
+    group_name = models.CharField(max_length=150, blank=True, default='')
+    municipality = models.CharField(max_length=120, blank=True, default='')
+    monthly_fee = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('500.00'))
+    starts_at = models.DateTimeField(db_index=True)
+    ends_at = models.DateTimeField(db_index=True)
+    payment_reference = models.CharField(max_length=120, blank=True, default='')
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-ends_at']
+
+    def __str__(self):
+        who = self.seller.shop_name if self.seller_id else (self.group_name or self.municipality)
+        return f'{self.get_kind_display()}: {who} (until {self.ends_at.date()})'
+
+
+class WoWFundEntry(models.Model):
+    """
+    Per-transaction WoWFund share credited to a municipality's Women's group
+    from BagsakAni orders placed by active Women's members.
+    """
+    area_name = models.CharField(max_length=120, db_index=True)
+    order = models.ForeignKey('orders.Order', on_delete=models.CASCADE, related_name='wowfund_entries')
+    buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    goods_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    share_percent = models.DecimalField(max_digits=5, decimal_places=2)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    idempotency_key = models.CharField(max_length=120, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'WoWFund entry'
+        verbose_name_plural = 'WoWFund entries'

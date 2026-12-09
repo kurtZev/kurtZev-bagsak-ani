@@ -31,18 +31,23 @@ class DeliveryError(Exception):
         self.message = message
 
 
-def _cfg():
+def _cfg(fleet='farmer'):
+    if fleet == 'women':
+        w_url = (getattr(settings, 'WOMEN_DELIVERY_URL', '') or '').rstrip('/')
+        w_key = getattr(settings, 'WOMEN_DELIVERY_KEY', '') or ''
+        if w_url and w_key:
+            return w_url, w_key
     return (getattr(settings, 'BAGSAKANI_DELIVERY_URL', '') or '').rstrip('/'), \
         getattr(settings, 'BAGSAKANI_DELIVERY_KEY', '') or ''
 
 
-def is_configured():
-    url, key = _cfg()
+def is_configured(fleet='farmer'):
+    url, key = _cfg(fleet)
     return bool(url and key)
 
 
-def _call(method, path, body=None):
-    url, key = _cfg()
+def _call(method, path, body=None, fleet='farmer'):
+    url, key = _cfg(fleet)
     if not (url and key):
         raise DeliveryUnavailable()
     try:
@@ -60,24 +65,24 @@ def _call(method, path, body=None):
     return data
 
 
-def register_requester(body):
-    return _call('POST', 'requesters', body)
+def register_requester(body, fleet='farmer'):
+    return _call('POST', 'requesters', body, fleet=fleet)
 
 
-def quote(body):
-    return _call('POST', 'quote', body)
+def quote(body, fleet='farmer'):
+    return _call('POST', 'quote', body, fleet=fleet)
 
 
-def book(body):
-    return _call('POST', 'deliveries', body)
+def book(body, fleet='farmer'):
+    return _call('POST', 'deliveries', body, fleet=fleet)
 
 
-def cancel(delivery_id, reason):
-    return _call('POST', f'deliveries/{int(delivery_id)}/cancel', {'reason': reason})
+def cancel(delivery_id, reason, fleet='farmer'):
+    return _call('POST', f'deliveries/{int(delivery_id)}/cancel', {'reason': reason}, fleet=fleet)
 
 
-def get(delivery_id):
-    return _call('GET', f'deliveries/{int(delivery_id)}')
+def get(delivery_id, fleet='farmer'):
+    return _call('GET', f'deliveries/{int(delivery_id)}', fleet=fleet)
 
 
 def goods_photos(delivery_id):
