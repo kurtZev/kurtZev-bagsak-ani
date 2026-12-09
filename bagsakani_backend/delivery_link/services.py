@@ -128,6 +128,13 @@ def quote_for(order, seller, mode):
     own = [r for r in riders if r.get('own') or r.get('is_own_rider')]
     data['own_riders'] = own
     data['mode'] = mode
+    if mode == DeliveryBooking.Mode.OWN_VEHICLE:
+        # Shown in pesos before booking. The fee on the sale is separate.
+        from market import own_vehicle
+
+        fee_rate = own_vehicle.rate()
+        data['own_vehicle_fee_rate'] = str(fee_rate)
+        data['own_vehicle_fee'] = str(own_vehicle.fee(data.get('quoted_fare'), fee_rate))
     return data
 
 
@@ -151,13 +158,31 @@ def book_for(order, seller, mode):
         body['rider_id'] = own[0]['rider_id']
         body['self_delivery'] = True
     data = client.book(body)
-    booking = DeliveryBooking.objects.create(
+    fee_rate = None
+    if mode == DeliveryBooking.Mode.OWN_VEHICLE:
+        from market import own_vehicle
+
+        fee_rate = own_vehicle.rate()
+    booking = DeliveryBooking(
         order=order, seller=seller, mode=mode, delivery_id=data.get('delivery_id') or data.get('id'),
         status=data.get('status') or 'requested', tracking_url=data.get('tracking_url') or '',
         quoted_fare=data.get('quoted_fare'),
         delivery_pin=str(((data.get('proof') or {}).get('delivery_pin')) or '')[:8],
+        own_vehicle_fee_rate=fee_rate,
     )
+    _set_own_vehicle_fee(booking)
+    booking.save()
     return booking, True
+
+
+def _set_own_vehicle_fee(booking):
+    """Own vehicle: the fee follows the final fare (or the quote), at the rate frozen at booking."""
+    if booking.mode != DeliveryBooking.Mode.OWN_VEHICLE or booking.own_vehicle_fee_rate is None:
+        return
+    from market import own_vehicle
+
+    fare = booking.fare_amount if booking.fare_amount is not None else booking.quoted_fare
+    booking.own_vehicle_fee_amount = own_vehicle.fee(fare, booking.own_vehicle_fee_rate)
 
 
 def cancel_for(booking, reason):
@@ -204,6 +229,7 @@ def apply_event(event, notification_id=None):
             booking.quoted_fare = Decimal(str(event['quoted_fare']))
         if event.get('fare_amount') is not None:
             booking.fare_amount = Decimal(str(event['fare_amount']))
+        _set_own_vehicle_fee(booking)
         booking.failure_reason = (event.get('failure_reason') or event.get('cancellation_reason')
                                   or event.get('unavailable_reason') or '')[:255]
         booking.last_event_at = parse_datetime(event.get('occurred_at') or '') or timezone.now()
@@ -217,6 +243,9 @@ def apply_event(event, notification_id=None):
             from escrow.services import goods_arrived
 
             goods_arrived(order, booking.last_event_at)
+            from market import own_vehicle
+
+            own_vehicle.charge(booking)
     if new == 'failed':
         _buyer_no_show(booking)
     if new in ('failed', 'cancelled', 'unavailable'):

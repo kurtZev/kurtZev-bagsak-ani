@@ -19,7 +19,7 @@ TITLE = 'BagsakAni Seller Agreement'
 SUMMARY = (
     'BagsakAni now charges a fee on each sale ({seller}%, or {suki}% when the buyer is your suki) '
     'instead of subscription plans; online payments are held until the buyer receives the order; '
-    'phone numbers in chat show after the first paid order; delivery by your own vehicle has no fee, '
+    'phone numbers in chat show after the first paid order; {own_vehicle_summary}; '
     'open riders pay {rider}% of their fare.'
 )
 
@@ -29,6 +29,7 @@ DEFAULTS = {
     'suki_orders': 3,
     'rider': Decimal('10.00'),
     'complaint_hours': 24,
+    'own_vehicle': Decimal('0.00'),
 }
 
 
@@ -40,7 +41,10 @@ def numbers_from(cfg=None):
     """The numbers in the text, from a MarketSettings row (or the defaults)."""
     if cfg is None:
         return {k: (pct(v) if isinstance(v, Decimal) else v) for k, v in DEFAULTS.items()}
+    # getattr: the seeding migration's historical model may predate this field.
+    own = getattr(cfg, 'own_vehicle_delivery_commission_percent', None)
     return {
+        'own_vehicle': pct(DEFAULTS['own_vehicle'] if own is None else own),
         'seller': pct(cfg.seller_commission_percent),
         'suki': pct(min(cfg.suki_commission_percent, cfg.seller_commission_percent)),
         'suki_orders': cfg.suki_min_completed_orders,
@@ -49,11 +53,41 @@ def numbers_from(cfg=None):
     }
 
 
+def _intro(replaces):
+    if replaces:
+        return (f'This version replaces version {replaces}. What changed: the fee numbers were updated. '
+                'Please read sections 4 and 5 again.')
+    return ('This version replaces version 1.0. What changed: BagsakAni now charges a fee on each sale instead of '
+            'subscription plans, online payments are held by BagsakAni until the buyer receives the order, and '
+            'phone numbers in chat are hidden until an order is paid.')
+
+
+def _own_vehicle_free(n):
+    return Decimal(n['own_vehicle']) == 0
+
+
+def own_vehicle_summary(n):
+    if _own_vehicle_free(n):
+        return 'no fee on the delivery fare when you deliver with your own vehicle (the sale fee still applies)'
+    return (f"a {n['own_vehicle']}% fee on the delivery fare when you deliver with your own vehicle "
+            '(on top of the sale fee)')
+
+
+def own_vehicle_line(n):
+    if _own_vehicle_free(n):
+        return ('- You may deliver with your own vehicle. BagsakAni charges no fee on the delivery fare for '
+                'these deliveries. The fee on the sale in section 4 still applies to the goods.')
+    return (f"- You may deliver with your own vehicle. BagsakAni charges {n['own_vehicle']}% of the delivery fare "
+            'for these deliveries, shown in pesos before you book and listed in your account. '
+            'The fee on the sale in section 4 also applies to the goods.')
+
+
 def summary(numbers):
-    return SUMMARY.format(**numbers)
+    return SUMMARY.format(own_vehicle_summary=own_vehicle_summary(numbers), **numbers)
 
 
-def content(numbers):
+def content(numbers, replaces=None):
+    """The full text. ``replaces``: for a 2.x draft made after Market settings changed."""
     n = numbers
     if n['suki_orders']:
         suki_line = (
@@ -65,7 +99,7 @@ def content(numbers):
         suki_line = '- There is no lower suki fee at this time.'
     return f"""This agreement explains what BagsakAni expects from you as a seller and what you can expect from BagsakAni. Please read all of it. You must accept it before you can list products or handle orders.
 
-This version replaces version 1.0. What changed: BagsakAni now charges a fee on each sale instead of subscription plans, online payments are held by BagsakAni until the buyer receives the order, and phone numbers in chat are hidden until an order is paid.
+{_intro(replaces)}
 
 Items marked [FOR ADMIN TO SET] are policies BagsakAni has not decided yet. Until BagsakAni announces them, nothing in those items is charged or enforced.
 
@@ -87,7 +121,7 @@ Items marked [FOR ADMIN TO SET] are policies BagsakAni has not decided yet. Unti
 - Do not mark an order Completed unless the buyer really received it and paid for it.
 
 ## 4. BagsakAni fee, deductions and payouts
-- BagsakAni charges a fee of {n['seller']}% of the product price on each sale. You do not need a subscription to sell.
+- BagsakAni charges a fee of {n['seller']}% of the product price on each sale. It applies to every sale however the goods reach the buyer: pickup, a BagsakAni Delivery rider, or your own vehicle. You do not need a subscription to sell.
 {suki_line}
 - The fee is fixed on each order when it is made and shown in pesos ("You receive ₱..."). A later change of the fee never changes an order already made.
 - The fee is on the product price only. The delivery fee is not part of it.
@@ -97,7 +131,7 @@ Items marked [FOR ADMIN TO SET] are policies BagsakAni has not decided yet. Unti
 - Payout schedule and method for money BagsakAni holds for you: [FOR ADMIN TO SET].
 
 ## 5. Delivery
-- You may deliver with your own vehicle. BagsakAni charges no fee on deliveries you make with your own vehicle.
+{own_vehicle_line(n)}
 - If you use a BagsakAni Delivery open rider, the delivery fee goes to the rider, and the rider pays BagsakAni Delivery {n['rider']}% of the fare. This is not taken from your sale.
 - Riders take a photo of the goods at pickup and at hand-over. You and the buyer can see these photos on the order.
 

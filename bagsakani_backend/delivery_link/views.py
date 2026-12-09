@@ -22,6 +22,8 @@ def booking_json(b):
         'quoted_fare': None if b.quoted_fare is None else str(b.quoted_fare),
         'fare_amount': None if b.fare_amount is None else str(b.fare_amount),
         'rider': b.rider, 'failure_reason': b.failure_reason, 'created_at': b.created_at.isoformat(),
+        # Own vehicle: BagsakAni's fee on the fare, in pesos (the sale fee is separate).
+        'own_vehicle_fee': str(b.own_vehicle_fee_amount) if b.mode == DeliveryBooking.Mode.OWN_VEHICLE else None,
     }
 
 

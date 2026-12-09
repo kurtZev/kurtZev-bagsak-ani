@@ -108,6 +108,48 @@ class BookingTests(DeliveryBase):
         body = fake.bodies('deliveries')[0]
         self.assertEqual((body['rider_id'], body['self_delivery']), (9, True))
 
+    def test_own_vehicle_fee_on_the_fare_follows_the_setting_and_is_charged_once_delivered(self):
+        from market.models import MarketSettings, SellerBalanceEntry
+
+        own = FakeDelivery(riders=[{'rider_id': 9, 'own': True}])
+        with mock.patch('delivery_link.client.requests.request', own):
+            q = api(self.farmer.user).post(f'/api/delivery/orders/{self.order.pk}/quote/', {'mode': 'OWN_VEHICLE'})
+        self.assertEqual(q.status_code, 200, q.data)
+        self.assertEqual((q.data['own_vehicle_fee_rate'], q.data['own_vehicle_fee']), ('0.00', '0.00'))
+        cfg = MarketSettings.get()
+        cfg.own_vehicle_delivery_commission_percent = Decimal('5.00')
+        cfg.save()
+        with mock.patch('delivery_link.client.requests.request', own):
+            q = api(self.farmer.user).post(f'/api/delivery/orders/{self.order.pk}/quote/', {'mode': 'OWN_VEHICLE'})
+            r = api(self.farmer.user).post(f'/api/delivery/orders/{self.order.pk}/book/', {'mode': 'OWN_VEHICLE'})
+        self.assertEqual(q.data['own_vehicle_fee'], '6.00')  # 5% of the ₱120 fare
+        self.assertEqual(r.data['own_vehicle_fee'], '6.00')
+        b = DeliveryBooking.objects.get(pk=r.data['id'])
+        # The rate is frozen at booking; the final fare sets the pesos.
+        cfg.own_vehicle_delivery_commission_percent = Decimal('9.00')
+        cfg.save()
+        from .services import apply_event
+
+        ev = {'event': 'delivery.status_changed', 'delivery_id': b.delivery_id, 'status': 'delivered',
+              'fare_amount': '100.00', 'occurred_at': '2026-12-09T09:15:02+00:00'}
+        apply_event(ev, 'own-1')
+        apply_event(dict(ev, status='delivered'), 'own-2')
+        rows = SellerBalanceEntry.objects.filter(seller=self.farmer, kind=SellerBalanceEntry.Kind.OWN_VEHICLE_FEE)
+        self.assertEqual([r.amount for r in rows], [Decimal('-5.00')])
+        self.assertIn('delivery fare (own vehicle)', rows[0].note)
+
+    def test_open_rider_and_zero_rate_charge_nothing_on_the_fare(self):
+        from market.models import SellerBalanceEntry
+
+        with mock.patch('delivery_link.client.requests.request', FakeDelivery()):
+            r = api(self.farmer.user).post(f'/api/delivery/orders/{self.order.pk}/book/', {'mode': 'OPEN_RIDER'})
+        self.assertIsNone(r.data['own_vehicle_fee'])
+        from .services import apply_event
+
+        apply_event({'event': 'delivery.status_changed', 'delivery_id': 512, 'status': 'delivered',
+                     'fare_amount': '120.00'}, 'or-1')
+        self.assertFalse(SellerBalanceEntry.objects.filter(kind=SellerBalanceEntry.Kind.OWN_VEHICLE_FEE).exists())
+
     def test_only_this_orders_farmer_can_book(self):
         other = seller('other@d.test')
         r = api(other.user).post(f'/api/delivery/orders/{self.order.pk}/book/', {'mode': 'OPEN_RIDER'})

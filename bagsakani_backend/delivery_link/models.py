@@ -22,6 +22,11 @@ class DeliveryBooking(models.Model):
     quoted_fare = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     fare_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     rider = models.JSONField(null=True, blank=True)
+    # Own vehicle only: BagsakAni's share of the delivery fare, the rate frozen
+    # when booked (Market settings own_vehicle_delivery_commission_percent).
+    # Charged to the farmer's ledger once delivered. The sale fee is separate.
+    own_vehicle_fee_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    own_vehicle_fee_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     failure_reason = models.CharField(max_length=255, blank=True, default='')
     # The 4-digit code the rider must type at hand-over. Only the person
     # receiving it should know it (the buyer, or the recipient when ordered

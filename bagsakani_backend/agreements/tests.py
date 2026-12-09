@@ -241,7 +241,11 @@ class SellerAgreementV2Tests(APITestCase):
         self.assertIn('fee of 5% of the product price on each sale', text)
         self.assertIn('3 or more orders with you', text)
         self.assertIn('the fee on their next orders is 3% instead of 5%', text)
-        self.assertIn('no fee on deliveries you make with your own vehicle', text)
+        self.assertIn('BagsakAni charges no fee on the delivery fare for these deliveries', text)
+        # Own vehicle never means a free sale.
+        self.assertIn('The fee on the sale in section 4 still applies to the goods', text)
+        self.assertIn('however the goods reach the buyer: pickup, a BagsakAni Delivery rider, or your own vehicle', text)
+        self.assertIn('the sale fee still applies', self.v2.summary_of_changes)
         self.assertIn('pays BagsakAni Delivery 10% of the fare', text)
         self.assertIn('phone numbers and email addresses typed in chat are hidden', text)
         self.assertIn('Deals made outside the app are not protected', text)
@@ -282,3 +286,61 @@ class SellerAgreementV2Tests(APITestCase):
                 services.require_seller_agreement(self.seller_user)
             services.accept(self.seller, self.seller_user, self.v2)
             services.require_seller_agreement(self.seller_user)  # no longer blocked
+
+
+class AgreementFollowsSettingsTests(APITestCase):
+    """Fees in Market settings are written into the agreement; a change makes a draft to publish."""
+
+    def setUp(self):
+        from market.models import MarketSettings
+
+        self.cfg = MarketSettings.get()
+        self.v2 = SellerAgreement.objects.get(version='2.0')
+
+    def test_own_vehicle_fee_text_follows_the_setting(self):
+        from . import agreement_v2
+
+        self.cfg.own_vehicle_delivery_commission_percent = Decimal('2.50')
+        n = agreement_v2.numbers_from(self.cfg)
+        text, summary = agreement_v2.content(n), agreement_v2.summary(n)
+        self.assertIn('BagsakAni charges 2.5% of the delivery fare for these deliveries, shown in pesos', text)
+        self.assertIn('The fee on the sale in section 4 also applies', text)
+        self.assertNotIn('no fee on the delivery fare', text)
+        self.assertIn('a 2.5% fee on the delivery fare when you deliver with your own vehicle', summary)
+
+    def test_unchanged_settings_make_no_draft(self):
+        from .drafts import sync_from_settings
+
+        self.assertIsNone(sync_from_settings(self.cfg))
+        self.assertFalse(SellerAgreement.objects.filter(is_published=False).exists())
+
+    def test_changed_fee_makes_one_draft_and_leaves_the_published_text_alone(self):
+        from .drafts import sync_from_settings
+
+        before = self.v2.content
+        self.cfg.own_vehicle_delivery_commission_percent = Decimal('2.00')
+        self.cfg.save()
+        draft = sync_from_settings(self.cfg)
+        self.assertEqual((draft.version, draft.is_published, draft.requires_reacceptance), ('2.1', False, True))
+        self.assertIn('This version replaces version 2.0', draft.content)
+        self.assertIn('charges 2% of the delivery fare', draft.content)
+        self.v2.refresh_from_db()
+        self.assertEqual(self.v2.content, before)
+        # A second change refreshes the same draft instead of piling up versions.
+        self.cfg.seller_commission_percent = Decimal('4.00')
+        again = sync_from_settings(self.cfg)
+        self.assertEqual(again.pk, draft.pk)
+        self.assertIn('fee of 4% of the product price', again.content)
+        # Published 2.1 with the same numbers: nothing more to do.
+        again.is_published = True
+        again.save()
+        self.assertIsNone(sync_from_settings(self.cfg))
+
+    def test_admin_save_offers_the_draft(self):
+        staff = User.objects.create_superuser(email='boss@agree.test', password='x', name='Boss')
+        self.client.force_login(staff)
+        data = {f.name: getattr(self.cfg, f.name) for f in self.cfg._meta.fields if f.name != 'id'}
+        data['own_vehicle_delivery_commission_percent'] = '1.00'
+        r = self.client.post(f'/admin/market/marketsettings/{self.cfg.pk}/change/', data, follow=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Draft version 2.1 has the new numbers')

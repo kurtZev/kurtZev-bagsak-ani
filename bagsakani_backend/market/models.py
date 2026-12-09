@@ -23,6 +23,14 @@ class MarketSettings(models.Model):
     seller_commission_percent = _pct('5.00')
     # Informational: the delivery system takes this from open riders' fares.
     rider_commission_percent = _pct('10.00')
+    # When the farmer delivers with their own vehicle, BagsakAni may take this
+    # share of the delivery fare (0 = none). The fee on the SALE (above)
+    # applies either way. Changing it makes a new Seller Agreement draft.
+    own_vehicle_delivery_commission_percent = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal('0.00'),
+        validators=[MinValueValidator(Decimal('0')), MaxValueValidator(Decimal('50'))],
+        help_text='BagsakAni fee on the delivery fare when the farmer delivers with their own vehicle. '
+                  'The sale fee still applies. 0 = no fee on the fare.')
     # Suki: after this many finished orders between a buyer and a farm, the
     # farm pays the lower suki rate on that buyer's orders (0 = off).
     suki_min_completed_orders = models.PositiveSmallIntegerField(
@@ -216,6 +224,7 @@ class SellerBalanceEntry(models.Model):
         PAYOUT = 'PAYOUT', 'Paid out to the farmer'
         SETTLEMENT = 'SETTLEMENT', 'Settled'
         ADJUSTMENT = 'ADJUSTMENT', 'Adjustment by staff'
+        OWN_VEHICLE_FEE = 'OWN_VEHICLE_FEE', 'Fee on an own-vehicle delivery fare'
 
     seller = models.ForeignKey('sellers.SellerProfile', on_delete=models.CASCADE, related_name='balance_entries')
     kind = models.CharField(max_length=20, choices=Kind.choices)

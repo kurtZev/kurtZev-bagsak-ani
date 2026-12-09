@@ -10,7 +10,8 @@ from .models import (
 class MarketSettingsAdmin(admin.ModelAdmin):
     fieldsets = (
         ('Money', {'fields': ('seller_commission_percent', 'rider_commission_percent',
-                               'suki_min_completed_orders', 'suki_commission_percent')}),
+                               'suki_min_completed_orders', 'suki_commission_percent',
+                               'own_vehicle_delivery_commission_percent')}),
         ('Reservations', {'fields': ('hold_default_minutes', 'hold_max_hours', 'no_show_limit',
                                      'preorder_deposit_percent', 'buyer_cancel_forfeit_hours')}),
         ('Matching', {'fields': ('offer_response_minutes', 'max_sellers_per_need', 'seller_reach_km',
@@ -29,6 +30,22 @@ class MarketSettingsAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return not MarketSettings.objects.exists()
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        # Fees are written into the Seller Agreement; a change needs a new version.
+        from django.contrib import messages
+        from django.urls import reverse
+        from django.utils.html import format_html
+
+        from agreements.drafts import sync_from_settings
+
+        draft = sync_from_settings(obj, request.user)
+        if draft is not None:
+            messages.warning(request, format_html(
+                'These fees are written in the Seller Agreement. Draft version {} has the new numbers: '
+                '<a href="{}">read and publish it</a>. Sellers accept it again before selling.',
+                draft.version, reverse('admin:agreements_selleragreement_change', args=[draft.pk])))
 
     def has_delete_permission(self, request, obj=None):
         return False
