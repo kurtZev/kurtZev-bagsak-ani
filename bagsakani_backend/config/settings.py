@@ -84,6 +84,7 @@ INSTALLED_APPS = [
     'agreements',
     'statements',
     'catalog',
+    'producers',
 ]
 
 MIDDLEWARE = [

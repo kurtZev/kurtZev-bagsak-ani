@@ -1,0 +1,104 @@
+{% extends "producers/base.html" %}
+{% block title %}{{ v.full_name }}{% endblock %}
+{% block content %}
+<p><a href="{% url ns|add:':queue' %}">&larr; Back to the list</a></p>
+<h1>{{ v.full_name }}</h1>
+<div class="card">
+  <div class="row"><span class="tag">{{ v.get_status_display }}</span>
+  {% if v.route == 'ADMIN' %}<span class="tag amber">With BagsakAni admin: {{ v.get_escalation_reason_display }}</span>{% endif %}
+  {% if days_left is not None and v.route == 'MAO' %}<span class="tag {% if days_left <= 1 %}red{% else %}green{% endif %}">{{ days_left }} working day{{ days_left|pluralize }} left</span>{% endif %}</div>
+  <table>
+    <tr><th>What they produce</th><td>{{ v.sectors|join:", " }}</td></tr>
+    <tr><th>Paper</th><td>{{ v.get_id_type_display }}{% if v.reference_number %}: <strong>{{ v.reference_number }}</strong>{% endif %}</td></tr>
+    <tr><th>Town / barangay</th><td>{{ v.municipality.name }}, {{ v.municipality.province }} / {{ v.barangay }}</td></tr>
+    {% if v.birth_date %}<tr><th>Birth date</th><td>{{ v.birth_date }}</td></tr>{% endif %}
+    <tr><th>Phone account</th><td>{{ v.user.name }} · {{ v.user.email }}{% if v.user.phone %} · {{ v.user.phone }}{% endif %}</td></tr>
+    <tr><th>Official list</th><td>
+      {% if v.registry_entry and portal == 'mao' and v.registry_entry.municipality_id != v.municipality_id %}
+        <span class="tag amber">{{ v.get_registry_match_display }}</span> on the list of another town: {{ v.registry_entry.municipality.name }}, {{ v.registry_entry.municipality.province }}. You may send this case to the BagsakAni admin.
+      {% elif v.registry_entry %}
+        <span class="tag {% if v.registry_match == 'EXACT' %}green{% else %}amber{% endif %}">{{ v.get_registry_match_display }}</span><br>
+        List says: <strong>{{ v.registry_entry.full_name }}</strong> · {{ v.registry_entry.get_registry_type_display }} {{ v.registry_entry.reference_number }} · {{ v.registry_entry.barangay }}, {{ v.registry_entry.municipality.name }}{% if v.registry_entry.birth_date %} · born {{ v.registry_entry.birth_date }}{% endif %}
+      {% else %}<span class="tag">Not on the official list</span>{% if v.id_type == 'RSBSA' or v.id_type == 'FISHR' %} <span class="muted">(or the list for this town is not uploaded yet)</span>{% endif %}{% endif %}
+    </td></tr>
+    {% if v.endorsement_type %}<tr><th>Support paper</th><td>{{ v.get_endorsement_type_display }}</td></tr>{% endif %}
+    {% if v.place_latitude %}<tr><th>Where the photo was taken</th><td><a href="https://www.google.com/maps?q={{ v.place_latitude }},{{ v.place_longitude }}" target="_blank" rel="noopener">{{ v.place_latitude }}, {{ v.place_longitude }}</a>{% if v.place_photo_taken_at %} · {{ v.place_photo_taken_at|date:"M d, Y H:i" }}{% endif %}</td></tr>{% endif %}
+    {% if v.field_visit_date %}<tr><th>Farm visit</th><td>{{ v.field_visit_date }} {% if v.field_visit_done %}<span class="tag green">done</span>{% endif %}</td></tr>{% endif %}
+    {% if v.decision_reason %}<tr><th>Reason shown to the producer</th><td>{{ v.decision_reason }}</td></tr>{% endif %}
+    {% if v.internal_notes %}<tr><th>Office notes</th><td>{{ v.internal_notes|linebreaksbr }}</td></tr>{% endif %}
+    {% if v.provisional_until %}<tr><th>Provisional until</th><td>{{ v.provisional_until|date:"M d, Y" }}</td></tr>{% endif %}
+  </table>
+</div>
+
+<h2>Photos</h2>
+<div class="photos">
+  {% if v.id_photo %}<div><div class="muted">ID / card</div><a href="{% url ns|add:':file' v.pk 'id' %}" target="_blank"><img src="{% url ns|add:':file' v.pk 'id' %}" alt="ID photo"></a></div>{% endif %}
+  {% if v.place_photo %}<div><div class="muted">Farm / boat / animals</div><a href="{% url ns|add:':file' v.pk 'place' %}" target="_blank"><img src="{% url ns|add:':file' v.pk 'place' %}" alt="Farm photo"></a></div>{% endif %}
+  {% if v.endorsement_photo %}<div><div class="muted">Certification / endorsement</div><a href="{% url ns|add:':file' v.pk 'endorsement' %}" target="_blank">Open the file</a></div>{% endif %}
+</div>
+
+{% if v.is_open %}
+<h2>Decide</h2>
+<div class="actions">
+  {% if can_verify %}
+  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card">{% csrf_token %}
+    <input type="hidden" name="action" value="VERIFY">
+    <strong>Verified</strong><p class="muted">The number is real and belongs to this person. They can sell without limits.</p>
+    <label>Office note (not shown to them)</label><textarea name="notes" rows="2"></textarea>
+    <p><button class="btn primary">Verify</button></p>
+  </form>
+  {% endif %}
+  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card">{% csrf_token %}
+    <input type="hidden" name="action" value="PROVISIONAL">
+    <strong>Provisional</strong><p class="muted">A real producer who is not on RSBSA / FishR yet. Needs a barangay certification, a co-op endorsement, or a farm visit{% if evidence %} (on file: {{ evidence }}){% else %} (none on file yet: schedule a visit below){% endif %}. They sell with limits and must register before the deadline.</p>
+    <label>Office note (not shown to them)</label><textarea name="notes" rows="2"></textarea>
+    <p><button class="btn primary" {% if not evidence %}disabled{% endif %}>Provisional</button></p>
+  </form>
+  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card">{% csrf_token %}
+    <input type="hidden" name="action" value="FIELD_VISIT">
+    <strong>Schedule a farm visit</strong>
+    <label>Date</label><input type="date" name="visit_date" required>
+    <label>Note</label><textarea name="notes" rows="2"></textarea>
+    <p><button class="btn plain">Schedule</button></p>
+  </form>
+  {% if v.status == 'FIELD_VISIT' %}
+  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card">{% csrf_token %}
+    <input type="hidden" name="action" value="FIELD_VISIT_DONE">
+    <strong>The visit is done</strong>
+    <label>What you saw</label><textarea name="notes" rows="2"></textarea>
+    <p><button class="btn plain">Record the visit</button></p>
+  </form>
+  {% endif %}
+  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card">{% csrf_token %}
+    <input type="hidden" name="action" value="NEEDS_MORE">
+    <strong>Ask for more</strong>
+    <label>What they must send (they will read this)</label><textarea name="reason" rows="2" required></textarea>
+    <p><button class="btn plain">Ask for more</button></p>
+  </form>
+  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card">{% csrf_token %}
+    <input type="hidden" name="action" value="REJECT">
+    <strong>Not approved</strong>
+    <label>Reason (they will read this)</label><textarea name="reason" rows="2" required></textarea>
+    <label>Office note</label><textarea name="notes" rows="2"></textarea>
+    <p><button class="btn danger">Not approved</button></p>
+  </form>
+  {% if portal == 'mao' and v.route == 'MAO' %}
+  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card">{% csrf_token %}
+    <input type="hidden" name="action" value="SEND_TO_ADMIN">
+    <strong>Send to BagsakAni admin</strong><p class="muted">If you cannot decide (for example the person farms in another town).</p>
+    <label>Note for the admin</label><textarea name="notes" rows="2"></textarea>
+    <p><button class="btn plain">Send to admin</button></p>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+<h2>History</h2>
+<table>
+  {% for e in events %}<tr><td>{{ e.created_at|date:"M d, Y H:i" }}</td><td>{{ e.get_actor_role_display }}{% if e.actor %} ({{ e.actor.email }}){% endif %}</td><td>{{ e.action }}{% if e.to_status and e.to_status != e.from_status %} → {{ e.to_status }}{% endif %}</td><td>{{ e.note }}</td></tr>{% endfor %}
+</table>
+{% if history %}
+<h2>Earlier papers from this person</h2>
+<table>{% for h in history %}<tr><td>{{ h.submitted_at|date:"M d, Y" }}</td><td>{{ h.get_id_type_display }}</td><td>{{ h.get_status_display }}</td><td>{{ h.decision_reason }}</td></tr>{% endfor %}</table>
+{% endif %}
+{% endblock %}

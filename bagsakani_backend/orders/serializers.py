@@ -451,6 +451,10 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             subtotal += price.line_total
             locked_lines.append((product, variant, quantity, price))
 
+        # Farmers not yet on RSBSA / FishR (provisional) have an order-size cap.
+        from producers.gate import check_provisional_order_value
+        check_provisional_order_value((p, pr.line_total) for p, _v, _q, pr in locked_lines)
+
         shipping_fee = (
             DELIVERY_SHIPPING_FEE
             if transaction_method == Order.TransactionMethod.DELIVERY

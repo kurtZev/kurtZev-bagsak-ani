@@ -1,0 +1,26 @@
+{% extends "producers/base.html" %}
+{% block title %}MAO staff{% endblock %}
+{% block content %}
+<h1>MAO staff</h1>
+{% if invite_link %}
+<div class="card"><strong>Set-password link (works once):</strong><p style="word-break:break-all"><code>{{ invite_link }}</code></p><p class="muted">Give it only to the person it is for.</p></div>
+{% endif %}
+<div class="card">
+  <strong>Add MAO staff</strong>
+  <form method="post">{% csrf_token %}<input type="hidden" name="do" value="invite">
+    {{ form.non_field_errors }}
+    <label>Email</label>{{ form.email.errors }}{{ form.email }}
+    <label>Name</label>{{ form.name.errors }}{{ form.name }}
+    <label>Town</label>{{ form.municipality.errors }}{{ form.municipality }}
+    <label>Role</label>{{ form.role }}
+    <p><button class="btn primary">Add</button></p>
+  </form>
+</div>
+<table>
+  <tr><th>Person</th><th>Town</th><th>Role</th><th>Added by</th><th></th></tr>
+  {% for m in members %}
+  <tr><td>{{ m.user.name }}<br><span class="muted">{{ m.user.email }}</span></td><td>{{ m.municipality }}</td><td>{{ m.get_role_display }}</td><td>{{ m.invited_by.email|default:"" }} {{ m.created_at|date:"M d, Y" }}</td>
+  <td>{% if m.is_active %}<form method="post">{% csrf_token %}<input type="hidden" name="do" value="deactivate"><input type="hidden" name="member" value="{{ m.pk }}"><button class="btn danger" style="min-height:36px">Remove access</button></form>{% else %}<span class="tag">inactive</span>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

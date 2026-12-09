@@ -576,6 +576,10 @@ class AdminApproveSellerView(APIView):
                 status=status.HTTP_200_OK
             )
 
+        # For a farmer this is the admin acting as the backup producer
+        # reviewer; it is recorded in the producer verification history.
+        from producers.services import record_admin_seller_approval
+        record_admin_seller_approval(seller_profile, request.user)
         seller_profile.approve()
 
         return Response(
@@ -601,6 +605,8 @@ class AdminRejectSellerView(APIView):
         serializer.is_valid(raise_exception=True)
         reason = serializer.validated_data.get('reason', '')
 
+        from producers.services import record_admin_seller_rejection
+        record_admin_seller_rejection(seller_profile, request.user, reason)
         seller_profile.reject(reason=reason)
 
         return Response(

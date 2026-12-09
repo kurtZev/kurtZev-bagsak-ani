@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>{% block title %}BagsakAni producer checks{% endblock %}</title>
+<style>
+  :root { --green:#1f6f3f; --green-dark:#174f2e; --ink:#1b1f1c; --muted:#5b655e; --line:#d9e0da; --bg:#f6f8f5; --red:#a3261b; --amber:#8a5a00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--green); color:#fff; padding:12px 16px; }
+  header a { color:#fff; }
+  header .who { font-size:15px; opacity:.9; }
+  nav { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  nav a { background:rgba(255,255,255,.15); padding:8px 12px; border-radius:8px; text-decoration:none; font-size:16px; }
+  main { max-width:960px; margin:0 auto; padding:16px; }
+  h1 { font-size:26px; margin:8px 0 16px; }
+  h2 { font-size:21px; margin:24px 0 8px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:12px; }
+  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  .muted { color:var(--muted); font-size:16px; }
+  .tag { display:inline-block; padding:2px 10px; border-radius:999px; font-size:14px; font-weight:600; background:#e8efe9; }
+  .tag.red { background:#f9e1de; color:var(--red); } .tag.amber { background:#fbefd5; color:var(--amber); } .tag.green { background:#dcefe2; color:var(--green-dark); }
+  .btn { display:inline-block; min-height:48px; padding:10px 18px; border-radius:10px; border:0; font-size:18px; font-weight:600; cursor:pointer; text-decoration:none; text-align:center; }
+  .btn.primary { background:var(--green); color:#fff; } .btn.danger { background:var(--red); color:#fff; } .btn.plain { background:#e8efe9; color:var(--ink); }
+  input, select, textarea { font-size:18px; padding:10px; border:1px solid var(--line); border-radius:8px; width:100%; max-width:480px; }
+  label { display:block; font-weight:600; margin:10px 0 4px; }
+  table { width:100%; border-collapse:collapse; background:#fff; }
+  th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); font-size:16px; vertical-align:top; }
+  .msg { padding:12px 16px; border-radius:10px; margin-bottom:12px; background:#dcefe2; }
+  .msg.error { background:#f9e1de; } .msg.warning { background:#fbefd5; }
+  .photos { display:flex; flex-wrap:wrap; gap:12px; } .photos img { max-width:300px; width:100%; border-radius:8px; border:1px solid var(--line); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; }
+  .stats .card { text-align:center; } .stats b { display:block; font-size:28px; }
+  .actions form { margin-bottom:12px; }
+  .errorlist { color:var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <strong>{% if portal == 'ops' %}BagsakAni admin: producer checks{% else %}BagsakAni: Municipal Agriculture Office{% if mao %}, {{ mao.municipality.name }}{% endif %}{% endif %}</strong>
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'producers_portal:logout' %}">{% csrf_token %}<span class="who">{{ user.email }}</span> <button class="btn plain" style="min-height:36px;padding:4px 10px;font-size:15px">Sign out</button></form>
+    {% endif %}
+  </div>
+  {% if user.is_authenticated and ns %}
+  <nav>
+    <a href="{% url ns|add:':queue' %}">Waiting</a>
+    <a href="{% url ns|add:':producers' %}">Verified producers</a>
+    <a href="{% url ns|add:':registry' %}">Official list</a>
+    {% if portal == 'ops' %}
+      <a href="{% url 'producers_ops:municipalities' %}">Towns</a>
+      <a href="{% url 'producers_ops:staff' %}">MAO staff</a>
+      <a href="{% url 'producers_ops:settings' %}">Settings</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+</header>
+<main>
+  {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

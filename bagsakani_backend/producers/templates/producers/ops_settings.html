@@ -1,0 +1,11 @@
+{% extends "producers/base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1>Producer check settings</h1>
+<div class="card">
+<form method="post">{% csrf_token %}
+  {% for field in form %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field.errors }}{{ field }}<div class="muted">{{ field.help_text }}</div>{% endfor %}
+  <p><button class="btn primary">Save</button></p>
+</form>
+</div>
+{% endblock %}
