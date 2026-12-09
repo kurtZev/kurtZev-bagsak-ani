@@ -53,9 +53,24 @@ def within_plan_limit(queryset):
     ).filter(Q(is_available=False) | Q(_listing_rank__lt=F('_listing_limit')))
 
 
+def fresh_and_allowed(queryset):
+    """
+    Drops listings past their shelf life (expires_at) and meat listings whose
+    slaughterhouse proof staff have not approved. Evaluated at read time, so a
+    listing disappears the moment it expires, with no background job.
+    """
+    from django.utils import timezone
+
+    return queryset.filter(
+        Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now())
+    ).exclude(
+        Q(commodity__sale_rule='ACCREDITED_ONLY') & ~Q(accreditation_status='APPROVED')
+    )
+
+
 def publicly_listed(queryset):
     """Available products buyers may browse, search, order and be notified about."""
-    return within_plan_limit(queryset.filter(is_available=True))
+    return within_plan_limit(fresh_and_allowed(queryset.filter(is_available=True)))
 
 
 def is_publicly_listed(product):
@@ -68,7 +83,11 @@ def over_limit_ids(seller_profile):
     """Ids of this seller's available products currently hidden by the plan limit."""
     from products.models import Product
 
-    listed = publicly_listed(Product.objects.filter(seller=seller_profile)).values_list('id', flat=True)
+    # Plan limit only: an expired or unapproved listing is hidden for its own
+    # reason and must not be reported as over the plan limit.
+    listed = within_plan_limit(
+        Product.objects.filter(seller=seller_profile, is_available=True)
+    ).values_list('id', flat=True)
     return set(
         Product.objects.filter(seller=seller_profile, is_available=True)
         .exclude(id__in=list(listed))

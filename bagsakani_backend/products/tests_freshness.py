@@ -1108,7 +1108,18 @@ class FreshnessCheckEndpointTests(APITestCase):
                 self.assertBadge(response.data['product'], percentage, label, level)
                 self.assertEqual(response.data['ai_verified'], verified)
 
+                # The AI is advisory: a "not fresh" verdict goes to the seller
+                # (above) and staff (ai_flagged), never to buyers.
+                not_fresh = response.data['freshness_status'] == 'NOT_FRESH'
+                self.product.refresh_from_db()
+                self.assertEqual(self.product.ai_flagged, not_fresh)
                 data = self._api_product()
+                if not_fresh:
+                    self.assertNoBadge(data)
+                    self.assertEqual(data['freshness_status'], 'PENDING')
+                    self.assertIsNone(data['freshness_score'])
+                    data = self._api_product(user=self.seller_user)
+                    self.assertEqual(data['freshness_status'], 'NOT_FRESH')
                 self.assertBadge(data, percentage, label, level)
                 self.assertEqual(datetime.fromisoformat(data['freshness_scanned_at']), scanned_at)
                 # The percentage is the freshness score, never the AI confidence.

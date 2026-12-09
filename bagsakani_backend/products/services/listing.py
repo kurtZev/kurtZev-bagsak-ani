@@ -24,7 +24,7 @@ def with_card_relations(queryset):
         ends_at__gt=timezone.now(),
     ).order_by('starts_at', 'id')
     return queryset.select_related(
-        'seller', 'seller__user', 'seller__user__subscription', 'category',
+        'seller', 'seller__user', 'seller__user__subscription', 'category', 'commodity',
     ).prefetch_related(
         'bulk_prices',
         'images',
@@ -59,6 +59,12 @@ def preload_seller_stats(context, sellers):
         counts = followers_counts([s.user_id for s in missing])
         for s in missing:
             followers[s.pk] = counts.get(s.user_id, 0)
+
+    freshness = context.setdefault('_seller_freshness_cache', {})
+    missing = [pk for pk in sellers if pk not in freshness]
+    if missing:
+        from products.services.freshness_checks import seller_freshness_summary
+        freshness.update(seller_freshness_summary(missing))
 
     following = context.setdefault('_user_following_count_cache', {})
     missing_users = {s.user_id for s in sellers.values()} - following.keys()

@@ -189,6 +189,50 @@ class Product(models.Model):
     # never scanned, an uncertain or unusable-photo scan, and after an edit
     # that invalidates the scan. See `has_current_freshness_scan`.
     freshness_scanned_at = models.DateTimeField(null=True, blank=True)
+    # The AI scan is advisory only. A NOT_FRESH or uncertain result never
+    # hides or blocks a listing; it flags it here for staff to look at.
+    ai_flagged = models.BooleanField(default=False, db_default=False, db_index=True)
+    ai_flagged_at = models.DateTimeField(null=True, blank=True)
+
+    # ── Freshness facts (what buyers trust instead of the AI) ───────────────
+    # When it was harvested / caught / produced (eggs, dried fish) /
+    # slaughtered (meat). Which one is set by commodity.freshness_fact.
+    fresh_since = models.DateTimeField(null=True, blank=True)
+
+    class PhotoSource(models.TextChoices):
+        CAMERA = 'CAMERA', _('Taken in the app camera')
+        GALLERY = 'GALLERY', _('Picked from the gallery')
+
+    photo_source = models.CharField(max_length=8, choices=PhotoSource.choices, blank=True, default='', db_default='')
+    photo_taken_at = models.DateTimeField(null=True, blank=True)
+    # fresh_since (or harvest_date) + commodity.shelf_life_hours. After it,
+    # the listing is hidden from buyers (products.services.visibility).
+    # Computed in save(); NULL = no catalogue entry / pre-order / no date.
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+
+    # Live animals (commodity.sale_rule == LIVE_ONLY).
+    live_weight_kg = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    age_months = models.PositiveSmallIntegerField(null=True, blank=True)
+    vaccination_note = models.CharField(max_length=255, blank=True, default='', db_default='')
+    # Vet health certificate / shipping permit to move the animal between towns.
+    has_shipping_permit = models.BooleanField(default=False, db_default=False)
+
+    # Meat (commodity.sale_rule == ACCREDITED_ONLY): proof that it came from an
+    # NMIS-accredited slaughterhouse, approved by staff before buyers see it.
+    class Accreditation(models.TextChoices):
+        PENDING = 'PENDING', _('Waiting for staff check')
+        APPROVED = 'APPROVED', _('Approved')
+        REJECTED = 'REJECTED', _('Rejected')
+
+    accreditation_proof = models.FileField(upload_to='accreditation/', blank=True, null=True)
+    accreditation_status = models.CharField(
+        max_length=10, choices=Accreditation.choices, blank=True, default='', db_default='', db_index=True,
+    )
+    accreditation_note = models.CharField(max_length=255, blank=True, default='', db_default='')
+    accreditation_reviewed_at = models.DateTimeField(null=True, blank=True)
+    accreditation_reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
 
     # New Harvest Alert: the seller marks a freshly harvested listing, and
     # nearby buyers are notified when it is published.
@@ -208,6 +252,45 @@ class Product(models.Model):
         verbose_name = _('Product')
         verbose_name_plural = _('Products')
         ordering = ['-created_at']
+
+    # ── Freshness facts ─────────────────────────────────────────────────────
+
+    def freshness_start(self):
+        """fresh_since, else the start of harvest_date (Manila time), else None."""
+        if self.fresh_since:
+            return self.fresh_since
+        if self.harvest_date:
+            from datetime import datetime, time
+            return timezone.make_aware(datetime.combine(self.harvest_date, time.min))
+        return None
+
+    def compute_expires_at(self):
+        if self.is_preorder or self.commodity_id is None:
+            return None
+        start = self.freshness_start()
+        if start is None:
+            return None
+        return start + timedelta(hours=self.commodity.shelf_life_hours)
+
+    @property
+    def is_expired(self) -> bool:
+        return self.expires_at is not None and timezone.now() >= self.expires_at
+
+    @property
+    def photo_is_old(self) -> bool:
+        """No in-app camera timestamp, or the photo is older than PHOTO_OLD_HOURS."""
+        if self.photo_source != self.PhotoSource.CAMERA or self.photo_taken_at is None:
+            return True
+        return timezone.now() - self.photo_taken_at > timedelta(hours=settings.PHOTO_OLD_HOURS)
+
+    def save(self, *args, **kwargs):
+        expires_at = self.compute_expires_at()
+        if expires_at != self.expires_at:
+            self.expires_at = expires_at
+            update_fields = kwargs.get('update_fields')
+            if update_fields is not None:
+                kwargs['update_fields'] = set(update_fields) | {'expires_at'}
+        super().save(*args, **kwargs)
 
     # ── AI freshness verification state ─────────────────────────────────────
 
@@ -620,3 +703,38 @@ class ProductInteraction(models.Model):
 
     def __str__(self):
         return f"{self.user.email} - {self.interaction_type} ({self.created_at})"
+
+
+class FreshnessCheck(models.Model):
+    """
+    The buyer's answer to "Was it fresh?" for one delivered order line, given
+    within settings.FRESHNESS_CHECK_WINDOW_HOURS of the order being completed.
+    "No" opens a refund request for staff (the seller's payout should wait for
+    it) and every answer feeds the seller's freshness rating.
+    """
+
+    class Refund(models.TextChoices):
+        OPEN = 'OPEN', _('Waiting for staff')
+        REFUNDED = 'REFUNDED', _('Refunded or replaced')
+        DECLINED = 'DECLINED', _('Declined')
+
+    order_item = models.OneToOneField('orders.OrderItem', on_delete=models.CASCADE, related_name='freshness_check')
+    buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='freshness_checks')
+    seller = models.ForeignKey(SellerProfile, on_delete=models.CASCADE, related_name='freshness_checks')
+    product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, related_name='freshness_checks')
+    is_fresh = models.BooleanField()
+    photo = models.ImageField(upload_to='freshness_checks/', blank=True, null=True)
+    note = models.CharField(max_length=500, blank=True, default='')
+    refund_status = models.CharField(max_length=10, choices=Refund.choices, blank=True, default='', db_index=True)
+    staff_note = models.CharField(max_length=500, blank=True, default='')
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Freshness check #{self.pk} ({'fresh' if self.is_fresh else 'NOT fresh'})"

@@ -778,7 +778,8 @@ class LocalPriceTests(Base):
     def setUp(self):
         super().setUp()
         from catalog.models import Commodity
-        self.tomato = Commodity.objects.create(code='tomato', sector='CROPS', group='vegetables', name_en='Tomato')
+        # Seeded by catalog migration 0002.
+        self.tomato = Commodity.objects.get(code='tomato')
 
     def test_add_price_in_portal(self):
         self.client.force_login(self.mao_user)

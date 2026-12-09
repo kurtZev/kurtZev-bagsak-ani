@@ -2,6 +2,8 @@ import json
 from decimal import Decimal
 from django.db.models import Max
 from rest_framework import serializers
+from catalog.models import Commodity
+from catalog.serializers import CommoditySummarySerializer
 from sellers.serializers import SellerPublicSerializer
 from sellers.models import SellerProfile
 from .models import (
@@ -173,6 +175,21 @@ class ProductSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True
     )
+    # Standard catalogue entry, by code ("tomato", "bangus"). Optional so old
+    # clients keep working; when sent, unit / freshness / animal / meat rules
+    # are checked against it.
+    commodity = serializers.SlugRelatedField(
+        slug_field='code', queryset=Commodity.objects.filter(is_active=True),
+        required=False, allow_null=True,
+    )
+    commodity_info = CommoditySummarySerializer(source='commodity', read_only=True)
+    # Freshness facts buyers see.
+    is_expired = serializers.SerializerMethodField()
+    photo_is_old = serializers.SerializerMethodField()
+    seller_freshness = serializers.SerializerMethodField()
+    # Proof for meat from an NMIS-accredited slaughterhouse. Write-only: it is
+    # for staff, not buyers.
+    accreditation_proof = serializers.FileField(write_only=True, required=False, allow_null=True)
     seller_id = serializers.PrimaryKeyRelatedField(
         queryset=SellerProfile.objects.filter(status=SellerProfile.Status.APPROVED),
         source='seller',
@@ -257,6 +274,22 @@ class ProductSerializer(serializers.ModelSerializer):
             'freshness_scan_token',
             'variants',
             'harvest_date',
+            'commodity',
+            'commodity_info',
+            'fresh_since',
+            'photo_source',
+            'photo_taken_at',
+            'expires_at',
+            'is_expired',
+            'photo_is_old',
+            'live_weight_kg',
+            'age_months',
+            'vaccination_note',
+            'has_shipping_permit',
+            'accreditation_proof',
+            'accreditation_status',
+            'accreditation_note',
+            'seller_freshness',
             'available_for_delivery',
             'is_available',
             'latitude',
@@ -316,6 +349,9 @@ class ProductSerializer(serializers.ModelSerializer):
             'updated_at',
         ]
         read_only_fields = [
+            'expires_at',
+            'accreditation_status',
+            'accreditation_note',
             'is_featured',
             'is_promoted',
             'is_priority_listing',
@@ -493,8 +529,38 @@ class ProductSerializer(serializers.ModelSerializer):
             return str(max(Decimal('0'), ref - obj.bagsak_price))
         return None
 
+    def get_is_expired(self, obj):
+        return obj.is_expired
+
+    def get_photo_is_old(self, obj):
+        return obj.photo_is_old
+
+    def get_seller_freshness(self, obj):
+        from products.services.freshness_checks import seller_freshness_summary
+
+        cache = self.context.setdefault('_seller_freshness_cache', {})
+        if obj.seller_id not in cache:
+            cache.update(seller_freshness_summary([obj.seller_id]))
+        return cache.get(obj.seller_id)
+
+    # The AI scan is advisory. Its "not fresh" verdict is for the seller and
+    # staff only (it flags the listing for a staff check); buyers see
+    # "pending" and no percentage, and judge freshness by the facts
+    # (fresh_since, photo date, seller_freshness) instead.
+    _AI_DOUBT = ('NOT_FRESH',)
+
+    def _viewer_sees_ai_doubt(self, obj):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if user is None or not user.is_authenticated:
+            return False
+        return bool(getattr(user, 'is_admin_user', False) or obj.seller.user_id == user.id)
+
     def get_freshness_status(self, obj):
-        return obj.effective_freshness_status
+        status = obj.effective_freshness_status
+        if status in self._AI_DOUBT and not self._viewer_sees_ai_doubt(obj):
+            return Product.FreshnessStatus.PENDING
+        return status
 
     def get_ai_verified(self, obj):
         return obj.is_ai_verification_active
@@ -507,6 +573,8 @@ class ProductSerializer(serializers.ModelSerializer):
         cache = self.context.setdefault('_freshness_scan_cache', {})
         if obj.pk not in cache:
             current = obj.has_current_freshness_scan
+            if current and obj.ai_flagged and not self._viewer_sees_ai_doubt(obj):
+                current = False
             cache[obj.pk] = percentage_payload(obj.freshness_score if current else None) | {
                 'scanned': current,
             }
@@ -725,7 +793,135 @@ class ProductSerializer(serializers.ModelSerializer):
                         )
                     })
 
+        self._validate_freshness_facts(attrs)
         return attrs
+
+    def _validate_freshness_facts(self, attrs):
+        """
+        Rules that follow from the catalogue entry. Only applied when the
+        listing has a commodity, so legacy listings and old clients keep working.
+        """
+        from datetime import timedelta
+        from django.utils import timezone as tz
+
+        instance = self.instance
+        now = tz.now()
+        skew = timedelta(minutes=10)
+
+        def current(name, default=None):
+            if name in attrs:
+                return attrs[name]
+            return getattr(instance, name, default) if instance is not None else default
+
+        for name in ('fresh_since', 'photo_taken_at'):
+            value = attrs.get(name)
+            if value is not None and value > now + skew:
+                raise serializers.ValidationError({name: 'This cannot be in the future.'})
+
+        if attrs.get('photo_source') == Product.PhotoSource.CAMERA and not attrs.get('photo_taken_at'):
+            attrs['photo_taken_at'] = now
+
+        commodity = current('commodity')
+        if commodity is None:
+            self._price_check = None
+            return
+
+        unit = attrs.get('unit')
+        if instance is None and (unit is None or (unit == 'kg' and 'kg' not in commodity.units())):
+            # Old clients always send kg; a commodity sold by the head/tray
+            # gets its own default unit instead.
+            attrs['unit'] = commodity.default_unit
+        elif unit is not None and unit not in commodity.units():
+            raise serializers.ValidationError({
+                'unit': f"{commodity.name_en} is sold by: {', '.join(commodity.units())}.",
+            })
+        elif unit is None and instance is not None and 'commodity' in attrs and instance.unit not in commodity.units():
+            raise serializers.ValidationError({
+                'unit': f"{commodity.name_en} is sold by: {', '.join(commodity.units())}.",
+            })
+
+        fact = commodity.freshness_fact
+        if not current('is_preorder', False):
+            fresh_since = current('fresh_since')
+            if fact == Commodity.FreshnessFact.CATCH_TIME and fresh_since is None:
+                raise serializers.ValidationError({'fresh_since': 'Say when it was caught.'})
+            if fact in (Commodity.FreshnessFact.HARVEST_DATE, Commodity.FreshnessFact.PRODUCED_DATE) \
+                    and fresh_since is None and current('harvest_date') is None:
+                word = 'harvested' if fact == Commodity.FreshnessFact.HARVEST_DATE else 'made'
+                raise serializers.ValidationError({'fresh_since': f'Say when it was {word}.'})
+
+        if commodity.sale_rule == Commodity.SaleRule.LIVE_ONLY:
+            missing = {}
+            if current('live_weight_kg') is None:
+                missing['live_weight_kg'] = 'Give the live weight in kg.'
+            if current('age_months') is None:
+                missing['age_months'] = 'Give the age in months.'
+            if not (current('vaccination_note') or '').strip():
+                missing['vaccination_note'] = 'Say which vaccines it had, or "none".'
+            if missing:
+                raise serializers.ValidationError(missing)
+
+        if commodity.sale_rule == Commodity.SaleRule.ACCREDITED_ONLY:
+            if 'accreditation_proof' in attrs:
+                has_proof = bool(attrs['accreditation_proof'])
+            else:
+                has_proof = bool(instance is not None and instance.accreditation_proof)
+            if not has_proof:
+                raise serializers.ValidationError({
+                    'accreditation_proof': 'Meat can only be sold from an NMIS-accredited slaughterhouse. '
+                                           'Upload the slaughterhouse receipt or certificate.',
+                })
+
+        self._check_price(attrs, commodity)
+
+    def _check_price(self, attrs, commodity):
+        """Hard stop above a price ceiling/freeze; a warning above the DA price."""
+        self._price_check = None
+        instance = self.instance
+        if instance is not None and not ({'price', 'commodity', 'unit'} & set(attrs)):
+            return
+        price = attrs.get('price', getattr(instance, 'price', None))
+        unit = attrs.get('unit', getattr(instance, 'unit', None))
+        if price is None or unit is None:
+            return
+        from types import SimpleNamespace
+
+        from prices.areas import for_product
+        from prices.services import check_listing_price
+
+        # The listing's own town decides which SRP/freeze and which market price apply.
+        place = SimpleNamespace(**{
+            name: attrs.get(name, getattr(instance, name, None) if instance is not None
+                            else Product._meta.get_field(name).get_default()) or ''
+            for name in ('municipality', 'city', 'province')
+        })
+        result = check_listing_price(commodity, price, unit, area=for_product(place))
+        if result.get('ceiling_exceeded'):
+            raise serializers.ValidationError({'price': result['ceiling_message']})
+        self._price_check = result
+
+    @staticmethod
+    def _apply_accreditation(validated_data):
+        if validated_data.get('accreditation_proof'):
+            # A new proof always goes back to staff.
+            validated_data['accreditation_status'] = Product.Accreditation.PENDING
+            validated_data['accreditation_reviewed_at'] = None
+            validated_data['accreditation_reviewed_by'] = None
+            validated_data['accreditation_note'] = ''
+        else:
+            validated_data.pop('accreditation_proof', None)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if getattr(instance, 'ai_flagged', False) and not self._viewer_sees_ai_doubt(instance):
+            for key in ('freshness_score', 'ai_confidence'):
+                if key in data:
+                    data[key] = None
+        # Only on the response to the seller's own create/update.
+        price_check = getattr(self, '_price_check', None)
+        if price_check is not None:
+            data['price_check'] = price_check
+        return data
 
     def create(self, validated_data):
         request = self.context.get('request')
@@ -738,6 +934,7 @@ class ProductSerializer(serializers.ModelSerializer):
         validated_data.pop('image_order', None)
         validated_data.pop('primary_image_id', None)
         scan_token = validated_data.pop('freshness_scan_token', '')
+        self._apply_accreditation(validated_data)
         # Read before anything is saved: storage may move a large temporary upload.
         cover_bytes = None
         cover_fingerprint = None
@@ -804,6 +1001,7 @@ class ProductSerializer(serializers.ModelSerializer):
         was_preorder = instance.is_preorder
         # Scan tokens only apply to a product being created; edits re-check the saved photo.
         validated_data.pop('freshness_scan_token', None)
+        self._apply_accreditation(validated_data)
         new_images = validated_data.pop('new_images', None) or []
         remove_image_ids = validated_data.pop('remove_image_ids', None) or []
         image_order = validated_data.pop('image_order', None) or []

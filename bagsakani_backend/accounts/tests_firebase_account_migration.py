@@ -32,7 +32,9 @@ from chat.models import Conversation, Message
 from notifications.models import DeviceToken, Notification, NotificationPreference
 from orders.models import MeetupLocation, Order, OrderItem
 from payments.models import PaymentMethod
-from products.models import Product, ProductInteraction
+from catalog.models import Commodity
+from prices.models import Level, PriceCeiling, PriceObservation, Source
+from products.models import FreshnessCheck, Product, ProductInteraction
 from reviews.models import Review
 from seller_verification.models import SellerVerification, SellerVerificationEvent
 from sellers.models import SellerProfile
@@ -121,7 +123,7 @@ class ExistingAccountMigrationTests(APITestCase):
         order = Order.objects.create(
             user=juan, subtotal=Decimal('50.00'), shipping_fee=Decimal('0.00'), total_amount=Decimal('50.00'),
         )
-        OrderItem.objects.create(
+        juan_item = OrderItem.objects.create(
             order=order, product=maria_product, seller=maria_shop, product_name='Rice',
             quantity=Decimal('1.00'), price=Decimal('50.00'), unit='kg',
         )
@@ -143,6 +145,24 @@ class ExistingAccountMigrationTests(APITestCase):
             user=juan, email=juan.email, started_at=now, ends_at=now + timedelta(days=7),
         )
         AIScanUsage.objects.create(user=juan, plan_id=plan, kind=first_choice(AIScanUsage, 'kind'))
+
+        # Juan as staff reviewed a slaughterhouse proof, answered "Was it fresh?"
+        # and resolved it, typed a market price as an agriculture officer, and set a price ceiling.
+        Product.objects.filter(pk=product.pk).update(accreditation_reviewed_by=juan)
+        FreshnessCheck.objects.create(
+            order_item=juan_item, buyer=juan, seller=maria_shop, product=maria_product, is_fresh=True,
+            resolved_by=juan,
+        )
+        tomato = Commodity.objects.get(code='tomato')
+        PriceObservation.objects.create(
+            commodity=tomato, raw_name='tomato (retail)', date=now.date(), source=Source.LOCAL_MAO,
+            feed='mao:0603016000', level=Level.MUNICIPALITY, market='Dingle', prevailing=Decimal('80.00'),
+            entered_by=juan,
+        )
+        PriceCeiling.objects.create(
+            commodity=tomato, kind=PriceCeiling.Kind.SRP, max_price=Decimal('100.00'), valid_from=now.date(),
+            source_note='Test', created_by=juan,
+        )
         buyer_plan = BuyerPlan.objects.create(code='test-buyer-plan', name='Buyer Plan', price=Decimal('49.00'))
         BuyerSubscription.objects.create(user=juan, plan=buyer_plan, end_date=now + timedelta(days=30))
         BuyerSubscriptionRequest.objects.create(
@@ -205,7 +225,6 @@ class ExistingAccountMigrationTests(APITestCase):
         )
         town = Municipality.objects.create(name='Dingle', province='Iloilo', is_active=True)
         OfficeStaff.objects.create(user=juan, municipality=town, invited_by=juan)
-        from catalog.models import Commodity
         rice = Commodity.objects.create(code='fixture-rice', sector='CROPS', group='grains', name_en='Rice')
         LocalPriceReport.objects.create(
             municipality=town, commodity=rice, market_name='Public market', observed_on=now.date(),
@@ -219,7 +238,6 @@ class ExistingAccountMigrationTests(APITestCase):
         )
         ProducerVerificationEvent.objects.create(verification=producer_case, actor=juan, actor_role='MAO', action='VERIFY')
         # Market: buyer type, a need, a hold, a pre-order deposit and a ledger row.
-        from catalog.models import Commodity
         from market.models import BuyerProfile, SellerBalanceEntry
         from matching.models import Need
         from reservations.models import Hold, PreOrder
