@@ -38,16 +38,30 @@ def _running(kind, now):
     )
 
 
+def _delivery_seat_now(now):
+    """The farmer pays for BagsakAni Delivery (or is in its free month) - owner 2026-12-09 perk."""
+    from market.models import DeliverySeatSubscription
+
+    return DeliverySeatSubscription.objects.filter(
+        seller=OuterRef('seller'), kind=DeliverySeatSubscription.SeatKind.FARMER_OWN_VEHICLE,
+        is_active=True, starts_at__lte=now, ends_at__gte=now)
+
+
 def with_placement_flags(queryset):
-    """Annotates is_featured_now / is_promoted_now / is_priority_seller on products."""
+    """Annotates is_featured_now / is_promoted_now / is_priority_seller on products.
+    Priority seller: an active Pro/Premium plan, or a BagsakAni Delivery seat
+    (farmers who deliver are shown first within the same distance)."""
     from products.models import ProductPromotion
 
     now = timezone.now()
     return queryset.annotate(
         has_featured_window=Exists(_running(ProductPromotion.Kind.FEATURED, now)),
         has_promoted_window=Exists(_running(ProductPromotion.Kind.PROMOTED, now)),
+        has_delivery_seat=Exists(_delivery_seat_now(now)),
+    ).annotate(
         is_priority_seller=Case(
             When(active_pro_subscription_filter('seller__user'), then=Value(True)),
+            When(has_delivery_seat=True, then=Value(True)),
             default=Value(False),
             output_field=BooleanField(),
         ),
