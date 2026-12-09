@@ -19,6 +19,7 @@ SELLER_CATEGORY_CHOICES = [
     'Corn',
     'Organic Produce',
     'Highland Vegetables',
+    'Farm Inputs (Seeds, Feeds & Fertilizer)',
     'Other Farm Produce',
 ]
 

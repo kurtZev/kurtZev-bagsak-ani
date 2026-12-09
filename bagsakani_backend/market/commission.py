@@ -35,7 +35,8 @@ def apply_to_order(order):
     rates = {}
     total_commission = Decimal('0.00')
     total_net = Decimal('0.00')
-    for item in order.items.select_related('seller'):
+    items = list(order.items.select_related('seller'))
+    for item in items:
         if item.seller_id not in rates:
             rates[item.seller_id] = (rate_for(order.user, item.seller, cfg) if item.seller_id
                                      else (cfg.seller_commission_percent, False))
@@ -49,6 +50,20 @@ def apply_to_order(order):
         item.save(update_fields=['commission_rate', 'commission_amount', 'seller_net', 'is_suki'])
         total_commission += commission
         total_net += net
+
+    # Optional minimum commission per order (MarketSettings.min_commission_per_order, default 0).
+    min_comm = Decimal(str(cfg.min_commission_per_order or Decimal('0.00'))).quantize(CENT, rounding=ROUND_HALF_UP)
+    order_subtotal = total_commission + total_net
+    if min_comm > Decimal('0.00') and items and order_subtotal > Decimal('0.00') and total_commission < min_comm:
+        target = min(min_comm, order_subtotal)
+        extra = target - total_commission
+        biggest = max(items, key=lambda it: (it.price * it.quantity))
+        biggest.commission_amount = (biggest.commission_amount + extra).quantize(CENT, rounding=ROUND_HALF_UP)
+        biggest.seller_net = max(Decimal('0.00'), (biggest.seller_net - extra).quantize(CENT, rounding=ROUND_HALF_UP))
+        biggest.save(update_fields=['commission_amount', 'seller_net'])
+        total_commission = target
+        total_net = order_subtotal - target
+
     order.commission_amount = total_commission
     order.seller_net = total_net
     order.save(update_fields=['commission_amount', 'seller_net', 'updated_at'])

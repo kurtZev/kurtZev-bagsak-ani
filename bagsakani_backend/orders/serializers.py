@@ -156,6 +156,7 @@ class OrderSerializer(serializers.ModelSerializer):
             'meetup_details',
             'subtotal',
             'shipping_fee',
+            'buyer_platform_fee',
             'total_amount',
             'recipient_name',
             'recipient_phone',
@@ -339,6 +340,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             'meetup_details',
             'subtotal',
             'shipping_fee',
+            'buyer_platform_fee',
             'total_amount',
             'recipient_name',
             'recipient_phone',
@@ -357,6 +359,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             'order_number',
             'subtotal',
             'shipping_fee',
+            'buyer_platform_fee',
             'total_amount',
             'created_at',
         ]
@@ -577,12 +580,15 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             if transaction_method == Order.TransactionMethod.DELIVERY
             else Decimal('0.00')
         )
+        from market.models import MarketSettings
+        buyer_platform_fee = (MarketSettings.get().buyer_platform_fee or Decimal('0.00')).quantize(Decimal('0.01'))
 
         order = Order.objects.create(
             user=user,
             subtotal=subtotal.quantize(Decimal('0.01')),
             shipping_fee=shipping_fee,
-            total_amount=(subtotal + shipping_fee).quantize(Decimal('0.01')),
+            buyer_platform_fee=buyer_platform_fee,
+            total_amount=(subtotal + shipping_fee + buyer_platform_fee).quantize(Decimal('0.01')),
             status=(
                 Order.Status.TO_PAY if validated_data.get('payment_method') == Order.PaymentMethod.ONLINE
                 else Order.Status.PREORDER if is_preorder else Order.Status.TO_SHIP

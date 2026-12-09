@@ -330,3 +330,55 @@ class QuarterlyWithholdingView(APIView):
             resp['Content-Disposition'] = f'attachment; filename="bir-2307-summary-{year}-Q{quarter}.csv"'
             return resp
         return Response(summary)
+
+
+class PickupPointsListView(APIView):
+    """GET /api/market/pickup-points/?municipality=&psgc_code= : active barangay halls & sari-sari pickup points."""
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        from .models import PickupPoint
+
+        qs = PickupPoint.objects.filter(is_active=True)
+        mun = (request.query_params.get('municipality') or '').strip()
+        if mun:
+            qs = qs.filter(municipality__icontains=mun)
+        psgc = (request.query_params.get('psgc_code') or '').strip()
+        if psgc:
+            qs = qs.filter(psgc_code=psgc)
+        return Response([
+            {
+                'id': p.pk,
+                'name': p.name,
+                'kind': p.kind,
+                'address': p.address,
+                'barangay': p.barangay,
+                'municipality': p.municipality,
+                'psgc_code': p.psgc_code,
+                'latitude': float(p.latitude) if p.latitude is not None else None,
+                'longitude': float(p.longitude) if p.longitude is not None else None,
+                'fee_per_parcel': str(p.fee_per_parcel),
+                'schedule_label': p.schedule_label,
+            }
+            for p in qs[:100]
+        ])
+
+
+class FeaturedStoresView(APIView):
+    """GET /api/market/featured-stores/ : currently active boosted stores."""
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        from .profit_levers import active_featured_boosts
+
+        boosts = active_featured_boosts()
+        return Response([
+            {
+                'boost_id': b.pk,
+                'seller_id': b.seller_id,
+                'shop_name': b.seller.shop_name,
+                'priority': b.priority,
+                'ends_at': b.ends_at.isoformat(),
+            }
+            for b in boosts[:50]
+        ])

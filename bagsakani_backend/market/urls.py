@@ -14,4 +14,6 @@ urlpatterns = [
     path('orders/<int:id>/no-show/', views.SellerOrderNoShowView.as_view(), name='market_order_no_show'),
     path('tax-profile/', views.SellerTaxProfileView.as_view(), name='market_tax_profile'),
     path('withholding/quarterly/', views.QuarterlyWithholdingView.as_view(), name='market_withholding_quarterly'),
+    path('pickup-points/', views.PickupPointsListView.as_view(), name='market_pickup_points'),
+    path('featured-stores/', views.FeaturedStoresView.as_view(), name='market_featured_stores'),
 ]

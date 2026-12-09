@@ -52,7 +52,7 @@ def recalculate_order_totals(order):
     for it in order.items.all():
         subtotal += (it.price * it.quantity).quantize(CENT, rounding=ROUND_HALF_UP)
     order.subtotal = subtotal
-    order.total_amount = (subtotal + (order.shipping_fee or ZERO)).quantize(CENT, rounding=ROUND_HALF_UP)
+    order.total_amount = (subtotal + (order.shipping_fee or ZERO) + (order.buyer_platform_fee or ZERO)).quantize(CENT, rounding=ROUND_HALF_UP)
     order.save(update_fields=['subtotal', 'total_amount', 'updated_at'])
     apply_to_order(order)
     return order

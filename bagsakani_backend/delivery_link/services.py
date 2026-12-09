@@ -55,6 +55,10 @@ def _package(items):
         'package_weight_kg': float(weight) if weight else None,
         'package_size': size,
         'vehicle_class': vehicle,
+        'return_trip_eligible': any(
+            getattr(getattr(i.product, 'category', None), 'name', '').lower().startswith('farm input')
+            for i in items if i.product_id
+        ),
         # BagsakAni Delivery rules: fish needs a cold box, live animals a cleared vehicle.
         'requirements': {'cold_box': cold, 'live_animals': live},
     }

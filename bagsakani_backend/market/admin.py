@@ -1,8 +1,9 @@
 from django.contrib import admin, messages
 
 from .models import (
-    AbuseSignal, BuyerProfile, DeviceSighting, MarketSettings, NoShowEvent, ReliabilityEvent, SellerBalanceEntry,
-    SellerPause, SellerTaxProfile, StarterItem, TrustLevelRule,
+    AbuseSignal, AgentEarning, AgentFarmerLink, BuyerProfile, DeviceSighting, MarketSettings, NoShowEvent,
+    OnboardingAgent, PickupPoint, PickupPointParcel, ReliabilityEvent, SellerBalanceEntry,
+    SellerPause, SellerTaxProfile, StarterItem, StoreBoost, TrustLevelRule,
 )
 
 
@@ -14,7 +15,8 @@ class MarketSettingsAdmin(admin.ModelAdmin):
                                'own_vehicle_delivery_commission_percent',
                                'weight_over_tolerance_percent',
                                'delivery_referral_fee_fixed', 'delivery_referral_fee_percent',
-                               'delivery_payment_share_percent')}),
+                               'delivery_payment_share_percent',
+                               'buyer_platform_fee', 'min_commission_per_order')}),
         ('BIR RR 16-2023 Withholding (OFF until accountant confirms)', {
             'fields': ('withholding_enabled', 'withholding_rate_percent',
                        'withholding_half_base_percent', 'withholding_exempt_annual_limit'),
@@ -193,4 +195,45 @@ class SellerBalanceEntryAdmin(admin.ModelAdmin):
 class SellerTaxProfileAdmin(admin.ModelAdmin):
     list_display = ('seller', 'tin', 'sworn_declaration_year', 'updated_at')
     search_fields = ('seller__shop_name', 'tin')
+    raw_id_fields = ('seller',)
+
+
+@admin.register(PickupPoint)
+class PickupPointAdmin(admin.ModelAdmin):
+    list_display = ('name', 'kind', 'municipality', 'barangay', 'fee_per_parcel', 'schedule_label', 'is_active')
+    list_filter = ('kind', 'is_active')
+    search_fields = ('name', 'municipality', 'barangay')
+
+
+@admin.register(PickupPointParcel)
+class PickupPointParcelAdmin(admin.ModelAdmin):
+    list_display = ('pickup_point', 'order', 'status', 'fee_earned', 'received_at', 'released_at')
+    list_filter = ('status',)
+    raw_id_fields = ('pickup_point', 'order')
+
+
+@admin.register(OnboardingAgent)
+class OnboardingAgentAdmin(admin.ModelAdmin):
+    list_display = ('name', 'code', 'phone', 'first_sale_bonus', 'sales_share_percent', 'share_months', 'is_active')
+    list_filter = ('is_active',)
+    search_fields = ('name', 'code', 'phone')
+
+
+@admin.register(AgentFarmerLink)
+class AgentFarmerLinkAdmin(admin.ModelAdmin):
+    list_display = ('agent', 'seller', 'linked_at', 'expires_at', 'first_sale_paid')
+    raw_id_fields = ('agent', 'seller')
+
+
+@admin.register(AgentEarning)
+class AgentEarningAdmin(admin.ModelAdmin):
+    list_display = ('agent', 'seller', 'order', 'kind', 'amount', 'created_at')
+    list_filter = ('kind',)
+    raw_id_fields = ('agent', 'seller', 'order')
+
+
+@admin.register(StoreBoost)
+class StoreBoostAdmin(admin.ModelAdmin):
+    list_display = ('seller', 'starts_at', 'ends_at', 'amount_paid', 'priority', 'is_active')
+    list_filter = ('is_active',)
     raw_id_fields = ('seller',)

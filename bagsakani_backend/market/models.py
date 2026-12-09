@@ -58,6 +58,15 @@ class MarketSettings(models.Model):
     withholding_exempt_annual_limit = models.DecimalField(
         max_digits=12, decimal_places=2, default=Decimal('500000.00'),
         help_text='Sworn declaration annual gross remittance threshold (PHP 500,000).')
+    # Profit levers (all admin settings, never hard-coded):
+    buyer_platform_fee = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('0.00'),
+        validators=[MinValueValidator(Decimal('0'))],
+        help_text='Flat buyer platform fee per order (e.g. PHP 10.00; 0 = off).')
+    min_commission_per_order = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('0.00'),
+        validators=[MinValueValidator(Decimal('0'))],
+        help_text='Minimum commission per order (e.g. PHP 15.00; 0 = no floor, capped at order subtotal).')
 
     # Reservations
     hold_default_minutes = models.PositiveIntegerField(default=120)
@@ -382,3 +391,122 @@ class SellerTaxProfile(models.Model):
     def is_exempt_for_year(self, year):
         """True when the seller uploaded a sworn declaration (<= PHP 500,000/yr) for this year."""
         return bool(self.sworn_declaration) and self.sworn_declaration_year == int(year)
+
+
+class PickupPoint(models.Model):
+    """Sari-sari store, barangay hall, or co-op that holds parcels for PHP 5/parcel."""
+
+    class Kind(models.TextChoices):
+        SARI_SARI = 'SARI_SARI', 'Sari-sari store'
+        BARANGAY_HALL = 'BARANGAY_HALL', 'Barangay hall'
+        COOP = 'COOP', 'Farmers co-op'
+        OTHER = 'OTHER', 'Other'
+
+    name = models.CharField(max_length=150)
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.SARI_SARI)
+    address = models.CharField(max_length=300)
+    barangay = models.CharField(max_length=120, blank=True, default='')
+    municipality = models.CharField(max_length=120, blank=True, default='')
+    psgc_code = models.CharField(max_length=10, blank=True, default='', db_index=True)
+    latitude = models.DecimalField(max_digits=10, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=10, decimal_places=6, null=True, blank=True)
+    contact_name = models.CharField(max_length=120, blank=True, default='')
+    contact_phone = models.CharField(max_length=40, blank=True, default='')
+    fee_per_parcel = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('5.00'),
+        validators=[MinValueValidator(Decimal('0'))],
+        help_text='Amount paid to the pickup point per handed-over parcel (default PHP 5).',
+    )
+    schedule_label = models.CharField(max_length=160, blank=True, default='', help_text='e.g. Mon/Wed/Fri 9AM-5PM')
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['municipality', 'name']
+
+    def __str__(self):
+        return f'{self.name} ({self.municipality or self.barangay})'
+
+
+class PickupPointParcel(models.Model):
+    """One order dropped off at a PickupPoint for buyer collection."""
+
+    class Status(models.TextChoices):
+        EXPECTED = 'EXPECTED', 'Expected'
+        RECEIVED = 'RECEIVED', 'At pickup point'
+        RELEASED = 'RELEASED', 'Picked up by buyer'
+
+    pickup_point = models.ForeignKey(PickupPoint, on_delete=models.CASCADE, related_name='parcels')
+    order = models.OneToOneField('orders.Order', on_delete=models.CASCADE, related_name='pickup_parcel')
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.EXPECTED, db_index=True)
+    fee_earned = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('5.00'))
+    received_at = models.DateTimeField(null=True, blank=True)
+    released_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class OnboardingAgent(models.Model):
+    """Pay-per-result field agent: PHP 50 on a farmer's first sale + 1% of sales for 3 months."""
+
+    name = models.CharField(max_length=150)
+    phone = models.CharField(max_length=40, blank=True, default='')
+    code = models.CharField(max_length=32, unique=True, db_index=True)
+    first_sale_bonus = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('50.00'),
+        validators=[MinValueValidator(Decimal('0'))],
+    )
+    sales_share_percent = _pct('1.00')
+    share_months = models.PositiveSmallIntegerField(default=3)
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.name} ({self.code})'
+
+
+class AgentFarmerLink(models.Model):
+    """Links a farmer to the onboarding agent who brought them in."""
+
+    agent = models.ForeignKey(OnboardingAgent, on_delete=models.CASCADE, related_name='farmer_links')
+    seller = models.OneToOneField('sellers.SellerProfile', on_delete=models.CASCADE, related_name='onboarding_link')
+    linked_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+    first_sale_paid = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f'{self.agent.code} -> {self.seller.shop_name}'
+
+
+class AgentEarning(models.Model):
+    """Idempotent earning row for an OnboardingAgent."""
+
+    class Kind(models.TextChoices):
+        FIRST_SALE = 'FIRST_SALE', 'First sale bonus'
+        SALES_SHARE = 'SALES_SHARE', '3-month sales share'
+
+    agent = models.ForeignKey(OnboardingAgent, on_delete=models.CASCADE, related_name='earnings')
+    seller = models.ForeignKey('sellers.SellerProfile', on_delete=models.CASCADE, related_name='+')
+    order = models.ForeignKey('orders.Order', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    idempotency_key = models.CharField(max_length=120, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class StoreBoost(models.Model):
+    """Paid featured store boost (puts a verified farm at the top of browse/featured)."""
+
+    seller = models.ForeignKey('sellers.SellerProfile', on_delete=models.CASCADE, related_name='boosts')
+    starts_at = models.DateTimeField(db_index=True)
+    ends_at = models.DateTimeField(db_index=True)
+    amount_paid = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    payment_reference = models.CharField(max_length=120, blank=True, default='')
+    priority = models.PositiveSmallIntegerField(default=10)
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-priority', '-starts_at']
+
+    def __str__(self):
+        return f'Boost: {self.seller.shop_name} ({self.starts_at.date()}..{self.ends_at.date()})'
