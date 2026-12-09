@@ -1091,38 +1091,47 @@ _buildWelcomeCard(context),
     // Three equal cards in one row. IntrinsicHeight + stretch gives every
     // card the height of the tallest, and each card pins its value to the
     // bottom, so the figures line up even when one label wraps.
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _statCard(
-              title: l10n.sales,
-              value: _salesValue,
-              loading: _ordersStatLoading,
+    // The width is measured here, outside IntrinsicHeight, because the
+    // labels' LayoutBuilder is not allowed inside it.
+    return LayoutBuilder(builder: (context, box) {
+      // Card width minus its padding (md each side) and 1px borders.
+      final inner = (box.maxWidth - 2 * AppSpace.sm) / 3 - 2 * AppSpace.md - 2;
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _statCard(
+                title: l10n.sales,
+                value: _salesValue,
+                loading: _ordersStatLoading,
+                labelWidth: inner,
+              ),
             ),
-          ),
-          const SizedBox(width: AppSpace.sm),
-          Expanded(
-            child: _statCard(
-              title: l10n.activeOrders,
-              value: _activeValue,
-              loading: _ordersStatLoading,
+            const SizedBox(width: AppSpace.sm),
+            Expanded(
+              child: _statCard(
+                title: l10n.activeOrders,
+                value: _activeValue,
+                loading: _ordersStatLoading,
+                labelWidth: inner,
+              ),
             ),
-          ),
-          const SizedBox(width: AppSpace.sm),
-          Expanded(
-            child: _statCard(
-              key: const Key('dashboardProductsCard'),
-              title: l10n.products,
-              value: _productsValue,
-              loading: _productsStatLoading,
-              onTap: () => _goToProducts(context),
+            const SizedBox(width: AppSpace.sm),
+            Expanded(
+              child: _statCard(
+                key: const Key('dashboardProductsCard'),
+                title: l10n.products,
+                value: _productsValue,
+                loading: _productsStatLoading,
+                onTap: () => _goToProducts(context),
+                labelWidth: inner - 20, // the chevron
+              ),
             ),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    });
   }
 
   /// One figure on the dashboard. Every value uses the same dark text so no
@@ -1135,6 +1144,7 @@ _buildWelcomeCard(context),
     IconData? icon,
     bool loading = false,
     VoidCallback? onTap,
+    double? labelWidth,
   }) {
     final figures = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1148,6 +1158,7 @@ _buildWelcomeCard(context),
             Expanded(
               child: NoBreakText(
                 title,
+                maxWidth: labelWidth?.clamp(1.0, double.infinity),
                 // Wrap onto a second line rather than clipping the label:
                 // "Active Orders" stays readable on a 320px screen; one word shrinks.
                 style: TextStyle(

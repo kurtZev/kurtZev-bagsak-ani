@@ -5,19 +5,30 @@ import 'package:flutter/material.dart';
 /// Wraps between words up to [maxLines]; when its longest word is wider than
 /// the box, the text shrinks just enough for that word to fit (never below
 /// 70%, so it stays readable for older eyes).
+///
+/// Inside IntrinsicHeight/IntrinsicWidth (equal-height rows) Flutter forbids
+/// the LayoutBuilder this uses to measure; there the parent passes the width
+/// it already knows as [maxWidth] and no LayoutBuilder is built.
 class NoBreakText extends StatelessWidget {
-  const NoBreakText(this.text, {super.key, this.style, this.maxLines = 2});
+  const NoBreakText(this.text, {super.key, this.style, this.maxLines = 2, this.maxWidth});
 
   final String text;
   final TextStyle? style;
   final int maxLines;
+  final double? maxWidth;
 
   @override
   Widget build(BuildContext context) {
+    if (maxWidth != null) return _fitted(context, maxWidth!);
+    return LayoutBuilder(builder: (context, box) => _fitted(context, box.maxWidth));
+  }
+
+  Widget _fitted(BuildContext context, double width) {
     final base = DefaultTextStyle.of(context).style.merge(style);
     final scaler = MediaQuery.textScalerOf(context);
-    return LayoutBuilder(builder: (context, box) {
+    {
       var effective = base;
+      final box = BoxConstraints(maxWidth: width);
       if (box.maxWidth.isFinite && box.maxWidth > 0) {
         var widest = 0.0;
         for (final word in text.split(RegExp(r'\s+'))) {
@@ -36,6 +47,6 @@ class NoBreakText extends StatelessWidget {
         }
       }
       return Text(text, maxLines: maxLines, overflow: TextOverflow.ellipsis, style: effective);
-    });
+    }
   }
 }
