@@ -287,6 +287,9 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # django-storages. The database only ever stores the relative upload_to path
 # (e.g. "products/egg.jpg") exactly as before — never a hard-coded domain.
 SUPABASE_URL = os.getenv('SUPABASE_URL', '')
+# Public (publishable) key: the backend asks Supabase whether a sign-in's email
+# is confirmed (accounts/supabase_auth.py). Safe to ship, not a secret.
+SUPABASE_PUBLISHABLE_KEY = os.getenv('SUPABASE_PUBLISHABLE_KEY', '')
 SUPABASE_S3_ENDPOINT = os.getenv('SUPABASE_S3_ENDPOINT', '')
 SUPABASE_STORAGE_ACCESS_KEY = os.getenv('SUPABASE_STORAGE_ACCESS_KEY', '')
 SUPABASE_STORAGE_SECRET_KEY = os.getenv('SUPABASE_STORAGE_SECRET_KEY', '')

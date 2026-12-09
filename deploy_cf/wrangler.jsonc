@@ -51,6 +51,8 @@
     "R2_MEDIA_BASE_URL": "https://bagsakani-media.pages.dev",
     // Marketplace sign-in (Supabase Auth on the same "BagsakAni" project). Public address, not a secret:
     // the backend checks logins against its public keys (JWKS).
-    "SUPABASE_URL": "https://hobfqgwsycffglgiqzin.supabase.co"
+    "SUPABASE_URL": "https://hobfqgwsycffglgiqzin.supabase.co",
+    // Publishable key (public by design): used to ask Supabase whether an email is confirmed.
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_5zcsGDiC2eHoLqjSarOikQ_xX4BbqZl"
   }
 }

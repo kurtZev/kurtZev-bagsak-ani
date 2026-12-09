@@ -1015,7 +1015,19 @@ class SupabaseLoginSerializer(serializers.Serializer):
         email = (claims.get('email') or '').strip().lower()
         if not supabase_uid or not email:
             raise invalid
-        verified = email_is_verified(claims)
+        _verified = []
+
+        def verified():
+            # Asked from Supabase only when needed (link, create, upgrade), once.
+            if not _verified:
+                try:
+                    _verified.append(email_is_verified(claims, attrs['access_token']))
+                except InvalidSupabaseToken:
+                    raise invalid
+                except SupabaseAuthUnavailable:
+                    raise SupabaseLoginUnavailable()
+            return _verified[0]
+
         created = False
 
         user = User.objects.filter(supabase_uid=supabase_uid).first()
@@ -1024,7 +1036,7 @@ class SupabaseLoginSerializer(serializers.Serializer):
             user = User.objects.filter(email__iexact=email).first()
 
             if user is None:
-                if not verified:
+                if not verified():
                     raise EmailNotVerified()
                 name = self._name(attrs, claims)
                 missing = []
@@ -1061,7 +1073,7 @@ class SupabaseLoginSerializer(serializers.Serializer):
             else:
                 # Ownership first, so an unproven caller cannot learn whether
                 # the account is linked elsewhere.
-                if not verified:
+                if not verified():
                     raise EmailNotVerified()
                 if user.supabase_uid:
                     raise SupabaseAccountConflict()
@@ -1084,7 +1096,7 @@ class SupabaseLoginSerializer(serializers.Serializer):
         if not user.is_active or user.deleted_at is not None:
             raise invalid
 
-        if verified and not user.is_verified and user.email.lower() == email:
+        if not user.is_verified and user.email.lower() == email and verified():
             user.is_verified = True
             user.save(update_fields=['is_verified', 'updated_at'])
 

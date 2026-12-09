@@ -2,7 +2,9 @@
 Supabase login exchange: POST /api/auth/supabase/.
 
 Supabase is never contacted: tokens are signed here with a throwaway ES256
-key and the JWKS client is replaced by one that knows only that key. Runs on
+key and the JWKS client is replaced by one that knows only that key. The
+"is this email confirmed?" lookup (GET /auth/v1/user) is answered by
+_fake_auth_user, which plays Supabase's server record for the token. Runs on
 the in-memory SQLite test DB.
 """
 import time
@@ -70,6 +72,23 @@ def token(key=_KEY, algorithm='ES256', kid=KID, **claim_overrides):
 ADULT = {'role': 'BUYER', 'name': 'Juan Dela Cruz', 'birth_date': '1990-01-15'}
 
 
+def _fake_auth_user(token):
+    """
+    Supabase's server record for a test token. A test marks the email
+    unconfirmed with user_metadata.email_verified False (as a real unconfirmed
+    sign-up looks); Google sign-ins are always confirmed.
+    """
+    c = jwt.decode(token, options={'verify_signature': False})
+    meta = c.get('user_metadata') or {}
+    provider = (c.get('app_metadata') or {}).get('provider')
+    confirmed = meta.get('email_verified') is True or provider == 'google'
+    return {
+        'id': c.get('sub'),
+        'email': c.get('email'),
+        'email_confirmed_at': '2026-12-09T00:00:00Z' if confirmed else None,
+    }
+
+
 class SupabaseTestMixin:
 
     def setUp(self):
@@ -81,6 +100,10 @@ class SupabaseTestMixin:
         patcher = mock.patch.object(supabase_auth, 'jwks_client', return_value=self.jwks)
         patcher.start()
         self.addCleanup(patcher.stop)
+        self.auth_user = mock.patch.object(
+            supabase_auth, 'fetch_auth_user', side_effect=_fake_auth_user,
+        ).start()
+        self.addCleanup(mock.patch.stopall)
 
 
 class VerifyTokenTests(SupabaseTestMixin, SimpleTestCase):
@@ -123,11 +146,74 @@ class VerifyTokenTests(SupabaseTestMixin, SimpleTestCase):
             supabase_auth.verify_supabase_access_token(token())
 
     def test_google_email_counts_as_verified(self):
-        c = claims(verified=None)
-        c['user_metadata'].pop('email_verified')
-        self.assertFalse(supabase_auth.email_is_verified(c))
-        c['app_metadata']['provider'] = 'google'
-        self.assertTrue(supabase_auth.email_is_verified(c))
+        tok = token(verified=None, app_metadata={'provider': 'google', 'providers': ['google']})
+        c = jwt.decode(tok, options={'verify_signature': False})
+        self.assertTrue(supabase_auth.email_is_verified(c, tok))
+
+    def test_forged_metadata_flag_is_not_trusted(self):
+        # user_metadata is user-editable: the server record decides.
+        tok = token(verified=True)
+        c = jwt.decode(tok, options={'verify_signature': False})
+        self.auth_user.side_effect = None
+        self.auth_user.return_value = {'id': UID, 'email': c['email'], 'email_confirmed_at': None}
+        self.assertFalse(supabase_auth.email_is_verified(c, tok))
+
+    def test_record_for_another_user_is_refused(self):
+        tok = token()
+        c = jwt.decode(tok, options={'verify_signature': False})
+        self.auth_user.side_effect = None
+        self.auth_user.return_value = {
+            'id': 'someone-else', 'email': c['email'], 'email_confirmed_at': '2026-12-09T00:00:00Z',
+        }
+        with self.assertRaises(supabase_auth.InvalidSupabaseToken):
+            supabase_auth.email_is_verified(c, tok)
+
+    def test_record_with_a_different_email_is_not_confirmed(self):
+        tok = token()
+        c = jwt.decode(tok, options={'verify_signature': False})
+        self.auth_user.side_effect = None
+        self.auth_user.return_value = {
+            'id': UID, 'email': 'other@example.com', 'email_confirmed_at': '2026-12-09T00:00:00Z',
+        }
+        self.assertFalse(supabase_auth.email_is_verified(c, tok))
+
+
+class FetchAuthUserTests(SimpleTestCase):
+    """The real HTTP lookup, with requests.get replaced."""
+
+    def call(self, **resp):
+        with override_settings(SUPABASE_URL=PROJECT, SUPABASE_PUBLISHABLE_KEY='sb_publishable_test'):
+            with mock.patch('requests.get', **resp) as get:
+                result = supabase_auth.fetch_auth_user('tok')
+        return result, get
+
+    def test_asks_supabase_with_the_users_token(self):
+        ok = mock.Mock(status_code=200, json=lambda: {'id': UID})
+        result, get = self.call(return_value=ok)
+        self.assertEqual(result, {'id': UID})
+        url = get.call_args.args[0]
+        headers = get.call_args.kwargs['headers']
+        self.assertEqual(url, f'{PROJECT}/auth/v1/user')
+        self.assertEqual(headers['Authorization'], 'Bearer tok')
+        self.assertEqual(headers['apikey'], 'sb_publishable_test')
+
+    def test_refused_token_is_invalid(self):
+        with self.assertRaises(supabase_auth.InvalidSupabaseToken):
+            self.call(return_value=mock.Mock(status_code=401))
+
+    def test_server_error_is_unavailable(self):
+        with self.assertRaises(supabase_auth.SupabaseAuthUnavailable):
+            self.call(return_value=mock.Mock(status_code=500))
+
+    def test_network_error_is_unavailable(self):
+        import requests
+        with self.assertRaises(supabase_auth.SupabaseAuthUnavailable):
+            self.call(side_effect=requests.ConnectionError('down'))
+
+    def test_missing_publishable_key_is_unavailable(self):
+        with override_settings(SUPABASE_URL=PROJECT, SUPABASE_PUBLISHABLE_KEY=''):
+            with self.assertRaises(supabase_auth.SupabaseAuthUnavailable):
+                supabase_auth.fetch_auth_user('tok')
 
 
 class SupabaseLoginTests(SupabaseTestMixin, APITestCase):

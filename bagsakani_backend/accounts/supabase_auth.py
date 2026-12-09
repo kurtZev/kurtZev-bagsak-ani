@@ -26,8 +26,6 @@ ALLOWED_ALGORITHMS = ('ES256', 'RS256')
 AUDIENCE = 'authenticated'
 # Tolerated clock difference between Cloudflare and Supabase.
 CLOCK_SKEW_SECONDS = 10
-# Providers whose email address the provider itself has confirmed.
-EMAIL_TRUSTED_PROVIDERS = ('google', 'apple')
 
 
 class SupabaseAuthUnavailable(Exception):
@@ -120,17 +118,52 @@ def verify_supabase_access_token(token):
     return claims
 
 
-def email_is_verified(claims):
+def fetch_auth_user(token):
     """
-    Whether Supabase (or the sign-in provider) confirmed the token's email.
-    Supabase copies ``email_verified`` into user_metadata once the email is
-    confirmed; Google and Apple confirm their own addresses.
+    Supabase's own record of the signed-in user (GET /auth/v1/user with the
+    user's token). Needs only the public (publishable) key.
     """
-    meta = claims.get('user_metadata') or {}
-    if meta.get('email_verified') is True:
-        return True
-    app_meta = claims.get('app_metadata') or {}
-    return app_meta.get('provider') in EMAIL_TRUSTED_PROVIDERS
+    import requests
+
+    key = (getattr(settings, 'SUPABASE_PUBLISHABLE_KEY', '') or '').strip()
+    if not key:
+        raise SupabaseAuthUnavailable('SUPABASE_PUBLISHABLE_KEY is not set.')
+    try:
+        resp = requests.get(
+            f'{supabase_url()}/auth/v1/user',
+            headers={'apikey': key, 'Authorization': f'Bearer {token}'},
+            timeout=10,
+        )
+    except requests.RequestException as e:
+        logger.error('Supabase user lookup failed: %s', type(e).__name__)
+        raise SupabaseAuthUnavailable(type(e).__name__) from e
+    if resp.status_code in (401, 403):
+        raise InvalidSupabaseToken('Supabase refused the token.')
+    if resp.status_code != 200:
+        logger.error('Supabase user lookup answered %s', resp.status_code)
+        raise SupabaseAuthUnavailable(f'HTTP {resp.status_code}')
+    try:
+        return resp.json()
+    except ValueError as e:
+        raise SupabaseAuthUnavailable('Bad JSON from Supabase.') from e
+
+
+def email_is_verified(claims, token):
+    """
+    Whether Supabase confirmed the token's email, asked from Supabase itself.
+
+    Not read from the token: ``user_metadata`` (where ``email_verified`` sits)
+    can be edited by the user with updateUser(), so a person could mark an
+    address they do not own as confirmed and be linked to its account.
+    ``email_confirmed_at`` on the server record cannot be set by the user;
+    Google sign-ins have it set by Supabase.
+    """
+    record = fetch_auth_user(token)
+    if str(record.get('id') or '') != str(claims.get('sub') or ''):
+        raise InvalidSupabaseToken('Token and user record disagree.')
+    if (record.get('email') or '').strip().lower() != (claims.get('email') or '').strip().lower():
+        return False
+    return bool(record.get('email_confirmed_at'))
 
 
 def signed_in_at(claims):
