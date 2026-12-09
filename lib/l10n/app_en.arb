@@ -4697,5 +4697,26 @@
   "theSameDay": "The same day",
   "deliveryDaysNoteLabel": "Short note (example: Pototan and Dingle only)",
   "removeTime": "Remove time",
-  "deliveryDaysSaved": "Delivery days saved."
+  "deliveryDaysSaved": "Delivery days saved.",
+  "goodsPhotosTitle": "Photos of the goods",
+  "goodsPhotosHint": "The rider takes a photo when picking up and when handing over.",
+  "goodsPickedUpAt": "Picked up {time}",
+  "@goodsPickedUpAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "goodsHandedOverAt": "Handed over {time}",
+  "@goodsHandedOverAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "goodsPickupPhotoWaiting": "Pickup photo: not yet",
+  "goodsHandoverPhotoWaiting": "Hand-over photo: not yet",
+  "goodsPhotosNotNow": "Photos cannot load right now. Please try again later."
 }

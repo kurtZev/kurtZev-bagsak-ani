@@ -2433,5 +2433,12 @@
   "theSameDay": "Sa amo man nga adlaw",
   "deliveryDaysNoteLabel": "Malip-ot nga nota (halimbawa: Pototan kag Dingle lang)",
   "removeTime": "Kuhaa ang oras",
-  "deliveryDaysSaved": "Na-save ang mga adlaw sang delivery."
+  "deliveryDaysSaved": "Na-save ang mga adlaw sang delivery.",
+  "goodsPhotosTitle": "Mga litrato sang baligya",
+  "goodsPhotosHint": "Nagakuha sang litrato ang rider sa pagkuha kag sa paghatag sang baligya.",
+  "goodsPickedUpAt": "Nakuha {time}",
+  "goodsHandedOverAt": "Nahatag {time}",
+  "goodsPickupPhotoWaiting": "Litrato sa pagkuha: wala pa",
+  "goodsHandoverPhotoWaiting": "Litrato sa paghatag: wala pa",
+  "goodsPhotosNotNow": "Indi ma-load ang mga litrato subong. Tilawi liwat sa ulihi."
 }

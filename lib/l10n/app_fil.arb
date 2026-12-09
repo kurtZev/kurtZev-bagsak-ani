@@ -2554,5 +2554,12 @@
   "theSameDay": "Sa mismong araw",
   "deliveryDaysNoteLabel": "Maikling paalala (halimbawa: Pototan at Dingle lang)",
   "removeTime": "Alisin ang oras",
-  "deliveryDaysSaved": "Na-save ang mga araw ng delivery."
+  "deliveryDaysSaved": "Na-save ang mga araw ng delivery.",
+  "goodsPhotosTitle": "Mga litrato ng paninda",
+  "goodsPhotosHint": "Kumukuha ng litrato ang rider pagkuha at pag-abot ng paninda.",
+  "goodsPickedUpAt": "Nakuha {time}",
+  "goodsHandedOverAt": "Naiabot {time}",
+  "goodsPickupPhotoWaiting": "Litrato sa pagkuha: wala pa",
+  "goodsHandoverPhotoWaiting": "Litrato sa pag-abot: wala pa",
+  "goodsPhotosNotNow": "Hindi ma-load ang mga litrato ngayon. Subukan ulit mamaya."
 }

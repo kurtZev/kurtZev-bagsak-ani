@@ -1,3 +1,4 @@
+import 'package:bagsak_ani/widgets/goods_photos_card.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/geo_point.dart';
@@ -293,6 +294,11 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                         if (order.hasDeliveryLocation) ...[
                           const SizedBox(height: AppSpace.md),
                           _DeliveryLocationCard(order: order),
+                        ],
+                        // The rider's photos of the goods (pickup, hand-over).
+                        if (order.transactionMethod.toUpperCase() == 'DELIVERY' && order.rawId != null) ...[
+                          const SizedBox(height: AppSpace.md),
+                          GoodsPhotosCard(key: ValueKey('goods-photos-${order.rawId}'), orderId: order.rawId!),
                         ],
                         if (isMeetUp &&
                             (_meetupDetails.trim().isNotEmpty || canEditMeetup)) ...[

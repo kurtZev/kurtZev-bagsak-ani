@@ -9201,4 +9201,31 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get deliveryDaysSaved => 'Na-save ang mga adlaw sang delivery.';
+
+  @override
+  String get goodsPhotosTitle => 'Mga litrato sang baligya';
+
+  @override
+  String get goodsPhotosHint =>
+      'Nagakuha sang litrato ang rider sa pagkuha kag sa paghatag sang baligya.';
+
+  @override
+  String goodsPickedUpAt(String time) {
+    return 'Nakuha $time';
+  }
+
+  @override
+  String goodsHandedOverAt(String time) {
+    return 'Nahatag $time';
+  }
+
+  @override
+  String get goodsPickupPhotoWaiting => 'Litrato sa pagkuha: wala pa';
+
+  @override
+  String get goodsHandoverPhotoWaiting => 'Litrato sa paghatag: wala pa';
+
+  @override
+  String get goodsPhotosNotNow =>
+      'Indi ma-load ang mga litrato subong. Tilawi liwat sa ulihi.';
 }

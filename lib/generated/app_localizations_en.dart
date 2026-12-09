@@ -9128,4 +9128,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deliveryDaysSaved => 'Delivery days saved.';
+
+  @override
+  String get goodsPhotosTitle => 'Photos of the goods';
+
+  @override
+  String get goodsPhotosHint =>
+      'The rider takes a photo when picking up and when handing over.';
+
+  @override
+  String goodsPickedUpAt(String time) {
+    return 'Picked up $time';
+  }
+
+  @override
+  String goodsHandedOverAt(String time) {
+    return 'Handed over $time';
+  }
+
+  @override
+  String get goodsPickupPhotoWaiting => 'Pickup photo: not yet';
+
+  @override
+  String get goodsHandoverPhotoWaiting => 'Hand-over photo: not yet';
+
+  @override
+  String get goodsPhotosNotNow =>
+      'Photos cannot load right now. Please try again later.';
 }

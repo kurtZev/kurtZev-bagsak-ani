@@ -15461,6 +15461,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delivery days saved.'**
   String get deliveryDaysSaved;
+
+  /// No description provided for @goodsPhotosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos of the goods'**
+  String get goodsPhotosTitle;
+
+  /// No description provided for @goodsPhotosHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The rider takes a photo when picking up and when handing over.'**
+  String get goodsPhotosHint;
+
+  /// No description provided for @goodsPickedUpAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked up {time}'**
+  String goodsPickedUpAt(String time);
+
+  /// No description provided for @goodsHandedOverAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed over {time}'**
+  String goodsHandedOverAt(String time);
+
+  /// No description provided for @goodsPickupPhotoWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup photo: not yet'**
+  String get goodsPickupPhotoWaiting;
+
+  /// No description provided for @goodsHandoverPhotoWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand-over photo: not yet'**
+  String get goodsHandoverPhotoWaiting;
+
+  /// No description provided for @goodsPhotosNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos cannot load right now. Please try again later.'**
+  String get goodsPhotosNotNow;
 }
 
 class _AppLocalizationsDelegate

@@ -9180,4 +9180,31 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get deliveryDaysSaved => 'Na-save ang mga araw ng delivery.';
+
+  @override
+  String get goodsPhotosTitle => 'Mga litrato ng paninda';
+
+  @override
+  String get goodsPhotosHint =>
+      'Kumukuha ng litrato ang rider pagkuha at pag-abot ng paninda.';
+
+  @override
+  String goodsPickedUpAt(String time) {
+    return 'Nakuha $time';
+  }
+
+  @override
+  String goodsHandedOverAt(String time) {
+    return 'Naiabot $time';
+  }
+
+  @override
+  String get goodsPickupPhotoWaiting => 'Litrato sa pagkuha: wala pa';
+
+  @override
+  String get goodsHandoverPhotoWaiting => 'Litrato sa pag-abot: wala pa';
+
+  @override
+  String get goodsPhotosNotNow =>
+      'Hindi ma-load ang mga litrato ngayon. Subukan ulit mamaya.';
 }

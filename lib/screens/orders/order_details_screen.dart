@@ -1,3 +1,4 @@
+import 'package:bagsak_ani/widgets/goods_photos_card.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/address.dart';
@@ -427,6 +428,14 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                               ? _buildDeliveryInfo(order, address)
                               : _buildHandoverInfo(order),
                         ),
+                        // The rider's photos of the goods (pickup, hand-over).
+                        if (order.isDelivery && int.tryParse(order.id) != null) ...[
+                          const SizedBox(height: AppSpace.lg),
+                          GoodsPhotosCard(
+                            key: ValueKey('goods-photos-${order.id}'),
+                            orderId: int.parse(order.id),
+                          ),
+                        ],
                         // MEET-UP LOCATION — "Ready for Meet-Up" and live
                         // location sharing, for active meet-up orders.
                         if (order.isMeetUp &&
