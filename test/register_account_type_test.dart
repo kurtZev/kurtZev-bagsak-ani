@@ -21,7 +21,7 @@ import 'responsive_overflow_test.dart' show installFakeImageHttp, kTestWidths, p
 
 /// Records the chosen role and answers like the backend would: a registered
 /// email is refused (409); otherwise the account is created unverified and
-/// Firebase "emails" a verification link. Only after the link was opened
+/// Supabase emails a confirmation link. Only after the link was opened
 /// does the verification screen get a session, whose user payload carries
 /// the role that was stored.
 class _RecordingAuth extends AuthProvider {
@@ -301,7 +301,7 @@ void main() {
     expect(find.byType(RegisterScreen), findsNothing);
   });
 
-  group('email ownership (Firebase verification link)', () {
+  group('email ownership (Supabase confirmation link)', () {
     testWidgets('no session until the emailed link is opened', (tester) async {
       final auth = _RecordingAuth();
       await pumpAtWidth(tester, _app(auth), width: 390);

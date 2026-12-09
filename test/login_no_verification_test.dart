@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -15,67 +14,17 @@ import 'package:bagsak_ani/screens/simple/simple_home_screen.dart';
 import 'package:bagsak_ani/services/api_service.dart';
 import 'package:bagsak_ani/services/auth_provider.dart';
 import 'package:bagsak_ani/services/cart_service.dart';
-import 'package:bagsak_ani/services/firebase_auth_service.dart';
 import 'package:bagsak_ani/services/notification_service.dart';
 import 'package:bagsak_ani/theme/app_theme.dart';
 
+import 'helpers/fake_supabase_auth.dart';
 import 'responsive_overflow_test.dart' show installFakeImageHttp, pumpAtWidth;
 
-/// Login screen -> real AuthProvider -> Firebase stand-in + Django stand-in.
-/// Neither account has a verified email; both must open the app directly.
-
-class _FakeFirebase extends FirebaseAuthService {
-  _FakeFirebase() : super();
-
-  final Map<String, String> accounts = {'juan@example.com': 'Secret123!'};
-  String? _current;
-  int verificationEmails = 0;
-
-  FirebaseAuthServiceException _error(String code) =>
-      FirebaseAuthServiceException(FirebaseAuthService.messageForCode(code), code: code);
-
-  @override
-  bool get isSignedIn => _current != null;
-  @override
-  bool get isEmailVerified => false;
-  @override
-  User? get currentUser => null;
-
-  @override
-  Future<User> loginWithEmailAndPassword({required String email, required String password}) async {
-    final key = email.trim().toLowerCase();
-    if (accounts[key] != password) throw _error('invalid-credential');
-    _current = key;
-    return _NoUser();
-  }
-
-  @override
-  Future<User> registerWithEmailAndPassword({required String email, required String password}) async {
-    final key = email.trim().toLowerCase();
-    if (accounts.containsKey(key)) throw _error('email-already-in-use');
-    accounts[key] = password;
-    _current = key;
-    return _NoUser();
-  }
-
-  @override
-  Future<String?> getIdToken({bool forceRefresh = false}) async => _current == null ? null : 'fb|$_current';
-
-  @override
-  Future<void> sendEmailVerification() async => verificationEmails++;
-
-  @override
-  Future<void> logout() async => _current = null;
-}
-
-class _NoUser implements User {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+/// Login screen -> real AuthProvider -> Supabase stand-in + Django stand-in.
 
 class _FakeDjango {
-  // Juan: buyer, already linked to Firebase. Maria: approved seller from
-  // before Firebase (Django password). Neither email is verified.
+  // Juan: buyer with a Supabase account. Maria: approved seller only in
+  // Django (password checked by /api/auth/login/), like the staff admin.
   final Map<String, Map<String, dynamic>> users = {
     'juan@example.com': {
       'id': 7, 'name': 'Juan', 'email': 'juan@example.com', 'role': 'BUYER', 'is_verified': false,
@@ -108,8 +57,8 @@ class _FakeDjango {
           return _json(400, {'detail': 'No active account found with the given credentials.'});
         }
         return _session(email);
-      case '/api/auth/firebase/':
-        final email = (jsonDecode(request.body)['id_token'] as String).split('|')[1];
+      case '/api/auth/supabase/':
+        final email = (jsonDecode(request.body)['access_token'] as String).replaceFirst('supabase-token-', '');
         return users.containsKey(email) ? _session(email) : _json(401, {'detail': 'x'});
       case '/api/users/me/':
         final header = request.headers['Authorization'] ?? '';
@@ -123,15 +72,15 @@ class _FakeDjango {
 void main() {
   installFakeImageHttp();
 
-  late _FakeFirebase firebase;
+  late FakeSupabaseAuth supabase;
   late _FakeDjango django;
   late AuthProvider auth;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    firebase = _FakeFirebase();
+    supabase = FakeSupabaseAuth()..accounts['juan@example.com'] = 'Secret123!';
     django = _FakeDjango();
-    auth = AuthProvider(firebaseAuth: firebase);
+    auth = AuthProvider(authService: supabase);
   });
 
   Widget app() => MultiProvider(
@@ -160,7 +109,7 @@ void main() {
   Future<void> run(WidgetTester tester, Future<void> Function() body) =>
       http.runWithClient(body, () => django.client);
 
-  testWidgets('unverified buyer (Firebase) opens the app directly', (tester) async {
+  testWidgets('a Supabase account opens the app directly', (tester) async {
     await run(tester, () async {
       await pumpAtWidth(tester, app(), width: 390);
       await logIn(tester, 'juan@example.com', 'Secret123!');
@@ -170,27 +119,35 @@ void main() {
       expect(find.byType(SimpleHomeScreen), findsOneWidget);
       expect(auth.isLoggedIn, isTrue);
       expect(auth.currentUser!['id'], 7);
-      expect(firebase.verificationEmails, 0);
+      expect(django.calls, contains('/api/auth/supabase/'));
       expect(django.calls, isNot(contains('/api/auth/login/')));
       expect(await apiService.getAccessToken(), 'access-7');
     });
   });
 
-  testWidgets('unverified legacy seller (Django password) opens the app and moves to Firebase', (tester) async {
+  testWidgets('an account only in Django (password) still logs in', (tester) async {
     await run(tester, () async {
       await pumpAtWidth(tester, app(), width: 390);
       await logIn(tester, 'maria@example.com', 'Palay2026x');
 
-      expect(find.byType(VerifyEmailScreen), findsNothing);
       expect(find.byType(LoginScreen), findsNothing);
-      expect(
-        find.byType(SimpleHomeScreen).evaluate().isNotEmpty,
-        isTrue,
-      );
+      expect(find.byType(SimpleHomeScreen).evaluate().isNotEmpty, isTrue);
       expect(auth.currentUser!['id'], 8);
       expect(auth.isSeller, isTrue);
-      expect(firebase.verificationEmails, 0);
-      expect(firebase.accounts['maria@example.com'], 'Palay2026x', reason: 'linked on the way');
+      expect(django.calls, contains('/api/auth/login/'));
+    });
+  });
+
+  testWidgets('an email whose link was never opened goes to Verify your email', (tester) async {
+    supabase
+      ..accounts['ana@example.com'] = 'Harvest2026x'
+      ..unconfirmed.add('ana@example.com');
+    await run(tester, () async {
+      await pumpAtWidth(tester, app(), width: 390);
+      await logIn(tester, 'ana@example.com', 'Harvest2026x');
+      expect(find.byType(VerifyEmailScreen), findsOneWidget);
+      expect(auth.isLoggedIn, isFalse);
+      expect(django.calls, isNot(contains('/api/auth/supabase/')));
     });
   });
 
@@ -206,13 +163,21 @@ void main() {
         expect(find.byType(LoginScreen), findsOneWidget);
       }
       expect(auth.isLoggedIn, isFalse);
-      expect(firebase.isSignedIn, isFalse);
-      expect(firebase.verificationEmails, 0);
+      expect(supabase.isSignedIn, isFalse);
     });
+  });
+
+  testWidgets('Continue with Google is offered and opens Google', (tester) async {
+    await pumpAtWidth(tester, app(), width: 390);
+    expect(find.text('Continue with Google'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('google_sign_in_button')));
+    await settle(tester);
+    expect(supabase.googleCalls, 1);
   });
 
   testWidgets('Forgot password still opens the reset flow', (tester) async {
     await pumpAtWidth(tester, app(), width: 390);
+    await tester.ensureVisible(find.text('Forgot password?'));
     await tester.tap(find.text('Forgot password?'));
     await settle(tester);
     expect(find.byType(ForgotPasswordScreen), findsOneWidget);

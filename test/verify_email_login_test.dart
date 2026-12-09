@@ -13,7 +13,7 @@ import 'package:bagsak_ani/theme/app_theme.dart';
 
 import 'responsive_overflow_test.dart' show installFakeImageHttp, kTestWidths, pumpAtWidth;
 
-/// An existing account whose email is not verified: Firebase emailed a link;
+/// An existing account whose email is not verified: Supabase emailed a link;
 /// only after it was opened does "I've verified my email" log in.
 class _UnverifiedAccountAuth extends AuthProvider {
   bool linkOpened = false;
@@ -139,7 +139,7 @@ void main() {
     await _finishCooldown(tester);
   });
 
-  testWidgets('"Back to login" closes the pending Firebase sign-in', (tester) async {
+  testWidgets('"Back to login" closes the pending Supabase sign-in', (tester) async {
     final auth = _UnverifiedAccountAuth();
     await pumpAtWidth(tester, _app(auth), width: 390);
     await tester.tap(find.text('Back to login'));

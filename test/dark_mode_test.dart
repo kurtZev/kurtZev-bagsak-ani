@@ -28,6 +28,7 @@ const Map<String, String> kRawColorAllowlist = {
   'lib/screens/chat/chat_with_seller_screen.dart': 'full-screen photo viewer',
   'lib/widgets/gcash_account_card.dart': 'white backing so the GCash QR stays scannable',
   'lib/widgets/anita_avatar.dart': 'BagsakAni logo leaf yellow and white backing for the Anita mascot artwork',
+  'lib/widgets/google_sign_in_button.dart': "Google's sign-in branding: white button face, dark label and the four-colour G",
   'lib/widgets/commodity_picture.dart': 'placeholder artwork colour per commodity group until real pictures exist',
 };
 

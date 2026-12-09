@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:bagsak_ani/screens/auth/phone_otp_screen.dart';
 import 'package:bagsak_ani/screens/seller/verification/id_capture_screen.dart';
 import 'package:bagsak_ani/screens/seller/verification/id_type_selection_screen.dart';
 import 'package:bagsak_ani/screens/seller/verification/mobile_verification_screen.dart';
@@ -13,14 +12,14 @@ import 'package:bagsak_ani/screens/seller/verification/verification_intro_screen
 import 'package:bagsak_ani/screens/seller/verification/verification_result_screen.dart';
 import 'package:bagsak_ani/screens/seller/verification/verification_widgets.dart';
 import 'package:bagsak_ani/services/api_service.dart';
+import 'package:bagsak_ani/services/auth_provider.dart';
 import 'package:bagsak_ani/services/seller_verification_service.dart';
 import 'package:bagsak_ani/utils/image_picking.dart';
 import 'package:bagsak_ani/utils/image_quality.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
-
-import 'helpers/fake_phone_firebase.dart';
+import 'package:provider/provider.dart';
 
 /// Seller identity verification screens against a fake backend. The app
 /// only ever talks to BagsakAni (never to ID Analyzer), and every state it
@@ -153,22 +152,18 @@ VerificationFlow _flowFor(
   _FakeApi api,
   _Camera camera, {
   ImageQualityReport report = const ImageQualityReport(),
-  FakePhoneFirebase? firebase,
-  List<String>? tokensSentToServer,
 }) =>
     VerificationFlow(
       service: SellerVerificationService.withApi(api),
       pickPhoto: camera.pick,
       checkQuality: (Uint8List bytes, {required int minShortSide}) async => report,
-      phoneController: () =>
-          fakePhoneController(firebase ?? FakePhoneFirebase(), tokensSentToServer: tokensSentToServer),
     );
 
-Future<void> pumpScreen(WidgetTester tester, Widget screen) async {
+Future<void> pumpScreen(WidgetTester tester, Widget screen, {AuthProvider? auth}) async {
   tester.view.physicalSize = const Size(420, 2600);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(
+  final app = MaterialApp(
     home: Builder(
       builder: (context) => Scaffold(
         body: Center(
@@ -179,7 +174,10 @@ Future<void> pumpScreen(WidgetTester tester, Widget screen) async {
         ),
       ),
     ),
-  ));
+  );
+  await tester.pumpWidget(
+    auth == null ? app : ChangeNotifierProvider<AuthProvider>.value(value: auth, child: app),
+  );
   await tester.tap(find.text('Seller profile'));
   await tester.pumpAndSettle();
 }
@@ -303,11 +301,11 @@ void main() {
       api.queue('/api/seller-verification/start/', stateJson(status: 'IN_PROGRESS', step: 'MOBILE'));
       api.queue('/api/seller-verification/mobile/confirm/',
           stateJson(status: 'IN_PROGRESS', step: 'DOCUMENT', mobile: true, masked: '+63 9•• ••• 4567'));
-      final firebase = FakePhoneFirebase();
-      final tokens = <String>[];
-      await pumpScreen(tester, SellerVerificationStatusScreen(
-        flow: _flowFor(api, _Camera(), firebase: firebase, tokensSentToServer: tokens),
-      ));
+      await pumpScreen(
+        tester,
+        SellerVerificationStatusScreen(flow: _flowFor(api, _Camera())),
+        auth: _authWithPhone(verified: true),
+      );
 
       await tapKey(tester, 'start_verification');
       expect(find.text('Become a Verified Seller'), findsOneWidget);
@@ -315,16 +313,9 @@ void main() {
 
       await tapKey(tester, 'begin_verification');
       expect(api.calls, contains('/api/seller-verification/start/'));
-      // Step 1: the phone, through Firebase.
+      // Step 1: the phone the town office confirmed (no text message).
       expect(find.byType(MobileVerificationScreen), findsOneWidget);
-      // An older backend with the mobile step on: it has no step number.
-      await tester.enterText(find.byKey(const ValueKey('mobile_number_field')), '0917 123 4567');
-      await tapKey(tester, 'send_code');
-      expect(firebase.requestedNumbers, ['+639171234567']);
-      expect(find.byType(PhoneOtpScreen), findsOneWidget);
-      await tester.enterText(find.byKey(const ValueKey('otp_field')), '123456');
-      await tester.pumpAndSettle();
-      expect(tokens, ['firebase-id-token']);
+      await tapKey(tester, 'mobile_use_confirmed');
       // No number or code goes to the seller verification API.
       expect(api.calls.last, '/api/seller-verification/mobile/confirm/');
       expect(api.bodies.last, isNull);
@@ -549,118 +540,35 @@ void main() {
     });
   });
 
-  group('mobile number (Firebase Phone Authentication)', () {
+  group('mobile number (confirmed by the town office, no text message)', () {
     final atMobile = stateJson(status: 'IN_PROGRESS', step: 'MOBILE');
     final atDocument = stateJson(status: 'IN_PROGRESS', step: 'DOCUMENT', mobile: true, masked: '+63 9•• ••• 4567');
 
-    Future<FakePhoneFirebase> openMobileStep(WidgetTester tester, _FakeApi api, {List<String>? tokens}) async {
-      final firebase = FakePhoneFirebase();
-      await pumpScreen(tester, MobileVerificationScreen(
-        flow: _flowFor(api, _Camera(), firebase: firebase, tokensSentToServer: tokens),
-        state: stateFrom(atMobile),
-      ));
-      return firebase;
-    }
+    testWidgets('not confirmed yet: explains the town office check, cannot continue', (tester) async {
+      final api = _FakeApi(atMobile);
+      await pumpScreen(
+        tester,
+        MobileVerificationScreen(flow: _flowFor(api, _Camera()), state: stateFrom(atMobile)),
+        auth: _authWithPhone(verified: false),
+      );
+      expect(find.text('09171234567'), findsOneWidget);
+      expect(find.textContaining('No text message is needed'), findsOneWidget);
+      expect(enabled(tester, 'mobile_use_confirmed'), isFalse);
+      expect(api.calls, isEmpty);
+    });
 
-    testWidgets('send, wrong code, right code, then on to the ID', (tester) async {
+    testWidgets('a number the office confirmed goes on to the ID', (tester) async {
       final api = _FakeApi(atMobile);
       api.queue('/api/seller-verification/mobile/confirm/', atDocument);
-      final tokens = <String>[];
-      final firebase = await openMobileStep(tester, api, tokens: tokens);
-
-      expect(find.textContaining('does not prove who owns'), findsOneWidget);
-      await tester.enterText(find.byKey(const ValueKey('mobile_number_field')), '+63 917 123 4567');
-      await tapKey(tester, 'send_code');
-      expect(firebase.requestedNumbers, ['+639171234567']);
-      expect(find.text('Verify your phone number'), findsOneWidget);
-      expect(find.text('We sent a 6-digit verification code to'), findsOneWidget);
-      expect(find.text('+63 9•• ••• 4567'), findsOneWidget);
-      // Nothing reached BagsakAni yet.
-      expect(api.calls, isEmpty);
-
-      expect(enabled(tester, 'verify_code'), isFalse);
-      await tester.enterText(find.byKey(const ValueKey('otp_field')), '111111');
-      await tester.pumpAndSettle();
-      expect(find.text('The verification code is incorrect.'), findsOneWidget);
-      expect(tokens, isEmpty);
-      expect(api.calls, isEmpty);
-
-      await tester.enterText(find.byKey(const ValueKey('otp_field')), '123456');
-      await tester.pumpAndSettle();
-      expect(firebase.checkedCodes, ['111111', '123456']);
-      expect(tokens, ['firebase-id-token']);
+      await pumpScreen(
+        tester,
+        MobileVerificationScreen(flow: _flowFor(api, _Camera()), state: stateFrom(atMobile)),
+        auth: _authWithPhone(verified: true),
+      );
+      expect(find.text('Verified mobile number'), findsOneWidget);
+      await tapKey(tester, 'mobile_use_confirmed');
       expect(api.calls, ['/api/seller-verification/mobile/confirm/']);
       expect(find.byType(IdTypeSelectionScreen), findsOneWidget);
-    });
-
-    testWidgets('an invalid number never reaches Firebase', (tester) async {
-      final api = _FakeApi(atMobile);
-      final firebase = await openMobileStep(tester, api);
-      for (final number in ['12345', '0817 123 4567', '+1 555 123 4567']) {
-        await tester.enterText(find.byKey(const ValueKey('mobile_number_field')), number);
-        await tapKey(tester, 'send_code');
-        expect(find.text('Please enter a valid Philippine mobile number.'), findsOneWidget);
-      }
-      expect(firebase.requestedNumbers, isEmpty);
-      expect(find.byType(PhoneOtpScreen), findsNothing);
-    });
-
-    testWidgets('Android verifying the number by itself skips the code', (tester) async {
-      final api = _FakeApi(atMobile);
-      api.queue('/api/seller-verification/mobile/confirm/', atDocument);
-      final tokens = <String>[];
-      final firebase = await openMobileStep(tester, api, tokens: tokens);
-      firebase.autoVerify = true;
-
-      await tester.enterText(find.byKey(const ValueKey('mobile_number_field')), '09171234567');
-      await tapKey(tester, 'send_code');
-      expect(find.byType(PhoneOtpScreen), findsNothing);
-      expect(tokens, ['firebase-id-token']);
-      expect(find.byType(IdTypeSelectionScreen), findsOneWidget);
-    });
-
-    testWidgets('Android verifying while the code screen is open closes it', (tester) async {
-      final api = _FakeApi(atMobile);
-      api.queue('/api/seller-verification/mobile/confirm/', atDocument);
-      final firebase = await openMobileStep(tester, api);
-
-      await tester.enterText(find.byKey(const ValueKey('mobile_number_field')), '09171234567');
-      await tapKey(tester, 'send_code');
-      expect(find.byType(PhoneOtpScreen), findsOneWidget);
-      firebase.deliverAutoVerification();
-      await tester.pumpAndSettle();
-      expect(find.byType(PhoneOtpScreen), findsNothing);
-      expect(find.byType(IdTypeSelectionScreen), findsOneWidget);
-    });
-
-    testWidgets('a backend refusal after Firebase verified is shown and can be retried', (tester) async {
-      final api = _FakeApi(atMobile);
-      api.queue('/api/seller-verification/mobile/confirm/', apiError(409, 'PHONE_NOT_VERIFIED',
-          'Please verify your mobile number with the code we text you first.'));
-      api.queue('/api/seller-verification/mobile/confirm/', atDocument);
-      await openMobileStep(tester, api);
-
-      await tester.enterText(find.byKey(const ValueKey('mobile_number_field')), '09171234567');
-      await tapKey(tester, 'send_code');
-      await tester.enterText(find.byKey(const ValueKey('otp_field')), '123456');
-      await tester.pumpAndSettle();
-      expect(find.text('Your phone number is verified'), findsOneWidget);
-      expect(find.text('Please verify your mobile number with the code we text you first.'), findsOneWidget);
-
-      await tapKey(tester, 'continue_with_number');
-      expect(find.byType(IdTypeSelectionScreen), findsOneWidget);
-    });
-
-    testWidgets('Firebase throttling is explained', (tester) async {
-      final api = _FakeApi(atMobile);
-      final firebase = await openMobileStep(tester, api);
-      firebase.sendErrors.add('too-many-requests');
-
-      await tester.enterText(find.byKey(const ValueKey('mobile_number_field')), '09171234567');
-      await tapKey(tester, 'send_code', settle: false);
-      await tester.pump();
-      expect(find.text('Too many attempts. Please wait before trying again.'), findsOneWidget);
-      expect(find.byType(PhoneOtpScreen), findsNothing);
     });
   });
 
@@ -739,3 +647,14 @@ void main() {
     });
   });
 }
+
+AuthProvider _authWithPhone({required bool verified}) => AuthProvider()
+  ..debugSeedUserData({
+    'id': 7,
+    'name': 'Juan',
+    'email': 'juan@example.com',
+    'phone': '09171234567',
+    'phone_verified': verified,
+    'is_seller': true,
+    'seller_status': 'APPROVED',
+  });

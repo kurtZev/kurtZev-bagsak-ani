@@ -17,9 +17,8 @@ void main() {
         headers: {'content-type': contentType ?? 'application/json'}));
     try {
       await http.runWithClient(
-          () => apiService.registerWithFirebase(
-            name: 'Ana', email: 'new@example.com', password: 'Harvest2026x',
-            passwordConfirm: 'Harvest2026x', role: 'BUYER', birthDate: '1990-05-17'),
+          () => apiService.loginWithSupabase('supabase-token', profile: {
+            'name': 'Ana', 'role': 'BUYER', 'birth_date': '1990-05-17'}),
           () => client);
     } catch (e) {
       return e;

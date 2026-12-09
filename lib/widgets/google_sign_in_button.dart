@@ -132,11 +132,15 @@ class OrDivider extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: Divider(color: AppColors.border, thickness: 1)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
-          child: Text(
-            l10n.orUseYourEmail,
-            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
+        Flexible(
+          flex: 3,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+            child: Text(
+              l10n.orUseYourEmail,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
+            ),
           ),
         ),
         Expanded(child: Divider(color: AppColors.border, thickness: 1)),

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -14,7 +13,7 @@ import 'package:bagsak_ani/screens/profile/settings_screen.dart';
 import 'package:bagsak_ani/services/api_service.dart';
 import 'package:bagsak_ani/services/auth_provider.dart';
 import 'package:bagsak_ani/services/cart_service.dart';
-import 'package:bagsak_ani/services/firebase_auth_service.dart';
+import 'package:bagsak_ani/services/supabase_auth_service.dart';
 import 'package:bagsak_ani/services/notification_service.dart';
 import 'package:bagsak_ani/theme/app_colors.dart';
 import 'package:bagsak_ani/theme/app_theme.dart';
@@ -24,23 +23,24 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import 'responsive_overflow_test.dart' show pumpAtWidth;
 
 // ---------------------------------------------------------------------------
-// AuthProvider.deleteAccount against a Firebase stand-in and a fake backend
+// AuthProvider.deleteAccount against a Supabase stand-in and a fake backend
 // ---------------------------------------------------------------------------
 
-class _FakeFirebase extends FirebaseAuthService {
-  _FakeFirebase() : super();
+class _FakeSupabase extends SupabaseAuthService {
+  _FakeSupabase() : super();
 
   bool signedIn = true;
+  bool googleOnly = false;
   final String password = 'Harvest2026x';
   final List<String> reauths = [];
 
-  FirebaseAuthServiceException _e(String code) =>
-      FirebaseAuthServiceException(FirebaseAuthService.messageForCode(code), code: code);
+  AuthServiceException _e(String code) =>
+      AuthServiceException(SupabaseAuthService.messageForCode(code), code: code);
 
   @override
   bool get isSignedIn => signedIn;
   @override
-  User? get currentUser => null;
+  List<String> get signInProviders => googleOnly ? const ['google'] : const ['email'];
 
   @override
   Future<void> reauthenticateWithPassword(String currentPassword) async {
@@ -49,7 +49,7 @@ class _FakeFirebase extends FirebaseAuthService {
   }
 
   @override
-  Future<String?> getIdToken({bool forceRefresh = false}) async => signedIn ? 'fresh-token' : null;
+  Future<String?> getAccessToken({bool forceRefresh = false}) async => signedIn ? 'fresh-token' : null;
 
   @override
   Future<void> logout() async => signedIn = false;
@@ -71,7 +71,7 @@ Map<String, dynamic> _user() => {
 // ---------------------------------------------------------------------------
 
 class _FakeDeleteAuth extends AuthProvider {
-  _FakeDeleteAuth({this.status = const {'can_delete': true, 'active_orders': 0, 'requires': 'firebase'}});
+  _FakeDeleteAuth({this.status = const {'can_delete': true, 'active_orders': 0, 'requires': 'supabase'}});
 
   Map<String, dynamic> status;
   Object? deleteError;
@@ -127,7 +127,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('AuthProvider.deleteAccount', () {
-    late _FakeFirebase firebase;
+    late _FakeSupabase supabase;
     late AuthProvider auth;
     late List<http.Request> requests;
     late Map<String, dynamic> status;
@@ -147,22 +147,22 @@ void main() {
         ];
 
     setUp(() {
-      firebase = _FakeFirebase();
-      auth = AuthProvider(firebaseAuth: firebase)..debugSeedUserData(_user());
+      supabase = _FakeSupabase();
+      auth = AuthProvider(authService: supabase)..debugSeedUserData(_user());
       requests = [];
-      status = {'can_delete': true, 'active_orders': 0, 'requires': 'firebase'};
+      status = {'can_delete': true, 'active_orders': 0, 'requires': 'supabase'};
     });
 
-    test('signs in to Firebase again, sends the fresh token, then signs out', () async {
+    test('signs in to Supabase again, sends the fresh token, then signs out', () async {
       await backend(() => auth.deleteAccount(password: 'Harvest2026x'));
 
-      expect(firebase.reauths, ['Harvest2026x']);
+      expect(supabase.reauths, ['Harvest2026x']);
       expect(posts(), [
-        {'confirm': 'DELETE', 'id_token': 'fresh-token'},
+        {'confirm': 'DELETE', 'access_token': 'fresh-token'},
       ]);
       expect(requests.last.url.path, '/api/users/me/delete/');
       expect(auth.isLoggedIn, isFalse);
-      expect(firebase.signedIn, isFalse);
+      expect(supabase.signedIn, isFalse);
     });
 
     test('a wrong password deletes nothing', () async {
@@ -174,10 +174,19 @@ void main() {
       expect(auth.isLoggedIn, isTrue);
     });
 
-    test('an account not linked to Firebase sends its password to the server', () async {
+    test('a Google-only account sends its current sign-in, no password check', () async {
+      supabase.googleOnly = true;
+      await backend(() => auth.deleteAccount(password: ''));
+      expect(supabase.reauths, isEmpty);
+      expect(posts(), [
+        {'confirm': 'DELETE', 'access_token': 'fresh-token'},
+      ]);
+    });
+
+    test('an account only in Django sends its password to the server', () async {
       status = {'can_delete': true, 'active_orders': 0, 'requires': 'password'};
       await backend(() => auth.deleteAccount(password: 'Harvest2026x'));
-      expect(firebase.reauths, isEmpty);
+      expect(supabase.reauths, isEmpty);
       expect(posts(), [
         {'confirm': 'DELETE', 'password': 'Harvest2026x'},
       ]);
@@ -189,10 +198,10 @@ void main() {
         'active_orders': 2,
         'reason': 'You have 2 order(s) in progress.',
         'error_code': 'ACTIVE_ORDERS',
-        'requires': 'firebase',
+        'requires': 'supabase',
       };
       await expectLater(backend(() => auth.deleteAccount(password: 'Harvest2026x')), throwsA(isA<ApiException>()));
-      expect(firebase.reauths, isEmpty);
+      expect(supabase.reauths, isEmpty);
       expect(posts(), isEmpty);
     });
   });

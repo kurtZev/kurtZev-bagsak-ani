@@ -123,7 +123,7 @@ void main() {
   Future<T> withBackend<T>(Future<T> Function() body) => http.runWithClient(body, () => backend);
   Future<void> settle() => withBackend(() => Future<void>.delayed(const Duration(milliseconds: 30)));
 
-  test('connects with the stored Django access token, same as before Firebase', () async {
+  test('connects with the stored Django access token, same as before Supabase', () async {
     final access = jwt('from-firebase-login', inAnHour);
     await savedSession(access);
     final ws = service();

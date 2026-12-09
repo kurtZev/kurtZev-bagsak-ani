@@ -2,19 +2,18 @@ import 'dart:convert';
 
 import 'package:bagsak_ani/services/api_service.dart';
 import 'package:bagsak_ani/services/auth_provider.dart';
-import 'package:bagsak_ani/services/firebase_auth_service.dart';
+import 'package:bagsak_ani/services/supabase_auth_service.dart';
 import 'package:bagsak_ani/services/notification_service.dart';
-import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Shared, ordered record of what happened, across Firebase and Django.
+/// Shared, ordered record of what happened, across Supabase and Django.
 final List<String> events = [];
 
-class _FakeFirebase extends FirebaseAuthService {
-  _FakeFirebase() : super();
+class _FakeSupabase extends SupabaseAuthService {
+  _FakeSupabase() : super();
 
   final Map<String, String> accounts = {};
   String? signedInAs;
@@ -22,31 +21,28 @@ class _FakeFirebase extends FirebaseAuthService {
   /// The cached ID token is past its one-hour life; only a forced refresh works.
   bool idTokenExpired = false;
 
-  /// Firebase refuses to renew the session (revoked, disabled, deleted).
+  /// Supabase refuses to renew the session (revoked, disabled, deleted).
   String? refreshErrorCode;
   int idTokenRequests = 0;
 
-  FirebaseAuthServiceException _error(String code) =>
-      FirebaseAuthServiceException(FirebaseAuthService.messageForCode(code), code: code);
+  AuthServiceException _error(String code) =>
+      AuthServiceException(SupabaseAuthService.messageForCode(code), code: code);
 
   @override
   bool get isSignedIn => signedInAs != null;
   @override
   String? get currentEmail => signedInAs;
   @override
-  User? get currentUser => null;
-  @override
-  Future<String?> restoredUserEmail({Duration timeout = const Duration(seconds: 5)}) async => signedInAs;
+  Future<String?> restoredUserEmail() async => signedInAs;
 
   @override
-  Future<User> loginWithEmailAndPassword({required String email, required String password}) async {
+  Future<void> loginWithEmailAndPassword({required String email, required String password}) async {
     if (accounts[email] != password) throw _error('invalid-credential');
     signedInAs = email;
-    return _NoUser();
   }
 
   @override
-  Future<String?> getIdToken({bool forceRefresh = false}) async {
+  Future<String?> getAccessToken({bool forceRefresh = false}) async {
     idTokenRequests++;
     if (signedInAs == null) return null;
     if (refreshErrorCode != null) throw _error(refreshErrorCode!);
@@ -56,14 +52,9 @@ class _FakeFirebase extends FirebaseAuthService {
 
   @override
   Future<void> logout() async {
-    events.add('firebase:signOut');
+    events.add('supabase:signOut');
     signedInAs = null;
   }
-}
-
-class _NoUser implements User {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeDjango {
@@ -111,9 +102,9 @@ class _FakeDjango {
     if (serverErrors && path == '/api/auth/token/refresh/') return _json(502, {'detail': 'Bad gateway'});
 
     switch (path) {
-      case '/api/auth/firebase/':
+      case '/api/auth/supabase/':
         if (exchangeError != null) return _json(exchangeError!['status'] as int, exchangeError!['body'] as Object);
-        final token = (jsonDecode(request.body) as Map)['id_token'] as String;
+        final token = (jsonDecode(request.body) as Map)['access_token'] as String;
         if (!token.startsWith('id-token:')) return _json(401, {'detail': 'Your sign-in could not be verified.'});
         return _json(200, _issue(token.substring('id-token:'.length)));
       case '/api/auth/token/refresh/':
@@ -140,16 +131,16 @@ class _FakeDjango {
 }
 
 void main() {
-  late _FakeFirebase firebase;
+  late _FakeSupabase supabase; // the Supabase stand-in
   late _FakeDjango django;
   late AuthProvider auth;
 
   setUp(() {
     events.clear();
     SharedPreferences.setMockInitialValues({});
-    firebase = _FakeFirebase()..accounts['juan@example.com'] = 'Secret123!';
+    supabase = _FakeSupabase()..accounts['juan@example.com'] = 'Secret123!';
     django = _FakeDjango();
-    auth = AuthProvider(firebaseAuth: firebase);
+    auth = AuthProvider(authService: supabase);
     notificationService.debugFcmToken = 'device-fcm-token';
   });
 
@@ -168,7 +159,7 @@ void main() {
 
   /// A fresh app start: a new provider over the same saved preferences.
   Future<bool> restart() {
-    auth = AuthProvider(firebaseAuth: firebase);
+    auth = AuthProvider(authService: supabase);
     return backend(auth.initSession);
   }
 
@@ -188,7 +179,7 @@ void main() {
     expect(events, contains('django:registerFcm:juan@example.com'));
   });
 
-  test('app restart restores the saved session and seller mode, without Firebase', () async {
+  test('app restart restores the saved session and seller mode, without Supabase', () async {
     await login();
     await backend(() => auth.switchMode('seller'));
 
@@ -196,8 +187,8 @@ void main() {
     expect(auth.isLoggedIn, isTrue);
     expect(auth.currentUser!['id'], 7);
     expect(auth.currentMode, 'seller');
-    expect(django.calls.where((c) => c.endsWith('/api/auth/firebase/')), hasLength(1),
-        reason: 'only the original login exchanged a Firebase token');
+    expect(django.calls.where((c) => c.endsWith('/api/auth/supabase/')), hasLength(1),
+        reason: 'only the original login exchanged a Supabase token');
   });
 
   test('expired Django access token: refreshed with the Django refresh token', () async {
@@ -208,10 +199,10 @@ void main() {
     await backend(() => ApiService().get('/api/orders/'));
     expect(await access(), isNot(before));
     expect(django.calls, contains('POST /api/auth/token/refresh/'));
-    expect(django.calls.where((c) => c.endsWith('/api/auth/firebase/')), hasLength(1));
+    expect(django.calls.where((c) => c.endsWith('/api/auth/supabase/')), hasLength(1));
   });
 
-  test('expired Django refresh token: rebuilt from the Firebase session, same user', () async {
+  test('expired Django refresh token: rebuilt from the Supabase session, same user', () async {
     await login();
     django.expireAllAccessTokens();
     django.expireAllRefreshTokens();
@@ -220,12 +211,12 @@ void main() {
     expect(await access(), isNotNull);
     expect(await refresh(), isNotNull);
     expect(auth.currentUser!['id'], 7);
-    expect(django.calls.where((c) => c.endsWith('/api/auth/firebase/')), hasLength(2));
+    expect(django.calls.where((c) => c.endsWith('/api/auth/supabase/')), hasLength(2));
   });
 
-  test('expired Firebase ID token is renewed while rebuilding the session', () async {
+  test('expired Supabase access token is renewed while rebuilding the session', () async {
     await login();
-    firebase.idTokenExpired = true;
+    supabase.idTokenExpired = true;
     django.expireAllAccessTokens();
     django.expireAllRefreshTokens();
 
@@ -233,33 +224,33 @@ void main() {
     expect(await access(), isNotNull);
   });
 
-  test('Firebase session revoked too: logged out cleanly, no loop', () async {
+  test('Supabase session revoked too: logged out cleanly, no loop', () async {
     await login();
-    firebase.refreshErrorCode = 'user-token-expired';
+    supabase.refreshErrorCode = 'session-expired';
     django.expireAllAccessTokens();
     django.expireAllRefreshTokens();
 
     expect(await restart(), isFalse);
     expect(auth.isLoggedIn, isFalse);
-    expect(firebase.isSignedIn, isFalse);
+    expect(supabase.isSignedIn, isFalse);
     expect(await access(), isNull);
-    expect(firebase.idTokenRequests, lessThanOrEqualTo(2));
+    expect(supabase.idTokenRequests, lessThanOrEqualTo(2));
   });
 
-  test('legacy session without Firebase: an expired refresh token logs out as before', () async {
+  test('legacy session without Supabase: an expired refresh token logs out as before', () async {
     await savedDjangoSession('juan@example.com');
     django.expireAllAccessTokens();
     django.expireAllRefreshTokens();
 
     expect(await restart(), isFalse);
     expect(await access(), isNull);
-    expect(django.calls.where((c) => c.endsWith('/api/auth/firebase/')), isEmpty);
+    expect(django.calls.where((c) => c.endsWith('/api/auth/supabase/')), isEmpty);
   });
 
-  test('a Firebase session for another account never replaces the Django one', () async {
+  test('a Supabase session for another account never replaces the Django one', () async {
     await login();
-    firebase.accounts['maria@example.com'] = 'Other123!';
-    firebase.signedInAs = 'maria@example.com';
+    supabase.accounts['maria@example.com'] = 'Other123!';
+    supabase.signedInAs = 'maria@example.com';
     django.expireAllAccessTokens();
     django.expireAllRefreshTokens();
 
@@ -267,34 +258,34 @@ void main() {
       backend(() => ApiService().get('/api/orders/')),
       throwsA(isA<UnauthorizedException>()),
     );
-    expect(firebase.isSignedIn, isFalse);
+    expect(supabase.isSignedIn, isFalse);
     expect(await access(), isNull, reason: 'never switched to Maria');
   });
 
-  test('at restart, a stale Firebase session for someone else is signed out', () async {
+  test('at restart, a stale Supabase session for someone else is signed out', () async {
     await savedDjangoSession('juan@example.com');
-    firebase.signedInAs = 'maria@example.com';
+    supabase.signedInAs = 'maria@example.com';
 
     expect(await restart(), isTrue);
     expect(auth.currentUser!['id'], 7);
-    expect(firebase.isSignedIn, isFalse);
+    expect(supabase.isSignedIn, isFalse);
   });
 
-  test('at restart, Firebase without a Django session rebuilds it', () async {
-    firebase.signedInAs = 'juan@example.com';
+  test('at restart, Supabase without a Django session rebuilds it', () async {
+    supabase.signedInAs = 'juan@example.com';
     expect(await restart(), isTrue);
     expect(auth.currentUser!['id'], 7);
     expect(await access(), isNotNull);
   });
 
-  test('at restart, Firebase without a Django session the backend refuses is ended', () async {
-    firebase.signedInAs = 'juan@example.com';
+  test('at restart, Supabase without a Django session the backend refuses is ended', () async {
+    supabase.signedInAs = 'juan@example.com';
     django.exchangeError = {
       'status': 403,
       'body': {'detail': 'Please verify your email.', 'error_code': 'EMAIL_NOT_VERIFIED'},
     };
     expect(await restart(), isFalse);
-    expect(firebase.isSignedIn, isFalse);
+    expect(supabase.isSignedIn, isFalse);
   });
 
   test('network interruption never logs out: tokens kept, offline restore from cache', () async {
@@ -309,7 +300,7 @@ void main() {
     expect(await restart(), isTrue, reason: 'cached profile while offline');
     expect(auth.isLoggedIn, isTrue);
     expect(await access(), saved);
-    expect(firebase.isSignedIn, isTrue);
+    expect(supabase.isSignedIn, isTrue);
   });
 
   test('server errors during refresh (cold start) keep the session too', () async {
@@ -330,7 +321,7 @@ void main() {
     django.calls.clear();
 
     await expectLater(backend(() => ApiService().get('/api/orders/')), throwsA(isA<UnauthorizedException>()));
-    expect(django.calls.where((c) => c.endsWith('/api/auth/firebase/')), hasLength(1));
+    expect(django.calls.where((c) => c.endsWith('/api/auth/supabase/')), hasLength(1));
     expect(django.calls.length, lessThanOrEqualTo(4));
   });
 
@@ -345,7 +336,7 @@ void main() {
           ApiService().get('/api/orders/'),
           ApiService().get('/api/orders/'),
         ]));
-    expect(django.calls.where((c) => c.endsWith('/api/auth/firebase/')), hasLength(1));
+    expect(django.calls.where((c) => c.endsWith('/api/auth/supabase/')), hasLength(1));
   });
 
   test('requests racing with a session rebuild never wipe the new session', () async {
@@ -361,13 +352,13 @@ void main() {
     expect(django.validAccess, contains(await access()));
   });
 
-  test('logout: FCM unregistered with Django auth, then Firebase, then tokens cleared', () async {
+  test('logout: FCM unregistered with Django auth, then Supabase, then tokens cleared', () async {
     await login();
     await backend(() => auth.switchMode('seller'));
     events.clear();
 
     await backend(auth.logout);
-    expect(events, ['django:unregisterFcm:juan@example.com', 'firebase:signOut']);
+    expect(events, ['django:unregisterFcm:juan@example.com', 'supabase:signOut']);
     expect(await access(), isNull);
     expect(await refresh(), isNull);
     expect(await ApiService().getUser(), isNull);
@@ -383,7 +374,7 @@ void main() {
 
     await backend(auth.logout);
     expect(events.first, 'django:unregisterFcm:juan@example.com');
-    expect(django.calls.where((c) => c.endsWith('/api/auth/firebase/')), hasLength(1),
+    expect(django.calls.where((c) => c.endsWith('/api/auth/supabase/')), hasLength(1),
         reason: 'logout never rebuilds the session');
   });
 
@@ -397,7 +388,7 @@ void main() {
       'django:unregisterFcm:juan@example.com',
       'django:registerFcm:juan@example.com',
     ]);
-    // Firebase sign-out never touches the device's FCM token.
+    // Supabase sign-out never touches the device's FCM token.
     expect(notificationService.fcmToken, 'device-fcm-token');
   });
 
@@ -410,6 +401,6 @@ void main() {
     expect(auth.isLoggedIn, isTrue);
     expect(auth.currentUser!['id'], 7);
     expect(auth.currentMode, 'buyer');
-    expect(firebase.isSignedIn, isTrue);
+    expect(supabase.isSignedIn, isTrue);
   });
 }

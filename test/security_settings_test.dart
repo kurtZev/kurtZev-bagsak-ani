@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
@@ -16,7 +15,7 @@ import 'package:bagsak_ani/screens/profile/settings_screen.dart';
 import 'package:bagsak_ani/services/api_service.dart';
 import 'package:bagsak_ani/services/auth_provider.dart';
 import 'package:bagsak_ani/services/cart_service.dart';
-import 'package:bagsak_ani/services/firebase_auth_service.dart';
+import 'package:bagsak_ani/services/supabase_auth_service.dart';
 import 'package:bagsak_ani/services/notification_service.dart';
 import 'package:bagsak_ani/theme/app_theme.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
@@ -24,42 +23,37 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import 'responsive_overflow_test.dart' show installFakeImageHttp, kTestWidths, pumpAtWidth;
 
 // ---------------------------------------------------------------------------
-// AuthProvider security logic against a Firebase stand-in
+// AuthProvider security logic against a Supabase stand-in
 // ---------------------------------------------------------------------------
 
-/// A signed-in Firebase user. Error codes can be injected per operation.
-class _FakeFirebase extends FirebaseAuthService {
-  _FakeFirebase() : super();
+/// A signed-in Supabase user. Error codes can be injected per operation.
+class _FakeSupabase extends SupabaseAuthService {
+  _FakeSupabase() : super();
 
   bool signedIn = true;
   final String email = 'juan@example.com';
   String password = 'Harvest2026x';
   bool verified = true;
-  bool _cachedVerified = true;
-  List<String> providers = const ['password'];
+  List<String> providers = const ['email'];
   String? reauthError;
   String? updateError;
   String? resetError;
   final List<String> reauthAttempts = [];
   final List<String> resetEmailsTo = [];
-  int verificationEmails = 0;
-  int reloads = 0;
+  final List<String> confirmationEmailsTo = [];
+  int refreshes = 0;
 
-  FirebaseAuthServiceException _e(String code) =>
-      FirebaseAuthServiceException(FirebaseAuthService.messageForCode(code), code: code);
+  AuthServiceException _e(String code) =>
+      AuthServiceException(SupabaseAuthService.messageForCode(code), code: code);
 
   @override
   bool get isSignedIn => signedIn;
   @override
-  bool get isEmailVerified => signedIn && _cachedVerified;
+  bool get isEmailVerified => signedIn && verified;
   @override
   String? get currentEmail => signedIn ? email : null;
   @override
-  User? get currentUser => null;
-  @override
   List<String> get signInProviders => signedIn ? providers : const [];
-
-  void clickVerificationLink() => verified = true;
 
   @override
   Future<void> reauthenticateWithPassword(String currentPassword) async {
@@ -82,21 +76,15 @@ class _FakeFirebase extends FirebaseAuthService {
   }
 
   @override
-  Future<void> sendEmailVerification() async {
-    if (!signedIn) throw _e('no-current-user');
-    verificationEmails++;
+  Future<void> resendVerificationEmail(String email) async {
+    confirmationEmailsTo.add(email);
   }
 
   @override
-  Future<User?> reloadUser() async {
-    reloads++;
-    _cachedVerified = verified;
-    return null;
+  Future<String?> getAccessToken({bool forceRefresh = false}) async {
+    if (forceRefresh) refreshes++;
+    return signedIn ? 'supabase-token' : null;
   }
-
-  @override
-  Future<String?> getIdToken({bool forceRefresh = false}) async =>
-      signedIn ? 'fb|$email|${forceRefresh ? verified : _cachedVerified}' : null;
 
   @override
   Future<void> logout() async => signedIn = false;
@@ -138,7 +126,7 @@ class _FakeSecurityAuth extends AuthProvider {
       status = SecurityStatus(
         email: status.email,
         emailVerified: true,
-        firebaseSession: status.firebaseSession,
+        authSession: status.authSession,
         passwordSignIn: status.passwordSignIn,
       );
       notifyListeners();
@@ -160,7 +148,7 @@ class _FakeSecurityAuth extends AuthProvider {
 const _verifiedPassword = SecurityStatus(
   email: 'juan@example.com',
   emailVerified: true,
-  firebaseSession: true,
+  authSession: true,
   passwordSignIn: true,
 );
 
@@ -203,7 +191,7 @@ void main() {
   installFakeImageHttp();
 
   group('AuthProvider security', () {
-    late _FakeFirebase firebase;
+    late _FakeSupabase supabase;
     late AuthProvider auth;
     late List<String> calls;
 
@@ -212,14 +200,12 @@ void main() {
 
     setUp(() {
       SharedPreferences.setMockInitialValues({});
-      firebase = _FakeFirebase();
-      auth = AuthProvider(firebaseAuth: firebase)..debugSeedUserData(_user());
+      supabase = _FakeSupabase();
+      auth = AuthProvider(authService: supabase)..debugSeedUserData(_user());
       calls = [];
       django = MockClient((request) async {
         calls.add(request.url.path);
-        final verified = request.url.path == '/api/auth/firebase/'
-            ? (jsonDecode(request.body)['id_token'] as String).endsWith('|true')
-            : true;
+        const verified = true;
         final body = request.url.path == '/api/users/me/'
             ? _user(verified: verified)
             : {'access': 'a', 'refresh': 'r', 'user': _user(verified: verified)};
@@ -230,7 +216,7 @@ void main() {
     test('a session ended elsewhere (e.g. a password reset) signs this device out once', () async {
       var ended = 0;
       auth.onSessionEnded = () => ended++;
-      firebase.signedIn = false; // revoked with the reset: nothing to recover from
+      supabase.signedIn = false; // revoked with the reset: nothing to recover from
       await apiService.saveTokens(accessToken: 'old-access', refreshToken: 'old-refresh');
       django = MockClient((request) async => http.Response(
           jsonEncode({'detail': 'Token is invalid or expired'}), 401,
@@ -249,14 +235,14 @@ void main() {
       final s = auth.securityStatus;
       expect(s.email, 'juan@example.com');
       expect(s.emailVerified, isTrue);
-      expect(s.firebaseSession, isTrue);
+      expect(s.authSession, isTrue);
       expect(s.passwordSignIn, isTrue);
     });
 
     test('changes the password after re-authenticating; nothing goes to Django', () async {
       await backend(() => auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest#2027'));
-      expect(firebase.reauthAttempts, ['Harvest2026x']);
-      expect(firebase.password, 'NewHarvest#2027');
+      expect(supabase.reauthAttempts, ['Harvest2026x']);
+      expect(supabase.password, 'NewHarvest#2027');
       expect(calls, isEmpty);
       final prefs = await SharedPreferences.getInstance();
       for (final key in prefs.getKeys()) {
@@ -271,34 +257,35 @@ void main() {
             .having((e) => e.message, 'message', 'The current password is incorrect.')
             .having((e) => e.statusCode, 'status', 400)),
       );
-      expect(firebase.password, 'Harvest2026x');
+      expect(supabase.password, 'Harvest2026x');
     });
 
     final failures = <String, Matcher>{
       'weak-password': isA<ApiException>().having((e) => e.message, 'message', contains('too weak')),
-      'requires-recent-login': isA<ApiException>().having((e) => e.statusCode, 'status', 401),
+      'session-expired': isA<ApiException>().having((e) => e.statusCode, 'status', 401),
+      'same-password': isA<ApiException>().having((e) => e.message, 'message', contains('new password')),
       'network-request-failed': isA<NetworkException>(),
       'too-many-requests': isA<ApiException>().having((e) => e.statusCode, 'status', 429),
       'user-disabled': isA<ApiException>().having((e) => e.statusCode, 'status', 403),
     };
     failures.forEach((code, matcher) {
       test('password update failure "$code" becomes a readable error', () async {
-        firebase.updateError = code;
+        supabase.updateError = code;
         await expectLater(
           auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest#2027'),
           throwsA(matcher),
         );
-        expect(firebase.password, 'Harvest2026x');
+        expect(supabase.password, 'Harvest2026x');
       });
     });
 
     test('re-authentication failures are readable too', () async {
-      firebase.reauthError = 'network-request-failed';
+      supabase.reauthError = 'network-request-failed';
       await expectLater(
         auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest#2027'),
         throwsA(isA<NetworkException>()),
       );
-      firebase.reauthError = 'user-token-expired';
+      supabase.reauthError = 'session-expired';
       await expectLater(
         auth.changePassword(currentPassword: 'Harvest2026x', newPassword: 'NewHarvest#2027'),
         throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 401)),
@@ -306,21 +293,22 @@ void main() {
     });
 
     test('a sign-in method without a password offers no password controls', () async {
-      firebase.providers = ['google.com'];
+      supabase.providers = ['google'];
       expect(auth.securityStatus.passwordSignIn, isFalse);
+      expect(auth.securityStatus.googleSignIn, isTrue);
       await expectLater(
         auth.changePassword(currentPassword: 'x', newPassword: 'NewHarvest#2027'),
         throwsA(isA<ApiException>()),
       );
-      expect(firebase.resetEmailsTo, isEmpty);
-      expect(firebase.reauthAttempts, isEmpty);
+      expect(supabase.resetEmailsTo, isEmpty);
+      expect(supabase.reauthAttempts, isEmpty);
     });
 
-    test('legacy session without Firebase: status from the account, no Firebase controls', () async {
-      firebase.signedIn = false;
+    test('legacy session without Supabase: status from the account, no Supabase controls', () async {
+      supabase.signedIn = false;
       auth.debugSeedUserData(_user(verified: false));
       final s = auth.securityStatus;
-      expect(s.firebaseSession, isFalse);
+      expect(s.authSession, isFalse);
       expect(s.passwordSignIn, isFalse);
       expect(s.email, 'juan@example.com');
       expect(s.emailVerified, isFalse);
@@ -329,42 +317,25 @@ void main() {
         throwsA(isA<ApiException>()),
       );
       await backend(auth.refreshSecurityStatus);
-      expect(firebase.reloads, 0);
+      expect(supabase.refreshes, 0);
       expect(calls, isEmpty);
     });
 
-    test('verification: resend, then the real Firebase state is checked and Django updated', () async {
-      firebase
-        ..verified = false
-        .._cachedVerified = false;
-      auth.debugSeedUserData(_user(verified: false));
-      expect(auth.securityStatus.emailVerified, isFalse);
-
+    test('resend sends the confirmation email to the signed-in address', () async {
       await auth.resendVerificationEmail();
-      expect(firebase.verificationEmails, 1);
-
-      // Not opened yet: stays unverified; the backend is not asked.
-      final before = await backend(auth.refreshSecurityStatus);
-      expect(before.emailVerified, isFalse);
-      expect(calls, isEmpty, reason: 'settings cannot bypass verification');
-
-      firebase.clickVerificationLink();
-      final after = await backend(auth.refreshSecurityStatus);
-      expect(after.emailVerified, isTrue);
-      expect(calls, containsAllInOrder(['/api/auth/firebase/', '/api/users/me/']));
-      expect(auth.currentUser!['is_verified'], isTrue);
+      expect(supabase.confirmationEmailsTo, ['juan@example.com']);
     });
 
-    test('an already verified account is not re-synced', () async {
+    test('refreshing re-reads the Supabase session; nothing goes to Django', () async {
       await backend(auth.refreshSecurityStatus);
-      expect(firebase.reloads, 1);
+      expect(supabase.refreshes, 1);
       expect(calls, isEmpty);
     });
 
-    test('logout signs out of Firebase and clears the local session', () async {
+    test('logout signs out of Supabase and clears the local session', () async {
       await ApiService().saveTokens(accessToken: 'a', refreshToken: 'r');
       await backend(auth.logout);
-      expect(firebase.signedIn, isFalse);
+      expect(supabase.signedIn, isFalse);
       expect(auth.isLoggedIn, isFalse);
       expect(auth.currentUser, isNull);
       expect(await ApiService().getAccessToken(), isNull);
@@ -393,7 +364,7 @@ void main() {
 
     testWidgets('unverified: resend and check verification', (tester) async {
       final auth = _FakeSecurityAuth(const SecurityStatus(
-        email: 'juan@example.com', emailVerified: false, firebaseSession: true, passwordSignIn: true,
+        email: 'juan@example.com', emailVerified: false, authSession: true, passwordSignIn: true,
       ));
       await pumpAtWidth(tester, _app(auth), width: 390);
       await _settle(tester);
@@ -414,9 +385,9 @@ void main() {
       await _clearToasts(tester);
     });
 
-    testWidgets('legacy session: explains, no Firebase controls', (tester) async {
+    testWidgets('legacy session: explains, no Supabase controls', (tester) async {
       final auth = _FakeSecurityAuth(const SecurityStatus(
-        email: 'juan@example.com', emailVerified: true, firebaseSession: false, passwordSignIn: false,
+        email: 'juan@example.com', emailVerified: true, authSession: false, passwordSignIn: false,
       ));
       await pumpAtWidth(tester, _app(auth), width: 390);
       await _settle(tester);
@@ -492,7 +463,7 @@ void main() {
       expect(find.text('NewHarvest#2027'), findsNothing);
     });
 
-    testWidgets('reset password opens the in-app code flow for the account email', (tester) async {
+    testWidgets('reset password opens the emailed-link flow for the account email', (tester) async {
       final auth = _FakeSecurityAuth(_verifiedPassword);
       await pumpAtWidth(tester, _app(auth), width: 390);
       await tester.tap(find.byKey(const Key('security_reset_password')));
@@ -525,7 +496,7 @@ void main() {
       for (final status in [
         _verifiedPassword,
         const SecurityStatus(email: 'a-very-long-address.name@example.com', emailVerified: false,
-            firebaseSession: true, passwordSignIn: true),
+            authSession: true, passwordSignIn: true),
       ]) {
         for (final width in kTestWidths) {
           await pumpAtWidth(tester, _app(_FakeSecurityAuth(status)), width: width);

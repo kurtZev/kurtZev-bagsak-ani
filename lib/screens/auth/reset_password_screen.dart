@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/password_rules.dart';
@@ -77,7 +78,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       setState(() => _done = true);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = passwordResetErrorMessage(e));
+      // AuthProvider's own sentences (old password, too weak, session
+      // ended) are already written for people; others get the general text.
+      setState(() => _error = e is ApiException && e is! NetworkException && e.errorCode == null && e.message.isNotEmpty
+          ? e.message
+          : passwordResetErrorMessage(e));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
