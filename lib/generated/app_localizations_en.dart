@@ -9079,7 +9079,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatNumbersHiddenHint =>
-      'Phone numbers show after the first paid order. This keeps you safe.';
+      'Contact details show after the first paid order. This keeps you safe.';
+
+  @override
+  String get chatContactHiddenWarning =>
+      'For your safety, contact details show after the first paid order.';
 
   @override
   String get sukiBadge => 'Suki';

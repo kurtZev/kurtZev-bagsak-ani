@@ -9131,7 +9131,11 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get chatNumbersHiddenHint =>
-      'Lalabas ang mga numero ng telepono pagkatapos ng unang bayad na order. Para ito sa kaligtasan mo.';
+      'Lalabas ang contact details pagkatapos ng unang bayad na order. Para ito sa kaligtasan mo.';
+
+  @override
+  String get chatContactHiddenWarning =>
+      'Para sa kaligtasan mo, lalabas ang contact details pagkatapos ng unang bayad na order.';
 
   @override
   String get sukiBadge => 'Suki';

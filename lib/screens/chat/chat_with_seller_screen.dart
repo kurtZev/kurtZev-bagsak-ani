@@ -750,17 +750,27 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               ),
               // Until the two have a paid order the server hides phone
               // numbers in messages; say why, once, under the box.
-              if (_contactsVisible == false)
+              // After the user types a number, link or handle the line turns
+              // into a gentle warning. Never a block.
+              if (provider.contactHidden || _contactsVisible == false)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpace.xs),
                   child: Row(
+                    key: const ValueKey('chat-contact-line'),
                     children: [
-                      Icon(Icons.lock_outline_rounded, size: 16, color: AppColors.secondaryText),
+                      Icon(
+                        provider.contactHidden ? Icons.shield_outlined : Icons.lock_outline_rounded,
+                        size: 16,
+                        color: provider.contactHidden ? AppColors.warning : AppColors.secondaryText,
+                      ),
                       const SizedBox(width: AppSpace.xs),
                       Expanded(
                         child: Text(
-                          l10n.chatNumbersHiddenHint,
-                          style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
+                          provider.contactHidden ? l10n.chatContactHiddenWarning : l10n.chatNumbersHiddenHint,
+                          style: TextStyle(
+                            fontSize: AppTextSize.small,
+                            color: provider.contactHidden ? AppColors.primaryText : AppColors.secondaryText,
+                          ),
                         ),
                       ),
                     ],

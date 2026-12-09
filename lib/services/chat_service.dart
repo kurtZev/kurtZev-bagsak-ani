@@ -184,7 +184,10 @@ class ChatService {
   }
 
   /// Send a text message via REST API
-  Future<ChatMessage> sendTextMessage(int conversationId, String content, {int? currentUserId}) async {
+  /// [onContactHidden] runs when the server hid contact details in this
+  /// message (no paid order yet) and asks the app to say so, once.
+  Future<ChatMessage> sendTextMessage(int conversationId, String content,
+      {int? currentUserId, void Function()? onContactHidden}) async {
     try {
       int? resolvedUserId = currentUserId;
       if (resolvedUserId == null) {
@@ -201,6 +204,8 @@ class ChatService {
       );
 
       if (response is Map<String, dynamic>) {
+        final warning = response['contact_warning']?.toString() ?? '';
+        if (warning.isNotEmpty) onContactHidden?.call();
         return ChatMessage.fromJson(response, currentUserId: resolvedUserId);
       }
       throw ApiException(l10n.unexpectedResponseFormatWhenSendingMessage);

@@ -23,6 +23,18 @@ class ChatProvider extends ChangeNotifier {
   StreamSubscription? _typingSub;
   StreamSubscription? _readSub;
   StreamSubscription? _connSub;
+  StreamSubscription? _noticeSub;
+
+  /// True once the server hid contact details the user typed (no paid order
+  /// yet). The screen shows one gentle line; nothing is blocked.
+  bool _contactHidden = false;
+  bool get contactHidden => _contactHidden;
+
+  void _markContactHidden() {
+    if (_contactHidden) return;
+    _contactHidden = true;
+    notifyListeners();
+  }
 
   Timer? _typingDebounceTimer;
   Timer? _remoteTypingTimeoutTimer;
@@ -81,6 +93,11 @@ class ChatProvider extends ChangeNotifier {
 
     // Message stream
     _msgSub = _wsService!.messageStream.listen(_handleIncomingMessage);
+
+    _noticeSub?.cancel();
+    _noticeSub = _wsService!.noticeStream.listen((code) {
+      if (code == 'CONTACT_HIDDEN') _markContactHidden();
+    });
 
     // Typing stream
     _typingSub = _wsService!.typingStream.listen(_handleIncomingTyping);
@@ -257,6 +274,7 @@ class ChatProvider extends ChangeNotifier {
           conversationId,
           trimmed,
           currentUserId: currentUserId,
+          onContactHidden: _markContactHidden,
         );
         final idx = _messages.indexWhere((m) => m.id == tempId);
         if (idx >= 0) {
@@ -337,6 +355,7 @@ class ChatProvider extends ChangeNotifier {
     _typingSub?.cancel();
     _readSub?.cancel();
     _connSub?.cancel();
+    _noticeSub?.cancel();
     _wsService?.dispose();
     super.dispose();
   }

@@ -9152,7 +9152,11 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get chatNumbersHiddenHint =>
-      'Makita ang mga numero sang telepono pagkatapos sang una nga bayad nga order. Para ini sa imo kaluwasan.';
+      'Makita ang contact details pagkatapos sang una nga bayad nga order. Para ini sa imo kaluwasan.';
+
+  @override
+  String get chatContactHiddenWarning =>
+      'Para sa imo kaluwasan, makita ang contact details pagkatapos sang una nga bayad nga order.';
 
   @override
   String get sukiBadge => 'Suki';

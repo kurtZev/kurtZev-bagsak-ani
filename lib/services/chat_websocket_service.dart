@@ -38,11 +38,15 @@ class ChatWebSocketService {
   final _typingController = StreamController<Map<String, dynamic>>.broadcast();
   final _readController = StreamController<List<int>>.broadcast();
   final _connectionStateController = StreamController<bool>.broadcast();
+  final _noticeController = StreamController<String>.broadcast();
 
   Stream<ChatMessage> get messageStream => _messageController.stream;
   Stream<Map<String, dynamic>> get typingStream => _typingController.stream;
   Stream<List<int>> get readStream => _readController.stream;
   Stream<bool> get connectionStateStream => _connectionStateController.stream;
+
+  /// Server notices meant only for this sender, by code (e.g. CONTACT_HIDDEN).
+  Stream<String> get noticeStream => _noticeController.stream;
 
   bool get isConnected => _isConnected;
 
@@ -127,6 +131,9 @@ class ChatWebSocketService {
               .toList();
           _readController.add(ids);
         }
+      } else if (type == 'notice') {
+        final code = data['code']?.toString();
+        if (code != null && code.isNotEmpty) _noticeController.add(code);
       } else if (type == 'connection') {
         debugPrint('[ChatWS] Connected to conversation $conversationId.');
         _reconnectAttempts = 0;
@@ -266,5 +273,6 @@ class ChatWebSocketService {
     _typingController.close();
     _readController.close();
     _connectionStateController.close();
+    _noticeController.close();
   }
 }

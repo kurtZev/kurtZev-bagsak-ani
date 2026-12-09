@@ -15375,8 +15375,14 @@ abstract class AppLocalizations {
   /// No description provided for @chatNumbersHiddenHint.
   ///
   /// In en, this message translates to:
-  /// **'Phone numbers show after the first paid order. This keeps you safe.'**
+  /// **'Contact details show after the first paid order. This keeps you safe.'**
   String get chatNumbersHiddenHint;
+
+  /// No description provided for @chatContactHiddenWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'For your safety, contact details show after the first paid order.'**
+  String get chatContactHiddenWarning;
 
   /// No description provided for @sukiBadge.
   ///
