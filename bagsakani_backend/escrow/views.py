@@ -192,7 +192,10 @@ class RemitView(APIView):
         if seller is None:
             return Response({'detail': 'Sellers only.'}, status=status.HTTP_403_FORBIDDEN)
         open_p = services._pending_payment(seller=seller, purpose=Payment.Purpose.REMIT)
-        return Response({**farmer_cod.status(seller), 'payment': services.payment_json(open_p, request)})
+        from market.models import MarketSettings
+
+        return Response({**farmer_cod.status(seller), 'payment': services.payment_json(open_p, request),
+                         'seat_fee': str(MarketSettings.get().delivery_seat_monthly_fee)})
 
     def post(self, request):
         seller = _seller_or_403(request)
