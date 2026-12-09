@@ -13,6 +13,7 @@ import 'package:bagsak_ani/widgets/state_view.dart';
 
 import '../../models/seller_statement.dart';
 import '../../services/seller_finance_service.dart';
+import '../../widgets/farmer_owes_card.dart';
 
 String _period(SellerStatement s) {
   if (s.periodStart == null || s.periodEnd == null) return '';
@@ -147,6 +148,7 @@ class _SellerStatementsScreenState extends State<SellerStatementsScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpace.lg),
             children: [
+              const FarmerOwesCard(),
               Text(l10n.soaWeekRule, style: context.text.bodySmall),
               const SizedBox(height: AppSpace.md),
               SalesRecordCard(service: _service),

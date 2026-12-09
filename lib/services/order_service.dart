@@ -27,14 +27,18 @@ class TransactionMethod {
   }
 }
 
-/// Payment methods supported at checkout. Only COD is live today.
+/// Payment methods at checkout: cash, or pay to account (ONLINE) when the
+/// server offers it (GET /api/payments/methods/).
 class PaymentMethod {
   static const String cod = 'COD';
+  static const String online = 'ONLINE';
 
   static String label(String value) {
     switch (value) {
       case cod:
         return 'Cash on Delivery';
+      case online:
+        return 'Pay to account';
       default:
         return value;
     }
@@ -130,6 +134,9 @@ class OrderService {
   /// Price drops reported by the server on the most recent [placeOrder] call.
   List<PriceChangeLine> lastPriceSavings = const [];
 
+  /// The `payment` block of the most recent [placeOrder] (pay to account), or null.
+  Map<String, dynamic>? lastPayment;
+
   Future<Order> placeOrder({
     required List<CartItem> items,
     required String transactionMethod,
@@ -141,6 +148,7 @@ class OrderService {
     String meetupDetails = '',
     ResolvedLocation? deliveryLocation,
     Map<String, String>? seenUnitPrices,
+    bool reviewed = false,
   }) async {
     if (items.isEmpty) {
       throw ApiException(l10n.yourOrderMustContainAtLeast);
@@ -149,6 +157,7 @@ class OrderService {
     final body = <String, dynamic>{
       'payment_method': paymentMethod,
       'transaction_method': transactionMethod,
+      'reviewed': reviewed,
       'items': items.map((item) {
         final key = '${item.product.id}:${item.variant?.id ?? ''}';
         final seen = seenUnitPrices?[key];
@@ -185,6 +194,7 @@ class OrderService {
 
     if (response is Map<String, dynamic> && response['order'] != null) {
       lastPriceSavings = PriceChangeLine.fromJsonList(response['price_savings']);
+      lastPayment = response['payment'] is Map ? Map<String, dynamic>.from(response['payment'] as Map) : null;
       final savedOrder = Order.fromJson(response['order'] as Map<String, dynamic>);
       addOrder(savedOrder);
       return savedOrder;

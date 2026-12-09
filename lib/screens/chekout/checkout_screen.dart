@@ -21,6 +21,8 @@ import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/price_change_dialog.dart';
 import '../../widgets/priced_by_weight_notice.dart';
+import '../../repositories/payment_repository.dart';
+import '../payments/pay_to_account_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
@@ -38,8 +40,23 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   // CHECKOUT STATE
-  /// Cash on Delivery is the only supported payment method for now.
+  /// Cash, or pay to account when the server offers it.
   String payment = PaymentMethod.cod;
+
+  /// Where pay-to-account money goes (null: only cash is offered).
+  Map<String, dynamic>? _payTo;
+
+  /// "I checked my order" - fresh goods are picked for the buyer.
+  bool _reviewed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    paymentRepository.methods().then((m) {
+      if (!mounted || m == null || m['online_available'] != true || m['pay_to'] is! Map) return;
+      setState(() => _payTo = Map<String, dynamic>.from(m['pay_to'] as Map));
+    });
+  }
 
   /// How the buyer receives the goods — separate from the payment method.
   String transactionMethod = TransactionMethod.meetUp;
@@ -918,8 +935,30 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
           const SizedBox(height: AppSpace.sm),
 
-          // Cash on Delivery is the only payment method for now.
-          _summaryLine(l10n.payment, l10n.cashOnDelivery),
+          if (_payTo == null)
+            _summaryLine(l10n.payment, l10n.cashOnDelivery)
+          else ...[
+            Text(l10n.payment, style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body)),
+            RadioGroup<String>(
+              groupValue: payment,
+              onChanged: (v) => setState(() => payment = v ?? PaymentMethod.cod),
+              child: Column(children: [
+                RadioListTile<String>(
+                  key: const ValueKey('pay-cash'),
+                  value: PaymentMethod.cod,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.cashOnDelivery),
+                ),
+                RadioListTile<String>(
+                  key: const ValueKey('pay-account'),
+                  value: PaymentMethod.online,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.payToAccount),
+                  subtitle: Text('${_payTo!['collected_by'] ?? ''}'),
+                ),
+              ]),
+            ),
+          ],
           if (hasWeightedItems) ...[
             const SizedBox(height: AppSpace.sm),
             const PricedByWeightNotice(),
@@ -984,10 +1023,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     CartService cart,
     dynamic addresses,
   ) {
-    return SizedBox(
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Material(
+        type: MaterialType.transparency,
+        child: CheckboxListTile(
+          key: const ValueKey('checkout-reviewed'),
+          value: _reviewed,
+          onChanged: (v) => setState(() => _reviewed = v ?? false),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.checkoutReviewedTick, style: context.text.bodyMedium),
+        ),
+      ),
+      SizedBox(
       width: double.infinity,
       child: PressScale(child: ElevatedButton(
-        onPressed: _isPlacingOrder
+        onPressed: _isPlacingOrder || !_reviewed
             ? null
             : () => _placeOrder(cart, addresses),
         style: ElevatedButton.styleFrom(
@@ -1007,7 +1058,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               )
             : Text(l10n.placeOrder),
       )),
-    );
+    ),
+    ]);
   }
 
   // PLACE ORDER
@@ -1085,6 +1137,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           deliveryLocation: _isDelivery ? _deliveryLocation : null,
           meetupDetails: _meetupDetailsController.text.trim(),
           seenUnitPrices: seenUnitPrices.isEmpty ? null : seenUnitPrices,
+          reviewed: _reviewed,
         );
         final savings = orderService.lastPriceSavings;
 
@@ -1093,6 +1146,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         await cart.fetchCart();
 
         if (!mounted) return;
+
+        final pay = orderService.lastPayment;
+        if (payment == PaymentMethod.online && pay != null && pay['pay_to'] is Map) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => PayToAccountScreen(payment: pay)),
+          );
+          return;
+        }
 
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(

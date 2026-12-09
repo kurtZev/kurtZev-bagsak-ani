@@ -1,0 +1,108 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:bagsak_ani/generated/app_localizations.dart';
+import 'package:bagsak_ani/models/product.dart';
+import 'package:bagsak_ani/repositories/payment_repository.dart';
+import 'package:bagsak_ani/repositories/price_repository.dart';
+import 'package:bagsak_ani/screens/payments/pay_to_account_screen.dart';
+import 'package:bagsak_ani/widgets/farmer_owes_card.dart';
+
+class _FakePayments extends PaymentRepository {
+  _FakePayments(this.status);
+  final Map<String, dynamic>? status;
+  @override
+  Future<Map<String, dynamic>?> owed() async => status;
+  @override
+  Future<Map<String, dynamic>> sendProof(int paymentId, String reference, Uint8List receipt) async =>
+      {'payment': {'id': paymentId, 'amount': '200.00', 'transfer_step': 'checking'}};
+}
+
+Widget _app(Widget child) => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: child),
+    );
+
+const _payment = {
+  'id': 7,
+  'amount': '200.00',
+  'reference': 'BA-1234',
+  'transfer_step': 'send_receipt',
+  'pay_to': {
+    'account_name': 'SmartPath Tech',
+    'account_number': '09171112222',
+    'qr_url': '',
+    'instructions': '',
+    'collected_by': 'SmartPath Tech receives this payment for BagsakAni.',
+  },
+};
+
+void main() {
+  testWidgets('pay to account shows where to send the money and who receives it', (tester) async {
+    await tester.pumpWidget(_app(const PayToAccountScreen(payment: _payment)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('SmartPath Tech, 09171112222'), findsOneWidget);
+    expect(find.textContaining('for BagsakAni'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pay-reference')), findsOneWidget);
+    // No receipt yet: it asks for one instead of sending.
+    await tester.enterText(find.byKey(const ValueKey('pay-reference')), '1234567890');
+    await tester.tap(find.byKey(const ValueKey('pay-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add a photo of the receipt'), findsNWidgets(2));
+  });
+
+  testWidgets('a sent receipt shows that staff are checking', (tester) async {
+    await tester.pumpWidget(_app(PayToAccountScreen(
+        payment: Map<String, dynamic>.from(_payment)..['transfer_step'] = 'checking')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pay-checking')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pay-submit')), findsNothing);
+  });
+
+  testWidgets('farmer sees what he owes and that cash orders are paused', (tester) async {
+    await tester.pumpWidget(_app(FarmerOwesCard(
+        repository: _FakePayments({'owed': '1100.00', 'blocked': true, 'seat_fee': '300.00'}))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('You owe BagsakAni'), findsOneWidget);
+    expect(find.text('Cash orders are paused until you pay.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('farmer-pay-owed')), findsOneWidget);
+    expect(find.byKey(const ValueKey('farmer-pay-seat')), findsOneWidget);
+  });
+
+  testWidgets('a farmer who owes nothing sees only the delivery seat', (tester) async {
+    await tester.pumpWidget(_app(FarmerOwesCard(
+        repository: _FakePayments({'owed': '0.00', 'blocked': false, 'seat_fee': '300.00'}))));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('farmer-pay-owed')), findsNothing);
+    expect(find.byKey(const ValueKey('farmer-pay-seat')), findsOneWidget);
+  });
+
+  test('price hint reads the server shape: retail, SRP max and the guide', () {
+    final h = PriceHint.fromJson({
+      'retail': {'low': '60.00', 'high': '120.00', 'unit': 'kg', 'date': '2026-12-08'},
+      'suggested_farm_price': {'low': '66.42', 'high': '66.42', 'price': '66.42', 'farmgate': '44.03',
+                               'you_keep': '59.78', 'unit': 'kg'},
+      'ceiling': {'max': '90.00', 'unit': 'kg'},
+      'stale': false,
+    });
+    expect(h.daHigh, 120);
+    expect(h.ceiling, 90);
+    expect(h.farmgate, 44.03);
+    expect(h.suggested, 66.42);
+    expect(h.youKeep, 59.78);
+  });
+
+  test('product reads market compare and the condition note', () {
+    final p = Product.fromJson({
+      'id': 1, 'name': 'Tomato', 'price': '66.00', 'unit': 'kg', 'quantity': '10',
+      'condition_note': 'Small, some marks',
+      'market_compare': {'market_price': '100.00', 'unit': 'kg', 'you_save': '34.00'},
+    });
+    expect(p.conditionNote, 'Small, some marks');
+    expect(p.marketPrice, 100);
+    expect(p.marketSave, 34);
+  });
+}
