@@ -65,8 +65,42 @@ class SellerFinanceService {
     return data['url']?.toString() ?? '';
   }
 
+  /// The farm's Sales record for a month ('MONTH', '2026-11') or a year
+  /// ('YEAR', '2026'): totals, the check code, and a 5-minute PDF link.
+  Future<SalesRecordResult> salesRecord(String period, String value) async {
+    final data = _map(await _api.post('/api/statements/sales-record/', body: {'period': period, 'value': value}));
+    return SalesRecordResult.fromJson(data);
+  }
+
   static Map<String, dynamic> _map(dynamic value) =>
       value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
 }
 
 final SellerFinanceService sellerFinanceService = SellerFinanceService();
+
+class SalesRecordResult {
+  const SalesRecordResult({
+    required this.code,
+    required this.period,
+    required this.totalSales,
+    required this.completedOrders,
+    required this.pdfUrl,
+    required this.verifyUrl,
+  });
+
+  final String code;
+  final String period;
+  final double totalSales;
+  final int completedOrders;
+  final String pdfUrl;
+  final String verifyUrl;
+
+  factory SalesRecordResult.fromJson(Map<String, dynamic> j) => SalesRecordResult(
+        code: j['code']?.toString() ?? '',
+        period: j['period']?.toString() ?? '',
+        totalSales: double.tryParse(j['total_sales']?.toString() ?? '') ?? 0,
+        completedOrders: int.tryParse(j['completed_orders']?.toString() ?? '') ?? 0,
+        pdfUrl: j['pdf_url']?.toString() ?? '',
+        verifyUrl: j['verify_url']?.toString() ?? '',
+      );
+}

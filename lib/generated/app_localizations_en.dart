@@ -9159,4 +9159,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get goodsPhotosNotNow =>
       'Photos cannot load right now. Please try again later.';
+
+  @override
+  String get salesRecordTitle => 'Sales record';
+
+  @override
+  String get salesRecordHint =>
+      'A paper of your sales in BagsakAni, with a check code. Show it when you apply for a farm loan (like Landbank or ACPC) or a government farm program.';
+
+  @override
+  String get salesRecordLastMonth => 'Last month';
+
+  @override
+  String get salesRecordThisYear => 'This year';
+
+  @override
+  String get salesRecordLastYear => 'Last year';
+
+  @override
+  String salesRecordSummary(String period, String total, int orders) {
+    return '$period: $total from $orders completed orders';
+  }
+
+  @override
+  String salesRecordCode(String code) {
+    return 'Check code: $code';
+  }
+
+  @override
+  String salesRecordCheckAt(String url) {
+    return 'The lender or MAO can check it at $url';
+  }
+
+  @override
+  String get salesRecordCouldNot =>
+      'Could not make the Sales record. Please try again.';
 }

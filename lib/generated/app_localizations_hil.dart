@@ -9232,4 +9232,39 @@ class AppLocalizationsHil extends AppLocalizations {
   @override
   String get goodsPhotosNotNow =>
       'Indi ma-load ang mga litrato subong. Tilawi liwat sa ulihi.';
+
+  @override
+  String get salesRecordTitle => 'Rekord sang baligya';
+
+  @override
+  String get salesRecordHint =>
+      'Papel sang imo baligya sa BagsakAni, may check code. Ipakita ini kon magpautang ka para sa uma (pareho sang Landbank ukon ACPC) ukon sa programa sang gobyerno para sa mangunguma.';
+
+  @override
+  String get salesRecordLastMonth => 'Sang nagligad nga bulan';
+
+  @override
+  String get salesRecordThisYear => 'Subong nga tuig';
+
+  @override
+  String get salesRecordLastYear => 'Sang nagligad nga tuig';
+
+  @override
+  String salesRecordSummary(String period, String total, int orders) {
+    return '$period: $total halin sa $orders natapos nga order';
+  }
+
+  @override
+  String salesRecordCode(String code) {
+    return 'Check code: $code';
+  }
+
+  @override
+  String salesRecordCheckAt(String url) {
+    return 'Masusi ini sang nagapautang ukon sang MAO sa $url';
+  }
+
+  @override
+  String get salesRecordCouldNot =>
+      'Indi nahimo ang rekord sang baligya. Tilawi liwat.';
 }

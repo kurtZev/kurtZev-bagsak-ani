@@ -8,6 +8,7 @@ import 'package:bagsak_ani/utils/dates.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import 'package:bagsak_ani/widgets/sales_record_card.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 
 import '../../models/seller_statement.dart';
@@ -148,6 +149,7 @@ class _SellerStatementsScreenState extends State<SellerStatementsScreen> {
             children: [
               Text(l10n.soaWeekRule, style: context.text.bodySmall),
               const SizedBox(height: AppSpace.md),
+              SalesRecordCard(service: _service),
               if (data.currentWeek != null) ...[
                 Text(l10n.soaThisWeek, style: context.text.titleMedium),
                 const SizedBox(height: AppSpace.sm),

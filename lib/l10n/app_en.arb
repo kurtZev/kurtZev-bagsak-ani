@@ -4719,5 +4719,41 @@
   },
   "goodsPickupPhotoWaiting": "Pickup photo: not yet",
   "goodsHandoverPhotoWaiting": "Hand-over photo: not yet",
-  "goodsPhotosNotNow": "Photos cannot load right now. Please try again later."
+  "goodsPhotosNotNow": "Photos cannot load right now. Please try again later.",
+  "salesRecordTitle": "Sales record",
+  "salesRecordHint": "A paper of your sales in BagsakAni, with a check code. Show it when you apply for a farm loan (like Landbank or ACPC) or a government farm program.",
+  "salesRecordLastMonth": "Last month",
+  "salesRecordThisYear": "This year",
+  "salesRecordLastYear": "Last year",
+  "salesRecordSummary": "{period}: {total} from {orders} completed orders",
+  "@salesRecordSummary": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "orders": {
+        "type": "int"
+      }
+    }
+  },
+  "salesRecordCode": "Check code: {code}",
+  "@salesRecordCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "salesRecordCheckAt": "The lender or MAO can check it at {url}",
+  "@salesRecordCheckAt": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "salesRecordCouldNot": "Could not make the Sales record. Please try again."
 }

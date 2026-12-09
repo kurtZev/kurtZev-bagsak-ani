@@ -2562,5 +2562,14 @@
   "goodsHandedOverAt": "Naiabot {time}",
   "goodsPickupPhotoWaiting": "Litrato sa pagkuha: wala pa",
   "goodsHandoverPhotoWaiting": "Litrato sa pag-abot: wala pa",
-  "goodsPhotosNotNow": "Hindi ma-load ang mga litrato ngayon. Subukan ulit mamaya."
+  "goodsPhotosNotNow": "Hindi ma-load ang mga litrato ngayon. Subukan ulit mamaya.",
+  "salesRecordTitle": "Rekord ng benta",
+  "salesRecordHint": "Papel ng benta mo sa BagsakAni, may check code. Ipakita ito kapag humiram ka ng pang-sakahang loan (gaya ng Landbank o ACPC) o sa programa ng gobyerno para sa magsasaka.",
+  "salesRecordLastMonth": "Nakaraang buwan",
+  "salesRecordThisYear": "Ngayong taon",
+  "salesRecordLastYear": "Nakaraang taon",
+  "salesRecordSummary": "{period}: {total} mula sa {orders} natapos na order",
+  "salesRecordCode": "Check code: {code}",
+  "salesRecordCheckAt": "Masusuri ito ng nagpapautang o ng MAO sa {url}",
+  "salesRecordCouldNot": "Hindi nagawa ang rekord ng benta. Subukan ulit."
 }

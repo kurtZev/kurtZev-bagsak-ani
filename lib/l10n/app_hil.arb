@@ -2441,5 +2441,14 @@
   "goodsHandedOverAt": "Nahatag {time}",
   "goodsPickupPhotoWaiting": "Litrato sa pagkuha: wala pa",
   "goodsHandoverPhotoWaiting": "Litrato sa paghatag: wala pa",
-  "goodsPhotosNotNow": "Indi ma-load ang mga litrato subong. Tilawi liwat sa ulihi."
+  "goodsPhotosNotNow": "Indi ma-load ang mga litrato subong. Tilawi liwat sa ulihi.",
+  "salesRecordTitle": "Rekord sang baligya",
+  "salesRecordHint": "Papel sang imo baligya sa BagsakAni, may check code. Ipakita ini kon magpautang ka para sa uma (pareho sang Landbank ukon ACPC) ukon sa programa sang gobyerno para sa mangunguma.",
+  "salesRecordLastMonth": "Sang nagligad nga bulan",
+  "salesRecordThisYear": "Subong nga tuig",
+  "salesRecordLastYear": "Sang nagligad nga tuig",
+  "salesRecordSummary": "{period}: {total} halin sa {orders} natapos nga order",
+  "salesRecordCode": "Check code: {code}",
+  "salesRecordCheckAt": "Masusi ini sang nagapautang ukon sang MAO sa {url}",
+  "salesRecordCouldNot": "Indi nahimo ang rekord sang baligya. Tilawi liwat."
 }

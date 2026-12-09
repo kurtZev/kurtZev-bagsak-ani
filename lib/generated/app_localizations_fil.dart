@@ -9211,4 +9211,39 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get goodsPhotosNotNow =>
       'Hindi ma-load ang mga litrato ngayon. Subukan ulit mamaya.';
+
+  @override
+  String get salesRecordTitle => 'Rekord ng benta';
+
+  @override
+  String get salesRecordHint =>
+      'Papel ng benta mo sa BagsakAni, may check code. Ipakita ito kapag humiram ka ng pang-sakahang loan (gaya ng Landbank o ACPC) o sa programa ng gobyerno para sa magsasaka.';
+
+  @override
+  String get salesRecordLastMonth => 'Nakaraang buwan';
+
+  @override
+  String get salesRecordThisYear => 'Ngayong taon';
+
+  @override
+  String get salesRecordLastYear => 'Nakaraang taon';
+
+  @override
+  String salesRecordSummary(String period, String total, int orders) {
+    return '$period: $total mula sa $orders natapos na order';
+  }
+
+  @override
+  String salesRecordCode(String code) {
+    return 'Check code: $code';
+  }
+
+  @override
+  String salesRecordCheckAt(String url) {
+    return 'Masusuri ito ng nagpapautang o ng MAO sa $url';
+  }
+
+  @override
+  String get salesRecordCouldNot =>
+      'Hindi nagawa ang rekord ng benta. Subukan ulit.';
 }

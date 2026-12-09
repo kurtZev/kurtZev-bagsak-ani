@@ -15509,6 +15509,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Photos cannot load right now. Please try again later.'**
   String get goodsPhotosNotNow;
+
+  /// No description provided for @salesRecordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales record'**
+  String get salesRecordTitle;
+
+  /// No description provided for @salesRecordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A paper of your sales in BagsakAni, with a check code. Show it when you apply for a farm loan (like Landbank or ACPC) or a government farm program.'**
+  String get salesRecordHint;
+
+  /// No description provided for @salesRecordLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get salesRecordLastMonth;
+
+  /// No description provided for @salesRecordThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get salesRecordThisYear;
+
+  /// No description provided for @salesRecordLastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Last year'**
+  String get salesRecordLastYear;
+
+  /// No description provided for @salesRecordSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{period}: {total} from {orders} completed orders'**
+  String salesRecordSummary(String period, String total, int orders);
+
+  /// No description provided for @salesRecordCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Check code: {code}'**
+  String salesRecordCode(String code);
+
+  /// No description provided for @salesRecordCheckAt.
+  ///
+  /// In en, this message translates to:
+  /// **'The lender or MAO can check it at {url}'**
+  String salesRecordCheckAt(String url);
+
+  /// No description provided for @salesRecordCouldNot.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not make the Sales record. Please try again.'**
+  String get salesRecordCouldNot;
 }
 
 class _AppLocalizationsDelegate
