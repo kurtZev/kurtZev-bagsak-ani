@@ -30,6 +30,7 @@
   // CRON_SECRET, FIREBASE_SERVICE_ACCOUNT_JSON, ...) go in with `secret put`.
   "vars": {
     "DEBUG": "False",
+    "BACKEND_INSTANCES": "1",
     "TIME_ZONE": "Asia/Manila",
     "BAGSAKANI_SUPERADMIN_EMAIL": "sptech.corp@gmail.com",
     "ALLOWED_HOSTS": "bagsakani-api.smartpathtech.app,bagsakani-api.sptech-corp.workers.dev,container,localhost",

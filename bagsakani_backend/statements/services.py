@@ -31,7 +31,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
-from django.core.cache import cache
+from django.core.cache import caches
 from django.db import IntegrityError, transaction
 from django.db.models import Q, Sum
 from django.utils import timezone
@@ -470,7 +470,7 @@ def catch_up(*, trigger=StatementGenerationRun.Trigger.AUTO, user=None, now=None
     if not force:
         if not FinancialSettings.load().auto_generate:
             return []
-        if not cache.add(CATCH_UP_CACHE_KEY, 1, CATCH_UP_INTERVAL_SECONDS):
+        if not caches['shared'].add(CATCH_UP_CACHE_KEY, 1, CATCH_UP_INTERVAL_SECONDS):
             return []
     runs = []
     record_reversals()

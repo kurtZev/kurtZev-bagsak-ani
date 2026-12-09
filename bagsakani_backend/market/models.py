@@ -216,13 +216,17 @@ class MarketSettings(models.Model):
         return 'Market settings'
 
     def save(self, *args, **kwargs):
+        from config.request_memo import forget
+
         self.pk = 1
         super().save(*args, **kwargs)
+        forget('market_settings')
 
     @classmethod
     def get(cls):
-        obj, _ = cls.objects.get_or_create(pk=1)
-        return obj
+        from config.request_memo import get_or_load
+
+        return get_or_load('market_settings', lambda: cls.objects.get_or_create(pk=1)[0])
 
 
 class BuyerProfile(models.Model):

@@ -16,7 +16,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.tokens import default_token_generator
-from django.core.cache import cache
+from django.core.cache import caches
 from django.core.mail import send_mail
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponse
@@ -110,7 +110,7 @@ class PortalLoginView(auth_views.LoginView):
         return f"producers-portal-login:{self.request.META.get('REMOTE_ADDR', '')}:{email}"
 
     def post(self, request, *args, **kwargs):
-        if cache.get(self._key(), 0) >= self.MAX_FAILURES:
+        if caches['shared'].get(self._key(), 0) >= self.MAX_FAILURES:
             form = self.get_form()
             form.add_error(None, 'Too many tries. Wait 15 minutes, then try again.')
             return self.render_to_response(self.get_context_data(form=form), status=429)
@@ -118,7 +118,8 @@ class PortalLoginView(auth_views.LoginView):
 
     def form_invalid(self, form):
         key = self._key()
-        cache.set(key, cache.get(key, 0) + 1, self.WINDOW)
+        shared = caches['shared']
+        shared.set(key, shared.get(key, 0) + 1, self.WINDOW)
         return super().form_invalid(form)
 
     def get_default_redirect_url(self):

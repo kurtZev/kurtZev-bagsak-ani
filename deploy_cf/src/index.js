@@ -20,6 +20,19 @@ export class Backend extends Container {
 
 const backend = (env) => getContainer(env.BACKEND, 'main');
 
+// Live chat (WebSocket + its REST calls) and timed jobs always use 'main':
+// without Redis, a chat message only reaches people connected to the same
+// copy. Everything else may spread over BACKEND_INSTANCES copies (default 1,
+// i.e. exactly as before). Raise it together with max_instances in
+// wrangler.jsonc.
+const PINNED = ['/ws/', '/api/chat/'];
+const backendFor = (env, pathname) => {
+  const copies = Math.max(1, parseInt(env.BACKEND_INSTANCES || '1', 10) || 1);
+  if (copies === 1 || PINNED.some((p) => pathname.startsWith(p))) return backend(env);
+  const pick = Math.floor(Math.random() * copies);
+  return getContainer(env.BACKEND, pick === 0 ? 'main' : `web-${pick}`);
+};
+
 // Cron expression (UTC) -> Django job in config/cron.py.
 const SCHEDULE = {
   '0 2,7 * * *': 'fetch-prices',          // 10:00 and 15:00 Manila (DA posts mid-morning)
@@ -35,7 +48,7 @@ export default {
     if (url.pathname.startsWith('/internal/')) {
       return new Response('Not found', { status: 404 });
     }
-    return backend(env).fetch(request);
+    return backendFor(env, url.pathname).fetch(request);
   },
 
   async scheduled(event, env, ctx) {

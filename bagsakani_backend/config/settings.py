@@ -95,6 +95,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # One read of MarketSettings per request (config/request_memo.py).
+    'config.request_memo.RequestMemoMiddleware',
     # Serves STATIC_ROOT itself, so the admin and the DRF browsable API keep
     # their CSS under DEBUG=False, where config.urls stops serving static.
     # Uploads are unaffected -- those go to Supabase Storage (see STORAGES).
@@ -998,6 +1000,15 @@ else:
         'LOCATION': 'bagsakani-throttle',
         'OPTIONS': {'MAX_ENTRIES': 200000},
     }
+
+# Small counters every server copy must agree on (portal sign-in lockout, the
+# statement catch-up gate). Same store as the rate limits, under its own
+# prefix. In tests it is the default cache's own store, so a test's
+# cache.clear() resets these counters too.
+if 'test' in sys.argv:
+    CACHES['shared'] = dict(CACHES['default'])
+else:
+    CACHES['shared'] = {**CACHES['throttle'], 'KEY_PREFIX': 'bagsakani-shared'}
 
 
 
