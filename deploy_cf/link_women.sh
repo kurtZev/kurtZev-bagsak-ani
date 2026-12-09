@@ -2,8 +2,10 @@
 # Switches on the SmartPath Women <-> BagsakAni link in one step.
 # Run it yourself in Terminal:   bash ~/bagsakani/deploy_cf/link_women.sh
 #
-# 1. Makes a new shared key and saves it in SmartPath Women (Supabase secret
-#    BAGSAKANI_KEY, project tfqlrqalkbtmjfpqizdt).
+# 1. Makes a new shared key and saves it in SmartPath Women: GitHub secret
+#    BAGSAKANI_KEY on sptechcorp/smartpath-women, then the "bagsakani-key"
+#    task of its Supabase admin workflow copies it into the edge function
+#    (this Mac's Supabase login cannot reach the Women project).
 # 2. Saves the same key in BagsakAni's server (Cloudflare secret
 #    WOMEN_BAGSAKANI_KEY on the Worker bagsakani-api).
 # 3. Restarts BagsakAni's server so it reads the key (re-tags the running
@@ -14,12 +16,17 @@ set -euo pipefail
 cd "$(dirname "$0")"
 CF_HOME="$HOME/.cf-sptech"
 export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
-command -v supabase >/dev/null || { echo "Install the Supabase CLI first (brew install supabase/tap/supabase)."; exit 1; }
+T="$(gh auth token --user sptechcorp 2>/dev/null || true)"
+[ -n "$T" ] || { echo "GitHub login sptechcorp not found (gh auth login)."; exit 1; }
 docker info >/dev/null 2>&1 || { echo "Start colima first:  colima start"; exit 1; }
 
 K="$(openssl rand -base64 36 | tr -d '/+=\n' | cut -c1-40)"
-supabase secrets set --project-ref tfqlrqalkbtmjfpqizdt \
-  --env-file <(printf 'BAGSAKANI_KEY=%s\n' "$K") >/dev/null
+printf '%s' "$K" | GH_TOKEN="$T" gh secret set BAGSAKANI_KEY -R sptechcorp/smartpath-women >/dev/null
+GH_TOKEN="$T" gh workflow run supabase-admin.yml -R sptechcorp/smartpath-women --ref main -f task=bagsakani-key >/dev/null
+sleep 8
+RUN="$(GH_TOKEN="$T" gh run list -R sptechcorp/smartpath-women -w supabase-admin.yml -L 1 --json databaseId --jq '.[0].databaseId')"
+GH_TOKEN="$T" gh run watch "$RUN" -R sptechcorp/smartpath-women --exit-status >/dev/null \
+  || { unset K; echo "Women did not take the key (GitHub run $RUN). Nothing changed on BagsakAni."; exit 1; }
 echo "1/3 Saved the key in SmartPath Women."
 printf '%s' "$K" | HOME="$CF_HOME" npx wrangler secret put WOMEN_BAGSAKANI_KEY >/dev/null
 unset K
