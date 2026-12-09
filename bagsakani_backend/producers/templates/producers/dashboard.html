@@ -1,0 +1,30 @@
+{% extends "producers/base.html" %}
+{% block title %}Monthly summary{% endblock %}
+{% block content %}
+<h1>{{ scope }}: {{ s.month }}</h1>
+<form method="get" class="card row">
+  <div><label for="month">Month</label><input type="month" id="month" name="month" value="{{ s.month_value }}"></div>
+  {% if towns %}<div><label for="town">Town</label><select id="town" name="town"><option value="">All towns</option>{% for t in towns %}<option value="{{ t.pk }}" {% if town_id == t.pk|stringformat:"s" %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>{% endif %}
+  <button class="btn primary">Show</button>
+</form>
+<p class="muted">Totals only. No farmer, buyer or single farm is shown. Counts orders completed in the BagsakAni app.</p>
+<div class="stats">
+  <div class="card"><b>{{ s.farmers_onboarded }}</b>Farmers onboarded</div>
+  <div class="card"><b>{{ s.farmers_verified }}</b>Farmers verified ({{ s.farmers_verified_new }} new)</div>
+  <div class="card"><b>{{ s.active_stores }}</b>Active stores</div>
+  <div class="card"><b>{{ s.completed_orders }}</b>Orders completed</div>
+  <div class="card"><b>PHP {{ s.sales_pesos }}</b>Sales in the app</div>
+</div>
+<p class="row" style="justify-content:flex-start">
+  <a class="btn plain" href="?month={{ s.month_value }}{% if town_id %}&town={{ town_id }}{% endif %}&format=csv">Download CSV</a>
+  <a class="btn plain" href="?month={{ s.month_value }}{% if town_id %}&town={{ town_id }}{% endif %}&format=pdf">Download summary (PDF)</a>
+</p>
+<h2>Top products</h2>
+<table>
+  <tr><th>Product</th><th>Quantity</th><th>Sales</th><th>Average price</th><th>Farms</th><th>Compared with DA price</th></tr>
+  {% for p in s.top_products %}
+  <tr><td>{{ p.product }}</td><td>{{ p.quantity }} {{ p.unit }}</td><td>PHP {{ p.amount }}</td><td>{{ p.average_price }}/{{ p.unit }}</td><td>{{ p.farms }}</td>
+    <td>{% if p.da %}{{ p.da.diff_percent|stringformat:"+d" }}% (DA {{ p.da.da_high }}/{{ p.da.da_unit }}, {{ p.da.label }}){% else %}<span class="muted">No recent DA price here</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="muted">No orders completed in the app this month.</td></tr>{% endfor %}
+</table>
+{% endblock %}

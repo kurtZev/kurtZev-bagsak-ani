@@ -341,6 +341,106 @@ def registry_template(request):
     return response
 
 
+# Monthly summary, town ranking, assisted onboarding ----------------------
+
+def _scope_label(request):
+    if request.portal == 'mao':
+        return request.mao.scope_name, request.mao.get_level_display()
+    return 'All towns', 'BagsakAni'
+
+
+def _dashboard(request):
+    """Numbers for the office's area for one month; ?format=csv or pdf to download."""
+    from admin_ui.reports import csv_response
+
+    from .. import town_summary
+
+    start = town_summary.month_start(request.GET.get('month'))
+    towns = _scoped_towns(request)
+    if request.portal == 'ops' and request.GET.get('town', '').isdigit():
+        towns = towns.filter(pk=int(request.GET['town']))
+    scope, office = _scope_label(request)
+    if request.portal == 'ops' and towns.count() == 1:
+        scope, office = str(towns.first()), 'Municipality'
+    s = town_summary.summary(towns, start)
+    fmt = request.GET.get('format')
+    slug = f"bagsakani-summary-{s['month_value']}"
+    if fmt == 'csv':
+        return csv_response(f'{slug}.csv', town_summary.csv_sections(scope, s))
+    if fmt == 'pdf':
+        response = HttpResponse(town_summary.summary_pdf(scope, office, s), content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename="{slug}.pdf"'
+        return response
+    return render(request, 'producers/dashboard.html', {
+        's': s, 'scope': scope, 'ns': _ns(request), 'portal': request.portal, 'mao': getattr(request, 'mao', None),
+        'towns': _scoped_towns(request).order_by('name')[:500] if request.portal == 'ops' else None,
+        'town_id': request.GET.get('town', ''),
+    })
+
+
+def _ranking(request):
+    from admin_ui.reports import csv_response
+
+    from .. import town_summary
+
+    start = town_summary.month_start(request.GET.get('month'))
+    towns = town_summary.ranking_towns(getattr(request, 'mao', None), request.GET.get('province', ''))
+    rows = town_summary.ranking(towns.order_by('name')[:300], start)
+    if request.GET.get('format') == 'csv':
+        return csv_response(f"bagsakani-town-ranking-{start:%Y-%m}.csv", [{
+            'title': f'Towns by farmers on BagsakAni, {start:%B %Y}',
+            'columns': ['Rank', 'Town', 'Province', 'Farmers verified', 'Farmers onboarded', 'Active stores'],
+            'rows': [[r['rank'], r['town'], r['province'], r['farmers_verified'], r['farmers_onboarded'],
+                      r['active_stores']] for r in rows]}])
+    return render(request, 'producers/ranking.html', {
+        'rows': rows, 'month': start.strftime('%B %Y'), 'month_value': start.strftime('%Y-%m'),
+        'ns': _ns(request), 'portal': request.portal, 'mao': getattr(request, 'mao', None),
+        'provinces': Province.objects.order_by('name') if request.portal == 'ops' else None,
+        'province': request.GET.get('province', ''),
+    })
+
+
+def _assisted(request):
+    """Start a store for a farmer; the farmer confirms it on their own account."""
+    from .. import assisted
+    from ..models import AssistedStore
+
+    towns = _scoped_towns(request)
+    if request.method == 'POST':
+        town = towns.filter(pk=request.POST.get('municipality') or 0).first()
+        if request.POST.get('do') == 'cancel':
+            store = AssistedStore.objects.filter(pk=request.POST.get('id') or 0, municipality__in=towns,
+                                                 status=AssistedStore.Status.STARTED).first()
+            if store:
+                store.status = AssistedStore.Status.CANCELLED
+                store.save(update_fields=['status'])
+                messages.success(request, 'Cancelled.')
+            return redirect(f'{_ns(request)}:assisted')
+        rows = [{'name': request.POST.get(f'name{i}', ''), 'unit': request.POST.get(f'unit{i}', 'kg'),
+                 'price': request.POST.get(f'price{i}', ''), 'quantity': request.POST.get(f'qty{i}', '0'),
+                 'commodity_id': request.POST.get(f'commodity{i}', '')} for i in range(1, assisted.MAX_PRODUCTS + 1)]
+        if town is None:
+            messages.error(request, 'Choose the town.')
+        else:
+            try:
+                store = assisted.start(town, request.user, farmer_name=request.POST.get('farmer_name', ''),
+                                       shop_name=request.POST.get('shop_name', ''),
+                                       farmer_phone=request.POST.get('farmer_phone', ''),
+                                       barangay=request.POST.get('barangay', ''), products=rows)
+                messages.success(request, f'Store started. Give the farmer this code: {store.code}')
+                return redirect(f'{_ns(request)}:assisted')
+            except assisted.AssistedError as exc:
+                messages.error(request, str(exc))
+    from catalog.models import Commodity
+
+    stores = AssistedStore.objects.filter(municipality__in=towns).select_related('municipality')[:200]
+    return render(request, 'producers/assisted.html', {
+        'stores': [(st, assisted.sms_link(st) if st.farmer_phone else '') for st in stores],
+        'towns': towns.order_by('name')[:500], 'commodities': Commodity.objects.order_by('name_en')[:1000],
+        'slots': range(1, 6), 'ns': _ns(request), 'portal': request.portal, 'mao': getattr(request, 'mao', None),
+    })
+
+
 # MAO portal --------------------------------------------------------------
 
 mao_queue = mao_required(_queue)
@@ -350,6 +450,9 @@ mao_file = mao_required(_file)
 mao_registry = mao_required(_registry)
 mao_producers = mao_required(_producers)
 mao_prices = mao_required(_prices)
+mao_dashboard = mao_required(_dashboard)
+mao_ranking = mao_required(_ranking)
+mao_assisted = mao_required(_assisted)
 
 # Super admin backup -------------------------------------------------------
 
@@ -360,6 +463,9 @@ ops_file = ops_required(_file)
 ops_registry = ops_required(_registry)
 ops_producers = ops_required(_producers)
 ops_prices = ops_required(_prices)
+ops_dashboard = ops_required(_dashboard)
+ops_ranking = ops_required(_ranking)
+ops_assisted = ops_required(_assisted)
 
 
 @ops_required

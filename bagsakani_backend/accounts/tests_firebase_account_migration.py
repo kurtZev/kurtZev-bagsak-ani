@@ -183,6 +183,18 @@ class ExistingAccountMigrationTests(APITestCase):
         Message.objects.create(conversation=as_farmer, sender=maria, content='How many eggs left?')
         ContactShareAttempt.objects.create(user=juan, conversation=as_buyer, kind='phone')
 
+        import datetime
+
+        from producers.models import AssistedStore, Municipality
+        from statements.models import SalesRecord
+
+        SalesRecord.objects.create(code='BA-TEST-TEST-TEST', period_kind='MONTH', period_start=datetime.date(2026, 11, 1),
+                                   period_end=datetime.date(2026, 11, 30), as_of=timezone.now(), farm_name='Juan Farm',
+                                   created_by=juan)
+        town = Municipality.objects.create(name='Dingle', province='Iloilo')
+        AssistedStore.objects.create(code='TESTCODE', municipality=town, created_by=juan, confirmed_by=juan,
+                                     farmer_name='Juan', shop_name='Juan Farm')
+
         from assistant.models import AIConversation
         AIConversation.objects.create(user=juan, title='Who sells rice?')
 

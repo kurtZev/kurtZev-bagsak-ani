@@ -481,3 +481,40 @@ class LocalPriceReport(models.Model):
 
     def __str__(self):
         return f'{self.commodity} {self.market_name} {self.observed_on}'
+
+
+class AssistedStore(models.Model):
+    """
+    A store listing an agriculture office starts for a farmer (assisted
+    onboarding). Nothing goes live until the farmer opens it on their own
+    account and confirms it with the code; then the shop and its products are
+    made under the farmer's account, and the usual seller approval applies.
+    """
+
+    class Status(models.TextChoices):
+        STARTED = 'STARTED', _('Waiting for the farmer to confirm')
+        CONFIRMED = 'CONFIRMED', _('Confirmed by the farmer')
+        CANCELLED = 'CANCELLED', _('Cancelled')
+
+    code = models.CharField(max_length=12, unique=True)
+    municipality = models.ForeignKey(Municipality, on_delete=models.PROTECT, related_name='assisted_stores')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    farmer_name = models.CharField(max_length=200)
+    farmer_phone = models.CharField(max_length=20, blank=True, default='')
+    shop_name = models.CharField(max_length=200)
+    barangay = models.CharField(max_length=120, blank=True, default='')
+    # [{name, unit, price, quantity, commodity_id}]
+    products = models.JSONField(default=list, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.STARTED, db_index=True)
+    confirmed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='+')
+    seller = models.ForeignKey('sellers.SellerProfile', on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name='assisted_stores')
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.shop_name} ({self.municipality}) [{self.status}]'

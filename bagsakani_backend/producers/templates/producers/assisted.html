@@ -1,0 +1,34 @@
+{% extends "producers/base.html" %}
+{% block title %}Start a store for a farmer{% endblock %}
+{% block content %}
+<h1>Start a store for a farmer</h1>
+<p class="muted">Fill this in with the farmer. Nothing is shown to buyers until the farmer opens it on their own BagsakAni account and confirms it with the code.</p>
+<form method="post" class="card">{% csrf_token %}
+  <label for="municipality">Town</label>
+  <select id="municipality" name="municipality">{% for t in towns %}<option value="{{ t.pk }}">{{ t }}</option>{% endfor %}</select>
+  <label for="farmer_name">Farmer's name</label><input id="farmer_name" name="farmer_name" required>
+  <label for="farmer_phone">Farmer's mobile number (to text the code from your phone)</label><input id="farmer_phone" name="farmer_phone" inputmode="tel">
+  <label for="shop_name">Store name</label><input id="shop_name" name="shop_name" required>
+  <label for="barangay">Barangay</label><input id="barangay" name="barangay">
+  <h2>Products (up to 5)</h2>
+  {% for i in slots %}
+  <div class="row" style="justify-content:flex-start;align-items:flex-end">
+    <div><label for="commodity{{ i }}">Kind</label><select id="commodity{{ i }}" name="commodity{{ i }}"><option value="">-</option>{% for c in commodities %}<option value="{{ c.pk }}">{{ c.name_en }}</option>{% endfor %}</select></div>
+    <div><label for="name{{ i }}">Name</label><input id="name{{ i }}" name="name{{ i }}" style="max-width:200px"></div>
+    <div><label for="price{{ i }}">Price (PHP)</label><input id="price{{ i }}" name="price{{ i }}" inputmode="decimal" style="max-width:110px"></div>
+    <div><label for="unit{{ i }}">Per</label><input id="unit{{ i }}" name="unit{{ i }}" value="kg" style="max-width:80px"></div>
+    <div><label for="qty{{ i }}">Quantity</label><input id="qty{{ i }}" name="qty{{ i }}" inputmode="decimal" style="max-width:100px"></div>
+  </div>
+  {% endfor %}
+  <p><button class="btn primary">Start the store</button></p>
+</form>
+<h2>Stores started</h2>
+<table>
+  <tr><th>Store</th><th>Town</th><th>Code</th><th>Status</th><th></th></tr>
+  {% for st, sms in stores %}
+  <tr><td>{{ st.shop_name }}<br><span class="muted">{{ st.farmer_name }}</span></td><td>{{ st.municipality }}</td><td><b>{{ st.code }}</b></td><td>{{ st.get_status_display }}</td>
+    <td>{% if st.status == 'STARTED' %}{% if sms %}<a class="btn plain" href="{{ sms }}">Text the code</a>{% endif %}
+      <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="do" value="cancel"><input type="hidden" name="id" value="{{ st.pk }}"><button class="btn plain">Cancel</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">None yet.</td></tr>{% endfor %}
+</table>
+{% endblock %}

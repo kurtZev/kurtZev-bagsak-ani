@@ -158,3 +158,30 @@ class HowToRegisterView(APIView):
     def get(self, request):
         lang = request.query_params.get('lang', 'en')
         return Response(HOW_TO_REGISTER.get(lang, HOW_TO_REGISTER['en']))
+
+
+class AssistedStoreView(APIView):
+    """
+    GET  /api/producers/assisted/<code>/          : the store the MAO started (farmer, signed in)
+    POST /api/producers/assisted/<code>/confirm/  : "Yes, this is my store" -> made under this account
+    """
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'sales_record'
+
+    def get(self, request, code):
+        from . import assisted
+
+        try:
+            return Response(assisted.preview(assisted.find(code)))
+        except assisted.AssistedError as e:
+            return Response({'detail': str(e)}, status=e.status)
+
+    def post(self, request, code):
+        from . import assisted
+
+        try:
+            store = assisted.confirm(code, request.user)
+        except assisted.AssistedError as e:
+            return Response({'detail': str(e)}, status=e.status)
+        return Response({**assisted.preview(store), 'seller_id': store.seller_id,
+                         'seller_status': store.seller.status if store.seller else None})

@@ -51,6 +51,9 @@
     <a href="{% url ns|add:':producers' %}">Verified producers</a>
     <a href="{% url ns|add:':registry' %}">Official list</a>
     <a href="{% url ns|add:':prices' %}">Market prices</a>
+    <a href="{% url ns|add:':dashboard' %}">Monthly summary</a>
+    <a href="{% url ns|add:':ranking' %}">Town ranking</a>
+    <a href="{% url ns|add:':assisted' %}">Start a store for a farmer</a>
     {% if portal == 'ops' %}
       <a href="{% url 'producers_ops:municipalities' %}">Towns</a>
       <a href="{% url 'producers_ops:staff' %}">Office staff</a>

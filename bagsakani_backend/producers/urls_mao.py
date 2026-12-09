@@ -20,6 +20,9 @@ mao_patterns = ([
     path('official-list/', views.mao_registry, name='registry'),
     path('producers/', views.mao_producers, name='producers'),
     path('prices/', views.mao_prices, name='prices'),
+    path('summary/', views.mao_dashboard, name='dashboard'),
+    path('ranking/', views.mao_ranking, name='ranking'),
+    path('assisted/', views.mao_assisted, name='assisted'),
 ], 'producers_mao')
 
 urlpatterns = [

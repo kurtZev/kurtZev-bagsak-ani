@@ -1,0 +1,17 @@
+{% extends "producers/base.html" %}
+{% block title %}Town ranking{% endblock %}
+{% block content %}
+<h1>Towns by farmers on BagsakAni: {{ month }}</h1>
+<form method="get" class="card row">
+  <div><label for="month">Month</label><input type="month" id="month" name="month" value="{{ month_value }}"></div>
+  {% if provinces %}<div><label for="province">Province</label><select id="province" name="province"><option value="">All</option>{% for p in provinces %}<option value="{{ p.code }}" {% if province == p.code %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>{% endif %}
+  <button class="btn primary">Show</button>
+  <a class="btn plain" href="?month={{ month_value }}{% if province %}&province={{ province }}{% endif %}&format=csv">Download CSV</a>
+</form>
+<p class="muted">Counts only, for recognition. No farmer data.</p>
+<table>
+  <tr><th>Rank</th><th>Town</th><th>Farmers verified</th><th>Farmers onboarded</th><th>Active stores</th></tr>
+  {% for r in rows %}<tr><td>{{ r.rank }}</td><td>{{ r.town }}{% if r.province %}, {{ r.province }}{% endif %}</td><td>{{ r.farmers_verified }}</td><td>{{ r.farmers_onboarded }}</td><td>{{ r.active_stores }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">No towns yet.</td></tr>{% endfor %}
+</table>
+{% endblock %}
