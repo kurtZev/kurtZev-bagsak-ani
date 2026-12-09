@@ -36,14 +36,21 @@ class NeedListCreateView(generics.ListCreateAPIView):
         return qs.order_by('-created_at')
 
     def perform_create(self, serializer):
+        from rest_framework.exceptions import ValidationError
+
+        from market import geo
         from market.models import BuyerProfile
 
         data = {}
-        if serializer.validated_data.get('latitude') is None:
-            profile = BuyerProfile.objects.filter(user=self.request.user).first()
-            if profile and profile.latitude is not None:
-                data = {'latitude': profile.latitude, 'longitude': profile.longitude,
-                        'address': serializer.validated_data.get('address') or profile.address}
+        profile = BuyerProfile.objects.filter(user=self.request.user).first()
+        if serializer.validated_data.get('latitude') is None and profile and profile.latitude is not None:
+            data = {'latitude': profile.latitude, 'longitude': profile.longitude,
+                    'address': serializer.validated_data.get('address') or profile.address}
+        if not serializer.validated_data.get('psgc_code') and profile and profile.psgc_code:
+            data['psgc_code'] = profile.psgc_code
+        code = serializer.validated_data.get('psgc_code') or data.get('psgc_code', '')
+        if not geo.is_open_municipality(code):
+            raise ValidationError({'psgc_code': 'BagsakAni is not open in your town yet. We will tell you when it opens.'})
         serializer.save(buyer=self.request.user, **data)
 
 
@@ -158,7 +165,10 @@ class DemandNearMeView(APIView):
         except ValueError:
             days = 7
         radius = request.query_params.get('radius_km')
-        return Response({'results': demand.open_demand_near(seller, radius, days)})
+        scope = request.query_params.get('scope', 'near')
+        if scope not in ('near', 'municipality', 'province'):
+            scope = 'near'
+        return Response({'scope': scope, 'results': demand.open_demand_near(seller, radius, days, scope=scope)})
 
 
 class WhereToSellView(APIView):

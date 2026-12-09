@@ -145,3 +145,41 @@ class BuyerProfileTests(TestCase):
         c.force_authenticate(user('half@c.test'))
         r = c.put('/api/market/buyer-profile/', {'latitude': '10.9'}, format='json')
         self.assertEqual(r.status_code, 400)
+
+
+class AccountDeletionTests(TestCase):
+
+    def test_deleting_an_account_stops_needs_and_holds(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from accounts.deletion import AccountDeletionRefused, delete_account
+        from matching.models import Need
+        from reservations import services as rs
+        from reservations.models import Hold, PreOrder
+
+        buyer = user('gone@c.test')
+        from .models import BuyerProfile
+        BuyerProfile.objects.create(user=buyer, address='Purok 3', latitude=HERE[0], longitude=HERE[1])
+        farmer = seller('keep@c.test')
+        com = commodity()
+        p = product(farmer, com, qty='10')
+        need = Need.objects.create(buyer=buyer, commodity=com, quantity=5, unit='kg', address='Purok 3',
+                                   needed_by=timezone.localdate() + timedelta(days=1), frequency='WEEKLY')
+        rs.create_hold(buyer, p.pk, '2')
+        pre = product(farmer, com, qty='0', is_preorder=True, preorder_quantity=10,
+                      expected_harvest_date=timezone.localdate() + timedelta(days=9))
+        po = rs.create_preorder(buyer, pre.pk, '1')
+        with self.assertRaises(AccountDeletionRefused):
+            delete_account(buyer)
+        rs.buyer_cancel_preorder(po)
+        delete_account(buyer)
+        need.refresh_from_db()
+        p.refresh_from_db()
+        self.assertEqual((need.status, need.address, need.latitude), ('CANCELLED', '', None))
+        self.assertEqual(Need.objects.count(), 1)  # the weekly series stopped
+        self.assertEqual(Hold.objects.get().status, 'CANCELLED')
+        self.assertEqual(p.quantity, Decimal('10.00'))
+        self.assertFalse(BuyerProfile.objects.filter(user=buyer).exists())
+        self.assertTrue(PreOrder.objects.exists())

@@ -23,7 +23,7 @@ class OfferForBuyerSerializer(serializers.ModelSerializer):
     class Meta:
         model = MatchOffer
         fields = ['id', 'status', 'seller_name', 'product_id', 'product_name', 'product_unit', 'commodity',
-                  'quantity', 'need_qty', 'unit_price', 'score', 'reasons', 'is_substitute', 'distance_km',
+                  'quantity', 'need_qty', 'unit_price', 'score', 'reasons', 'is_substitute', 'distance_km', 'scope',
                   'respond_by', 'order']
 
     def get_commodity(self, obj):
@@ -76,7 +76,7 @@ class NeedSerializer(serializers.ModelSerializer):
         model = Need
         fields = ['id', 'commodity', 'commodity_info', 'quantity', 'unit', 'frequency', 'weekday', 'needed_by',
                   'window_start', 'window_end', 'max_price', 'allow_substitutes', 'delivery', 'latitude',
-                  'longitude', 'address', 'notes', 'status', 'status_display', 'choice', 'filled_qty',
+                  'longitude', 'address', 'psgc_code', 'notes', 'status', 'status_display', 'choice', 'filled_qty',
                   'found_qty', 'remaining_qty', 'series_root', 'offers', 'created_at', 'closed_at']
         read_only_fields = ['status', 'choice', 'filled_qty', 'series_root', 'created_at', 'closed_at']
 
@@ -118,6 +118,13 @@ class NeedSerializer(serializers.ModelSerializer):
         ws, we = attrs.get('window_start'), attrs.get('window_end')
         if ws and we and we <= ws:
             raise serializers.ValidationError({'window_end': 'The end time must be after the start time.'})
+        if attrs.get('psgc_code'):
+            from market import geo
+
+            code = geo.clean(attrs['psgc_code'])
+            if not code:
+                raise serializers.ValidationError({'psgc_code': 'Use the 10-digit PSGC code of the barangay or town.'})
+            attrs['psgc_code'] = code
         if (attrs.get('latitude') is None) != (attrs.get('longitude') is None):
             raise serializers.ValidationError({'latitude': 'Give both latitude and longitude, or neither.'})
         return attrs

@@ -44,6 +44,13 @@ class MarketSettings(models.Model):
         max_digits=6, decimal_places=1, default=Decimal('15.0'),
         help_text='How far an open-rider delivery may go (the delivery system refuses over 15 km).')
     demand_radius_km = models.DecimalField(max_digits=6, decimal_places=1, default=Decimal('15.0'))
+    # Matching looks outward: barangay -> town -> province -> region. Beyond the
+    # region only for bulk needs or produce that keeps (and only within reach).
+    long_haul_min_shelf_life_hours = models.PositiveIntegerField(
+        default=168, help_text='Produce that keeps at least this long may come from outside the region.')
+    bulk_min_kg = models.DecimalField(
+        max_digits=8, decimal_places=1, default=Decimal('100.0'),
+        help_text='A need this big (or from a business buyer) counts as bulk.')
     # Score weights (points out of their sum).
     weight_distance = models.PositiveSmallIntegerField(default=30)
     weight_fills_all = models.PositiveSmallIntegerField(default=20)
@@ -95,6 +102,8 @@ class BuyerProfile(models.Model):
     longitude = models.DecimalField(max_digits=10, decimal_places=6, null=True, blank=True)
     barangay = models.CharField(max_length=255, blank=True, default='')
     municipality = models.CharField(max_length=100, blank=True, default='')
+    # PSGC code of the barangay (or of the town, ending in 000). National.
+    psgc_code = models.CharField(max_length=10, blank=True, default='', db_index=True)
     address = models.CharField(max_length=500, blank=True, default='')
     delivery_preference = models.CharField(
         max_length=10, choices=DeliveryPreference.choices, default=DeliveryPreference.EITHER)

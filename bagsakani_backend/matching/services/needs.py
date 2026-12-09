@@ -160,6 +160,7 @@ def spawn_next(need):
                 window_start=need.window_start, window_end=need.window_end, max_price=need.max_price,
                 allow_substitutes=need.allow_substitutes, delivery=need.delivery,
                 latitude=need.latitude, longitude=need.longitude, address=need.address, notes=need.notes,
+                psgc_code=need.psgc_code,
                 series_root=root,
             )
     except IntegrityError:

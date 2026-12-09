@@ -1,10 +1,12 @@
 from datetime import timedelta
 from decimal import Decimal
+from unittest import mock
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from catalog.models import Commodity
 from market.models import BuyerProfile, MarketSettings, ReliabilityEvent
 from market.testing import HERE, commodity, product, seller, user
 from orders.models import Order
@@ -296,7 +298,108 @@ class ApiTests(MatchingBase):
         rows = c.get('/api/matching/demand/').data['results']
         self.assertEqual(len(rows), 1)
         self.assertEqual((rows[0]['buyers'], rows[0]['bulk_buyers'], rows[0]['quantity']), (2, 2, '30.00'))
-        self.assertIn('2 buyers near you want 30 kg Tomato', rows[0]['text'])
+        self.assertIn('2 buyers within 15 km of you want 30 kg Tomato', rows[0]['text'])
         rows = c.get(f'/api/matching/products/{p.pk}/where-to-sell/').data['results']
         self.assertEqual([r['buyer_type'] for r in rows], ['CARINDERIA', 'HOTEL'])  # both bulk; nearer first
         self.assertNotIn('buyer', rows[0])
+
+
+# PSGC-style codes (RR PPP MM BBB). Two towns in one province, a second
+# province in the same region, and another region.
+BRGY_A1 = '0630002001'    # region 06, province 300, town 02, barangay 001
+BRGY_A2 = '0630002002'
+TOWN_B = '0630003000'
+PROV_C = '0640001000'
+OTHER_REGION = '0710001000'
+
+
+class NationalScopeTests(MatchingBase):
+
+    def setUp(self):
+        super().setUp()
+        self.codes = {}
+        patcher = mock.patch('market.geo.seller_code', lambda s: self.codes.get(s.pk, ''))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        cfg = MarketSettings.get()
+        cfg.seller_reach_km = Decimal('500')
+        cfg.save()
+
+    def at(self, email, km, code):
+        f = self.farmer(email, km)
+        self.codes[f.pk] = code
+        return f
+
+    def test_looks_outward_from_the_barangay(self):
+        near_other_town = self.at('town@n.test', 1, TOWN_B)
+        same_brgy = self.at('brgy@n.test', 8, BRGY_A1)
+        same_town = self.at('same@n.test', 4, BRGY_A2)
+        for f in (near_other_town, same_brgy, same_town):
+            product(f, self.tomato, qty='5')
+        need = self.need('15', psgc_code=BRGY_A1)
+        offers = run_for_need(need)
+        self.assertEqual([o.seller for o in offers], [same_brgy, same_town, near_other_town])
+        self.assertEqual([o.scope for o in offers], ['barangay', 'municipality', 'province'])
+        self.assertEqual(offers[0].reasons[0], 'Same barangay')
+
+    def test_beyond_the_region_only_for_bulk_or_produce_that_keeps(self):
+        far = self.at('far@n.test', 100, OTHER_REGION)
+        product(far, self.tomato, qty='50')
+        rice = commodity('rice', 'Rice', shelf_life_hours=4000)
+        product(far, rice, qty='50')
+        self.assertEqual(run_for_need(self.need('5', psgc_code=BRGY_A1)), [])
+        self.assertEqual(len(run_for_need(self.need('5', com=rice, psgc_code=BRGY_A1))), 1)
+        hotel = user('hotel@n.test')
+        BuyerProfile.objects.create(user=hotel, buyer_type='HOTEL', latitude=LAT, longitude=LNG, psgc_code=BRGY_A1)
+        bulk = Need.objects.create(buyer=hotel, commodity=self.tomato, quantity=Decimal('20'), unit='kg',
+                                   needed_by=self.tomorrow, latitude=LAT, longitude=LNG)
+        offers = run_for_need(bulk)
+        self.assertEqual([o.scope for o in offers], ['beyond'])
+
+    def test_reach_still_limits_long_haul(self):
+        cfg = MarketSettings.get()
+        cfg.seller_reach_km = Decimal('15')
+        cfg.save()
+        far = self.at('far2@n.test', 100, OTHER_REGION)
+        product(far, commodity('rice', 'Rice', shelf_life_hours=4000), qty='50')
+        self.assertEqual(run_for_need(self.need('5', com=Commodity.objects.get(code='rice'), psgc_code=BRGY_A1)), [])
+
+    @override_settings(BAGSAKANI_OPEN_AREAS=['06'])
+    def test_only_open_areas(self):
+        closed = self.at('closed@n.test', 1, OTHER_REGION)
+        product(closed, self.tomato, qty='50')
+        self.assertEqual(run_for_need(self.need('5', psgc_code=BRGY_A1)), [])
+        r = self.client_for(self.buyer).post('/api/matching/needs/', {
+            'commodity': 'tomato', 'quantity': '5', 'needed_by': str(self.tomorrow), 'psgc_code': OTHER_REGION},
+            format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('not open in your town', str(r.data))
+
+    def test_demand_by_town_and_province(self):
+        f = self.at('d@n.test', 1, BRGY_A2)
+        self.need('10', psgc_code=BRGY_A1)
+        other = user('other@n.test')
+        Need.objects.create(buyer=other, commodity=self.tomato, quantity=Decimal('7'), unit='kg',
+                            needed_by=self.tomorrow, latitude=LAT, longitude=LNG, psgc_code=TOWN_B)
+        c = self.client_for(f.user)
+        town = c.get('/api/matching/demand/', {'scope': 'municipality'}).data
+        self.assertEqual(town['results'][0]['quantity'], '10.00')
+        self.assertIn('in your town', town['results'][0]['text'])
+        prov = c.get('/api/matching/demand/', {'scope': 'province'}).data['results']
+        self.assertEqual(prov[0]['quantity'], '17.00')
+
+
+class GeoTests(TestCase):
+
+    def test_scope_between(self):
+        from market import geo
+
+        self.assertEqual(geo.scope_between(BRGY_A1, BRGY_A1), 'barangay')
+        self.assertEqual(geo.scope_between(BRGY_A1, BRGY_A2), 'municipality')
+        self.assertEqual(geo.scope_between(BRGY_A1, TOWN_B), 'province')
+        self.assertEqual(geo.scope_between(BRGY_A1, PROV_C), 'region')
+        self.assertEqual(geo.scope_between(BRGY_A1, OTHER_REGION), 'beyond')
+        self.assertIsNone(geo.scope_between(BRGY_A1, ''))
+        self.assertEqual(geo.scope_between(TOWN_B, TOWN_B), 'municipality')  # a town code is not a barangay
+        self.assertEqual(geo.clean('06-300-02-001'), BRGY_A1)
+        self.assertEqual(geo.clean('123'), '')

@@ -10,13 +10,20 @@ class BuyerProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerProfile
         fields = ['buyer_type', 'buyer_type_display', 'business_name', 'latitude', 'longitude', 'barangay',
-                  'municipality', 'address', 'delivery_preference', 'no_show_count', 'reservation_needs_payment']
+                  'municipality', 'psgc_code', 'address', 'delivery_preference', 'no_show_count', 'reservation_needs_payment']
         read_only_fields = ['no_show_count']
 
     def get_reservation_needs_payment(self, obj):
         from .models import MarketSettings
 
         return obj.no_show_count >= MarketSettings.get().no_show_limit
+
+    def validate_psgc_code(self, value):
+        from .geo import clean
+
+        if value and not clean(value):
+            raise serializers.ValidationError('Use the 10-digit PSGC code of the barangay or town.')
+        return clean(value)
 
     def validate(self, attrs):
         lat = attrs.get('latitude', getattr(self.instance, 'latitude', None))

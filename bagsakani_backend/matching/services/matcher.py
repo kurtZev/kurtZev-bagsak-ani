@@ -20,6 +20,7 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 
+from market import geo
 from market.eligibility import seller_can_be_matched
 from market.models import BuyerProfile, MarketSettings, ReliabilityEvent
 
@@ -72,6 +73,28 @@ def need_location(need):
     if profile and profile.latitude is not None and profile.longitude is not None:
         return profile.latitude, profile.longitude
     return None, None
+
+
+def need_code(need):
+    """The need's PSGC code, falling back to the buyer profile's."""
+    code = geo.clean(need.psgc_code)
+    if code:
+        return code
+    profile = BuyerProfile.objects.filter(user=need.buyer).only('psgc_code').first()
+    return geo.clean(profile.psgc_code) if profile else ''
+
+
+def is_bulk_need(need, cfg):
+    profile = BuyerProfile.objects.filter(user=need.buyer).first()
+    if profile is not None and profile.is_bulk_buyer:
+        return True
+    kg = need.commodity.to_kg(need.quantity, need.unit)
+    return kg is not None and Decimal(str(kg)) >= cfg.bulk_min_kg
+
+
+def scope_rank(scope):
+    # Unknown places sit between "same province" and "same region".
+    return geo.SCOPES.index(scope) if scope else Decimal('2.5')
 
 
 def product_location(product):
@@ -210,6 +233,7 @@ class Candidate:
     reasons: list = field(default_factory=list)
     is_substitute: bool = False
     distance_km: Decimal | None = None
+    scope: str = ''
 
 
 def _commodity_ids(need):
@@ -237,6 +261,8 @@ def find_candidates(need, remaining, now=None, cfg=None):
     now = now or timezone.now()
     cfg = cfg or MarketSettings.get()
     blat, blon = need_location(need)
+    bcode = need_code(need)
+    bulk = is_bulk_need(need, cfg)
     ref = reference_price(need.commodity)
     weights = {
         'distance': cfg.weight_distance, 'fills_all': cfg.weight_fills_all,
@@ -249,6 +275,14 @@ def find_candidates(need, remaining, now=None, cfg=None):
     for product in candidate_products(need):
         seller = product.seller
         if not seller_can_be_matched(seller) or _expired(product, now):
+            continue
+        scode = geo.seller_code(seller)
+        if not geo.is_open_municipality(scode):
+            continue
+        scope = geo.scope_between(bcode, scode) or ''
+        # Outside the region only for bulk needs or produce that keeps.
+        if scope == 'beyond' and not (
+                bulk or product.commodity.shelf_life_hours >= cfg.long_haul_min_shelf_life_hours):
             continue
         if product.variants.filter(is_active=True).exists():
             continue  # options (size/colour) need the buyer to choose; not matched automatically
@@ -290,7 +324,7 @@ def find_candidates(need, remaining, now=None, cfg=None):
         if distance is not None and distance > reach:
             continue
 
-        reasons = []
+        reasons = [geo.LABELS[scope]] if scope else []
         parts = {}
         if distance is None:
             parts['distance'] = Decimal('0.50')
@@ -332,10 +366,12 @@ def find_candidates(need, remaining, now=None, cfg=None):
         out.append(Candidate(
             product=product, seller=seller, quantity=offer_qty, need_qty=offer_need_qty,
             unit_price=unit_price, score=score.quantize(TWO), reasons=reasons,
-            is_substitute=is_sub, distance_km=distance,
+            is_substitute=is_sub, distance_km=distance, scope=scope,
         ))
-    # The exact product before a substitute at equal score; then nearest.
-    out.sort(key=lambda c: (-c.score, c.is_substitute, c.distance_km if c.distance_km is not None else Decimal('9999')))
+    # Look outward: same barangay first, then town, province, region, beyond.
+    # Within a ring: best score, the exact product before a substitute, nearest.
+    out.sort(key=lambda c: (scope_rank(c.scope), -c.score, c.is_substitute,
+                            c.distance_km if c.distance_km is not None else Decimal('9999')))
     return out
 
 
@@ -402,6 +438,9 @@ def run_for_need(need, now=None):
         if not need.is_live:
             return []
         _expire_offers(need, now)
+        if not geo.is_open_municipality(need_code(need)):
+            refresh_status(need)
+            return []
         if need.choice == Need.Choice.TAKE_PARTIAL:
             return []
         if now >= need.deadline():
@@ -422,7 +461,7 @@ def run_for_need(need, now=None):
                     need=need, product=cand.product, seller=cand.seller,
                     quantity=cand.quantity, need_qty=need_qty, unit_price=cand.unit_price,
                     score=cand.score, reasons=cand.reasons, is_substitute=cand.is_substitute,
-                    distance_km=cand.distance_km,
+                    distance_km=cand.distance_km, scope=cand.scope,
                     respond_by=now + timedelta(minutes=cfg.offer_response_minutes),
                 )
                 created.append(offer)

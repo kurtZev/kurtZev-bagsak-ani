@@ -915,3 +915,7 @@ SELLER_PLANS_ENABLED = os.getenv('SELLER_PLANS_ENABLED', 'False').lower() in ('t
 BAGSAKANI_DELIVERY_URL = os.getenv('BAGSAKANI_DELIVERY_URL', '')
 BAGSAKANI_DELIVERY_KEY = os.getenv('BAGSAKANI_DELIVERY_KEY', '')
 BAGSAKANI_DELIVERY_WEBHOOK_SECRET = os.getenv('BAGSAKANI_DELIVERY_WEBHOOK_SECRET', '')
+
+# Where BagsakAni is open, as PSGC prefixes ("06" a region, "06300" a
+# province, "0630002" a town), comma-separated. Empty = everywhere.
+BAGSAKANI_OPEN_AREAS = [a for a in os.getenv('BAGSAKANI_OPEN_AREAS', '').split(',') if a.strip()]

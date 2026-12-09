@@ -5,10 +5,11 @@ from decimal import Decimal
 
 from django.utils import timezone
 
+from market import geo
 from market.models import BuyerProfile, MarketSettings
 
 from ..models import Need
-from .matcher import _distance_km, _fmt_qty, convert, need_location
+from .matcher import _distance_km, _fmt_qty, convert, need_code, need_location
 
 
 def _seller_point(seller):
@@ -19,16 +20,23 @@ def _buyer_types(user_ids):
     return dict(BuyerProfile.objects.filter(user_id__in=user_ids).values_list('user_id', 'buyer_type'))
 
 
-def open_demand_near(seller, radius_km=None, days=7, now=None):
+def open_demand_near(seller, radius_km=None, days=7, now=None, scope='near'):
     """
-    Open needs within ``radius_km`` of the farmer for the next ``days``,
-    grouped by commodity, largest first. Buyers are counted, never named.
+    Open needs for the next ``days``, grouped by commodity, largest first.
+    Buyers are counted, never named. ``scope``:
+        near          within ``radius_km`` of the farmer (default)
+        municipality  in the farmer's town (PSGC)
+        province      in the farmer's province (PSGC)
     """
     now = now or timezone.now()
     cfg = MarketSettings.get()
     radius = Decimal(str(radius_km)) if radius_km else cfg.demand_radius_km
     until = timezone.localdate(now) + timedelta(days=days)
     slat, slon = _seller_point(seller)
+    scode = geo.seller_code(seller)
+    level = scope if scope in ('municipality', 'province') else None
+    if level and not scode:
+        return []
     needs = (
         Need.objects.filter(status__in=Need.LIVE_STATUSES, needed_by__lte=until)
         .exclude(buyer=seller.user).select_related('commodity')
@@ -36,10 +44,14 @@ def open_demand_near(seller, radius_km=None, days=7, now=None):
     types = _buyer_types({n.buyer_id for n in needs})
     groups = OrderedDict()
     for need in needs:
-        blat, blon = need_location(need)
-        distance = _distance_km(slat, slon, blat, blon)
-        if distance is None or distance > radius:
-            continue
+        if level:
+            if geo.prefix(need_code(need), level) != geo.prefix(scode, level):
+                continue
+        else:
+            blat, blon = need_location(need)
+            distance = _distance_km(slat, slon, blat, blon)
+            if distance is None or distance > radius:
+                continue
         c = need.commodity
         remaining = max(Decimal('0'), need.quantity - need.filled_qty)
         if remaining <= 0:
@@ -59,6 +71,8 @@ def open_demand_near(seller, radius_km=None, days=7, now=None):
         if types.get(need.buyer_id) not in (None, BuyerProfile.BuyerType.HOUSEHOLD):
             g['bulk_buyers'].add(need.buyer_id)
         g['earliest_needed_by'] = min(g['earliest_needed_by'], need.needed_by)
+    where = {'municipality': 'in your town', 'province': 'in your province'}.get(
+        level, f'within {_fmt_qty(radius)} km of you')
     out = []
     for g in groups.values():
         n = len(g['buyers'])
@@ -73,8 +87,8 @@ def open_demand_near(seller, radius_km=None, days=7, now=None):
             'unit': g['unit'],
             'other_units': {u: str(q) for u, q in g['other_units'].items()},
             'earliest_needed_by': g['earliest_needed_by'].isoformat(),
-            'text': (f"{n} buyer{'s' if n != 1 else ''} near you want {qty_text} "
-                     f"{g['commodity']['name_en']} in the next {days} days (within {_fmt_qty(radius)} km)"),
+            'text': (f"{n} buyer{'s' if n != 1 else ''} {where} want{'s' if n == 1 else ''} {qty_text} "
+                     f"{g['commodity']['name_en']} in the next {days} days"),
         })
     out.sort(key=lambda r: (-r['buyers'], -Decimal(r['quantity'])))
     return out

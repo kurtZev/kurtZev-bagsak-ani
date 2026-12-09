@@ -89,6 +89,11 @@ class StarterUseView(APIView):
         s = StarterUseSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         profile = BuyerProfile.for_user(request.user)
+        from .geo import is_open_municipality
+
+        if not is_open_municipality(profile.psgc_code):
+            return Response({'psgc_code': ['BagsakAni is not open in your town yet. We will tell you when it opens.']},
+                            status=status.HTTP_400_BAD_REQUEST)
         delivery = s.validated_data.get('delivery') or (
             'PICKUP' if profile.delivery_preference == BuyerProfile.DeliveryPreference.PICKUP else 'DELIVERY')
         created = []
@@ -110,6 +115,8 @@ class StarterUseView(APIView):
                 extra = {}
                 if profile.latitude is not None:
                     extra = {'latitude': profile.latitude, 'longitude': profile.longitude, 'address': profile.address}
+                if profile.psgc_code:
+                    extra['psgc_code'] = profile.psgc_code
                 created.append(ns.save(buyer=request.user, **extra))
         return Response({'needs': NeedSerializer(created, many=True).data}, status=status.HTTP_201_CREATED)
 

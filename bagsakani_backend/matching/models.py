@@ -60,6 +60,8 @@ class Need(models.Model):
     latitude = models.DecimalField(max_digits=10, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=10, decimal_places=6, null=True, blank=True)
     address = models.CharField(max_length=500, blank=True, default='')
+    # PSGC code of where it is needed (barangay, or town ending in 000).
+    psgc_code = models.CharField(max_length=10, blank=True, default='', db_index=True)
     notes = models.CharField(max_length=255, blank=True, default='')
 
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN, db_index=True)
@@ -134,6 +136,8 @@ class MatchOffer(models.Model):
     reasons = models.JSONField(default=list, blank=True)
     is_substitute = models.BooleanField(default=False)
     distance_km = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    # barangay / municipality / province / region / beyond, or '' when unknown.
+    scope = models.CharField(max_length=12, blank=True, default='')
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.OFFERED, db_index=True)
     # OFFERED: the farmer answers by then. ACCEPTED: the buyer confirms by then.
     respond_by = models.DateTimeField(db_index=True)
