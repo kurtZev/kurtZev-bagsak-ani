@@ -158,3 +158,41 @@ class LedgerNeverDeletedTests(TestCase):
             model_admin = dj_admin.site._registry[model]
             self.assertFalse(model_admin.has_delete_permission(request), model.__name__)
             self.assertNotIn('delete_selected', model_admin.get_actions(request), model.__name__)
+        # Amount, buyer and status cannot be typed over, not even by the owner.
+        pay_admin = dj_admin.site._registry[Payment]
+        locked = pay_admin.get_readonly_fields(request, None)
+        for name in ('amount', 'buyer', 'order', 'status', 'purpose'):
+            self.assertIn(name, locked)
+        self.assertNotIn('note', locked)
+        self.assertFalse(pay_admin.has_add_permission(request))
+
+
+class AdminUserDeletionTests(TestCase):
+    """Admin never hard-deletes a person (their orders would go with them)."""
+
+    def setUp(self):
+        from django.contrib import admin as dj_admin
+        from django.test import RequestFactory
+
+        self.owner = User.objects.create_superuser(email='del-owner@example.com', name='Owner', password='x-Long-pass-123')
+        self.buyer = User.objects.create_user(email='del-buyer@example.com', name='Buyer', password='x-Long-pass-123')
+        self.model_admin = dj_admin.site._registry[User]
+        self.request = RequestFactory().get('/admin/')
+        self.request.user = self.owner
+
+    def test_no_plain_delete_even_for_super_admin(self):
+        self.assertFalse(self.model_admin.has_delete_permission(self.request, self.buyer))
+        actions = self.model_admin.get_actions(self.request)
+        self.assertNotIn('delete_selected', actions)
+        self.assertIn('remove_personal_data', actions)
+
+    def test_remove_personal_data_keeps_the_row(self):
+        from django.contrib.messages.storage.fallback import FallbackStorage
+
+        setattr(self.request, 'session', {})
+        setattr(self.request, '_messages', FallbackStorage(self.request))
+        self.model_admin.remove_personal_data(self.request, User.objects.filter(pk=self.buyer.pk))
+        self.buyer.refresh_from_db()
+        self.assertTrue(User.objects.filter(pk=self.buyer.pk).exists())
+        self.assertNotEqual(self.buyer.email, 'del-buyer@example.com')
+        self.assertFalse(self.buyer.is_active)

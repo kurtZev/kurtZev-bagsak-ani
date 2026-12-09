@@ -97,6 +97,45 @@ class UserAdmin(BaseUserAdmin):
 
         return False if is_support(request.user) else super().has_add_permission(request)
 
+    # A plain delete would CASCADE the person's orders away (Order.user), so
+    # the trail behind payments and statements would vanish. Super admins use
+    # the same deletion as the app instead: personal data removed, orders and
+    # payment records kept, refused while an order is in progress.
+    actions = ['remove_personal_data']
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        actions.pop('delete_selected', None)
+        if not request.user.is_superuser:
+            actions.pop('remove_personal_data', None)
+        return actions
+
+    @admin.action(description='Remove personal data (keeps orders and payment records)')
+    def remove_personal_data(self, request, queryset):
+        from django.contrib import messages
+
+        from .deletion import AccountDeletionRefused, check_can_delete, delete_account
+
+        if not request.user.is_superuser:
+            self.message_user(request, 'Only a super admin can do this.', messages.ERROR)
+            return
+        done = 0
+        for user in queryset:
+            if user.pk == request.user.pk:
+                self.message_user(request, 'You cannot remove your own account here.', messages.ERROR)
+                continue
+            try:
+                check_can_delete(user)
+                delete_account(user)
+                done += 1
+            except AccountDeletionRefused as exc:
+                self.message_user(request, f'{user.email}: {exc.detail}', messages.WARNING)
+        if done:
+            self.message_user(request, f'Personal data removed for {done} account(s). Their orders and payments are kept.')
+
     def save_model(self, request, obj, form, change):
         from django.utils import timezone
 

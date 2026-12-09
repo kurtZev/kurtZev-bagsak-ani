@@ -68,11 +68,26 @@ class MoneyAdminMixin:
 
 
 class LedgerAdminMixin:
-    """Money records are never deleted, by anyone (the owner included): a
-    mistake is corrected by a new entry, so the trail always adds up."""
+    """Money records are never deleted or typed over, by anyone (the owner
+    included): money moves only through the admin actions and services, which
+    log who did it; a mistake is corrected by a new entry, so the trail always
+    adds up. Only the fields in `ledger_editable` (a staff note) stay editable;
+    `ledger_editable = None` keeps the admin's own readonly_fields."""
+
+    ledger_editable = ('note', 'staff_note')
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+    def has_add_permission(self, request, *args):
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        if self.ledger_editable is None:
+            return super().get_readonly_fields(request, obj)
+        names = [f.name for f in self.model._meta.fields if f.name not in self.ledger_editable]
+        extra = [f for f in super().get_readonly_fields(request, obj) if f not in names]
+        return names + extra
 
     def get_actions(self, request):
         actions = super().get_actions(request)

@@ -133,6 +133,7 @@ class RefundAdmin(LedgerAdminMixin, MoneyAdminMixin, admin.ModelAdmin):
 
 @admin.register(Dispute)
 class DisputeAdmin(LedgerAdminMixin, MoneyAdminMixin, admin.ModelAdmin):
+    ledger_editable = None  # its own readonly_fields: the decision is made by the actions
     list_display = ('created_at', 'order', 'buyer', 'reason', 'status', 'refund_amount', 'resolved_by')
     list_filter = ('status', 'reason')
     search_fields = ('order__order_number', 'buyer__email')
