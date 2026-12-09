@@ -23,6 +23,9 @@ class Command(BaseCommand):
         from catalog.models import Commodity
         from producers.models import Municipality
 
+        # The admin account first: it is quick, and must not wait behind the
+        # slow first-run seeds (a restart mid-seed would undo them and it).
+        self._superadmin()
         call_command('seed_categories', stdout=self.stdout)
         if not Commodity.objects.exists():
             call_command('seed_commodities', stdout=self.stdout)
@@ -32,7 +35,6 @@ class Command(BaseCommand):
             call_command('seed_starter_lists', stdout=self.stdout)
         except Exception as exc:  # noqa: BLE001 - starter lists are optional
             self.stdout.write(f'starter lists skipped: {exc}')
-        self._superadmin()
         self.stdout.write('bootstrap_site: done')
 
     def _superadmin(self):

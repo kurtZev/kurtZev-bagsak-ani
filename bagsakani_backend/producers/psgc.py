@@ -172,7 +172,7 @@ def import_rows(rows, release=''):
     for m in Municipality.objects.filter(psgc_code=''):
         legacy.setdefault((town_key(m.name), town_key(m.province)), []).append(m)
 
-    towns = {}
+    towns, new_towns = {}, []
     for r in rows:
         if r['level'] not in TOWN_LEVELS:
             continue
@@ -197,8 +197,10 @@ def import_rows(rows, release=''):
                 town.psgc_code = r['code']
                 matched = True
         if town is None:
+            # Saved below in one bulk insert: one row at a time is ~1,650 round
+            # trips, too slow over the network on a first deploy.
             town = Municipality(psgc_code=r['code'], is_active=False, **values)
-            town.save()
+            new_towns.append(town)
             report['towns_created'] += 1
         else:
             changed = matched or any(getattr(town, k) != v for k, v in values.items())
@@ -209,6 +211,13 @@ def import_rows(rows, release=''):
                 report['towns_updated'] += 1
         towns[r['code']] = town
         report['towns'] += 1
+    if new_towns:
+        Municipality.objects.bulk_create(new_towns, batch_size=500)
+        if any(t.pk is None for t in new_towns):  # backends that return no ids
+            saved = {m.psgc_code: m for m in Municipality.objects.filter(
+                psgc_code__in=[t.psgc_code for t in new_towns])}
+            for t in new_towns:
+                towns[t.psgc_code] = saved[t.psgc_code]
     for left in legacy.values():
         for m in left:
             report['unmatched_existing'].append(f'{m.name}, {m.province} (id {m.pk})')
