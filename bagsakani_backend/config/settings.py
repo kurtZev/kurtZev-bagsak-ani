@@ -83,6 +83,7 @@ INSTALLED_APPS = [
     'assistant',
     'agreements',
     'statements',
+    'catalog',
 ]
 
 MIDDLEWARE = [
