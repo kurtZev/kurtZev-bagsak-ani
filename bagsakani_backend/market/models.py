@@ -20,7 +20,7 @@ class MarketSettings(models.Model):
     """The single row of market rules. Use MarketSettings.get()."""
 
     # Money
-    seller_commission_percent = _pct('5.00')
+    seller_commission_percent = _pct('10.00')  # owner 2026-12-09: one fee on every sale (was 5)
     # Informational: the delivery system takes this from open riders' fares.
     rider_commission_percent = _pct('10.00')
     # When the farmer delivers with their own vehicle, BagsakAni may take this
@@ -34,8 +34,9 @@ class MarketSettings(models.Model):
     # Suki: after this many finished orders between a buyer and a farm, the
     # farm pays the lower suki rate on that buyer's orders (0 = off).
     suki_min_completed_orders = models.PositiveSmallIntegerField(
-        default=3, help_text='Finished orders between a buyer and a farm before the farm pays the suki rate. 0 turns suki off.')
-    suki_commission_percent = _pct('3.00')
+        default=0, help_text='Finished orders between a buyer and a farm before the farm pays the suki rate. '
+                             '0 turns suki off (owner 2026-12-09: one fee on every sale).')
+    suki_commission_percent = _pct('10.00')  # owner 2026-12-09: same as the sale fee (was 3)
     # Weigh at packing: extra weight (%) within which the buyer is asked to approve
     # the extra; above this, the farmer sends the ordered amount or asks the buyer.
     weight_over_tolerance_percent = _pct('10.00')
@@ -69,11 +70,24 @@ class MarketSettings(models.Model):
         help_text='Minimum commission per order (e.g. PHP 15.00; 0 = no floor, capped at order subtotal).')
     # SmartPath Women membership integration (read-only tier sync + WoWFund share):
     # Tiers mirror Basic / Bastante / Galante + Senior/PWD (takes higher, never stacked).
-    women_discount_basic_percent = _pct('2.00')
-    women_discount_bastante_percent = _pct('4.00')
-    women_discount_galante_percent = _pct('6.00')
+    # Owner 2026-12-09, "keep the money simple": every member 3% off; Senior
+    # / PWD 5% (the usual discount on basic goods). Never stacked.
+    women_discount_basic_percent = _pct('3.00')
+    women_discount_bastante_percent = _pct('3.00')
+    women_discount_galante_percent = _pct('3.00')
     women_discount_senior_percent = _pct('5.00')
     women_wowfund_share_percent = _pct('2.00')
+    # Group delivery for members (owner 2026-12-09): a small fee per group
+    # drop, free when the goods going to the group's pickup place reach
+    # women_group_free_from. 0 = always free.
+    women_group_drop_fee = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('30.00'),
+        validators=[MinValueValidator(Decimal('0'))],
+        help_text='What a member pays for one group delivery (one pickup place).')
+    women_group_free_from = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal('2000.00'),
+        validators=[MinValueValidator(Decimal('0'))],
+        help_text='Group delivery is free when the goods for the group reach this amount. 0 = never free.')
     delivery_seat_monthly_fee = models.DecimalField(
         max_digits=8, decimal_places=2, default=Decimal('300.00'),
         validators=[MinValueValidator(Decimal('0'))],
@@ -92,6 +106,21 @@ class MarketSettings(models.Model):
     farmer_max_km_cap = models.DecimalField(
         max_digits=6, decimal_places=2, default=Decimal('40.00'),
         help_text='No farmer delivers farther than this, whatever the farmer sets.')
+    # Cash the farmer collects himself (own-vehicle delivery, meet-up): he
+    # owes BagsakAni the fee on it. Above either limit his farm takes
+    # payment-to-account orders only until he pays (owner 2026-12-09).
+    farmer_cod_max_owed = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal('1000.00'),
+        validators=[MinValueValidator(Decimal('0'))],
+        help_text='A farmer who owes more than this cannot take cash orders until he pays. 0 = no limit.')
+    farmer_cod_max_days = models.PositiveSmallIntegerField(
+        default=7, help_text='A farmer who has owed for longer than this cannot take cash orders until he pays. 0 = no limit.')
+    # Price guide (owner 2026-12-09): suggested farm price = farmgate +
+    # this share of the gap between farmgate and the market price.
+    price_guide_gap_percent = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal('40.00'),
+        validators=[MinValueValidator(Decimal('0')), MaxValueValidator(Decimal('100'))],
+        help_text='Suggested price = farmgate + this % of (market price - farmgate).')
     enforce_member_or_subscribed_delivery = models.BooleanField(
         default=False, db_default=False,
         help_text='When ON: delivery is unlocked only for active Women members (free local delivery) or farmers with an active own-vehicle seat subscription.')
@@ -134,6 +163,15 @@ class MarketSettings(models.Model):
     # Payments and protection
     online_payment_minutes = models.PositiveIntegerField(
         default=30, help_text='An online order not paid in this time is cancelled and the stock comes back.')
+    # No PayMongo (owner 2026-12-09): buyers send money to the account in
+    # Subscription Payment Settings and upload the receipt; staff confirm.
+    transfer_payment_minutes = models.PositiveIntegerField(
+        default=180, help_text='Pay-to-account: an order with no receipt sent in this time is cancelled. '
+                               'Once a receipt is sent the order waits for staff.')
+    collection_note = models.CharField(
+        max_length=255, blank=True,
+        default='SmartPath Tech receives this payment for BagsakAni. BagsakAni holds it until you receive your order.',
+        help_text='Shown under the account to pay into, so the buyer knows who receives the money and for whom.')
     complaint_window_hours = models.PositiveIntegerField(
         default=24, help_text='The buyer may report bad produce this long after it arrives; the farmer is paid after.')
     hold_deposit_percent = _pct('20.00')

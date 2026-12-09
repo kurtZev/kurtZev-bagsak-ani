@@ -10,5 +10,8 @@ urlpatterns = [
     path('orders/<int:id>/dispute/', views.OrderDisputeView.as_view(), name='order-dispute'),
     path('holds/<int:id>/checkout/', views.HoldCheckoutView.as_view(), name='hold-checkout'),
     path('preorders/<int:id>/checkout/', views.PreOrderCheckoutView.as_view(), name='preorder-checkout'),
+    path('seat/', views.SeatPaymentView.as_view(), name='seat-payment'),
+    path('remit/', views.RemitView.as_view(), name='remit-payment'),
+    path('<int:id>/proof/', views.PaymentProofView.as_view(), name='payment-proof'),
     path('<int:id>/', views.PaymentStatusView.as_view(), name='payment-status'),
 ]

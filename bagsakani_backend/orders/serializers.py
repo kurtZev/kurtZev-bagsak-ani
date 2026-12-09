@@ -405,7 +405,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
 
             if not online_available():
                 raise serializers.ValidationError(
-                    'Online payment is not available yet. Please choose cash on delivery.'
+                    'Paying in the app is not available yet. Please choose cash on delivery.'
                 )
             return value
         if value and value != Order.PaymentMethod.COD:
@@ -566,6 +566,14 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             # The SmartPath Women rider never carries a BagsakAni farmer's cash.
             raise serializers.ValidationError({'payment_method': (
                 'Group delivery is paid in the app (QR Ph, GCash or Maya), so the rider carries no cash for the farm.')})
+        if (attrs.get('payment_method') or Order.PaymentMethod.COD) == Order.PaymentMethod.COD:
+            # A farm that owes BagsakAni too much from cash sales takes no cash (market.farmer_cod).
+            from market.farmer_cod import check_cash_order
+
+            sellers = {line['product'].seller_id: line['product'].seller for line in resolved}
+            message = check_cash_order(sellers.values())
+            if message:
+                raise serializers.ValidationError({'payment_method': message})
         self._check_trust(attrs, resolved)
         attrs['resolved_items'] = resolved
         return attrs

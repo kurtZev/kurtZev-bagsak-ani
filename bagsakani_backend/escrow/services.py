@@ -7,6 +7,10 @@ Who confirms a payment:
     the server asking PayMongo (buyer back from pay)  refresh_from_provider()
     staff who checked a GCash receipt by hand         confirm_manually()
 Nothing the phone sends can confirm a payment.
+
+Without PayMongo (owner 2026-12-09) a payment is opened as pay-to-account
+(provider MANUAL, see transfer.py): the payer sends money to the account
+staff manage and sends the reference + receipt; staff confirm.
 """
 import logging
 import secrets
@@ -40,7 +44,21 @@ def _q(value):
 
 
 def online_available():
-    return client.is_configured()
+    """Paying in the app is possible: PayMongo, or pay-to-account when PayMongo is off."""
+    from . import transfer
+
+    return client.is_configured() or transfer.available()
+
+
+def _provider():
+    """How a new payment is taken. Raises PaymentUnavailable when neither way is on."""
+    from . import transfer
+
+    if client.is_configured():
+        return Payment.Provider.PAYMONGO
+    if transfer.available():
+        return Payment.Provider.MANUAL
+    raise client.PaymentUnavailable()
 
 
 # ---------------------------------------------------------------------------
@@ -59,7 +77,10 @@ def _urls(kind, obj_id, reference):
 
 
 def _start(payment, name, description, kind, obj_id):
-    """Opens the PayMongo checkout page for a PENDING payment. Fills checkout_url."""
+    """Opens the PayMongo checkout page for a PENDING payment. Fills checkout_url.
+    A pay-to-account payment has no page: the app shows the account (payment_json)."""
+    if payment.provider == Payment.Provider.MANUAL:
+        return payment
     urls = _urls(kind, obj_id, payment.reference)
     session = client.create_checkout(
         amount=payment.amount, name=name, description=description, reference=payment.reference,
@@ -73,11 +94,16 @@ def _start(payment, name, description, kind, obj_id):
 
 
 def _pending_payment(**filters):
-    return Payment.objects.filter(status=Payment.Status.PENDING, provider=Payment.Provider.PAYMONGO,
-                                  **filters).exclude(checkout_url='').first()
+    from django.db.models import Q
+
+    return (Payment.objects.filter(status=Payment.Status.PENDING, **filters)
+            .filter(Q(provider=Payment.Provider.MANUAL)
+                    | (Q(provider=Payment.Provider.PAYMONGO) & ~Q(checkout_url='')))
+            .first())
 
 
 def _new_payment(**fields):
+    fields.setdefault('provider', _provider())
     return Payment.objects.create(reference=f'BA-{secrets.token_hex(8).upper()}', **fields)
 
 
@@ -107,7 +133,7 @@ def ensure_order_checkout(order, now=None):
     existing = _pending_payment(order=order, purpose=Payment.Purpose.ORDER)
     if existing is not None:
         return existing
-    if not client.is_configured():
+    if not online_available():
         raise client.PaymentUnavailable()
     ensure_order_escrow(order)
     due = amount_due(order)
@@ -115,8 +141,10 @@ def ensure_order_checkout(order, now=None):
         mark_order_paid_from_deposits(order)
         return None
     cfg = MarketSettings.get()
+    provider = _provider()
+    minutes = cfg.online_payment_minutes if provider == Payment.Provider.PAYMONGO else cfg.transfer_payment_minutes
     payment = _new_payment(purpose=Payment.Purpose.ORDER, buyer=order.user, order=order, amount=due,
-                           expires_at=order.created_at + timedelta(minutes=cfg.online_payment_minutes))
+                           provider=provider, expires_at=order.created_at + timedelta(minutes=minutes))
     try:
         return _start(payment, f'BagsakAni order {order.order_number}',
                       f'Order {order.order_number}. BagsakAni keeps the money until you receive it.',
@@ -142,7 +170,7 @@ def ensure_hold_checkout(hold):
     existing = _pending_payment(hold=hold, purpose=Payment.Purpose.HOLD_DEPOSIT)
     if existing is not None:
         return existing
-    if not client.is_configured():
+    if not online_available():
         raise client.PaymentUnavailable()
     payment = _new_payment(purpose=Payment.Purpose.HOLD_DEPOSIT, buyer=hold.buyer, hold=hold,
                            amount=hold.deposit_amount, expires_at=hold.hold_until)
@@ -159,7 +187,7 @@ def ensure_preorder_checkout(preorder):
     existing = _pending_payment(preorder=preorder, purpose=Payment.Purpose.PREORDER_DEPOSIT)
     if existing is not None:
         return existing
-    if not client.is_configured():
+    if not online_available():
         raise client.PaymentUnavailable()
     payment = _new_payment(purpose=Payment.Purpose.PREORDER_DEPOSIT, buyer=preorder.buyer, preorder=preorder,
                            amount=preorder.deposit_amount)
@@ -201,8 +229,14 @@ def mark_paid(payment, provider_payment_id='', method='', amount_centavos=None, 
             _order_paid(p, now)
         elif p.purpose == Payment.Purpose.HOLD_DEPOSIT:
             _hold_paid(p, now)
-        else:
+        elif p.purpose == Payment.Purpose.PREORDER_DEPOSIT:
             _preorder_paid(p, now)
+        elif p.purpose == Payment.Purpose.SEAT:
+            _seat_paid(p, now)
+        elif p.purpose == Payment.Purpose.REMIT:
+            _remit_paid(p, now)
+        else:  # pragma: no cover - a new purpose must get its own branch
+            raise EscrowError(f'Unknown payment purpose {p.purpose}.')
     return 'paid'
 
 
@@ -277,6 +311,83 @@ def _preorder_paid(p, now):
                             'deposit_verified_by', 'updated_at'])
 
 
+# ---------------------------------------------------------------------------
+# Farmer payments: the delivery seat and what he owes on cash sales
+# ---------------------------------------------------------------------------
+
+def start_seat_payment(seller, vehicle):
+    """One month of BagsakAni Delivery for one vehicle. Reuses the open payment."""
+    from market.models import DeliverySeatSubscription
+
+    if vehicle not in DeliverySeatSubscription.Vehicle.values:
+        raise EscrowError('Choose motorcycle, tricycle, multicab or truck.', status=400)
+    if not online_available():
+        raise client.PaymentUnavailable()
+    existing = _pending_payment(seller=seller, purpose=Payment.Purpose.SEAT)
+    if existing is not None:
+        if existing.proof_submitted_at is None and existing.details.get('vehicle') != vehicle:
+            existing.details = {**existing.details, 'vehicle': vehicle}
+            existing.save(update_fields=['details', 'updated_at'])
+        return existing
+    cfg = MarketSettings.get()
+    payment = _new_payment(purpose=Payment.Purpose.SEAT, buyer=seller.user, seller=seller,
+                           amount=_q(cfg.delivery_seat_monthly_fee), details={'vehicle': vehicle})
+    return _start(payment, 'BagsakAni Delivery - 1 month',
+                  f'Delivery seat for your {vehicle}, 30 days.', 'seat', seller.pk)
+
+
+def _seat_paid(p, now):
+    """A paid month starts when the current one ends (never loses days)."""
+    from market.models import DeliverySeatSubscription
+    from sellers.models import SellerProfile
+
+    seller = SellerProfile.objects.select_for_update().get(pk=p.seller_id)
+    vehicle = p.details.get('vehicle') or DeliverySeatSubscription.Vehicle.MOTORCYCLE
+    last = (DeliverySeatSubscription.objects
+            .filter(seller=seller, kind=DeliverySeatSubscription.SeatKind.FARMER_OWN_VEHICLE,
+                    is_active=True, vehicle=vehicle, ends_at__gte=now)
+            .order_by('-ends_at').first())
+    start = max(now, last.ends_at) if last else now
+    seat = DeliverySeatSubscription.objects.create(
+        kind=DeliverySeatSubscription.SeatKind.FARMER_OWN_VEHICLE, seller=seller, vehicle=vehicle,
+        is_trial=False, monthly_fee=p.amount, starts_at=start, ends_at=start + timedelta(days=30),
+        payment_reference=(p.manual_reference or p.provider_payment_id or p.reference)[:120],
+        municipality=getattr(seller, 'municipality', '') or '')
+    p.seat = seat
+    p.save(update_fields=['seat', 'updated_at'])
+    if not seller.delivery_enabled:
+        seller.delivery_enabled = True
+        seller.save(update_fields=['delivery_enabled'])
+
+
+def start_remit_payment(seller):
+    """The farmer pays what he owes from cash sales. The amount is the server's, never the phone's."""
+    from market.farmer_cod import owed
+
+    if not online_available():
+        raise client.PaymentUnavailable()
+    amount = owed(seller)
+    existing = _pending_payment(seller=seller, purpose=Payment.Purpose.REMIT)
+    if existing is not None:
+        if existing.proof_submitted_at is None and amount > 0 and existing.amount != amount:
+            existing.amount = amount
+            existing.save(update_fields=['amount', 'updated_at'])
+        return existing
+    if amount <= 0:
+        raise EscrowError('You owe BagsakAni nothing right now.')
+    payment = _new_payment(purpose=Payment.Purpose.REMIT, buyer=seller.user, seller=seller, amount=amount)
+    return _start(payment, 'BagsakAni fees from cash sales', 'What you owe BagsakAni from cash sales.',
+                  'remit', seller.pk)
+
+
+def _remit_paid(p, now):
+    SellerBalanceEntry.objects.get_or_create(
+        idempotency_key=f'remit:{p.pk}',
+        defaults={'seller_id': p.seller_id, 'kind': SellerBalanceEntry.Kind.SETTLEMENT, 'amount': p.amount,
+                  'created_by': p.confirmed_by,
+                  'note': f'Paid to BagsakAni, ref {p.manual_reference or p.provider_payment_id or p.reference}'[:255]})
+
+
 def refresh_from_provider(payment):
     """Asks PayMongo whether a PENDING checkout was paid (the buyer came back from the page)."""
     if payment.status != Payment.Status.PENDING or not payment.checkout_id or not client.is_configured():
@@ -294,8 +405,10 @@ def refresh_from_provider(payment):
     return payment
 
 
-def confirm_manually(payment, staff_user, manual_reference):
-    """Staff fallback: they checked the GCash receipt / statement themselves."""
+def confirm_manually(payment, staff_user, manual_reference=''):
+    """Staff checked the GCash / bank history themselves. Defaults to the reference the payer sent."""
+    manual_reference = (manual_reference or '').strip() or (
+        Payment.objects.filter(pk=payment.pk).values_list('proof_reference', flat=True).first() or '')
     if not (manual_reference or '').strip():
         raise EscrowError('Enter the GCash reference you checked.')
     return mark_paid(payment, provider=Payment.Provider.MANUAL, staff=staff_user,
@@ -569,11 +682,20 @@ def expire_unpaid_orders(now=None):
 
     now = now or timezone.now()
     cfg = MarketSettings.get()
-    cutoff = now - timedelta(minutes=cfg.online_payment_minutes)
+    shortest = min(cfg.online_payment_minutes, cfg.transfer_payment_minutes)
+    cutoff = now - timedelta(minutes=shortest)
     n = 0
     for order in Order.objects.filter(status=Order.Status.TO_PAY, payment_method=Order.PaymentMethod.ONLINE,
                                       created_at__lte=cutoff):
-        for p in Payment.objects.filter(order=order, status=Payment.Status.PENDING):
+        pending = list(Payment.objects.filter(order=order, status=Payment.Status.PENDING))
+        if any(p.proof_submitted_at for p in pending):
+            continue  # a receipt is with staff: they confirm or reject it, never the clock
+        manual = any(p.provider == Payment.Provider.MANUAL for p in pending) or (
+            not pending and not client.is_configured())
+        limit = cfg.transfer_payment_minutes if manual else cfg.online_payment_minutes
+        if order.created_at > now - timedelta(minutes=limit):
+            continue
+        for p in pending:
             refresh_from_provider(p)
         with transaction.atomic():
             locked = Order.objects.select_for_update().get(pk=order.pk)
@@ -760,14 +882,32 @@ def record_payout(seller, amount, staff_user, reference, note=''):
 # What the app shows
 # ---------------------------------------------------------------------------
 
-def payment_json(p):
+def payment_json(p, request=None):
     if p is None:
         return None
+    from . import transfer
+
+    manual_pending = p.status == Payment.Status.PENDING and p.provider == Payment.Provider.MANUAL
+    if not manual_pending:
+        step = ''
+    elif p.proof_submitted_at:
+        step = 'checking'  # staff are checking the receipt
+    else:
+        step = 'send_receipt'
     return {
         'id': p.pk, 'purpose': p.purpose, 'status': p.status, 'amount': str(p.amount),
+        'reference': p.reference,
+        'provider': p.provider,
         'checkout_url': p.checkout_url if p.status == Payment.Status.PENDING else '',
         'method_used': p.method_used, 'paid_at': p.paid_at.isoformat() if p.paid_at else None,
         'refunded_amount': str(p.refunded_amount),
+        # Pay to account: where to send it, then the receipt; staff confirm.
+        'pay_to': transfer.pay_to(request) if manual_pending else None,
+        'transfer_step': step,
+        'proof_reference': p.proof_reference,
+        'proof_url': f'/api/payments/{p.pk}/proof/' if manual_pending and not p.proof_submitted_at else '',
+        'expires_at': p.expires_at.isoformat() if p.expires_at else None,
+        'note': p.note if manual_pending else '',
     }
 
 

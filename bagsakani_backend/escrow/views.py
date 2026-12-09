@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 
 from config.upload_validation import validate_image_upload
 
-from . import client, services
+from . import client, services, transfer
 from .models import Dispute, Payment, WebhookEvent
 
 logger = logging.getLogger(__name__)
@@ -25,7 +25,7 @@ def _error(e):
     return Response({'detail': e.message, 'code': getattr(e, 'code', 'invalid')}, status=e.status)
 
 
-ERRORS = (client.PaymentUnavailable, client.PaymentError, services.EscrowError)
+ERRORS = (client.PaymentUnavailable, client.PaymentError, services.EscrowError, transfer.ProofError)
 
 
 class PaymentMethodsView(APIView):
@@ -37,8 +37,13 @@ class PaymentMethodsView(APIView):
 
         t = trust.summary(request.user)
         online = services.online_available()
+        by_transfer = online and not client.is_configured()
         methods = []
-        if online:
+        if by_transfer:
+            pay_to = transfer.pay_to(request)
+            methods.append({'code': 'ONLINE', 'channel': 'transfer',
+                            'label': f"Pay to account ({pay_to['provider']})", 'pay_to': pay_to})
+        elif online:
             methods += [
                 {'code': 'ONLINE', 'channel': 'qrph', 'label': 'QR Ph (any bank or e-wallet)'},
                 {'code': 'ONLINE', 'channel': 'gcash', 'label': 'GCash'},
@@ -57,6 +62,7 @@ class PaymentMethodsView(APIView):
             'needs_prepay_reasons': t['needs_prepay_reasons'],
             'held_money_note': 'BagsakAni keeps online payments until you receive your order. '
                                'The farmer is paid after that.',
+            'pay_to': transfer.pay_to(request) if by_transfer else None,
         })
 
 
@@ -76,7 +82,7 @@ class OrderCheckoutView(APIView):
             p = services.ensure_order_checkout(order)
         except ERRORS as e:
             return _error(e)
-        return Response({'payment': services.payment_json(p), 'money': services.order_money(order)})
+        return Response({'payment': services.payment_json(p, request), 'money': services.order_money(order)})
 
 
 class OrderMoneyView(APIView):
@@ -105,7 +111,7 @@ class PaymentStatusView(APIView):
     def get(self, request, id):
         p = get_object_or_404(Payment, pk=id, buyer=request.user)
         p = services.refresh_from_provider(p)
-        return Response(services.payment_json(p))
+        return Response(services.payment_json(p, request))
 
 
 class HoldCheckoutView(APIView):
@@ -120,7 +126,7 @@ class HoldCheckoutView(APIView):
             p = services.ensure_hold_checkout(hold)
         except ERRORS as e:
             return _error(e)
-        return Response({'payment': services.payment_json(p)})
+        return Response({'payment': services.payment_json(p, request)})
 
 
 class PreOrderCheckoutView(APIView):
@@ -135,7 +141,68 @@ class PreOrderCheckoutView(APIView):
             p = services.ensure_preorder_checkout(pre)
         except ERRORS as e:
             return _error(e)
-        return Response({'payment': services.payment_json(p)})
+        return Response({'payment': services.payment_json(p, request)})
+
+
+class PaymentProofView(APIView):
+    """POST /api/payments/<id>/proof/ (multipart: reference, receipt) - "I sent it". Staff confirm."""
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request, id):
+        p = get_object_or_404(Payment, pk=id, buyer=request.user)
+        try:
+            p = transfer.submit_proof(p, request.user, request.data.get('reference'), request.FILES.get('receipt'))
+        except transfer.ProofError as e:
+            return _error(e)
+        return Response({'payment': services.payment_json(p, request),
+                         'message': 'Thank you. BagsakAni staff will check your payment, usually within a few hours.'})
+
+
+def _seller_or_403(request):
+    from sellers.models import SellerProfile
+
+    return SellerProfile.objects.filter(user=request.user).first()
+
+
+class SeatPaymentView(APIView):
+    """POST /api/payments/seat/ {vehicle} - pay one month of BagsakAni Delivery."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        seller = _seller_or_403(request)
+        if seller is None:
+            return Response({'detail': 'Sellers only.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            p = services.start_seat_payment(seller, request.data.get('vehicle') or 'motorcycle')
+        except ERRORS as e:
+            return _error(e)
+        return Response({'payment': services.payment_json(p, request)})
+
+
+class RemitView(APIView):
+    """GET /api/payments/remit/ - what the farmer owes from cash sales and whether cash orders are paused.
+    POST - pay it (pay to account)."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from market import farmer_cod
+
+        seller = _seller_or_403(request)
+        if seller is None:
+            return Response({'detail': 'Sellers only.'}, status=status.HTTP_403_FORBIDDEN)
+        open_p = services._pending_payment(seller=seller, purpose=Payment.Purpose.REMIT)
+        return Response({**farmer_cod.status(seller), 'payment': services.payment_json(open_p, request)})
+
+    def post(self, request):
+        seller = _seller_or_403(request)
+        if seller is None:
+            return Response({'detail': 'Sellers only.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            p = services.start_remit_payment(seller)
+        except ERRORS as e:
+            return _error(e)
+        return Response({'payment': services.payment_json(p, request)})
 
 
 class DisputeInput(serializers.Serializer):

@@ -23,6 +23,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from config.storage_backends import get_verification_storage
+
 ZERO = Decimal('0.00')
 
 
@@ -31,11 +33,19 @@ def dispute_photo_path(instance, filename):
     return f'disputes/{uuid.uuid4().hex}{ext}'
 
 
+def _proof_upload_to(instance, filename):
+    # Random name in the private bucket: a receipt's path can't be guessed.
+    ext = os.path.splitext(filename or '')[1].lower()[:8]
+    return f'payment_proofs/{uuid.uuid4().hex}{ext}'
+
+
 class Payment(models.Model):
     class Purpose(models.TextChoices):
         ORDER = 'ORDER', 'Order'
         HOLD_DEPOSIT = 'HOLD_DEPOSIT', 'Reservation deposit'
         PREORDER_DEPOSIT = 'PREORDER_DEPOSIT', 'Pre-order deposit'
+        SEAT = 'SEAT', 'Delivery seat (monthly)'
+        REMIT = 'REMIT', 'Farmer pays what he owes'
 
     class Status(models.TextChoices):
         PENDING = 'PENDING', 'Waiting for payment'
@@ -55,6 +65,12 @@ class Payment(models.Model):
                              related_name='payments')
     preorder = models.ForeignKey('reservations.PreOrder', on_delete=models.PROTECT, null=True, blank=True,
                                  related_name='payments')
+    # SEAT / REMIT: the farmer who pays (buyer is his user).
+    seller = models.ForeignKey('sellers.SellerProfile', on_delete=models.PROTECT, null=True, blank=True,
+                               related_name='escrow_payments')
+    seat = models.ForeignKey('market.DeliverySeatSubscription', on_delete=models.SET_NULL, null=True, blank=True,
+                             related_name='payments')
+    details = models.JSONField(default=dict, blank=True)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
     provider = models.CharField(max_length=10, choices=Provider.choices, default=Provider.PAYMONGO)
@@ -66,6 +82,11 @@ class Payment(models.Model):
     method_used = models.CharField(max_length=20, blank=True, default='')
     # Staff fallback: the GCash reference they checked against the receipt.
     manual_reference = models.CharField(max_length=64, blank=True, default='')
+    # Pay-to-account: what the payer says he sent. Staff check it against
+    # the GCash / bank history, then confirm (or reject, which frees it).
+    proof_reference = models.CharField(max_length=64, blank=True, default='')
+    receipt = models.FileField(upload_to=_proof_upload_to, storage=get_verification_storage, blank=True)
+    proof_submitted_at = models.DateTimeField(null=True, blank=True, db_index=True)
     confirmed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                      related_name='+')
     refunded_amount = models.DecimalField(max_digits=12, decimal_places=2, default=ZERO)
@@ -77,6 +98,11 @@ class Payment(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        constraints = [
+            # One GCash / bank reference backs one payment.
+            models.UniqueConstraint(fields=['proof_reference'], condition=~models.Q(proof_reference=''),
+                                    name='escrow_payment_proof_reference_once'),
+        ]
 
     def __str__(self):
         return f'{self.get_purpose_display()} ₱{self.amount} [{self.status}]'

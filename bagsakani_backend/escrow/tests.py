@@ -83,6 +83,9 @@ class FakePayMongo:
 class Base(TestCase):
 
     def setUp(self):
+        from market.testing import use_rates_of_2026_11
+
+        use_rates_of_2026_11()
         self.tomato = commodity()
         self.farmer = seller('farm@e.test')
         self.p = product(self.farmer, self.tomato, qty='100', price='100.00')

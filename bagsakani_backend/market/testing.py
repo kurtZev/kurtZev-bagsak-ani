@@ -52,3 +52,29 @@ def relax_trust(level='NEW'):
     TrustLevelRule.objects.update_or_create(level=level, defaults=dict(
         may_order=True, cod_allowed=True, cod_limit=Decimal('100000'), open_order_limit=50,
         hold_needs_deposit=False, others_need_prepay=False))
+
+
+# --- The fee numbers older tests were written against ---
+
+# Before 2026-12-09 (owner raised the fee to 10%, one rate, members 3%).
+RATES_2026_11 = {
+    'seller_commission_percent': Decimal('5.00'),
+    'suki_commission_percent': Decimal('3.00'),
+    'suki_min_completed_orders': 3,
+    'women_discount_basic_percent': Decimal('2.00'),
+    'women_discount_bastante_percent': Decimal('4.00'),
+    'women_discount_galante_percent': Decimal('6.00'),
+    'women_discount_senior_percent': Decimal('5.00'),
+    'women_group_drop_fee': Decimal('0.00'),
+}
+
+
+def use_rates_of_2026_11(**override):
+    """Pins the old numbers so a test about the mechanics keeps its arithmetic."""
+    from .models import MarketSettings
+
+    cfg = MarketSettings.get()
+    for k, v in {**RATES_2026_11, **override}.items():
+        setattr(cfg, k, v)
+    cfg.save()
+    return cfg
