@@ -60,3 +60,47 @@ class WebhookReceipt(models.Model):
     event = models.CharField(max_length=40)
     delivery_id = models.BigIntegerField(null=True, blank=True)
     received_at = models.DateTimeField(auto_now_add=True)
+
+
+class PartnerSettlement(models.Model):
+    """
+    Weekly or monthly remittance record from BagsakAni (marketplace) to
+    BagsakAni Delivery for delivery fares + service fees collected on
+    Delivery's behalf.
+    """
+
+    class PeriodKind(models.TextChoices):
+        WEEK = 'WEEK', 'Weekly'
+        MONTH = 'MONTH', 'Monthly'
+
+    class Status(models.TextChoices):
+        DRAFT = 'DRAFT', 'Open'
+        REMITTED = 'REMITTED', 'Remitted'
+
+    period_kind = models.CharField(max_length=10, choices=PeriodKind.choices, default=PeriodKind.WEEK)
+    period_start = models.DateField(db_index=True)
+    period_end = models.DateField(db_index=True)
+    jobs = models.PositiveIntegerField(default=0)
+    delivered = models.PositiveIntegerField(default=0)
+    failed = models.PositiveIntegerField(default=0)
+    delivery_fares_collected = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    service_fees_collected = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    collected_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    referral_fees = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    processing_share_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    processing_share = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    to_remit = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    remote_to_remit = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT, db_index=True)
+    remittance_reference = models.CharField(max_length=120, blank=True, default='')
+    remitted_at = models.DateTimeField(null=True, blank=True)
+    remitted_by = models.CharField(max_length=150, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-period_start']
+        unique_together = [('period_kind', 'period_start', 'period_end')]
+
+    def __str__(self):
+        return f'{self.get_period_kind_display()} {self.period_start}..{self.period_end} ({self.status})'

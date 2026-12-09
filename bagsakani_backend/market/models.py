@@ -39,6 +39,15 @@ class MarketSettings(models.Model):
     # Weigh at packing: extra weight (%) within which the buyer is asked to approve
     # the extra; above this, the farmer sends the ordered amount or asks the buyer.
     weight_over_tolerance_percent = _pct('10.00')
+    # Partner settlement with BagsakAni Delivery (two different companies):
+    # referral fee Delivery pays the marketplace per delivered job, and
+    # Delivery's share of payment processing costs (default 2.5%).
+    delivery_referral_fee_fixed = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('0.00'),
+        validators=[MinValueValidator(Decimal('0'))],
+        help_text='Fixed peso referral fee BagsakAni Delivery pays BagsakAni per delivered job (0 = none).')
+    delivery_referral_fee_percent = _pct('0.00')
+    delivery_payment_share_percent = _pct('2.50')
 
     # Reservations
     hold_default_minutes = models.PositiveIntegerField(default=120)

@@ -1,0 +1,104 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<h1>Partner Settlement: BagsakAni &rarr; BagsakAni Delivery</h1>
+<p><em>{{ report.notice }}</em></p>
+
+<form method="get" style="margin-bottom:16px; display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
+  <div>
+    <label for="id_kind"><strong>Period type</strong></label><br>
+    <select id="id_kind" name="kind">
+      <option value="WEEK" {% if kind == "WEEK" %}selected{% endif %}>Weekly</option>
+      <option value="MONTH" {% if kind == "MONTH" %}selected{% endif %}>Monthly</option>
+    </select>
+  </div>
+  <div>
+    <label for="id_from"><strong>From</strong></label><br>
+    <input id="id_from" type="date" name="from" value="{{ report.from }}">
+  </div>
+  <div>
+    <label for="id_to"><strong>To</strong></label><br>
+    <input id="id_to" type="date" name="to" value="{{ report.to }}">
+  </div>
+  <div>
+    <label><input type="checkbox" name="compare" value="1" {% if compare %}checked{% endif %}> Compare with BagsakAni Delivery</label>
+  </div>
+  <button type="submit" class="button">Load period</button>
+  <a class="button" href="../report.csv?kind={{ kind }}&from={{ report.from }}&to={{ report.to }}">Download CSV</a>
+  <a class="button" href="../report.pdf?kind={{ kind }}&from={{ report.from }}&to={{ report.to }}">Download PDF</a>
+</form>
+
+{% if error %}
+  <p class="errornote">{{ error }}</p>
+{% endif %}
+
+<table style="width:100%; max-width:680px; margin-bottom:20px;">
+  <tbody>
+    <tr><th>Period</th><td>{{ report.from }} to {{ report.to }} ({{ kind }})</td></tr>
+    <tr><th>Settled jobs</th><td>{{ report.jobs }} ({{ report.delivered }} delivered, {{ report.failed }} failed)</td></tr>
+    <tr><th>Delivery fares collected (BagsakAni Delivery)</th><td>&#8369;{{ report.delivery_fares_collected }}</td></tr>
+    <tr><th>Service fees collected (BagsakAni Delivery)</th><td>&#8369;{{ report.service_fees_collected }}</td></tr>
+    <tr><th>Collected total</th><td><strong>&#8369;{{ report.collected_total }}</strong></td></tr>
+    <tr><th>Less: Referral fees</th><td>- &#8369;{{ report.referral_fees }}</td></tr>
+    <tr><th>Less: Delivery payment share ({{ report.processing_share_percent }}%)</th><td>- &#8369;{{ report.processing_share }}</td></tr>
+    <tr><th>Amount to remit to BagsakAni Delivery</th><td><strong>&#8369;{{ report.to_remit }}</strong></td></tr>
+    {% if report.remote_to_remit %}
+      <tr>
+        <th>BagsakAni Delivery GET settlement</th>
+        <td>&#8369;{{ report.remote_to_remit }} ({% if report.matches_remote %}MATCHES{% else %}MISMATCH{% endif %})</td>
+      </tr>
+    {% elif report.remote_error %}
+      <tr><th>BagsakAni Delivery check</th><td>{{ report.remote_error }}</td></tr>
+    {% endif %}
+    {% if record and record.status == "REMITTED" %}
+      <tr><th>Remittance status</th><td><strong>REMITTED</strong> (Ref: {{ record.remittance_reference }})</td></tr>
+    {% endif %}
+  </tbody>
+</table>
+
+<h2>Mark period remitted</h2>
+<form method="post" style="margin-bottom:24px; display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
+  {% csrf_token %}
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <input type="hidden" name="from" value="{{ report.from }}">
+  <input type="hidden" name="to" value="{{ report.to }}">
+  <div>
+    <label for="id_ref"><strong>Remittance reference number</strong></label><br>
+    <input id="id_ref" type="text" name="reference" required value="{{ record.remittance_reference|default:'' }}" placeholder="e.g. INSTAPAY-2026-1209">
+  </div>
+  <button type="submit" class="default button">Mark remitted</button>
+</form>
+
+<h2>Jobs in this period ({{ report.jobs_list|length }})</h2>
+<table style="width:100%;">
+  <thead>
+    <tr>
+      <th>Delivery ID</th>
+      <th>Reference</th>
+      <th>Status</th>
+      <th>Finished</th>
+      <th>Delivery fare</th>
+      <th>Service fee</th>
+      <th>Total</th>
+      <th>Online</th>
+      <th>Referral</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for j in report.jobs_list %}
+    <tr>
+      <td>{{ j.delivery_id|default:"-" }}</td>
+      <td>{{ j.external_reference }}</td>
+      <td>{{ j.status }}</td>
+      <td>{{ j.finished_at|default:"" }}</td>
+      <td>&#8369;{{ j.delivery_fare }}</td>
+      <td>&#8369;{{ j.service_fee }}</td>
+      <td>&#8369;{{ j.total }}</td>
+      <td>{% if j.partner_collected %}Yes{% else %}No{% endif %}</td>
+      <td>&#8369;{{ j.referral_fee }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="9">No settled delivery jobs in this period.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

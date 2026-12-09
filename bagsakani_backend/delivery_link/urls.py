@@ -10,4 +10,6 @@ urlpatterns = [
     path('orders/<int:order_id>/goods-photos/', views.OrderGoodsPhotosView.as_view(), name='delivery_goods_photos'),
     path('bookings/<int:id>/cancel/', views.DeliveryCancelView.as_view(), name='delivery_cancel'),
     path('webhook/', views.DeliveryWebhookView.as_view(), name='delivery_webhook'),
+    path('settlement/', views.PartnerSettlementView.as_view(), name='delivery_settlement'),
+    path('settlement/export/', views.PartnerSettlementExportView.as_view(), name='delivery_settlement_export'),
 ]

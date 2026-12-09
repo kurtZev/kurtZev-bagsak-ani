@@ -182,3 +182,100 @@ class DeliveryWebhookView(APIView):
             return Response({'ok': True, 'pong': True})
         result = services.apply_event(event, request.headers.get('X-SmartPath-Notification-Id'))
         return Response({'ok': True, 'result': result})
+
+
+class PartnerSettlementView(APIView):
+    """
+    GET  /api/delivery/settlement/?from=YYYY-MM-DD&to=YYYY-MM-DD&kind=WEEK|MONTH&compare=1
+    POST /api/delivery/settlement/ {from, to, kind, reference} -> mark remitted
+    Staff only. Matches BagsakAni Delivery's GET settlement.
+    """
+    permission_classes = [permissions.IsAdminUser]
+
+    def get(self, request):
+        from . import settlement
+        from .models import PartnerSettlement
+
+        try:
+            kind, start, end = settlement.parse_period(
+                request.query_params.get('from'),
+                request.query_params.get('to'),
+                request.query_params.get('kind', 'WEEK'),
+            )
+        except ValueError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        compare = request.query_params.get('compare') == '1'
+        report = settlement.compute_settlement(start, end, fetch_remote=compare)
+        record = PartnerSettlement.objects.filter(
+            period_kind=kind, period_start=start, period_end=end
+        ).first()
+        report['period_kind'] = kind
+        report['status'] = record.status if record else PartnerSettlement.Status.DRAFT
+        report['remittance_reference'] = record.remittance_reference if record else ''
+        report['remitted_at'] = record.remitted_at.isoformat() if (record and record.remitted_at) else None
+        return Response(report)
+
+    def post(self, request):
+        from . import settlement
+
+        try:
+            kind, start, end = settlement.parse_period(
+                request.data.get('from'),
+                request.data.get('to'),
+                request.data.get('kind', 'WEEK'),
+            )
+            record, report = settlement.mark_remitted(
+                kind, start, end,
+                request.data.get('reference', ''),
+                staff_label=getattr(request.user, 'email', '') or str(request.user),
+            )
+        except ValueError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response({
+            'id': record.pk,
+            'period_kind': record.period_kind,
+            'from': record.period_start.isoformat(),
+            'to': record.period_end.isoformat(),
+            'status': record.status,
+            'remittance_reference': record.remittance_reference,
+            'remitted_at': record.remitted_at.isoformat() if record.remitted_at else None,
+            'to_remit': str(record.to_remit),
+            'report': report,
+        })
+
+
+class PartnerSettlementExportView(APIView):
+    """
+    GET /api/delivery/settlement/export/?format=csv|pdf&from=&to=&kind=
+    Staff only.
+    """
+    permission_classes = [permissions.IsAdminUser]
+
+    def get(self, request):
+        from django.http import HttpResponse
+        from . import settlement
+        from .models import PartnerSettlement
+
+        try:
+            kind, start, end = settlement.parse_period(
+                request.query_params.get('from'),
+                request.query_params.get('to'),
+                request.query_params.get('kind', 'WEEK'),
+            )
+        except ValueError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        report = settlement.compute_settlement(start, end)
+        record = PartnerSettlement.objects.filter(
+            period_kind=kind, period_start=start, period_end=end
+        ).first()
+        fmt = (request.query_params.get('file_format') or request.query_params.get('fmt') or 'csv').lower()
+        if fmt == 'pdf':
+            resp = HttpResponse(settlement.settlement_pdf(report, record), content_type='application/pdf')
+            resp['Content-Disposition'] = f'attachment; filename="bagsakani-delivery-settlement-{start}-{end}.pdf"'
+            return resp
+        resp = HttpResponse(settlement.settlement_csv(report, record), content_type='text/csv; charset=utf-8')
+        resp['Content-Disposition'] = f'attachment; filename="bagsakani-delivery-settlement-{start}-{end}.csv"'
+        return resp
