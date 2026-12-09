@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_control
@@ -32,6 +33,14 @@ def area_from_query(params):
         if area is None:
             return None, 'That location could not be matched to a town; send ?municipality=<PSGC code>.'
         return area, None
+    # No place sent: BagsakAni's own market (Iloilo), so the price guide always
+    # has a market price to split the gap with. Empty setting = no default.
+    default = getattr(settings, 'PRICES_DEFAULT_AREA_CODE', '')
+    if default:
+        try:
+            return resolve_code(default), None
+        except AreaError:
+            pass
     return None, None
 
 

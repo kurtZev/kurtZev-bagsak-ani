@@ -344,6 +344,7 @@ class ApiTests(FallbackTests):
         self.assertFalse(res.data['stale'])
         self.assertIn('max-age=900', res['Cache-Control'])
 
+    @override_settings(PRICES_DEFAULT_AREA_CODE='')
     def test_without_location_lists_regions(self):
         res = self.get()
         self.assertIsNone(res.data['retail'])
@@ -352,6 +353,12 @@ class ApiTests(FallbackTests):
         self.assertEqual(regions, {'0600000000', '1300000000', '1400000000'})
         car = [r for r in res.data['regional_retail'] if r['area_code'] == '1400000000'][0]
         self.assertEqual(car['prevailing'], '54.89')  # DA's regional figure, not a province's
+
+    def test_without_location_uses_iloilo(self):
+        # The app sends no place: the guide still finds Western Visayas' market price.
+        res = self.get()
+        self.assertEqual(res.data['area']['province_code'], '0603000000')
+        self.assertEqual(res.data['retail']['area_code'], '0600000000')
 
     def test_bad_location(self):
         self.assertEqual(self.get('?municipality=12').status_code, 400)

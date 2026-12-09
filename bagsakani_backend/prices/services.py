@@ -150,7 +150,8 @@ def _latest_block(commodity, price_type, level, area):
     where = _level_filter(level, area)
     if where is None:
         return []
-    qs = PriceObservation.objects.filter(commodity=commodity, price_type=price_type, level=level, **where)
+    qs = (PriceObservation.objects.filter(commodity=commodity, price_type=price_type, level=level, **where)
+          .exclude(prevailing=0).exclude(price_high=0))  # PSA writes 0.00 for "no data"
     newest = qs.order_by('-date').values_list('date', flat=True).first()
     if newest is None:
         return []
@@ -392,7 +393,8 @@ def suggested_farm_price(commodity, retail, gate, ceiling=None, cfg=None):
     words.append(f'Suggested: ₱{price}/{unit}. You keep ₱{keep} after the {cfg.seller_commission_percent.normalize():f}% fee')
     if out['buyer_saves'] is not None and out['buyer_saves'] > 0:
         words.append(f'buyers save ₱{out["buyer_saves"]}')
-    out['label'] = '; '.join(words[:2]) + '. ' + ', '.join(words[2:]) + '.'
+    head, tail = (words[:2], words[2:]) if market is not None else (words[:1], words[1:])
+    out['label'] = '; '.join(head) + '. ' + ', '.join(tail) + '.'
     return out
 
 
