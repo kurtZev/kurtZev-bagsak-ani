@@ -65,6 +65,8 @@ class Product(models.Model):
     harvest_date = models.DateField(blank=True, null=True)
     available_for_delivery = models.BooleanField(default=True)
     is_available = models.BooleanField(default=True, db_index=True)
+    # Last time any price of this listing changed (ProductPriceChange); buyers see "Price updated today".
+    price_changed_at = models.DateTimeField(null=True, blank=True)
 
     # Product Location (where the product is available / harvested)
     latitude = models.DecimalField(
@@ -738,3 +740,37 @@ class FreshnessCheck(models.Model):
 
     def __str__(self):
         return f"Freshness check #{self.pk} ({'fresh' if self.is_fresh else 'NOT fresh'})"
+
+
+class ProductPriceChange(models.Model):
+    """
+    One change of a listing's price: the standard price, an option's price,
+    the Bagsak Presyo price, a scheduled sale or a bulk tier (who, old, new,
+    when). The farmer and staff see the rows; buyers only see "Price updated
+    today". A big jump or many changes in a day is flagged for staff, never
+    blocked.
+    """
+
+    class Kind(models.TextChoices):
+        PRICE = 'PRICE', 'Price'
+        VARIANT = 'VARIANT', 'Size or grade price'
+        BAGSAK = 'BAGSAK', 'Bagsak Presyo price'
+        SALE = 'SALE', 'Scheduled sale price'
+        BULK = 'BULK', 'Bulk price'
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='price_changes')
+    kind = models.CharField(max_length=8, choices=Kind.choices)
+    label = models.CharField(max_length=120, blank=True, default='')
+    old_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    new_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    changed_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    flagged = models.BooleanField(default=False, db_index=True)
+    flag_reason = models.CharField(max_length=200, blank=True, default='')
+
+    class Meta:
+        ordering = ['-changed_at', '-id']
+
+    def __str__(self):
+        return f'{self.product_id} {self.kind} {self.label} {self.old_price} -> {self.new_price}'

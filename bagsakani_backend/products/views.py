@@ -559,6 +559,17 @@ class ActivateBagsakPresyoView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        from prices.areas import for_product
+        from prices.services import check_listing_price
+
+        ceiling = (check_listing_price(product.commodity, bagsak_price, product.unit, area=for_product(product))
+                   if product.commodity_id else {})
+        if ceiling.get('ceiling_exceeded'):
+            return Response({'bagsak_price': ceiling['ceiling_message']}, status=status.HTTP_400_BAD_REQUEST)
+
+        from .price_history import record as record_prices, snapshot as price_snapshot
+
+        prices_before = price_snapshot(product)
         discount_pct = round(((orig_price - bagsak_price) / orig_price) * Decimal('100'), 2)
 
         # Update product fields
@@ -592,6 +603,7 @@ class ActivateBagsakPresyoView(APIView):
             product.bagsak_expires_at = expires_dt
 
         product.save()
+        record_prices(product, prices_before, price_snapshot(product), user=request.user)
 
         # Trigger progressive buyer notifications async (non-blocking)
         re_notify = bool(data.get('re_notify', False))
@@ -1191,3 +1203,17 @@ class FreshnessScanHistoryView(APIView):
                 for scan in scans
             ],
         })
+
+
+class ProductPriceHistoryView(APIView):
+    """GET /api/products/<id>/price-history/ : every price change (the farmer who owns it, or staff)."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, id):
+        from .price_history import rows_json
+
+        product = Product.objects.select_related('seller').filter(id=id).first()
+        own = product is not None and getattr(request.user, 'seller_profile', None) == product.seller
+        if product is None or not (own or request.user.is_staff):
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        return Response({'product_id': product.pk, 'changes': rows_json(product)})

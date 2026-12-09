@@ -311,6 +311,7 @@ def _quick_links(user):
         ('Verification settings', 'producers_ops:settings'),
         ('Contact details typed before paying (30 days)', 'admin:chat_contactshareattempt_top'),
         ('Deals that may have left the app', 'admin:chat_contactshareattempt_leakage'),
+        ('Price changes flagged for a look', 'admin:products_productpricechange_changelist'),
     ]
     return [{'label': label, 'url': url} for label, name in links if (url := _url(name))]
 

@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
-from .models import Category, Product, ProductImage, ProductVariant
+from .models import Category, Product, ProductImage, ProductPriceChange, ProductVariant
 
 
 class ProductVariantInline(admin.TabularInline):
@@ -144,3 +144,19 @@ class ScheduledSaleAdmin(admin.ModelAdmin):
     list_filter = ('status',)
     search_fields = ('product__name', 'seller__shop_name')
     raw_id_fields = ('product', 'seller')
+
+
+@admin.register(ProductPriceChange)
+class ProductPriceChangeAdmin(admin.ModelAdmin):
+    """Price history; 'Flagged' = a rise of more than 30% in 24 h or more than 5 changes in a day (never blocked)."""
+    list_display = ('product', 'kind', 'label', 'old_price', 'new_price', 'changed_by', 'changed_at', 'flagged',
+                    'flag_reason')
+    list_filter = ('flagged', 'kind')
+    search_fields = ('product__name', 'product__seller__shop_name')
+    raw_id_fields = ('product', 'changed_by')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

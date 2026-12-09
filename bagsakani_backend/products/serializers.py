@@ -252,6 +252,14 @@ class ProductSerializer(serializers.ModelSerializer):
     is_over_plan_limit = serializers.SerializerMethodField()
     scheduled_sale = serializers.SerializerMethodField()
     pricing_rule = serializers.SerializerMethodField()
+    # Buyers see only this; the farmer and staff see the full price history.
+    price_updated_today = serializers.SerializerMethodField()
+
+    def get_price_updated_today(self, obj):
+        from django.utils import timezone as tz
+
+        changed = getattr(obj, 'price_changed_at', None)
+        return bool(changed and tz.localtime(changed).date() == tz.localdate())
 
     class Meta:
         model = Product
@@ -307,6 +315,7 @@ class ProductSerializer(serializers.ModelSerializer):
             'distance_km',
             'distance_tier',
             'relevance_label',
+            'price_updated_today',
             # Bagsak Presyo fields
             'is_bagsak_presyo',
             'bagsak_is_active',
@@ -887,7 +896,8 @@ class ProductSerializer(serializers.ModelSerializer):
         """Hard stop above a price ceiling/freeze; a warning above the DA price."""
         self._price_check = None
         instance = self.instance
-        if instance is not None and not ({'price', 'commodity', 'unit'} & set(attrs)):
+        if instance is not None and not ({'price', 'commodity', 'unit', 'variants', 'bulk_prices', 'bagsak_price'}
+                                         & set(attrs)):
             return
         price = attrs.get('price', getattr(instance, 'price', None))
         unit = attrs.get('unit', getattr(instance, 'unit', None))
@@ -904,9 +914,25 @@ class ProductSerializer(serializers.ModelSerializer):
                             else Product._meta.get_field(name).get_default()) or ''
             for name in ('municipality', 'city', 'province')
         })
-        result = check_listing_price(commodity, price, unit, area=for_product(place))
+        area = for_product(place)
+        result = check_listing_price(commodity, price, unit, area=area)
         if result.get('ceiling_exceeded'):
             raise serializers.ValidationError({'price': result['ceiling_message']})
+        # The same SRP / price-freeze stop (and DA warning) for every other price
+        # a buyer can pay: an option's own price, Bagsak Presyo, bulk tiers.
+        others = [('variants', v.get('price'), f"{v.get('size') or ''} {v.get('color') or ''}".strip())
+                  for v in (attrs.get('variants') or []) if v.get('price') is not None]
+        others += [('bulk_prices', t.get('unit_price'), f"{t.get('min_quantity')}+")
+                   for t in (attrs.get('bulk_prices') or []) if t.get('unit_price') is not None]
+        if attrs.get('bagsak_price') is not None:
+            others.append(('bagsak_price', attrs['bagsak_price'], 'Bagsak Presyo'))
+        result['other_warnings'] = []
+        for field, other_price, label in others:
+            other = check_listing_price(commodity, other_price, unit, area=area)
+            if other.get('ceiling_exceeded'):
+                raise serializers.ValidationError({field: f"{label}: {other['ceiling_message']}"})
+            if other.get('warning'):
+                result['other_warnings'].append({'field': field, 'label': label, 'warning': other['warning']})
         self._price_check = result
 
     @staticmethod
@@ -1021,6 +1047,9 @@ class ProductSerializer(serializers.ModelSerializer):
         previous_category_id = instance.category_id
         previous_name = instance.name
         cover_photo_changed = 'image' in validated_data
+        from .price_history import record as record_prices, snapshot as price_snapshot
+
+        prices_before = price_snapshot(instance)
 
         product = super().update(instance, validated_data)
 
@@ -1033,6 +1062,9 @@ class ProductSerializer(serializers.ModelSerializer):
             product.bulk_prices.all().delete()
             for tier in bulk_prices_data:
                 ProductBulkPrice.objects.create(product=product, **tier)
+
+        record_prices(product, prices_before, price_snapshot(product),
+                      user=getattr(self.context.get('request'), 'user', None))
 
         if was_preorder and not product.is_preorder:
             # The harvest is in: tell buyers holding pre-orders.
@@ -1187,6 +1219,13 @@ class ScheduledSaleCreateSerializer(serializers.Serializer):
                 raise serializers.ValidationError({
                     'sale_price': f"The sale price for '{product.name}' must be above 0 and below ₱{product.price}.",
                 })
+            from prices.areas import for_product
+            from prices.services import check_listing_price
+
+            ceiling = (check_listing_price(product.commodity, price, product.unit, area=for_product(product))
+                       if product.commodity_id else {})
+            if ceiling.get('ceiling_exceeded'):
+                raise serializers.ValidationError({'sale_price': f"'{product.name}': {ceiling['ceiling_message']}"})
             overlaps = ScheduledSale.objects.filter(
                 product=product, status=ScheduledSale.Status.SCHEDULED,
                 starts_at__lt=attrs['ends_at'], ends_at__gt=attrs['starts_at'],
@@ -1202,11 +1241,18 @@ class ScheduledSaleCreateSerializer(serializers.Serializer):
     def create(self, validated_data):
         from .models import ScheduledSale
 
+        from django.utils import timezone as tz
+
+        from .price_history import record
+
         seller = self.context['seller']
-        return [
-            ScheduledSale.objects.create(
+        user = getattr(self.context.get('request'), 'user', None)
+        sales = []
+        for product, price in validated_data['planned']:
+            sales.append(ScheduledSale.objects.create(
                 product=product, seller=seller, sale_price=price,
                 starts_at=validated_data['starts_at'], ends_at=validated_data['ends_at'],
-            )
-            for product, price in validated_data['planned']
-        ]
+            ))
+            when = f"{tz.localtime(validated_data['starts_at']):%b %d} to {tz.localtime(validated_data['ends_at']):%b %d}"
+            record(product, {}, {}, user=user, kind_label=('SALE', when, product.price, price))
+        return sales
