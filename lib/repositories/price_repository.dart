@@ -17,6 +17,16 @@ class PriceHint {
   /// True when today's DA data was not available and an older day is shown.
   final bool stale;
 
+  /// What traders usually pay the farmer (PSA farmgate), per [guideUnit].
+  final double? farmgate;
+
+  /// The one suggested price: farmgate + 40% of the gap to the market price.
+  final double? suggested;
+
+  /// What the farmer keeps per unit at the suggested price, after the BagsakAni fee.
+  final double? youKeep;
+  final String? guideUnit;
+
   const PriceHint({
     this.daLow,
     this.daHigh,
@@ -26,6 +36,10 @@ class PriceHint {
     this.suggestedHigh,
     this.ceiling,
     this.stale = false,
+    this.farmgate,
+    this.suggested,
+    this.youKeep,
+    this.guideUnit,
   });
 
   bool get hasDaPrice => daLow != null || daHigh != null;
@@ -33,7 +47,9 @@ class PriceHint {
 
   factory PriceHint.fromJson(Map<String, dynamic> json) {
     double? d(dynamic v) => v == null ? null : double.tryParse(v.toString());
-    final da = json['da_retail'] is Map ? Map<String, dynamic>.from(json['da_retail'] as Map) : const <String, dynamic>{};
+    // The server sends `retail` (older stubs said `da_retail`).
+    final rawDa = json['retail'] ?? json['da_retail'];
+    final da = rawDa is Map ? Map<String, dynamic>.from(rawDa) : const <String, dynamic>{};
     final s = json['suggested_farm_price'] is Map
         ? Map<String, dynamic>.from(json['suggested_farm_price'] as Map)
         : const <String, dynamic>{};
@@ -45,15 +61,20 @@ class PriceHint {
       daDate: da['date'] == null ? null : DateTime.tryParse(da['date'].toString()),
       suggestedLow: d(s['low']),
       suggestedHigh: d(s['high']),
-      ceiling: ceiling is Map ? d(ceiling['price'] ?? ceiling['amount']) : d(ceiling),
+      // The server sends the SRP / price freeze as `max`.
+      ceiling: ceiling is Map ? d(ceiling['max'] ?? ceiling['price'] ?? ceiling['amount']) : d(ceiling),
       stale: json['stale'] == true,
+      farmgate: d(s['farmgate']),
+      suggested: d(s['price']),
+      youKeep: d(s['you_keep']),
+      guideUnit: s['unit']?.toString(),
     );
   }
 }
 
-/// DA prices. STUB until the backend `prices` app ships
-/// GET /api/prices/<code>/ -> {da_retail:{low,high,unit,date},
-/// suggested_farm_price:{low,high}, ceiling, stale}. Returns null when the
+/// DA prices: GET /api/prices/<code>/ -> {retail:{low,high,unit,date},
+/// farmgate, suggested_farm_price:{price, farmgate, market, you_keep, unit},
+/// ceiling:{max, unit}, stale}. Returns null when the
 /// server has no price (or the endpoint is not live yet): the screen then
 /// shows no hint rather than a guessed one.
 class PriceRepository {

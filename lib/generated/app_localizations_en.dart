@@ -9327,4 +9327,78 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get receiptDeliveryCollectedOnBehalf =>
       'Delivery money is collected on behalf of BagsakAni Delivery.';
+
+  @override
+  String quickSellFarmgate(String price, String unit) {
+    return 'Traders usually pay: $price per $unit';
+  }
+
+  @override
+  String quickSellYouKeep(String price, String unit) {
+    return 'You keep $price per $unit after the BagsakAni fee';
+  }
+
+  @override
+  String quickSellSrp(String price, String unit) {
+    return 'Government SRP (most you may charge): $price per $unit';
+  }
+
+  @override
+  String productMarketCompare(String market, String unit, String save) {
+    return 'Market price $market per $unit. You save $save.';
+  }
+
+  @override
+  String productConditionNote(String note) {
+    return 'From the farmer: $note';
+  }
+
+  @override
+  String get checkoutReviewedTick =>
+      'I checked my order: the items, the amounts, how it reaches me, and how long fresh goods keep.';
+
+  @override
+  String get checkoutBeforeYouOrder => 'Before you order';
+
+  @override
+  String checkoutKeeps(String name, String keeps) {
+    return '$name: $keeps';
+  }
+
+  @override
+  String get payToAccount => 'Pay to account (GCash)';
+
+  @override
+  String payToAccountSend(String amount, String name, String number) {
+    return 'Send $amount to $name, $number';
+  }
+
+  @override
+  String get payToAccountReference => 'Reference number on your receipt';
+
+  @override
+  String get payToAccountReceipt => 'Add a photo of the receipt';
+
+  @override
+  String get payToAccountSubmit => 'I sent the money';
+
+  @override
+  String get payToAccountChecking =>
+      'Thank you. BagsakAni staff are checking your payment.';
+
+  @override
+  String farmerOwes(String amount) {
+    return 'You owe BagsakAni $amount from cash sales';
+  }
+
+  @override
+  String get farmerOwesBlocked => 'Cash orders are paused until you pay.';
+
+  @override
+  String get farmerPayWhatIOwe => 'Pay what I owe';
+
+  @override
+  String seatPayMonth(String amount) {
+    return 'Pay 1 month: $amount';
+  }
 }

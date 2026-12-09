@@ -132,6 +132,15 @@ class Product {
   // (and [freshnessScanned] false) for a product without a current scan —
   // never read that as 0%.
   final bool freshnessScanned;
+
+  /// The farmer's own words about the goods (size, small marks, ripeness).
+  final String conditionNote;
+
+  /// "Market price PHP 100 per kg. You save PHP 34." from the DA price for
+  /// this listing's area; null when there is no recent price or no saving.
+  final double? marketPrice;
+  final double? marketSave;
+  final String? marketUnit;
   final int? freshnessPercentage;
   final String? freshnessLabel;
 
@@ -233,6 +242,10 @@ class Product {
     this.aiVerifiedAt,
     this.aiVerificationExpiresAt,
     this.freshnessScanned = false,
+    this.conditionNote = '',
+    this.marketPrice,
+    this.marketSave,
+    this.marketUnit,
     this.freshnessPercentage,
     this.freshnessLabel,
     this.freshnessLevel,
@@ -593,6 +606,14 @@ class Product {
           ? DateTime.tryParse(json['ai_verification_expires_at'].toString())
           : null,
       freshnessScanned: json['freshness_scanned'] as bool? ?? false,
+      conditionNote: (json['condition_note'] ?? '').toString(),
+      marketPrice: json['market_compare'] is Map
+          ? double.tryParse('${(json['market_compare'] as Map)['market_price']}')
+          : null,
+      marketSave: json['market_compare'] is Map
+          ? double.tryParse('${(json['market_compare'] as Map)['you_save']}')
+          : null,
+      marketUnit: json['market_compare'] is Map ? (json['market_compare'] as Map)['unit']?.toString() : null,
       freshnessPercentage: json['freshness_percentage'] != null
           ? num.tryParse(json['freshness_percentage'].toString())?.round()
           : null,

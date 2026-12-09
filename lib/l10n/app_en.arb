@@ -4829,5 +4829,110 @@
   "checkoutDeliveryLine": "Delivery (BagsakAni Delivery)",
   "checkoutServiceFeeLine": "Service fee (BagsakAni Delivery)",
   "checkoutServiceFeeExplain": "Tracking, photos at pickup and hand-over, and payment protection.",
-  "receiptDeliveryCollectedOnBehalf": "Delivery money is collected on behalf of BagsakAni Delivery."
+  "receiptDeliveryCollectedOnBehalf": "Delivery money is collected on behalf of BagsakAni Delivery.",
+  "quickSellFarmgate": "Traders usually pay: {price} per {unit}",
+  "@quickSellFarmgate": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "quickSellYouKeep": "You keep {price} per {unit} after the BagsakAni fee",
+  "@quickSellYouKeep": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "quickSellSrp": "Government SRP (most you may charge): {price} per {unit}",
+  "@quickSellSrp": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "productMarketCompare": "Market price {market} per {unit}. You save {save}.",
+  "@productMarketCompare": {
+    "placeholders": {
+      "market": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "save": {
+        "type": "String"
+      }
+    }
+  },
+  "productConditionNote": "From the farmer: {note}",
+  "@productConditionNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "checkoutReviewedTick": "I checked my order: the items, the amounts, how it reaches me, and how long fresh goods keep.",
+  "checkoutBeforeYouOrder": "Before you order",
+  "checkoutKeeps": "{name}: {keeps}",
+  "@checkoutKeeps": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "keeps": {
+        "type": "String"
+      }
+    }
+  },
+  "payToAccount": "Pay to account (GCash)",
+  "payToAccountSend": "Send {amount} to {name}, {number}",
+  "@payToAccountSend": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "payToAccountReference": "Reference number on your receipt",
+  "payToAccountReceipt": "Add a photo of the receipt",
+  "payToAccountSubmit": "I sent the money",
+  "payToAccountChecking": "Thank you. BagsakAni staff are checking your payment.",
+  "farmerOwes": "You owe BagsakAni {amount} from cash sales",
+  "@farmerOwes": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "farmerOwesBlocked": "Cash orders are paused until you pay.",
+  "farmerPayWhatIOwe": "Pay what I owe",
+  "seatPayMonth": "Pay 1 month: {amount}",
+  "@seatPayMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

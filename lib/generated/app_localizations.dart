@@ -15748,6 +15748,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delivery money is collected on behalf of BagsakAni Delivery.'**
   String get receiptDeliveryCollectedOnBehalf;
+
+  /// No description provided for @quickSellFarmgate.
+  ///
+  /// In en, this message translates to:
+  /// **'Traders usually pay: {price} per {unit}'**
+  String quickSellFarmgate(String price, String unit);
+
+  /// No description provided for @quickSellYouKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'You keep {price} per {unit} after the BagsakAni fee'**
+  String quickSellYouKeep(String price, String unit);
+
+  /// No description provided for @quickSellSrp.
+  ///
+  /// In en, this message translates to:
+  /// **'Government SRP (most you may charge): {price} per {unit}'**
+  String quickSellSrp(String price, String unit);
+
+  /// No description provided for @productMarketCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Market price {market} per {unit}. You save {save}.'**
+  String productMarketCompare(String market, String unit, String save);
+
+  /// No description provided for @productConditionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'From the farmer: {note}'**
+  String productConditionNote(String note);
+
+  /// No description provided for @checkoutReviewedTick.
+  ///
+  /// In en, this message translates to:
+  /// **'I checked my order: the items, the amounts, how it reaches me, and how long fresh goods keep.'**
+  String get checkoutReviewedTick;
+
+  /// No description provided for @checkoutBeforeYouOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you order'**
+  String get checkoutBeforeYouOrder;
+
+  /// No description provided for @checkoutKeeps.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {keeps}'**
+  String checkoutKeeps(String name, String keeps);
+
+  /// No description provided for @payToAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay to account (GCash)'**
+  String get payToAccount;
+
+  /// No description provided for @payToAccountSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send {amount} to {name}, {number}'**
+  String payToAccountSend(String amount, String name, String number);
+
+  /// No description provided for @payToAccountReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference number on your receipt'**
+  String get payToAccountReference;
+
+  /// No description provided for @payToAccountReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo of the receipt'**
+  String get payToAccountReceipt;
+
+  /// No description provided for @payToAccountSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'I sent the money'**
+  String get payToAccountSubmit;
+
+  /// No description provided for @payToAccountChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. BagsakAni staff are checking your payment.'**
+  String get payToAccountChecking;
+
+  /// No description provided for @farmerOwes.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe BagsakAni {amount} from cash sales'**
+  String farmerOwes(String amount);
+
+  /// No description provided for @farmerOwesBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash orders are paused until you pay.'**
+  String get farmerOwesBlocked;
+
+  /// No description provided for @farmerPayWhatIOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay what I owe'**
+  String get farmerPayWhatIOwe;
+
+  /// No description provided for @seatPayMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay 1 month: {amount}'**
+  String seatPayMonth(String amount);
 }
 
 class _AppLocalizationsDelegate

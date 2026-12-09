@@ -9376,4 +9376,79 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get receiptDeliveryCollectedOnBehalf =>
       'Ang bayad sa delivery ay kinokolekta para sa BagsakAni Delivery.';
+
+  @override
+  String quickSellFarmgate(String price, String unit) {
+    return 'Karaniwang bayad ng biyahero: $price bawat $unit';
+  }
+
+  @override
+  String quickSellYouKeep(String price, String unit) {
+    return 'Matatanggap mo ang $price bawat $unit pagkatapos ng bayad sa BagsakAni';
+  }
+
+  @override
+  String quickSellSrp(String price, String unit) {
+    return 'SRP ng gobyerno (pinakamataas na presyo): $price bawat $unit';
+  }
+
+  @override
+  String productMarketCompare(String market, String unit, String save) {
+    return 'Presyo sa palengke $market bawat $unit. Makakatipid ka ng $save.';
+  }
+
+  @override
+  String productConditionNote(String note) {
+    return 'Mula sa magsasaka: $note';
+  }
+
+  @override
+  String get checkoutReviewedTick =>
+      'Nasuri ko ang order ko: ang mga item, dami, paano ito darating, at gaano katagal tatagal ang sariwang paninda.';
+
+  @override
+  String get checkoutBeforeYouOrder => 'Bago ka mag-order';
+
+  @override
+  String checkoutKeeps(String name, String keeps) {
+    return '$name: $keeps';
+  }
+
+  @override
+  String get payToAccount => 'Magbayad sa account (GCash)';
+
+  @override
+  String payToAccountSend(String amount, String name, String number) {
+    return 'Ipadala ang $amount kay $name, $number';
+  }
+
+  @override
+  String get payToAccountReference => 'Reference number sa resibo mo';
+
+  @override
+  String get payToAccountReceipt => 'Maglagay ng litrato ng resibo';
+
+  @override
+  String get payToAccountSubmit => 'Naipadala ko na ang bayad';
+
+  @override
+  String get payToAccountChecking =>
+      'Salamat. Sinusuri ng BagsakAni ang bayad mo.';
+
+  @override
+  String farmerOwes(String amount) {
+    return 'May utang ka sa BagsakAni na $amount mula sa cash na benta';
+  }
+
+  @override
+  String get farmerOwesBlocked =>
+      'Hinto muna ang cash na order hanggang makabayad ka.';
+
+  @override
+  String get farmerPayWhatIOwe => 'Bayaran ang utang ko';
+
+  @override
+  String seatPayMonth(String amount) {
+    return 'Magbayad ng 1 buwan: $amount';
+  }
 }

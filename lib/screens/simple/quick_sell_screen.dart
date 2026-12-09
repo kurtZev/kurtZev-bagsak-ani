@@ -502,12 +502,25 @@ class _PriceHintCard extends StatelessWidget {
                   : l10n.quickSellDaPriceDate('${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
+          if (hint.farmgate != null) ...[
+            const SizedBox(height: 6),
+            Text(l10n.quickSellFarmgate(formatPeso(hint.farmgate!), hint.guideUnit ?? unit)),
+          ],
           if (hint.hasSuggestion) ...[
             const SizedBox(height: 6),
             Text(
-              l10n.quickSellSuggested(_range(hint.suggestedLow, hint.suggestedHigh)),
+              l10n.quickSellSuggested(hint.suggested != null
+                  ? formatPeso(hint.suggested!)
+                  : _range(hint.suggestedLow, hint.suggestedHigh)),
               style: Theme.of(context).textTheme.titleMedium,
             ),
+          ],
+          if (hint.youKeep != null)
+            Text(l10n.quickSellYouKeep(formatPeso(hint.youKeep!), hint.guideUnit ?? unit),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          if (hint.ceiling != null) ...[
+            const SizedBox(height: 6),
+            Text(l10n.quickSellSrp(formatPeso(hint.ceiling!), hint.daUnit ?? unit)),
           ],
         ],
       ),

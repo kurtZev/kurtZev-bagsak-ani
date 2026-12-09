@@ -967,6 +967,43 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           FreshnessAssessmentCard(product: _resolvedProduct!),
         ],
 
+        // MARKET COMPARE: what the same goods cost at the market today (DA).
+        if (_resolvedProduct?.marketPrice != null && _resolvedProduct?.marketSave != null) ...[
+          const SizedBox(height: AppSpace.md),
+          Container(
+            key: const ValueKey('market-compare'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpace.md),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.savings_outlined, color: Theme.of(context).colorScheme.onPrimaryContainer),
+                const SizedBox(width: AppSpace.sm),
+                Expanded(
+                  child: Text(
+                    l10n.productMarketCompare(formatPeso(_resolvedProduct!.marketPrice!),
+                        _resolvedProduct!.marketUnit ?? '', formatPeso(_resolvedProduct!.marketSave!)),
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        // CONDITION NOTE: the farmer's honest words about the goods.
+        if ((_resolvedProduct?.conditionNote ?? '').isNotEmpty) ...[
+          const SizedBox(height: AppSpace.md),
+          Text(
+            l10n.productConditionNote(_resolvedProduct!.conditionNote),
+            key: const ValueKey('condition-note'),
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ],
+
         const SizedBox(height: AppSpace.md),
 
         // 🔥 BAGSAK PRESYO BANNER (only shown when active)
