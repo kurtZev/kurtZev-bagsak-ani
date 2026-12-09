@@ -323,28 +323,85 @@ def active_ceiling(commodity, area=None, on=None):
     return best
 
 
-def suggested_farm_price(commodity, retail, gate):
-    if gate and not gate['stale']:
-        return {'low': gate['low'], 'high': gate['high'], 'unit': gate['unit'],
-                'basis': 'psa_farmgate', 'label': gate['label']}
-    share = settings.PRICES_FARMGATE_SHARE_OF_RETAIL.get(commodity.group)
-    if retail and share and retail['low'] is not None:
-        share = Decimal(str(share))
-        return {
-            'low': (retail['low'] * share).quantize(CENT, ROUND_HALF_UP),
-            'high': (retail['high'] * share).quantize(CENT, ROUND_HALF_UP),
-            'unit': retail['unit'],
-            'basis': f'da_retail_share:{share}',
-            'label': f"Estimate: {int(share * 100)}% of {retail['label']}",
-        }
+def _mid(d):
+    """The published prevailing price, else the middle of low-high."""
+    if not d:
+        return None
+    if d.get('prevailing') is not None:
+        return Decimal(d['prevailing'])
+    if d.get('low') is not None and d.get('high') is not None:
+        return (Decimal(d['low']) + Decimal(d['high'])) / 2
     return None
+
+
+def suggested_farm_price(commodity, retail, gate, ceiling=None, cfg=None):
+    """
+    The price guide for a farmer (owner 2026-12-09):
+
+        suggested = farmgate + 40% of (market price - farmgate)
+
+    Traders pay the farmer the farmgate price; the market sells at the retail
+    price. Selling direct, the farmer and the buyer split the gap: the farmer
+    earns much more than from a trader, the buyer still pays less than the
+    market. Never above an SRP / price freeze. All in pesos for the app:
+    farmgate, market, price, you_keep (after the BagsakAni fee), buyer_saves.
+    """
+    from market.models import MarketSettings
+
+    cfg = cfg or MarketSettings.get()
+    market = _mid(retail) if retail and not retail['stale'] else None
+    farmgate = _mid(gate) if gate and not gate['stale'] else None
+    unit = (gate or {}).get('unit') or (retail or {}).get('unit')
+    basis = 'psa_farmgate'
+    if farmgate is None and market is not None:
+        share = settings.PRICES_FARMGATE_SHARE_OF_RETAIL.get(commodity.group)
+        if share:
+            farmgate = market * Decimal(str(share))
+            basis = f'da_retail_share:{share}'
+    if farmgate is None:
+        return None
+    if market is not None and gate and retail and gate.get('unit') != retail.get('unit'):
+        market = None  # different units: no gap to split
+    if market is not None:
+        unit = retail['unit']
+        gap = max(Decimal('0'), market - farmgate)
+        price = farmgate + gap * Decimal(cfg.price_guide_gap_percent) / 100
+        basis = f'{basis}+gap:{cfg.price_guide_gap_percent.normalize():f}'
+    else:
+        price = farmgate
+    capped = False
+    if ceiling is not None and ceiling.unit == unit and price > ceiling.max_price:
+        price, capped = Decimal(ceiling.max_price), True
+    price = price.quantize(CENT, ROUND_HALF_UP)
+    farmgate = farmgate.quantize(CENT, ROUND_HALF_UP)
+    fee = (price * Decimal(cfg.seller_commission_percent) / 100).quantize(CENT, ROUND_HALF_UP)
+    keep = price - fee
+    out = {
+        # low/high kept for older apps that show a range.
+        'low': price, 'high': price, 'price': price, 'unit': unit, 'basis': basis,
+        'farmgate': farmgate,
+        'market': market.quantize(CENT, ROUND_HALF_UP) if market is not None else None,
+        'fee': fee, 'you_keep': keep,
+        'more_than_trader': (keep - farmgate).quantize(CENT, ROUND_HALF_UP),
+        'buyer_saves': (market - price).quantize(CENT, ROUND_HALF_UP) if market is not None else None,
+        'capped_by_srp': capped,
+    }
+    words = [f'Traders pay about ₱{farmgate}/{unit}']
+    if market is not None:
+        words.append(f'the market sells at ₱{out["market"]}')
+    words.append(f'Suggested: ₱{price}/{unit}. You keep ₱{keep} after the {cfg.seller_commission_percent.normalize():f}% fee')
+    if out['buyer_saves'] is not None and out['buyer_saves'] > 0:
+        words.append(f'buyers save ₱{out["buyer_saves"]}')
+    out['label'] = '; '.join(words[:2]) + '. ' + ', '.join(words[2:]) + '.'
+    return out
 
 
 def _money(d):
     if d is None:
         return None
     out = dict(d)
-    for key in ('low', 'high', 'prevailing'):
+    for key in ('low', 'high', 'prevailing', 'price', 'farmgate', 'market', 'fee', 'you_keep',
+                'more_than_trader', 'buyer_saves'):
         if out.get(key) is not None:
             out[key] = str(out[key])
     if out.get('date') is not None:
@@ -369,14 +426,15 @@ def _ceiling_dict(ceiling):
 def price_summary(commodity, area=None):
     retail = local_price(commodity, PriceType.RETAIL, area)
     gate = local_price(commodity, PriceType.FARMGATE, area)
+    ceiling = active_ceiling(commodity, area)
     out = {
         'commodity': commodity.code,
         'area': area.as_dict() if area else None,
         'retail': _money(retail),
         'farmgate': _money(gate),
         'marketplace': _money(marketplace_price(commodity, area)),
-        'suggested_farm_price': _money(suggested_farm_price(commodity, retail, gate)),
-        'ceiling': _ceiling_dict(active_ceiling(commodity, area)),
+        'suggested_farm_price': _money(suggested_farm_price(commodity, retail, gate, ceiling)),
+        'ceiling': _ceiling_dict(ceiling),
         'stale': retail is None or retail['stale'],
     }
     if area is None:
@@ -425,7 +483,7 @@ def check_listing_price(commodity, price, unit, area=None):
 
     retail = local_price(commodity, PriceType.RETAIL, area) if area else None
     gate = local_price(commodity, PriceType.FARMGATE, area)
-    result['suggested_farm_price'] = _money(suggested_farm_price(commodity, retail, gate))
+    result['suggested_farm_price'] = _money(suggested_farm_price(commodity, retail, gate, ceiling))
     if retail is None or retail['stale'] or retail['high'] is None:
         return result
     result.update({'da_high': str(retail['high']), 'da_unit': retail['unit'],
