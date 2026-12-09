@@ -28,7 +28,7 @@ from accounts.models import BuyerLocation, User, Follow
 from accounts.tests_firebase_auth import PASSWORD, URL, claims
 from addresses.models import Address
 from cart.models import Cart
-from chat.models import Conversation, Message
+from chat.models import ContactShareAttempt, Conversation, Message
 from notifications.models import DeviceToken, Notification, NotificationPreference
 from orders.models import MeetupLocation, Order, OrderItem
 from payments.models import PaymentMethod
@@ -181,6 +181,7 @@ class ExistingAccountMigrationTests(APITestCase):
         as_farmer = Conversation.objects.create(buyer=maria, farmer=juan)
         Message.objects.create(conversation=as_buyer, sender=juan, content='Is the rice fresh?')
         Message.objects.create(conversation=as_farmer, sender=maria, content='How many eggs left?')
+        ContactShareAttempt.objects.create(user=juan, conversation=as_buyer, kind='phone')
 
         from assistant.models import AIConversation
         AIConversation.objects.create(user=juan, title='Who sells rice?')
