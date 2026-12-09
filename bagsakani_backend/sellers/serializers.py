@@ -32,6 +32,19 @@ class SellerRatingMixin:
     Exposes the seller's aggregated buyer rating. The figures are always
     derived from the reviews app so there is a single source of truth.
     """
+
+    def get_verified_sales_count(self, obj):
+        """
+        "Verified sales": orders with this farm's goods completed in the app.
+        Only these can be reviewed too (reviews.services.eligibility_error).
+        """
+        from orders.models import Order
+
+        cache = self.context.setdefault('_seller_verified_sales_cache', {})
+        if obj.pk not in cache:
+            cache[obj.pk] = (Order.objects.filter(status=Order.Status.COMPLETED, items__seller=obj)
+                             .values('pk').distinct().count())
+        return cache[obj.pk]
     def get_rating_summary(self, obj):
         from reviews.services import rating_summary
 
@@ -253,6 +266,7 @@ class SellerProfileSerializer(
     description = shop_description_field()
     average_rating = serializers.SerializerMethodField()
     review_count = serializers.SerializerMethodField()
+    verified_sales_count = serializers.SerializerMethodField()
     rating_distribution = serializers.SerializerMethodField()
     followers_count = serializers.SerializerMethodField()
     is_following = serializers.SerializerMethodField()
@@ -318,6 +332,7 @@ class SellerProfileSerializer(
             'identity_verified',
             'average_rating',
             'review_count',
+            'verified_sales_count',
             'rating_distribution',
             'followers_count',
             'is_following',
@@ -353,6 +368,7 @@ class SellerPublicSerializer(
     seller_type_display = serializers.CharField(source='get_seller_type_display', read_only=True)
     average_rating = serializers.SerializerMethodField()
     review_count = serializers.SerializerMethodField()
+    verified_sales_count = serializers.SerializerMethodField()
     rating_distribution = serializers.SerializerMethodField()
     followers_count = serializers.SerializerMethodField()
     is_following = serializers.SerializerMethodField()
@@ -394,6 +410,7 @@ class SellerPublicSerializer(
             'identity_verified',
             'average_rating',
             'review_count',
+            'verified_sales_count',
             'rating_distribution',
             'followers_count',
             'is_following',
