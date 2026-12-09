@@ -564,13 +564,13 @@ class ProductSerializer(serializers.ModelSerializer):
             return None
         from prices.areas import for_product
         from prices.models import PriceType
-        from prices.services import _mid, local_price, per_reference_unit
+        from prices.services import _area_key, _mid, cached_local_price, per_reference_unit
 
         area = for_product(obj)
-        key = (commodity.pk, getattr(area, 'code', None))
+        key = (commodity.pk, _area_key(area))
         cache = self.context.setdefault('_market_price_cache', {})
         if key not in cache:
-            retail = local_price(commodity, PriceType.RETAIL, area) if area else None
+            retail = cached_local_price(commodity, PriceType.RETAIL, area) if area else None
             cache[key] = retail if retail and not retail['stale'] else None
         retail = cache[key]
         if retail is None:

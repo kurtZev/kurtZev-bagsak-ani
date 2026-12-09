@@ -913,12 +913,20 @@ def payment_json(p, request=None):
 
 def order_money(order):
     """The `money` block on an order for the buyer and the farmer."""
-    escrow = OrderEscrow.objects.filter(order_id=order.pk).first()
+    # A list view select_related('escrow') hands the row over already loaded
+    # (or cached as missing), so a page of orders costs no query per order.
+    if 'escrow' in getattr(order, '_state').fields_cache:
+        escrow = order._state.fields_cache['escrow']
+    else:
+        escrow = OrderEscrow.objects.filter(order_id=order.pk).first()
     if escrow is None:
         return None
     dispute = Dispute.objects.filter(order_id=order.pk).order_by('-created_at').first()
-    pending = Payment.objects.filter(order_id=order.pk, purpose=Payment.Purpose.ORDER,
-                                     status=Payment.Status.PENDING).exclude(checkout_url='').first()
+    # Only an unpaid order can have a checkout still open.
+    pending = None
+    if escrow.state == OrderEscrow.State.PENDING:
+        pending = Payment.objects.filter(order_id=order.pk, purpose=Payment.Purpose.ORDER,
+                                         status=Payment.Status.PENDING).exclude(checkout_url='').first()
     return {
         'state': escrow.state,
         'state_label': escrow.get_state_display(),

@@ -425,6 +425,34 @@ def _ceiling_dict(ceiling):
     }
 
 
+_MISS = object()
+
+
+def _area_key(area):
+    if area is None:
+        return '-'
+    return f"{getattr(area, 'municipality_code', '') or ''}.{getattr(area, 'province_code', '') or ''}." \
+           f"{getattr(area, 'region_code', '') or ''}"
+
+
+def cached_local_price(commodity, price_type, area):
+    """local_price() shared across requests for PRICES_CACHE_SECONDS: product
+    lists call it for every card (≈2 queries each), and DA/PSA publish at most
+    twice a day. 0 seconds = no cache (tests)."""
+    from django.core.cache import cache
+
+    ttl = getattr(settings, 'PRICES_CACHE_SECONDS', 0)
+    if not ttl:
+        return local_price(commodity, price_type, area)
+    key = f'price:{commodity.pk}:{price_type}:{_area_key(area)}'
+    hit = cache.get(key, _MISS)
+    if hit is not _MISS:
+        return hit
+    value = local_price(commodity, price_type, area)
+    cache.set(key, value, ttl)
+    return value
+
+
 def price_summary(commodity, area=None):
     retail = local_price(commodity, PriceType.RETAIL, area)
     gate = local_price(commodity, PriceType.FARMGATE, area)

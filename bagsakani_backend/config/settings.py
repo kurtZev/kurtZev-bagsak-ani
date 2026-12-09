@@ -698,6 +698,9 @@ PRICES_MARKETPLACE_MIN_ORDERS = int(os.getenv('PRICES_MARKETPLACE_MIN_ORDERS', '
 PRICES_DA_DRIVE_FOLDERS = {}
 # Dotted path to function(psgc_code) -> prices.areas.Area | None, for the
 # official PSGC tables once they exist; until then the bundled list answers.
+# Market prices are shared across requests this long (product cards, price guide).
+# Feeds publish at most twice a day. Off in tests so a test sees what it just saved.
+PRICES_CACHE_SECONDS = 0 if 'test' in sys.argv else int(os.getenv('PRICES_CACHE_SECONDS', '600'))
 # Where prices are looked up when the app sends no place (Iloilo province).
 PRICES_DEFAULT_AREA_CODE = os.getenv('PRICES_DEFAULT_AREA_CODE', '0603000000')
 PRICES_AREA_RESOLVER = os.getenv('PRICES_AREA_RESOLVER', 'producers.price_area.resolve')

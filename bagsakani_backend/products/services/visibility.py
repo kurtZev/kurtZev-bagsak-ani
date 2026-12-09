@@ -45,12 +45,36 @@ def with_listing_rank(queryset):
     )
 
 
+def _sellers_over_limit():
+    """
+    Sellers with more available products than their plan allows. Computed once
+    per query (a hashed subplan), so the per-row rank below only runs for the
+    few sellers it can matter for; everyone else is waved through cheaply.
+    """
+    from products.models import Product
+
+    return (
+        Product.objects.filter(is_available=True)
+        .order_by()
+        .values('seller_id')
+        .annotate(_n=Count('id'), _limit=product_limit_expression())
+        .filter(_n__gt=F('_limit'))
+        .values('seller_id')
+    )
+
+
 def within_plan_limit(queryset):
     """Drops available products that sit beyond their seller's plan limit."""
+    # Order matters: Postgres evaluates OR left to right and stops at the
+    # first true, so the cheap checks spare most rows the correlated count.
     return queryset.alias(
         _listing_rank=_earlier_available_count(),
         _listing_limit=product_limit_expression(),
-    ).filter(Q(is_available=False) | Q(_listing_rank__lt=F('_listing_limit')))
+    ).filter(
+        Q(is_available=False)
+        | ~Q(seller_id__in=_sellers_over_limit())
+        | Q(_listing_rank__lt=F('_listing_limit'))
+    )
 
 
 def fresh_and_allowed(queryset):
