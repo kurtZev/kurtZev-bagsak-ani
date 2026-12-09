@@ -270,6 +270,8 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
         # Update conversation updated_at
         conv.save(update_fields=['updated_at'])
 
+        from .contact_mask import shown_text
+
         return {
             'id': msg.id,
             'conversation_id': conv.id,
@@ -277,7 +279,8 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
             'sender_name': sender.name,
             'sender_role': sender.role,
             'message_type': msg.message_type,
-            'content': msg.content,
+            # Broadcast to both participants: numbers hidden until a paid order.
+            'content': shown_text(msg),
             'image': msg.image.url if msg.image else None,
             'created_at': msg.created_at.isoformat(),
             'is_read': msg.is_read,

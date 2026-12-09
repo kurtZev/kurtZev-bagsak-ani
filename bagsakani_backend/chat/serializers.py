@@ -83,6 +83,16 @@ class MessageSerializer(serializers.ModelSerializer):
             return obj.sender_id == request.user.id
         return False
 
+    def to_representation(self, instance):
+        from .contact_mask import shown_text
+
+        data = super().to_representation(instance)
+        request = self.context.get('request')
+        viewer = request.user if request and request.user.is_authenticated else None
+        if data.get('content'):
+            data['content'] = shown_text(instance, viewer, self.context.setdefault('_contacts_cache', {}))
+        return data
+
 
 class MessageCreateSerializer(serializers.ModelSerializer):
     # `message` is an accepted alias for `content`, so a client may post either
@@ -132,6 +142,9 @@ class ConversationSerializer(serializers.ModelSerializer):
     other_participant = serializers.SerializerMethodField()
     latest_message = serializers.SerializerMethodField()
     unread_count = serializers.SerializerMethodField()
+    # False until the two have a paid order together; phone numbers and
+    # emails in messages are hidden until then (chat.contact_mask).
+    contacts_visible = serializers.SerializerMethodField()
 
     class Meta:
         model = Conversation
@@ -143,6 +156,7 @@ class ConversationSerializer(serializers.ModelSerializer):
             'other_participant',
             'latest_message',
             'unread_count',
+            'contacts_visible',
             'created_at',
             'updated_at',
         ]
@@ -166,6 +180,11 @@ class ConversationSerializer(serializers.ModelSerializer):
         if request and request.user.is_authenticated:
             return obj.unread_count_for(request.user)
         return 0
+
+    def get_contacts_visible(self, obj):
+        from .contact_mask import contacts_visible
+
+        return contacts_visible(obj, self.context.setdefault('_contacts_cache', {}))
 
 
 class ConversationCreateSerializer(serializers.Serializer):

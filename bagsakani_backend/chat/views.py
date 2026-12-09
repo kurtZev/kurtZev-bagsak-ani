@@ -154,7 +154,8 @@ class MessageListCreateView(generics.ListCreateAPIView):
                         'sender_name': request.user.name,
                         'sender_role': request.user.role,
                         'message_type': msg.message_type,
-                        'content': msg.content,
+                        # Both participants get this: the same view as the REST list.
+                        'content': serialized_data.get('content', ''),
                         'image': request.build_absolute_uri(msg.image.url) if msg.image else None,
                         'created_at': msg.created_at.isoformat(),
                         'is_read': msg.is_read,

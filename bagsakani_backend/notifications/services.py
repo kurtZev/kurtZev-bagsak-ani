@@ -272,8 +272,11 @@ class NotificationService:
 
         sender = message.sender
         sender_name = sender.name or sender.email
+        from chat.contact_mask import shown_text
+
+        shown = shown_text(message, recipient) if message.content else ''
         content_snippet = (
-            message.content[:60] if message.content
+            shown[:60] if shown
             else notification_text(recipient, 'chat_attachment')[1]
         )
 
