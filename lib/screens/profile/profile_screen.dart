@@ -14,7 +14,6 @@ import 'buyer_subscription_screen.dart';
 import 'settings_screen.dart';
 import '../support/help_center_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
-import '../auth/phone_verification_screen.dart';
 import '../social/follow_list_screen.dart';
 import '../../models/follow.dart';
 import '../../services/api_service.dart';
@@ -1193,35 +1192,13 @@ class _EditProfileViewState extends State<_EditProfileView> {
   }
 }
 
-/// Under the phone field: "Verified" when the backend says Firebase Phone
-/// Authentication verified this exact number, otherwise "Verify this number".
+/// Under the phone field: "Verified" when the backend says the town office
+/// (MAO) confirmed this exact number; otherwise a plain note that the
+/// office checks it. No text message is sent (no paid SMS).
 class _PhoneVerificationStatus extends StatelessWidget {
   final TextEditingController controller;
 
   const _PhoneVerificationStatus({required this.controller});
-
-  Future<void> _verify(BuildContext context) async {
-    final verified = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => PhoneVerificationScreen(
-          title: l10n.verifyPhone,
-          initialNumber: controller.text,
-          onVerified: (screenContext, phone) async {
-            Navigator.pop(screenContext, phone);
-            return null;
-          },
-        ),
-      ),
-    );
-    if (verified == null || !context.mounted) return;
-    // Already saved by the backend; shown here so a later Save keeps it.
-    final local = '0${verified.substring(3)}';
-    controller.text = '${local.substring(0, 4)} ${local.substring(4, 7)} ${local.substring(7)}';
-    ScaffoldMessenger.of(context).showAppSnackBar(
-      SnackBar(content: Text(l10n.yourPhoneNumberIsVerified2), backgroundColor: AppColors.success),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1247,14 +1224,19 @@ class _PhoneVerificationStatus extends StatelessWidget {
                     ),
                   ],
                 )
-              : Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    key: const ValueKey('verify_phone_button'),
-                    onPressed: () => _verify(context),
-                    icon: const Icon(Icons.sms_outlined, size: 20),
-                    label: Text(l10n.verifyThisNumber, style: TextStyle(fontSize: AppTextSize.body)),
-                  ),
+              : Row(
+                  key: const ValueKey('phone_checked_by_office'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.account_balance_outlined, color: AppColors.secondaryText, size: 20),
+                    const SizedBox(width: AppSpace.xs),
+                    Expanded(
+                      child: Text(
+                        typed == null ? l10n.phoneCheckedByTownOffice : '${l10n.phoneNotCheckedYet}. ${l10n.phoneCheckedByTownOffice}',
+                        style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body, height: 1.35),
+                      ),
+                    ),
+                  ],
                 ),
         );
       },

@@ -1,19 +1,22 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
-import '../../services/api_service.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../services/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 import 'password_reset_common.dart';
-import 'verify_reset_code_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
-/// Forgot password, step 1: the account's email. The backend emails a
-/// 6-digit code when the email has an account and answers the same either
-/// way; then [VerifyResetCodeScreen].
+
+/// Forgot password: the account's email. Supabase emails a link (the same
+/// answer whether or not the email has an account); opening it on this
+/// phone signs in and opens "set a new password" (ResetPasswordScreen).
 ///
-/// Open it with [ForgotPasswordScreen.route]: the flow pops back with the
-/// email once the password was reset, so the login screen can prefill it.
+/// Open it with [ForgotPasswordScreen.route]. It pops back with nothing:
+/// the reset itself finishes from the link.
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key, this.initialEmail});
 
@@ -29,20 +32,26 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+  static const int _cooldownSeconds = 60;
+
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _emailController =
       TextEditingController(text: widget.initialEmail?.trim() ?? '');
   bool _sending = false;
+  bool _sent = false;
+  int _cooldown = 0;
+  Timer? _timer;
   String? _error;
 
   @override
   void dispose() {
+    _timer?.cancel();
     _emailController.dispose();
     super.dispose();
   }
 
-  Future<void> _sendCode() async {
-    if (_sending) return;
+  Future<void> _send() async {
+    if (_sending || _cooldown > 0) return;
     setState(() => _error = null);
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
@@ -50,45 +59,41 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final email = _emailController.text.trim().toLowerCase();
     setState(() => _sending = true);
     try {
-      final sent = await apiService.requestPasswordResetCode(email);
+      await context.read<AuthProvider>().sendPasswordResetEmail(email);
       if (!mounted) return;
-      _openVerification(email, cooldown: _seconds(sent['resend_cooldown'], 60),
-          expiresIn: _seconds(sent['expires_in'], 600));
+      setState(() => _sent = true);
+      _startCooldown();
     } catch (e) {
       if (!mounted) return;
-      // A code was already sent moments ago: it is still valid, go enter it.
-      final wait = resendRetryAfter(e);
-      if (wait != null) {
-        _openVerification(email, cooldown: wait, expiresIn: null);
-        return;
-      }
       setState(() => _error = passwordResetErrorMessage(e));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
   }
 
-  static int _seconds(Object? value, int fallback) =>
-      value is num ? value.toInt() : int.tryParse('$value') ?? fallback;
-
-  void _openVerification(String email, {required int cooldown, required int? expiresIn}) {
-    Navigator.of(context).push(FadeScalePageRoute<void>(
-      builder: (_) => VerifyResetCodeScreen(
-        email: email,
-        initialCooldown: cooldown,
-        expiresInSeconds: expiresIn,
-      ),
-    ));
+  void _startCooldown() {
+    _timer?.cancel();
+    setState(() => _cooldown = _cooldownSeconds);
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || _cooldown <= 1) {
+        timer.cancel();
+        if (mounted) setState(() => _cooldown = 0);
+        return;
+      }
+      setState(() => _cooldown--);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final sendLabel = _sent ? l10n.sendTheLinkAgain : l10n.sendResetLink;
     return PasswordResetScaffold(
       children: [
         PasswordResetHeader(
-          icon: Icons.lock_reset_rounded,
-          title: l10n.forgotPassword,
-          message: l10n.enterTheEmailOfYourBagsakani,
+          icon: _sent ? Icons.mark_email_read_outlined : Icons.lock_reset_rounded,
+          title: _sent ? l10n.checkYourEmail : l10n.forgotPassword,
+          message: _sent ? l10n.resetLinkSentMessage : l10n.enterTheEmailOfYourBagsakani,
+          email: _sent ? maskEmail(_emailController.text.trim().toLowerCase()) : null,
         ),
         const SizedBox(height: AppSpace.xl),
         Form(
@@ -106,7 +111,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               prefixIcon: Icon(Icons.email_outlined, color: AppColors.primaryGreen),
             ),
             validator: validateResetEmail,
-            onFieldSubmitted: (_) => _sendCode(),
+            onFieldSubmitted: (_) => _send(),
           ),
         ),
         if (_error != null) PasswordResetError(_error!),
@@ -114,9 +119,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         PressScale(
           child: PasswordResetButton(
             key: const Key('send_reset_code_button'),
-            label: l10n.sendCode,
+            label: _cooldown > 0 ? '$sendLabel ($_cooldown)' : sendLabel,
             busy: _sending,
-            onPressed: _sendCode,
+            onPressed: _cooldown > 0 ? null : _send,
           ),
         ),
         const SizedBox(height: AppSpace.sm),

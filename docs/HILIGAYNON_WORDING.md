@@ -135,3 +135,23 @@ Until a key has a Hiligaynon entry in `lib/l10n/app_hil.arb`:
 | `readAloudSeller` | Seller: | Nagbebenta: | |
 | `buyHomeSpoken` | Tap a product picture to see it. To find a product, use the search box or the microphone. | Pindutin ang larawan ng produkto para makita ito. Para maghanap, gamitin ang search box o ang mikropono. | |
 | `sellerDashboardSpoken` | This is your store. Tap Add product to sell something. Orders shows who bought from you. | Ito ang iyong tindahan. Pindutin ang Magdagdag ng produkto para magbenta. Nasa Orders kung sino ang bumili sa iyo. | |
+
+## Sign-in strings (Supabase + Google, 2026-12-09)
+
+| Key | English | Filipino | Hiligaynon (to write) |
+|---|---|---|---|
+| `continueWithGoogle` | Continue with Google | Magpatuloy gamit ang Google | |
+| `orUseYourEmail` | or use your email | o gamitin ang iyong email | |
+| `useANewPasswordNotYourOldOne` | Use a new password, not your old one. | Gumamit ng bagong password, hindi ang luma. | |
+| `finishYourProfile` | Finish your profile | Tapusin ang iyong profile | |
+| `finishYourProfileHint` | Tell us your name, your birthday, and if you want to buy or sell. You do this only once. | Sabihin ang iyong pangalan, kaarawan, at kung gusto mong bumili o magbenta. Isang beses mo lang ito gagawin. | |
+| `saveAndContinue` | Save and continue | I-save at magpatuloy | |
+| `useAnotherAccount` | Use another account | Gumamit ng ibang account | |
+| `checkYourEmail` | Check your email | Tingnan ang iyong email | |
+| `resetLinkSentMessage` | If this email has an account, we sent it a link. Open the link on this phone to set a new password. | Kung may account ang email na ito, nagpadala kami ng link. Buksan ang link sa teleponong ito para maglagay ng bagong password. | |
+| `sendResetLink` | Send reset link | Ipadala ang reset link | |
+| `sendTheLinkAgain` | Send the link again | Ipadala muli ang link | |
+| `setANewPassword` | Set a new password | Maglagay ng bagong password | |
+| `setANewPasswordHint` | Type your new password two times. | I-type ang bagong password nang dalawang beses. | |
+| `phoneCheckedByTownOffice` | Your town agriculture office (MAO) checks your phone number when they verify you. No text message is needed. | Ang agriculture office ng inyong bayan (MAO) ang magche-check ng iyong numero kapag bine-verify ka nila. Hindi kailangan ng text message. | |
+| `phoneNotCheckedYet` | Not checked yet by your town office | Hindi pa nache-check ng inyong munisipyo | |

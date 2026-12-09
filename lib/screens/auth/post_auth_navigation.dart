@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'finish_profile_screen.dart';
 import '../seller/become_a_seller_screen.dart';
 import '../simple/simple_home_screen.dart';
 import '../../services/auth_provider.dart';
@@ -22,4 +23,18 @@ void openAccountHome(NavigatorState navigator, AuthProvider auth) {
   if (auth.needsSellerOnboarding) {
     navigator.push(FadeScalePageRoute(builder: (_) => const BecomeASellerScreen()));
   }
+}
+
+/// After a sign-in that finished outside the login screen (Google, an email
+/// link) or at start-up: a new account that still needs its name, birth
+/// date or Buyer/Seller goes to [FinishProfileScreen]; everyone else home.
+void openAfterSignIn(NavigatorState navigator, AuthProvider auth) {
+  if (auth.profileRequired) {
+    navigator.pushAndRemoveUntil(
+      FadeScalePageRoute(builder: (_) => const FinishProfileScreen()),
+      (route) => false,
+    );
+    return;
+  }
+  if (auth.isLoggedIn) openAccountHome(navigator, auth);
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../services/phone_verification_controller.dart';
 import '../../../services/seller_verification_service.dart';
 import '../../../theme/app_colors.dart';
 import '../../../utils/image_picking.dart';
@@ -40,20 +39,16 @@ Future<PickedImage?> pickVerificationPhoto(
 }
 
 /// What every verification screen shares: the backend service, the photo
-/// picker, the photo checks and the phone verification. Tests pass fakes.
+/// picker and the photo checks. Tests pass fakes.
 class VerificationFlow {
   final SellerVerificationService service;
   final VerificationPhotoPicker pickPhoto;
   final ImageQualityCheck checkQuality;
 
-  /// Null: the real Firebase Phone Authentication.
-  final PhoneVerificationController Function()? phoneController;
-
   const VerificationFlow({
     required this.service,
     this.pickPhoto = pickVerificationPhoto,
     this.checkQuality = ImageQualityChecker.check,
-    this.phoneController,
   });
 
   factory VerificationFlow.standard() => VerificationFlow(service: SellerVerificationService.instance);

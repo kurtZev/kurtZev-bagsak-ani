@@ -15281,6 +15281,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is your store. Tap Add product to sell something. Orders shows who bought from you.'**
   String get sellerDashboardSpoken;
+
+  /// No description provided for @continueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// No description provided for @orUseYourEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'or use your email'**
+  String get orUseYourEmail;
+
+  /// No description provided for @useANewPasswordNotYourOldOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a new password, not your old one.'**
+  String get useANewPasswordNotYourOldOne;
+
+  /// No description provided for @finishYourProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish your profile'**
+  String get finishYourProfile;
+
+  /// No description provided for @finishYourProfileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us your name, your birthday, and if you want to buy or sell. You do this only once.'**
+  String get finishYourProfileHint;
+
+  /// No description provided for @saveAndContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and continue'**
+  String get saveAndContinue;
+
+  /// No description provided for @useAnotherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another account'**
+  String get useAnotherAccount;
+
+  /// No description provided for @checkYourEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get checkYourEmail;
+
+  /// No description provided for @resetLinkSentMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'If this email has an account, we sent it a link. Open the link on this phone to set a new password.'**
+  String get resetLinkSentMessage;
+
+  /// No description provided for @sendResetLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reset link'**
+  String get sendResetLink;
+
+  /// No description provided for @sendTheLinkAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the link again'**
+  String get sendTheLinkAgain;
+
+  /// No description provided for @setANewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a new password'**
+  String get setANewPassword;
+
+  /// No description provided for @setANewPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your new password two times.'**
+  String get setANewPasswordHint;
+
+  /// No description provided for @phoneCheckedByTownOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your town agriculture office (MAO) checks your phone number when they verify you. No text message is needed.'**
+  String get phoneCheckedByTownOffice;
+
+  /// No description provided for @phoneNotCheckedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked yet by your town office'**
+  String get phoneNotCheckedYet;
 }
 
 class _AppLocalizationsDelegate

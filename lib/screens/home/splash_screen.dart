@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../auth/login_screen.dart';
 import '../auth/post_auth_navigation.dart';
+import '../auth/reset_password_screen.dart';
 import '../../services/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/bagsakani_logo.dart';
@@ -38,8 +39,16 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (!mounted) return;
 
-    if (isValid && auth.isLoggedIn) {
-      openAccountHome(Navigator.of(context), auth);
+    final navigator = Navigator.of(context);
+    if ((isValid && auth.isLoggedIn) || auth.profileRequired) {
+      // Includes Google or an email link that just came back to the site,
+      // and a new account that still needs its profile.
+      openAfterSignIn(navigator, auth);
+      // The password reset link opened the app: ask for the new password.
+      if (auth.recoveringPassword) navigator.push(ResetPasswordScreen.route());
+    } else if (auth.recoveringPassword) {
+      navigator.pushReplacement(FadeScalePageRoute(builder: (_) => const LoginScreen()));
+      navigator.push(ResetPasswordScreen.route());
     } else {
       setState(() {
         _isChecking = false;

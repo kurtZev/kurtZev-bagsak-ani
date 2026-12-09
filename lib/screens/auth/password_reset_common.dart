@@ -5,11 +5,14 @@ import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
-/// Pieces shared by the forgot-password screens:
-/// ForgotPasswordScreen -> VerifyResetCodeScreen -> ResetPasswordScreen.
+/// Pieces shared by the password screens: ForgotPasswordScreen (asks for
+/// the reset link) and ResetPasswordScreen (opened by the link).
 
-/// Name of the ForgotPasswordScreen route, so later steps can return to it.
+/// Name of the ForgotPasswordScreen route.
 const String forgotPasswordRouteName = '/forgot-password';
+
+/// Name of the ResetPasswordScreen route.
+const String setNewPasswordRouteName = '/set-new-password';
 
 final RegExp _emailPattern = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
 
@@ -29,10 +32,6 @@ String maskEmail(String email) {
   if (name.length <= 4) return '${name[0]}${'*' * (name.length - 1).clamp(1, 4)}$domain';
   return '${name.substring(0, 2)}${'*' * (name.length - 4)}${name.substring(name.length - 2)}$domain';
 }
-
-/// The step-1 confirmation. The same words whether or not the email has an
-/// account, so the screen never tells who is registered.
-String get neutralResetSentMessage => l10n.ifAnAccountExistsForThis;
 
 /// Seconds from a `RESEND_COOLDOWN` refusal, if that is what [e] is.
 int? resendRetryAfter(Object e) {
@@ -86,27 +85,6 @@ String passwordResetErrorMessage(Object e) {
     return l10n.theServiceIsUnavailableRightNow;
   }
   return l10n.somethingWentWrongPleaseTryAgain;
-}
-
-/// Goes back to ForgotPasswordScreen, or to the first screen when the flow
-/// was opened some other way. Returns true when ForgotPasswordScreen is now
-/// on top.
-bool popToForgotPassword(NavigatorState navigator) {
-  var found = false;
-  navigator.popUntil((route) {
-    if (route.settings.name == forgotPasswordRouteName) {
-      found = true;
-      return true;
-    }
-    return route.isFirst;
-  });
-  return found;
-}
-
-/// Ends the flow: back to the screen that opened ForgotPasswordScreen (the
-/// login screen), which receives [email] to prefill.
-void finishPasswordReset(NavigatorState navigator, String email) {
-  if (popToForgotPassword(navigator)) navigator.pop(email);
 }
 
 /// Icon, title and explanation at the top of each step.

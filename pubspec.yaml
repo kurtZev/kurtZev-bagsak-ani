@@ -47,12 +47,12 @@ dependencies:
   image_picker: ^1.1.2
   geolocator: ^14.0.3
   web_socket_channel: ^3.0.3
-  firebase_core: ^3.15.2
-  firebase_messaging: ^15.2.10
   flutter_map: 8.2.2
   latlong2: 0.9.1
   url_launcher: ^6.3.2
-  firebase_auth: ^5.7.0
+  # Sign-in (email + password, Google) on web, Android and iOS. The
+  # session is exchanged for the Django one at /api/auth/supabase/.
+  supabase_flutter: ^2.18.3
   flutter_tts: ^4.2.5
   speech_to_text: ^7.5.0
 

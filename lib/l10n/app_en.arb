@@ -4660,5 +4660,20 @@
   "readAloudPer": "per",
   "readAloudSeller": "Seller:",
   "buyHomeSpoken": "Tap a product picture to see it. To find a product, use the search box or the microphone.",
-  "sellerDashboardSpoken": "This is your store. Tap Add product to sell something. Orders shows who bought from you."
+  "sellerDashboardSpoken": "This is your store. Tap Add product to sell something. Orders shows who bought from you.",
+  "continueWithGoogle": "Continue with Google",
+  "orUseYourEmail": "or use your email",
+  "useANewPasswordNotYourOldOne": "Use a new password, not your old one.",
+  "finishYourProfile": "Finish your profile",
+  "finishYourProfileHint": "Tell us your name, your birthday, and if you want to buy or sell. You do this only once.",
+  "saveAndContinue": "Save and continue",
+  "useAnotherAccount": "Use another account",
+  "checkYourEmail": "Check your email",
+  "resetLinkSentMessage": "If this email has an account, we sent it a link. Open the link on this phone to set a new password.",
+  "sendResetLink": "Send reset link",
+  "sendTheLinkAgain": "Send the link again",
+  "setANewPassword": "Set a new password",
+  "setANewPasswordHint": "Type your new password two times.",
+  "phoneCheckedByTownOffice": "Your town agriculture office (MAO) checks your phone number when they verify you. No text message is needed.",
+  "phoneNotCheckedYet": "Not checked yet by your town office"
 }

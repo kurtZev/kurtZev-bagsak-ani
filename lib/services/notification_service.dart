@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 
 import '../models/follow.dart';
 import '../models/notification_item.dart';
@@ -19,15 +17,7 @@ import '../screens/reviews/seller_reviews_screen.dart';
 import '../screens/social/follow_list_screen.dart';
 import '../screens/profile/buyer_subscription_screen.dart';
 import '../screens/seller/subscription_screen.dart';
-import 'package:bagsak_ani/widgets/app_snackbar.dart';
-import '../theme/app_colors.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
-
-/// Top-level background message handler required by Firebase Messaging
-@pragma('vm:entry-point')
-Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  debugPrint('[FCM Background] Title: ${message.notification?.title}, Body: ${message.notification?.body}, Data: ${message.data}');
-}
 
 class NotificationService extends ChangeNotifier {
   static final NotificationService _instance = NotificationService._internal();
@@ -43,7 +33,6 @@ class NotificationService extends ChangeNotifier {
   int _unreadCount = 0;
   bool _isLoading = false;
   String? _fcmToken;
-  bool _isFirebaseInitialized = false;
 
   List<NotificationItem> get notifications => _notifications;
 
@@ -58,137 +47,17 @@ class NotificationService extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get fcmToken => _fcmToken;
 
-  /// Lets tests stand in for the token Firebase Messaging would provide.
+  /// Lets tests stand in for the push token a phone would provide.
   @visibleForTesting
   set debugFcmToken(String? token) => _fcmToken = token;
-  bool get isFirebaseInitialized => _isFirebaseInitialized;
 
-  /// Initializes Firebase and FCM listeners with safe fallback
-  Future<void> initialize() async {
-    try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp();
-      }
-      _isFirebaseInitialized = true;
-      debugPrint('[NotificationService] Firebase initialized successfully.');
-
-      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-
-      // Request permissions
-      final settings = await FirebaseMessaging.instance.requestPermission(
-        alert: true,
-        announcement: false,
-        badge: true,
-        carPlay: false,
-        criticalAlert: false,
-        provisional: false,
-        sound: true,
-      );
-
-      debugPrint('[NotificationService] Notification permission status: ${settings.authorizationStatus}');
-
-      // Fetch FCM device token
-      try {
-        _fcmToken = await FirebaseMessaging.instance.getToken();
-        // Never log the token itself: debugPrint also reaches release logcat.
-        debugPrint('[NotificationService] FCM device token obtained: ${_fcmToken != null}');
-      } catch (e) {
-        debugPrint('[NotificationService] Error getting FCM token: $e');
-      }
-
-      // If user is already authenticated, register token with backend
-      final isAuth = await _api.isAuthenticated();
-      if (isAuth && _fcmToken != null) {
-        await registerDeviceToken();
-      }
-
-      // Listen for token refreshes
-      FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
-        _fcmToken = newToken;
-        debugPrint('[NotificationService] FCM token refreshed.');
-        final authed = await _api.isAuthenticated();
-        if (authed) {
-          await registerDeviceToken();
-        }
-      });
-
-      // Foreground notification listener
-      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        debugPrint('[NotificationService] Foreground message received: ${message.notification?.title}');
-        fetchNotifications();
-
-        // Show in-app banner if app is currently visible
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          final currentContext = navigatorKey.currentContext;
-          if (currentContext != null && message.notification != null) {
-            final messenger = ScaffoldMessenger.maybeOf(currentContext);
-            // A floating banner spans the whole window by default, which reads
-            // as a stretched bar on web/desktop; cap it there and inset it from
-            // the edges on a phone instead.
-            final screenWidth = MediaQuery.sizeOf(currentContext).width;
-            final isWide = screenWidth >= 600;
-
-            messenger?.showAppSnackBar(
-              SnackBar(
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      message.notification!.title ?? 'BagsakAni',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    if (message.notification!.body != null)
-                      Text(
-                        message.notification!.body!,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                  ],
-                ),
-                action: SnackBarAction(
-                  label: l10n.view,
-                  textColor: AppColors.onPrimary,
-                  onPressed: () {
-                    handlePayloadNavigation(message.data);
-                  },
-                ),
-                backgroundColor: AppColors.primaryGreen,
-                behavior: SnackBarBehavior.floating,
-                width: isWide ? 520 : null,
-                margin: isWide
-                    ? null
-                    : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                duration: const Duration(seconds: 4),
-              ),
-            );
-          }
-        });
-      });
-
-      // Notification tapped while in background
-      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-        debugPrint('[NotificationService] Notification tapped from background: ${message.data}');
-        handlePayloadNavigation(message.data);
-      });
-
-      // Terminated app launch via notification tap
-      final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
-      if (initialMessage != null) {
-        debugPrint('[NotificationService] App launched from terminated state via notification: ${initialMessage.data}');
-        // Delay slightly to ensure UI is ready
-        Future.delayed(const Duration(milliseconds: 600), () {
-          handlePayloadNavigation(initialMessage.data);
-        });
-      }
-
-    } catch (e) {
-      debugPrint('[NotificationService] Firebase initialization skipped or failed: $e');
-      _isFirebaseInitialized = false;
-    }
-  }
+  /// Phone push notifications are switched off for now: the Firebase
+  /// project the old app used belongs to the previous developer, and the
+  /// new one is not set up for these app ids yet. Nothing is sent to a
+  /// phone; the in-app list ([fetchNotifications]) works as before. When
+  /// push is added back it sets [_fcmToken] here and [registerDeviceToken]
+  /// sends it on as before.
+  Future<void> initialize() async {}
 
   /// Registers or refreshes current device token with Django backend
   Future<void> registerDeviceToken() async {

@@ -267,26 +267,25 @@ class ApiService {
     throw ApiException(l10n.invalidResponseReceivedFromServerDuring);
   }
 
-  /// Exchanges a Firebase ID token for the usual Django JWT session.
+  /// Exchanges a Supabase access token for the usual Django JWT session
+  /// (`POST /api/auth/supabase/`).
   ///
-  /// The backend (`POST /api/auth/firebase/`) expects the token in the body.
-  /// [linkPassword] is the account's Django password, sent only for the
-  /// one-time link of an existing account whose Firebase email is not
-  /// verified yet -- the backend's proof of ownership. It is only placed in
-  /// this request body: never stored, logged or kept afterwards. With
-  /// [persistSession] the returned Django tokens and user are stored exactly
-  /// like [login] does; without it this only links.
-  Future<Map<String, dynamic>> loginWithFirebase(
-    String idToken, {
+  /// [profile] is only needed on the first sign-in of a new account: `role`
+  /// (`BUYER`/`SELLER`), `name` and `birth_date` (`YYYY-MM-DD`). Without
+  /// them such a sign-in answers 400 `PROFILE_REQUIRED` and creates nothing.
+  /// With [persistSession] the returned Django tokens and user are stored
+  /// exactly like [login] does.
+  Future<Map<String, dynamic>> loginWithSupabase(
+    String accessToken, {
+    Map<String, dynamic>? profile,
     bool persistSession = true,
     bool renewOnUnauthorized = true,
-    String? linkPassword,
   }) async {
     final response = await _post(
-      '/api/auth/firebase/',
+      '/api/auth/supabase/',
       body: {
-        'id_token': idToken,
-        if (linkPassword != null && linkPassword.isNotEmpty) 'password': linkPassword,
+        'access_token': accessToken,
+        ...?profile,
       },
       timeout: _authTimeout,
       renewOnUnauthorized: renewOnUnauthorized,
@@ -321,136 +320,6 @@ class ApiService {
     );
   }
 
-  // ------------------------------------------------------------------
-  // Forgot password (emailed 6-digit code)
-  // ------------------------------------------------------------------
-
-  /// Step 1: emails a reset code to the account using [email], if there is
-  /// one; the answer is the same either way. Returns the backend's
-  /// `expires_in` and `resend_cooldown` (seconds). Throws [ApiException]
-  /// `RESEND_COOLDOWN` (429, with `retry_after`) when asked again too soon.
-  Future<Map<String, dynamic>> requestPasswordResetCode(String email) async {
-    try {
-      final response = await post(
-        '/api/auth/password-reset/request/',
-        body: {'email': email.trim().toLowerCase()},
-        timeout: _authTimeout,
-      );
-      return response is Map<String, dynamic> ? response : const {};
-    } on ApiException catch (e) {
-      // An older backend still answers 404 for an email with no account.
-      // Treat it as sent, so the app never tells who is registered.
-      if (e.errorCode == 'EMAIL_NOT_FOUND') return const {};
-      rethrow;
-    }
-  }
-
-  /// Step 2: checks [code] on the backend and returns the single-use
-  /// `reset_token` step 3 needs.
-  Future<String> verifyPasswordResetCode({required String email, required String code}) async {
-    final response = await post(
-      '/api/auth/password-reset/verify/',
-      body: {'email': email.trim().toLowerCase(), 'code': code.trim()},
-      timeout: _authTimeout,
-    );
-    final token = response is Map ? response['reset_token']?.toString() : null;
-    if (token == null || token.isEmpty) {
-      throw ApiException(l10n.invalidResponseReceivedFromServer);
-    }
-    return token;
-  }
-
-  /// Step 3: sets the new password. Signs out every device; the user then
-  /// logs in normally (no session is returned).
-  Future<void> confirmPasswordReset({
-    required String email,
-    required String resetToken,
-    required String newPassword,
-    required String newPasswordConfirm,
-  }) async {
-    await post(
-      '/api/auth/password-reset/confirm/',
-      body: {
-        'email': email.trim().toLowerCase(),
-        'reset_token': resetToken,
-        'new_password': newPassword,
-        'new_password_confirm': newPasswordConfirm,
-      },
-      timeout: _authTimeout,
-    );
-  }
-
-  /// Register new buyer or seller account. [role] is the account type the
-  /// user picked (`BUYER` or `SELLER`); the backend rejects anything else.
-  /// [emailVerificationToken] is the backend's email-code proof
-  /// (`/api/auth/register/verify-code/`), which this endpoint requires.
-  Future<Map<String, dynamic>> register({
-    required String name,
-    required String email,
-    required String password,
-    required String passwordConfirm,
-    String? phone,
-    required String role,
-    required String birthDate,
-    required String emailVerificationToken,
-  }) async {
-    final response = await post(
-      '/api/auth/register/',
-      body: {
-        'name': name.trim(),
-        'email': email.trim().toLowerCase(),
-        'password': password,
-        'password_confirm': passwordConfirm,
-        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
-        'role': role,
-        'birth_date': birthDate,
-        'email_verification_token': emailVerificationToken,
-      },
-      timeout: _authTimeout,
-    );
-
-    if (response is Map<String, dynamic>) {
-      return response;
-    }
-
-    throw ApiException(l10n.invalidResponseReceivedFromServerDuring2);
-  }
-
-  /// Sign-up through Firebase Authentication: same body and validation as
-  /// [register], but Django creates the Firebase account and the Django user
-  /// linked to it (`POST /api/auth/firebase/register/`). Returns no tokens.
-  /// Without [emailVerificationToken] the account starts unverified and the
-  /// email is proven by Firebase's verification link.
-  Future<Map<String, dynamic>> registerWithFirebase({
-    required String name,
-    required String email,
-    required String password,
-    required String passwordConfirm,
-    required String role,
-    required String birthDate,
-    String? emailVerificationToken,
-  }) async {
-    final response = await post(
-      '/api/auth/firebase/register/',
-      body: {
-        'name': name.trim(),
-        'email': email.trim().toLowerCase(),
-        'password': password,
-        'password_confirm': passwordConfirm,
-        'role': role,
-        'birth_date': birthDate,
-        'email_verification_token': ?emailVerificationToken,
-      },
-      timeout: _authTimeout,
-    );
-
-    if (response is Map<String, dynamic>) {
-      return response;
-    }
-
-    throw ApiException(l10n.invalidResponseReceivedFromServerDuring2);
-  }
-
   /// Logout and clear stored session
   Future<void> logout() async {
     await clearTokens();
@@ -458,7 +327,7 @@ class ApiService {
 
   /// Whether the signed-in account can be deleted now
   /// (`GET /api/users/me/delete/`): `can_delete`, `active_orders`, `reason`,
-  /// `error_code` and `requires` (`firebase` or `password`).
+  /// `error_code` and `requires` (`supabase`, `firebase` or `password`).
   Future<Map<String, dynamic>> accountDeletionStatus() async {
     final response = await get('/api/users/me/delete/');
     if (response is Map<String, dynamic>) return response;
@@ -466,12 +335,12 @@ class ApiService {
   }
 
   /// Permanently deletes the signed-in account (`POST /api/users/me/delete/`).
-  /// [idToken] is a Firebase ID token from a sign-in moments ago; [password]
-  /// is used instead for an account not linked to Firebase.
-  Future<void> deleteAccount({String? idToken, String? password}) async {
+  /// [accessToken] is a Supabase access token from a sign-in moments ago;
+  /// [password] is used instead for an older account Django checks itself.
+  Future<void> deleteAccount({String? accessToken, String? password}) async {
     await post('/api/users/me/delete/', body: {
       'confirm': 'DELETE',
-      'id_token': ?idToken,
+      'access_token': ?accessToken,
       'password': ?password,
     });
   }
@@ -615,7 +484,7 @@ class ApiService {
 
   Future<bool>? _renewInFlight;
 
-  /// Django refresh, then the Firebase session when that is refused -- run
+  /// Django refresh, then the Supabase session when that is refused -- run
   /// once at a time: parallel requests that all hit an expired token wait for
   /// the same renewal instead of racing (one clearing what another saved).
   Future<bool> _renewSession() {
@@ -632,18 +501,18 @@ class ApiService {
   // SESSION RECOVERY
   // ==========================================
 
-  /// Set by AuthProvider: re-creates the Django session from the Firebase
+  /// Set by AuthProvider: re-creates the Django session from the Supabase
   /// session when the Django refresh token is no longer accepted. Returns
   /// true when new Django tokens were stored.
   Future<bool> Function()? sessionRecovery;
 
   /// Set by AuthProvider: called when a request was refused and neither the
-  /// refresh token nor the Firebase session could renew it -- the session
+  /// refresh token nor the Supabase session could renew it -- the session
   /// ended elsewhere (e.g. a password reset signed every device out).
   Future<void> Function()? onSessionLost;
 
   /// Runs [sessionRecovery] (only ever inside [_renewSession], so once at a
-  /// time). Its Firebase exchange is sent with `renewOnUnauthorized: false`,
+  /// time). Its Supabase exchange is sent with `renewOnUnauthorized: false`,
   /// so a failing recovery cannot start another one.
   Future<bool> _recoverSession() async {
     final recovery = sessionRecovery;
@@ -880,9 +749,9 @@ class ApiService {
     try {
       return await action();
     } on UnauthorizedException {
-      // The recovery's own Firebase exchange opts out: it would wait on itself.
+      // The recovery's own Supabase exchange opts out: it would wait on itself.
       if (!renew) rethrow;
-      // Django refresh first; the Firebase session only when that is refused.
+      // Django refresh first; the Supabase session only when that is refused.
       // One retry at most, so a request can never loop.
       final refreshed = await _renewSession();
       if (refreshed) {

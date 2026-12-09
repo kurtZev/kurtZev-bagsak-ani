@@ -14,6 +14,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/age_gate.dart';
 import '../../utils/password_rules.dart';
 import '../../widgets/bagsakani_logo.dart';
+import '../../widgets/google_sign_in_button.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/password_requirements.dart';
 
@@ -135,9 +136,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _validateConfirmPassword(String? value) =>
       PasswordRules.validateConfirmation(value, _passwordController.text);
 
-  /// Sign-up: the backend refuses a registered email and creates the account
-  /// unverified; Firebase then emails a verification link for the
-  /// verification screen. Later logins do not depend on it.
+  /// Sign-up: Supabase creates the account and emails a confirmation link;
+  /// the verification screen finishes once it was opened.
   Future<void> _submitForm() async {
     if (_isLoading || _ageBlocked) return;
     final isValid = _formKey.currentState?.validate() ?? false;
@@ -306,15 +306,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  /// The code-based reset flow for [email]; once the password was reset,
-  /// the user logs in with it.
+  /// "Forgot password" for [email]; the reset finishes from the emailed link.
   Future<void> _openForgotPassword(String email) async {
-    final navigator = Navigator.of(context);
-    final resetEmail = await navigator.push<String>(ForgotPasswordScreen.route(initialEmail: email));
-    if (!mounted || resetEmail == null) return;
-    navigator.pushReplacement(
-      FadeScalePageRoute(builder: (_) => LoginScreen(initialEmail: resetEmail)),
-    );
+    await Navigator.of(context).push<String>(ForgotPasswordScreen.route(initialEmail: email));
+  }
+
+  bool _googleBusy = false;
+
+  /// Continue with Google (see LoginScreen._continueWithGoogle).
+  Future<void> _continueWithGoogle() async {
+    if (_isLoading || _googleBusy || _ageBlocked) return;
+    setState(() => _googleBusy = true);
+    try {
+      await context.read<AuthProvider>().signInWithGoogle();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        SnackBar(
+          content: Text(friendlyError(e, l10n.couldNotCreateYourAccountPlease)),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
   }
 
   @override
@@ -365,8 +380,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: AppSpace.xl),
 
+                    // Google: name and email come from Google; the next
+                    // screen asks for the birth date and Buyer or Seller.
+                    GoogleSignInButton(
+                      label: l10n.continueWithGoogle,
+                      busy: _googleBusy,
+                      onPressed: _isLoading ? null : _continueWithGoogle,
+                    ),
+                    const SizedBox(height: AppSpace.lg),
+                    const OrDivider(),
+                    const SizedBox(height: AppSpace.xl),
+
                     // Account type
-                    _AccountTypeSelector(
+                    AccountTypeSelector(
                       selected: _role,
                       enabled: !_isLoading,
                       onChanged: (role) => setState(() => _role = role),
@@ -771,8 +797,9 @@ extension on _RegisterScreenState {
 /// (one tap each) with an icon, a name and a short line of text; the selected
 /// one gets a green border, tint and check mark, and screen readers hear it
 /// as the selected option of a single-choice group.
-class _AccountTypeSelector extends StatelessWidget {
-  const _AccountTypeSelector({
+class AccountTypeSelector extends StatelessWidget {
+  const AccountTypeSelector({
+    super.key,
     required this.selected,
     required this.onChanged,
     this.enabled = true,

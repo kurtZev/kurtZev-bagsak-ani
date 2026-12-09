@@ -1,23 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../services/api_service.dart';
+import '../../services/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/password_rules.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/password_requirements.dart';
+import 'login_screen.dart';
 import 'password_reset_common.dart';
+import 'post_auth_navigation.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
-/// Forgot password, step 3: the new password, sent with the one-time
-/// [resetToken] from the verified code. On success every device is signed
-/// out and the user goes back to the login screen to log in with it -- no
-/// automatic login.
+/// "Set a new password", opened by the password reset link (which already
+/// signed this device in to Supabase). The new password goes to Supabase
+/// only; then the user continues into the app.
 class ResetPasswordScreen extends StatefulWidget {
-  const ResetPasswordScreen({super.key, required this.email, required this.resetToken});
+  const ResetPasswordScreen({super.key});
 
-  final String email;
-  final String resetToken;
+  static Route<void> route() => FadeScalePageRoute<void>(
+        settings: const RouteSettings(name: setNewPasswordRouteName),
+        builder: (_) => const ResetPasswordScreen(),
+      );
 
   @override
   State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
@@ -31,8 +35,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   bool _obscureConfirm = true;
   bool _submitting = false;
   bool _done = false;
-  bool _resetExpired = false;
   String? _error;
+
+  late final String _email = context.read<AuthProvider>().securityStatus.email ?? '';
 
   @override
   void initState() {
@@ -44,7 +49,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   void _onChanged() => setState(() {});
 
-  bool get _passwordValid => PasswordRules.isValid(_passwordController.text, email: widget.email);
+  bool get _passwordValid => PasswordRules.isValid(_passwordController.text, email: _email);
   bool get _confirmMatches =>
       _confirmController.text.isNotEmpty && _confirmController.text == _passwordController.text;
   bool get _canSubmit => _passwordValid && _confirmMatches && !_submitting;
@@ -65,32 +70,37 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _submitting = true);
     try {
-      await apiService.confirmPasswordReset(
-        email: widget.email,
-        resetToken: widget.resetToken,
-        newPassword: _passwordController.text,
-        newPasswordConfirm: _confirmController.text,
-      );
+      await context.read<AuthProvider>().setNewPassword(_passwordController.text);
       if (!mounted) return;
       _passwordController.clear();
       _confirmController.clear();
       setState(() => _done = true);
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = passwordResetErrorMessage(e);
-        _resetExpired = e is ApiException && e.errorCode == 'RESET_SESSION_EXPIRED';
-      });
+      setState(() => _error = passwordResetErrorMessage(e));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
   }
 
-  /// Leaves without a reset: no email comes back, so the login screen does
-  /// not announce a new password.
-  void _backToLogin() {
+  /// Leaves without changing the password.
+  void _leave() {
+    context.read<AuthProvider>().cancelPasswordRecovery();
+    _continue();
+  }
+
+  /// Into the app when signed in, otherwise to the login screen.
+  void _continue() {
     final navigator = Navigator.of(context);
-    if (popToForgotPassword(navigator)) navigator.pop();
+    final auth = context.read<AuthProvider>();
+    if (auth.isLoggedIn || auth.profileRequired) {
+      openAfterSignIn(navigator, auth);
+    } else {
+      navigator.pushAndRemoveUntil(
+        FadeScalePageRoute(builder: (_) => LoginScreen(initialEmail: _email.isEmpty ? null : _email)),
+        (route) => false,
+      );
+    }
   }
 
   InputDecoration _passwordDecoration(String label, bool obscured, VoidCallback toggle) {
@@ -116,9 +126,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       children: [
         PasswordResetHeader(
           icon: Icons.password_rounded,
-          title: l10n.resetYourPassword,
-          message: l10n.chooseANewPasswordFor,
-          email: maskEmail(widget.email),
+          title: l10n.setANewPassword,
+          message: l10n.setANewPasswordHint,
+          email: _email.isEmpty ? null : maskEmail(_email),
         ),
         const SizedBox(height: AppSpace.xl),
         Form(
@@ -140,9 +150,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     _obscurePassword,
                     () => setState(() => _obscurePassword = !_obscurePassword),
                   ),
-                  validator: (v) => PasswordRules.validate(v, email: widget.email),
+                  validator: (v) => PasswordRules.validate(v, email: _email),
                 ),
-                PasswordRequirements(password: _passwordController, email: widget.email),
+                PasswordRequirements(password: _passwordController, email: _email),
                 const SizedBox(height: AppSpace.lg),
                 TextFormField(
                   key: const Key('confirm_new_password_field'),
@@ -171,25 +181,18 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         ),
         if (_error != null) PasswordResetError(_error!),
         const SizedBox(height: AppSpace.xl),
-        if (_resetExpired)
-          PasswordResetButton(
-            key: const Key('restart_reset_button'),
-            label: l10n.requestANewCode,
-            onPressed: () => popToForgotPassword(Navigator.of(context)),
-          )
-        else
-          PressScale(
-            child: PasswordResetButton(
-              key: const Key('reset_password_button'),
-              label: l10n.resetPassword,
-              busy: _submitting,
-              onPressed: _canSubmit ? _submit : null,
-            ),
+        PressScale(
+          child: PasswordResetButton(
+            key: const Key('reset_password_button'),
+            label: l10n.resetPassword,
+            busy: _submitting,
+            onPressed: _canSubmit ? _submit : null,
           ),
+        ),
         const SizedBox(height: AppSpace.sm),
         TextButton(
           key: const Key('reset_back_to_login'),
-          onPressed: _submitting ? null : _backToLogin,
+          onPressed: _submitting ? null : _leave,
           child: Text(l10n.backToLogIn),
         ),
       ],
@@ -198,10 +201,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   Widget _buildSuccess() {
     return PopScope(
-      // The code is spent: going back would only show a dead step.
+      // The link is spent: going back would only show a dead step.
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) finishPasswordReset(Navigator.of(context), widget.email);
+        if (!didPop) _continue();
       },
       child: PasswordResetScaffold(
         canGoBack: false,
@@ -212,18 +215,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             title: l10n.passwordUpdated,
             message: l10n.passwordUpdatedYouCanNowLog,
           ),
-          const SizedBox(height: AppSpace.sm),
-          Text(
-            l10n.forYourSecurityYouWereSigned,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: AppTextSize.body, height: 1.4, color: AppColors.secondaryText),
-          ),
           const SizedBox(height: AppSpace.xl),
           PressScale(
             child: PasswordResetButton(
               key: const Key('back_to_login_button'),
-              label: l10n.backToLogin2,
-              onPressed: () => finishPasswordReset(Navigator.of(context), widget.email),
+              label: l10n.continueLabel,
+              onPressed: _continue,
             ),
           ),
         ],

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/forgot_password_screen.dart';
-import '../auth/login_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
@@ -13,7 +12,7 @@ import '../../widgets/app_snackbar.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
-/// Settings -> Security. Firebase owns the password, password reset and
+/// Settings -> Security. Supabase owns the password, password reset and
 /// email verification; this screen only calls [AuthProvider], which keeps
 /// that logic in one place. Only controls that work for the signed-in
 /// account are shown.
@@ -35,7 +34,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
   @override
   void initState() {
     super.initState();
-    // Show Firebase's real verification state, not a cached one.
+    // Show the account's real state, not a cached one.
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh(quiet: true));
   }
 
@@ -86,20 +85,10 @@ class _SecurityScreenState extends State<SecurityScreen> {
     }
   }
 
-  /// The same in-app code flow as "Forgot password?" on the login screen.
-  /// A completed reset signs out every device, this one included, so it ends
-  /// on the login screen with the email filled in.
+  /// The same emailed link as "Forgot password?" on the login screen.
   Future<void> _resetPassword(String email) async {
     if (_busy) return;
-    final navigator = Navigator.of(context);
-    final auth = context.read<AuthProvider>();
-    final resetEmail = await navigator.push<String>(ForgotPasswordScreen.route(initialEmail: email));
-    if (resetEmail == null || !mounted) return;
-    await auth.logout();
-    navigator.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => LoginScreen(initialEmail: resetEmail)),
-      (_) => false,
-    );
+    await Navigator.of(context).push<String>(ForgotPasswordScreen.route(initialEmail: email));
   }
 
   Future<void> _changePassword() async {
@@ -149,7 +138,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                           style: context.text.titleLarge!.copyWith(color: AppColors.primaryGreen),
                         ),
                       ),
-                      if (status.firebaseSession)
+                      if (status.authSession)
                         IconButton(
                           key: const Key('security_refresh'),
                           onPressed: _busy ? null : _refresh,
@@ -184,17 +173,21 @@ class _SecurityScreenState extends State<SecurityScreen> {
                         _statusRow(
                           Icons.login_rounded,
                           l10n.signInMethod,
-                          status.passwordSignIn ? l10n.emailPassword : l10n.bagsakaniAccount,
+                          status.passwordSignIn
+                              ? l10n.emailPassword
+                              : status.googleSignIn
+                                  ? 'Google'
+                                  : l10n.bagsakaniAccount,
                         ),
 
-                        if (!status.firebaseSession) ...[
+                        if (!status.authSession) ...[
                           const SizedBox(height: AppSpace.md),
                           _note(
                             l10n.toChangeYourPasswordOrManage,
                           ),
                         ],
 
-                        if (status.firebaseSession && !status.emailVerified) ...[
+                        if (status.authSession && !status.emailVerified) ...[
                           const SizedBox(height: AppSpace.xl),
                           _sectionTitle(l10n.emailVerification),
                           _note(l10n.pleaseVerifyYourEmailBeforeContinuing),
@@ -342,9 +335,9 @@ class _SecurityScreenState extends State<SecurityScreen> {
   }
 }
 
-/// Current password, new password, confirm. Pops `true` once Firebase has
+/// Current password, new password, confirm. Pops `true` once Supabase has
 /// changed the password. The fields are cleared and disposed on close; no
-/// password leaves this dialog except to Firebase through [AuthProvider].
+/// password leaves this dialog except to Supabase through [AuthProvider].
 class ChangePasswordDialog extends StatefulWidget {
   const ChangePasswordDialog({super.key});
 

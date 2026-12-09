@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import '../models/geo_point.dart';
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 import '../utils/media_url.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/notification_item.dart';
 import 'api_service.dart';
-import 'firebase_auth_service.dart';
+import 'supabase_auth_service.dart';
 import 'meetup_location_service.dart';
 import 'notification_service.dart';
 import 'buyer_subscription_service.dart';
@@ -15,9 +18,9 @@ import 'subscription_service.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
 
 /// * [signedIn] -- the user is logged in.
-/// * [verifyEmail] -- the account exists, unverified; Firebase's verification
-///   link was requested ([AuthProvider.verificationEmailSent]) and the app
-///   stays signed in to Firebase for the verification screen.
+/// * [verifyEmail] -- the account exists, unconfirmed; Supabase emailed the
+///   confirmation link ([AuthProvider.verificationEmailSent]) and the
+///   verification screen finishes the sign-in once it was opened.
 /// * [logInToContinue] -- the account exists; the user should log in.
 enum RegistrationOutcome { signedIn, verifyEmail, logInToContinue }
 
@@ -27,20 +30,24 @@ class SecurityStatus {
   const SecurityStatus({
     required this.email,
     required this.emailVerified,
-    required this.firebaseSession,
+    required this.authSession,
     required this.passwordSignIn,
+    this.googleSignIn = false,
   });
 
   final String? email;
   final bool emailVerified;
 
-  /// This device is signed in to Firebase, so Firebase controls (password,
-  /// verification email) can be used. False for an older session made
-  /// before the account moved to Firebase; logging in again fixes that.
-  final bool firebaseSession;
+  /// This device is signed in to Supabase, so the account controls
+  /// (password, confirmation email) can be used. False for an older session
+  /// made with a Django-only password; logging in again fixes that.
+  final bool authSession;
 
-  /// The Firebase account signs in with email and password.
+  /// The account signs in with email and password.
   final bool passwordSignIn;
+
+  /// The account signs in with Google.
+  final bool googleSignIn;
 }
 
 /// The account types a new user can pick on the sign-up screen, as the
@@ -51,15 +58,14 @@ class AccountRole {
   static const List<String> registrable = [buyer, seller];
 }
 
-/// Sign-up's email verification is not finished yet: Firebase has emailed a
-/// verification link ([verificationSent]); once it was opened, the
-/// verification screen signs in ([AuthProvider.completeEmailVerification]).
-/// Only the sign-up flow uses this -- logging in never asks for it.
+/// The email is not confirmed yet: Supabase emailed a confirmation link
+/// ([verificationSent]); once it was opened, the verification screen signs
+/// in ([AuthProvider.completeEmailVerification]).
 class EmailVerificationRequired extends ApiException {
   final String email;
 
-  /// Whether Firebase's verification email was just sent (false when sending
-  /// failed; the screen then offers to send one).
+  /// Whether the confirmation email was just sent (false when it was not;
+  /// the screen then offers to send one).
   final bool verificationSent;
 
   EmailVerificationRequired(this.email, {this.verificationSent = false})
@@ -70,8 +76,8 @@ class EmailVerificationRequired extends ApiException {
 /// Tracks unified user account, dual buyer/seller capabilities,
 /// persistent session, and active viewing mode ('buyer' or 'seller').
 class AuthProvider extends ChangeNotifier {
-  AuthProvider({FirebaseAuthService? firebaseAuth})
-      : _firebaseAuth = firebaseAuth ?? firebaseAuthService {
+  AuthProvider({SupabaseAuthService? authService})
+      : _auth = authService ?? supabaseAuthService {
     apiService.sessionRecovery = _recoverDjangoSession;
     apiService.onSessionLost = _handleSessionLost;
   }
@@ -102,7 +108,7 @@ class AuthProvider extends ChangeNotifier {
 
   static const String _keyCurrentMode = 'bagsakani_current_mode';
 
-  final FirebaseAuthService _firebaseAuth;
+  final SupabaseAuthService _auth;
 
   Map<String, dynamic>? _currentUser;
   bool _isLoggedIn = false;
@@ -155,31 +161,9 @@ class AuthProvider extends ChangeNotifier {
     return '';
   }
 
-  /// True only when the backend says Firebase Phone Authentication verified
-  /// [phone]; the app never decides this itself.
+  /// True only when the backend says [phone] was confirmed -- by the town
+  /// office (MAO) when it checks the farmer, never by a paid text message.
   bool get phoneVerified => _currentUser?['phone_verified'] == true;
-
-  /// Sends the Firebase ID token -- issued after the verified phone number
-  /// was linked to this account's Firebase sign-in -- to Django, which
-  /// checks it with the Firebase Admin SDK and saves the number it reads
-  /// from the token. Returns that number (`+639...`).
-  Future<String> confirmFirebasePhone(String idToken) async {
-    final response = await apiService.post(
-      '/api/auth/firebase/phone/verify/',
-      body: {'id_token': idToken},
-    );
-    final phone = response is Map ? response['phone_number']?.toString() : null;
-    if (response is! Map || response['phone_verified'] != true || phone == null || phone.isEmpty) {
-      throw ApiException(l10n.weCouldNotVerifyYourPhone);
-    }
-    if (_currentUser != null) {
-      _currentUser!['phone'] = phone;
-      _currentUser!['phone_verified'] = true;
-      await apiService.saveUser(_currentUser!);
-      notifyListeners();
-    }
-    return phone;
-  }
 
   /// The signed-in user's own profile picture, resolved to a loadable URL.
   ///
@@ -513,23 +497,24 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       var token = await apiService.getAccessToken();
-      // Firebase restores its own session asynchronously; wait for it once.
-      final firebaseEmail = await _restoredFirebaseEmail();
+      // Supabase restored its session while it initialized (on the web this
+      // includes Google or an email link that just came back to the site).
+      final supabaseEmail = await _restoredSupabaseEmail();
 
-      if ((token == null || token.isEmpty) && firebaseEmail != null) {
-        // Firebase is signed in but there is no Django session (e.g. the
-        // app closed mid-login). Rebuild the Django session from Firebase,
-        // or end the Firebase session so the two never disagree.
+      if ((token == null || token.isEmpty) && supabaseEmail != null) {
+        // Signed in to Supabase but no Django session yet: build it now, or
+        // end the Supabase session so the two never disagree. A new account
+        // that still needs its name, birth date or type keeps the Supabase
+        // session for the "finish your profile" screen.
         try {
-          if (await _recoverDjangoSession()) {
-            token = await apiService.getAccessToken();
-          } else {
-            await _signOutFirebase();
-          }
+          await _exchange();
+          token = await apiService.getAccessToken();
         } on NetworkException {
-          // Offline: leave Firebase as is; the login screen can finish later.
+          // Offline: leave Supabase as is; logging in can finish later.
+        } on ApiException catch (e) {
+          if (e.errorCode != 'PROFILE_REQUIRED') await _signOutSupabase();
         } catch (_) {
-          await _signOutFirebase();
+          await _signOutSupabase();
         }
       }
 
@@ -555,11 +540,11 @@ class AuthProvider extends ChangeNotifier {
           _updateUserData(profileResponse);
           await apiService.saveUser(profileResponse);
 
-          // A Firebase session for a different account than the Django one
+          // A Supabase session for a different account than the Django one
           // is stale; the Django session is the one the app uses.
           final djangoEmail = (profileResponse['email'] ?? '').toString().toLowerCase();
-          if (firebaseEmail != null && djangoEmail.isNotEmpty && firebaseEmail != djangoEmail) {
-            await _signOutFirebase();
+          if (supabaseEmail != null && djangoEmail.isNotEmpty && supabaseEmail != djangoEmail) {
+            await _signOutSupabase();
           }
 
           // Restore the saved mode (seller only while still approved).
@@ -629,13 +614,78 @@ class AuthProvider extends ChangeNotifier {
   }
 
   // ============================================================
+  // SUPABASE EVENTS (Google, email links, password reset link)
+  // ============================================================
+
+  StreamSubscription<AuthChangeEvent>? _authEvents;
+
+  /// Called once Supabase is ready (main.dart). Google sign-in, the sign-up
+  /// confirmation link and the password reset link finish outside the
+  /// screen that started them; their events land here.
+  void startListening() {
+    _authEvents ??= _auth.events.listen(_onAuthEvent);
+  }
+
+  /// Supabase signed in from outside the app's own sign-in calls (Google
+  /// came back, or an email link was opened) and the Django session was
+  /// started -- or the new account first needs its profile
+  /// ([profileRequired]). [error] is set when it could not be finished.
+  /// main.dart opens the right screen.
+  void Function(String? error)? onExternalSignIn;
+
+  /// The password reset link was opened while the app was running; main.dart
+  /// opens "set a new password". At start-up [recoveringPassword] says the
+  /// same to the splash screen.
+  VoidCallback? onPasswordRecovery;
+
+  bool _recoveringPassword = false;
+
+  /// The password reset link signed this device in: ask for the new password.
+  bool get recoveringPassword => _recoveringPassword;
+
+  bool _handlingExternalSignIn = false;
+
+  Future<void> _onAuthEvent(AuthChangeEvent event) async {
+    if (event == AuthChangeEvent.passwordRecovery) {
+      _recoveringPassword = true;
+      if (_isInitialized) onPasswordRecovery?.call();
+      return;
+    }
+    if (event != AuthChangeEvent.signedIn) return;
+    // The app's own login / sign-up calls handle their result themselves,
+    // and before start-up initSession does it.
+    if (!_isInitialized || _isLoggedIn || _sessionChanging || _handlingExternalSignIn) return;
+    _handlingExternalSignIn = true;
+    // Let the event's own call return first.
+    await Future<void>.delayed(Duration.zero);
+    try {
+      if (_isLoggedIn || _sessionChanging || !_auth.isSignedIn) return;
+      await _startSession(() => _exchange());
+      onExternalSignIn?.call(null);
+    } catch (e) {
+      if (_profileRequired) {
+        onExternalSignIn?.call(null);
+      } else {
+        await _signOutSupabase();
+        onExternalSignIn?.call(e is ApiException ? e.message : l10n.couldNotCompleteSignInPlease);
+      }
+    } finally {
+      _handlingExternalSignIn = false;
+    }
+  }
+
+  // ============================================================
   // LOGIN
   // ============================================================
 
-  /// Email + password -> session -> profile. The right password is all a
-  /// login needs: it never waits for, or sends, an email verification.
+  /// Email + password -> session -> profile.
   Future<void> login({required String email, required String password}) =>
       _startSession(() => _authenticate(email, password));
+
+  /// Continue with Google: opens Google's page. The result comes back as a
+  /// Supabase event ([onExternalSignIn]) or, on the web, when the site
+  /// opens again ([initSession]).
+  Future<void> signInWithGoogle() => _asApiErrors(_auth.signInWithGoogle);
 
   /// Runs [authenticate] (which stores the Django session and returns the
   /// login payload), then loads the profile and restores the app state.
@@ -692,198 +742,205 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Firebase codes that end the attempt: Firebase knows the account and has
-  /// refused it, so the password is not retried against Django.
-  static const Map<String, int> _firebaseBlockingCodes = {
-    'user-disabled': 403,
-    'too-many-requests': 429,
-  };
-
   /// Returns the Django login payload (`access`, `refresh`, `user`), already
   /// stored by [ApiService] exactly like a password login.
   ///
-  /// Normal path: Firebase sign-in -> Firebase ID token ->
-  /// `/api/auth/firebase/`, which returns the Django session for the linked
-  /// account.
+  /// Normal path: Supabase sign-in -> Supabase access token ->
+  /// `/api/auth/supabase/`, which returns the Django session for the account
+  /// (linking an existing account with the same confirmed email once).
   ///
-  /// Accounts that have not moved to Firebase yet fail the Firebase sign-in
-  /// (or are not linked yet); their password is then checked by the existing
-  /// `/api/auth/login/`. When Django accepts it, the account is brought over:
-  /// the same email/password becomes a Firebase account, and the backend
-  /// links it with that password as proof of ownership. Next time the
-  /// normal path succeeds. Flutter never assigns the Firebase UID itself.
+  /// An account that only exists in Django (made before Supabase, e.g. the
+  /// staff admin) fails the Supabase sign-in; its password is then checked
+  /// by the existing `/api/auth/login/`.
   Future<Map<String, dynamic>> _authenticate(String email, String password) async {
-    try {
-      await _firebaseAuth.loginWithEmailAndPassword(email: email, password: password);
-    } on FirebaseAuthServiceException catch (e) {
-      final blockingStatus = _firebaseBlockingCodes[e.code];
-      if (blockingStatus != null) {
-        throw ApiException(e.message, statusCode: blockingStatus);
-      }
-      if (e.code == 'network-request-failed') {
-        throw NetworkException(e.message);
-      }
-      // Not in Firebase yet (or Firebase unusable): Django checks the password.
-      return _loginWithDjangoAndLink(email, password);
-    }
-
-    try {
-      final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
-      if (idToken == null) {
-        throw ApiException(l10n.couldNotCompleteSignInPlease);
-      }
-      return await apiService.loginWithFirebase(idToken);
-    } on ApiException catch (e) {
-      if (e.statusCode == 409) {
-        // Linked to a different Firebase account: support has to sort it out.
-        await _signOutFirebase();
-        rethrow;
-      }
-      if (e.errorCode == 'EMAIL_NOT_VERIFIED') {
-        // The backend only says this for a Firebase account it has not linked
-        // yet and could not prove (e.g. an unverified Firebase email). The
-        // account still gets in with its Django password, and is linked on
-        // the way using this Firebase session.
-        try {
-          return await _loginWithDjangoAndLink(email, password, signOutOnFailure: false);
-        } on ApiException {
-          await _signOutFirebase();
-          // With no Django account at all (a Firebase account left by an
-          // unfinished sign-up) the password login's refusal stands:
-          // signing up again takes it over.
-          rethrow;
-        }
-      }
-      // Backend without the Firebase endpoint yet, or Firebase verification
-      // unavailable on the server.
-      return _loginWithDjangoAndLink(email, password);
-    } on FirebaseAuthServiceException {
-      return _loginWithDjangoAndLink(email, password);
-    }
-  }
-
-  /// The existing Django password login, then a best-effort link to Firebase.
-  Future<Map<String, dynamic>> _loginWithDjangoAndLink(
-    String email,
-    String password, {
-    bool signOutOnFailure = true,
-  }) async {
-    final Map<String, dynamic> response;
-    try {
-      response = await apiService.login(email: email, password: password);
-    } catch (e) {
-      // Nothing was issued; do not leave a half-finished Firebase session.
-      if (signOutOnFailure) await _signOutFirebase();
-      rethrow;
-    }
-
-    // The user is logged in at this point; linking must never undo that.
-    try {
-      if (!_firebaseAuth.isSignedIn) {
-        await _firebaseAuth.registerWithEmailAndPassword(email: email, password: password);
-      }
-      final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
-      if (idToken != null) {
-        // The password Django just accepted proves ownership for this one-time
-        // link (a Django access token is not accepted as proof). It is only
-        // passed along, never kept. The password login's session stays in use.
-        await apiService.loginWithFirebase(
-          idToken,
-          persistSession: false,
-          linkPassword: password,
-        );
-      }
-    } catch (e) {
-      // e.g. a Firebase account with this email already exists under another
-      // password. Retried on the next login.
-      debugPrint('[AuthProvider] Firebase link skipped: ${e.runtimeType}');
-    }
-    return response;
-  }
-
-  /// Sign-up only: for the account just created, signs in to Firebase with
-  /// the same email and password and sends Firebase's verification email.
-  /// The Firebase session stays open for the verification screen. Never
-  /// throws; the result says whether the email went out.
-  Future<EmailVerificationRequired> _requestVerificationLink(
-    String email,
-    String password,
-  ) async {
     final normalized = email.trim().toLowerCase();
     try {
-      if (!_firebaseAuth.isSignedIn) {
-        try {
-          await _firebaseAuth.registerWithEmailAndPassword(email: normalized, password: password);
-        } on FirebaseAuthServiceException catch (e) {
-          if (e.code != 'email-already-in-use') rethrow;
-          await _firebaseAuth.loginWithEmailAndPassword(email: normalized, password: password);
-        }
+      await _auth.loginWithEmailAndPassword(email: normalized, password: password);
+    } on AuthServiceException catch (e) {
+      switch (e.code) {
+        case 'user-disabled':
+          throw ApiException(e.message, statusCode: 403);
+        case 'too-many-requests':
+          throw ApiException(e.message, statusCode: 429);
+        case 'network-request-failed':
+          throw NetworkException(e.message);
+        case 'email-not-confirmed':
+          // Kept only in memory, so "I opened the link" can finish the login.
+          _pendingEmail = normalized;
+          _pendingPassword = password;
+          _verificationEmailSent = false;
+          throw EmailVerificationRequired(normalized);
+        default:
+          // Not a Supabase account (or Supabase unavailable): Django checks
+          // the password the way it always did.
+          return apiService.login(email: normalized, password: password);
       }
-      await _firebaseAuth.sendEmailVerification();
-      return EmailVerificationRequired(normalized, verificationSent: true);
-    } catch (e) {
-      debugPrint('[AuthProvider] Verification email not sent: ${e.runtimeType}');
-      return EmailVerificationRequired(normalized, verificationSent: false);
+    }
+
+    try {
+      return await _exchange();
+    } on ApiException catch (e) {
+      // A new account without its profile keeps the Supabase session for
+      // the "finish your profile" screen; anything else ends it.
+      if (e.errorCode != 'PROFILE_REQUIRED') await _signOutSupabase();
+      rethrow;
     }
   }
 
-  Future<void> _signOutFirebase() async {
+  // ============================================================
+  // SUPABASE -> DJANGO
+  // ============================================================
+
+  bool _profileRequired = false;
+  List<String> _missingProfile = const [];
+
+  /// Signed in to Supabase, but the BagsakAni account does not exist yet and
+  /// needs [missingProfile] (`name`, `birth_date`, `role`) first: show
+  /// "finish your profile", then [completeProfile].
+  bool get profileRequired => _profileRequired;
+  List<String> get missingProfile => _missingProfile;
+
+  /// What sign-up saved on the Supabase account, sent along so the first
+  /// sign-in (possibly on another device, after the email link) can create
+  /// the BagsakAni account without asking again.
+  Map<String, dynamic> _profileFromMetadata() {
+    final meta = _auth.userMetadata;
+    final role = meta['role']?.toString().toUpperCase();
+    final name = meta['name']?.toString().trim();
+    final birthDate = meta['birth_date']?.toString().trim();
+    return {
+      if (name != null && name.isNotEmpty) 'name': name,
+      if (role != null && AccountRole.registrable.contains(role)) 'role': role,
+      if (birthDate != null && birthDate.isNotEmpty) 'birth_date': birthDate,
+    };
+  }
+
+  /// Trades the Supabase session for the Django one. Throws
+  /// [NetworkException] offline and [ApiException] otherwise; on
+  /// `PROFILE_REQUIRED` it sets [profileRequired] first.
+  Future<Map<String, dynamic>> _exchange({
+    Map<String, dynamic>? profile,
+    bool persistSession = true,
+    bool renewOnUnauthorized = true,
+    bool forceRefresh = false,
+  }) async {
+    final String? token;
     try {
-      await _firebaseAuth.logout();
-    } catch (e) {
-      debugPrint('[AuthProvider] Firebase sign-out failed: ${e.runtimeType}');
+      token = await _auth.getAccessToken(forceRefresh: forceRefresh);
+    } on AuthServiceException catch (e) {
+      if (e.code == 'network-request-failed') throw NetworkException(e.message);
+      throw ApiException(e.message, statusCode: 401);
+    }
+    if (token == null || token.isEmpty) {
+      throw ApiException(l10n.couldNotCompleteSignInPlease, statusCode: 401);
+    }
+    try {
+      final response = await apiService.loginWithSupabase(
+        token,
+        profile: {..._profileFromMetadata(), ...?profile},
+        persistSession: persistSession,
+        renewOnUnauthorized: renewOnUnauthorized,
+      );
+      if (_profileRequired) {
+        _profileRequired = false;
+        _missingProfile = const [];
+      }
+      return response;
+    } on ApiException catch (e) {
+      if (e.errorCode == 'PROFILE_REQUIRED') {
+        final data = e.data;
+        final missing = data is Map ? data['missing'] : null;
+        _profileRequired = true;
+        _missingProfile = missing is List
+            ? missing.map((m) => m.toString()).toList()
+            : const ['name', 'birth_date', 'role'];
+        notifyListeners();
+      }
+      rethrow;
     }
   }
 
-  Future<String?> _restoredFirebaseEmail() async {
+  /// "Finish your profile" for a first sign-in (usually Google): creates the
+  /// BagsakAni account with these details and signs in.
+  Future<void> completeProfile({
+    required String name,
+    required String birthDate,
+    required String role,
+  }) async {
+    final accountRole = role.trim().toUpperCase();
+    if (!AccountRole.registrable.contains(accountRole)) {
+      throw ApiException(l10n.pleaseChooseAnAccountTypeBuyer, statusCode: 400);
+    }
+    await _startSession(() => _exchange(profile: {
+          if (name.trim().isNotEmpty) 'name': name.trim(),
+          if (birthDate.trim().isNotEmpty) 'birth_date': birthDate.trim(),
+          'role': accountRole,
+        }));
+  }
+
+  /// Leaves "finish your profile" without an account: ends the Supabase
+  /// session so the next person starts clean.
+  Future<void> cancelProfile() async {
+    _profileRequired = false;
+    _missingProfile = const [];
+    await _signOutSupabase();
+    notifyListeners();
+  }
+
+  Future<void> _signOutSupabase() async {
     try {
-      return (await _firebaseAuth.restoredUserEmail())?.toLowerCase();
+      await _auth.logout();
+    } catch (e) {
+      debugPrint('[AuthProvider] Supabase sign-out failed: ${e.runtimeType}');
+    }
+  }
+
+  Future<String?> _restoredSupabaseEmail() async {
+    try {
+      return (await _auth.restoredUserEmail())?.toLowerCase();
     } catch (_) {
       return null;
     }
   }
 
-  /// Re-creates the Django session from the Firebase session, for when the
+  /// Re-creates the Django session from the Supabase session, for when the
   /// Django refresh token is refused (e.g. expired after 7 days) while the
-  /// Firebase session is still valid. Called by [ApiService] at most once at
+  /// Supabase session is still valid. Called by [ApiService] at most once at
   /// a time and never from its own requests, so it cannot loop.
   ///
   /// Returns true when fresh Django tokens were stored. Only continues the
-  /// account already in use: if Firebase belongs to someone else, it is
+  /// account already in use: if Supabase belongs to someone else, it is
   /// signed out instead. Throws [NetworkException] when offline, so the
   /// caller keeps the session rather than logging out.
   Future<bool> _recoverDjangoSession() async {
     if (_sessionChanging) return false;
     final bool signedIn;
     try {
-      signedIn = _firebaseAuth.isSignedIn;
+      signedIn = _auth.isSignedIn;
     } catch (_) {
-      return false; // Firebase not available (e.g. not initialized).
+      return false;
     }
     if (!signedIn) return false;
 
-    final String? idToken;
+    final Map<String, dynamic> response;
     try {
-      // Forced refresh: an expired Firebase ID token is renewed here.
-      idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
-    } on FirebaseAuthServiceException catch (e) {
-      if (e.code == 'network-request-failed') throw NetworkException(e.message);
-      await _signOutFirebase(); // Firebase session revoked, disabled or expired.
+      // Opts out of renewal: this call is part of it.
+      response = await _exchange(
+        persistSession: false,
+        renewOnUnauthorized: false,
+        forceRefresh: true,
+      );
+    } on NetworkException {
+      rethrow;
+    } on ApiException {
+      await _signOutSupabase(); // Supabase session revoked, disabled or expired.
       return false;
     }
-    if (idToken == null) return false;
-
-    // Opts out of renewal: this call is part of it.
-    final response = await apiService.loginWithFirebase(
-      idToken,
-      persistSession: false,
-      renewOnUnauthorized: false,
-    );
     final user = response['user'];
     final access = response['access']?.toString();
     final knownId = _currentUser?['id'];
     if (user is! Map<String, dynamic> || access == null || (knownId != null && user['id'] != knownId)) {
-      await _signOutFirebase();
+      await _signOutSupabase();
       return false;
     }
     await apiService.saveTokens(accessToken: access, refreshToken: response['refresh']?.toString());
@@ -892,7 +949,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   // ============================================================
-  // FIREBASE REGISTRATION & EMAIL VERIFICATION
+  // REGISTRATION & EMAIL CONFIRMATION
   // ============================================================
 
   /// Sign-up pre-check, before anything is created. Throws [ApiException]
@@ -909,72 +966,80 @@ class AuthProvider extends ChangeNotifier {
 
   bool _verificationEmailSent = false;
 
-  /// After [RegistrationOutcome.verifyEmail]: whether Firebase's verification
-  /// email went out (false when sending failed; the screen offers a resend).
+  /// After [RegistrationOutcome.verifyEmail]: whether the confirmation email
+  /// went out (false when sending failed; the screen offers a resend).
   bool get verificationEmailSent => _verificationEmailSent;
 
-  /// Sends Firebase's verification email again to the account waiting on the
-  /// verification screen (still signed in to Firebase).
+  /// The account waiting for its email link. The password stays in memory
+  /// only, so "I opened the link" can sign in; it is never stored or logged
+  /// and is dropped once used or abandoned.
+  String? _pendingEmail;
+  String? _pendingPassword;
+
+  /// Sends the confirmation email again.
   Future<void> resendVerificationEmail() => _asApiErrors(() async {
-        if (!_firebaseAuth.isSignedIn) {
+        final email = _pendingEmail ?? _auth.currentEmail;
+        if (email == null) {
           throw ApiException(l10n.pleaseLogInAgainToGet, statusCode: 401);
         }
-        await _firebaseAuth.sendEmailVerification();
+        await _auth.resendVerificationEmail(email);
+        _verificationEmailSent = true;
       });
 
-  /// After the user opened the verification link: refreshes the Firebase
-  /// user and, once its email is verified, signs in to Django exactly like a
-  /// login (the verified Firebase ID token marks the account verified).
-  /// Throws [EmailVerificationRequired] while the link has not been opened.
+  /// After the user opened the confirmation link: signs in to Django exactly
+  /// like a login. Throws [EmailVerificationRequired] while the link has not
+  /// been opened.
   Future<void> completeEmailVerification(String email) async {
-    final bool signedIn;
-    try {
-      signedIn = _firebaseAuth.isSignedIn;
-    } catch (_) {
+    final normalized = email.trim().toLowerCase();
+    if (_isLoggedIn) return; // The link already signed this device in.
+    if (_auth.isSignedIn) {
+      await _startSession(() => _exchange());
+      _clearPending();
+      return;
+    }
+    final password = _pendingPassword;
+    if (password == null || _pendingEmail != normalized) {
       throw ApiException(l10n.pleaseLogInToContinue, statusCode: 401);
     }
-    if (!signedIn) throw ApiException(l10n.pleaseLogInToContinue, statusCode: 401);
-
-    await _asApiErrors(_firebaseAuth.reloadUser);
-    if (!_firebaseAuth.isEmailVerified) {
-      throw EmailVerificationRequired(email.trim().toLowerCase(), verificationSent: true);
-    }
     await _startSession(() async {
-      final idToken = await _asApiErrors(() => _firebaseAuth.getIdToken(forceRefresh: true));
-      if (idToken == null) {
-        throw ApiException(l10n.couldNotCompleteSignInPlease2, statusCode: 401);
+      try {
+        await _auth.loginWithEmailAndPassword(email: normalized, password: password);
+      } on AuthServiceException catch (e) {
+        if (e.code == 'email-not-confirmed') {
+          throw EmailVerificationRequired(normalized, verificationSent: true);
+        }
+        if (e.code == 'network-request-failed') throw NetworkException(e.message);
+        throw ApiException(e.message, statusCode: e.code == 'too-many-requests' ? 429 : 401);
       }
-      return apiService.loginWithFirebase(idToken);
+      return _exchange();
     });
+    _clearPending();
   }
 
-  /// Leaving the verification screen without finishing: closes the pending
-  /// Firebase session. The account stays and logs in normally.
-  Future<void> cancelEmailVerification() => _signOutFirebase();
+  /// Leaving the confirmation screen without finishing. The account stays
+  /// and logs in normally once the link was opened.
+  Future<void> cancelEmailVerification() async {
+    _clearPending();
+    if (!_isLoggedIn) await _signOutSupabase();
+  }
 
-  /// Sign-up with Firebase Authentication.
+  void _clearPending() {
+    _pendingEmail = null;
+    _pendingPassword = null;
+  }
+
+  /// Sign-up with Supabase Auth.
   ///
-  /// 1. Django validates the form exactly like the previous sign-up (email,
-  ///    duplicate email -> 409 `EMAIL_ALREADY_REGISTERED`, password rules,
-  ///    role), then creates the Firebase account plus the Django user linked
-  ///    to it. Django keeps no password.
-  /// 2. Without [emailVerificationToken] both start unverified: the app signs
-  ///    in to Firebase and sends Firebase's verification email, and returns
-  ///    [RegistrationOutcome.verifyEmail] for sign-up's verification screen
-  ///    ([completeEmailVerification]). Later logins do not wait for it.
-  /// 3. With a code proof both are created verified and the Firebase ID
-  ///    token is exchanged for the Django session right away.
+  /// Supabase creates the account and keeps [name], [role] and [birthDate]
+  /// with it. When Supabase asks for email confirmation (the normal case)
+  /// this returns [RegistrationOutcome.verifyEmail]: the BagsakAni account is
+  /// created by the first sign-in after the link was opened. Otherwise the
+  /// account is created and signed in right away.
   ///
-  /// [role] is the account type picked on the sign-up screen
-  /// ([AccountRole.buyer] or [AccountRole.seller]); it is stored by the
-  /// backend and read back from the server's user payload afterwards.
-  ///
-  /// [birthDate] is `YYYY-MM-DD`; the backend refuses anyone under 18 with
-  /// error code `UNDERAGE`.
-  ///
+  /// [role] is [AccountRole.buyer] or [AccountRole.seller]; [birthDate] is
+  /// `YYYY-MM-DD` (the backend refuses anyone under 18).
   /// [RegistrationOutcome.logInToContinue] means the account exists but the
-  /// user should log in (the automatic sign-in failed, or the server could
-  /// not use Firebase and the account was created the previous way).
+  /// user should log in.
   Future<RegistrationOutcome> registerAccount({
     required String name,
     required String email,
@@ -982,104 +1047,86 @@ class AuthProvider extends ChangeNotifier {
     required String passwordConfirm,
     required String role,
     required String birthDate,
-    String? emailVerificationToken,
   }) async {
     final accountRole = role.trim().toUpperCase();
     if (!AccountRole.registrable.contains(accountRole)) {
       // Checked before any request, so no account is made with a wrong type.
       throw ApiException(l10n.pleaseChooseAnAccountTypeBuyer, statusCode: 400);
     }
+    if (password != passwordConfirm) {
+      throw ApiException(l10n.passwordsDoNotMatch2, statusCode: 400);
+    }
+
+    final normalized = email.trim().toLowerCase();
+    final profile = <String, dynamic>{'name': name.trim(), 'role': accountRole, 'birth_date': birthDate};
 
     _isLoading = true;
     _errorMessage = null;
+    _sessionChanging = true;
     notifyListeners();
 
-    final Map<String, dynamic> created;
     try {
-      created = await apiService.registerWithFirebase(
-        name: name,
-        email: email,
-        password: password,
-        passwordConfirm: passwordConfirm,
-        role: accountRole,
-        birthDate: birthDate,
-        emailVerificationToken: emailVerificationToken,
-      );
-      _checkRegisteredRole(created, accountRole);
-    } on ApiException catch (e) {
-      final firebaseUnusable = e.statusCode == 404 || e.statusCode == 503;
-      // The previous sign-up needs a code proof; without one there is no
-      // fallback.
-      if (!firebaseUnusable || emailVerificationToken == null) {
-        _errorMessage = e.toString();
-        _isLoading = false;
-        notifyListeners();
-        rethrow;
-      }
-      // Backend without Firebase sign-up, or Firebase down on the server.
+      final SignUpResult result;
       try {
-        final created = await apiService.register(
-          name: name,
-          email: email,
+        result = await _auth.registerWithEmailAndPassword(
+          email: normalized,
           password: password,
-          passwordConfirm: passwordConfirm,
-          role: accountRole,
-          birthDate: birthDate,
-          emailVerificationToken: emailVerificationToken,
+          data: profile,
         );
-        _checkRegisteredRole(created, accountRole);
-        return RegistrationOutcome.logInToContinue;
-      } catch (legacyError) {
-        _errorMessage = legacyError.toString();
-        rethrow;
-      } finally {
-        _isLoading = false;
-        notifyListeners();
+      } on AuthServiceException catch (e) {
+        if (e.code == 'email-already-in-use') {
+          throw ApiException(e.message, statusCode: 409, data: const {'error_code': 'EMAIL_ALREADY_REGISTERED'});
+        }
+        if (e.code == 'network-request-failed') throw NetworkException(e.message);
+        throw ApiException(e.message, statusCode: e.code == 'too-many-requests' ? 429 : 400);
       }
-    }
 
-    final user = created['user'];
-    if (user is Map && user['is_verified'] == false) {
-      // Created unverified: Firebase's verification link proves the inbox.
-      // The Firebase session stays open for the verification screen.
-      try {
-        await _firebaseAuth.loginWithEmailAndPassword(email: email, password: password);
-      } catch (e) {
-        debugPrint('[AuthProvider] Sign-in after registration failed: ${e.runtimeType}');
-        _isLoading = false;
-        notifyListeners();
-        return RegistrationOutcome.logInToContinue; // logging in works as usual
+      if (result.alreadyRegistered) {
+        throw ApiException(
+          l10n.anAccountWithThisEmailAlready,
+          statusCode: 409,
+          data: const {'error_code': 'EMAIL_ALREADY_REGISTERED'},
+        );
       }
-      _verificationEmailSent = (await _requestVerificationLink(email, password)).verificationSent;
+
+      if (!result.hasSession) {
+        _pendingEmail = normalized;
+        _pendingPassword = password;
+        _verificationEmailSent = true;
+        return RegistrationOutcome.verifyEmail;
+      }
+    } catch (e) {
+      _errorMessage = e.toString();
+      rethrow;
+    } finally {
+      _sessionChanging = false;
       _isLoading = false;
       notifyListeners();
-      return RegistrationOutcome.verifyEmail;
     }
 
     try {
-      await _startSession(() async {
-        await _firebaseAuth.loginWithEmailAndPassword(email: email, password: password);
-        final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
-        if (idToken == null) {
-          throw ApiException(l10n.couldNotCompleteSignInPlease2);
-        }
-        return apiService.loginWithFirebase(idToken);
-      });
+      await _startSession(() => _exchange(profile: profile));
+      _checkRegisteredRole(accountRole);
       return RegistrationOutcome.signedIn;
+    } on ApiException catch (e) {
+      // e.g. the birth date was refused: say so, and start clean.
+      await _signOutSupabase();
+      if (e is NetworkException || (e.statusCode ?? 0) >= 500) {
+        return RegistrationOutcome.logInToContinue;
+      }
+      rethrow;
     } catch (e) {
-      // The account was created; logging in normally will work.
       debugPrint('[AuthProvider] Sign-in after registration failed: ${e.runtimeType}');
-      await _signOutFirebase();
+      await _signOutSupabase();
       return RegistrationOutcome.logInToContinue;
     }
   }
 
   /// Surfaces a sign-up the server stored with a different account type than
   /// the one picked, instead of carrying on silently in the wrong mode.
-  void _checkRegisteredRole(Map<String, dynamic> response, String expected) {
-    final user = response['user'];
-    final stored = user is Map ? user['role']?.toString().toUpperCase() : null;
-    if (stored != null && stored != expected) {
+  void _checkRegisteredRole(String expected) {
+    final stored = _currentUser?['role']?.toString().toUpperCase();
+    if (stored != null && stored.isNotEmpty && stored != expected) {
       throw ApiException(
         l10n.yourAccountWasCreatedButNot,
         statusCode: 409,
@@ -1087,15 +1134,41 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Sends Firebase's password reset email. Completes normally whether or not
-  /// [email] has an account, so it does not reveal who is registered.
+  /// Emails a link that opens "set a new password". Completes normally
+  /// whether or not [email] has an account, so it does not reveal who is
+  /// registered.
   Future<void> sendPasswordResetEmail(String email) =>
-      _asApiErrors(() => _firebaseAuth.sendPasswordResetEmail(email: email));
+      _asApiErrors(() => _auth.sendPasswordResetEmail(email: email));
+
+  /// Sets the new password after the reset link signed this device in, then
+  /// continues into the app when the account exists.
+  Future<void> setNewPassword(String newPassword) async {
+    try {
+      await _auth.updatePassword(newPassword);
+    } on AuthServiceException catch (e) {
+      throw _securityError(e);
+    }
+    _recoveringPassword = false;
+    if (!_isLoggedIn) {
+      try {
+        await _startSession(() => _exchange());
+      } catch (e) {
+        debugPrint('[AuthProvider] Sign-in after password reset skipped: ${e.runtimeType}');
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Leaves "set a new password" without changing it.
+  void cancelPasswordRecovery() {
+    _recoveringPassword = false;
+    notifyListeners();
+  }
 
   Future<T> _asApiErrors<T>(Future<T> Function() action) async {
     try {
       return await action();
-    } on FirebaseAuthServiceException catch (e) {
+    } on AuthServiceException catch (e) {
       if (e.code == 'network-request-failed') throw NetworkException(e.message);
       throw ApiException(e.message, statusCode: e.code == 'too-many-requests' ? 429 : null);
     }
@@ -1105,65 +1178,62 @@ class AuthProvider extends ChangeNotifier {
   // SECURITY SETTINGS
   // ============================================================
   //
-  // Firebase owns the password, password reset and email verification; none
+  // Supabase owns the password, password reset and email confirmation; none
   // of it goes through Django, and no password is stored or logged here.
 
   SecurityStatus get securityStatus {
-    bool firebaseSession = false;
+    bool authSession = false;
     bool passwordSignIn = false;
-    bool? firebaseVerified;
-    String? firebaseEmail;
+    bool googleSignIn = false;
+    bool? verified;
+    String? supabaseEmail;
     try {
-      firebaseSession = _firebaseAuth.isSignedIn;
-      if (firebaseSession) {
-        passwordSignIn = _firebaseAuth.signInProviders.contains('password');
-        firebaseVerified = _firebaseAuth.isEmailVerified;
-        firebaseEmail = _firebaseAuth.currentEmail;
+      authSession = _auth.isSignedIn;
+      if (authSession) {
+        passwordSignIn = _auth.hasPasswordSignIn;
+        googleSignIn = _auth.hasGoogleSignIn;
+        verified = _auth.isEmailVerified;
+        supabaseEmail = _auth.currentEmail;
       }
     } catch (_) {
-      // Firebase unavailable (e.g. not initialized): Django's view only.
-      firebaseSession = false;
+      authSession = false;
     }
     return SecurityStatus(
-      email: firebaseEmail ?? _currentUser?['email']?.toString(),
-      emailVerified: firebaseVerified ?? _currentUser?['is_verified'] == true,
-      firebaseSession: firebaseSession,
+      email: supabaseEmail ?? _currentUser?['email']?.toString(),
+      emailVerified: verified ?? _currentUser?['is_verified'] == true,
+      authSession: authSession,
       passwordSignIn: passwordSignIn,
+      googleSignIn: googleSignIn,
     );
   }
 
-  /// Reloads the Firebase user so the real `emailVerified` is shown. When
-  /// Firebase reports the email verified but the BagsakAni account does not
-  /// know yet, the verified ID token is exchanged once so Django records it.
+  /// Re-reads the account so the real status is shown.
   Future<SecurityStatus> refreshSecurityStatus() async {
-    if (securityStatus.firebaseSession) {
-      await _asApiErrors(_firebaseAuth.reloadUser);
-      if (_firebaseAuth.isEmailVerified && _currentUser?['is_verified'] != true) {
-        final idToken = await _asApiErrors(() => _firebaseAuth.getIdToken(forceRefresh: true));
-        if (idToken != null) {
-          await apiService.loginWithFirebase(idToken, persistSession: false);
-          await refreshProfile();
-        }
+    if (securityStatus.authSession) {
+      try {
+        await _auth.getAccessToken(forceRefresh: true);
+      } on AuthServiceException catch (e) {
+        if (e.code == 'network-request-failed') throw NetworkException(e.message);
       }
     }
     notifyListeners();
     return securityStatus;
   }
 
-  /// Changes the Firebase password: re-authenticates with [currentPassword],
-  /// then sets [newPassword]. Neither is sent to Django, stored or logged.
+  /// Changes the password: proves [currentPassword], then sets
+  /// [newPassword]. Neither is sent to Django, stored or logged.
   Future<void> changePassword({required String currentPassword, required String newPassword}) async {
     if (!securityStatus.passwordSignIn) {
       throw ApiException(l10n.passwordChangeIsNotAvailableFor);
     }
     try {
-      await _firebaseAuth.reauthenticateWithPassword(currentPassword);
-    } on FirebaseAuthServiceException catch (e) {
+      await _auth.reauthenticateWithPassword(currentPassword);
+    } on AuthServiceException catch (e) {
       throw _securityError(e, wrongPassword: l10n.theCurrentPasswordIsIncorrect);
     }
     try {
-      await _firebaseAuth.updatePassword(newPassword);
-    } on FirebaseAuthServiceException catch (e) {
+      await _auth.updatePassword(newPassword);
+    } on AuthServiceException catch (e) {
       throw _securityError(e);
     }
   }
@@ -1173,10 +1243,11 @@ class AuthProvider extends ChangeNotifier {
   Future<Map<String, dynamic>> accountDeletionStatus() => apiService.accountDeletionStatus();
 
   /// Permanently deletes the account after proving the user knows
-  /// [password]: Firebase signs in again (the backend only accepts an ID
-  /// token from a sign-in in the last few minutes), or, for an account not
-  /// linked to Firebase, the backend checks the password itself. Then the
-  /// session on this device is cleared like [logout].
+  /// [password]: Supabase signs in again (the backend only accepts a token
+  /// from a sign-in in the last few minutes), or, for an older account only
+  /// in Django, the backend checks the password itself. A Google-only
+  /// account uses its current sign-in. Then the session on this device is
+  /// cleared like [logout].
   Future<void> deleteAccount({required String password}) async {
     final status = await apiService.accountDeletionStatus();
     if (status['can_delete'] != true) {
@@ -1190,40 +1261,46 @@ class AuthProvider extends ChangeNotifier {
     if (status['requires'] == 'password') {
       await apiService.deleteAccount(password: password);
     } else {
-      try {
-        if (_firebaseAuth.isSignedIn) {
-          await _firebaseAuth.reauthenticateWithPassword(password);
-        } else {
-          final email = _currentUser?['email']?.toString() ?? '';
-          await _firebaseAuth.loginWithEmailAndPassword(email: email, password: password);
+      final googleOnly = _auth.isSignedIn && !_auth.hasPasswordSignIn && _auth.hasGoogleSignIn;
+      if (!googleOnly) {
+        try {
+          if (_auth.isSignedIn) {
+            await _auth.reauthenticateWithPassword(password);
+          } else {
+            final email = _currentUser?['email']?.toString() ?? '';
+            await _auth.loginWithEmailAndPassword(email: email, password: password);
+          }
+        } on AuthServiceException catch (e) {
+          throw _securityError(e, wrongPassword: l10n.thatPasswordIsNotCorrect);
         }
-      } on FirebaseAuthServiceException catch (e) {
-        throw _securityError(e, wrongPassword: l10n.thatPasswordIsNotCorrect);
       }
-      final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
-      if (idToken == null) {
+      final String? token;
+      try {
+        token = await _auth.getAccessToken();
+      } on AuthServiceException catch (e) {
+        throw _securityError(e);
+      }
+      if (token == null) {
         throw ApiException(l10n.couldNotConfirmYourPasswordPlease);
       }
-      await apiService.deleteAccount(idToken: idToken);
+      await apiService.deleteAccount(accessToken: token);
     }
 
-    // The server already removed the account, its device tokens and its
-    // Firebase sign-in; only this device's session is left to clear.
+    // The server already removed the account and its device tokens; only
+    // this device's session is left to clear.
     await apiService.clearTokens();
     await logout();
   }
 
-  static ApiException _securityError(FirebaseAuthServiceException e, {String? wrongPassword}) {
+  static ApiException _securityError(AuthServiceException e, {String? wrongPassword}) {
     switch (e.code) {
-      case 'wrong-password':
       case 'invalid-credential':
-      case 'INVALID_LOGIN_CREDENTIALS':
-      case 'user-mismatch':
         return ApiException(wrongPassword ?? e.message, statusCode: 400);
       case 'weak-password':
         return ApiException(l10n.thisPasswordIsTooWeakPlease, statusCode: 400);
-      case 'requires-recent-login':
-      case 'user-token-expired':
+      case 'same-password':
+        return ApiException(e.message, statusCode: 400);
+      case 'session-expired':
       case 'no-current-user':
         return ApiException(l10n.yourSessionHasExpiredPleaseLog3, statusCode: 401);
       case 'user-disabled':
@@ -1361,7 +1438,7 @@ class AuthProvider extends ChangeNotifier {
   /// Clears stored tokens, local session data, and resets state.
   ///
   /// Order: 1. FCM device token unregistered while the Django token still
-  /// works; 2. Firebase sign-out; 3-4. Django access and refresh tokens (and
+  /// works; 2. Supabase sign-out; 3-4. Django access and refresh tokens (and
   /// the cached user) cleared; 5. local state reset. The caller then returns
   /// to the login screen.
   Future<void> logout() async {
@@ -1378,7 +1455,7 @@ class AuthProvider extends ChangeNotifier {
         debugPrint('Error unregistering device token on logout: $e');
       });
       // After the FCM unregister above, which still needs the Django token.
-      await _signOutFirebase();
+      await _signOutSupabase();
       await apiService.logout();
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_keyCurrentMode);

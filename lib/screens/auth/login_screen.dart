@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 import 'post_auth_navigation.dart';
+import 'verify_email_screen.dart';
 import '../../services/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/cart_service.dart';
@@ -12,6 +13,7 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/dark_mode_toggle.dart';
 import '../../widgets/bagsakani_logo.dart';
+import '../../widgets/google_sign_in_button.dart';
 import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
@@ -76,26 +78,37 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
-  /// Opens the code-based reset flow, prefilled with a valid typed email.
-  /// After a successful reset the flow returns the email, ready to log in.
+  /// Opens "forgot password", prefilled with a valid typed email. The reset
+  /// itself finishes from the emailed link.
   Future<void> _openForgotPassword() async {
     FocusScope.of(context).unfocus();
     final typed = _emailController.text.trim();
-    final email = await Navigator.of(context).push<String>(
+    await Navigator.of(context).push<String>(
       ForgotPasswordScreen.route(initialEmail: _validateEmail(typed) == null ? typed : null),
     );
-    if (!mounted || email == null) return;
-    setState(() {
-      _emailController.text = email;
-      _passwordController.clear();
-    });
-    ScaffoldMessenger.of(context).showAppSnackBar(
-      SnackBar(
-        content: Text(l10n.logInWithYourNewPassword),
-        backgroundColor: AppColors.primaryGreen,
-        duration: Duration(seconds: 3),
-      ),
-    );
+  }
+
+  bool _googleBusy = false;
+
+  /// Continue with Google. On the web the page goes to Google and back; on
+  /// a phone the browser opens. Either way the sign-in finishes in main.dart
+  /// (AuthProvider.onExternalSignIn) or at start-up.
+  Future<void> _continueWithGoogle() async {
+    if (_isLoading || _googleBusy) return;
+    setState(() => _googleBusy = true);
+    try {
+      await context.read<AuthProvider>().signInWithGoogle();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        SnackBar(
+          content: Text(e is ApiException ? e.message : l10n.couldNotLogInCheckYour),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
   }
 
   Future<void> _submitForm() async {
@@ -135,6 +148,19 @@ class _LoginScreenState extends State<LoginScreen> {
       openAccountHome(Navigator.of(context), auth);
     } catch (e) {
       if (!mounted) return;
+
+      final auth = context.read<AuthProvider>();
+      if (e is EmailVerificationRequired) {
+        // The email link was never opened: send it again from there.
+        Navigator.of(context).push(FadeScalePageRoute(
+          builder: (_) => VerifyEmailScreen(email: e.email, linkSent: false),
+        ));
+        return;
+      }
+      if (auth.profileRequired) {
+        openAfterSignIn(Navigator.of(context), auth);
+        return;
+      }
 
       // Authentication failures (wrong email/password) return HTTP 400 or 401
       // from the backend. Show a clear dialog without revealing whether the
@@ -245,6 +271,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpace.xl),
+                  GoogleSignInButton(
+                    label: l10n.continueWithGoogle,
+                    busy: _googleBusy,
+                    onPressed: _isLoading ? null : _continueWithGoogle,
+                  ),
+                  const SizedBox(height: AppSpace.lg),
+                  const OrDivider(),
+                  const SizedBox(height: AppSpace.lg),
                   // Form
                   Entrance(delay: const Duration(milliseconds: 80), child: Shake(trigger: _shakeCount, child: Form(
                     key: _formKey,

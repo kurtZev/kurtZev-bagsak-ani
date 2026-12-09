@@ -9078,4 +9078,54 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get sellerDashboardSpoken =>
       'Ito ang iyong tindahan. Pindutin ang Magdagdag ng produkto para magbenta. Nasa Orders kung sino ang bumili sa iyo.';
+
+  @override
+  String get continueWithGoogle => 'Magpatuloy gamit ang Google';
+
+  @override
+  String get orUseYourEmail => 'o gamitin ang iyong email';
+
+  @override
+  String get useANewPasswordNotYourOldOne =>
+      'Gumamit ng bagong password, hindi ang luma.';
+
+  @override
+  String get finishYourProfile => 'Tapusin ang iyong profile';
+
+  @override
+  String get finishYourProfileHint =>
+      'Sabihin ang iyong pangalan, kaarawan, at kung gusto mong bumili o magbenta. Isang beses mo lang ito gagawin.';
+
+  @override
+  String get saveAndContinue => 'I-save at magpatuloy';
+
+  @override
+  String get useAnotherAccount => 'Gumamit ng ibang account';
+
+  @override
+  String get checkYourEmail => 'Tingnan ang iyong email';
+
+  @override
+  String get resetLinkSentMessage =>
+      'Kung may account ang email na ito, nagpadala kami ng link. Buksan ang link sa teleponong ito para maglagay ng bagong password.';
+
+  @override
+  String get sendResetLink => 'Ipadala ang reset link';
+
+  @override
+  String get sendTheLinkAgain => 'Ipadala muli ang link';
+
+  @override
+  String get setANewPassword => 'Maglagay ng bagong password';
+
+  @override
+  String get setANewPasswordHint =>
+      'I-type ang bagong password nang dalawang beses.';
+
+  @override
+  String get phoneCheckedByTownOffice =>
+      'Ang agriculture office ng inyong bayan (MAO) ang magche-check ng iyong numero kapag bine-verify ka nila. Hindi kailangan ng text message.';
+
+  @override
+  String get phoneNotCheckedYet => 'Hindi pa nache-check ng inyong munisipyo';
 }

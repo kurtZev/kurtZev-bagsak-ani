@@ -2524,5 +2524,20 @@
   "readAloudPer": "bawat",
   "readAloudSeller": "Nagbebenta:",
   "buyHomeSpoken": "Pindutin ang larawan ng produkto para makita ito. Para maghanap, gamitin ang search box o ang mikropono.",
-  "sellerDashboardSpoken": "Ito ang iyong tindahan. Pindutin ang Magdagdag ng produkto para magbenta. Nasa Orders kung sino ang bumili sa iyo."
+  "sellerDashboardSpoken": "Ito ang iyong tindahan. Pindutin ang Magdagdag ng produkto para magbenta. Nasa Orders kung sino ang bumili sa iyo.",
+  "continueWithGoogle": "Magpatuloy gamit ang Google",
+  "orUseYourEmail": "o gamitin ang iyong email",
+  "useANewPasswordNotYourOldOne": "Gumamit ng bagong password, hindi ang luma.",
+  "finishYourProfile": "Tapusin ang iyong profile",
+  "finishYourProfileHint": "Sabihin ang iyong pangalan, kaarawan, at kung gusto mong bumili o magbenta. Isang beses mo lang ito gagawin.",
+  "saveAndContinue": "I-save at magpatuloy",
+  "useAnotherAccount": "Gumamit ng ibang account",
+  "checkYourEmail": "Tingnan ang iyong email",
+  "resetLinkSentMessage": "Kung may account ang email na ito, nagpadala kami ng link. Buksan ang link sa teleponong ito para maglagay ng bagong password.",
+  "sendResetLink": "Ipadala ang reset link",
+  "sendTheLinkAgain": "Ipadala muli ang link",
+  "setANewPassword": "Maglagay ng bagong password",
+  "setANewPasswordHint": "I-type ang bagong password nang dalawang beses.",
+  "phoneCheckedByTownOffice": "Ang agriculture office ng inyong bayan (MAO) ang magche-check ng iyong numero kapag bine-verify ka nila. Hindi kailangan ng text message.",
+  "phoneNotCheckedYet": "Hindi pa nache-check ng inyong munisipyo"
 }

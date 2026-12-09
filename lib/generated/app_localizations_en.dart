@@ -9027,4 +9027,53 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sellerDashboardSpoken =>
       'This is your store. Tap Add product to sell something. Orders shows who bought from you.';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get orUseYourEmail => 'or use your email';
+
+  @override
+  String get useANewPasswordNotYourOldOne =>
+      'Use a new password, not your old one.';
+
+  @override
+  String get finishYourProfile => 'Finish your profile';
+
+  @override
+  String get finishYourProfileHint =>
+      'Tell us your name, your birthday, and if you want to buy or sell. You do this only once.';
+
+  @override
+  String get saveAndContinue => 'Save and continue';
+
+  @override
+  String get useAnotherAccount => 'Use another account';
+
+  @override
+  String get checkYourEmail => 'Check your email';
+
+  @override
+  String get resetLinkSentMessage =>
+      'If this email has an account, we sent it a link. Open the link on this phone to set a new password.';
+
+  @override
+  String get sendResetLink => 'Send reset link';
+
+  @override
+  String get sendTheLinkAgain => 'Send the link again';
+
+  @override
+  String get setANewPassword => 'Set a new password';
+
+  @override
+  String get setANewPasswordHint => 'Type your new password two times.';
+
+  @override
+  String get phoneCheckedByTownOffice =>
+      'Your town agriculture office (MAO) checks your phone number when they verify you. No text message is needed.';
+
+  @override
+  String get phoneNotCheckedYet => 'Not checked yet by your town office';
 }

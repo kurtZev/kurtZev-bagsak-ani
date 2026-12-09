@@ -1,19 +1,22 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'config/supabase_config.dart';
 import 'localization/l10n.dart';
 
 import 'screens/auth/login_screen.dart';
+import 'screens/auth/post_auth_navigation.dart';
+import 'screens/auth/reset_password_screen.dart';
 import 'screens/home/splash_screen.dart';
 import 'services/auth_provider.dart';
 import 'services/read_aloud/read_aloud_service.dart';
 import 'services/cart_service.dart';
 import 'services/connectivity_service.dart';
 import 'services/notification_service.dart';
+import 'services/supabase_auth_service.dart';
+import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 import 'widgets/app_snackbar.dart';
@@ -24,19 +27,19 @@ void main() async {
   // Web: follows the browser's online/offline state. No-op on Android.
   connectivityService.start();
 
-  if (kIsWeb) {
-    // The web build loads the Firebase SDK from the network. Opened offline
-    // without a saved copy it cannot start; the app must still open (Firebase
-    // sign-in and phone checks then report an error until back online).
+  // Sign-in (Supabase). Never blocks or breaks the start: offline, or in a
+  // build without the key, the app opens and sign-in says it is not ready.
+  if (SupabaseConfig.isConfigured) {
     try {
-      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      await Supabase.initialize(
+        url: SupabaseConfig.url,
+        publishableKey: SupabaseConfig.anonKey,
+      ).timeout(const Duration(seconds: 8));
+      SupabaseAuthService.initialized = true;
+      authProvider.startListening();
     } catch (e) {
-      debugPrint('[main] Firebase unavailable (offline?): $e');
+      debugPrint('[main] Supabase unavailable: ${e.runtimeType}');
     }
-  } else {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
   }
 
   await themeController.load();
@@ -47,13 +50,8 @@ void main() async {
   unawaited(readAloud.load());
   // Lets "System default" follow the phone's light/dark setting live.
   WidgetsBinding.instance.addObserver(themeController);
-  if (kIsWeb) {
-    // In a browser this waits on the notification permission prompt; the app
-    // must not sit on a blank page until the user answers it.
-    unawaited(notificationService.initialize());
-  } else {
-    await notificationService.initialize();
-  }
+  // Phone push is off for now (see NotificationService.initialize).
+  unawaited(notificationService.initialize());
 
   runApp(
     MultiProvider(
@@ -84,6 +82,28 @@ class _MyAppState extends State<MyApp> {
     localeController.addListener(_onThemeChanged);
     localeController.addListener(_onLanguageChanged);
     authProvider.onSessionEnded = _openLogin;
+    authProvider.onExternalSignIn = _afterExternalSignIn;
+    authProvider.onPasswordRecovery = _openSetNewPassword;
+  }
+
+  /// Google came back, or an email link was opened, while the app was
+  /// running: open the home, "finish your profile", or say what went wrong.
+  void _afterExternalSignIn(String? error) {
+    final navigator = notificationService.navigatorKey.currentState;
+    if (navigator == null) return;
+    if (error != null) {
+      final context = navigator.context;
+      ScaffoldMessenger.maybeOf(context)?.showAppSnackBar(
+        SnackBar(content: Text(error), backgroundColor: AppColors.error),
+      );
+      return;
+    }
+    openAfterSignIn(navigator, authProvider);
+  }
+
+  /// The password reset link was opened while the app was running.
+  void _openSetNewPassword() {
+    notificationService.navigatorKey.currentState?.push(ResetPasswordScreen.route());
   }
 
   /// The session ended elsewhere (e.g. a password reset): back to login.
@@ -100,6 +120,8 @@ class _MyAppState extends State<MyApp> {
     localeController.removeListener(_onThemeChanged);
     localeController.removeListener(_onLanguageChanged);
     if (authProvider.onSessionEnded == _openLogin) authProvider.onSessionEnded = null;
+    if (authProvider.onExternalSignIn == _afterExternalSignIn) authProvider.onExternalSignIn = null;
+    if (authProvider.onPasswordRecovery == _openSetNewPassword) authProvider.onPasswordRecovery = null;
     super.dispose();
   }
 
