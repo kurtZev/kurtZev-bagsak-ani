@@ -1,4 +1,4 @@
-"""/mao/ : Municipal Agriculture Office portal (one town per staff member)."""
+"""/mao/ : agriculture office portal (MAO: one town, PAO: one province, DA: one region)."""
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
@@ -9,6 +9,7 @@ portal_patterns = ([
     path('logout/', auth_views.LogoutView.as_view(next_page='producers_portal:login'), name='logout'),
     path('set-password/<uidb64>/<token>/', views.PortalSetPasswordView.as_view(), name='set_password'),
     path('official-list-template.csv', views.registry_template, name='registry_template'),
+    path('local-prices-template.csv', views.prices_template, name='prices_template'),
 ], 'producers_portal')
 
 mao_patterns = ([
@@ -18,6 +19,7 @@ mao_patterns = ([
     path('case/<int:pk>/file/<str:kind>/', views.mao_file, name='file'),
     path('official-list/', views.mao_registry, name='registry'),
     path('producers/', views.mao_producers, name='producers'),
+    path('prices/', views.mao_prices, name='prices'),
 ], 'producers_mao')
 
 urlpatterns = [

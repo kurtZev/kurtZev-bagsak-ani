@@ -12,6 +12,7 @@ urlpatterns = [
     path('case/<int:pk>/file/<str:kind>/', views.ops_file, name='file'),
     path('official-list/', views.ops_registry, name='registry'),
     path('producers/', views.ops_producers, name='producers'),
+    path('prices/', views.ops_prices, name='prices'),
     path('towns/', views.ops_municipalities, name='municipalities'),
     path('staff/', views.ops_staff, name='staff'),
     path('settings/', views.ops_settings, name='settings'),

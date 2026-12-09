@@ -3,9 +3,9 @@
 {% block content %}
 <h1>Verified producers</h1>
 <table>
-  <tr><th>Name</th><th>Produces</th><th>Barangay</th>{% if portal == 'ops' %}<th>Town</th>{% endif %}<th>Status</th><th>Decided</th></tr>
+  <tr><th>Name</th><th>Produces</th><th>Barangay</th>{% if portal == 'ops' or mao.level != 'MAO' %}<th>Town</th>{% endif %}<th>Status</th><th>Decided</th></tr>
   {% for v in cases %}
-  <tr><td><a href="{% url ns|add:':detail' v.pk %}">{{ v.full_name }}</a></td><td>{{ v.sectors|join:", " }}</td><td>{{ v.barangay }}</td>{% if portal == 'ops' %}<td>{{ v.municipality.name }}</td>{% endif %}
+  <tr><td><a href="{% url ns|add:':detail' v.pk %}">{{ v.full_name }}</a></td><td>{{ v.sectors|join:", " }}</td><td>{{ v.barangay }}</td>{% if portal == 'ops' or mao.level != 'MAO' %}<td>{{ v.municipality.name }}</td>{% endif %}
   <td>{% if v.status == 'PROVISIONAL' %}<span class="tag amber">Provisional until {{ v.provisional_until|date:"M d, Y" }}</span>{% else %}<span class="tag green">Verified</span>{% endif %}</td>
   <td>{{ v.decided_at|date:"M d, Y" }} ({{ v.decided_by_role }})</td></tr>
   {% empty %}<tr><td colspan="6">None yet.</td></tr>{% endfor %}

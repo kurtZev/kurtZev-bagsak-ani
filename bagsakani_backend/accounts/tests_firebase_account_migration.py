@@ -200,10 +200,17 @@ class ExistingAccountMigrationTests(APITestCase):
         )
 
         from producers.models import (
-            MAOStaff, Municipality, ProducerSettings, ProducerVerification, ProducerVerificationEvent, RegistryImport,
+            LocalPriceReport, Municipality, OfficeStaff, ProducerSettings, ProducerVerification,
+            ProducerVerificationEvent, RegistryImport,
         )
         town = Municipality.objects.create(name='Dingle', province='Iloilo', is_active=True)
-        MAOStaff.objects.create(user=juan, municipality=town, invited_by=juan)
+        OfficeStaff.objects.create(user=juan, municipality=town, invited_by=juan)
+        from catalog.models import Commodity
+        rice = Commodity.objects.create(code='fixture-rice', sector='CROPS', group='grains', name_en='Rice')
+        LocalPriceReport.objects.create(
+            municipality=town, commodity=rice, market_name='Public market', observed_on=now.date(),
+            price_prevailing=Decimal('50.00'), reported_by=juan,
+        )
         RegistryImport.objects.create(municipality=town, registry_type='RSBSA', source='MAO_UPLOAD', uploaded_by=juan)
         ProducerSettings.objects.create(pk=1, updated_by=juan)
         producer_case = ProducerVerification.objects.create(

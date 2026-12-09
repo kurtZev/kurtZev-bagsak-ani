@@ -5,26 +5,82 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import services
-from .models import Municipality
+from .models import Barangay, Municipality, Province, Region
 from .serializers import (
+    BarangaySerializer,
     MunicipalitySerializer,
+    ProvinceSerializer,
+    RegionSerializer,
     ProducerVerificationCreateSerializer,
     status_payload,
 )
 
 
+class RegionListView(generics.ListAPIView):
+    """GET /api/producers/regions/ : all PSGC regions."""
+    permission_classes = [AllowAny]
+    serializer_class = RegionSerializer
+    pagination_class = None
+    queryset = Region.objects.all()
+
+
+class ProvinceListView(generics.ListAPIView):
+    """GET /api/producers/provinces/?region=<id> : PSGC provinces."""
+    permission_classes = [AllowAny]
+    serializer_class = ProvinceSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        qs = Province.objects.all()
+        region = self.request.query_params.get('region')
+        if region and region.isdigit():
+            qs = qs.filter(region_id=region)
+        return qs
+
+
 class MunicipalityListView(generics.ListAPIView):
-    """GET /api/producers/municipalities/ : towns open for producers."""
+    """
+    GET /api/producers/municipalities/ : towns OPEN for producers.
+    Filters: ?province_id=, ?region_id=, ?q= (name), ?province=<name> (older app builds).
+    ?all=1 lists closed towns too (for buyer addresses / pickers).
+    """
     permission_classes = [AllowAny]
     serializer_class = MunicipalitySerializer
     pagination_class = None
 
     def get_queryset(self):
-        qs = Municipality.objects.filter(is_active=True)
-        province = self.request.query_params.get('province')
-        if province:
-            qs = qs.filter(province__iexact=province)
-        return qs
+        p = self.request.query_params
+        qs = Municipality.objects.exclude(psgc_code='')
+        if p.get('all') != '1':
+            qs = qs.filter(is_active=True)
+        if (p.get('province_id') or '').isdigit():
+            qs = qs.filter(psgc_province_id=p['province_id'])
+        if (p.get('region_id') or '').isdigit():
+            qs = qs.filter(psgc_region_id=p['region_id'])
+        if p.get('province'):
+            qs = qs.filter(province__iexact=p['province'])
+        if p.get('q'):
+            qs = qs.filter(name__icontains=p['q'].strip())
+        if p.get('all') == '1' and not any(p.get(k) for k in ('province_id', 'region_id', 'province', 'q')):
+            return qs.none()  # 1,600+ towns: ask for an area or a search first
+        return qs.order_by('province', 'name')
+
+
+class BarangayListView(generics.ListAPIView):
+    """GET /api/producers/barangays/?municipality=<id>[&q=] : PSGC barangays of one town."""
+    permission_classes = [AllowAny]
+    serializer_class = BarangaySerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        town = self.request.query_params.get('municipality') or ''
+        if not town.isdigit():
+            return Barangay.objects.none()
+        qs = Barangay.objects.filter(municipality_id=town)
+        q = (self.request.query_params.get('q') or '').strip()
+        if q:
+            qs = qs.filter(name__icontains=q)
+        return qs.order_by('name')
 
 
 class MyVerificationView(APIView):

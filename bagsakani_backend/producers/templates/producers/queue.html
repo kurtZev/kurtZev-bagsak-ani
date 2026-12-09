@@ -4,7 +4,8 @@
 <h1>Waiting for a check</h1>
 <div class="stats">
   <div class="card"><b>{{ counts.waiting }}</b>waiting</div>
-  <div class="card"><b>{{ counts.escalated }}</b>{% if portal == 'ops' %}sent to admin{% else %}sent to BagsakAni admin{% endif %}</div>
+  <div class="card"><b>{{ counts.with_pao }}</b>with the provincial office</div>
+  <div class="card"><b>{{ counts.escalated }}</b>with BagsakAni admin</div>
   <div class="card"><b>{{ counts.verified }}</b>verified</div>
   <div class="card"><b>{{ counts.provisional }}</b>provisional</div>
   <div class="card"><b>{{ counts.rejected }}</b>not approved</div>
@@ -14,11 +15,11 @@
   <div class="row">
     <div>
       <strong>{{ v.full_name }}</strong>
-      <div class="muted">{{ v.get_id_type_display }} · {{ v.barangay }}{% if portal == 'ops' %}, {{ v.municipality.name }} ({{ v.municipality.province }}){% endif %} · sent {{ v.submitted_at|date:"M d" }}</div>
+      <div class="muted">{{ v.get_id_type_display }} · {{ v.barangay }}{% if portal == 'ops' or mao.level != 'MAO' %}, {{ v.municipality.name }} ({{ v.municipality.province }}){% endif %} · sent {{ v.submitted_at|date:"M d" }}</div>
     </div>
     <div>
       <span class="tag">{{ v.get_status_display }}</span>
-      {% if v.route == 'ADMIN' %}<span class="tag amber">{{ v.get_escalation_reason_display }}</span>
+      {% if v.route != 'MAO' %}<span class="tag amber">With {{ v.get_route_display }}: {{ v.get_escalation_reason_display }}</span>
       {% elif v.days_left <= 0 %}<span class="tag red">Past the {{ "deadline" }}</span>
       {% else %}<span class="tag {% if v.days_left == 1 %}amber{% else %}green{% endif %}">{{ v.days_left }} working day{{ v.days_left|pluralize }} left</span>{% endif %}
       {% if v.registry_match == 'EXACT' %}<span class="tag green">On the official list</span>{% elif v.registry_match != 'NONE' %}<span class="tag amber">Partly on the list</span>{% endif %}
@@ -28,5 +29,5 @@
 {% empty %}
 <div class="card">Nobody is waiting. Thank you.</div>
 {% endfor %}
-{% if portal == 'mao' %}<p class="muted">Cases not acted on in time go to the BagsakAni admin as a backup. You can still act on them.</p>{% endif %}
+{% if portal == 'mao' %}<p class="muted">Cases not acted on in time move up: town office, then the provincial office, then the BagsakAni admin. You can still act on cases in your area after they move.</p>{% endif %}
 {% endblock %}

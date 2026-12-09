@@ -2,12 +2,19 @@
 Producer verification: is this seller really a farmer, fisherfolk or
 livestock raiser?
 
-Who checks:
-- The Municipal Agriculture Office (MAO) of the producer's town, through the
-  /mao/ portal. Each MAO sees only its own municipality.
-- The BagsakAni super admin, through /ops/producers/, as the backup when the
-  town has no MAO on the platform, when the MAO has not acted within the SLA,
-  or when the MAO sends a case up. The super admin can act on any case.
+Geography is the official PSA PSGC (Region > Province > City/Municipality >
+Barangay), imported by `manage.py import_psgc` from a bundled fixture.
+Highly urbanized / independent component cities have no admin province;
+their geographic province (from the PSGC correspondence code) is kept for
+display only.
+
+Who checks (escalation chain, all through the /mao/ office portal):
+- MAO: the Municipal / City Agriculture Office of the producer's town.
+- PAO: the Provincial Agriculture Office. Sees every town in its province and
+  takes cases when a town has no MAO, the MAO misses the SLA, or the MAO sends
+  a case up. (Independent cities have no PAO, so they skip this level.)
+- DA regional office (optional): sees and may act on every case in its region.
+- BagsakAni super admin (/ops/producers/): last backup; can act on any case.
 
 What they check against:
 - The official list (RegistryEntry): RSBSA for farmers, FishR / BoatR for
@@ -40,18 +47,63 @@ class Sector(models.TextChoices):
     LIVESTOCK = 'LIVESTOCK', _('Livestock and poultry')
 
 
+def _active_staff(qs):
+    return qs.filter(is_active=True, user__is_active=True).exists()
+
+
+class Region(models.Model):
+    """PSGC region (Reg). code = 10-digit PSGC."""
+    code = models.CharField(max_length=10, unique=True)
+    name = models.CharField(max_length=120)
+    psgc_release = models.CharField(max_length=12, blank=True, default='')
+
+    class Meta:
+        ordering = ['code']
+
+    def __str__(self):
+        return self.name
+
+
+class Province(models.Model):
+    """PSGC province (Prov). Independent cities are not provinces."""
+    code = models.CharField(max_length=10, unique=True)
+    name = models.CharField(max_length=120)
+    region = models.ForeignKey(Region, on_delete=models.PROTECT, related_name='provinces')
+    psgc_release = models.CharField(max_length=12, blank=True, default='')
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def has_active_pao(self):
+        return _active_staff(self.office_staff.filter(level=OfficeStaff.Level.PAO))
+
+
 class Municipality(models.Model):
+    """PSGC city or municipality (City / Mun). The rollout switch is is_active."""
 
     class Kind(models.TextChoices):
         MUNICIPALITY = 'MUNICIPALITY', _('Municipality')
         COMPONENT_CITY = 'COMPONENT_CITY', _('Component city')
+        ICC = 'ICC', _('Independent component city')
         HUC = 'HUC', _('Highly urbanized city')
 
     name = models.CharField(max_length=120)
+    # Display text. For a city with no admin province (HUC / ICC outside a
+    # province code, Metro Manila) this is the geographic province, if any.
     province = models.CharField(max_length=80)
-    region = models.CharField(max_length=80, default='Western Visayas')
+    region = models.CharField(max_length=120, default='')
     kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.MUNICIPALITY)
     psgc_code = models.CharField(max_length=10, blank=True, default='')
+    psgc_region = models.ForeignKey(Region, on_delete=models.PROTECT, null=True, blank=True, related_name='municipalities')
+    # Admin province; NULL for independent cities (they have no provincial office).
+    psgc_province = models.ForeignKey(
+        Province, on_delete=models.PROTECT, null=True, blank=True, related_name='municipalities',
+    )
+    psgc_release = models.CharField(max_length=12, blank=True, default='')
     # Open for producers to apply and sell.
     is_active = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -61,25 +113,57 @@ class Municipality(models.Model):
         ordering = ['province', 'name']
         verbose_name_plural = 'Municipalities'
         constraints = [
-            models.UniqueConstraint(fields=['name', 'province'], name='producers_municipality_unique_name'),
+            models.UniqueConstraint(
+                fields=['psgc_code'], condition=~Q(psgc_code=''), name='producers_municipality_unique_psgc',
+            ),
         ]
 
     def __str__(self):
-        return f'{self.name}, {self.province}'
+        return f'{self.name}, {self.province}' if self.province else self.name
 
     @property
     def has_active_mao(self):
-        return self.mao_staff.filter(is_active=True, user__is_active=True).exists()
+        return _active_staff(self.office_staff.filter(level=OfficeStaff.Level.MAO))
 
 
-class MAOStaff(models.Model):
+class Barangay(models.Model):
+    """PSGC barangay (Bgy). Manila's sub-municipality barangays belong to the City of Manila."""
+    code = models.CharField(max_length=10, unique=True)
+    name = models.CharField(max_length=120)
+    municipality = models.ForeignKey(Municipality, on_delete=models.CASCADE, related_name='barangays')
+    urban_rural = models.CharField(max_length=1, blank=True, default='')
+    psgc_release = models.CharField(max_length=12, blank=True, default='')
+
+    class Meta:
+        ordering = ['name']
+        indexes = [models.Index(fields=['municipality', 'name'])]
+
+    def __str__(self):
+        return self.name
+
+
+class OfficeStaff(models.Model):
+    """
+    Staff of an agriculture office, scoped to exactly one area:
+    MAO -> municipality, PAO -> province, DA_REGION -> region.
+    """
+
+    class Level(models.TextChoices):
+        MAO = 'MAO', _('Municipal / City Agriculture Office')
+        PAO = 'PAO', _('Provincial Agriculture Office')
+        DA_REGION = 'DA_REGION', _('DA regional field office')
 
     class Role(models.TextChoices):
-        HEAD = 'HEAD', _('Municipal Agriculturist (head)')
+        HEAD = 'HEAD', _('Head of office')
         OFFICER = 'OFFICER', _('Agriculture officer / technician')
 
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='mao_memberships')
-    municipality = models.ForeignKey(Municipality, on_delete=models.CASCADE, related_name='mao_staff')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='office_memberships')
+    level = models.CharField(max_length=10, choices=Level.choices, default=Level.MAO, db_index=True)
+    municipality = models.ForeignKey(
+        Municipality, on_delete=models.CASCADE, null=True, blank=True, related_name='office_staff',
+    )
+    province = models.ForeignKey(Province, on_delete=models.CASCADE, null=True, blank=True, related_name='office_staff')
+    region = models.ForeignKey(Region, on_delete=models.CASCADE, null=True, blank=True, related_name='office_staff')
     role = models.CharField(max_length=8, choices=Role.choices, default=Role.OFFICER)
     is_active = models.BooleanField(default=True, db_index=True)
     invited_by = models.ForeignKey(
@@ -89,17 +173,29 @@ class MAOStaff(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = 'MAO staff member'
-        verbose_name_plural = 'MAO staff'
+        verbose_name = 'Agriculture office staff member'
+        verbose_name_plural = 'Agriculture office staff'
         constraints = [
             # One active office per person: the portal is scoped by it.
             models.UniqueConstraint(
-                fields=['user'], condition=Q(is_active=True), name='producers_one_active_mao_membership',
+                fields=['user'], condition=Q(is_active=True), name='producers_one_active_office_membership',
+            ),
+            models.CheckConstraint(
+                name='producers_office_staff_one_scope',
+                condition=(
+                    Q(level='MAO', municipality__isnull=False, province__isnull=True, region__isnull=True)
+                    | Q(level='PAO', municipality__isnull=True, province__isnull=False, region__isnull=True)
+                    | Q(level='DA_REGION', municipality__isnull=True, province__isnull=True, region__isnull=False)
+                ),
             ),
         ]
 
     def __str__(self):
-        return f'{self.user.email} @ {self.municipality}'
+        return f'{self.user.email} @ {self.scope_name}'
+
+    @property
+    def scope_name(self):
+        return str(self.municipality or self.province or self.region)
 
 
 class RegistryType(models.TextChoices):
@@ -223,12 +319,15 @@ class ProducerVerification(models.Model):
 
     class Route(models.TextChoices):
         MAO = 'MAO', _('Municipal Agriculture Office')
+        PAO = 'PAO', _('Provincial Agriculture Office')
         ADMIN = 'ADMIN', _('BagsakAni admin (backup)')
 
     class EscalationReason(models.TextChoices):
         NO_MAO = 'NO_MAO', _('The town has no MAO on BagsakAni yet')
-        SLA = 'SLA', _('The MAO did not act in time')
-        MAO_REQUEST = 'MAO_REQUEST', _('The MAO sent it to the admin')
+        NO_PAO = 'NO_PAO', _('The province has no PAO on BagsakAni yet')
+        SLA = 'SLA', _('The office did not act in time')
+        MAO_REQUEST = 'MAO_REQUEST', _('The MAO sent it up')
+        PAO_REQUEST = 'PAO_REQUEST', _('The PAO sent it up')
 
     class RegistryMatch(models.TextChoices):
         EXACT = 'EXACT', _('Number and name match the official list')
@@ -255,6 +354,9 @@ class ProducerVerification(models.Model):
     full_name = models.CharField(max_length=255)
     birth_date = models.DateField(null=True, blank=True)
     municipality = models.ForeignKey(Municipality, on_delete=models.PROTECT, related_name='producer_verifications')
+    # The PSGC barangay when the producer picked one; the text stays for a
+    # barangay missing from the list (new or renamed) and for display.
+    barangay_ref = models.ForeignKey(Barangay, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     barangay = models.CharField(max_length=120)
 
     id_photo = models.FileField(upload_to=producer_photo_path, storage=get_verification_storage, blank=True, null=True)
@@ -285,8 +387,9 @@ class ProducerVerification(models.Model):
     provisional_until = models.DateTimeField(null=True, blank=True, db_index=True)
 
     submitted_at = models.DateTimeField(auto_now_add=True)
-    # Last time the MAO did anything with it; the SLA runs from here.
-    last_mao_action_at = models.DateTimeField(null=True, blank=True)
+    # Last action by the office the case is routed to; the SLA runs from
+    # here (or from escalated_at / submitted_at). Cleared on escalation.
+    last_office_action_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -319,6 +422,8 @@ class ProducerVerificationEvent(models.Model):
     class ActorRole(models.TextChoices):
         PRODUCER = 'PRODUCER', _('Producer')
         MAO = 'MAO', _('MAO')
+        PAO = 'PAO', _('PAO')
+        DA = 'DA', _('DA regional office')
         ADMIN = 'ADMIN', _('BagsakAni admin')
         SYSTEM = 'SYSTEM', _('System')
 
@@ -333,3 +438,46 @@ class ProducerVerificationEvent(models.Model):
 
     class Meta:
         ordering = ['created_at', 'id']
+
+
+class LocalPriceReport(models.Model):
+    """
+    A market price seen by an agriculture office in its own area: the most
+    local price source the prices module reads. One row per town, commodity,
+    market, day and unit (re-entering the same day updates it).
+    """
+
+    class Source(models.TextChoices):
+        PORTAL = 'PORTAL', _('Typed in the office portal')
+        CSV = 'CSV', _('CSV upload')
+
+    municipality = models.ForeignKey(Municipality, on_delete=models.CASCADE, related_name='local_price_reports')
+    commodity = models.ForeignKey('catalog.Commodity', on_delete=models.PROTECT, related_name='local_price_reports')
+    market_name = models.CharField(max_length=120)
+    observed_on = models.DateField(db_index=True)
+    unit = models.CharField(max_length=10, default='kg')
+    price_low = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    price_high = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    price_prevailing = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    note = models.CharField(max_length=255, blank=True, default='')
+    source = models.CharField(max_length=6, choices=Source.choices, default=Source.PORTAL)
+    reported_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    reporter_level = models.CharField(max_length=10, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-observed_on', 'commodity__name_en']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['municipality', 'commodity', 'market_name', 'observed_on', 'unit'],
+                name='producers_local_price_one_per_day',
+            ),
+            models.CheckConstraint(
+                name='producers_local_price_has_a_price',
+                condition=Q(price_low__isnull=False) | Q(price_high__isnull=False) | Q(price_prevailing__isnull=False),
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.commodity} {self.market_name} {self.observed_on}'

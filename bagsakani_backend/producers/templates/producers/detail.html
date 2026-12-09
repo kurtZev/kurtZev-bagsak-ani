@@ -5,17 +5,17 @@
 <h1>{{ v.full_name }}</h1>
 <div class="card">
   <div class="row"><span class="tag">{{ v.get_status_display }}</span>
-  {% if v.route == 'ADMIN' %}<span class="tag amber">With BagsakAni admin: {{ v.get_escalation_reason_display }}</span>{% endif %}
-  {% if days_left is not None and v.route == 'MAO' %}<span class="tag {% if days_left <= 1 %}red{% else %}green{% endif %}">{{ days_left }} working day{{ days_left|pluralize }} left</span>{% endif %}</div>
+  {% if v.route != 'MAO' %}<span class="tag amber">With {{ v.get_route_display }}: {{ v.get_escalation_reason_display }}</span>{% endif %}
+  {% if days_left is not None and v.route != 'ADMIN' %}<span class="tag {% if days_left <= 1 %}red{% else %}green{% endif %}">{{ days_left }} working day{{ days_left|pluralize }} left</span>{% endif %}</div>
   <table>
     <tr><th>What they produce</th><td>{{ v.sectors|join:", " }}</td></tr>
     <tr><th>Paper</th><td>{{ v.get_id_type_display }}{% if v.reference_number %}: <strong>{{ v.reference_number }}</strong>{% endif %}</td></tr>
-    <tr><th>Town / barangay</th><td>{{ v.municipality.name }}, {{ v.municipality.province }} / {{ v.barangay }}</td></tr>
+    <tr><th>Town / barangay</th><td>{{ v.municipality.name }}, {{ v.municipality.province }} / {{ v.barangay }}{% if not v.barangay_ref %} <span class="tag amber">barangay not on the PSGC list</span>{% endif %}</td></tr>
     {% if v.birth_date %}<tr><th>Birth date</th><td>{{ v.birth_date }}</td></tr>{% endif %}
     <tr><th>Phone account</th><td>{{ v.user.name }} · {{ v.user.email }}{% if v.user.phone %} · {{ v.user.phone }}{% endif %}</td></tr>
     <tr><th>Official list</th><td>
-      {% if v.registry_entry and portal == 'mao' and v.registry_entry.municipality_id != v.municipality_id %}
-        <span class="tag amber">{{ v.get_registry_match_display }}</span> on the list of another town: {{ v.registry_entry.municipality.name }}, {{ v.registry_entry.municipality.province }}. You may send this case to the BagsakAni admin.
+      {% if v.registry_entry and not entry_in_scope %}
+        <span class="tag amber">{{ v.get_registry_match_display }}</span> on the list of a town outside your area: {{ v.registry_entry.municipality.name }}, {{ v.registry_entry.municipality.province }}. You may send this case up.
       {% elif v.registry_entry %}
         <span class="tag {% if v.registry_match == 'EXACT' %}green{% else %}amber{% endif %}">{{ v.get_registry_match_display }}</span><br>
         List says: <strong>{{ v.registry_entry.full_name }}</strong> · {{ v.registry_entry.get_registry_type_display }} {{ v.registry_entry.reference_number }} · {{ v.registry_entry.barangay }}, {{ v.registry_entry.municipality.name }}{% if v.registry_entry.birth_date %} · born {{ v.registry_entry.birth_date }}{% endif %}
@@ -82,12 +82,12 @@
     <label>Office note</label><textarea name="notes" rows="2"></textarea>
     <p><button class="btn danger">Not approved</button></p>
   </form>
-  {% if portal == 'mao' and v.route == 'MAO' %}
+  {% if can_send_up %}
   <form method="post" action="{% url ns|add:':act' v.pk %}" class="card">{% csrf_token %}
-    <input type="hidden" name="action" value="SEND_TO_ADMIN">
-    <strong>Send to BagsakAni admin</strong><p class="muted">If you cannot decide (for example the person farms in another town).</p>
-    <label>Note for the admin</label><textarea name="notes" rows="2"></textarea>
-    <p><button class="btn plain">Send to admin</button></p>
+    <input type="hidden" name="action" value="SEND_UP">
+    <strong>Send up</strong><p class="muted">If you cannot decide (for example the person farms in another town). It goes to the provincial office if there is one on BagsakAni, otherwise to the BagsakAni admin.</p>
+    <label>Note</label><textarea name="notes" rows="2"></textarea>
+    <p><button class="btn plain">Send up</button></p>
   </form>
   {% endif %}
 </div>

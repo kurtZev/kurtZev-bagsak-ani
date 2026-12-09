@@ -1,18 +1,51 @@
 {% extends "producers/base.html" %}
 {% block title %}Towns{% endblock %}
 {% block content %}
-<h1>Towns and MAO coverage</h1>
-<p class="muted">A town with no active MAO staff sends every case straight to the BagsakAni admin. "Open" means producers from the town can apply and sell.</p>
+<h1>Towns and rollout</h1>
+<p class="muted">Geography is the PSA PSGC. "Open" means producers from the town can apply and sell. A town with no MAO sends cases to the provincial office (PAO), or to the BagsakAni admin if the province has none.{% if unplaced %} <strong>{{ unplaced }} town record(s) have no PSGC code</strong> (old rows not matched on import; see the import report).{% endif %}</p>
+<form method="get" class="row" style="justify-content:flex-start">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search a town">
+  {% if region %}<input type="hidden" name="region" value="{{ region.pk }}">{% endif %}
+  <button class="btn plain">Search</button>
+</form>
+
+<h2>Regions</h2>
 <table>
-  <tr><th>Town</th><th>Province</th><th>MAO staff</th><th>Waiting</th><th>On the official list</th><th>Open</th></tr>
+  <tr><th>Region</th><th>Open towns</th><th></th></tr>
+  {% for r in regions %}
+  <tr><td><a href="?region={{ r.pk }}">{{ r.name }}</a></td><td>{{ r.open_towns }} of {{ r.towns }}</td>
+  <td><form method="post">{% csrf_token %}<input type="hidden" name="do" value="bulk"><input type="hidden" name="region" value="{{ r.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="btn plain" style="min-height:36px" name="is_active" value="1">Open all</button>
+    <button class="btn plain" style="min-height:36px" name="is_active" value="0">Close all</button></form></td></tr>
+  {% endfor %}
+</table>
+
+{% if region %}
+<h2>Provinces in {{ region.name }}</h2>
+<table>
+  <tr><th>Province</th><th>Open towns</th><th></th></tr>
+  {% for p in provinces %}
+  <tr><td><a href="?region={{ region.pk }}&province={{ p.pk }}">{{ p.name }}</a></td><td>{{ p.open_towns }} of {{ p.towns }}</td>
+  <td><form method="post">{% csrf_token %}<input type="hidden" name="do" value="bulk"><input type="hidden" name="province" value="{{ p.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="btn plain" style="min-height:36px" name="is_active" value="1">Open all</button>
+    <button class="btn plain" style="min-height:36px" name="is_active" value="0">Close all</button></form></td></tr>
+  {% empty %}<tr><td colspan="3">No provinces (independent cities are listed below).</td></tr>{% endfor %}
+</table>
+{% endif %}
+
+{% if towns %}
+<h2>Towns{% if province %} in {{ province.name }}{% elif region %} in {{ region.name }}{% endif %}</h2>
+<table>
+  <tr><th>Town</th><th>Province</th><th>PSGC</th><th>MAO staff</th><th>Waiting</th><th>On the list</th><th>Open</th></tr>
   {% for t in towns %}
-  <tr><td>{{ t.name }}</td><td>{{ t.province }}</td>
-  <td>{% if t.staff %}<span class="tag green">{{ t.staff }}</span>{% else %}<span class="tag amber">none: admin covers</span>{% endif %}</td>
+  <tr><td>{{ t.name }}</td><td>{{ t.province }}</td><td>{{ t.psgc_code }}</td>
+  <td>{% if t.staff %}<span class="tag green">{{ t.staff }}</span>{% else %}<span class="tag amber">none</span>{% endif %}</td>
   <td>{{ t.waiting }}</td><td>{{ t.listed }}</td>
-  <td><form method="post">{% csrf_token %}<input type="hidden" name="municipality" value="{{ t.pk }}">
+  <td><form method="post">{% csrf_token %}<input type="hidden" name="municipality" value="{{ t.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
     {% if t.is_active %}<input type="hidden" name="is_active" value="0"><button class="btn plain" style="min-height:36px">Open · close it</button>
     {% else %}<input type="hidden" name="is_active" value="1"><button class="btn plain" style="min-height:36px">Closed · open it</button>{% endif %}
   </form></td></tr>
   {% endfor %}
 </table>
+{% endif %}
 {% endblock %}

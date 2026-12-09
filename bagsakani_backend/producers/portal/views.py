@@ -1,10 +1,12 @@
 """
 Two web portals over the same cases:
 
-- /mao/            : one Municipal Agriculture Office. Sees ONLY its own town;
-                     another town's case is a 404, never a 403.
+- /mao/            : agriculture offices. An MAO sees only its town, a PAO its
+                     province, a DA regional office its region; anything
+                     outside the area is a 404, never a 403.
 - /ops/producers/  : the BagsakAni super admin backup. Sees every town,
-                     escalated cases first; manages MAO staff, lists, settings.
+                     cases with the admin first; manages office staff,
+                     towns (rollout), lists, settings.
 """
 import mimetypes
 from functools import wraps
@@ -25,15 +27,21 @@ from django.utils.http import urlsafe_base64_encode
 from django.views.decorators.http import require_POST
 
 from .. import registry, services
+from .. import local_prices
 from ..models import (
-    MAOStaff,
+    LocalPriceReport,
     Municipality,
+    OfficeStaff,
     ProducerSettings,
     ProducerVerification as PV,
+    Province,
+    Region,
     RegistryEntry,
     RegistryImport,
 )
-from .forms import ActionForm, InviteStaffForm, OpsRegistryUploadForm, RegistryUploadForm, SettingsForm
+from .forms import (
+    ActionForm, InviteStaffForm, LocalPriceForm, LocalPriceUploadForm, RegistryUploadForm, SettingsForm,
+)
 
 LOGIN_URL = 'producers_portal:login'
 
@@ -47,12 +55,12 @@ def mao_required(view):
     def wrapper(request, *args, **kwargs):
         if not request.user.is_authenticated:
             return redirect(f"{reverse(LOGIN_URL)}?next={request.path}")
-        membership = services.active_mao_membership(request.user)
+        membership = services.active_office_membership(request.user)
         if membership is None:
             if services.is_backup_reviewer(request.user):
                 return redirect('producers_ops:queue')
             return render(request, 'producers/not_allowed.html', status=403)
-        request.mao = membership
+        request.mao = membership  # the office membership (MAO, PAO or DA region)
         request.portal = 'mao'
         return view(request, *args, **kwargs)
     return wrapper
@@ -70,10 +78,16 @@ def ops_required(view):
     return wrapper
 
 
-def _scoped_cases(request):
-    qs = PV.objects.select_related('municipality', 'user', 'registry_entry')
+def _scoped_towns(request):
     if request.portal == 'mao':
-        qs = qs.filter(municipality=request.mao.municipality)
+        return services.municipalities_for(request.mao)
+    return Municipality.objects.all()
+
+
+def _scoped_cases(request):
+    qs = PV.objects.select_related('municipality', 'user', 'registry_entry__municipality')
+    if request.portal == 'mao':
+        qs = qs.filter(municipality__in=_scoped_towns(request))
     return qs
 
 
@@ -127,15 +141,18 @@ class PortalSetPasswordView(auth_views.PasswordResetConfirmView):
 def _queue(request):
     services.escalate_overdue()
     cases = list(_scoped_cases(request).filter(status__in=PV.OPEN_STATUSES).order_by('submitted_at', 'id'))
-    if request.portal == 'ops':
-        # Escalated (the backup's own work) first, then everything else still waiting.
-        cases.sort(key=lambda v: (v.route != PV.Route.ADMIN, v.submitted_at))
+    # Cases sitting with this level first (the admin's, or this office's), then the rest.
+    mine = PV.Route.ADMIN if request.portal == 'ops' else {
+        OfficeStaff.Level.MAO: PV.Route.MAO, OfficeStaff.Level.PAO: PV.Route.PAO,
+    }.get(request.mao.level)
+    cases.sort(key=lambda v: (v.route != mine, v.submitted_at))
     for v in cases:
         v.days_left = services.working_days_left(v)
     base = _scoped_cases(request)
     counts = {
         'waiting': len(cases),
         'escalated': sum(1 for v in cases if v.route == PV.Route.ADMIN),
+        'with_pao': sum(1 for v in cases if v.route == PV.Route.PAO),
         'verified': base.filter(status=PV.Status.VERIFIED).count(),
         'provisional': base.filter(status=PV.Status.PROVISIONAL).count(),
         'rejected': base.filter(status=PV.Status.REJECTED).count(),
@@ -157,13 +174,22 @@ def _detail(request, pk):
         PV.objects.filter(user=v.user).exclude(pk=v.pk).select_related('municipality').order_by('-submitted_at')
     )
     if request.portal == 'mao':
-        history = history.filter(municipality=request.mao.municipality)
+        history = history.filter(municipality__in=_scoped_towns(request))
+    entry = v.registry_entry
+    entry_in_scope = entry is not None and (
+        request.portal == 'ops' or services.office_covers(request.mao, entry.municipality)
+    )
+    role = 'ADMIN' if request.portal == 'ops' else {
+        OfficeStaff.Level.MAO: 'MAO', OfficeStaff.Level.PAO: 'PAO',
+    }.get(request.mao.level, 'DA')
     return render(request, 'producers/detail.html', {
         'v': v, 'events': v.events.select_related('actor'), 'history': history,
         'days_left': services.working_days_left(v) if v.is_open else None,
         'evidence': services.provisional_evidence(v), 'ns': _ns(request), 'portal': request.portal,
         'can_verify': v.id_type in PV.REGISTRY_ID_TYPES,
         'mao': getattr(request, 'mao', None),
+        'entry_in_scope': entry_in_scope,
+        'can_send_up': v.is_open and role == v.route and role in ('MAO', 'PAO'),
     })
 
 
@@ -182,8 +208,8 @@ def _act(request, pk):
             services.schedule_field_visit(v, request.user, data.get('visit_date'), data.get('notes', ''))
         elif action == 'FIELD_VISIT_DONE':
             services.record_field_visit(v, request.user, data.get('notes', ''))
-        elif action == 'SEND_TO_ADMIN':
-            services.send_to_admin(v, request.user, data.get('notes', ''))
+        elif action in ('SEND_UP', 'SEND_TO_ADMIN'):
+            services.send_up(v, request.user, data.get('notes', ''))
         else:
             services.decide(v, request.user, action, data.get('reason', ''), data.get('notes', ''))
     except services.NotAllowed:
@@ -216,13 +242,13 @@ def _file(request, pk, kind):
 
 
 def _registry(request, municipality=None):
-    """Search + upload. MAO: own town only. Ops: any town."""
+    """Search + upload. Offices: towns in their area. Ops: any town."""
     ops = request.portal == 'ops'
-    FormClass = OpsRegistryUploadForm if ops else RegistryUploadForm
-    form = FormClass(request.POST or None, request.FILES or None)
+    towns = _scoped_towns(request)
+    form = RegistryUploadForm(request.POST or None, request.FILES or None, towns=towns, ops=ops)
     result = None
     if request.method == 'POST' and form.is_valid():
-        town = form.cleaned_data['municipality'] if ops else request.mao.municipality
+        town = form.cleaned_data['municipality']
         source = form.cleaned_data['source'] if ops else RegistryImport.Source.MAO_UPLOAD
         try:
             result = registry.import_csv(form.cleaned_data['file'], town, form.cleaned_data['registry_type'], source, request.user)
@@ -236,7 +262,7 @@ def _registry(request, municipality=None):
 
     entries = RegistryEntry.objects.select_related('municipality')
     if not ops:
-        entries = entries.filter(municipality=request.mao.municipality)
+        entries = entries.filter(municipality__in=towns)
     q = (request.GET.get('q') or '').strip()
     if q:
         number = services.normalise_reference(q)
@@ -245,7 +271,7 @@ def _registry(request, municipality=None):
         )
     imports = RegistryImport.objects.select_related('municipality', 'uploaded_by')
     if not ops:
-        imports = imports.filter(municipality=request.mao.municipality)
+        imports = imports.filter(municipality__in=towns)
     return render(request, 'producers/registry.html', {
         'form': form, 'entries': entries[:100], 'total': entries.count(), 'q': q, 'result': result,
         'imports': imports[:10], 'ns': _ns(request), 'portal': request.portal, 'mao': getattr(request, 'mao', None),
@@ -259,9 +285,53 @@ def _producers(request):
     })
 
 
+def _prices(request):
+    """Local market prices seen by the office: add one, upload a CSV, see recent ones."""
+    towns = _scoped_towns(request)
+    form = LocalPriceForm(request.POST if request.POST.get('do') == 'add' else None, towns=towns)
+    upload = LocalPriceUploadForm(
+        request.POST if request.POST.get('do') == 'upload' else None,
+        request.FILES if request.POST.get('do') == 'upload' else None, towns=towns,
+    )
+    level = 'ADMIN' if request.portal == 'ops' else request.mao.level
+    if request.method == 'POST' and request.POST.get('do') == 'add' and form.is_valid():
+        local_prices.save_report(form.cleaned_data, request.user, level, LocalPriceReport.Source.PORTAL)
+        messages.success(request, 'Price saved.')
+        return redirect(f'{_ns(request)}:prices')
+    if request.method == 'POST' and request.POST.get('do') == 'upload' and upload.is_valid():
+        try:
+            result = local_prices.import_csv(
+                upload.cleaned_data['file'], upload.cleaned_data['municipality'], request.user, level,
+            )
+            messages.success(request, f"{result['saved']} prices saved, {len(result['errors'])} rows with problems.")
+            for e in result['errors'][:10]:
+                messages.warning(request, f"Line {e['line']}: {e['error']}")
+        except local_prices.ImportRefused as exc:
+            messages.error(request, str(exc))
+        return redirect(f'{_ns(request)}:prices')
+    reports = (
+        LocalPriceReport.objects.filter(municipality__in=towns)
+        .select_related('commodity', 'municipality', 'reported_by')[:200]
+    )
+    return render(request, 'producers/prices.html', {
+        'form': form, 'upload': upload, 'reports': reports, 'ns': _ns(request), 'portal': request.portal,
+        'mao': getattr(request, 'mao', None),
+    })
+
+
+def prices_template(request):
+    if not request.user.is_authenticated or not (
+        services.active_office_membership(request.user) or services.is_backup_reviewer(request.user)
+    ):
+        raise Http404
+    response = HttpResponse(local_prices.template_csv(), content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="local_prices_template.csv"'
+    return response
+
+
 def registry_template(request):
     if not request.user.is_authenticated or not (
-        services.active_mao_membership(request.user) or services.is_backup_reviewer(request.user)
+        services.active_office_membership(request.user) or services.is_backup_reviewer(request.user)
     ):
         raise Http404
     response = HttpResponse(registry.template_csv(), content_type='text/csv')
@@ -277,6 +347,7 @@ mao_act = require_POST(mao_required(_act))
 mao_file = mao_required(_file)
 mao_registry = mao_required(_registry)
 mao_producers = mao_required(_producers)
+mao_prices = mao_required(_prices)
 
 # Super admin backup -------------------------------------------------------
 
@@ -286,22 +357,67 @@ ops_act = require_POST(ops_required(_act))
 ops_file = ops_required(_file)
 ops_registry = ops_required(_registry)
 ops_producers = ops_required(_producers)
+ops_prices = ops_required(_prices)
 
 
 @ops_required
 def ops_municipalities(request):
+    """Rollout switch per city / municipality, plus bulk open / close by province or region."""
     if request.method == 'POST':
-        town = get_object_or_404(Municipality, pk=request.POST.get('municipality'))
-        town.is_active = request.POST.get('is_active') == '1'
-        town.save(update_fields=['is_active', 'updated_at'])
-        messages.success(request, f'{town.name}: {"open" if town.is_active else "closed"} for producers.')
-        return redirect('producers_ops:municipalities')
-    towns = Municipality.objects.annotate(
-        staff=Count('mao_staff', filter=Q(mao_staff__is_active=True, mao_staff__user__is_active=True), distinct=True),
-        waiting=Count('producer_verifications', filter=Q(producer_verifications__status__in=PV.OPEN_STATUSES), distinct=True),
-        listed=Count('registry_entries', distinct=True),
+        is_active = request.POST.get('is_active') == '1'
+        word = 'open' if is_active else 'closed'
+        if request.POST.get('do') == 'bulk':
+            qs = Municipality.objects.all()
+            if request.POST.get('province'):
+                area = get_object_or_404(Province, pk=request.POST['province'])
+                qs = qs.filter(psgc_province=area)
+            elif request.POST.get('region'):
+                area = get_object_or_404(Region, pk=request.POST['region'])
+                qs = qs.filter(psgc_region=area)
+            else:
+                messages.error(request, 'Choose a province or a region.')
+                return redirect('producers_ops:municipalities')
+            count = qs.exclude(is_active=is_active).update(is_active=is_active)
+            messages.success(request, f'{area}: {count} towns now {word} for producers.')
+        else:
+            town = get_object_or_404(Municipality, pk=request.POST.get('municipality'))
+            town.is_active = is_active
+            town.save(update_fields=['is_active', 'updated_at'])
+            messages.success(request, f'{town.name}: {word} for producers.')
+        return redirect(request.POST.get('next') or reverse('producers_ops:municipalities'))
+
+    regions = Region.objects.annotate(
+        towns=Count('municipalities', distinct=True),
+        open_towns=Count('municipalities', filter=Q(municipalities__is_active=True), distinct=True),
     )
-    return render(request, 'producers/ops_municipalities.html', {'towns': towns, 'ns': 'producers_ops', 'portal': 'ops'})
+    region = Region.objects.filter(pk=request.GET.get('region')).first()
+    province = Province.objects.filter(pk=request.GET.get('province')).first()
+    q = (request.GET.get('q') or '').strip()
+    towns = Municipality.objects.none()
+    provinces = Province.objects.none()
+    if region is not None:
+        provinces = region.provinces.annotate(
+            towns=Count('municipalities', distinct=True),
+            open_towns=Count('municipalities', filter=Q(municipalities__is_active=True), distinct=True),
+        )
+    if province is not None or region is not None or q:
+        towns = Municipality.objects.all()
+        if province is not None:
+            towns = towns.filter(psgc_province=province)
+        elif region is not None:
+            towns = towns.filter(psgc_region=region)
+        if q:
+            towns = towns.filter(name__icontains=q)
+        towns = towns.annotate(
+            staff=Count('office_staff', filter=Q(office_staff__is_active=True, office_staff__user__is_active=True), distinct=True),
+            waiting=Count('producer_verifications', filter=Q(producer_verifications__status__in=PV.OPEN_STATUSES), distinct=True),
+            listed=Count('registry_entries', distinct=True),
+        ).order_by('province', 'name')[:400]
+    return render(request, 'producers/ops_municipalities.html', {
+        'regions': regions, 'region': region, 'provinces': provinces, 'province': province, 'q': q,
+        'towns': towns, 'unplaced': Municipality.objects.filter(psgc_code='').count(),
+        'ns': 'producers_ops', 'portal': 'ops',
+    })
 
 
 @ops_required
@@ -309,10 +425,10 @@ def ops_staff(request):
     form = InviteStaffForm(request.POST if request.POST.get('do') == 'invite' else None)
     invite_link = None
     if request.method == 'POST' and request.POST.get('do') == 'deactivate':
-        member = get_object_or_404(MAOStaff, pk=request.POST.get('member'))
+        member = get_object_or_404(OfficeStaff, pk=request.POST.get('member'))
         member.is_active = False
         member.save(update_fields=['is_active', 'updated_at'])
-        messages.success(request, f'{member.user.email} can no longer use the MAO portal.')
+        messages.success(request, f'{member.user.email} can no longer use the office portal.')
         return redirect('producers_ops:staff')
     if request.method == 'POST' and request.POST.get('do') == 'invite' and form.is_valid():
         data = form.cleaned_data
@@ -320,7 +436,13 @@ def ops_staff(request):
         user = User.objects.filter(email__iexact=data['email']).first()
         if user is None:
             user = User.objects.create_user(email=data['email'], name=data['name'], password=None)
-        MAOStaff.objects.create(user=user, municipality=data['municipality'], role=data['role'], invited_by=request.user)
+        OfficeStaff.objects.create(
+            user=user, level=data['level'], role=data['role'], invited_by=request.user,
+            municipality=data.get('municipality') if data['level'] == OfficeStaff.Level.MAO else None,
+            province=data.get('province') if data['level'] == OfficeStaff.Level.PAO else None,
+            region=data.get('region') if data['level'] == OfficeStaff.Level.DA_REGION else None,
+        )
+        area = data.get('municipality') or data.get('province') or data.get('region')
         if user.has_usable_password():
             # Never hand an admin a reset link for someone's existing password.
             messages.success(request, f'{user.email} already has a password: they sign in at the MAO portal with it.')
@@ -332,7 +454,7 @@ def ops_staff(request):
         try:
             send_mail(
                 'BagsakAni: your Municipal Agriculture Office portal',
-                f'Hello {data["name"]},\n\nYou were added as MAO staff for {data["municipality"]} on BagsakAni.\n'
+                f'Hello {data["name"]},\n\nYou were added as {OfficeStaff.Level(data["level"]).label} staff for {area} on BagsakAni.\n'
                 f'Set your password here (the link works once):\n{invite_link}\n\n'
                 f'Then sign in at {request.build_absolute_uri(reverse(LOGIN_URL))}\n',
                 getattr(settings, 'DEFAULT_FROM_EMAIL', None), [user.email], fail_silently=False,
@@ -341,7 +463,9 @@ def ops_staff(request):
         except Exception:
             messages.warning(request, 'The email could not be sent. Give the link below to the person directly.')
         form = InviteStaffForm()
-    members = MAOStaff.objects.select_related('user', 'municipality', 'invited_by').order_by('-is_active', 'municipality__name')
+    members = OfficeStaff.objects.select_related('user', 'municipality', 'province', 'region', 'invited_by').order_by(
+        '-is_active', 'level', 'region__code', 'province__name', 'municipality__name',
+    )
     return render(request, 'producers/ops_staff.html', {
         'form': form, 'members': members, 'invite_link': invite_link, 'ns': 'producers_ops', 'portal': 'ops',
     })
