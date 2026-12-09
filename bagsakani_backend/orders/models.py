@@ -203,6 +203,9 @@ class OrderItem(models.Model):
     commission_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     commission_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     seller_net = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    # The buyer was this farm's suki when the order was made, so commission_rate
+    # is the lower suki rate (market.suki).
+    is_suki = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         verbose_name = _('Order Item')

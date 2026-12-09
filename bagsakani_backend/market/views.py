@@ -20,6 +20,8 @@ class MarketRulesView(APIView):
         return Response({
             'seller_commission_percent': str(cfg.seller_commission_percent),
             'rider_commission_percent': str(cfg.rider_commission_percent),
+            'suki_commission_percent': str(cfg.suki_commission_percent),
+            'suki_min_completed_orders': cfg.suki_min_completed_orders,
             'hold_default_minutes': cfg.hold_default_minutes,
             'hold_max_hours': cfg.hold_max_hours,
             'no_show_limit': cfg.no_show_limit,
@@ -30,9 +32,42 @@ class MarketRulesView(APIView):
         })
 
 
+def _int_param(request, name):
+    try:
+        return int(request.query_params.get(name, ''))
+    except (TypeError, ValueError):
+        return None
+
+
 class CommissionPreviewView(APIView):
-    """GET /api/market/commission-preview/?amount=1000 -> {amount, rate, commission, you_receive}"""
+    """
+    GET /api/market/commission-preview/?amount=1000 -> {amount, rate, commission, you_receive, suki}
+
+    With ``buyer_id`` (a signed-in farmer asking about one buyer) or
+    ``seller_id`` (a signed-in buyer asking about one farm) the suki rate is
+    used when that pair is suki. Anyone else gets the normal rate.
+    """
     permission_classes = [permissions.AllowAny]
+
+    def _rate(self, request):
+        from accounts.models import User
+        from sellers.models import SellerProfile
+
+        from .suki import rate_for
+
+        user = request.user if request.user and request.user.is_authenticated else None
+        if user is None:
+            return None, False
+        buyer_id = _int_param(request, 'buyer_id')
+        own_shop = getattr(user, 'seller_profile', None)
+        if buyer_id is not None and own_shop is not None:
+            buyer = User.objects.filter(pk=buyer_id).first()
+            return rate_for(buyer, own_shop) if buyer else (None, False)
+        seller_id = _int_param(request, 'seller_id')
+        if seller_id is not None:
+            seller = SellerProfile.objects.filter(pk=seller_id).first()
+            return rate_for(user, seller) if seller else (None, False)
+        return None, False
 
     def get(self, request):
         try:
@@ -41,14 +76,36 @@ class CommissionPreviewView(APIView):
             return Response({'detail': 'Enter an amount in pesos.'}, status=status.HTTP_400_BAD_REQUEST)
         if amount < 0 or amount > Decimal('10000000'):
             return Response({'detail': 'Enter an amount in pesos.'}, status=status.HTTP_400_BAD_REQUEST)
-        rate, commission, net = split(amount)
+        rate, suki = self._rate(request)
+        rate, commission, net = split(amount, rate)
         return Response({
             'amount': str(amount.quantize(Decimal('0.01'))),
             'rate': str(rate),
             'commission': str(commission),
             'you_receive': str(net),
-            'text': f'Sale ₱{amount:,.2f} · BagsakAni {rate.normalize():f}%: ₱{commission:,.2f} · You receive ₱{net:,.2f}',
+            'suki': suki,
+            'text': (f'Sale ₱{amount:,.2f} · BagsakAni {rate.normalize():f}%{" (suki)" if suki else ""}: '
+                     f'₱{commission:,.2f} · You receive ₱{net:,.2f}'),
         })
+
+
+class SukiStatusView(APIView):
+    """
+    GET /api/market/suki/?seller_id=12 : is the signed-in buyer this farm's suki?
+    {is_suki, completed_orders, orders_needed, orders_to_go, suki_rate, normal_rate}
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from sellers.models import SellerProfile
+
+        from .suki import status as suki_status
+
+        seller_id = _int_param(request, 'seller_id')
+        seller = SellerProfile.objects.filter(pk=seller_id).first() if seller_id is not None else None
+        if seller is None:
+            return Response({'detail': 'Choose a farm.'}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(suki_status(request.user, seller))
 
 
 class BuyerProfileView(APIView):

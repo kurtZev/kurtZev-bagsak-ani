@@ -52,6 +52,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
             'commission_rate',
             'commission_amount',
             'seller_net',
+            'is_suki',
         ]
 
     def get_distance_km(self, obj):
@@ -226,18 +227,26 @@ class OrderSerializer(serializers.ModelSerializer):
 def _seller_money(items):
     sale = commission = net = Decimal('0.00')
     known = False
+    rates = set()
+    suki = False
     for item in items:
         sale += Decimal(str(item.get('total_price') or '0'))
         if item.get('commission_amount') is not None:
             known = True
             commission += Decimal(str(item['commission_amount']))
             net += Decimal(str(item['seller_net']))
+            if item.get('commission_rate') is not None:
+                rates.add(Decimal(str(item['commission_rate'])))
+            suki = suki or bool(item.get('is_suki'))
     if not known:
         return None
     return {
         'sale': str(sale.quantize(Decimal('0.01'))),
         'commission': str(commission),
         'you_receive': str(net),
+        # One rate per farm per order; null if lines somehow differ.
+        'rate': str(next(iter(rates))) if len(rates) == 1 else None,
+        'suki': suki,
     }
 
 

@@ -3,7 +3,7 @@
 
 Four groups, every number a live COUNT or SUM (no row loads):
   * Needs you      queues where staff must act (amber when something waits)
-  * Marketplace    who is here and what sold, in pesos and the 5% commission
+  * Marketplace    who is here and what sold, in pesos and the BagsakAni fee
   * Coverage       open towns, agriculture offices, DA/PSA price freshness
   * Quick links    the /ops/producers/ backup portal pages (superusers)
 
@@ -223,7 +223,7 @@ def _marketplace(user, now):
                 'hint': f'{_num(count)} order{"" if count == 1 else "s"}, cancelled ones left out.', 'tone': INFO, 'attention': False,
             },
             {
-                'label': f'BagsakAni 5% in {month_name}', 'count': count,
+                'label': f'BagsakAni fees in {month_name}', 'count': count,
                 'value': _pesos(totals.get('commission')), 'url': _changelist('orders', 'order'),
                 'hint': 'Commission on those orders. Farmers keep the rest.', 'tone': INFO, 'attention': False,
             },

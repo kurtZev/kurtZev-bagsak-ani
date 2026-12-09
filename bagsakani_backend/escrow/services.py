@@ -451,8 +451,9 @@ def release_order(order, now=None, reason='received'):
     """
     The buyer has the goods (or the complaint time passed, or staff decided):
     the farmer's share goes to their ledger. Online order: each farmer gets
-    their lines after 5%; the delivery fee is the rider's. Cash order with a
-    deposit: the deposit is the farmer's (the 5% was already charged on the
+    their lines after the fee stored on each line (5%, less for a suki); the
+    delivery fee is the rider's. Cash order with a deposit: the deposit is the
+    farmer's (the fee was already charged on the
     cash sale). Nothing happens while a complaint is open. Returns the escrow
     or None.
     """
@@ -469,9 +470,13 @@ def release_order(order, now=None, reason='received'):
         lines = _seller_lines(order)
         released = commission = ZERO
         if order.payment_method == Order.PaymentMethod.ONLINE:
+            from market.commission import line_rate
+            from market.suki import fmt_rate
+
             for seller, (_g, c, n) in lines.items():
                 _credit(seller, SellerBalanceEntry.Kind.SALE_CREDIT, n, order,
-                        f'escrow:{order.pk}:sale:{seller.pk}', f'Online sale {order.order_number} (after 5%)')
+                        f'escrow:{order.pk}:sale:{seller.pk}',
+                        f'Online sale {order.order_number} (after {fmt_rate(line_rate(order, seller))}% fee)')
                 released += n
                 commission += c
             escrow.rider_amount = _q(order.shipping_fee or ZERO) if order.transaction_method == 'DELIVERY' else ZERO
@@ -700,8 +705,8 @@ def resolve_dispute(dispute, staff_user, upheld, refund_amount=None, note='', no
 
 
 def _release_rest(order, escrow, refunded, now):
-    """After a partial refund the farmer gets the rest, shared by their lines (5% on what they keep)."""
-    from market.commission import split
+    """After a partial refund the farmer gets the rest, shared by their lines (their order's fee on what they keep)."""
+    from market.commission import line_rate, split
 
     rest = escrow.pool - refunded
     if refunded <= 0:
@@ -714,7 +719,7 @@ def _release_rest(order, escrow, refunded, now):
     for seller, (g, _c, _n) in lines.items():
         share = _q(goods_rest * g / total_gross)
         if order.payment_method == 'ONLINE':
-            _rate, cut, net = split(share)
+            _rate, cut, net = split(share, line_rate(order, seller))
             kind, amount = SellerBalanceEntry.Kind.SALE_CREDIT, net
             commission += cut
         else:

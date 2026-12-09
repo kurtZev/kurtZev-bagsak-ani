@@ -4,7 +4,7 @@ Money BagsakAni holds for a buyer until the goods arrive (escrow).
 Per order (OrderEscrow.state):
     PENDING          waiting for the online payment
     PAID_HELD        paid; BagsakAni holds it
-    RELEASED         the farmer's share went to their ledger (after 5%)
+    RELEASED         the farmer's share went to their ledger (after the fee)
     REFUNDED         all of it went back to the buyer
     PARTLY_REFUNDED  some back to the buyer, the rest to the farmer / rider
     CANCELLED        never paid; nothing to move

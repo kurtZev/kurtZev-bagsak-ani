@@ -9,7 +9,8 @@ from .models import (
 @admin.register(MarketSettings)
 class MarketSettingsAdmin(admin.ModelAdmin):
     fieldsets = (
-        ('Money', {'fields': ('seller_commission_percent', 'rider_commission_percent')}),
+        ('Money', {'fields': ('seller_commission_percent', 'rider_commission_percent',
+                               'suki_min_completed_orders', 'suki_commission_percent')}),
         ('Reservations', {'fields': ('hold_default_minutes', 'hold_max_hours', 'no_show_limit',
                                      'preorder_deposit_percent', 'buyer_cancel_forfeit_hours')}),
         ('Matching', {'fields': ('offer_response_minutes', 'max_sellers_per_need', 'seller_reach_km',

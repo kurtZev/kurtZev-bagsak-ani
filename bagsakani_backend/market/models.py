@@ -23,6 +23,11 @@ class MarketSettings(models.Model):
     seller_commission_percent = _pct('5.00')
     # Informational: the delivery system takes this from open riders' fares.
     rider_commission_percent = _pct('10.00')
+    # Suki: after this many finished orders between a buyer and a farm, the
+    # farm pays the lower suki rate on that buyer's orders (0 = off).
+    suki_min_completed_orders = models.PositiveSmallIntegerField(
+        default=3, help_text='Finished orders between a buyer and a farm before the farm pays the suki rate. 0 turns suki off.')
+    suki_commission_percent = _pct('3.00')
 
     # Reservations
     hold_default_minutes = models.PositiveIntegerField(default=120)
@@ -206,7 +211,7 @@ class SellerBalanceEntry(models.Model):
     class Kind(models.TextChoices):
         COMMISSION_DEBIT = 'COMMISSION_DEBIT', 'Commission on a cash sale'
         DEPOSIT_CREDIT = 'DEPOSIT_CREDIT', 'Pre-order deposit kept for the farmer'
-        SALE_CREDIT = 'SALE_CREDIT', 'Online sale released to the farmer (after 5%)'
+        SALE_CREDIT = 'SALE_CREDIT', 'Online sale released to the farmer (after the BagsakAni fee)'
         NO_SHOW_FEE = 'NO_SHOW_FEE', 'No-show fee for goods that came back'
         PAYOUT = 'PAYOUT', 'Paid out to the farmer'
         SETTLEMENT = 'SETTLEMENT', 'Settled'

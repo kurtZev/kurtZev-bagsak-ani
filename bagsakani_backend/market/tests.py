@@ -58,7 +58,8 @@ class CommissionTests(TestCase):
         c.force_authenticate(farmer.user)
         r = c.get(f'/api/orders/{order.pk}/')
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.data['seller_summary'], {'sale': '400.00', 'commission': '20.00', 'you_receive': '380.00'})
+        self.assertEqual(r.data['seller_summary'], {'sale': '400.00', 'commission': '20.00', 'you_receive': '380.00',
+                                                  'rate': '5.00', 'suki': False})
 
     def test_cash_sale_debits_the_ledger_once(self):
         farmer, order = self._order()

@@ -5,6 +5,7 @@ from . import views
 urlpatterns = [
     path('rules/', views.MarketRulesView.as_view(), name='market_rules'),
     path('commission-preview/', views.CommissionPreviewView.as_view(), name='market_commission_preview'),
+    path('suki/', views.SukiStatusView.as_view(), name='market_suki_status'),
     path('buyer-profile/', views.BuyerProfileView.as_view(), name='market_buyer_profile'),
     path('starter-list/', views.StarterListView.as_view(), name='market_starter_list'),
     path('starter-list/use/', views.StarterUseView.as_view(), name='market_starter_use'),

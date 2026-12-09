@@ -58,10 +58,12 @@ class OfferForSellerSerializer(serializers.ModelSerializer):
 
     def get_you_receive(self, obj):
         from market.commission import split
+        from market.suki import rate_for
 
-        rate, commission, net = split(obj.unit_price * obj.quantity)
+        suki_rate, suki = rate_for(obj.need.buyer, obj.product.seller)
+        rate, commission, net = split(obj.unit_price * obj.quantity, suki_rate)
         return {'sale': str((obj.unit_price * obj.quantity).quantize(Decimal('0.01'))),
-                'rate': str(rate), 'commission': str(commission), 'you_receive': str(net)}
+                'rate': str(rate), 'commission': str(commission), 'you_receive': str(net), 'suki': suki}
 
 
 class NeedSerializer(serializers.ModelSerializer):

@@ -1,6 +1,7 @@
 """
-The farmer's 5%: computed once when an order is created, stored on each line,
-and shown in pesos ("You receive ₱950"). Old orders keep NULL.
+The farmer's fee (normally 5%, lower for a suki buyer, see market.suki):
+computed once when an order is created, stored on each line, and shown in
+pesos ("You receive ₱950"). Old orders keep NULL.
 """
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -22,17 +23,30 @@ def split(amount, rate=None):
 
 
 def apply_to_order(order):
-    """Stores the commission on every line of a new order and the totals on the order."""
-    rate = seller_rate()
+    """
+    Stores the commission on every line of a new order and the totals on the
+    order. Each farm's lines use the suki rate when the buyer is already that
+    farm's suki (counted before this order).
+    """
+    from .models import MarketSettings
+    from .suki import rate_for
+
+    cfg = MarketSettings.get()
+    rates = {}
     total_commission = Decimal('0.00')
     total_net = Decimal('0.00')
-    for item in order.items.all():
+    for item in order.items.select_related('seller'):
+        if item.seller_id not in rates:
+            rates[item.seller_id] = (rate_for(order.user, item.seller, cfg) if item.seller_id
+                                     else (cfg.seller_commission_percent, False))
+        rate, suki = rates[item.seller_id]
         line = (item.price * item.quantity).quantize(CENT, rounding=ROUND_HALF_UP)
         _, commission, net = split(line, rate)
         item.commission_rate = rate
         item.commission_amount = commission
         item.seller_net = net
-        item.save(update_fields=['commission_rate', 'commission_amount', 'seller_net'])
+        item.is_suki = suki
+        item.save(update_fields=['commission_rate', 'commission_amount', 'seller_net', 'is_suki'])
         total_commission += commission
         total_net += net
     order.commission_amount = total_commission
@@ -43,7 +57,7 @@ def apply_to_order(order):
 
 def record_cash_commission(order):
     """
-    A cash sale paid the farmer in full, so the 5% becomes a debit on the
+    A cash sale paid the farmer in full, so the fee becomes a debit on the
     farmer's ledger, one row per seller in the order. Safe to call twice.
     """
     from orders.models import Order
@@ -53,11 +67,14 @@ def record_cash_commission(order):
     if order.payment_method != Order.PaymentMethod.COD:
         return
     per_seller = {}
+    rates = {}
     for item in order.items.select_related('seller'):
         if item.commission_amount is None or item.seller_id is None:
             continue
         per_seller.setdefault(item.seller, Decimal('0.00'))
         per_seller[item.seller] += item.commission_amount
+        if item.commission_rate is not None:
+            rates.setdefault(item.seller, set()).add(item.commission_rate)
     for seller, amount in per_seller.items():
         if amount <= 0:
             continue
@@ -68,9 +85,27 @@ def record_cash_commission(order):
                 'kind': SellerBalanceEntry.Kind.COMMISSION_DEBIT,
                 'amount': -amount,
                 'order': order,
-                'note': f'5% of cash sale {order.order_number}',
+                'note': f'{rate_label(rates.get(seller))} of cash sale {order.order_number}',
             },
         )
+
+
+def rate_label(rates):
+    """{Decimal('3.00')} -> 'Fee 3%'; several or none -> 'Fee'."""
+    from .suki import fmt_rate
+
+    rates = set(rates or ())
+    if len(rates) == 1:
+        return f'Fee {fmt_rate(next(iter(rates)))}%'
+    return 'Fee'
+
+
+def line_rate(order, seller):
+    """The rate stored on ``seller``'s lines of ``order`` (the current normal rate for old orders)."""
+    for item in order.items.all():
+        if item.seller_id == getattr(seller, 'pk', seller) and item.commission_rate is not None:
+            return item.commission_rate
+    return seller_rate()
 
 
 def announce_order(order):
