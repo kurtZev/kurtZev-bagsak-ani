@@ -1,9 +1,13 @@
 from django.urls import path
 
-from . import views
+from . import views, views_women
 
 urlpatterns = [
     path('rules/', views.MarketRulesView.as_view(), name='market_rules'),
+    path('women/', views_women.WomenLinkView.as_view(), name='market_women_link'),
+    path('delivery-options/', views_women.DeliveryOptionsView.as_view(), name='market_delivery_options'),
+    path('delivery-seat/', views_women.DeliverySeatView.as_view(), name='market_delivery_seat'),
+    path('farmer-deliveries/', views_women.FarmerDeliveryListView.as_view(), name='market_farmer_deliveries'),
     path('commission-preview/', views.CommissionPreviewView.as_view(), name='market_commission_preview'),
     path('suki/', views.SukiStatusView.as_view(), name='market_suki_status'),
     path('buyer-profile/', views.BuyerProfileView.as_view(), name='market_buyer_profile'),
