@@ -56,13 +56,21 @@ class StatementTestBase(APITestCase):
                                               password='TestPass123!', is_staff=True, role=User.Role.ADMIN)
 
     def order(self, seller=None, lines=((Decimal('2'), Decimal('50.00')),), status=Order.Status.COMPLETED,
-              completed_at=None, payment=Order.PaymentMethod.COD):
+              completed_at=None, payment=Order.PaymentMethod.COD, fee_rate=None, suki=False):
+        """``fee_rate``: store the BagsakAni fee on the lines as checkout does (None = an order from before fees)."""
         seller = seller or self.seller
         order = Order.objects.create(user=self.buyer, status=Order.Status.TO_SHIP, payment_method=payment,
                                      subtotal=Decimal('0'), shipping_fee=Decimal('50'), total_amount=Decimal('0'))
         for index, (qty, price) in enumerate(lines):
             OrderItem.objects.create(order=order, seller=seller, product_name=f'Produce {index}', quantity=qty,
                                      price=price, unit='kg')
+        if fee_rate is not None:
+            from market.commission import split
+
+            for item in order.items.all():
+                rate, cut, net = split(item.price * item.quantity, fee_rate)
+                OrderItem.objects.filter(pk=item.pk).update(
+                    commission_rate=rate, commission_amount=cut, seller_net=net, is_suki=suki)
         order.status = status
         order.save()
         if completed_at is not None:
@@ -130,21 +138,51 @@ class GenerationTests(StatementTestBase):
         self.assertEqual((s.period_start, s.period_end), (WEEK, datetime(2025, 3, 9).date()))
         self.assertEqual(FinancialAuditLog.objects.filter(action='STATEMENT_GENERATED', statement=s).count(), 1)
 
-    def test_configured_commission_is_applied_with_decimal_rounding(self):
-        settings_row = FinancialSettings.load()
-        settings_row.commission_rate_percent = Decimal('2.50')
-        settings_row.save()
-        self.order(lines=((Decimal('3'), Decimal('33.33')),), completed_at=manila(2025, 3, 4))  # 99.99
-        self.order(lines=((Decimal('1'), Decimal('0.10')),), completed_at=manila(2025, 3, 4))   # 0.10
+    def test_fee_is_the_one_stored_on_each_order_line(self):
+        self.order(lines=((Decimal('3'), Decimal('33.33')),), completed_at=manila(2025, 3, 4), fee_rate='2.50')  # 99.99
+        self.order(lines=((Decimal('1'), Decimal('0.10')),), completed_at=manila(2025, 3, 4), fee_rate='2.50')   # 0.10
         self.generate()
         s = SellerStatement.objects.get(seller=self.seller)
         self.assertEqual(s.gross_sales, Decimal('100.09'))
-        # 2.4998 -> 2.50 and 0.0025 -> 0.00 (half-up per line)
+        # 2.4998 -> 2.50 and 0.0025 -> 0.00 (half-up per line, as checkout stored them)
         self.assertEqual(s.platform_fees, Decimal('2.50'))
         self.assertEqual(s.net_earnings, Decimal('97.59'))
-        self.assertEqual(s.commission_rate_percent, Decimal('2.50'))
+        self.assertEqual((s.commission_rate_percent, s.commission_rate_label), (Decimal('2.50'), '2.5%'))
         self.assertEqual(s.deductions_breakdown[0]['code'], 'PLATFORM_COMMISSION')
         self.assertEqual(s.deductions_breakdown[0]['amount'], '2.50')
+        self.assertIn('2.5%', s.deductions_breakdown[0]['label'])
+
+    def test_suki_and_normal_orders_in_one_week(self):
+        self.order(lines=((Decimal('1'), Decimal('1000.00')),), completed_at=manila(2025, 3, 4), fee_rate='5')
+        self.order(lines=((Decimal('1'), Decimal('400.00')),), completed_at=manila(2025, 3, 5), fee_rate='3',
+                   suki=True)
+        self.generate()
+        s = SellerStatement.objects.get(seller=self.seller)
+        self.assertEqual((s.gross_sales, s.platform_fees, s.net_earnings),
+                         (Decimal('1400.00'), Decimal('62.00'), Decimal('1338.00')))
+        self.assertEqual((s.commission_rate_percent, s.commission_rate_label),
+                         (Decimal('5.00'), '5% (3% on suki orders)'))
+        self.assertEqual(sorted((i.fee_rate_percent, i.is_suki) for i in s.items.all()),
+                         [(Decimal('3.00'), True), (Decimal('5.00'), False)])
+
+    def test_order_from_before_fees_has_none_and_the_old_setting_is_ignored(self):
+        settings_row = FinancialSettings.load()
+        settings_row.commission_rate_percent = Decimal('10')  # retired: must change nothing
+        settings_row.save()
+        self.order(lines=((Decimal('1'), Decimal('100.00')),), completed_at=manila(2025, 3, 4))
+        self.generate()
+        s = SellerStatement.objects.get(seller=self.seller)
+        self.assertEqual((s.platform_fees, s.net_earnings), (Decimal('0.00'), Decimal('100.00')))
+        self.assertEqual((s.commission_rate_percent, s.commission_rate_label), (Decimal('0.00'), 'No fee'))
+
+    def test_rate_label_words(self):
+        sale = SellerStatementItem.ItemType.SALE
+        line = lambda r, suki=False: {'item_type': sale, 'fee_rate_percent': Decimal(r), 'fee_amount': Decimal('1'),
+                                      'is_suki': suki}
+        self.assertEqual(services.rate_summary([line('5')]), (Decimal('5.00'), '5%'))
+        self.assertEqual(services.rate_summary([line('3', True)]), (Decimal('3.00'), '3% (suki orders)'))
+        self.assertEqual(services.rate_summary([line('5'), line('4')]), (Decimal('5.00'), '5% / 4%'))
+        self.assertEqual(services.rate_summary([]), (Decimal('0.00'), 'No fee'))
 
     def test_each_seller_gets_only_their_own_lines(self):
         order = Order.objects.create(user=self.buyer, status=Order.Status.TO_SHIP)
@@ -266,10 +304,8 @@ class AdjustmentTests(StatementTestBase):
         self.assertEqual(FinancialAdjustment.objects.count(), 1)
 
     def test_admin_refund_is_capped_and_returns_commission(self):
-        settings_row = FinancialSettings.load()
-        settings_row.commission_rate_percent = Decimal('10')
-        settings_row.save()
-        order = self.order(lines=((Decimal('1'), Decimal('200.00')),), completed_at=manila(2025, 3, 4))
+        order = self.order(lines=((Decimal('1'), Decimal('200.00')),), completed_at=manila(2025, 3, 4),
+                           fee_rate='10')
         self.generate(WEEK)
         item = order.items.get()
         with self.assertRaises(services.StatementError):
@@ -361,6 +397,23 @@ class SellerAccessTests(StatementTestBase):
         self.assertEqual(current['status'], 'PENDING')
         self.assertEqual(Decimal(current['gross_sales']), Decimal('12.00'))
         self.assertEqual(SellerStatement.objects.filter(seller=self.seller).count(), 1)  # not stored
+
+    def test_api_shows_the_rate_words_and_each_lines_rate(self):
+        self.order(lines=((Decimal('1'), Decimal('100.00')),), completed_at=manila(2025, 3, 11), fee_rate='5')
+        self.order(lines=((Decimal('1'), Decimal('100.00')),), completed_at=manila(2025, 3, 11), fee_rate='3',
+                   suki=True)
+        self.generate(NEXT_WEEK)
+        s = SellerStatement.objects.get(seller=self.seller, period_start=NEXT_WEEK)
+        self.client.force_authenticate(self.seller_user)
+        data = self.client.get(f'/api/statements/{s.pk}/').data
+        self.assertEqual(data['commission_rate_label'], '5% (3% on suki orders)')
+        self.assertEqual(sorted((i['fee_rate_percent'], i['is_suki']) for i in data['items']),
+                         [('3.00', True), ('5.00', False)])
+        self.order(lines=((Decimal('1'), Decimal('200.00')),), fee_rate='3', suki=True)  # this week
+        current = self.client.get('/api/statements/current/').data
+        self.assertEqual((current['commission_rate_label'], current['platform_fees']), ('3% (suki orders)', '6.00'))
+        pdf = self.client.get(f'/api/statements/{s.pk}/pdf/')
+        self.assertIn(b'5% \\(3% on suki orders\\)', pdf.content)
 
     def test_listing_triggers_automatic_generation(self):
         self.order(completed_at=manila(2025, 3, 19))

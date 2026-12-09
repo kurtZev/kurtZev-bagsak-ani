@@ -336,7 +336,8 @@ class StatementGenerationRunAdmin(_ReadOnlyAdmin):
 class FinancialSettingsAdmin(admin.ModelAdmin):
     list_display = ('__str__', 'auto_generate', 'updated_at', 'updated_by')
     readonly_fields = ('updated_at', 'updated_by')
-    fields = ('commission_rate_percent', 'auto_generate', 'payout_note', 'updated_by', 'updated_at')
+    # commission_rate_percent is retired: the fee comes from each order line.
+    fields = ('auto_generate', 'payout_note', 'updated_by', 'updated_at')
 
     def has_add_permission(self, request):
         return not FinancialSettings.objects.exists()

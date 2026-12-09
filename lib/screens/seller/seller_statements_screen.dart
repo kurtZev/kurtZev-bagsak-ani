@@ -403,7 +403,13 @@ class _SellerStatementDetailScreenState extends State<SellerStatementDetailScree
         child: Column(children: [
           _row(context, l10n.soaCompletedSales, '${s.completedSalesCount}'),
           _row(context, l10n.soaGrossSales, formatPeso(s.grossSales)),
-          _row(context, l10n.soaPlatformFees, _minus(s.platformFees)),
+          _row(
+            context,
+            s.commissionRateLabel.isEmpty
+                ? l10n.soaPlatformFees
+                : '${l10n.soaPlatformFees} (${s.commissionRateLabel})',
+            _minus(s.platformFees),
+          ),
           _row(context, l10n.soaAdjustments, formatPeso(s.refundsAdjustments)),
           _row(context, l10n.soaOtherDeductions, _minus(s.otherDeductions)),
           Divider(color: AppColors.border),
@@ -459,7 +465,9 @@ class _SellerStatementDetailScreenState extends State<SellerStatementDetailScree
               if (l.transactionAt != null) formatShortDateTime(l.transactionAt!.toLocal()),
               if (l.orderNumber.isNotEmpty) l10n.soaOrderNumber(l.orderNumber),
               if (!l.isAdjustment) _qty(l),
-              if (l.feeAmount != 0) '${l10n.soaPlatformFees}: ${formatPeso(-l.feeAmount)}',
+              if (l.feeAmount != 0)
+                '${l10n.soaPlatformFees}${l.feeRateText.isEmpty ? '' : ' ${l.feeRateText}'}'
+                    '${l.isSuki ? ' (${l10n.sukiBadge})' : ''}: ${formatPeso(-l.feeAmount)}',
               if (l.isLate) l10n.soaLate,
             ].join(' · '),
             style: context.text.bodySmall,

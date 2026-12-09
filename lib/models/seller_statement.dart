@@ -19,6 +19,10 @@ class SellerStatement {
   final int transactionCount;
   final double grossSales;
   final double commissionRatePercent;
+
+  /// The fee rate(s) in words from the server, e.g. "5% (3% on suki
+  /// orders)" or "No fee". Empty from an older server.
+  final String commissionRateLabel;
   final double platformFees;
   final double refundsAdjustments;
   final double otherDeductions;
@@ -45,6 +49,7 @@ class SellerStatement {
     this.transactionCount = 0,
     this.grossSales = 0,
     this.commissionRatePercent = 0,
+    this.commissionRateLabel = '',
     this.platformFees = 0,
     this.refundsAdjustments = 0,
     this.otherDeductions = 0,
@@ -75,6 +80,7 @@ class SellerStatement {
         transactionCount: (json['transaction_count'] as num?)?.toInt() ?? 0,
         grossSales: _amount(json['gross_sales']),
         commissionRatePercent: _amount(json['commission_rate_percent']),
+        commissionRateLabel: json['commission_rate_label']?.toString() ?? '',
         platformFees: _amount(json['platform_fees']),
         refundsAdjustments: _amount(json['refunds_adjustments']),
         otherDeductions: _amount(json['other_deductions']),
@@ -117,6 +123,11 @@ class StatementLine {
   final double feeAmount;
   final double netAmount;
 
+  /// The fee rate stored on the order line (null on adjustments and on
+  /// orders from before fees), and whether it was a suki order.
+  final double? feeRatePercent;
+  final bool isSuki;
+
   const StatementLine({
     required this.isAdjustment,
     required this.orderNumber,
@@ -132,7 +143,16 @@ class StatementLine {
     required this.grossAmount,
     required this.feeAmount,
     required this.netAmount,
+    this.feeRatePercent,
+    this.isSuki = false,
   });
+
+  /// "5%", "3%"; empty when not known.
+  String get feeRateText {
+    final r = feeRatePercent;
+    if (r == null) return '';
+    return r == r.roundToDouble() ? '${r.round()}%' : '${r.toStringAsFixed(1)}%';
+  }
 
   factory StatementLine.fromJson(Map<String, dynamic> json) => StatementLine(
         isAdjustment: json['item_type'] == 'ADJUSTMENT',
@@ -149,6 +169,8 @@ class StatementLine {
         grossAmount: _amount(json['gross_amount']),
         feeAmount: _amount(json['fee_amount']),
         netAmount: _amount(json['net_amount']),
+        feeRatePercent: json['fee_rate_percent'] == null ? null : _amount(json['fee_rate_percent']),
+        isSuki: json['is_suki'] == true,
       );
 }
 

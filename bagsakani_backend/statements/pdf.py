@@ -140,7 +140,8 @@ def statement_pdf(statement):
     rows = [
         ('Completed sales (orders)', str(statement.completed_sales_count)),
         ('Gross sales', _peso(statement.gross_sales)),
-        ('Platform commission and fees', _peso(-statement.platform_fees) if statement.platform_fees else _peso(0)),
+        (f'BagsakAni fee ({statement.commission_rate_label or "No fee"})',
+         _peso(-statement.platform_fees) if statement.platform_fees else _peso(0)),
         ('Refunds and adjustments', _peso(statement.refunds_adjustments)),
         ('Other deductions', _peso(-statement.other_deductions) if statement.other_deductions else _peso(0)),
     ]

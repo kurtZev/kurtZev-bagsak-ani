@@ -11,9 +11,12 @@ What counts as a sale
     because one order's delivery fee is not split between its sellers.
 
 Fees and deductions
-    Platform commission = gross x ``FinancialSettings.commission_rate_percent``
-    (BagsakAni policy: 0%). No other deduction exists in BagsakAni today;
-    ``other_deductions`` stays 0 until one is introduced.
+    The BagsakAni fee on a sale is the amount stored on the order line when
+    the order was made (market.commission: 5%, or the lower suki rate), so a
+    statement always agrees with the order and the farmer's ledger. Lines of
+    orders made before fees existed carry none. The statement says the rate(s)
+    in words, e.g. "5% (3% on suki orders)". No other deduction exists in
+    BagsakAni today; ``other_deductions`` stays 0 until one is introduced.
 
 Corrections after finalization
     A finalized statement is never rewritten. When a counted sale's order
@@ -119,9 +122,10 @@ def _pending_adjustments(seller, end_at, period_start=None):
     return qs.order_by('effective_at', 'id')
 
 
-def sale_line(item, rate, start_at):
+def sale_line(item, start_at):
+    """One sale, with the fee exactly as stored on the order line."""
     gross = money(item.quantity * item.price)
-    fee = money(gross * rate / Decimal('100'))
+    fee = money(item.commission_amount) if item.commission_amount is not None else ZERO
     return {
         'item_type': SellerStatementItem.ItemType.SALE,
         'order': item.order,
@@ -141,7 +145,41 @@ def sale_line(item, rate, start_at):
         'gross_amount': gross,
         'fee_amount': fee,
         'net_amount': gross - fee,
+        'fee_rate_percent': item.commission_rate,
+        'is_suki': bool(getattr(item, 'is_suki', False)),
     }
+
+
+def fmt_pct(rate):
+    text = f'{Decimal(rate).normalize():f}'
+    return f'{text}%'
+
+
+def rate_summary(lines):
+    """
+    (normal rate, label) from the week's sale lines.
+    Only 5%: "5%". 5% and suki 3%: "5% (3% on suki orders)". Only suki: "3% (suki orders)".
+    No fee on any line: (0, "No fee").
+    """
+    normal, suki = set(), set()
+    for line in lines:
+        rate = line.get('fee_rate_percent')
+        if line['item_type'] != SellerStatementItem.ItemType.SALE or rate is None or not line['fee_amount']:
+            continue
+        (suki if line.get('is_suki') else normal).add(Decimal(rate))
+    if not normal and not suki:
+        return ZERO, 'No fee'
+    parts = []
+    if normal:
+        parts.append(' / '.join(fmt_pct(r) for r in sorted(normal, reverse=True)))
+    suki_text = ' / '.join(fmt_pct(r) for r in sorted(suki, reverse=True))
+    if normal and suki:
+        label = f'{parts[0]} ({suki_text} on suki orders)'
+    elif suki:
+        label = f'{suki_text} (suki orders)'
+    else:
+        label = parts[0]
+    return money(max(normal | suki)), label[:80]
 
 
 def adjustment_line(adjustment):
@@ -167,10 +205,12 @@ def adjustment_line(adjustment):
         'gross_amount': money(adjustment.gross_amount),
         'fee_amount': money(adjustment.fee_amount),
         'net_amount': money(adjustment.gross_amount) - money(adjustment.fee_amount),
+        'fee_rate_percent': None,
+        'is_suki': False,
     }
 
 
-def summarize(lines, rate):
+def summarize(lines):
     """Statement totals from its lines. The only place totals are computed."""
     sales = [l for l in lines if l['item_type'] == SellerStatementItem.ItemType.SALE]
     adjustments = [l for l in lines if l['item_type'] == SellerStatementItem.ItemType.ADJUSTMENT]
@@ -180,9 +220,10 @@ def summarize(lines, rate):
     adjustment_fees = sum((l['fee_amount'] for l in adjustments), ZERO)
     platform_fees = sale_fees + adjustment_fees
     other_deductions = ZERO  # BagsakAni has no other deductions today
+    rate, rate_label = rate_summary(lines)
     breakdown = [{
         'code': 'PLATFORM_COMMISSION',
-        'label': f'Platform commission ({money(rate)}% of gross sales)',
+        'label': f'BagsakAni fee on sales ({rate_label})',
         'amount': str(sale_fees),
     }]
     if adjustment_fees:
@@ -201,6 +242,8 @@ def summarize(lines, rate):
         'other_deductions': other_deductions,
         'net_earnings': gross_sales + adjustment_gross - platform_fees - other_deductions,
         'deductions_breakdown': breakdown,
+        'commission_rate_percent': rate,
+        'commission_rate_label': rate_label,
     }
 
 
@@ -319,13 +362,12 @@ def generate_statement(seller, period_start, *, user=None, now=None):
             if SellerStatement.objects.filter(seller=seller, period_start=monday).exists():
                 return None
             settings_row = FinancialSettings.load()
-            rate = settings_row.commission_rate_percent
-            lines = [sale_line(item, rate, start_at) for item in _eligible_sale_items(seller, end_at)]
+            lines = [sale_line(item, start_at) for item in _eligible_sale_items(seller, end_at)]
             adjustments = list(_pending_adjustments(seller, end_at, monday).select_related('order'))
             lines += [adjustment_line(a) for a in adjustments]
             if not lines:
                 return None
-            totals = summarize(lines, rate)
+            totals = summarize(lines)
             statement = SellerStatement.objects.create(
                 statement_number=statement_number(seller, monday),
                 seller=seller,
@@ -339,7 +381,6 @@ def generate_statement(seller, period_start, *, user=None, now=None):
                 generated_at=now,
                 finalized_at=now,
                 status=SellerStatement.Status.FINALIZED,
-                commission_rate_percent=rate,
                 payout_note=settings_row.payout_note,
                 **totals,
             )
@@ -455,15 +496,13 @@ def current_week_preview(seller, now=None):
     """The running week's figures, computed live and never stored. Status: PENDING."""
     now = now or timezone.now()
     monday, sunday, start_at, end_at = week_bounds(week_start_for(now))
-    rate = FinancialSettings.load().commission_rate_percent
-    lines = [sale_line(item, rate, start_at) for item in _eligible_sale_items(seller, end_at)]
+    lines = [sale_line(item, start_at) for item in _eligible_sale_items(seller, end_at)]
     lines += [adjustment_line(a) for a in _pending_adjustments(seller, end_at, monday).select_related('order')]
-    totals = summarize(lines, rate)
+    totals = summarize(lines)
     return {
         'status': SellerStatement.Status.PENDING,
         'period_start': monday,
         'period_end': sunday,
-        'commission_rate_percent': money(rate),
         'lines': lines,
         **totals,
     }

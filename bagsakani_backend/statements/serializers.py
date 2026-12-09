@@ -23,7 +23,8 @@ class StatementItemSerializer(serializers.ModelSerializer):
         model = SellerStatementItem
         fields = ['id', 'item_type', 'item_type_label', 'order_number', 'description', 'variant_label',
                   'quantity', 'unit', 'unit_price', 'payment_method', 'transaction_method', 'order_status',
-                  'transaction_at', 'is_late', 'gross_amount', 'fee_amount', 'net_amount']
+                  'transaction_at', 'is_late', 'gross_amount', 'fee_amount', 'net_amount', 'fee_rate_percent',
+                  'is_suki']
 
 
 class StatementSummarySerializer(serializers.ModelSerializer):
@@ -35,7 +36,7 @@ class StatementSummarySerializer(serializers.ModelSerializer):
         fields = ['id', 'statement_number', 'seller_id', 'seller_account_id', 'seller_name', 'period_start',
                   'period_end', 'generated_at', 'status', 'status_label', 'status_hint',
                   'completed_sales_count', 'transaction_count', 'gross_sales', 'commission_rate_percent',
-                  'platform_fees', 'refunds_adjustments', 'other_deductions', 'net_earnings', 'paid_at',
+                  'commission_rate_label', 'platform_fees', 'refunds_adjustments', 'other_deductions', 'net_earnings', 'paid_at',
                   'payout_reference']
 
     def get_status_hint(self, obj):
@@ -67,6 +68,8 @@ class PreviewLineSerializer(serializers.Serializer):
     gross_amount = serializers.DecimalField(max_digits=14, decimal_places=2)
     fee_amount = serializers.DecimalField(max_digits=14, decimal_places=2)
     net_amount = serializers.DecimalField(max_digits=14, decimal_places=2)
+    fee_rate_percent = serializers.DecimalField(max_digits=5, decimal_places=2, allow_null=True)
+    is_suki = serializers.BooleanField()
 
 
 class CurrentWeekSerializer(serializers.Serializer):
@@ -76,6 +79,7 @@ class CurrentWeekSerializer(serializers.Serializer):
     period_start = serializers.DateField()
     period_end = serializers.DateField()
     commission_rate_percent = serializers.DecimalField(max_digits=5, decimal_places=2)
+    commission_rate_label = serializers.CharField()
     completed_sales_count = serializers.IntegerField()
     transaction_count = serializers.IntegerField()
     gross_sales = serializers.DecimalField(max_digits=14, decimal_places=2)

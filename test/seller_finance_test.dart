@@ -72,22 +72,24 @@ Map<String, dynamic> _statement({int? id, String status = 'FINALIZED'}) => {
       'completed_sales_count': 3,
       'transaction_count': 2,
       'gross_sales': '1250.50',
-      'commission_rate_percent': '0.00',
-      'platform_fees': '0.00',
+      'commission_rate_percent': '5.00',
+      'commission_rate_label': '5% (3% on suki orders)',
+      'platform_fees': '62.53',
       'refunds_adjustments': '-100.00',
       'other_deductions': '0.00',
-      'net_earnings': '1150.50',
+      'net_earnings': '1087.97',
       'paid_at': null,
       'payout_reference': '',
       'deductions_breakdown': [
-        {'code': 'PLATFORM_COMMISSION', 'label': 'Platform commission (0.00% of gross sales)', 'amount': '0.00'},
+        {'code': 'PLATFORM_COMMISSION', 'label': 'BagsakAni fee on sales (5% (3% on suki orders))', 'amount': '62.53'},
       ],
       'items': [
         {
           'item_type': 'SALE', 'order_number': 'BSA-AAAA1111', 'description': 'Tomatoes', 'variant_label': '',
           'quantity': '5.00', 'unit': 'kg', 'unit_price': '250.10', 'payment_method': 'COD',
           'order_status': 'COMPLETED', 'transaction_at': '2026-11-18T10:00:00+08:00', 'is_late': false,
-          'gross_amount': '1250.50', 'fee_amount': '0.00', 'net_amount': '1250.50',
+          'gross_amount': '1250.50', 'fee_amount': '62.53', 'net_amount': '1187.97', 'fee_rate_percent': '5.00',
+          'is_suki': false,
         },
         {
           'item_type': 'ADJUSTMENT', 'order_number': 'BSA-BBBB2222', 'description': 'Refund: bruised',
@@ -193,7 +195,7 @@ void main() {
       expect(find.text('Pending'), findsOneWidget);
       expect(find.text('Paid'), findsOneWidget);
       expect(find.text('SOA-2026W47-000012'), findsOneWidget);
-      expect(find.text('₱1,150.50'), findsNWidgets(2));
+      expect(find.text('₱1,087.97'), findsNWidgets(2));
     });
 
     testWidgets('empty history explains when statements appear', (tester) async {
@@ -208,12 +210,14 @@ void main() {
       final api = _FakeApi({'/api/statements/5/': _statement(id: 5)});
       await _pump(tester, SellerStatementDetailScreen(statementId: 5, service: SellerFinanceService(api)));
       expect(find.text('Finalized'), findsOneWidget);
-      expect(find.text('₱1,150.50'), findsOneWidget);
+      expect(find.text('₱1,087.97'), findsOneWidget);
       expect(find.text('-₱100'), findsWidgets);
-      expect(find.textContaining('Platform commission'), findsOneWidget);
+      expect(find.textContaining('BagsakAni fee on sales'), findsOneWidget);
+      expect(find.text('Platform fees (5% (3% on suki orders))'), findsOneWidget);
       expect(find.text('Download PDF'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Tomatoes'), 200);
       expect(find.text('Tomatoes'), findsOneWidget);
+      expect(find.textContaining('Platform fees 5%: -₱62.53'), findsOneWidget);
     });
   });
 }

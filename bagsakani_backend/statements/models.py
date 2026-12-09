@@ -24,22 +24,31 @@ from django.utils.translation import gettext_lazy as _
 
 MONEY = dict(max_digits=14, decimal_places=2, default=Decimal('0.00'))
 
-DEFAULT_PAYOUT_NOTE = (
+OLD_PAYOUT_NOTE = (
     'Buyers pay sellers directly (cash on delivery, GCash, Maya or bank transfer), so BagsakAni does '
     'not hold seller sales money. A statement is marked Paid once BagsakAni confirms it is settled.'
+)
+DEFAULT_PAYOUT_NOTE = (
+    'Cash sales are paid to you by the buyer; the BagsakAni fee on them is added to your balance. Online '
+    'payments are held by BagsakAni and released to you, after the fee, once the buyer receives the order. '
+    'A statement is marked Paid once BagsakAni confirms it is settled.'
 )
 
 
 class FinancialSettings(models.Model):
     """
-    Admin-editable financial configuration (one row). The commission rate
-    starts at 0%, BagsakAni's current policy (no commission on product
-    sales); a change applies only to statements generated afterwards.
+    Admin-editable statement configuration (one row).
+
+    The fee a farmer pays is NOT set here. It is fixed on each order line
+    when the order is made (market.commission: MarketSettings 5%, or the
+    suki rate) and statements copy that stored amount. ``commission_rate_percent``
+    is the retired statement-wide rate: kept only so old rows load, never
+    read, and hidden from the admin so it cannot disagree with the orders.
     """
     commission_rate_percent = models.DecimalField(
         max_digits=5, decimal_places=2, default=Decimal('0.00'),
         validators=[MinValueValidator(Decimal('0')), MaxValueValidator(Decimal('100'))],
-        help_text=_('Platform commission on product sales, in percent. BagsakAni policy is currently 0%.'),
+        help_text=_('Retired, not used. The fee comes from each order line (Market settings).'),
     )
     payout_note = models.TextField(default=DEFAULT_PAYOUT_NOTE, help_text=_('Printed on every statement.'))
     auto_generate = models.BooleanField(
@@ -55,7 +64,7 @@ class FinancialSettings(models.Model):
         verbose_name_plural = _('Financial settings')
 
     def __str__(self):
-        return f'Financial settings (commission {self.commission_rate_percent}%)'
+        return 'Statement settings'
 
     def save(self, *args, **kwargs):
         self.pk = 1
@@ -77,7 +86,7 @@ class SellerStatement(models.Model):
     FINANCIAL_FIELDS = (
         'statement_number', 'seller_id', 'seller_name', 'seller_owner_name', 'seller_account_id',
         'period_start', 'period_end', 'period_start_at', 'period_end_at', 'generated_at',
-        'commission_rate_percent', 'completed_sales_count', 'transaction_count', 'gross_sales',
+        'commission_rate_percent', 'commission_rate_label', 'completed_sales_count', 'transaction_count', 'gross_sales',
         'platform_fees', 'refunds_adjustments', 'other_deductions', 'net_earnings',
         'deductions_breakdown', 'finalized_at',
     )
@@ -98,7 +107,11 @@ class SellerStatement(models.Model):
     finalized_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.FINALIZED, db_index=True)
 
+    # The normal (highest) rate charged on the week's sales; 0 when none were
+    # charged. commission_rate_label is what people read, e.g. "5% (3% on
+    # suki orders)". Both come from the order lines, never from a setting.
     commission_rate_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('0.00'))
+    commission_rate_label = models.CharField(max_length=80, blank=True, default='')
     completed_sales_count = models.PositiveIntegerField(default=0, help_text=_('Completed orders counted.'))
     transaction_count = models.PositiveIntegerField(default=0, help_text=_('Lines on the statement.'))
     gross_sales = models.DecimalField(**MONEY)
@@ -252,6 +265,10 @@ class SellerStatementItem(models.Model):
     gross_amount = models.DecimalField(max_digits=14, decimal_places=2)
     fee_amount = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('0.00'))
     net_amount = models.DecimalField(max_digits=14, decimal_places=2)
+    # Sales: the rate stored on the order line (null on orders made before
+    # fees, which carry no fee) and whether it was a suki order.
+    fee_rate_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    is_suki = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['transaction_at', 'id']
