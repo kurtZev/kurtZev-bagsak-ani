@@ -1,6 +1,6 @@
 from django.contrib import admin, messages
 
-from accounts.roles import MoneyAdminMixin
+from accounts.roles import LedgerAdminMixin, MoneyAdminMixin
 
 from .models import (
     AbuseSignal, AgentEarning, AgentFarmerLink, BuyerProfile, DeliverySeatSubscription, DeviceSighting, MarketSettings,
@@ -183,7 +183,7 @@ class ReliabilityEventAdmin(admin.ModelAdmin):
 
 
 @admin.register(SellerBalanceEntry)
-class SellerBalanceEntryAdmin(MoneyAdminMixin, admin.ModelAdmin):
+class SellerBalanceEntryAdmin(LedgerAdminMixin, MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('seller', 'kind', 'amount', 'order', 'note', 'created_at')
     list_filter = ('kind',)
     search_fields = ('seller__shop_name', 'idempotency_key')
@@ -234,7 +234,7 @@ class AgentFarmerLinkAdmin(admin.ModelAdmin):
 
 
 @admin.register(AgentEarning)
-class AgentEarningAdmin(MoneyAdminMixin, admin.ModelAdmin):
+class AgentEarningAdmin(LedgerAdminMixin, MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('agent', 'seller', 'order', 'kind', 'amount', 'created_at')
     list_filter = ('kind',)
     raw_id_fields = ('agent', 'seller', 'order')
@@ -256,7 +256,7 @@ class DeliverySeatSubscriptionAdmin(MoneyAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(WoWFundEntry)
-class WoWFundEntryAdmin(MoneyAdminMixin, admin.ModelAdmin):
+class WoWFundEntryAdmin(LedgerAdminMixin, MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('area_name', 'order', 'buyer', 'goods_amount', 'share_percent', 'amount', 'created_at')
     list_filter = ('area_name',)
     raw_id_fields = ('order', 'buyer')

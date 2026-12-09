@@ -65,3 +65,16 @@ class MoneyAdminMixin:
         if self._support(request):
             actions = {name: a for name, a in actions.items() if name.startswith('export')}
         return actions
+
+
+class LedgerAdminMixin:
+    """Money records are never deleted, by anyone (the owner included): a
+    mistake is corrected by a new entry, so the trail always adds up."""
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        actions.pop('delete_selected', None)
+        return actions

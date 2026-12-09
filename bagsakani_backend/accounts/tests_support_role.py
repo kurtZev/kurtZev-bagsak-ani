@@ -140,3 +140,21 @@ class SupportEmailsTests(TestCase):
                    BAGSAKANI_SUPPORT_EMAILS='owner@bagsakani.test')
         owner.refresh_from_db()
         self.assertTrue(owner.is_superuser)
+
+
+class LedgerNeverDeletedTests(TestCase):
+    """Payments, escrow, refunds and ledgers cannot be deleted, not even by a super admin."""
+
+    def test_superuser_cannot_delete_money_records(self):
+        from django.contrib import admin as dj_admin
+        from django.test import RequestFactory
+        from escrow.models import Dispute, OrderEscrow, Payment, Refund
+        from market.models import SellerBalanceEntry, WoWFundEntry
+
+        owner = User.objects.create_superuser(email='ledger-owner@example.com', name='Owner', password='x-Long-pass-123')
+        request = RequestFactory().get('/admin/')
+        request.user = owner
+        for model in (Payment, OrderEscrow, Refund, Dispute, SellerBalanceEntry, WoWFundEntry):
+            model_admin = dj_admin.site._registry[model]
+            self.assertFalse(model_admin.has_delete_permission(request), model.__name__)
+            self.assertNotIn('delete_selected', model_admin.get_actions(request), model.__name__)
