@@ -9300,4 +9300,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String optionNeedsSizeOrGrade(Object? i) {
     return 'Option $i needs a size or grade.';
   }
+
+  @override
+  String get pricedByWeightNotice =>
+      'Priced by weight: final price after the farmer weighs it. You only pay for what you get.';
+
+  @override
+  String get approveExtraWeight => 'Approve extra';
+
+  @override
+  String get keepOrderedWeight => 'Send ordered amount';
 }

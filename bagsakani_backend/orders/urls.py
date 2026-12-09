@@ -12,6 +12,8 @@ from .views import (
     OrderMeetupLiveLocationView,
     SellerOrdersListView,
     SellerOrderStatusUpdateView,
+    SellerOrderItemWeighView,
+    BuyerOrderItemWeightResponseView,
 )
 
 urlpatterns = [
@@ -36,4 +38,6 @@ urlpatterns = [
     # Seller fulfillment routes
     path('seller/', SellerOrdersListView.as_view(), name='seller_orders'),
     path('seller/<int:id>/status/', SellerOrderStatusUpdateView.as_view(), name='seller_order_status_update'),
+    path('seller/<int:id>/items/<int:item_id>/weigh/', SellerOrderItemWeighView.as_view(), name='seller_order_item_weigh'),
+    path('<int:id>/items/<int:item_id>/weight-response/', BuyerOrderItemWeightResponseView.as_view(), name='buyer_order_item_weight_response'),
 ]

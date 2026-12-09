@@ -11,6 +11,7 @@ from .serializers import (
     MeetupSharingInputSerializer,
     meetup_location_payload,
     OrderSerializer,
+    OrderItemSerializer,
     OrderCreateSerializer,
     OrderStatusUpdateSerializer,
     OrderDeliveryLocationSerializer,
@@ -653,4 +654,75 @@ class SellerOrderStatusUpdateView(APIView):
                 "order": OrderSerializer(updated_order, context={'request': request}).data
             },
             status=status.HTTP_200_OK
+        )
+
+
+class SellerOrderItemWeighView(APIView):
+    """
+    POST /api/orders/seller/{id}/items/{item_id}/weigh/
+    Multipart: actual_weight, scale_photo.
+    Farmer enters actual scale weight + scale photo before pickup.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, id, item_id):
+        user = request.user
+        if not hasattr(user, 'seller_profile'):
+            return Response({"error": "Only registered sellers can weigh order items."}, status=status.HTTP_403_FORBIDDEN)
+
+        from .models import OrderItem
+        from .weighing import WeighingError, record_scale_weight
+
+        seller = user.seller_profile
+        order = get_object_or_404(Order.objects.filter(items__seller=seller).distinct(), id=id)
+        item = get_object_or_404(OrderItem, id=item_id, order=order)
+
+        actual_weight = request.data.get('actual_weight')
+        scale_photo = request.FILES.get('scale_photo')
+        try:
+            item, refunds = record_scale_weight(order, item, seller, actual_weight, scale_photo)
+        except WeighingError as exc:
+            return Response({"error": exc.message, "error_code": exc.code}, status=exc.status)
+
+        order.refresh_from_db()
+        return Response(
+            {
+                "item": OrderItemSerializer(item, context={'request': request}).data,
+                "order": OrderSerializer(order, context={'request': request}).data,
+                "refund_count": len(refunds),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class BuyerOrderItemWeightResponseView(APIView):
+    """
+    POST /api/orders/{id}/items/{item_id}/weight-response/
+    JSON: {"approve": true | false}
+    Buyer approves or declines a higher actual scale weight.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, id, item_id):
+        from .models import OrderItem
+        from .weighing import WeighingError, buyer_respond_weight
+
+        order = get_object_or_404(Order, id=id, user=request.user)
+        item = get_object_or_404(OrderItem, id=item_id, order=order)
+
+        if 'approve' not in request.data or not isinstance(request.data.get('approve'), bool):
+            return Response({"error": "Send approve as true or false."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            item = buyer_respond_weight(order, item, request.user, request.data['approve'])
+        except WeighingError as exc:
+            return Response({"error": exc.message, "error_code": exc.code}, status=exc.status)
+
+        order.refresh_from_db()
+        return Response(
+            {
+                "item": OrderItemSerializer(item, context={'request': request}).data,
+                "order": OrderSerializer(order, context={'request': request}).data,
+            },
+            status=status.HTTP_200_OK,
         )

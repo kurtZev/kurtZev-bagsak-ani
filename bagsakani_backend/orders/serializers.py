@@ -24,6 +24,8 @@ class OrderItemSerializer(serializers.ModelSerializer):
     )
     distance_km = serializers.SerializerMethodField()
     total_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    is_priced_by_weight = serializers.SerializerMethodField()
+    scale_photo_url = serializers.SerializerMethodField()
 
     class Meta:
         model = OrderItem
@@ -53,7 +55,26 @@ class OrderItemSerializer(serializers.ModelSerializer):
             'commission_amount',
             'seller_net',
             'is_suki',
+            'is_priced_by_weight',
+            'ordered_quantity',
+            'actual_weight',
+            'scale_photo_url',
+            'weighed_at',
+            'weight_status',
+            'weight_adjustment_amount',
+            'weight_over_tolerance',
         ]
+
+    def get_is_priced_by_weight(self, obj):
+        from .weighing import is_weight_unit
+        return is_weight_unit(obj.unit)
+
+    def get_scale_photo_url(self, obj):
+        if not obj.scale_photo:
+            return ''
+        request = self.context.get('request')
+        url = obj.scale_photo.url
+        return request.build_absolute_uri(url) if request else url
 
     def get_distance_km(self, obj):
         """

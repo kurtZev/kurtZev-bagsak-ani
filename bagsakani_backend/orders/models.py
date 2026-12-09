@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from django.db import models
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
@@ -160,6 +161,12 @@ class OrderItem(models.Model):
     """
     Individual product line item in an Order.
     """
+    class WeightStatus(models.TextChoices):
+        NONE = 'NONE', _('Not weighed yet')
+        CONFIRMED = 'CONFIRMED', _('Weighed and confirmed')
+        AWAITING_BUYER = 'AWAITING_BUYER', _('Waiting for buyer approval')
+        BUYER_DECLINED = 'BUYER_DECLINED', _('Buyer declined extra weight')
+
     order = models.ForeignKey(
         Order,
         on_delete=models.CASCADE,
@@ -206,6 +213,23 @@ class OrderItem(models.Model):
     # The buyer was this farm's suki when the order was made, so commission_rate
     # is the lower suki rate (market.suki).
     is_suki = models.BooleanField(default=False, db_default=False)
+
+    # Weigh at packing: for lines priced by weight, the farmer enters the
+    # actual scale weight and a scale photo before pickup (orders.weighing).
+    ordered_quantity = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    actual_weight = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    scale_photo = models.ImageField(upload_to='orders/scale_photos/', null=True, blank=True)
+    weighed_at = models.DateTimeField(null=True, blank=True)
+    weight_status = models.CharField(
+        max_length=20,
+        choices=WeightStatus.choices,
+        default=WeightStatus.NONE,
+        db_default='NONE',
+    )
+    weight_adjustment_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal('0.00'), db_default=Decimal('0.00')
+    )
+    weight_over_tolerance = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         verbose_name = _('Order Item')

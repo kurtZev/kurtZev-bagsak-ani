@@ -15700,6 +15700,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Option {i} needs a size or grade.'**
   String optionNeedsSizeOrGrade(Object? i);
+
+  /// No description provided for @pricedByWeightNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Priced by weight: final price after the farmer weighs it. You only pay for what you get.'**
+  String get pricedByWeightNotice;
+
+  /// No description provided for @approveExtraWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve extra'**
+  String get approveExtraWeight;
+
+  /// No description provided for @keepOrderedWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Send ordered amount'**
+  String get keepOrderedWeight;
 }
 
 class _AppLocalizationsDelegate

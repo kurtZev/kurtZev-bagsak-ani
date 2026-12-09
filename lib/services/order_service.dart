@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import '../models/cart_item.dart';
 import '../models/geo_point.dart';
 import '../models/order.dart';
@@ -354,6 +355,50 @@ class OrderService {
     } catch (_) {
       return false;
     }
+  }
+
+  /// POST /api/orders/seller/{orderId}/items/{itemId}/weigh/
+  /// Farmer enters actual scale weight + scale photo before pickup.
+  Future<Order> weighOrderItem({
+    required String orderId,
+    required int itemId,
+    required double actualWeight,
+    required Uint8List scalePhotoBytes,
+    String fileName = 'scale.jpg',
+  }) async {
+    final response = await _api.multipartRequest(
+      method: 'POST',
+      endpoint: '/api/orders/seller/$orderId/items/$itemId/weigh/',
+      fields: {'actual_weight': actualWeight.toStringAsFixed(2)},
+      fileField: 'scale_photo',
+      fileBytes: scalePhotoBytes,
+      fileName: fileName,
+    );
+    if (response is Map<String, dynamic> && response['order'] is Map<String, dynamic>) {
+      final order = Order.fromJson(response['order'] as Map<String, dynamic>);
+      _replaceCached(order);
+      return order;
+    }
+    throw ApiException(l10n.theServerDidNotConfirmYour);
+  }
+
+  /// POST /api/orders/{orderId}/items/{itemId}/weight-response/
+  /// Buyer approves or declines a higher actual scale weight.
+  Future<Order> respondToWeightAdjustment({
+    required String orderId,
+    required int itemId,
+    required bool approve,
+  }) async {
+    final response = await _api.post(
+      '/api/orders/$orderId/items/$itemId/weight-response/',
+      body: {'approve': approve},
+    );
+    if (response is Map<String, dynamic> && response['order'] is Map<String, dynamic>) {
+      final order = Order.fromJson(response['order'] as Map<String, dynamic>);
+      _replaceCached(order);
+      return order;
+    }
+    throw ApiException(l10n.theServerDidNotConfirmYour);
   }
 }
 

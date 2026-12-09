@@ -9349,4 +9349,14 @@ class AppLocalizationsFil extends AppLocalizations {
   String optionNeedsSizeOrGrade(Object? i) {
     return 'Kailangan ng Opsyon $i ng laki o klase.';
   }
+
+  @override
+  String get pricedByWeightNotice =>
+      'Presyo base sa timbang: ang pinal na presyo ay pagkatapos timbangin ng magsasaka. Ang natanggap mo lang ang babayaran mo.';
+
+  @override
+  String get approveExtraWeight => 'Aprubahan';
+
+  @override
+  String get keepOrderedWeight => 'Ipadala ang inorder lang';
 }

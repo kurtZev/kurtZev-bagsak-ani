@@ -36,6 +36,9 @@ class MarketSettings(models.Model):
     suki_min_completed_orders = models.PositiveSmallIntegerField(
         default=3, help_text='Finished orders between a buyer and a farm before the farm pays the suki rate. 0 turns suki off.')
     suki_commission_percent = _pct('3.00')
+    # Weigh at packing: extra weight (%) within which the buyer is asked to approve
+    # the extra; above this, the farmer sends the ordered amount or asks the buyer.
+    weight_over_tolerance_percent = _pct('10.00')
 
     # Reservations
     hold_default_minutes = models.PositiveIntegerField(default=120)

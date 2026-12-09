@@ -2593,5 +2593,8 @@
   "sizeOrGrade": "Laki o klase",
   "optionalAddSizeOrGradeChoices": "Opsyonal: magdagdag ng laki o klase (gaya ng Maliit / Katamtaman / Malaki na isda, Class A / B na mangga, o uri ng bigas), na may sariling stock at presyo.",
   "sizeOrGradeHint": "Laki o klase (hal. Maliit, Class A, Sinandomeng)",
-  "optionNeedsSizeOrGrade": "Kailangan ng Opsyon {i} ng laki o klase."
+  "optionNeedsSizeOrGrade": "Kailangan ng Opsyon {i} ng laki o klase.",
+  "pricedByWeightNotice": "Presyo base sa timbang: ang pinal na presyo ay pagkatapos timbangin ng magsasaka. Ang natanggap mo lang ang babayaran mo.",
+  "approveExtraWeight": "Aprubahan",
+  "keepOrderedWeight": "Ipadala ang inorder lang"
 }

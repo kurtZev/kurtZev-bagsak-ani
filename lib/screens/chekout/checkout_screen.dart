@@ -20,6 +20,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/price_change_dialog.dart';
+import '../../widgets/priced_by_weight_notice.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
@@ -183,6 +184,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                       subtotal: subtotal,
                                       shipping: shipping,
                                       total: total,
+                                      hasWeightedItems: selectedItems.any((i) => isWeightUnit(i.product.unit)),
                                     ),
                                     const SizedBox(height: AppSpace.xl),
                                     _buildPlaceOrderButton(context, cart, addresses),
@@ -216,6 +218,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 subtotal: subtotal,
                                 shipping: shipping,
                                 total: total,
+                                hasWeightedItems: selectedItems.any((i) => isWeightUnit(i.product.unit)),
                               ),
                             ],
                           ),
@@ -871,6 +874,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     required double subtotal,
     required double shipping,
     required double total,
+    bool hasWeightedItems = false,
   }) {
     return Container(
       padding: const EdgeInsets.all(AppSpace.lg),
@@ -892,6 +896,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
           // Cash on Delivery is the only payment method for now.
           _summaryLine(l10n.payment, l10n.cashOnDelivery),
+          if (hasWeightedItems) ...[
+            const SizedBox(height: AppSpace.sm),
+            const PricedByWeightNotice(),
+          ],
           // Only what is true for this order: money held for ONLINE payments,
           // rider photos for deliveries.
           const SizedBox(height: AppSpace.sm),

@@ -2472,5 +2472,8 @@
   "sizeOrGrade": "Kadakuon ukon klase",
   "optionalAddSizeOrGradeChoices": "Opsyonal: magdugang sang kadakuon ukon klase (pareho sang Gamay / Tunga-tunga / Dako nga isda, Class A / B nga mangga, ukon klase sang bugas), nga may kaugalingon nga stock kag presyo.",
   "sizeOrGradeHint": "Kadakuon ukon klase (hal. Gamay, Class A, Sinandomeng)",
-  "optionNeedsSizeOrGrade": "Kinahanglan sang Opsyon {i} sang kadakuon ukon klase."
+  "optionNeedsSizeOrGrade": "Kinahanglan sang Opsyon {i} sang kadakuon ukon klase.",
+  "pricedByWeightNotice": "Presyo base sa timbang: ang pinal nga presyo pagkatapos timbangon sang mangunguma. Ang imo lang nabaton ang imo bayaran.",
+  "approveExtraWeight": "Aprubahan",
+  "keepOrderedWeight": "Ipadala ang gin-order lang"
 }
