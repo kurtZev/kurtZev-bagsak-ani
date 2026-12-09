@@ -115,9 +115,6 @@ def decide(need, choice, data=None, now=None):
             order = order_accepted_offers(need, data)
             if choice == Need.Choice.TAKE_PARTIAL or need.filled_qty >= need.quantity:
                 close(need, Need.Status.CLOSED, now)
-            else:
-                need.status = Need.Status.OPEN
-                need.save(update_fields=['status', 'updated_at'])
         elif choice == Need.Choice.ALLOW_SUBSTITUTE:
             need.allow_substitutes = True
             need.save(update_fields=['allow_substitutes', 'updated_at'])
