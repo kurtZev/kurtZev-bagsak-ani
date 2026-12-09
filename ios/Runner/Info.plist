@@ -78,5 +78,20 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- Google sign-in, the email confirmation link and the password reset
+	     link come back to ph.bagsakani.app://login-callback (Supabase). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>ph.bagsakani.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>ph.bagsakani.app</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

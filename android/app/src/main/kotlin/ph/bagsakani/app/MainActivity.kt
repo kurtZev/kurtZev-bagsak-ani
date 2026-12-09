@@ -1,4 +1,4 @@
-package com.example.bagsak_ani
+package ph.bagsakani.app
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
