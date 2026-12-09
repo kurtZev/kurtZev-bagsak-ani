@@ -55,7 +55,11 @@ def order_accepted_offers(need, data):
     if not offers:
         raise NeedActionError('No farmer has said yes yet.')
     payload = _order_fields(need, data)
-    payload['items'] = [{'product_id': o.product_id, 'quantity': str(o.quantity)} for o in offers]
+    # The buyer agreed to each offer's price; a re-quote that is higher needs
+    # their OK (PRICE_CHANGED), sent back as seen_prices {offer_id: price}.
+    agreed = {str(k): v for k, v in (data.get('seen_prices') or {}).items()}
+    payload['items'] = [{'product_id': o.product_id, 'quantity': str(o.quantity),
+                         'seen_unit_price': str(agreed.get(str(o.pk), o.unit_price))} for o in offers]
     request = SimpleNamespace(user=need.buyer, data=payload)
     serializer = OrderCreateSerializer(data=payload, context={'request': request})
     if not serializer.is_valid():
@@ -63,7 +67,15 @@ def order_accepted_offers(need, data):
         first = next(iter(errors.values()))
         message = first[0] if isinstance(first, list) else first
         raise NeedActionError(str(message), field=next(iter(errors.keys())))
-    order = serializer.save()
+    from orders.price_guard import PriceChanged
+
+    try:
+        order = serializer.save()
+    except PriceChanged as exc:
+        by_product = {o.product_id: o.pk for o in offers}
+        for line in exc.lines:
+            line['offer_id'] = by_product.get(line['product_id'])
+        raise
     from market.commission import announce_order
     transaction.on_commit(lambda: announce_order(order))
     ordered = Decimal('0')

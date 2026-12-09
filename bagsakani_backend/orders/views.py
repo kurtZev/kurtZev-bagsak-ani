@@ -81,6 +81,8 @@ class OrderListCreateView(generics.ListCreateAPIView):
         body = {
             "message": "Order placed successfully!" if payment is None else "Pay now to confirm your order.",
             "order": OrderSerializer(order, context={'request': request}).data,
+            # Lines that got cheaper since the buyer saw them (shown as savings).
+            "price_savings": getattr(order, 'price_savings', []),
         }
         if payment is not None:
             body["payment"] = payment

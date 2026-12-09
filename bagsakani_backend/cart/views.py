@@ -28,6 +28,9 @@ class CartDetailView(generics.RetrieveAPIView):
             'items__product__category',
             'items__variant',
         ).get_or_create(user=self.request.user)
+        from orders.price_guard import refresh_cart_snapshot
+
+        refresh_cart_snapshot(cart.items.all())
         return cart
 
 

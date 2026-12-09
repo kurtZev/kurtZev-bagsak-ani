@@ -213,14 +213,14 @@ class CartItemAddSerializer(serializers.Serializer):
         if existing_item:
             existing_item.quantity += quantity
             existing_item.save(update_fields=['quantity', 'updated_at'])
-            return existing_item
+            item = existing_item
+        else:
+            item = CartItem.objects.create(cart=cart, product=product, variant=variant, quantity=quantity)
+        # The price the buyer just saw on the product page is the agreed price.
+        from orders.price_guard import refresh_cart_snapshot
 
-        return CartItem.objects.create(
-            cart=cart,
-            product=product,
-            variant=variant,
-            quantity=quantity
-        )
+        refresh_cart_snapshot([item])
+        return item
 
 
 class CartItemUpdateSerializer(serializers.ModelSerializer):

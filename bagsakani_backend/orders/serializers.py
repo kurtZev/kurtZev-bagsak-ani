@@ -259,6 +259,9 @@ class OrderItemCreateInputSerializer(serializers.Serializer):
     product_id = serializers.IntegerField(required=True)
     variant_id = serializers.IntegerField(required=False, allow_null=True)
     quantity = serializers.DecimalField(max_digits=10, decimal_places=2)
+    # The unit price the buyer agreed to (after a PRICE_CHANGED answer); only
+    # ever compared against, never charged.
+    seen_unit_price = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, allow_null=True)
 
     def validate_quantity(self, value):
         if value is None or value <= Decimal('0'):
@@ -434,6 +437,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                 'product': product,
                 'variant': variant,
                 'quantity': quantity,
+                'seen_unit_price': entry.get('seen_unit_price'),
             })
 
         # A pre-order waits for a harvest, so it cannot share an order with
@@ -537,6 +541,12 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             subtotal += price.line_total
             locked_lines.append((product, variant, quantity, price))
 
+        # The buyer pays no more than the price they saw (orders.price_guard).
+        from .price_guard import check as check_prices
+
+        savings = check_prices(user, [(p, v, pr, line.get('seen_unit_price'), None)
+                                      for line, (p, v, _q, pr) in zip(resolved, locked_lines)])
+
         # Farmers not yet on RSBSA / FishR (provisional) have an order-size cap.
         from producers.gate import check_provisional_order_value
         check_provisional_order_value((p, pr.line_total) for p, _v, _q, pr in locked_lines)
@@ -559,6 +569,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             is_preorder=is_preorder,
             **validated_data
         )
+        order.price_savings = savings
         if order.payment_method == Order.PaymentMethod.ONLINE:
             from escrow.services import ensure_order_escrow
             ensure_order_escrow(order)

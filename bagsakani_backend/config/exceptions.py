@@ -15,6 +15,7 @@ def api_exception_handler(exc, context):
     app can explain them instead of showing a raw server message.
     """
     from agreements.services import SellerAgreementRequired
+    from orders.price_guard import PriceChanged
     from subscriptions.errors import SubscriptionDenied
 
     response = drf_exception_handler(exc, context)
@@ -22,6 +23,6 @@ def api_exception_handler(exc, context):
         return None
     if isinstance(exc, Throttled):
         response.data = {'detail': RATE_LIMITED_MESSAGE}
-    elif isinstance(exc, (SubscriptionDenied, SellerAgreementRequired)):
+    elif isinstance(exc, (SubscriptionDenied, SellerAgreementRequired, PriceChanged)):
         response.data = exc.payload()
     return response

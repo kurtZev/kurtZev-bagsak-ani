@@ -163,6 +163,26 @@ class FlowTests(MatchingBase):
         made = run_for_commodity(self.tomato.pk)
         self.assertEqual([(o.seller, o.need_qty) for o in made], [(c, Decimal('15.00'))])
 
+    def test_offer_price_rise_needs_the_buyers_ok(self):
+        from products.models import Product
+
+        a = self.farmer('pr@m.test', 1)
+        p = product(a, self.tomato, qty='10')
+        need = self.need('10')
+        (offer,) = run_for_need(need)
+        accept_offer(offer)
+        Product.objects.filter(pk=p.pk).update(price=offer.unit_price + Decimal('15'))
+        api = self.client_for(self.buyer)
+        url = f'/api/matching/needs/{need.pk}/decide/'
+        r = api.post(url, {'choice': 'TAKE_PARTIAL', 'transaction_method': 'PICKUP'}, format='json')
+        self.assertEqual(r.status_code, 409, r.data)
+        line = r.data['lines'][0]
+        self.assertEqual((line['offer_id'], line['old_unit_price']), (offer.pk, str(offer.unit_price)))
+        self.assertFalse(Order.objects.exists())
+        r = api.post(url, {'choice': 'TAKE_PARTIAL', 'transaction_method': 'PICKUP',
+                           'seen_prices': {str(offer.pk): line['new_unit_price']}}, format='json')
+        self.assertEqual(r.status_code, 200, r.data)
+
     def test_take_partial_closes_and_withdraws_waiting_offers(self):
         a = self.farmer('ta@m.test', 1)
         b = self.farmer('tb@m.test', 2)

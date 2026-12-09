@@ -77,6 +77,9 @@ class CartItem(models.Model):
         default=1,
         validators=[MinValueValidator(1)]
     )
+    # The unit price last shown to the buyer (orders.price_guard). Checkout
+    # refuses a line that now costs more until the buyer agrees.
+    seen_unit_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

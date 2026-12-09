@@ -144,3 +144,5 @@ class DecideSerializer(serializers.Serializer):
     meetup_details = serializers.CharField(required=False, allow_blank=True)
     delivery_latitude = serializers.DecimalField(max_digits=10, decimal_places=6, required=False)
     delivery_longitude = serializers.DecimalField(max_digits=10, decimal_places=6, required=False)
+    # After a PRICE_CHANGED answer: {offer_id: the new unit price the buyer agreed to}.
+    seen_prices = serializers.DictField(child=serializers.DecimalField(max_digits=10, decimal_places=2), required=False)
