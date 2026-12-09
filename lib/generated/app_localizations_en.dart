@@ -9408,4 +9408,94 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get productConditionHint =>
       'Size, small marks, ripeness. Buyers read this before they order.';
+
+  @override
+  String get payToAccountCodeLabel => 'Write this code in the GCash message:';
+
+  @override
+  String payToAccountPayBy(String time) {
+    return 'Send it by $time. After that, this payment closes.';
+  }
+
+  @override
+  String get payToAccountNumberWord => 'number';
+
+  @override
+  String get payToAccountCodeWord => 'code';
+
+  @override
+  String get womenMemberTitle => 'SmartPath Women member';
+
+  @override
+  String get womenMemberHow =>
+      'In the SmartPath Women app, open Me > Link BagsakAni. Type the code it shows here.';
+
+  @override
+  String get womenMemberCode => 'Code from SmartPath Women';
+
+  @override
+  String get womenMemberLink => 'Link my membership';
+
+  @override
+  String womenMemberBenefit(String percent, String wow) {
+    return 'You get $percent% off every order. $wow% of what you buy goes to your group\'s WoWFund.';
+  }
+
+  @override
+  String get womenMemberInactive =>
+      'Linked, but your membership is not active now. Ask your coordinator.';
+
+  @override
+  String get womenMemberUnlink => 'Unlink';
+
+  @override
+  String checkoutMemberDiscount(String percent) {
+    return 'Member discount ($percent%)';
+  }
+
+  @override
+  String get beforeYouOrderTitle => 'Before you order';
+
+  @override
+  String get beforeYouOrderFresh =>
+      'Most goods are fresh. Use them within the days shown and keep them cool.';
+
+  @override
+  String beforeYouOrderReport(String hours) {
+    return 'Check your order when it arrives. Spoiled, wrong or short? Report it with a photo within $hours hours.';
+  }
+
+  @override
+  String get beforeYouOrderNoChange =>
+      'Changing your mind is not a reason for a refund.';
+
+  @override
+  String farmerNote(String note) {
+    return 'Farmer\'s note: $note';
+  }
+
+  @override
+  String get seatTitle => 'BagsakAni Delivery';
+
+  @override
+  String get seatPerk =>
+      'Deliver with your own vehicle. Your products show first in the market.';
+
+  @override
+  String seatActiveUntil(String date) {
+    return 'On until $date. Your products show first.';
+  }
+
+  @override
+  String get seatStartFree => 'Start my free month';
+
+  @override
+  String get seatStarted => 'Your free month has started.';
+
+  @override
+  String get sellerWaitingForPayment => 'Waiting for payment';
+
+  @override
+  String get sellerWaitingForPaymentHelp =>
+      'The buyer has not paid yet. Do not pick or pack until BagsakAni confirms the payment.';
 }

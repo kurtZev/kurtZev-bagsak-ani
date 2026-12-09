@@ -12,6 +12,7 @@ import '../seller/seller_application_status_screen.dart';
 import '../seller/seller_registration_screen.dart';
 import 'buyer_subscription_screen.dart';
 import 'settings_screen.dart';
+import 'women_member_screen.dart';
 import '../support/help_center_screen.dart';
 import '../auth/logout_confirmation_screen.dart';
 import '../social/follow_list_screen.dart';
@@ -465,6 +466,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               MaterialPageRoute(
                                 builder: (_) => const SelectAddressScreen(),
                               ),
+                            );
+                          },
+                        ),
+
+                        _ProfileMenuItem(
+                          icon: Icons.groups_2_outlined,
+                          label: l10n.womenMemberTitle,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const WomenMemberScreen()),
                             );
                           },
                         ),

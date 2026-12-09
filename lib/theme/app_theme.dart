@@ -180,6 +180,10 @@ class AppTheme {
       ),
 
       inputDecorationTheme: InputDecorationTheme(
+        // Field errors and hints wrap instead of ending in "…" on a phone.
+        errorMaxLines: 3,
+        helperMaxLines: 3,
+        hintMaxLines: 2,
         filled: true,
         fillColor: p.inputBackground,
         contentPadding: const EdgeInsets.symmetric(

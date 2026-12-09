@@ -9458,4 +9458,95 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get productConditionHint =>
       'Laki, maliliit na marka, pagkahinog. Binabasa ito ng mamimili bago mag-order.';
+
+  @override
+  String get payToAccountCodeLabel =>
+      'Isulat ang code na ito sa mensahe ng GCash:';
+
+  @override
+  String payToAccountPayBy(String time) {
+    return 'Ipadala bago mag-$time. Pagkatapos noon, sarado na ang bayad na ito.';
+  }
+
+  @override
+  String get payToAccountNumberWord => 'numero';
+
+  @override
+  String get payToAccountCodeWord => 'code';
+
+  @override
+  String get womenMemberTitle => 'Miyembro ng SmartPath Women';
+
+  @override
+  String get womenMemberHow =>
+      'Sa SmartPath Women app, buksan ang Me > Link BagsakAni. I-type dito ang code na lalabas.';
+
+  @override
+  String get womenMemberCode => 'Code mula sa SmartPath Women';
+
+  @override
+  String get womenMemberLink => 'I-link ang pagkamiyembro ko';
+
+  @override
+  String womenMemberBenefit(String percent, String wow) {
+    return 'May $percent% kang bawas sa bawat order. Ang $wow% ng binili mo ay mapupunta sa WoWFund ng grupo mo.';
+  }
+
+  @override
+  String get womenMemberInactive =>
+      'Naka-link, pero hindi aktibo ang pagkamiyembro mo ngayon. Magtanong sa coordinator mo.';
+
+  @override
+  String get womenMemberUnlink => 'Alisin ang link';
+
+  @override
+  String checkoutMemberDiscount(String percent) {
+    return 'Diskwento ng miyembro ($percent%)';
+  }
+
+  @override
+  String get beforeYouOrderTitle => 'Bago ka mag-order';
+
+  @override
+  String get beforeYouOrderFresh =>
+      'Sariwa ang karamihan ng paninda. Gamitin sa loob ng mga araw na nakasulat at ilagay sa malamig.';
+
+  @override
+  String beforeYouOrderReport(String hours) {
+    return 'Suriin ang order pagdating. Sira, mali o kulang? I-report na may litrato sa loob ng $hours oras.';
+  }
+
+  @override
+  String get beforeYouOrderNoChange =>
+      'Hindi dahilan ng refund ang pagbabago ng isip.';
+
+  @override
+  String farmerNote(String note) {
+    return 'Paalala ng magsasaka: $note';
+  }
+
+  @override
+  String get seatTitle => 'BagsakAni Delivery';
+
+  @override
+  String get seatPerk =>
+      'Mag-deliver gamit ang sariling sasakyan. Unang lalabas ang paninda mo sa market.';
+
+  @override
+  String seatActiveUntil(String date) {
+    return 'Bukas hanggang $date. Una ang paninda mo.';
+  }
+
+  @override
+  String get seatStartFree => 'Simulan ang libreng buwan ko';
+
+  @override
+  String get seatStarted => 'Nagsimula na ang libreng buwan mo.';
+
+  @override
+  String get sellerWaitingForPayment => 'Hinihintay ang bayad';
+
+  @override
+  String get sellerWaitingForPaymentHelp =>
+      'Hindi pa nagbabayad ang mamimili. Huwag munang mamitas o mag-impake hangga\'t hindi kinukumpirma ng BagsakAni ang bayad.';
 }

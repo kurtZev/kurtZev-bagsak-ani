@@ -12,10 +12,16 @@ import 'package:bagsak_ani/screens/payments/pay_to_account_screen.dart';
 import 'package:bagsak_ani/widgets/farmer_owes_card.dart';
 
 class _FakePayments extends PaymentRepository {
-  _FakePayments(this.status);
+  _FakePayments(this.status, {this.seatStatus});
   final Map<String, dynamic>? status;
+  final Map<String, dynamic>? seatStatus;
+  final started = <String>[];
   @override
   Future<Map<String, dynamic>?> owed() async => status;
+  @override
+  Future<Map<String, dynamic>?> seat() async => seatStatus;
+  @override
+  Future<void> startFreeSeat(String vehicle) async => started.add(vehicle);
   @override
   Future<Map<String, dynamic>> sendProof(int paymentId, String reference, Uint8List receipt) async =>
       {'payment': {'id': paymentId, 'amount': '200.00', 'transfer_step': 'checking'}};
@@ -79,6 +85,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('farmer-pay-owed')), findsNothing);
     expect(find.byKey(const ValueKey('farmer-pay-seat')), findsOneWidget);
+  });
+
+  testWidgets('a new farmer starts his free delivery month; the perk is said plainly', (tester) async {
+    final fake = _FakePayments({'owed': '0.00', 'blocked': false, 'seat_fee': '300.00'},
+        seatStatus: {'trial_used': false, 'active': false, 'seats': []});
+    await tester.pumpWidget(_app(FarmerOwesCard(repository: fake)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('show first in the market'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('farmer-free-seat')));
+    await tester.pumpAndSettle();
+    expect(fake.started, ['motorcycle']);
+  });
+
+  testWidgets('an active seat shows until when, and no buy buttons', (tester) async {
+    final end = DateTime.now().add(const Duration(days: 20));
+    await tester.pumpWidget(_app(FarmerOwesCard(
+        repository: _FakePayments({'owed': '0.00', 'blocked': false, 'seat_fee': '300.00'}, seatStatus: {
+      'trial_used': true,
+      'active': true,
+      'seats': [
+        {'starts_at': DateTime.now().subtract(const Duration(days: 10)).toIso8601String(), 'ends_at': end.toIso8601String()}
+      ],
+    }))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('On until'), findsOneWidget);
+    expect(find.byKey(const ValueKey('farmer-pay-seat')), findsNothing);
+    expect(find.byKey(const ValueKey('farmer-free-seat')), findsNothing);
   });
 
   test('price hint reads the server shape: retail, SRP max and the guide', () {

@@ -1,3 +1,4 @@
+import '../../widgets/no_break_text.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -240,7 +241,7 @@ class _Entry extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      NoBreakText(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                       if (hint != null) Text(hint!, style: Theme.of(context).textTheme.bodyMedium),
                     ],
                   ),

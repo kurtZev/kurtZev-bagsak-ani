@@ -967,6 +967,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           FreshnessAssessmentCard(product: _resolvedProduct!),
         ],
 
+        // HARVEST: "Harvested yesterday", shown, not only read aloud.
+        if (_resolvedProduct != null && freshnessFactText(_resolvedProduct!) != null) ...[
+          const SizedBox(height: AppSpace.md),
+          FreshnessFactChip(product: _resolvedProduct!, large: true),
+        ],
+
         // MARKET COMPARE: what the same goods cost at the market today (DA).
         if (_resolvedProduct?.marketPrice != null && _resolvedProduct?.marketSave != null) ...[
           const SizedBox(height: AppSpace.md),

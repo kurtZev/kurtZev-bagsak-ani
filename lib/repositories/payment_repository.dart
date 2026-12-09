@@ -49,6 +49,21 @@ class PaymentRepository {
     }
   }
 
+  /// GET /api/market/delivery-seat/ -> {monthly_fee, trial_days, trial_used, active, seats:[...]}
+  Future<Map<String, dynamic>?> seat() async {
+    try {
+      final r = await _a.get('/api/market/delivery-seat/');
+      return r is Map ? Map<String, dynamic>.from(r) : null;
+    } on ApiException {
+      return null;
+    }
+  }
+
+  /// POST /api/market/delivery-seat/ {vehicle}: starts the free month (once per farmer and mobile number).
+  Future<void> startFreeSeat(String vehicle) async {
+    await _a.post('/api/market/delivery-seat/', body: {'vehicle': vehicle});
+  }
+
   /// POST /api/payments/remit/ -> {payment}: pay what the farmer owes from cash sales.
   Future<Map<String, dynamic>> payWhatIOwe() async {
     final r = await _a.post('/api/payments/remit/', body: const {});

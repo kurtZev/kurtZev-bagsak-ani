@@ -1,3 +1,5 @@
+import '../../widgets/farmer_owes_card.dart';
+import '../../widgets/no_break_text.dart';
 import 'seller_tools_screen.dart';
 import 'seller_agreement_screen.dart';
 import 'seller_statements_screen.dart';
@@ -493,7 +495,7 @@ _buildWelcomeCard(context),
             // the extra bottom space lets the last section scroll clear of
             // it instead of ending flush against the bar.
             padding: const EdgeInsets.fromLTRB(
-              AppSpace.lg, AppSpace.md, AppSpace.lg, 96, // room above "Ask Anita"
+              AppSpace.lg, AppSpace.md, AppSpace.lg, 76, // room above the Anita button
             ),
             children: [
               // Most-used first: who you are and your store, then numbers and
@@ -516,6 +518,8 @@ _buildWelcomeCard(context),
               const SizedBox(height: AppSpace.md),
               _buildStatsRow(),
               const SizedBox(height: AppSpace.lg),
+              // What he owes from cash sales and his delivery month, where he looks every day.
+              const FarmerOwesCard(),
               _buildBagsakPresyoSection(context),
               _buildRecentOrdersHeader(context),
               SizedBox(height: AppSpace.xs),
@@ -1142,12 +1146,10 @@ _buildWelcomeCard(context),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Text(
+              child: NoBreakText(
                 title,
                 // Wrap onto a second line rather than clipping the label:
-                // "Active Orders" stays readable on a 320px screen.
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                // "Active Orders" stays readable on a 320px screen; one word shrinks.
                 style: TextStyle(
                   fontSize: AppTextSize.body,
                   color: AppColors.secondaryText,

@@ -89,32 +89,22 @@ void main() {
     // On 1200 logical height, the button should be pinned at the bottom (y > 1000), NOT in the middle (~600)
     expect(saveButtonPosition.dy, greaterThan(1000.0));
 
-    // Name controller has 'Sweet corn'
-    final nameField = find.widgetWithText(TextFormField, 'Sweet corn');
-    expect(nameField, findsOneWidget);
+    // The form is a lazy list: scroll each field into view before checking
+    // it (selling options now sit above the name, 2026-12).
+    Future<void> seen(Finder f) async {
+      await tester.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(f, findsOneWidget);
+    }
 
-    // Category shows 'Grains'
+    await seen(find.widgetWithText(TextFormField, 'Sweet corn'));
     expect(find.text('Grains'), findsWidgets);
-
-    // Price controller has '50.00'
-    final priceField = find.widgetWithText(TextFormField, '50.00');
-    expect(priceField, findsOneWidget);
-
-    // Scroll down to check stock, description, harvest date and delivery
-    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+    await seen(find.widgetWithText(TextFormField, '50.00'));
+    await seen(find.widgetWithText(TextFormField, '97'));
+    await seen(find.widgetWithText(TextFormField, 'Fresh sweet corn from Iloilo'));
+    await seen(find.text('Harvest Date'));
+    await tester.scrollUntilVisible(find.text('Available for Delivery'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-
-    final stockField = find.widgetWithText(TextFormField, '97');
-    expect(stockField, findsOneWidget);
-
-    final descField = find.widgetWithText(TextFormField, 'Fresh sweet corn from Iloilo');
-    expect(descField, findsOneWidget);
-
-    expect(find.text('Harvest Date'), findsOneWidget);
-
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
-    await tester.pumpAndSettle();
-
     expect(find.text('Available for Delivery'), findsOneWidget);
   });
 
@@ -178,8 +168,10 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // Clear price field
+    // Clear price field (scrolled into view: the form is a lazy list)
     final priceFinder = find.widgetWithText(TextFormField, '50.00');
+    await tester.scrollUntilVisible(priceFinder, 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.enterText(priceFinder, '');
     await tester.pumpAndSettle();
 
@@ -188,6 +180,7 @@ void main() {
     await tester.tap(saveButtonFinder);
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.text('Price is required'), -200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Price is required'), findsOneWidget);
   });
 

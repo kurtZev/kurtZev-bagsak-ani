@@ -1,3 +1,5 @@
+import '../../widgets/freshness_fact_chip.dart';
+import '../../repositories/women_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:bagsak_ani/widgets/buyer_protection_line.dart';
 import 'package:provider/provider.dart';
@@ -49,6 +51,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// "I checked my order" - fresh goods are picked for the buyer.
   bool _reviewed = false;
 
+  /// SmartPath Women member discount (0 when not an active member). The
+  /// server takes it off each farm's order; this only shows it before paying.
+  double _memberPct = 0;
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +62,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (!mounted || m == null || m['online_available'] != true || m['pay_to'] is! Map) return;
       setState(() => _payTo = Map<String, dynamic>.from(m['pay_to'] as Map));
     });
+    womenRepository.discountPercent().then((p) {
+      if (mounted && p > 0) setState(() => _memberPct = p);
+    });
+  }
+
+  /// The member discount as the server works it out: per farm, rounded to the centavo.
+  double _memberDiscountFor(List<CartItem> items) {
+    if (_memberPct <= 0) return 0;
+    final perFarm = <Object?, double>{};
+    for (final i in items) {
+      perFarm.update(i.product.sellerId, (v) => v + i.unitPrice * i.quantity, ifAbsent: () => i.unitPrice * i.quantity);
+    }
+    return perFarm.values.fold<double>(0, (t, sub) => t + (sub * _memberPct).round() / 100);
   }
 
   /// How the buyer receives the goods — separate from the payment method.
@@ -122,7 +141,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final selectedItems = _itemsFor(cart);
     final subtotal = _subtotalFor(selectedItems);
     final shipping = _isDelivery ? deliveryFee : 0.0;
-    final total = subtotal + shipping;
+    final memberDiscount = _memberDiscountFor(selectedItems);
+    final total = subtotal - memberDiscount + shipping;
 
     final isDesktop = Responsive.isDesktop(context);
 
@@ -199,8 +219,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 flex: 4,
                                 child: Column(
                                   children: [
-                                    _buildPaymentSummary(
+                                    _buildBeforeYouOrder(context),
+                                    const SizedBox(height: AppSpace.md),
+                              _buildPaymentSummary(
                                       subtotal: subtotal,
+                                      memberDiscount: memberDiscount,
                                       shipping: shipping,
                                       total: total,
                                       hasWeightedItems: selectedItems.any((i) => isWeightUnit(i.product.unit)),
@@ -232,9 +255,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
                               const SizedBox(height: AppSpace.md),
 
+                              _buildBeforeYouOrder(context),
+                              const SizedBox(height: AppSpace.md),
                               // Payment and total
                               _buildPaymentSummary(
                                 subtotal: subtotal,
+                                memberDiscount: memberDiscount,
                                 shipping: shipping,
                                 total: total,
                                 hasWeightedItems: selectedItems.any((i) => isWeightUnit(i.product.unit)),
@@ -832,6 +858,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   '${formatAmount(item.quantity, product.unit)} × ${formatPeso(item.unitPrice)}',
                   style: context.text.bodySmall,
                 ),
+                // What the buyer must know before fresh goods are picked for her.
+                if (freshnessFactText(product) != null) ...[
+                  const SizedBox(height: AppSpace.xxs),
+                  FreshnessFactChip(product: product),
+                ],
+                if (product.conditionNote.trim().isNotEmpty)
+                  Text(
+                    l10n.farmerNote(product.conditionNote.trim()),
+                    style: context.text.bodySmall?.copyWith(fontStyle: FontStyle.italic),
+                  ),
               ],
             ),
           ),
@@ -891,6 +927,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   // PAYMENT SUMMARY
   Widget _buildPaymentSummary({
     required double subtotal,
+    double memberDiscount = 0,
     required double shipping,
     required double total,
     bool hasWeightedItems = false,
@@ -906,6 +943,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _summaryLine(l10n.checkoutGoods, formatPeso(subtotal)),
+          if (memberDiscount > 0) ...[
+            const SizedBox(height: AppSpace.sm),
+            KeyedSubtree(
+              key: const ValueKey('checkout-member-discount'),
+              child: _summaryLine(
+                l10n.checkoutMemberDiscount(_memberPct == _memberPct.roundToDouble()
+                    ? _memberPct.toStringAsFixed(0)
+                    : _memberPct.toString()),
+                '-${formatPeso(memberDiscount)}',
+              ),
+            ),
+          ],
 
           if (_isDelivery) ...[
             const SizedBox(height: AppSpace.sm),
@@ -1017,13 +1066,44 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
+  /// The few rules a buyer reads before fresh goods are picked for her
+  /// (owner 2026-12-09: fewer refunds). In the page, not pinned with the button.
+  Widget _buildBeforeYouOrder(BuildContext context) {
+    final text = context.text;
+    return Container(
+      key: const ValueKey('before-you-order'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpace.md),
+      decoration: BoxDecoration(
+        color: AppColors.elevatedSurface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(l10n.beforeYouOrderTitle, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: AppSpace.xs),
+        for (final rule in [
+          l10n.beforeYouOrderFresh,
+          l10n.beforeYouOrderReport('24'),
+          l10n.beforeYouOrderNoChange,
+        ])
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.xxs),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('•  '),
+              Expanded(child: Text(rule, style: text.bodyMedium)),
+            ]),
+          ),
+      ]),
+    );
+  }
+
   // PLACE ORDER BUTTON
   Widget _buildPlaceOrderButton(
     BuildContext context,
     CartService cart,
     dynamic addresses,
   ) {
-    return Column(mainAxisSize: MainAxisSize.min, children: [
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Material(
         type: MaterialType.transparency,
         child: CheckboxListTile(

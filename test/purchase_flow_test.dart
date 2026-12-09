@@ -13,6 +13,9 @@ Product _variantProduct() {
   return Product.fromJson({
     'id': 7,
     'name': 'Flow Test Tomatoes',
+    // Not a farm category: farm produce hides colour (870647a), and this
+    // test is about the colour + size pickers themselves.
+    'category': 'Clothing',
     'price': '50.00',
     'quantity': '100.00',
     'unit': 'kg',

@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart' show ImageSource;
 
 import '../../localization/l10n.dart';
 import '../../models/commodity.dart';
+import '../../utils/seller_agreement_gate.dart';
 import '../../repositories/market_repository.dart';
 import '../../repositories/price_repository.dart';
 import '../../services/api_service.dart';
@@ -186,6 +187,13 @@ class _QuickSellScreenState extends State<QuickSellScreen> {
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (!mounted) return;
+      if (SellerAgreementGate.isRequiredError(e)) {
+        // A new fee makes every farmer accept the agreement again: open it,
+        // then post what he already entered, so nothing is typed twice.
+        setState(() => _posting = false);
+        if (await SellerAgreementGate.prompt(context) && mounted) await _post();
+        return;
+      }
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
       if (mounted) setState(() => _posting = false);
@@ -221,7 +229,14 @@ class _QuickSellScreenState extends State<QuickSellScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Back goes one step back; only the first step leaves (a farmer who
+    // presses Back on the price must not lose the photo and the amount).
+    return PopScope(
+      canPop: _step == 0 && !_posting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_posting && _step > 0 && mounted) setState(() => _step = _step - 1);
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(l10n.quickSellTitle),
         actions: [ReadAloudButton(parts: _speech)],
@@ -248,6 +263,7 @@ class _QuickSellScreenState extends State<QuickSellScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -255,7 +271,10 @@ class _QuickSellScreenState extends State<QuickSellScreen> {
     final (label, action) = switch (_step) {
       0 => _photo == null
           ? (l10n.quickSellTakePhoto, _takePhoto)
-          : (l10n.quickSellNext, () => setState(() => _step = 1)),
+          : (l10n.quickSellNext, () {
+              setState(() => _step = 1);
+              _pick();
+            }),
       1 => (l10n.quickSellChoose, _pick),
       2 => (l10n.quickSellNext, (_quantity ?? 0) > 0 ? () => setState(() => _step = 3) : null),
       _ => (l10n.quickSellPost, (_price ?? 0) > 0 && !_posting ? _post : null),

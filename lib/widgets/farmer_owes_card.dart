@@ -10,7 +10,7 @@ import '../services/api_service.dart';
 
 /// What the farmer owes BagsakAni from cash sales (the 10% fee on cash he
 /// kept), whether his cash orders are paused, a Pay button, and one month of
-/// BagsakAni Delivery. Hidden when he owes nothing and pays no seat.
+/// BagsakAni Delivery (free first month; a seat lists his products first).
 class FarmerOwesCard extends StatefulWidget {
   const FarmerOwesCard({super.key, this.repository});
   final PaymentRepository? repository;
@@ -32,9 +32,46 @@ class _FarmerOwesCardState extends State<FarmerOwesCard> {
     _load();
   }
 
+  Map<String, dynamic>? _seat;
+
   Future<void> _load() async {
-    final s = await _repo.owed();
-    if (mounted) setState(() => _status = s);
+    // Each on its own: a failed seat check must not hide what he owes.
+    final owed = await _repo.owed().catchError((Object _) => null);
+    final seat = await _repo.seat().catchError((Object _) => null);
+    if (!mounted) return;
+    setState(() {
+      _status = owed;
+      _seat = seat;
+    });
+  }
+
+  Future<void> _startFree() async {
+    setState(() => _busy = true);
+    try {
+      await _repo.startFreeSeat(_vehicle);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.seatStarted)));
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// "Dec 31": when his current seat ends, or null when none is on.
+  String? _activeUntil() {
+    final seat = _seat;
+    if (seat == null || seat['active'] != true) return null;
+    final now = DateTime.now();
+    DateTime? end;
+    for (final s in (seat['seats'] as List? ?? const [])) {
+      final e = DateTime.tryParse('${(s as Map)['ends_at']}')?.toLocal();
+      final st = DateTime.tryParse('${s['starts_at']}')?.toLocal();
+      if (e == null || e.isBefore(now) || (st != null && st.isAfter(now))) continue;
+      if (end == null || e.isAfter(end)) end = e;
+    }
+    return end == null ? null : MaterialLocalizations.of(context).formatShortMonthDay(end);
   }
 
   Future<void> _open(Future<Map<String, dynamic>> Function() start) async {
@@ -79,8 +116,19 @@ class _FarmerOwesCardState extends State<FarmerOwesCard> {
           ),
           const SizedBox(height: AppSpace.md),
         ],
-        Row(children: [
+        Text(l10n.seatTitle, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: AppSpace.xxs),
+        Text(
+          _activeUntil() != null ? l10n.seatActiveUntil(_activeUntil()!) : l10n.seatPerk,
+          key: const ValueKey('seat-line'),
+          style: text.bodyMedium,
+        ),
+        const SizedBox(height: AppSpace.sm),
+        // Stacked, not side by side: in Filipino the button text is long and
+        // an older farmer needs a full-width target.
+        if (_activeUntil() == null) Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           DropdownButton<String>(
+            isExpanded: true,
             value: _vehicle,
             onChanged: (v) => setState(() => _vehicle = v ?? 'motorcycle'),
             items: const [
@@ -90,13 +138,19 @@ class _FarmerOwesCardState extends State<FarmerOwesCard> {
               DropdownMenuItem(value: 'truck', child: Text('Truck')),
             ],
           ),
-          const SizedBox(width: AppSpace.sm),
-          Expanded(
-            child: OutlinedButton(
-              key: const ValueKey('farmer-pay-seat'),
-              onPressed: _busy ? null : () => _open(() => _repo.payDeliverySeat(_vehicle)),
-              child: Text(l10n.seatPayMonth(formatPeso(double.tryParse('${s['seat_fee']}') ?? 300))),
-            ),
+          const SizedBox(height: AppSpace.sm),
+          SizedBox(
+            child: _seat != null && _seat!['trial_used'] != true
+                ? ElevatedButton(
+                    key: const ValueKey('farmer-free-seat'),
+                    onPressed: _busy ? null : _startFree,
+                    child: Text(l10n.seatStartFree),
+                  )
+                : OutlinedButton(
+                    key: const ValueKey('farmer-pay-seat'),
+                    onPressed: _busy ? null : () => _open(() => _repo.payDeliverySeat(_vehicle)),
+                    child: Text(l10n.seatPayMonth(formatPeso(double.tryParse('${s['seat_fee']}') ?? 300))),
+                  ),
           ),
         ]),
       ]),

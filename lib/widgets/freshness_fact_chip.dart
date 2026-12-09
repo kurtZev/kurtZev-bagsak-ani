@@ -59,7 +59,8 @@ class FreshnessFactChip extends StatelessWidget {
           Flexible(
             child: Text(
               text,
-              maxLines: 1,
+              // Two lines on a narrow card: "Harvested t…" hid the one fact that matters.
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontWeight: FontWeight.w700,

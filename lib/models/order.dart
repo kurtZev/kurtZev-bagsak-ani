@@ -129,6 +129,8 @@ class OrderProgress {
     switch ((status ?? '').toUpperCase()) {
       case 'PREORDER':
         return l10n.preOrder;
+      case 'TO_PAY':
+        return l10n.sellerWaitingForPayment;
       case 'TO_SHIP':
         return l10n.preparing;
       case 'TO_RECEIVE':

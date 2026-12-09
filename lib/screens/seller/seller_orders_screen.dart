@@ -571,8 +571,11 @@ class _OrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // Accept for new orders, Ship Out while preparing; nothing to do from the
     // list once shipped, completed or cancelled.
+    // An unpaid online order (TO_PAY) has nothing to accept yet: the server
+    // refuses until the payment is confirmed, so no button.
     final isNew = OrderProgress.indexOfRaw(order.status) == 0 &&
-        order.status != 'CANCELLED';
+        order.status != 'CANCELLED' &&
+        order.status != 'TO_PAY';
     final isPreparing = order.status == 'TO_SHIP';
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpace.lg),

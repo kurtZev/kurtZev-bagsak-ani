@@ -870,6 +870,9 @@ class _Footer extends StatelessWidget {
   Widget build(BuildContext context) {
 
     switch (status.toUpperCase()) {
+      case 'TO_PAY':
+        return _banner(context, l10n.sellerWaitingForPaymentHelp, AppColors.warningSoft, AppColors.primaryText);
+
       case 'TO_SHIP':
         // Marks the order ready (TO_RECEIVE): sent out, or ready to meet /
         // pick up. The buyer then confirms receipt, which completes it.

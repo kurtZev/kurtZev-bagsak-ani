@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:bagsak_ani/localization/l10n.dart';
@@ -74,6 +73,8 @@ class _PayToAccountScreenState extends State<PayToAccountScreen> {
     final amount = double.tryParse('${_payment['amount']}') ?? 0;
     final checking = _payment['transfer_step'] == 'checking';
     final note = '${_payment['note'] ?? ''}';
+    final expires = DateTime.tryParse('${_payment['expires_at'] ?? ''}')?.toLocal();
+    final payBy = expires == null ? null : TimeOfDay.fromDateTime(expires).format(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.payToAccount)),
       body: SafeArea(
@@ -95,10 +96,28 @@ class _PayToAccountScreenState extends State<PayToAccountScreen> {
                 Text('${payTo['instructions']}', style: text.bodyMedium),
               ],
               const SizedBox(height: AppSpace.sm),
+              _CopyRow(
+                key: const ValueKey('pay-copy-number'),
+                value: '${payTo['account_number']}',
+                word: l10n.payToAccountNumberWord,
+                style: text.titleMedium,
+              ),
+              const SizedBox(height: AppSpace.md),
+              Text(l10n.payToAccountCodeLabel, style: text.bodyMedium),
+              _CopyRow(
+                key: const ValueKey('pay-copy-code'),
+                value: '${_payment['reference'] ?? ''}',
+                word: l10n.payToAccountCodeWord,
+                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.5),
+              ),
+              if (payBy != null && !checking) ...[
+                const SizedBox(height: AppSpace.sm),
+                Text(l10n.payToAccountPayBy(payBy),
+                    key: const ValueKey('pay-by'), style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+              ],
+              const SizedBox(height: AppSpace.sm),
               Text('${payTo['collected_by'] ?? ''}',
                   style: text.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
-              const SizedBox(height: AppSpace.sm),
-              SelectableText('${_payment['reference'] ?? ''}', style: text.bodySmall),
             ],
             if (note.isNotEmpty) ...[
               const SizedBox(height: AppSpace.md),
@@ -108,10 +127,14 @@ class _PayToAccountScreenState extends State<PayToAccountScreen> {
             if (checking)
               Text(l10n.payToAccountChecking, key: const ValueKey('pay-checking'), style: text.titleMedium)
             else ...[
+              // The label sits above the box: inside it, "Reference number on
+              // your receipt" was cut short on a phone.
+              Text(l10n.payToAccountReference, style: text.titleSmall),
+              const SizedBox(height: AppSpace.xs),
               TextField(
                 key: const ValueKey('pay-reference'),
                 controller: _reference,
-                decoration: InputDecoration(labelText: l10n.payToAccountReference),
+                textInputAction: TextInputAction.done,
               ),
               const SizedBox(height: AppSpace.md),
               OutlinedButton.icon(
@@ -138,5 +161,28 @@ class _PayToAccountScreenState extends State<PayToAccountScreen> {
         ),
       ),
     );
+  }
+}
+
+/// A number or code with a Copy button, so nobody retypes it into GCash.
+class _CopyRow extends StatelessWidget {
+  const _CopyRow({super.key, required this.value, required this.word, this.style});
+  final String value;
+  final String word;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(children: [
+      Expanded(child: SelectableText(value, style: style)),
+      TextButton.icon(
+        onPressed: () {
+          Clipboard.setData(ClipboardData(text: value));
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(l10n.copied(word))));
+        },
+        icon: const Icon(Icons.copy_rounded, size: 18),
+        label: Text(l10n.copy(word)),
+      ),
+    ]);
   }
 }

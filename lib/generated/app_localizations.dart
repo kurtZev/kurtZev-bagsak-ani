@@ -15868,6 +15868,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Size, small marks, ripeness. Buyers read this before they order.'**
   String get productConditionHint;
+
+  /// No description provided for @payToAccountCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Write this code in the GCash message:'**
+  String get payToAccountCodeLabel;
+
+  /// No description provided for @payToAccountPayBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it by {time}. After that, this payment closes.'**
+  String payToAccountPayBy(String time);
+
+  /// No description provided for @payToAccountNumberWord.
+  ///
+  /// In en, this message translates to:
+  /// **'number'**
+  String get payToAccountNumberWord;
+
+  /// No description provided for @payToAccountCodeWord.
+  ///
+  /// In en, this message translates to:
+  /// **'code'**
+  String get payToAccountCodeWord;
+
+  /// No description provided for @womenMemberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SmartPath Women member'**
+  String get womenMemberTitle;
+
+  /// No description provided for @womenMemberHow.
+  ///
+  /// In en, this message translates to:
+  /// **'In the SmartPath Women app, open Me > Link BagsakAni. Type the code it shows here.'**
+  String get womenMemberHow;
+
+  /// No description provided for @womenMemberCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from SmartPath Women'**
+  String get womenMemberCode;
+
+  /// No description provided for @womenMemberLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link my membership'**
+  String get womenMemberLink;
+
+  /// No description provided for @womenMemberBenefit.
+  ///
+  /// In en, this message translates to:
+  /// **'You get {percent}% off every order. {wow}% of what you buy goes to your group\'s WoWFund.'**
+  String womenMemberBenefit(String percent, String wow);
+
+  /// No description provided for @womenMemberInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked, but your membership is not active now. Ask your coordinator.'**
+  String get womenMemberInactive;
+
+  /// No description provided for @womenMemberUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get womenMemberUnlink;
+
+  /// No description provided for @checkoutMemberDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Member discount ({percent}%)'**
+  String checkoutMemberDiscount(String percent);
+
+  /// No description provided for @beforeYouOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you order'**
+  String get beforeYouOrderTitle;
+
+  /// No description provided for @beforeYouOrderFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Most goods are fresh. Use them within the days shown and keep them cool.'**
+  String get beforeYouOrderFresh;
+
+  /// No description provided for @beforeYouOrderReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your order when it arrives. Spoiled, wrong or short? Report it with a photo within {hours} hours.'**
+  String beforeYouOrderReport(String hours);
+
+  /// No description provided for @beforeYouOrderNoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing your mind is not a reason for a refund.'**
+  String get beforeYouOrderNoChange;
+
+  /// No description provided for @farmerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Farmer\'s note: {note}'**
+  String farmerNote(String note);
+
+  /// No description provided for @seatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'BagsakAni Delivery'**
+  String get seatTitle;
+
+  /// No description provided for @seatPerk.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver with your own vehicle. Your products show first in the market.'**
+  String get seatPerk;
+
+  /// No description provided for @seatActiveUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'On until {date}. Your products show first.'**
+  String seatActiveUntil(String date);
+
+  /// No description provided for @seatStartFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Start my free month'**
+  String get seatStartFree;
+
+  /// No description provided for @seatStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your free month has started.'**
+  String get seatStarted;
+
+  /// No description provided for @sellerWaitingForPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for payment'**
+  String get sellerWaitingForPayment;
+
+  /// No description provided for @sellerWaitingForPaymentHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The buyer has not paid yet. Do not pick or pack until BagsakAni confirms the payment.'**
+  String get sellerWaitingForPaymentHelp;
 }
 
 class _AppLocalizationsDelegate
