@@ -4,8 +4,9 @@ Two kinds of reservation (plan §6):
 Hold      "Ireserba": stock that is for sale now is set aside for one buyer
           for a short time (default 2 h, at most 24 h). Not picked up or
           paid in time -> released automatically, and it counts as a
-          no-show. After MarketSettings.no_show_limit no-shows the buyer
-          must pay to reserve.
+          no-show. Buyers whose trust level asks for it (market.trust) pay
+          a small deposit online first (AWAITING_DEPOSIT); a no-show keeps
+          the no-show fee from it for the farmer, the rest goes back.
 
 PreOrder  a future harvest. The buyer pays a deposit (20%) that BagsakAni
           holds. When the farmer confirms the real harvest, reservations are
@@ -13,9 +14,9 @@ PreOrder  a future harvest. The buyer pays a deposit (20%) that BagsakAni
           Farmer cannot deliver -> full refund. Buyer cancels close to the
           harvest -> the deposit goes to the farmer.
 
-Money is never moved here: these rows record what is owed, and staff pay
-refunds by hand (GCash) and record the reference, like the existing
-GCash receipt flow.
+Deposits are paid online through PayMongo and refunded through it (escrow
+app). A deposit staff confirmed by hand from a GCash receipt is refunded by
+hand, and staff record the reference.
 """
 from decimal import Decimal
 
@@ -26,6 +27,7 @@ from django.db import models
 class Hold(models.Model):
 
     class Status(models.TextChoices):
+        AWAITING_DEPOSIT = 'AWAITING_DEPOSIT', 'Waiting for the deposit'
         ACTIVE = 'ACTIVE', 'Reserved'
         CONVERTED = 'CONVERTED', 'Bought'
         CANCELLED = 'CANCELLED', 'Cancelled by the buyer'
@@ -35,11 +37,12 @@ class Hold(models.Model):
     buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='holds')
     product = models.ForeignKey('products.Product', on_delete=models.CASCADE, related_name='holds')
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE, db_index=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE, db_index=True)
     hold_until = models.DateTimeField(db_index=True)
     pickup_at = models.DateTimeField(null=True, blank=True)
-    # Buyers past the no-show limit must pay first.
+    # The buyer's trust level asks for a deposit (paid online before the hold starts).
     requires_payment = models.BooleanField(default=False)
+    deposit_amount = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0'))
     payment_reference = models.CharField(max_length=64, blank=True, default='')
     payment_verified = models.BooleanField(default=False)
     order = models.ForeignKey('orders.Order', on_delete=models.SET_NULL, null=True, blank=True, related_name='holds')

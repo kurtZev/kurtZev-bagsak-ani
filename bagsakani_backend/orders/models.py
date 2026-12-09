@@ -25,6 +25,16 @@ class Order(models.Model):
         GCASH = 'GCASH', _('GCash')
         MAYA = 'MAYA', _('Maya')
         BANK = 'BANK', _('Bank Transfer')
+        # Paid through PayMongo (QR Ph, GCash or Maya). BagsakAni holds the
+        # money until the buyer has the goods (escrow app).
+        ONLINE = 'ONLINE', _('Online (QR Ph, GCash, Maya)')
+
+    class CancelledBy(models.TextChoices):
+        BUYER = 'BUYER', _('Buyer')
+        SELLER = 'SELLER', _('Seller')
+        SYSTEM = 'SYSTEM', _('Not paid in time')
+        NO_SHOW = 'NO_SHOW', _('Buyer did not receive it')
+        STAFF = 'STAFF', _('BagsakAni staff')
 
     class TransactionMethod(models.TextChoices):
         """How the buyer physically receives the goods — independent of payment."""
@@ -96,6 +106,12 @@ class Order(models.Model):
         help_text=_('Buyer delivery instructions, e.g. landmarks near the drop-off point')
     )
     tracking_number = models.CharField(max_length=100, blank=True, default='')
+    # Delivered to another person: the delivery PIN is for the recipient,
+    # and new buyers pay online first.
+    for_someone_else = models.BooleanField(default=False)
+    cancelled_by = models.CharField(max_length=10, choices=CancelledBy.choices, blank=True, default='')
+    # Set once the stock of a cancelled order was given back, so it never comes back twice.
+    stock_returned = models.BooleanField(default=False)
     is_preorder = models.BooleanField(default=False, db_default=False, db_index=True)
 
     # BagsakAni's commission on the whole order and what the sellers receive,
