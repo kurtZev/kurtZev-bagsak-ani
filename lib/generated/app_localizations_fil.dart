@@ -9287,4 +9287,28 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get reorder => 'Umorder ulit';
+
+  @override
+  String get assistedStoreTitle => 'Tindahang sinimulan ng MAO';
+
+  @override
+  String get assistedStoreHint =>
+      'Puwedeng simulan ng opisina ng agrikultura ang tindahan mo kasama ka. I-type ang code na ibinigay nila, tingnan, saka kumpirmahin. Walang makikita ang mamimili hangga\'t hindi mo kinukumpirma.';
+
+  @override
+  String get assistedStoreCode => 'Code mula sa MAO';
+
+  @override
+  String get assistedStoreOpen => 'Buksan';
+
+  @override
+  String get assistedStoreConfirm => 'Oo, akin ang tindahang ito';
+
+  @override
+  String get assistedStoreConfirmed =>
+      'Nakumpirma. Nasa account mo na ang tindahan at mga produkto. Sinusuri ng BagsakAni ang bagong tindahan bago makita ng mamimili.';
+
+  @override
+  String get assistedStoreNotFound =>
+      'Walang tindahan sa code na ito. Itanong ulit ang code sa MAO.';
 }

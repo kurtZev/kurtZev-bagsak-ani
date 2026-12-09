@@ -9238,4 +9238,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reorder => 'Reorder';
+
+  @override
+  String get assistedStoreTitle => 'Store started by the MAO';
+
+  @override
+  String get assistedStoreHint =>
+      'Your agriculture office can start your store with you. Type the code they gave you, check it, then confirm. Buyers see nothing until you confirm.';
+
+  @override
+  String get assistedStoreCode => 'Code from the MAO';
+
+  @override
+  String get assistedStoreOpen => 'Open';
+
+  @override
+  String get assistedStoreConfirm => 'Yes, this is my store';
+
+  @override
+  String get assistedStoreConfirmed =>
+      'Confirmed. Your store and products are now under your account. BagsakAni checks new stores before buyers see them.';
+
+  @override
+  String get assistedStoreNotFound =>
+      'No store waits under this code. Check the code with your MAO.';
 }

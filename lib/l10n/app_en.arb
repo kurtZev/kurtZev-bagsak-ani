@@ -4782,5 +4782,12 @@
   },
   "protectionMoneyHeld": "Paid through BagsakAni: your money is held until you receive the goods.",
   "protectionPhotos": "Photos at pickup and hand-over.",
-  "reorder": "Reorder"
+  "reorder": "Reorder",
+  "assistedStoreTitle": "Store started by the MAO",
+  "assistedStoreHint": "Your agriculture office can start your store with you. Type the code they gave you, check it, then confirm. Buyers see nothing until you confirm.",
+  "assistedStoreCode": "Code from the MAO",
+  "assistedStoreOpen": "Open",
+  "assistedStoreConfirm": "Yes, this is my store",
+  "assistedStoreConfirmed": "Confirmed. Your store and products are now under your account. BagsakAni checks new stores before buyers see them.",
+  "assistedStoreNotFound": "No store waits under this code. Check the code with your MAO."
 }

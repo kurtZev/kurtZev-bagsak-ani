@@ -2577,5 +2577,12 @@
   "sukiOrdersToGo": "{count, plural, other{{count} pang order para maging suki: mas mababa na ang bayad ng sakahan.}}",
   "protectionMoneyHeld": "Bayad sa BagsakAni: hawak namin ang pera mo hanggang matanggap mo ang paninda.",
   "protectionPhotos": "May litrato sa pagkuha at sa pag-abot.",
-  "reorder": "Umorder ulit"
+  "reorder": "Umorder ulit",
+  "assistedStoreTitle": "Tindahang sinimulan ng MAO",
+  "assistedStoreHint": "Puwedeng simulan ng opisina ng agrikultura ang tindahan mo kasama ka. I-type ang code na ibinigay nila, tingnan, saka kumpirmahin. Walang makikita ang mamimili hangga't hindi mo kinukumpirma.",
+  "assistedStoreCode": "Code mula sa MAO",
+  "assistedStoreOpen": "Buksan",
+  "assistedStoreConfirm": "Oo, akin ang tindahang ito",
+  "assistedStoreConfirmed": "Nakumpirma. Nasa account mo na ang tindahan at mga produkto. Sinusuri ng BagsakAni ang bagong tindahan bago makita ng mamimili.",
+  "assistedStoreNotFound": "Walang tindahan sa code na ito. Itanong ulit ang code sa MAO."
 }

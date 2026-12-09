@@ -2456,5 +2456,12 @@
   "sukiOrdersToGo": "{count, plural, other{{count} pa ka order para mangin suki: mas manubo na ang bayad sang uma.}}",
   "protectionMoneyHeld": "Bayad paagi sa BagsakAni: ginakaptan namon ang imo kwarta tubtob nga mabaton mo ang baligya.",
   "protectionPhotos": "May litrato sa pagkuha kag sa pagtugyan.",
-  "reorder": "Mag-order liwat"
+  "reorder": "Mag-order liwat",
+  "assistedStoreTitle": "Tindahan nga ginsugdan sang MAO",
+  "assistedStoreHint": "Puwede sugdan sang opisina sang agrikultura ang imo tindahan upod sa imo. I-type ang code nga ginhatag nila, tan-awa, dayon kumpirmaha. Wala sang makita ang bumalakal tubtob indi mo pa ginakumpirma.",
+  "assistedStoreCode": "Code halin sa MAO",
+  "assistedStoreOpen": "Buksan",
+  "assistedStoreConfirm": "Huo, akon ini nga tindahan",
+  "assistedStoreConfirmed": "Nakumpirma. Yara na sa imo account ang tindahan kag mga produkto. Ginasusi sang BagsakAni ang bag-o nga tindahan antes makita sang bumalakal.",
+  "assistedStoreNotFound": "Wala sang tindahan sa sini nga code. Pamangkuta liwat ang code sa MAO."
 }

@@ -9308,4 +9308,28 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get reorder => 'Mag-order liwat';
+
+  @override
+  String get assistedStoreTitle => 'Tindahan nga ginsugdan sang MAO';
+
+  @override
+  String get assistedStoreHint =>
+      'Puwede sugdan sang opisina sang agrikultura ang imo tindahan upod sa imo. I-type ang code nga ginhatag nila, tan-awa, dayon kumpirmaha. Wala sang makita ang bumalakal tubtob indi mo pa ginakumpirma.';
+
+  @override
+  String get assistedStoreCode => 'Code halin sa MAO';
+
+  @override
+  String get assistedStoreOpen => 'Buksan';
+
+  @override
+  String get assistedStoreConfirm => 'Huo, akon ini nga tindahan';
+
+  @override
+  String get assistedStoreConfirmed =>
+      'Nakumpirma. Yara na sa imo account ang tindahan kag mga produkto. Ginasusi sang BagsakAni ang bag-o nga tindahan antes makita sang bumalakal.';
+
+  @override
+  String get assistedStoreNotFound =>
+      'Wala sang tindahan sa sini nga code. Pamangkuta liwat ang code sa MAO.';
 }

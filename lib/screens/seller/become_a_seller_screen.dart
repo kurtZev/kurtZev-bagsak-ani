@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'assisted_store_screen.dart';
 import 'seller_registration_screen.dart';
 import '../../theme/app_colors.dart';
 
@@ -253,7 +254,20 @@ class BecomeASellerScreen extends StatelessWidget {
                       border: Border(top: BorderSide(color: AppColors.border)),
                     ),
 
-                    child: SizedBox(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    // The MAO started a store for this farmer: confirm it.
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton(
+                        key: const ValueKey('assisted-store-entry'),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const AssistedStoreScreen()),
+                        ),
+                        child: Text(l10n.assistedStoreTitle),
+                      ),
+                    ),
+                    SizedBox(
                       width: double.infinity,
 
                       child: ElevatedButton(
@@ -272,6 +286,7 @@ class BecomeASellerScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    ]),
                   ),
                 ],
               ),

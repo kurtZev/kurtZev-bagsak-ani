@@ -15599,6 +15599,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reorder'**
   String get reorder;
+
+  /// No description provided for @assistedStoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Store started by the MAO'**
+  String get assistedStoreTitle;
+
+  /// No description provided for @assistedStoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your agriculture office can start your store with you. Type the code they gave you, check it, then confirm. Buyers see nothing until you confirm.'**
+  String get assistedStoreHint;
+
+  /// No description provided for @assistedStoreCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from the MAO'**
+  String get assistedStoreCode;
+
+  /// No description provided for @assistedStoreOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get assistedStoreOpen;
+
+  /// No description provided for @assistedStoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, this is my store'**
+  String get assistedStoreConfirm;
+
+  /// No description provided for @assistedStoreConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed. Your store and products are now under your account. BagsakAni checks new stores before buyers see them.'**
+  String get assistedStoreConfirmed;
+
+  /// No description provided for @assistedStoreNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No store waits under this code. Check the code with your MAO.'**
+  String get assistedStoreNotFound;
 }
 
 class _AppLocalizationsDelegate
