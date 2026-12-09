@@ -117,6 +117,35 @@ class OrderDeliveriesView(APIView):
         return Response([dict(booking_json(b), **pin_json(order, b)) for b in qs])
 
 
+class OrderGoodsPhotosView(APIView):
+    """
+    GET /api/delivery/orders/<order_id>/goods-photos/ : the rider's photos of the goods
+    at pickup and hand-over, with times, for the order's buyer, a farmer in the order
+    (their own delivery only) or staff. Links are signed and short-lived; ask again
+    after ``expires_at``. Always 200 with an empty list when there is no delivery.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, order_id):
+        order = Order.objects.filter(pk=order_id).first()
+        if order is None:
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        user = request.user
+        qs = DeliveryBooking.objects.filter(order=order)
+        staff = user.is_staff or getattr(user, 'is_admin_user', False)
+        if order.user_id != user.pk and not staff:
+            seller = getattr(user, 'seller_profile', None)
+            if seller is None or not order.items.filter(seller=seller).exists():
+                return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+            qs = qs.filter(seller=seller)
+        out = []
+        for b in qs.exclude(status='cancelled').exclude(delivery_id__isnull=True).order_by('created_at'):
+            photos = services.goods_photos_for(b)
+            out.append({'booking_id': b.pk, 'seller_id': b.seller_id, 'mode': b.mode, 'status': b.status,
+                        **photos})
+        return Response({'deliveries': out})
+
+
 class DeliveryCancelView(APIView):
     """POST /api/delivery/bookings/<id>/cancel/ {reason} (farmer)"""
     permission_classes = [permissions.IsAuthenticated]

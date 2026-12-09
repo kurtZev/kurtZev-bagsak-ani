@@ -7,6 +7,7 @@ urlpatterns = [
     path('orders/<int:order_id>/', views.OrderDeliveriesView.as_view(), name='delivery_order'),
     path('orders/<int:order_id>/quote/', views.DeliveryQuoteView.as_view(), name='delivery_quote'),
     path('orders/<int:order_id>/book/', views.DeliveryBookView.as_view(), name='delivery_book'),
+    path('orders/<int:order_id>/goods-photos/', views.OrderGoodsPhotosView.as_view(), name='delivery_goods_photos'),
     path('bookings/<int:id>/cancel/', views.DeliveryCancelView.as_view(), name='delivery_cancel'),
     path('webhook/', views.DeliveryWebhookView.as_view(), name='delivery_webhook'),
 ]

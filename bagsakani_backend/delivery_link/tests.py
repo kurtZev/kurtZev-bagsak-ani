@@ -160,3 +160,84 @@ class WebhookTests(DeliveryBase):
 
     def test_ping(self):
         self.assertTrue(self.push({'event': 'ping'}, 'p1').data['pong'])
+
+
+@override_settings(**CONF)
+class GoodsPhotosTests(DeliveryBase):
+    """The rider's photos of the goods, shown to the buyer, that farmer and staff only."""
+
+    URL_PICK = 'https://delivery.test/storage/v1/object/sign/pod/512/pickup-1.jpg?token=a'
+    URL_HAND = 'https://delivery.test/storage/v1/object/sign/pod/512/handover-1.jpg?token=b'
+
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import cache
+
+        cache.clear()
+        self.booking = DeliveryBooking.objects.create(order=self.order, seller=self.farmer, mode='OPEN_RIDER',
+                                                      delivery_id=512, status='picked_up')
+        self.url = f'/api/delivery/orders/{self.order.pk}/goods-photos/'
+
+    def photos(self, handover=True):
+        return {'pickup': {'url': self.URL_PICK, 'at': '2026-12-09T06:14:00Z'},
+                'handover': {'url': self.URL_HAND, 'at': '2026-12-09T07:02:00Z'} if handover else None,
+                'expires_in': 600}
+
+    def test_buyer_and_farmer_see_both_photos_with_times(self):
+        with mock.patch('delivery_link.client.goods_photos', return_value=self.photos()) as call:
+            for who in (self.buyer, self.farmer.user):
+                r = api(who).get(self.url)
+                self.assertEqual(r.status_code, 200, r.data)
+                d = r.data['deliveries'][0]
+                self.assertEqual((d['pickup']['url'], d['pickup']['at']), (self.URL_PICK, '2026-12-09T06:14:00Z'))
+                self.assertEqual(d['handover']['url'], self.URL_HAND)
+                self.assertTrue(d['expires_at'] and d['available'])
+        call.assert_called_once_with(512)  # second read came from the short cache
+
+    def test_staff_see_it_and_strangers_do_not(self):
+        staff = user('staff@d.test', is_staff=True)
+        stranger = user('stranger@d.test')
+        other_farm = seller('other@d.test')
+        with mock.patch('delivery_link.client.goods_photos', return_value=self.photos()):
+            self.assertEqual(api(staff).get(self.url).status_code, 200)
+            self.assertEqual(api(stranger).get(self.url).status_code, 404)
+            self.assertEqual(api(other_farm.user).get(self.url).status_code, 404)
+            self.assertEqual(APIClient().get(self.url).status_code, 401)
+
+    def test_link_is_not_cached_past_its_expiry_nor_while_a_photo_is_missing(self):
+        with mock.patch('delivery_link.client.goods_photos', return_value=self.photos(handover=False)) as call:
+            r1 = api(self.buyer).get(self.url).data['deliveries'][0]
+            api(self.buyer).get(self.url)
+        self.assertIsNone(r1['handover'])
+        self.assertEqual(call.call_count, 2)  # hand-over photo may come any minute
+        short = dict(self.photos(), expires_in=60)  # shorter than the safety margin
+        with mock.patch('delivery_link.client.goods_photos', return_value=short) as call:
+            api(self.buyer).get(self.url)
+            api(self.buyer).get(self.url)
+        self.assertEqual(call.call_count, 2)
+
+    def test_no_delivery_or_too_early_or_service_down_is_graceful(self):
+        from . import client
+
+        self.booking.status = 'accepted'
+        self.booking.save()
+        with mock.patch('delivery_link.client.goods_photos') as call:
+            d = api(self.buyer).get(self.url).data['deliveries'][0]
+        call.assert_not_called()
+        self.assertEqual((d['pickup'], d['handover'], d['available']), (None, None, True))
+        self.booking.status = 'delivered'
+        self.booking.save()
+        with mock.patch('delivery_link.client.goods_photos', side_effect=client.DeliveryError(502, 'down')):
+            d = api(self.buyer).get(self.url).data['deliveries'][0]
+        self.assertEqual((d['pickup'], d['available']), (None, False))
+        self.booking.status = 'cancelled'
+        self.booking.save()
+        self.assertEqual(api(self.buyer).get(self.url).data['deliveries'], [])
+
+    def test_client_calls_the_partner_route(self):
+        fake = FakeDelivery()
+        with mock.patch('delivery_link.client.requests.request', fake):
+            from . import client
+
+            client.goods_photos(512)
+        self.assertEqual(fake.calls[0][:2], ('GET', 'deliveries/512/goods-photos'))

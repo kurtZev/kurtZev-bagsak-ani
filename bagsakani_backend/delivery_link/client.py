@@ -80,6 +80,11 @@ def get(delivery_id):
     return _call('GET', f'deliveries/{int(delivery_id)}')
 
 
+def goods_photos(delivery_id):
+    """{pickup: {url, at} | None, handover: {url, at} | None, expires_in}: signed links (about 10 min)."""
+    return _call('GET', f'deliveries/{int(delivery_id)}/goods-photos')
+
+
 def verify_signature(header, raw_body, now=None, tolerance=300):
     """X-SmartPath-Signature: t=<unix>,v1=<hex>; v1 = HMAC-SHA256("<t>." + body)."""
     secret = getattr(settings, 'BAGSAKANI_DELIVERY_WEBHOOK_SECRET', '') or ''

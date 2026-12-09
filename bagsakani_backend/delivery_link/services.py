@@ -255,3 +255,58 @@ def _buyer_no_show(booking):
         return noshow.order_no_show(order, NoShowEvent.Kind.DELIVERY_FAILED, key, note=note, rider_trip=True)
     except noshow.NoShowError:
         return None
+
+
+# ---------------------------------------------------------------------------
+# Goods photos (rider's photo at pickup and at hand-over)
+# ---------------------------------------------------------------------------
+
+# No photo can exist before the rider reaches the farm.
+NO_PHOTOS_YET = ('requested', 'accepted', 'unavailable')
+PHOTO_CACHE_MARGIN = 120  # seconds: a cached link is dropped this long before it expires
+
+
+def _photo(raw):
+    if not isinstance(raw, dict) or not raw.get('url'):
+        return None
+    return {'url': str(raw['url']), 'at': raw.get('at')}
+
+
+def goods_photos_for(booking, now=None):
+    """
+    The two goods photos of one booking: {pickup, handover, expires_at, available}.
+    Signed links are cached only while they stay valid (minus a margin), never past
+    their expiry, so the app never gets a dead link from us.
+    """
+    from datetime import timedelta
+
+    from django.core.cache import cache
+    from django.utils import timezone
+
+    empty = {'pickup': None, 'handover': None, 'expires_at': None, 'available': True}
+    if not booking.delivery_id or booking.status in NO_PHOTOS_YET:
+        return empty
+    key = f'delivery:goods-photos:{booking.delivery_id}'
+    hit = cache.get(key)
+    if hit is not None:
+        return hit
+    try:
+        data = client.goods_photos(booking.delivery_id)
+    except (client.DeliveryUnavailable, client.DeliveryError):
+        return dict(empty, available=False)
+    now = now or timezone.now()
+    try:
+        expires_in = int(data.get('expires_in') or 0)
+    except (TypeError, ValueError):
+        expires_in = 0
+    out = {
+        'pickup': _photo(data.get('pickup')),
+        'handover': _photo(data.get('handover')),
+        'expires_at': (now + timedelta(seconds=expires_in)).isoformat() if expires_in else None,
+        'available': True,
+    }
+    keep = expires_in - PHOTO_CACHE_MARGIN
+    # Cache only a complete answer: a missing photo may be taken any minute.
+    if keep > 0 and out['pickup'] and out['handover']:
+        cache.set(key, out, timeout=keep)
+    return out
