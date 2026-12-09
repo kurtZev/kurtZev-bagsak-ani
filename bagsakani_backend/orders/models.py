@@ -79,6 +79,14 @@ class Order(models.Model):
     buyer_platform_fee = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('0.00'), db_default=Decimal('0.00'))
     member_discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), db_default=Decimal('0.00'))
     wowfund_amount = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), db_default=Decimal('0.00'))
+    # Per farm: [{seller_id, method: pickup|farmer|group, fee, km, kg, ...}] (owner 2026-12-09).
+    delivery_choices = models.JSONField(default=list, blank=True)
+    # The SmartPath Women group-delivery leg (members only).
+    group_slot = models.DateTimeField(null=True, blank=True)
+    group_slot_label = models.CharField(max_length=80, blank=True, default='')
+    group_extra_fee = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), db_default=Decimal('0.00'))
+    women_status = models.CharField(max_length=20, blank=True, default='')
+    women_delivery_status = models.CharField(max_length=30, blank=True, default='')
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
 
     # Delivery & Contact

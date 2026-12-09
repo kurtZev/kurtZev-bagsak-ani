@@ -290,6 +290,36 @@ class SellerProfileSerializer(
     def validate_delivery_days_note(self, value):
         return (value or '').strip()
 
+    # Own-vehicle limits (owner 2026-12-09): the platform caps what a farmer may set.
+    def validate_max_delivery_km(self, value):
+        from market.models import MarketSettings
+
+        cap = MarketSettings.get().farmer_max_km_cap
+        if value is None or value <= 0 or value > cap:
+            raise serializers.ValidationError(f'Between 1 and {cap:g} km.')
+        return value
+
+    def validate_handling_fee_per_kg(self, value):
+        from market.models import MarketSettings
+
+        cap = MarketSettings.get().farmer_handling_max_per_kg
+        if value is None or value < 0 or value > cap:
+            raise serializers.ValidationError(f'From P0 to P{cap:g} a kg.')
+        return value
+
+    def validate_handling_fee_max(self, value):
+        from market.models import MarketSettings
+
+        cap = MarketSettings.get().farmer_handling_max
+        if value is None or value < 0 or value > cap:
+            raise serializers.ValidationError(f'From P0 to P{cap:g} an order.')
+        return value
+
+    def validate_bring_to_group_km(self, value):
+        if value is None or value < 0 or value > 40:
+            raise serializers.ValidationError('From 0 (never) to 40 km.')
+        return value
+
     def validate_banner_image(self, value):
         if value is None:
             return value
@@ -327,6 +357,10 @@ class SellerProfileSerializer(
             'delivery_cutoff_time',
             'delivery_cutoff_day_before',
             'delivery_days_note',
+            'max_delivery_km',
+            'handling_fee_per_kg',
+            'handling_fee_max',
+            'bring_to_group_km',
             'delivery_schedule',
             'is_verified',
             'identity_verified',

@@ -114,6 +114,12 @@ class SellerProfile(models.Model):
     delivery_cutoff_day_before = models.BooleanField(
         default=True, help_text=_('The cut-off is on the day before the delivery day (not the same day)'))
     delivery_days_note = models.CharField(max_length=120, blank=True, default='')
+    # Own-vehicle delivery limits (owner 2026-12-09).
+    max_delivery_km = models.DecimalField(max_digits=6, decimal_places=2, default=15)
+    handling_fee_per_kg = models.DecimalField(max_digits=6, decimal_places=2, default=0)
+    handling_fee_max = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    # How far the farmer brings goods to a SmartPath Women group's pickup place.
+    bring_to_group_km = models.DecimalField(max_digits=6, decimal_places=2, default=10)
 
     # Verification Fields
     verification_doc_type = models.CharField(

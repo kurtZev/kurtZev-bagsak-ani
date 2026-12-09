@@ -75,9 +75,23 @@ class MarketSettings(models.Model):
     women_discount_senior_percent = _pct('5.00')
     women_wowfund_share_percent = _pct('2.00')
     delivery_seat_monthly_fee = models.DecimalField(
-        max_digits=8, decimal_places=2, default=Decimal('500.00'),
+        max_digits=8, decimal_places=2, default=Decimal('300.00'),
         validators=[MinValueValidator(Decimal('0'))],
-        help_text='Monthly software subscription per delivery seat (PHP 500/month).')
+        help_text='BagsakAni Delivery: monthly subscription per farmer vehicle (PHP 300/month, owner 2026-12-09).')
+    delivery_seat_trial_days = models.PositiveIntegerField(
+        default=30, help_text='Free trial, once per farmer (owner 2026-12-09).')
+    # Farmer own-vehicle delivery fee (owner 2026-12-09): the empty trip home
+    # past farmer_return_free_km is charged at farmer_return_percent of the
+    # per-km rate; kg over the vehicle's free weight at farmer_weight_fee_per_kg;
+    # the farmer may add a handling fee up to the caps below.
+    farmer_return_percent = _pct('50.00')
+    farmer_return_free_km = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal('5.00'))
+    farmer_weight_fee_per_kg = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal('1.00'))
+    farmer_handling_max_per_kg = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal('2.00'))
+    farmer_handling_max = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('200.00'))
+    farmer_max_km_cap = models.DecimalField(
+        max_digits=6, decimal_places=2, default=Decimal('40.00'),
+        help_text='No farmer delivers farther than this, whatever the farmer sets.')
     enforce_member_or_subscribed_delivery = models.BooleanField(
         default=False, db_default=False,
         help_text='When ON: delivery is unlocked only for active Women members (free local delivery) or farmers with an active own-vehicle seat subscription.')
@@ -210,6 +224,9 @@ class BuyerProfile(models.Model):
     women_is_senior = models.BooleanField(default=False, db_default=False)
     women_area_name = models.CharField(max_length=120, blank=True, default='', db_default='')
     women_synced_at = models.DateTimeField(null=True, blank=True)
+    # Set only by redeeming a code from the SmartPath Women app (never by email).
+    women_link_id = models.CharField(max_length=64, blank=True, default='', db_default='', db_index=True)
+    women_area_id = models.CharField(max_length=64, blank=True, default='', db_default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -554,7 +571,14 @@ class DeliverySeatSubscription(models.Model):
     )
     group_name = models.CharField(max_length=150, blank=True, default='')
     municipality = models.CharField(max_length=120, blank=True, default='')
-    monthly_fee = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('500.00'))
+    monthly_fee = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('300.00'))
+    class Vehicle(models.TextChoices):
+        MOTORCYCLE = 'motorcycle', 'Motorcycle'
+        TRICYCLE = 'tricycle', 'Tricycle'
+        MULTICAB = 'multicab', 'Multicab / pickup'
+        TRUCK = 'truck', 'Truck'
+    vehicle = models.CharField(max_length=12, choices=Vehicle.choices, default=Vehicle.MOTORCYCLE)
+    is_trial = models.BooleanField(default=False)
     starts_at = models.DateTimeField(db_index=True)
     ends_at = models.DateTimeField(db_index=True)
     payment_reference = models.CharField(max_length=120, blank=True, default='')
@@ -581,6 +605,16 @@ class WoWFundEntry(models.Model):
     share_percent = models.DecimalField(max_digits=5, decimal_places=2)
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     idempotency_key = models.CharField(max_length=120, unique=True)
+    # Outbox to SmartPath Women: completed purchases are reported, refunds voided.
+    class Report(models.TextChoices):
+        PENDING = 'pending', 'To report'
+        REPORTED = 'reported', 'Reported'
+        VOID_PENDING = 'void_pending', 'Refund to report'
+        VOIDED = 'voided', 'Refund reported'
+    report_status = models.CharField(max_length=14, choices=Report.choices, default=Report.PENDING, db_index=True)
+    reported_at = models.DateTimeField(null=True, blank=True)
+    women_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    last_error = models.CharField(max_length=255, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
