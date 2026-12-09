@@ -283,6 +283,13 @@ C.push(num('**Work through the MAO.** Farmers trust their Municipal Agriculture 
 C.push(num('**Keep pairs on the app.** Suki pricing, held payment, delivery photos, sales records for loans, and hidden phone numbers until the first paid order.', 'n2'));
 C.push(num('**Watch the weekly numbers:** orders a day, share paid online, repeat buyers, leakage report, rider jobs per hour, refunds.', 'n2'));
 
+C.push(h2('7.5 Lean scenario (with profit levers switched on)'));
+C.push(p('With a lean fixed cost base (about ₱35,000/month for BagsakAni marketplace and about ₱25,000/month for BagsakAni Delivery) and the approved profit levers turned on — ₱10 buyer platform fee, ₱15 minimum commission per order, 6% commission / 4% suki, barangay pickup points (₱5/parcel) with grouped delivery runs, pay-per-result onboarding agents (₱50 first sale + 1% for 3 months), featured store boosts, and farm inputs on riders\' return trips:'));
+C.push(table(['Company', 'Lean fixed cost / month', 'Estimated break-even', 'Key drivers'], [
+  ['BagsakAni (marketplace)', 'About ₱35,000', 'About 21 orders a day (~630/month)', '₱10 buyer platform fee + ₱15 min commission + 6%/4% rates + boosts'],
+  ['BagsakAni Delivery', 'About ₱25,000', 'About 50 drops a day (~1,500/month)', '₱15 service fee + 10% cut + grouped runs + return-trip farm inputs'],
+], [24, 22, 24, 30]));
+
 // 8 Operations
 C.push(h1('8. Operations'));
 C.push(h2('8.1 BagsakAni marketplace'));
