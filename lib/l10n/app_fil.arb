@@ -2619,5 +2619,7 @@
   "farmerOwes": "May utang ka sa BagsakAni na {amount} mula sa cash na benta",
   "farmerOwesBlocked": "Hinto muna ang cash na order hanggang makabayad ka.",
   "farmerPayWhatIOwe": "Bayaran ang utang ko",
-  "seatPayMonth": "Magbayad ng 1 buwan: {amount}"
+  "seatPayMonth": "Magbayad ng 1 buwan: {amount}",
+  "productConditionLabel": "Tapat na paglalarawan ng paninda",
+  "productConditionHint": "Laki, maliliit na marka, pagkahinog. Binabasa ito ng mamimili bago mag-order."
 }

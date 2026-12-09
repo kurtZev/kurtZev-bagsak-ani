@@ -2498,5 +2498,7 @@
   "farmerOwes": "May utang ka sa BagsakAni nga {amount} halin sa cash nga baligya",
   "farmerOwesBlocked": "Hulat anay ang cash nga order tubtob makabayad ka.",
   "farmerPayWhatIOwe": "Bayaran ang utang ko",
-  "seatPayMonth": "Magbayad sang 1 ka bulan: {amount}"
+  "seatPayMonth": "Magbayad sang 1 ka bulan: {amount}",
+  "productConditionLabel": "Matuod nga paglaragway sang produkto",
+  "productConditionHint": "Kadakuon, gamay nga marka, kahinog. Ginabasa ini sang bumalakal antes mag-order."
 }

@@ -52,6 +52,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   final TextEditingController _priceController = TextEditingController();
   final TextEditingController _stockController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
+  final TextEditingController _conditionController = TextEditingController();
 
   // Location Controllers & State (4th District of Iloilo Service Area).
   // Starts empty: the seller's saved store pin fills it in when there is one,
@@ -432,6 +433,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
     _priceController.dispose();
     _stockController.dispose();
     _descriptionController.dispose();
+    _conditionController.dispose();
     for (final draft in _variants) {
       draft.dispose();
     }
@@ -545,6 +547,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       final payload = <String, dynamic>{
         'name': name,
         'description': description,
+        'condition_note': _conditionController.text.trim(),
         'price': price.toStringAsFixed(2),
         'quantity': stock.toStringAsFixed(2),
         'unit': _selectedUnit ?? 'kg',
@@ -785,7 +788,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               _buildUploadBox(),
               // Always visible, whatever the photo or subscription state.
               const SizedBox(height: AppSpace.md),
-              _buildFreshnessScanSection(),
+              if (FeatureFlags.aiFreshness) _buildFreshnessScanSection(),
               const SizedBox(height: AppSpace.md),
               ProductSellingOptions(controller: _sellingOptions, unit: _selectedUnit ?? 'kg'),
               const SizedBox(height: AppSpace.xl),
@@ -864,6 +867,14 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
                 hint:
                     l10n.provideAShortDescriptionOfThe,
                 maxLines: 4,
+              ),
+              const SizedBox(height: AppSpace.lg),
+
+              _buildLabel(l10n.productConditionLabel),
+              _buildTextField(
+                controller: _conditionController,
+                hint: l10n.productConditionHint,
+                maxLines: 2,
               ),
               const SizedBox(height: AppSpace.lg),
 

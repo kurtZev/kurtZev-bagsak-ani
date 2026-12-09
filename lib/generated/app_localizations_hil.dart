@@ -9473,4 +9473,11 @@ class AppLocalizationsHil extends AppLocalizations {
   String seatPayMonth(String amount) {
     return 'Magbayad sang 1 ka bulan: $amount';
   }
+
+  @override
+  String get productConditionLabel => 'Matuod nga paglaragway sang produkto';
+
+  @override
+  String get productConditionHint =>
+      'Kadakuon, gamay nga marka, kahinog. Ginabasa ini sang bumalakal antes mag-order.';
 }

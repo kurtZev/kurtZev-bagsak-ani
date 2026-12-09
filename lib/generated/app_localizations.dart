@@ -15856,6 +15856,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pay 1 month: {amount}'**
   String seatPayMonth(String amount);
+
+  /// No description provided for @productConditionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Honest note about the goods'**
+  String get productConditionLabel;
+
+  /// No description provided for @productConditionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Size, small marks, ripeness. Buyers read this before they order.'**
+  String get productConditionHint;
 }
 
 class _AppLocalizationsDelegate

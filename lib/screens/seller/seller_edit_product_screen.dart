@@ -13,6 +13,7 @@ import '../../services/subscription_service.dart';
 import 'product_repository_screen.dart';
 import 'seller_subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../config/feature_flags.dart';
 import '../../widgets/freshness_check_panel.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
@@ -41,6 +42,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
   late final TextEditingController _priceController;
   late final TextEditingController _stockController;
   late final TextEditingController _descriptionController;
+  late final TextEditingController _conditionController;
 
   // PRODUCT DATA
   String? _category;
@@ -249,6 +251,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     _descriptionController = TextEditingController(
       text: product?.description ?? '',
     );
+    _conditionController = TextEditingController(text: product?.conditionNote ?? '');
 
     // Preload with the product's saved values right away; once categories
     // load from the API below, the category is re-matched by id (name alone
@@ -328,6 +331,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
     _priceController.dispose();
     _stockController.dispose();
     _descriptionController.dispose();
+    _conditionController.dispose();
     _bagsakPriceController.dispose();
     _bagsakQuantityController.dispose();
     _bagsakReasonController.dispose();
@@ -717,6 +721,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       unit: _unit!,
       stockQty: stock,
       description: _descriptionController.text.trim(),
+      conditionNote: _conditionController.text.trim(),
       harvestDate: _harvestDate,
       availableForDelivery: _availableForDelivery,
       isActive: widget.product?.isActive ?? true,
@@ -755,7 +760,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
           images: _newImages,
           extraFields: sellingPayload,
         );
-        if (saved != null && _analyzeFreshnessAfterSave && _canScan && _newImages.isNotEmpty && mounted) {
+        if (saved != null && FeatureFlags.aiFreshness && _analyzeFreshnessAfterSave && _canScan && _newImages.isNotEmpty && mounted) {
           setState(() => _isAnalyzingFreshness = true);
           final refreshed = await runFreshnessCheckWithDialog(context, saved.id);
           if (refreshed != null) {
@@ -830,7 +835,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                   children: [
                     _buildImageGallerySection(),
 
-                    if (_isEditing) ...[
+                    if (FeatureFlags.aiFreshness && _isEditing) ...[
                       const SizedBox(height: AppSpace.lg),
                       FreshnessCheckPanel(
                         product: widget.product!,
@@ -838,7 +843,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                         hasUnsavedPhotoChanges: _hasUnsavedPhotoChanges,
                         onProductUpdated: ProductRepository.instance.replaceLocal,
                       ),
-                    ] else if (_newImages.isNotEmpty) ...[
+                    ] else if (FeatureFlags.aiFreshness && _newImages.isNotEmpty) ...[
                       const SizedBox(height: AppSpace.md),
                       _buildFreshnessAfterSaveOption(),
                     ],
@@ -974,6 +979,15 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
                       controller: _descriptionController,
                       hint: l10n.describeYourProduct,
                       maxLines: 3,
+                    ),
+
+                    const SizedBox(height: AppSpace.lg),
+
+                    _fieldLabel(l10n.productConditionLabel),
+                    _textField(
+                      controller: _conditionController,
+                      hint: l10n.productConditionHint,
+                      maxLines: 2,
                     ),
 
                     const SizedBox(height: AppSpace.lg),

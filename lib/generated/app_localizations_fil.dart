@@ -9451,4 +9451,11 @@ class AppLocalizationsFil extends AppLocalizations {
   String seatPayMonth(String amount) {
     return 'Magbayad ng 1 buwan: $amount';
   }
+
+  @override
+  String get productConditionLabel => 'Tapat na paglalarawan ng paninda';
+
+  @override
+  String get productConditionHint =>
+      'Laki, maliliit na marka, pagkahinog. Binabasa ito ng mamimili bago mag-order.';
 }

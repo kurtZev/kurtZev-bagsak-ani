@@ -9401,4 +9401,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String seatPayMonth(String amount) {
     return 'Pay 1 month: $amount';
   }
+
+  @override
+  String get productConditionLabel => 'Honest note about the goods';
+
+  @override
+  String get productConditionHint =>
+      'Size, small marks, ripeness. Buyers read this before they order.';
 }

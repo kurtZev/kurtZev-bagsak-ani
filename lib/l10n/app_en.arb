@@ -4934,5 +4934,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "productConditionLabel": "Honest note about the goods",
+  "productConditionHint": "Size, small marks, ripeness. Buyers read this before they order."
 }

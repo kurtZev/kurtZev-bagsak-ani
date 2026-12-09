@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:bagsak_ani/config/feature_flags.dart';
 import 'package:bagsak_ani/generated/app_localizations.dart';
 import 'package:bagsak_ani/models/product.dart';
 import 'package:bagsak_ani/repositories/payment_repository.dart';
@@ -93,6 +94,15 @@ void main() {
     expect(h.farmgate, 44.03);
     expect(h.suggested, 66.42);
     expect(h.youKeep, 59.78);
+  });
+
+  test('AI freshness off: no percentage badge even with a scan', () {
+    FeatureFlags.aiFreshness = false;
+    final p = Product.fromJson({
+      'id': 1, 'name': 'Tomato', 'price': '66.00', 'unit': 'kg', 'quantity': '10',
+      'freshness_scanned': true, 'freshness_percentage': 92, 'freshness_label': 'Very fresh',
+    });
+    expect(p.hasFreshnessBadge, isFalse);
   });
 
   test('product reads market compare and the condition note', () {

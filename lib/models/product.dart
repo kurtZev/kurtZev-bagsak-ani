@@ -1,3 +1,4 @@
+import '../config/feature_flags.dart';
 import 'geo_point.dart';
 import 'product_image.dart';
 import 'product_variant.dart';
@@ -356,6 +357,7 @@ class Product {
   /// backend reported a current scan, and its window is still open by this
   /// device's clock so a list loaded earlier stops showing it on time.
   bool get hasFreshnessBadge {
+    if (!FeatureFlags.aiFreshness) return false;
     final expires = freshnessScanExpiresAt;
     return freshnessScanned &&
         freshnessPercentage != null &&
@@ -662,6 +664,7 @@ class Product {
       'is_available': isAvailable,
       'available_for_delivery': availableForDelivery,
     };
+    map['condition_note'] = conditionNote;
     if (harvestDate != null) {
       map['harvest_date'] = _isoDate(harvestDate!);
     }
@@ -729,6 +732,7 @@ class Product {
     String? description,
     bool? isAvailable,
     DateTime? harvestDate,
+    String? conditionNote,
     bool? availableForDelivery,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -795,6 +799,7 @@ class Product {
       description: description ?? this.description,
       isAvailable: isAvailable ?? this.isAvailable,
       harvestDate: harvestDate ?? this.harvestDate,
+      conditionNote: conditionNote ?? this.conditionNote,
       availableForDelivery: availableForDelivery ?? this.availableForDelivery,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
