@@ -12,7 +12,14 @@
     <tr><th>Paper</th><td>{{ v.get_id_type_display }}{% if v.reference_number %}: <strong>{{ v.reference_number }}</strong>{% endif %}</td></tr>
     <tr><th>Town / barangay</th><td>{{ v.municipality.name }}, {{ v.municipality.province }} / {{ v.barangay }}{% if not v.barangay_ref %} <span class="tag amber">barangay not on the PSGC list</span>{% endif %}</td></tr>
     {% if v.birth_date %}<tr><th>Birth date</th><td>{{ v.birth_date }}</td></tr>{% endif %}
-    <tr><th>Phone account</th><td>{{ v.user.name }} · {{ v.user.email }}{% if v.user.phone %} · {{ v.user.phone }}{% endif %}</td></tr>
+    <tr><th>Phone account</th><td>{{ v.user.name }} · {{ v.user.email }}{% if v.user.phone %} · {{ v.user.phone }} {% if v.user.phone_verified %}<span class="tag green">number confirmed</span>{% else %}<span class="tag amber">number not confirmed</span>{% endif %}{% endif %}
+      {% if v.user.phone and not v.user.phone_verified %}
+      <form method="post" action="{% url ns|add:':act' v.pk %}" style="margin-top:6px">{% csrf_token %}
+        <input type="hidden" name="action" value="PHONE_CONFIRMED">
+        <span class="muted">Call this number. If the producer answers, confirm it here (no SMS is sent).</span>
+        <button class="btn plain">The number is theirs</button>
+      </form>
+      {% endif %}</td></tr>
     <tr><th>Official list</th><td>
       {% if v.registry_entry and not entry_in_scope %}
         <span class="tag amber">{{ v.get_registry_match_display }}</span> on the list of a town outside your area: {{ v.registry_entry.municipality.name }}, {{ v.registry_entry.municipality.province }}. You may send this case up.

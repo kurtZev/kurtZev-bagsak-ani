@@ -208,6 +208,8 @@ def _act(request, pk):
             services.schedule_field_visit(v, request.user, data.get('visit_date'), data.get('notes', ''))
         elif action == 'FIELD_VISIT_DONE':
             services.record_field_visit(v, request.user, data.get('notes', ''))
+        elif action == 'PHONE_CONFIRMED':
+            services.confirm_phone(v, request.user, data.get('notes', ''))
         elif action in ('SEND_UP', 'SEND_TO_ADMIN'):
             services.send_up(v, request.user, data.get('notes', ''))
         else:
@@ -218,7 +220,7 @@ def _act(request, pk):
         messages.error(request, str(exc))
         return redirect(f'{_ns(request)}:detail', pk=pk)
     messages.success(request, 'Saved.')
-    if action in ('START_REVIEW', 'FIELD_VISIT', 'FIELD_VISIT_DONE'):
+    if action in ('START_REVIEW', 'FIELD_VISIT', 'FIELD_VISIT_DONE', 'PHONE_CONFIRMED'):
         return redirect(f'{_ns(request)}:detail', pk=pk)
     return redirect(f'{_ns(request)}:queue')
 

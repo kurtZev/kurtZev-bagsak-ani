@@ -10,7 +10,8 @@ from ..services import DECISIONS
 
 class ActionForm(forms.Form):
     action = forms.ChoiceField(choices=[(a, a) for a in (
-        'START_REVIEW', 'FIELD_VISIT', 'FIELD_VISIT_DONE', 'SEND_UP', 'SEND_TO_ADMIN', *DECISIONS,
+        'START_REVIEW', 'FIELD_VISIT', 'FIELD_VISIT_DONE', 'PHONE_CONFIRMED', 'SEND_UP', 'SEND_TO_ADMIN',
+        *DECISIONS,
     )])
     reason = forms.CharField(required=False, max_length=1000, widget=forms.Textarea(attrs={'rows': 2}))
     notes = forms.CharField(required=False, max_length=2000, widget=forms.Textarea(attrs={'rows': 2}))

@@ -39,9 +39,10 @@ class UserAdmin(BaseUserAdmin):
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
         (_('Personal info'), {'fields': ('name', 'phone', 'profile_image', 'role')}),
-        # Read-only: set only when Firebase Phone Authentication verified the
-        # number (/api/auth/firebase/phone/verify/).
-        (_('Phone verification'), {'fields': ('phone_verified', 'phone_verified_at', 'firebase_uid')}),
+        # Staff tick "phone verified" after calling or meeting the person
+        # (there is no paid SMS check). The time is filled in on save.
+        (_('Phone verification'), {'fields': ('phone_verified', 'phone_verified_at')}),
+        (_('Sign-in links'), {'fields': ('supabase_uid', 'firebase_uid')}),
         (
             _('Permissions'),
             {
@@ -59,7 +60,7 @@ class UserAdmin(BaseUserAdmin):
     )
 
     readonly_fields = (
-        'created_at', 'updated_at', 'last_login', 'phone_verified', 'phone_verified_at', 'firebase_uid',
+        'created_at', 'updated_at', 'last_login', 'phone_verified_at', 'firebase_uid', 'supabase_uid',
     )
 
     add_fieldsets = (
@@ -71,3 +72,14 @@ class UserAdmin(BaseUserAdmin):
             },
         ),
     )
+
+    def save_model(self, request, obj, form, change):
+        from django.utils import timezone
+
+        if 'phone_verified' in form.changed_data:
+            if obj.phone_verified and obj.phone:
+                obj.phone_verified_at = timezone.now()
+            else:
+                obj.phone_verified = False
+                obj.phone_verified_at = None
+        super().save_model(request, obj, form, change)

@@ -314,6 +314,26 @@ def record_field_visit(verification, actor, note=''):
 
 
 @transaction.atomic
+def confirm_phone(verification, actor, note=''):
+    """
+    The office called or met the producer and confirms the account's mobile
+    number is theirs. This is BagsakAni's phone check: no paid SMS is sent.
+    """
+    v = _lock(verification)
+    role = actor_role_for(actor, v)
+    user = type(v.user).objects.select_for_update().get(pk=v.user_id)
+    if not user.phone:
+        raise InvalidAction('This account has no mobile number yet. Ask the producer to add it in the app.')
+    if user.phone_verified:
+        raise InvalidAction('This mobile number is already confirmed.')
+    user.phone_verified = True
+    user.phone_verified_at = timezone.now()
+    user.save(update_fields=['phone_verified', 'phone_verified_at', 'updated_at'])
+    _log(v, actor, role, 'PHONE_CONFIRMED', v.status, f'{user.phone[-4:].rjust(len(user.phone), "*")} {note}'.strip())
+    return v
+
+
+@transaction.atomic
 def send_up(verification, actor, note=''):
     """The office the case sits with passes it to the next level (PAO, then the admin)."""
     v = _lock(verification)
