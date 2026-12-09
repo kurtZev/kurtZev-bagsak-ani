@@ -61,7 +61,7 @@ def record_agent_earnings_for_order(order, now=None):
     for seller, goods_total in per_seller.items():
         if goods_total <= ZERO:
             continue
-        link = AgentFarmerLink.objects.select_for_update().select_related('agent').filter(seller=seller).first()
+        link = AgentFarmerLink.objects.select_for_update(of=('self',)).select_related('agent').filter(seller=seller).first()
         if link is None or not link.agent.is_active:
             continue
         agent = link.agent

@@ -283,6 +283,12 @@ class ExistingAccountMigrationTests(APITestCase):
         juan_order = Order.objects.filter(user=juan).first() or Order.objects.first()
         Dispute.objects.create(order=juan_order, buyer=juan, reason='OTHER', resolved_by=juan, status='REJECTED',
                                photo=SimpleUploadedFile('p.jpg', b'x', content_type='image/jpeg'))
+        from market.models import WoWFundEntry
+        from products.models import ProductPriceChange
+        ProductPriceChange.objects.create(product=Product.objects.first(), kind='PRICE', old_price=Decimal('1'),
+                                          new_price=Decimal('2'), changed_by=juan)
+        WoWFundEntry.objects.create(area_name='Fixture', order=juan_order, buyer=juan, goods_amount=Decimal('100'),
+                                    share_percent=Decimal('2'), amount=Decimal('2'), idempotency_key='fixture-wow')
 
     def ownership(self):
         """{'app.Model.field': sorted pks of rows pointing at Juan} for every relation."""
