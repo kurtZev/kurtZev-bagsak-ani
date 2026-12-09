@@ -10,3 +10,12 @@ def cash_commission_on_complete(sender, instance, **kwargs):
         from .commission import record_cash_commission
 
         record_cash_commission(instance)
+
+
+@receiver(post_save, sender='market.ReliabilityEvent', dispatch_uid='market_seller_pause_check')
+def reliability_event_added(sender, instance, created, **kwargs):
+    if created:
+        from .sellers import FAILURE_KINDS, check_pause
+
+        if instance.kind in FAILURE_KINDS:
+            check_pause(instance.seller)

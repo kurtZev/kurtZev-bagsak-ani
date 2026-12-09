@@ -152,6 +152,9 @@ class AccountDeletionTests(TestCase):
     def test_deleting_an_account_stops_needs_and_holds(self):
         from datetime import timedelta
 
+        from market.testing import relax_trust
+
+        relax_trust()
         from django.utils import timezone
 
         from accounts.deletion import AccountDeletionRefused, delete_account

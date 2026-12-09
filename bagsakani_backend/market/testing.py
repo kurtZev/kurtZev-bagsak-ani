@@ -43,3 +43,12 @@ def product(seller_profile, com, qty='50', price='60.00', unit=None, **kw):
         quantity=Decimal(qty), unit=unit or com.default_unit,
         latitude=seller_profile.latitude, longitude=seller_profile.longitude, **kw,
     )
+
+
+def relax_trust(level='NEW'):
+    """For tests about something else: a new buyer may pay cash for any size and reserve without a deposit."""
+    from market.models import TrustLevelRule
+
+    TrustLevelRule.objects.update_or_create(level=level, defaults=dict(
+        may_order=True, cod_allowed=True, cod_limit=Decimal('100000'), open_order_limit=50,
+        hold_needs_deposit=False, others_need_prepay=False))

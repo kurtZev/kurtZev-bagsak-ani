@@ -68,6 +68,10 @@ def _base_body(order, seller, items):
     cod = Decimal('0')
     if order.payment_method == Order.PaymentMethod.COD:
         cod = subtotal + (order.shipping_fee if single_seller else Decimal('0'))
+        # A reservation / pre-order deposit BagsakAni holds is not collected again.
+        escrow = getattr(order, 'escrow', None) if hasattr(order, 'escrow') else None
+        if escrow is not None and single_seller:
+            cod = max(Decimal('0'), cod - escrow.deposit_applied)
     body = {
         'requested_by': requester_id(seller),
         'pickup_name': seller.shop_name, 'pickup_phone': seller.phone or '',
@@ -151,6 +155,7 @@ def book_for(order, seller, mode):
         order=order, seller=seller, mode=mode, delivery_id=data.get('delivery_id') or data.get('id'),
         status=data.get('status') or 'requested', tracking_url=data.get('tracking_url') or '',
         quoted_fare=data.get('quoted_fare'),
+        delivery_pin=str(((data.get('proof') or {}).get('delivery_pin')) or '')[:8],
     )
     return booking, True
 
@@ -207,6 +212,13 @@ def apply_event(event, notification_id=None):
         if new in ('picked_up', 'delivered') and order.status == Order.Status.TO_SHIP:
             order.status = Order.Status.TO_RECEIVE
             order.save(update_fields=['status', 'updated_at'])
+        if new == 'delivered':
+            # The complaint window (and the farmer's payout clock) starts at hand-over.
+            from escrow.services import goods_arrived
+
+            goods_arrived(order, booking.last_event_at)
+    if new == 'failed':
+        _buyer_no_show(booking)
     if new in ('failed', 'cancelled', 'unavailable'):
         try:
             from notifications.services import NotificationService
@@ -219,3 +231,27 @@ def apply_event(event, notification_id=None):
         except Exception:
             logger.exception('delivery notification failed')
     return 'ok'
+
+
+def _buyer_no_show(booking):
+    """
+    The rider could not hand it over because of the buyer (not reachable,
+    refused, fake address): a no-show. The goods go back to the farmer, the
+    no-show fee comes from what was paid (rider: the delivery fee for the
+    wasted trip). If another farmer's part of the same order was already
+    delivered, only the no-show is counted; staff settle the money.
+    """
+    from market import noshow, trust
+    from market.models import NoShowEvent
+
+    if not noshow.is_buyer_no_show_reason(booking.failure_reason):
+        return None
+    order = booking.order
+    key = f'delivery:{booking.delivery_id or booking.pk}:failed'
+    note = f'Delivery failed: {booking.failure_reason}'[:255]
+    if DeliveryBooking.objects.filter(order=order, status='delivered').exclude(pk=booking.pk).exists():
+        return trust.record_no_show(order.user, NoShowEvent.Kind.DELIVERY_FAILED, key, order=order, note=note)
+    try:
+        return noshow.order_no_show(order, NoShowEvent.Kind.DELIVERY_FAILED, key, note=note, rider_trip=True)
+    except noshow.NoShowError:
+        return None

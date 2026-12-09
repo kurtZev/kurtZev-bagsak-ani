@@ -90,6 +90,7 @@ INSTALLED_APPS = [
     'reservations',
     'delivery_link',
     'prices',
+    'escrow',
 ]
 
 MIDDLEWARE = [
@@ -107,6 +108,8 @@ MIDDLEWARE = [
     'ai_services.language.AppLanguageMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Optional X-Device-Id from the app, for staff abuse signals only.
+    'market.abuse.DeviceIdMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -986,6 +989,17 @@ SELLER_PLANS_ENABLED = os.getenv('SELLER_PLANS_ENABLED', 'False').lower() in ('t
 BAGSAKANI_DELIVERY_URL = os.getenv('BAGSAKANI_DELIVERY_URL', '')
 BAGSAKANI_DELIVERY_KEY = os.getenv('BAGSAKANI_DELIVERY_KEY', '')
 BAGSAKANI_DELIVERY_WEBHOOK_SECRET = os.getenv('BAGSAKANI_DELIVERY_WEBHOOK_SECRET', '')
+
+# PayMongo (escrow app). No secret key = online payment "not available yet".
+PAYMONGO_SECRET_KEY = os.getenv('PAYMONGO_SECRET_KEY', '')
+PAYMONGO_WEBHOOK_SECRET = os.getenv('PAYMONGO_WEBHOOK_SECRET', '')
+# Where PayMongo sends the buyer back (the app's deep link / web page); blank = PayMongo's own page.
+PAYMONGO_RETURN_URL = os.getenv('PAYMONGO_RETURN_URL', '')
+# Rider "could not deliver" reasons that count as the buyer's no-show (lower-case substrings).
+NO_SHOW_FAILURE_REASONS = [
+    'not reachable', 'refused', 'wrong / unsafe address', 'not home', 'no show', 'no-show',
+    'hindi makontak', 'tinanggihan', 'mali / delikadong address', 'wala sa bahay',
+]
 
 # Where BagsakAni is open, as PSGC prefixes ("06" a region, "06300" a
 # province, "0630002" a town), comma-separated. Empty = everywhere.

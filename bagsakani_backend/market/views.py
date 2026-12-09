@@ -131,4 +131,52 @@ class SellerBalanceView(APIView):
             return Response({'balance': '0.00', 'entries': []})
         entries = SellerBalanceEntry.objects.filter(seller=seller).select_related('order')[:100]
         total = SellerBalanceEntry.objects.filter(seller=seller).aggregate(s=Sum('amount'))['s'] or Decimal('0.00')
-        return Response({'balance': str(Decimal(total).quantize(Decimal('0.01'))), 'entries': BalanceEntrySerializer(entries, many=True).data})
+        # Online sales BagsakAni still holds until the buyer has the goods.
+        from escrow.models import OrderEscrow
+        from orders.models import OrderItem
+
+        held = OrderItem.objects.filter(
+            seller=seller, order__escrow__state=OrderEscrow.State.PAID_HELD, order__payment_method='ONLINE',
+        ).aggregate(s=Sum('seller_net'))['s'] or Decimal('0.00')
+        from .sellers import is_paused
+
+        return Response({
+            'balance': str(Decimal(total).quantize(Decimal('0.01'))),
+            'held': str(Decimal(held).quantize(Decimal('0.01'))),
+            'listings_paused': is_paused(seller),
+            'entries': BalanceEntrySerializer(entries, many=True).data,
+        })
+
+
+class TrustView(APIView):
+    """GET /api/market/trust/ : what this buyer may do without paying first, in plain words."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from .trust import summary
+
+        return Response(summary(request.user))
+
+
+class SellerOrderNoShowView(APIView):
+    """POST /api/market/orders/<id>/no-show/ {note?} : the farmer waited at pickup / meet-up; nobody came."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, id):
+        from django.shortcuts import get_object_or_404
+
+        from orders.models import Order
+
+        from .noshow import NoShowError, seller_marks_no_show
+
+        seller = getattr(request.user, 'seller_profile', None)
+        if seller is None:
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        order = get_object_or_404(Order, pk=id)
+        try:
+            seller_marks_no_show(order, seller, str(request.data.get('note', ''))[:200])
+        except NoShowError as e:
+            return Response({'detail': e.message}, status=e.status)
+        order.refresh_from_db()
+        return Response({'order_id': order.pk, 'status': order.status, 'cancelled_by': order.cancelled_by,
+                         'message': 'Noted. The goods are back in your stock.'})

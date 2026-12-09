@@ -81,11 +81,16 @@ class NeedDecideView(APIView):
             need, order = need_actions.decide(need, s.validated_data['choice'], s.validated_data)
         except need_actions.NeedActionError as e:
             return Response({'detail': e.message, 'field': e.field}, status=status.HTTP_409_CONFLICT)
-        return Response({
+        body = {
             'need': NeedSerializer(need, context={'request': request}).data,
             'order_id': order.pk if order else None,
             'order_number': order.order_number if order else None,
-        })
+        }
+        if order is not None and order.status == order.Status.TO_PAY:
+            from orders.views import OrderListCreateView
+
+            body['payment'] = OrderListCreateView._start_payment(order)
+        return Response(body)
 
 
 class NeedCancelView(APIView):

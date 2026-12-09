@@ -28,6 +28,7 @@ def _order_fields(need, data):
     )
     fields = {
         'payment_method': data.get('payment_method') or Order.PaymentMethod.COD,
+        'for_someone_else': bool(data.get('for_someone_else')),
         'transaction_method': method,
         'recipient_name': data.get('recipient_name') or need.buyer.name,
         'recipient_phone': data.get('recipient_phone') or (need.buyer.phone or ''),

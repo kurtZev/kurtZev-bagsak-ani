@@ -8,7 +8,7 @@ from unittest import mock
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from market.testing import HERE, commodity, product, seller, user
+from market.testing import HERE, commodity, product, relax_trust, seller, user
 from orders.models import Order
 
 from .models import DeliveryBooking
@@ -53,6 +53,7 @@ class FakeDelivery:
 class DeliveryBase(TestCase):
 
     def setUp(self):
+        relax_trust()
         self.fish = commodity('bangus', 'Bangus', needs_cold_chain=True, sector='FISHERIES', group='fish')
         self.farmer = seller('fisher@d.test')
         self.p = product(self.farmer, self.fish, qty='30', price='180.00')

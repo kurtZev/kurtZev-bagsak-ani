@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from market.models import BuyerProfile, MarketSettings, ReliabilityEvent, SellerBalanceEntry
-from market.testing import commodity, product, seller, user
+from market.testing import commodity, product, relax_trust, seller, user
 from orders.models import Order
 
 from . import services
@@ -22,6 +22,7 @@ def api(u):
 class HoldTests(TestCase):
 
     def setUp(self):
+        relax_trust()
         self.farmer = seller('farm@r.test')
         self.p = product(self.farmer, commodity(), qty='10', price='50.00')
         self.buyer = user('buyer@r.test')
@@ -60,16 +61,21 @@ class HoldTests(TestCase):
         self.assertEqual((hold.status, self.p.quantity), (Hold.Status.EXPIRED, Decimal('10.00')))
         self.assertEqual(BuyerProfile.for_user(self.buyer).no_show_count, 1)
 
-    def test_after_three_no_shows_reserving_needs_payment(self):
-        for _ in range(3):
+    def test_two_no_shows_need_a_deposit_three_pause_the_buyer(self):
+        from market import trust
+        from market.models import NoShowEvent
+
+        for _ in range(2):
             hold = services.create_hold(self.buyer, self.p.pk, '1')
             services.mark_no_show(hold)
+        self.assertEqual(trust.trust_for(self.buyer).level, 'RESTRICTED')
+        # Online payment is off in tests: a deposit cannot be paid, so reserving is refused (402).
         r = api(self.buyer).post('/api/reservations/holds/', {'product_id': self.p.pk, 'quantity': '1'}, format='json')
-        self.assertEqual((r.status_code, r.data['code']), (402, 'payment_required'))
-        r = api(self.buyer).post('/api/reservations/holds/', {'product_id': self.p.pk, 'quantity': '1',
-                                                               'payment_reference': '1234567890'}, format='json')
-        self.assertEqual(r.status_code, 201)
-        self.assertTrue(r.data['requires_payment'])
+        self.assertEqual((r.status_code, r.data['code'], r.data['reason']), (402, 'PAY_FIRST', 'hold_deposit'))
+        trust.record_no_show(self.buyer, NoShowEvent.Kind.PICKUP_NO_SHOW, 'x:3')
+        r = api(self.buyer).post('/api/reservations/holds/', {'product_id': self.p.pk, 'quantity': '1'}, format='json')
+        self.assertEqual((r.status_code, r.data['code']), (409, 'NOT_ALLOWED'))
+        self.assertTrue(BuyerProfile.for_user(self.buyer).blocked)
 
     def test_checkout_uses_the_held_stock_once(self):
         hold = services.create_hold(self.buyer, self.p.pk, '4')

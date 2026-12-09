@@ -139,11 +139,11 @@ class CartAPITestCase(APITestCase):
                 response = self.client.delete(url)
             self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED, f"Failed on {method} {url}")
 
-    def test_seller_role_access_restricted(self):
-        """Users with SELLER role are restricted from buyer cart operations."""
+    def test_seller_can_also_buy(self):
+        """One account has both sides: a seller can use the cart to buy."""
         self.auth_seller()
         response = self.client.get('/api/cart/')
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     # =========================================================================
     # 2. GET /api/cart/

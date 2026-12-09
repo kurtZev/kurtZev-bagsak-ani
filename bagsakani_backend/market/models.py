@@ -59,6 +59,29 @@ class MarketSettings(models.Model):
     weight_price = models.PositiveSmallIntegerField(default=10)
     weight_fair_share = models.PositiveSmallIntegerField(default=5)
 
+    # Payments and protection
+    online_payment_minutes = models.PositiveIntegerField(
+        default=30, help_text='An online order not paid in this time is cancelled and the stock comes back.')
+    complaint_window_hours = models.PositiveIntegerField(
+        default=24, help_text='The buyer may report bad produce this long after it arrives; the farmer is paid after.')
+    hold_deposit_percent = _pct('20.00')
+    hold_deposit_min = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('20.00'))
+    no_show_fee_percent = _pct('20.00')
+    # Trust levels
+    no_show_window_days = models.PositiveIntegerField(default=90)
+    regular_min_completed = models.PositiveSmallIntegerField(default=3)
+    trusted_min_completed = models.PositiveSmallIntegerField(default=10)
+    restricted_no_shows = models.PositiveSmallIntegerField(default=2)
+    blocked_no_shows = models.PositiveSmallIntegerField(default=3)
+    # Farmers
+    seller_pause_failures = models.PositiveSmallIntegerField(
+        default=3, help_text='This many upheld complaints / failed or cancelled orders pauses the listings for review.')
+    seller_pause_days = models.PositiveSmallIntegerField(default=30)
+    # Abuse signals (shown to staff, never block by themselves)
+    abuse_accounts_per_device = models.PositiveSmallIntegerField(default=3)
+    abuse_far_first_order_km = models.DecimalField(max_digits=6, decimal_places=1, default=Decimal('30.0'))
+    abuse_cancels_per_day = models.PositiveSmallIntegerField(default=3)
+
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -110,6 +133,14 @@ class BuyerProfile(models.Model):
     # Reservations not picked up / paid in time. After MarketSettings.no_show_limit
     # the buyer must pay to reserve.
     no_show_count = models.PositiveSmallIntegerField(default=0)
+    # Staff: a verified business (hotel, school...) may get a set trust level.
+    business_verified = models.BooleanField(default=False)
+    trust_override = models.CharField(max_length=10, blank=True, default='',
+                                      help_text='Staff-set trust level; blank = computed.')
+    blocked = models.BooleanField(default=False, db_index=True)
+    blocked_reason = models.CharField(max_length=255, blank=True, default='')
+    # No-shows before this moment no longer count (set when staff unblock).
+    trust_reset_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -153,6 +184,7 @@ class ReliabilityEvent(models.Model):
 
     class Kind(models.TextChoices):
         PREORDER_FAILED = 'PREORDER_FAILED', 'Could not deliver a pre-order'
+        COMPLAINT_UPHELD = 'COMPLAINT_UPHELD', 'Buyer complaint upheld (bad produce)'
         OFFER_DECLINED = 'OFFER_DECLINED', 'Declined a match'
         OFFER_IGNORED = 'OFFER_IGNORED', 'Did not answer a match'
         ORDER_CANCELLED = 'ORDER_CANCELLED', 'Cancelled an order'
@@ -174,6 +206,9 @@ class SellerBalanceEntry(models.Model):
     class Kind(models.TextChoices):
         COMMISSION_DEBIT = 'COMMISSION_DEBIT', 'Commission on a cash sale'
         DEPOSIT_CREDIT = 'DEPOSIT_CREDIT', 'Pre-order deposit kept for the farmer'
+        SALE_CREDIT = 'SALE_CREDIT', 'Online sale released to the farmer (after 5%)'
+        NO_SHOW_FEE = 'NO_SHOW_FEE', 'No-show fee for goods that came back'
+        PAYOUT = 'PAYOUT', 'Paid out to the farmer'
         SETTLEMENT = 'SETTLEMENT', 'Settled'
         ADJUSTMENT = 'ADJUSTMENT', 'Adjustment by staff'
 
@@ -190,3 +225,97 @@ class SellerBalanceEntry(models.Model):
     class Meta:
         ordering = ['-created_at', '-id']
         verbose_name_plural = 'Seller balance entries'
+
+
+class TrustLevel(models.TextChoices):
+    NEW = 'NEW', 'New buyer'
+    REGULAR = 'REGULAR', 'Regular buyer'
+    TRUSTED = 'TRUSTED', 'Trusted buyer'
+    RESTRICTED = 'RESTRICTED', 'Pay first'
+    BLOCKED = 'BLOCKED', 'Paused'
+
+
+class TrustLevelRule(models.Model):
+    """What each trust level may do. One row per level; staff edit them in admin."""
+    level = models.CharField(max_length=10, choices=TrustLevel.choices, unique=True)
+    may_order = models.BooleanField(default=True)
+    cod_allowed = models.BooleanField(default=True)
+    cod_limit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('500.00'),
+                                    help_text='Largest cash-on-delivery order.')
+    open_order_limit = models.PositiveSmallIntegerField(default=2)
+    hold_needs_deposit = models.BooleanField(default=True)
+    others_need_prepay = models.BooleanField(
+        default=True, help_text='Orders delivered to someone else must be paid online first.')
+
+    class Meta:
+        ordering = ['level']
+
+    def __str__(self):
+        return self.get_level_display()
+
+
+class NoShowEvent(models.Model):
+    """A buyer who was not there, refused the goods, or a confirmed prank."""
+
+    class Kind(models.TextChoices):
+        DELIVERY_FAILED = 'DELIVERY_FAILED', 'Not there / refused at delivery'
+        PICKUP_NO_SHOW = 'PICKUP_NO_SHOW', 'Did not come to pick up'
+        HOLD_NO_SHOW = 'HOLD_NO_SHOW', 'Reserved and did not come'
+        PRANK_CONFIRMED = 'PRANK_CONFIRMED', 'Prank order confirmed by staff'
+
+    buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='no_show_events')
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    order = models.ForeignKey('orders.Order', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    note = models.CharField(max_length=255, blank=True, default='')
+    # One event per order / hold / delivery, so a repeated webhook never counts twice.
+    key = models.CharField(max_length=120, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class SellerPause(models.Model):
+    """A farmer whose listings are hidden until staff review (too many failures)."""
+    seller = models.OneToOneField('sellers.SellerProfile', on_delete=models.CASCADE, related_name='market_pause')
+    active = models.BooleanField(default=True, db_index=True)
+    reason = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='+')
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_note = models.CharField(max_length=255, blank=True, default='')
+
+
+class DeviceSighting(models.Model):
+    """Which accounts used which phone (hashed X-Device-Id). For abuse signals only."""
+    device_hash = models.CharField(max_length=64, db_index=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='device_sightings')
+    first_seen = models.DateTimeField(auto_now_add=True)
+    last_seen = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['device_hash', 'user'], name='one_sighting_per_device_user')]
+
+
+class AbuseSignal(models.Model):
+    """Something staff should look at. Never blocks anyone by itself."""
+
+    class Kind(models.TextChoices):
+        SHARED_DEVICE = 'SHARED_DEVICE', 'Many accounts on one phone'
+        FAR_FIRST_ORDER = 'FAR_FIRST_ORDER', 'First order delivered far from the usual place'
+        MANY_CANCELS = 'MANY_CANCELS', 'Many cancellations in one day'
+        NO_SHOW = 'NO_SHOW', 'Buyer no-show'
+
+    kind = models.CharField(max_length=16, choices=Kind.choices, db_index=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='abuse_signals')
+    detail = models.JSONField(default=dict, blank=True)
+    key = models.CharField(max_length=120, unique=True)
+    reviewed = models.BooleanField(default=False, db_index=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='+')
+    review_note = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['reviewed', '-created_at']

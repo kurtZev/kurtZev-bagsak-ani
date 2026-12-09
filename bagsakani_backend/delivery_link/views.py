@@ -25,6 +25,24 @@ def booking_json(b):
     }
 
 
+def pin_json(order, booking):
+    """
+    For the buyer only. Ordered for someone else: the PIN is for the
+    recipient, so the app offers a ready text message to send it from the
+    buyer's own phone (no paid SMS) instead of showing the code.
+    """
+    from urllib.parse import quote
+
+    if not booking.delivery_pin or not booking.is_live:
+        return {'pin': None, 'pin_for': None, 'pin_sms_link': ''}
+    if order.for_someone_else:
+        body = (f'BagsakAni: your order {order.order_number} is coming. Give this code to the rider '
+                f'when you receive it: {booking.delivery_pin}')
+        return {'pin': None, 'pin_for': 'recipient', 'recipient_name': order.recipient_name,
+                'pin_sms_link': f'sms:{order.recipient_phone}?body={quote(body)}'}
+    return {'pin': booking.delivery_pin, 'pin_for': 'buyer', 'pin_sms_link': ''}
+
+
 def _call(fn):
     try:
         return fn()
@@ -95,7 +113,8 @@ class OrderDeliveriesView(APIView):
             if seller is None or not order.items.filter(seller=seller).exists():
                 return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
             qs = qs.filter(seller=seller)
-        return Response([booking_json(b) for b in qs])
+            return Response([booking_json(b) for b in qs])
+        return Response([dict(booking_json(b), **pin_json(order, b)) for b in qs])
 
 
 class DeliveryCancelView(APIView):

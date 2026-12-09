@@ -467,6 +467,12 @@ class SellerRegistrationSerializer(
             raise serializers.ValidationError(
                 "You are already an approved seller with an active seller profile."
             )
+        # A pending application is being checked (by the town MAO or an admin);
+        # it must not change underneath the reviewer. Reapply after a decision.
+        if existing and existing.status == SellerProfile.Status.PENDING:
+            raise serializers.ValidationError(
+                "Your application is already being checked. You can apply again only if it is turned down."
+            )
 
         return attrs
 

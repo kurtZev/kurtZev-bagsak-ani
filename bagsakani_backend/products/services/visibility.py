@@ -69,8 +69,14 @@ def fresh_and_allowed(queryset):
 
 
 def publicly_listed(queryset):
-    """Available products buyers may browse, search, order and be notified about."""
-    return within_plan_limit(fresh_and_allowed(queryset.filter(is_available=True)))
+    """
+    Available products buyers may browse, search, order and be notified about:
+    fresh (not expired), allowed by the commodity's sale rule, and not from a
+    farmer paused for review (market.SellerPause).
+    """
+    return within_plan_limit(
+        fresh_and_allowed(queryset.filter(is_available=True)).exclude(seller__market_pause__active=True)
+    )
 
 
 def is_publicly_listed(product):

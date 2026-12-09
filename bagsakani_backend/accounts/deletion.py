@@ -92,6 +92,18 @@ def check_can_delete(user):
             'for the harvest before deleting your account.',
             'ACTIVE_PREORDERS',
         )
+    from escrow.models import Dispute, Refund
+
+    if Refund.objects.filter(buyer=user).exclude(status=Refund.Status.SUCCEEDED).exists():
+        raise AccountDeletionRefused(
+            'BagsakAni is still sending money back to you. Wait for the refund before deleting your account.',
+            'REFUND_PENDING',
+        )
+    if Dispute.objects.filter(buyer=user, status=Dispute.Status.OPEN).exists():
+        raise AccountDeletionRefused(
+            'BagsakAni is still checking a problem you reported. Wait for the answer before deleting your account.',
+            'OPEN_DISPUTE',
+        )
 
 
 def _delete_file(field):
@@ -183,8 +195,11 @@ def delete_account(user):
         for need in Need.objects.filter(buyer=user, status__in=Need.LIVE_STATUSES):
             cancel_need(need, stop_series=True)
         Need.objects.filter(buyer=user).update(address='', latitude=None, longitude=None, notes='')
-        for hold in Hold.objects.filter(buyer=user, status=Hold.Status.ACTIVE):
+        for hold in Hold.objects.filter(buyer=user, status__in=[Hold.Status.ACTIVE, Hold.Status.AWAITING_DEPOSIT]):
             cancel_hold(hold)
+        # Which phones the account used (abuse signals) is personal data.
+        from market.models import DeviceSighting
+        DeviceSighting.objects.filter(user=user).delete()
         # Both directions: nobody follows a deleted account, and it follows nobody.
         Follow.objects.filter(Q(follower=user) | Q(following=user)).delete()
         EmailVerificationCode.objects.filter(email__iexact=old_email).delete()

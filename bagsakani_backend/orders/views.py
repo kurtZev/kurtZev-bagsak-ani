@@ -65,21 +65,40 @@ class OrderListCreateView(generics.ListCreateAPIView):
             import logging
             logging.getLogger(__name__).warning(f"Could not clear purchased cart items: {e}")
 
-        # Trigger push notifications to sellers
-        try:
-            from notifications.services import NotificationService
-            NotificationService.notify_order_placed(order)
-        except Exception as e:
-            import logging
-            logging.getLogger(__name__).error(f"Error triggering new order notification: {e}")
+        # Online orders: the farmer hears about it once PayMongo confirms the payment.
+        payment = None
+        if order.status == Order.Status.TO_PAY:
+            payment = self._start_payment(order)
+        else:
+            # Trigger push notifications to sellers
+            try:
+                from notifications.services import NotificationService
+                NotificationService.notify_order_placed(order)
+            except Exception as e:
+                import logging
+                logging.getLogger(__name__).error(f"Error triggering new order notification: {e}")
 
-        return Response(
-            {
-                "message": "Order placed successfully!",
-                "order": OrderSerializer(order, context={'request': request}).data
-            },
-            status=status.HTTP_201_CREATED
-        )
+        body = {
+            "message": "Order placed successfully!" if payment is None else "Pay now to confirm your order.",
+            "order": OrderSerializer(order, context={'request': request}).data,
+        }
+        if payment is not None:
+            body["payment"] = payment
+        return Response(body, status=status.HTTP_201_CREATED)
+
+    @staticmethod
+    def _start_payment(order):
+        """Opens the PayMongo page. If it cannot open now the order waits; the app retries checkout."""
+        from escrow import client
+        from escrow.services import EscrowError, ensure_order_checkout, payment_json
+
+        try:
+            p = ensure_order_checkout(order)
+        except (client.PaymentUnavailable, client.PaymentError, EscrowError) as e:
+            return {'status': 'NOT_STARTED', 'checkout_url': '',
+                    'detail': getattr(e, 'message', 'Could not open the payment page. Try again.'),
+                    'retry_url': f'/api/payments/orders/{order.pk}/checkout/'}
+        return payment_json(p) if p is not None else {'status': 'PAID', 'checkout_url': ''}
 
     @staticmethod
     def _clear_purchased_cart_items(user, order):
@@ -215,8 +234,17 @@ class OrderCancelView(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-            order.status = Order.Status.CANCELLED
-            order.save(update_fields=['status', 'updated_at'])
+            from escrow.services import refund_cancelled_order
+            from .stock import cancel
+
+            cancel(order, Order.CancelledBy.BUYER)
+            refund_cancelled_order(order, 'Cancelled by the buyer before it was sent.')
+
+        try:
+            from market.abuse import check_many_cancels
+            check_many_cancels(request.user)
+        except Exception:  # a staff signal never affects the buyer
+            pass
 
         # Trigger notification
         try:
@@ -594,7 +622,19 @@ class SellerOrderStatusUpdateView(APIView):
 
         serializer = OrderStatusUpdateSerializer(order, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        updated_order = serializer.save()
+        was = order.status
+        with transaction.atomic():
+            updated_order = serializer.save()
+            if updated_order.status == Order.Status.CANCELLED and was != Order.Status.CANCELLED:
+                # The farmer cancelled: the buyer gets every peso back and it counts against the farmer.
+                from escrow.services import refund_cancelled_order
+                from market.models import ReliabilityEvent
+
+                updated_order.cancelled_by = Order.CancelledBy.SELLER
+                updated_order.save(update_fields=['cancelled_by', 'updated_at'])
+                refund_cancelled_order(updated_order, 'Cancelled by the farmer.')
+                ReliabilityEvent.objects.create(seller=seller, kind=ReliabilityEvent.Kind.ORDER_CANCELLED,
+                                                note=f'order {updated_order.order_number}')
 
         # Trigger notification to buyer
         try:

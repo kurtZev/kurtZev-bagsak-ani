@@ -117,6 +117,7 @@ class OrderSerializer(serializers.ModelSerializer):
     )
     has_delivery_location = serializers.BooleanField(read_only=True)
     estimated_distance_km = serializers.SerializerMethodField()
+    money = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -145,11 +146,20 @@ class OrderSerializer(serializers.ModelSerializer):
             'estimated_distance_km',
             'tracking_number',
             'is_preorder',
+            'for_someone_else',
+            'cancelled_by',
+            'money',
             'items',
             'review_status',
             'created_at',
             'updated_at',
         ]
+
+    def get_money(self, obj):
+        """Held money for this order (escrow app), or None for a plain cash order."""
+        from escrow.services import order_money
+
+        return order_money(obj)
 
     def get_estimated_distance_km(self, obj):
         """
@@ -304,6 +314,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             'delivery_longitude',
             'delivery_notes',
             'delivery_instructions',
+            'for_someone_else',
             'items',
             'created_at',
         ]
@@ -318,11 +329,43 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
         ]
 
     def validate_payment_method(self, value):
+        if value == Order.PaymentMethod.ONLINE:
+            from escrow.services import online_available
+
+            if not online_available():
+                raise serializers.ValidationError(
+                    'Online payment is not available yet. Please choose cash on delivery.'
+                )
+            return value
         if value and value != Order.PaymentMethod.COD:
             raise serializers.ValidationError(
-                'Cash on Delivery is currently the only supported payment method.'
+                'Choose cash on delivery or online payment (QR Ph, GCash, Maya).'
             )
         return value or Order.PaymentMethod.COD
+
+    def _estimated_total(self, resolved, transaction_method):
+        from products.services.pricing import quote
+
+        total = sum((quote(line['product'], line['variant'], line['quantity']).line_total for line in resolved),
+                    Decimal('0.00'))
+        if transaction_method == Order.TransactionMethod.DELIVERY:
+            total += DELIVERY_SHIPPING_FEE
+        return total
+
+    def _check_trust(self, attrs, resolved):
+        """Trust level (market.trust): 402 pay online first / 409 not now. Skipped for orders the system makes."""
+        if self.context.get('skip_trust'):
+            return
+        from market import trust
+
+        user = self.context['request'].user
+        method = attrs.get('payment_method') or Order.PaymentMethod.COD
+        trust.check_order(
+            user,
+            self._estimated_total(resolved, attrs['transaction_method']),
+            is_cod=method == Order.PaymentMethod.COD,
+            for_someone_else=bool(attrs.get('for_someone_else')),
+        )
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -429,6 +472,17 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                     )
                 })
 
+        # For someone else: the delivery PIN goes to that person, so their
+        # name and phone are needed whatever the hand-over.
+        if attrs.get('for_someone_else'):
+            if not (attrs.get('recipient_name') or '').strip():
+                raise serializers.ValidationError(
+                    {'recipient_name': 'Enter the name of the person who will receive it.'})
+            if len(''.join(ch for ch in (attrs.get('recipient_phone') or '') if ch.isdigit())) < 10:
+                raise serializers.ValidationError(
+                    {'recipient_phone': 'Enter the mobile number of the person who will receive it.'})
+
+        self._check_trust(attrs, resolved)
         attrs['resolved_items'] = resolved
         return attrs
 
@@ -489,10 +543,16 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             subtotal=subtotal.quantize(Decimal('0.01')),
             shipping_fee=shipping_fee,
             total_amount=(subtotal + shipping_fee).quantize(Decimal('0.01')),
-            status=Order.Status.PREORDER if is_preorder else Order.Status.TO_SHIP,
+            status=(
+                Order.Status.TO_PAY if validated_data.get('payment_method') == Order.PaymentMethod.ONLINE
+                else Order.Status.PREORDER if is_preorder else Order.Status.TO_SHIP
+            ),
             is_preorder=is_preorder,
             **validated_data
         )
+        if order.payment_method == Order.PaymentMethod.ONLINE:
+            from escrow.services import ensure_order_escrow
+            ensure_order_escrow(order)
 
         low_stock = []
         for product, variant, quantity, price in locked_lines:
@@ -536,6 +596,15 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
         transaction.on_commit(remind_low_stock)
         from market.commission import apply_to_order
         apply_to_order(order)
+
+        def flag_far_first_order():
+            from market.abuse import check_far_first_order
+            try:
+                check_far_first_order(order)
+            except Exception:  # pragma: no cover - a staff signal never affects the order
+                pass
+
+        transaction.on_commit(flag_far_first_order)
         return order
 
 
@@ -552,6 +621,17 @@ class OrderStatusUpdateSerializer(serializers.ModelSerializer):
         # a normal order can never be moved back into the pre-order state.
         if value == Order.Status.PREORDER and self.instance is not None and not self.instance.is_preorder:
             raise serializers.ValidationError('Only pre-orders can be in the pre-order state.')
+        # Money is confirmed by PayMongo only, never by a status change.
+        if value == Order.Status.TO_PAY:
+            raise serializers.ValidationError('Only the payment can change this.')
+        if self.instance is not None and self.instance.status == Order.Status.TO_PAY:
+            raise serializers.ValidationError('Wait until the buyer has paid online.')
+        # Held money is released when the buyer confirms (or 24 h after it arrives).
+        if (value == Order.Status.COMPLETED and self.instance is not None
+                and self.instance.payment_method == Order.PaymentMethod.ONLINE):
+            raise serializers.ValidationError(
+                'The buyer confirms they received it; if they do not, it completes by itself after the '
+                'complaint time.')
         return value
 
 

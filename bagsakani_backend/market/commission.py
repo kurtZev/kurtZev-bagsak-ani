@@ -77,6 +77,10 @@ def announce_order(order):
     """The same 'new order' push the cart checkout sends, for orders made by matching or reservations."""
     import logging
 
+    from orders.models import Order
+
+    if order.status == Order.Status.TO_PAY:
+        return  # told once PayMongo confirms the payment
     try:
         from notifications.services import NotificationService
 

@@ -23,6 +23,10 @@ class DeliveryBooking(models.Model):
     fare_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     rider = models.JSONField(null=True, blank=True)
     failure_reason = models.CharField(max_length=255, blank=True, default='')
+    # The 4-digit code the rider must type at hand-over. Only the person
+    # receiving it should know it (the buyer, or the recipient when ordered
+    # for someone else); riders and farmers never see it.
+    delivery_pin = models.CharField(max_length=8, blank=True, default='')
     last_event_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
