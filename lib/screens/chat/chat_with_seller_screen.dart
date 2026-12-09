@@ -213,10 +213,26 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   int? _historyCount;
   final Set<int> _arrived = {};
 
+  /// Null until known; false while phone numbers are hidden (no paid
+  /// order between the two yet).
+  bool? _contactsVisible;
+
   @override
   void initState() {
     super.initState();
     if (widget.showSuggestions) _loadSuggestions();
+    _loadContactsVisible();
+  }
+
+  Future<void> _loadContactsVisible() async {
+    final id = widget.conversationId;
+    if (id == null || id <= 0) return;
+    try {
+      final conv = await chatService.getConversation(id);
+      if (mounted) setState(() => _contactsVisible = conv.contactsVisible);
+    } catch (_) {
+      // The hint is optional; the chat works without it.
+    }
   }
 
   Future<void> _loadSuggestions() async {
@@ -648,7 +664,10 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                   top: BorderSide(color: AppColors.border, width: 0.8),
                 ),
               ),
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+              Row(
                 children: [
                   // 📷 Photo button (chat only sends photos, so a camera
                   // reads clearer than a paper clip)
@@ -727,6 +746,26 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                       ),
                     ),
                   ),
+                ],
+              ),
+              // Until the two have a paid order the server hides phone
+              // numbers in messages; say why, once, under the box.
+              if (_contactsVisible == false)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpace.xs),
+                  child: Row(
+                    children: [
+                      Icon(Icons.lock_outline_rounded, size: 16, color: AppColors.secondaryText),
+                      const SizedBox(width: AppSpace.xs),
+                      Expanded(
+                        child: Text(
+                          l10n.chatNumbersHiddenHint,
+                          style: TextStyle(fontSize: AppTextSize.small, color: AppColors.secondaryText),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 ],
               ),
             ),

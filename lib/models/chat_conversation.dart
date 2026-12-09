@@ -17,6 +17,10 @@ class ChatConversation {
   final int unreadCount;
   final DateTime updatedAt;
 
+  /// False until the two have a paid order together; until then the server
+  /// hides phone numbers and emails in messages.
+  final bool contactsVisible;
+
   ChatConversation({
     required this.id,
     required this.otherUserId,
@@ -33,6 +37,7 @@ class ChatConversation {
     this.latestMessageTime,
     this.unreadCount = 0,
     required this.updatedAt,
+    this.contactsVisible = true,
   });
 
   String get displayName => (shopName != null && shopName!.isNotEmpty) ? shopName! : otherUserName;
@@ -108,6 +113,7 @@ class ChatConversation {
       latestMessageTime: latestMessageTime,
       unreadCount: unreadCount,
       updatedAt: updatedAt,
+      contactsVisible: json['contacts_visible'] != false,
     );
   }
 }
