@@ -1,0 +1,11 @@
+# BagsakAni public images: serves the R2 bucket `bagsakani-media` (Cloudflare
+# account sptech.corp, 44842ed2...). Private files (IDs, RSBSA cards, chat
+# photos) live in `bagsakani-private` and are NEVER served here: the backend
+# hands out short-lived signed URLs for those.
+name = "bagsakani-media"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-01"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "bagsakani-media"

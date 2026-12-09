@@ -90,8 +90,60 @@ class SupabaseChatStorage(_SupabaseS3Storage):
     querystring_expire = settings.SUPABASE_CHAT_URL_EXPIRE_SECONDS
 
 
+# ==============================================================================
+# Cloudflare R2 (S3-compatible). Preferred when configured: 10 GB free, and
+# no charge for downloads, which matters for an image-heavy marketplace.
+#   R2_MEDIA_BUCKET   'bagsakani-media'   public, served by the Pages project
+#                     bagsakani-media (media_cdn/) at R2_MEDIA_BASE_URL
+#   R2_PRIVATE_BUCKET 'bagsakani-private' never public; IDs, RSBSA/FishR cards,
+#                     chat photos, all read through short-lived signed URLs
+# ==============================================================================
+class _R2Storage(S3Storage):
+    access_key = settings.R2_ACCESS_KEY_ID
+    secret_key = settings.R2_SECRET_ACCESS_KEY
+    endpoint_url = settings.R2_ENDPOINT
+    region_name = 'auto'
+    addressing_style = 'virtual'
+    signature_version = 's3v4'
+    default_acl = None
+    file_overwrite = False
+
+    def get_object_parameters(self, name):
+        # Same reason as the Supabase storage: Flutter labels every upload
+        # application/octet-stream; the extension was already validated.
+        params = super().get_object_parameters(name)
+        content_type, _ = mimetypes.guess_type(name)
+        if content_type and 'ContentType' not in params:
+            params['ContentType'] = content_type
+        return params
+
+
+class R2PublicStorage(_R2Storage):
+    """Public images. `.url` points at the media server, never at R2 itself."""
+    bucket_name = settings.R2_MEDIA_BUCKET
+    querystring_auth = False
+    custom_domain = urlparse(settings.R2_MEDIA_BASE_URL).netloc
+    url_protocol = 'https:'
+
+
+class R2VerificationStorage(_R2Storage):
+    bucket_name = settings.R2_PRIVATE_BUCKET
+    location = 'verifications'
+    querystring_auth = True
+    querystring_expire = settings.SUPABASE_VERIFICATION_URL_EXPIRE_SECONDS
+
+
+class R2ChatStorage(_R2Storage):
+    bucket_name = settings.R2_PRIVATE_BUCKET
+    location = 'chat'
+    querystring_auth = True
+    querystring_expire = settings.SUPABASE_CHAT_URL_EXPIRE_SECONDS
+
+
 def get_chat_storage():
     """Storage for chat.Message.image (private in production)."""
+    if getattr(settings, 'USE_R2_STORAGE', False):
+        return R2ChatStorage()
     if getattr(settings, 'USE_SUPABASE_STORAGE', False):
         return SupabaseChatStorage()
     return FileSystemStorage()
@@ -105,6 +157,8 @@ def get_verification_storage():
     until a file is actually accessed, and so migrations serialize a stable
     reference instead of a settings-dependent object.
     """
+    if getattr(settings, 'USE_R2_STORAGE', False):
+        return R2VerificationStorage()
     if getattr(settings, 'USE_SUPABASE_STORAGE', False):
         return SupabaseVerificationStorage()
     return FileSystemStorage()

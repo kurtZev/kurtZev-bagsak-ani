@@ -30,7 +30,7 @@ class Command(BaseCommand):
                             help='After a successful copy, delete the public object.')
 
     def handle(self, *args, apply=False, delete_public=False, **options):
-        if not getattr(settings, 'USE_SUPABASE_STORAGE', False):
+        if not (getattr(settings, 'USE_SUPABASE_STORAGE', False) or getattr(settings, 'USE_R2_STORAGE', False)):
             raise CommandError('Supabase Storage is not configured; local uploads need no move.')
         if delete_public and not apply:
             raise CommandError('--delete-public needs --apply.')

@@ -304,12 +304,33 @@ SUPABASE_STORAGE_CONFIGURED = bool(
     and SUPABASE_STORAGE_SECRET_KEY
 )
 
+# Cloudflare R2 (preferred when set; see config.storage_backends). The keys
+# come from an R2 API token scoped to the two BagsakAni buckets only.
+R2_ACCOUNT_ID = os.getenv('R2_ACCOUNT_ID', '')
+R2_ACCESS_KEY_ID = os.getenv('R2_ACCESS_KEY_ID', '')
+R2_SECRET_ACCESS_KEY = os.getenv('R2_SECRET_ACCESS_KEY', '')
+R2_ENDPOINT = f'https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com' if R2_ACCOUNT_ID else ''
+R2_MEDIA_BUCKET = os.getenv('R2_MEDIA_BUCKET', 'bagsakani-media')
+R2_PRIVATE_BUCKET = os.getenv('R2_PRIVATE_BUCKET', 'bagsakani-private')
+R2_MEDIA_BASE_URL = os.getenv('R2_MEDIA_BASE_URL', 'https://bagsakani-media.pages.dev')
+R2_STORAGE_CONFIGURED = bool(R2_ACCOUNT_ID and R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY)
+
 # Tests always use a throwaway local MEDIA_ROOT (see accounts/products
 # tests_*_image.py) regardless of whether Supabase is configured, so the
 # suite never makes network calls and stays hermetic.
-USE_SUPABASE_STORAGE = SUPABASE_STORAGE_CONFIGURED and 'test' not in sys.argv
+USE_R2_STORAGE = R2_STORAGE_CONFIGURED and 'test' not in sys.argv
+USE_SUPABASE_STORAGE = SUPABASE_STORAGE_CONFIGURED and not USE_R2_STORAGE and 'test' not in sys.argv
 
-if USE_SUPABASE_STORAGE:
+if USE_R2_STORAGE:
+    STORAGES = {
+        'default': {
+            'BACKEND': 'config.storage_backends.R2PublicStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+elif USE_SUPABASE_STORAGE:
     STORAGES = {
         'default': {
             'BACKEND': 'config.storage_backends.SupabasePublicStorage',
@@ -327,7 +348,7 @@ else:
             'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
         },
     }
-    if not SUPABASE_STORAGE_CONFIGURED and 'test' not in sys.argv:
+    if not SUPABASE_STORAGE_CONFIGURED and not R2_STORAGE_CONFIGURED and 'test' not in sys.argv:
         print(
             'WARNING: Supabase Storage is not configured (SUPABASE_URL / '
             'SUPABASE_S3_ENDPOINT / SUPABASE_STORAGE_ACCESS_KEY / '
