@@ -60,6 +60,18 @@ def preload_seller_stats(context, sellers):
         for s in missing:
             followers[s.pk] = counts.get(s.user_id, 0)
 
+    verified = context.setdefault('_seller_verified_sales_cache', {})
+    missing = [pk for pk in sellers if pk not in verified]
+    if missing:
+        from django.db.models import Count
+
+        from orders.models import Order, OrderItem
+
+        counts = dict(OrderItem.objects.filter(seller_id__in=missing, order__status=Order.Status.COMPLETED)
+                      .values('seller_id').annotate(n=Count('order_id', distinct=True)).values_list('seller_id', 'n'))
+        for pk in missing:
+            verified[pk] = counts.get(pk, 0)
+
     freshness = context.setdefault('_seller_freshness_cache', {})
     missing = [pk for pk in sellers if pk not in freshness]
     if missing:
