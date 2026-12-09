@@ -62,6 +62,7 @@ def _data():
     return data
 
 
+@lru_cache(maxsize=8192)  # pure: static data, frozen Area
 def normalise(name):
     """'Dueñas' -> 'duenas', 'Passi City' / 'City of Passi' -> 'passi'."""
     text = unicodedata.normalize('NFKD', name or '').encode('ascii', 'ignore').decode().lower()
@@ -117,6 +118,7 @@ def resolve_code(code):
     return area
 
 
+@lru_cache(maxsize=8192)  # pure: static data, frozen Area
 def find_province(name, region_code=''):
     """10-digit province code for a province name, or ''."""
     wanted = normalise(name)
@@ -128,6 +130,7 @@ def find_province(name, region_code=''):
     return ''
 
 
+@lru_cache(maxsize=8192)  # pure: static data, frozen Area
 def find_place(name, province_name='', region_code=''):
     """Area for a town/city name ('Passi City', 'Dueñas'), or None if unknown or ambiguous."""
     wanted = normalise(name)
