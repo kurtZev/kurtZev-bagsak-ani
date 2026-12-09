@@ -26,9 +26,9 @@ class Order(models.Model):
         GCASH = 'GCASH', _('GCash')
         MAYA = 'MAYA', _('Maya')
         BANK = 'BANK', _('Bank Transfer')
-        # Paid through PayMongo (QR Ph, GCash or Maya). BagsakAni holds the
+        # Paid to BagsakAni's account (GCash; PayMongo when it is on). BagsakAni holds the
         # money until the buyer has the goods (escrow app).
-        ONLINE = 'ONLINE', _('Online (QR Ph, GCash, Maya)')
+        ONLINE = 'ONLINE', _('Pay to account (GCash)')
 
     class CancelledBy(models.TextChoices):
         BUYER = 'BUYER', _('Buyer')

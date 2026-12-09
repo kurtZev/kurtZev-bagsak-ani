@@ -416,7 +416,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             return value
         if value and value != Order.PaymentMethod.COD:
             raise serializers.ValidationError(
-                'Choose cash on delivery or online payment (QR Ph, GCash, Maya).'
+                'Choose cash on delivery or pay to account (GCash).'
             )
         return value or Order.PaymentMethod.COD
 
