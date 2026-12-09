@@ -13,6 +13,7 @@ import '../../widgets/read_aloud_button.dart';
 import '../../widgets/state_view.dart';
 import '../../widgets/unit_picker.dart';
 import 'commodity_picker_screen.dart';
+import 'need_offers_screen.dart';
 
 /// "What I need": a buyer lists what they want, optionally ahead of time,
 /// and BagsakAni looks for farmers who have it. The list and the add flow
@@ -94,6 +95,22 @@ class _WhatINeedScreenState extends State<WhatINeedScreen> {
                             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
                         subtitle: Text(formatAmount(n.quantity, SaleUnit.of(n.unit).label)),
                         trailing: Text(_status(n.status)),
+                        onTap: n.id == null
+                            ? null
+                            : () async {
+                                final changed = await Navigator.of(context).push<bool>(
+                                  MaterialPageRoute(
+                                    builder: (_) => NeedOffersScreen(
+                                      needId: n.id!,
+                                      title: c?.displayName(lang) ?? n.commodityCode,
+                                      repository: _repo,
+                                    ),
+                                  ),
+                                );
+                                if (changed == true && mounted) {
+                                  setState(() => _future = _load());
+                                }
+                              },
                       ),
                     );
                   },

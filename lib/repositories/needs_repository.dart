@@ -52,24 +52,67 @@ class BuyerNeed {
       };
 }
 
-/// Buyer needs. STUB: the backend matching work is being built in parallel;
-/// the paths below are the planned ones and stage 2 confirms them:
-///   GET  /api/market/needs/        -> [BuyerNeed] (or {results: [...]})
-///   POST /api/market/needs/        <- BuyerNeed.toJson()
-/// Errors are passed on so the screen can say "could not load", never
-/// pretend there are no needs.
+/// One farmer's offer on a buyer's need.
+class MatchOffer {
+  final int id;
+  final String sellerName;
+  final String productName;
+  final double quantity;
+  final double unitPrice;
+  final String status;
+
+  const MatchOffer({
+    required this.id,
+    required this.sellerName,
+    required this.productName,
+    required this.quantity,
+    required this.unitPrice,
+    required this.status,
+  });
+
+  factory MatchOffer.fromJson(Map<String, dynamic> json) => MatchOffer(
+        id: int.tryParse('${json['id']}') ?? 0,
+        sellerName: (json['seller_name'] ?? json['shop_name'] ?? '').toString(),
+        productName: (json['product_name'] ?? '').toString(),
+        quantity: double.tryParse('${json['quantity'] ?? 0}') ?? 0,
+        unitPrice: double.tryParse('${json['unit_price'] ?? 0}') ?? 0,
+        status: (json['status'] ?? '').toString(),
+      );
+}
+
+class BuyerNeedDetail {
+  final BuyerNeed need;
+  final List<MatchOffer> offers;
+
+  const BuyerNeedDetail({required this.need, required this.offers});
+
+  factory BuyerNeedDetail.fromJson(Map<String, dynamic> json) => BuyerNeedDetail(
+        need: BuyerNeed.fromJson(json),
+        offers: [
+          for (final o in (json['offers'] as List? ?? const []))
+            if (o is Map) MatchOffer.fromJson(Map<String, dynamic>.from(o)),
+        ],
+      );
+}
+
+/// Buyer needs and farmer match offers (/api/matching/needs/).
 class NeedsRepository {
   NeedsRepository({ApiService? api}) : _api = api;
   final ApiService? _api;
 
   Future<List<BuyerNeed>> myNeeds() async {
-    final response = await (_api ?? ApiService()).get('/api/market/needs/');
+    final response = await (_api ?? ApiService()).get('/api/matching/needs/');
     final list = response is Map ? (response['results'] ?? const []) : response;
     return [for (final item in (list as List)) BuyerNeed.fromJson(Map<String, dynamic>.from(item as Map))];
   }
 
   Future<void> add(BuyerNeed need) async {
-    await (_api ?? ApiService()).post('/api/market/needs/', body: need.toJson());
+    await (_api ?? ApiService()).post('/api/matching/needs/', body: need.toJson());
+  }
+
+  Future<BuyerNeedDetail> needDetail(int needId) async {
+    final response = await (_api ?? ApiService()).get('/api/matching/needs/$needId/');
+    return BuyerNeedDetail.fromJson(Map<String, dynamic>.from(response as Map));
   }
 
   /// POST /api/matching/needs/{needId}/decide/
