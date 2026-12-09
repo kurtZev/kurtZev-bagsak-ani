@@ -13,6 +13,12 @@ from .testing import HERE, commodity, product, seller, user
 
 class CommissionTests(TestCase):
 
+    def setUp(self):
+        super().setUp()
+        from market.testing import use_rates_of_2026_11
+
+        use_rates_of_2026_11()
+
     def test_split_is_in_pesos(self):
         self.assertEqual(split(Decimal('1000')), (Decimal('5.00'), Decimal('50.00'), Decimal('950.00')))
         rate, commission, net = split('333.33')

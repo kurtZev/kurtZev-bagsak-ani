@@ -292,6 +292,9 @@ class AgreementFollowsSettingsTests(APITestCase):
     """Fees in Market settings are written into the agreement; a change makes a draft to publish."""
 
     def setUp(self):
+        from market.testing import use_rates_of_2026_11
+
+        use_rates_of_2026_11()
         from market.models import MarketSettings
 
         self.cfg = MarketSettings.get()

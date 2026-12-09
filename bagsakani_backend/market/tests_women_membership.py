@@ -87,6 +87,9 @@ class FakeWomen:
 class WomenTestCase(PurchaseFlowTestCase):
     def setUp(self):
         super().setUp()
+        from market.testing import use_rates_of_2026_11
+
+        use_rates_of_2026_11()
         cache.clear()
         self.women = FakeWomen()
         p = mock.patch('market.women_link.call', side_effect=self.women)

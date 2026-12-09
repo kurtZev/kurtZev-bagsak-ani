@@ -26,6 +26,9 @@ def near(km):
 class MatchingBase(TestCase):
 
     def setUp(self):
+        from market.testing import use_rates_of_2026_11
+
+        use_rates_of_2026_11()
         relax_trust()
         self.tomato = commodity('tomato', 'Tomato')
         self.buyer = user('buyer@m.test', name='Buyer')

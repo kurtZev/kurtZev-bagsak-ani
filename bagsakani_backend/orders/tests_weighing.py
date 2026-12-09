@@ -20,6 +20,12 @@ def _photo(name='scale.jpg'):
 
 class WeighAtPackingTests(PurchaseFlowTestCase):
 
+    def setUp(self):
+        super().setUp()
+        from market.testing import use_rates_of_2026_11
+
+        use_rates_of_2026_11()
+
     def _make_order(self, payment_method='COD', qty='2.00', unit='kg', price='100.00'):
         self.plain.unit = unit
         self.plain.price = Decimal(price)

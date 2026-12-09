@@ -22,6 +22,9 @@ def api(u):
 class HoldTests(TestCase):
 
     def setUp(self):
+        from market.testing import use_rates_of_2026_11
+
+        use_rates_of_2026_11()
         relax_trust()
         self.farmer = seller('farm@r.test')
         self.p = product(self.farmer, commodity(), qty='10', price='50.00')

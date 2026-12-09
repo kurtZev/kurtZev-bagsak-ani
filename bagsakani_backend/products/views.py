@@ -735,6 +735,18 @@ def _log_scan_failure(kind, user, exc, usage=None):
         kind, user.id, exc.code, _freshness_error_status(exc), getattr(usage, 'id', None))
 
 
+def _ai_freshness_off():
+    """Owner 2026-12-09: the AI freshness check is switched off (settings.AI_FRESHNESS_ENABLED)."""
+    from django.conf import settings as dj
+
+    if getattr(dj, 'AI_FRESHNESS_ENABLED', False):
+        return None
+    return Response({'code': 'AI_FRESHNESS_OFF',
+                     'detail': 'The photo freshness check is turned off for now. '
+                               'Add the harvest date so buyers know how fresh it is.'},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
 class ProductFreshnessScanView(APIView):
     """
     POST /api/products/freshness-scan/   (multipart: image)
@@ -758,6 +770,10 @@ class ProductFreshnessScanView(APIView):
     throttle_scope = 'freshness_check'
 
     def post(self, request):
+        off = _ai_freshness_off()
+        if off is not None:
+            return off
+
         def failure(exc, usage=None):
             _log_scan_failure('scan', request.user, exc, usage)
             return Response(
@@ -854,6 +870,9 @@ class ProductFreshnessCheckView(APIView):
     throttle_scope = 'freshness_check'
 
     def post(self, request, id):
+        off = _ai_freshness_off()
+        if off is not None:
+            return off
         try:
             product = Product.objects.select_related('seller', 'category').get(id=id)
         except Product.DoesNotExist:

@@ -25,6 +25,9 @@ def past_order(buyer, farm, p, state=Order.Status.COMPLETED, n=[0]):
 class SukiRuleTests(TestCase):
 
     def setUp(self):
+        from market.testing import use_rates_of_2026_11
+
+        use_rates_of_2026_11()
         relax_trust()
         self.farm = seller('farm@suki.test')
         self.other_farm = seller('other@suki.test')
@@ -80,6 +83,9 @@ class SukiRuleTests(TestCase):
 class SukiOrderTests(TestCase):
 
     def setUp(self):
+        from market.testing import use_rates_of_2026_11
+
+        use_rates_of_2026_11()
         relax_trust()
         relax_trust('REGULAR')
         self.farm = seller('farm2@suki.test')

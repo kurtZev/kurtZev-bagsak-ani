@@ -83,7 +83,12 @@ def own_vehicle_line(n):
 
 
 def summary(numbers):
-    return SUMMARY.format(own_vehicle_summary=own_vehicle_summary(numbers), **numbers)
+    text = SUMMARY.format(own_vehicle_summary=own_vehicle_summary(numbers), **numbers)
+    if not numbers.get('suki_orders'):
+        # One fee for every sale (owner 2026-12-09: keep the money simple).
+        text = text.replace(f" ({numbers['seller']}%, or {numbers['suki']}% when the buyer is your suki)",
+                            f" ({numbers['seller']}% on every sale)")
+    return text
 
 
 def content(numbers, replaces=None):

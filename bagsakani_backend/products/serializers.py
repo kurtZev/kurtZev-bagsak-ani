@@ -590,7 +590,10 @@ class ProductSerializer(serializers.ModelSerializer):
         # One check per product per response; it may look up the cover photo.
         cache = self.context.setdefault('_freshness_scan_cache', {})
         if obj.pk not in cache:
-            current = obj.has_current_freshness_scan
+            from django.conf import settings as dj
+
+            # AI check off (owner 2026-12-09): no percentage is shown at all.
+            current = getattr(dj, 'AI_FRESHNESS_ENABLED', False) and obj.has_current_freshness_scan
             if current and obj.ai_flagged and not self._viewer_sees_ai_doubt(obj):
                 current = False
             cache[obj.pk] = percentage_payload(obj.freshness_score if current else None) | {

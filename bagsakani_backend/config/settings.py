@@ -645,6 +645,11 @@ GEMINI_REQUEST_TIMEOUT_SECONDS = int(os.getenv('GEMINI_REQUEST_TIMEOUT_SECONDS',
 GEMINI_TOTAL_TIMEOUT_SECONDS = int(os.getenv('GEMINI_TOTAL_TIMEOUT_SECONDS', '90'))
 
 # Django, not Gemini, decides verification. Both must pass for FRESH.
+# Owner 2026-12-09: the AI photo freshness check is not accurate enough yet.
+# Off: the scan endpoints refuse (nothing charged, no Gemini call) and buyers
+# see no AI percentage; harvest date and best-before still show.
+# The existing freshness tests exercise the feature; tests_simple_money checks it off.
+AI_FRESHNESS_ENABLED = os.getenv('AI_FRESHNESS_ENABLED', 'true' if 'test' in sys.argv else 'false').strip().lower() in ('1', 'true', 'yes', 'on')
 FRESHNESS_MIN_SCORE = int(os.getenv('FRESHNESS_MIN_SCORE', '90'))
 FRESHNESS_MIN_CONFIDENCE = float(os.getenv('FRESHNESS_MIN_CONFIDENCE', '0.80'))
 # A confident score below this is recorded as NOT_FRESH instead of REVIEW.
