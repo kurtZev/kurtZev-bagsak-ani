@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>BagsakAni listens when you tap the microphone, so you can say a number or a product instead of typing.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>BagsakAni turns what you say into a number or a search, so you can speak instead of typing.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>BagSakAni uses your camera only when you tap "Take Photo" — to capture a product photo or your profile picture. Nothing is captured in the background.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

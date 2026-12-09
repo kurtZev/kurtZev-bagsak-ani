@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../config/feature_flags.dart';
+
 import '../screens/seller/subscription_screen.dart';
 import '../services/api_service.dart';
 import '../utils/subscription_errors.dart';
@@ -107,6 +109,8 @@ class UsageMeter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Plan limits are hidden while paid plans are off.
+    if (!FeatureFlags.subscriptions) return const SizedBox.shrink();
     final ratio = limit <= 0 ? 0.0 : (used / limit).clamp(0.0, 1.0);
     final full = limit > 0 && used >= limit;
     return Padding(
@@ -192,6 +196,8 @@ class LockedFeatureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No upsell while paid plans are off.
+    if (!FeatureFlags.subscriptions) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpace.lg),

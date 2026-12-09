@@ -8725,4 +8725,362 @@ class AppLocalizationsHil extends AppLocalizations {
   @override
   String get offlinePublishHint =>
       'Offline ka. I-save anay subong draft kag i-publish kon online ka na.';
+
+  @override
+  String get readAloud => 'Read to me';
+
+  @override
+  String get readAloudStop => 'Stop reading';
+
+  @override
+  String get readAloudSetting => 'Read-aloud button';
+
+  @override
+  String get readAloudSettingHint =>
+      'A speaker button on each screen reads the main words aloud.';
+
+  @override
+  String get readAloudSlow => 'Speak slowly';
+
+  @override
+  String get voiceInputUnavailable =>
+      'Voice input is not available on this phone. Please type instead.';
+
+  @override
+  String get voiceNumberNotHeard =>
+      'No number heard. Please try again or use the number pad.';
+
+  @override
+  String get voiceListening => 'Listening… tap to stop';
+
+  @override
+  String get voiceSpeak => 'Say it instead of typing';
+
+  @override
+  String get numberPadDelete => 'Delete';
+
+  @override
+  String get unitKg => 'kilo';
+
+  @override
+  String get unitSako => 'sack';
+
+  @override
+  String get unitKaing => 'basket';
+
+  @override
+  String get unitTali => 'bundle';
+
+  @override
+  String get unitPiece => 'piece';
+
+  @override
+  String get unitTray => 'tray';
+
+  @override
+  String get unitDozen => 'dozen';
+
+  @override
+  String get unitHead => 'head';
+
+  @override
+  String get unitBanyera => 'tub';
+
+  @override
+  String get unitCrate => 'crate';
+
+  @override
+  String get unitLiter => 'liter';
+
+  @override
+  String get sectorCrops => 'Crops';
+
+  @override
+  String get sectorFish => 'Fish';
+
+  @override
+  String get sectorLivestock => 'Livestock';
+
+  @override
+  String get pickWhatYouSell => 'What are you selling?';
+
+  @override
+  String get pickTapAPicture => 'Tap the picture of your product.';
+
+  @override
+  String get pickSearchHint => 'Search, or tap the microphone';
+
+  @override
+  String get pickCouldNotLoad => 'Could not load the product list';
+
+  @override
+  String get pickNothingFound => 'Nothing found. Try another word.';
+
+  @override
+  String get freshCaughtJustNow => 'Caught just now';
+
+  @override
+  String freshCaughtHoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Caught $count hours ago',
+      one: 'Caught 1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String freshCaughtDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Caught $count days ago',
+      one: 'Caught 1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get freshHarvestedToday => 'Harvested today';
+
+  @override
+  String get freshHarvestedYesterday => 'Harvested yesterday';
+
+  @override
+  String freshHarvestedDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Harvested $count days ago',
+      one: 'Harvested 1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickSellTitle => 'Sell';
+
+  @override
+  String get quickSellPosted => 'Posted! Buyers near you can see it now.';
+
+  @override
+  String get quickSellPhotoTitle => 'Take a photo';
+
+  @override
+  String get quickSellPhotoHelp =>
+      'Take a photo of what you are selling, today.';
+
+  @override
+  String get quickSellWhatHelp => 'Tap the picture of what you are selling.';
+
+  @override
+  String get quickSellHowMuchTitle => 'How much do you have?';
+
+  @override
+  String get quickSellHowMuchHelp =>
+      'How much do you have? Pick the unit, then the number.';
+
+  @override
+  String get quickSellPriceHelp => 'What is your price for each one?';
+
+  @override
+  String get quickSellDaPriceSpoken => 'The DA market price today is';
+
+  @override
+  String get quickSellYouReceiveSpoken => 'You will receive';
+
+  @override
+  String get quickSellTakePhoto => 'Take photo';
+
+  @override
+  String get quickSellRetake => 'Take again';
+
+  @override
+  String get quickSellNext => 'Next';
+
+  @override
+  String get quickSellChoose => 'Choose';
+
+  @override
+  String get quickSellChange => 'Change';
+
+  @override
+  String get quickSellPost => 'Post';
+
+  @override
+  String get quickSellWhenHarvested => 'When was it harvested?';
+
+  @override
+  String get quickSellWhenCaught => 'When was it caught?';
+
+  @override
+  String get quickSellJustCaught => 'Just now';
+
+  @override
+  String get quickSellCaughtThisMorning => 'This morning';
+
+  @override
+  String get quickSellToday => 'Today';
+
+  @override
+  String get quickSellYesterday => 'Yesterday';
+
+  @override
+  String get quickSellTwoDaysAgo => '2 days ago';
+
+  @override
+  String quickSellPriceTitle(String unit) {
+    return 'Price for 1 $unit';
+  }
+
+  @override
+  String get quickSellNoDaPrice => 'No DA price for this product today.';
+
+  @override
+  String quickSellAboveCeiling(String price) {
+    return 'Above the legal price limit of $price. Please lower your price.';
+  }
+
+  @override
+  String quickSellStepOf(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String quickSellDaPrice(String range, String unit) {
+    return 'DA market price: $range per $unit';
+  }
+
+  @override
+  String quickSellDaPriceDate(String date) {
+    return 'DA report of $date';
+  }
+
+  @override
+  String quickSellDaPriceOld(String date) {
+    return 'No DA report today. Last report: $date';
+  }
+
+  @override
+  String quickSellSuggested(String range) {
+    return 'Suggested farm price: $range';
+  }
+
+  @override
+  String quickSellSaleTotal(String amount) {
+    return 'Sale: $amount';
+  }
+
+  @override
+  String quickSellCommission(String rate, String amount) {
+    return 'BagsakAni $rate: $amount';
+  }
+
+  @override
+  String quickSellYouReceive(String amount) {
+    return 'You receive $amount';
+  }
+
+  @override
+  String get needsTitle => 'What I need';
+
+  @override
+  String get needsHelp =>
+      'Say what you need, even ahead of time. We look for farmers near you who have it.';
+
+  @override
+  String get needsCouldNotLoad => 'Could not load your list';
+
+  @override
+  String get needsEmpty => 'Nothing yet. Tap \"Add what I need\".';
+
+  @override
+  String get needsAdd => 'Add what I need';
+
+  @override
+  String get needsAddHelp =>
+      'Pick the product, how much, and when you need it.';
+
+  @override
+  String get needsPickTitle => 'What do you need?';
+
+  @override
+  String get needsWhen => 'When do you need it?';
+
+  @override
+  String get needsTomorrow => 'Tomorrow';
+
+  @override
+  String get needsIn3Days => 'In 3 days';
+
+  @override
+  String get needsNextWeek => 'Next week';
+
+  @override
+  String get needsHowOften => 'How often?';
+
+  @override
+  String get needsOnce => 'Once';
+
+  @override
+  String get needsWeekly => 'Every week';
+
+  @override
+  String get needsDaily => 'Every day';
+
+  @override
+  String get needsSave => 'Save';
+
+  @override
+  String get needsStatusLooking => 'Looking';
+
+  @override
+  String get needsStatusPartial => 'Partly found';
+
+  @override
+  String get needsStatusMatched => 'Found';
+
+  @override
+  String get needsStatusClosed => 'Closed';
+
+  @override
+  String simpleHomeHello(String name) {
+    return 'Hello, $name!';
+  }
+
+  @override
+  String get simpleHomeQuestion => 'What do you want to do?';
+
+  @override
+  String get simpleHomeSell => 'Sell';
+
+  @override
+  String get simpleHomeBuy => 'Buy';
+
+  @override
+  String get simpleHomeSellSpoken =>
+      'Green button: sell your harvest or catch.';
+
+  @override
+  String get simpleHomeBuySpoken => 'Orange button: buy from farmers.';
+
+  @override
+  String get simpleHomeNeed => 'What I need';
+
+  @override
+  String get simpleHomeNeedHint => 'Tell us ahead, we find a farmer';
+
+  @override
+  String get simpleHomeNeedSpoken =>
+      'What I need: tell us what you need and we find a farmer.';
+
+  @override
+  String get simpleHomeHarvest => 'My harvest';
+
+  @override
+  String get simpleHomeHarvestHint => 'Your products and orders';
+
+  @override
+  String get simpleHomeHarvestSpoken => 'My harvest: your products and orders.';
 }

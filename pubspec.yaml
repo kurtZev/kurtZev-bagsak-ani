@@ -53,7 +53,8 @@ dependencies:
   latlong2: 0.9.1
   url_launcher: ^6.3.2
   firebase_auth: ^5.7.0
-  google_mobile_ads: ^9.1.0
+  flutter_tts: ^4.2.5
+  speech_to_text: ^7.5.0
 
 dev_dependencies:
   flutter_test:
@@ -90,6 +91,13 @@ flutter:
     - assets/images/branding/
     # Anita AI mascot poses (see docs/anita_ai_assets.md).
     - assets/images/anita_ai/
+    # Commodity pictures: assets/commodities/<code>.png (see README.txt there).
+    - assets/commodities/
+    # Recorded read-aloud clips (see docs/READ_ALOUD.md).
+    - assets/voice/
+    - assets/voice/hil/
+    - assets/voice/fil/
+    - assets/voice/en/
 
   fonts:
     - family: Poppins

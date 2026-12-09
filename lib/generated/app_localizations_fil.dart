@@ -8698,4 +8698,367 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get offlinePublishHint =>
       'Offline ka. I-save muna bilang draft at i-publish kapag online ka na.';
+
+  @override
+  String get readAloud => 'Basahin sa akin';
+
+  @override
+  String get readAloudStop => 'Itigil ang pagbasa';
+
+  @override
+  String get readAloudSetting => 'Button na nagbabasa nang malakas';
+
+  @override
+  String get readAloudSettingHint =>
+      'May speaker button sa bawat screen na nagbabasa ng mahahalagang salita.';
+
+  @override
+  String get readAloudSlow => 'Dahan-dahang magsalita';
+
+  @override
+  String get voiceInputUnavailable =>
+      'Hindi gumagana ang pagsasalita sa phone na ito. Paki-type na lang.';
+
+  @override
+  String get voiceNumberNotHeard =>
+      'Walang narinig na numero. Subukan ulit o gamitin ang number pad.';
+
+  @override
+  String get voiceListening => 'Nakikinig… pindutin para huminto';
+
+  @override
+  String get voiceSpeak => 'Sabihin sa halip na i-type';
+
+  @override
+  String get numberPadDelete => 'Burahin';
+
+  @override
+  String get unitKg => 'kilo';
+
+  @override
+  String get unitSako => 'sako';
+
+  @override
+  String get unitKaing => 'kaing';
+
+  @override
+  String get unitTali => 'tali';
+
+  @override
+  String get unitPiece => 'piraso';
+
+  @override
+  String get unitTray => 'tray';
+
+  @override
+  String get unitDozen => 'dosena';
+
+  @override
+  String get unitHead => 'ulo';
+
+  @override
+  String get unitBanyera => 'banyera';
+
+  @override
+  String get unitCrate => 'kahon';
+
+  @override
+  String get unitLiter => 'litro';
+
+  @override
+  String get sectorCrops => 'Pananim';
+
+  @override
+  String get sectorFish => 'Isda';
+
+  @override
+  String get sectorLivestock => 'Hayop';
+
+  @override
+  String get pickWhatYouSell => 'Ano ang ibebenta mo?';
+
+  @override
+  String get pickTapAPicture => 'Pindutin ang larawan ng iyong produkto.';
+
+  @override
+  String get pickSearchHint => 'Maghanap, o pindutin ang mikropono';
+
+  @override
+  String get pickCouldNotLoad => 'Hindi ma-load ang listahan ng produkto';
+
+  @override
+  String get pickNothingFound => 'Walang nakita. Subukan ang ibang salita.';
+
+  @override
+  String get freshCaughtJustNow => 'Kahuhuli lang';
+
+  @override
+  String freshCaughtHoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nahuli $count oras na ang nakaraan',
+      one: 'Nahuli 1 oras na ang nakaraan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String freshCaughtDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nahuli $count araw na ang nakaraan',
+      one: 'Nahuli 1 araw na ang nakaraan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get freshHarvestedToday => 'Inani ngayong araw';
+
+  @override
+  String get freshHarvestedYesterday => 'Inani kahapon';
+
+  @override
+  String freshHarvestedDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Inani $count araw na ang nakaraan',
+      one: 'Inani 1 araw na ang nakaraan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickSellTitle => 'Magbenta';
+
+  @override
+  String get quickSellPosted =>
+      'Naipost na! Makikita na ito ng mga mamimili malapit sa iyo.';
+
+  @override
+  String get quickSellPhotoTitle => 'Kumuha ng litrato';
+
+  @override
+  String get quickSellPhotoHelp =>
+      'Kunan ng litrato ang ibebenta mo, ngayong araw.';
+
+  @override
+  String get quickSellWhatHelp => 'Pindutin ang larawan ng ibebenta mo.';
+
+  @override
+  String get quickSellHowMuchTitle => 'Ilan ang mayroon ka?';
+
+  @override
+  String get quickSellHowMuchHelp =>
+      'Ilan ang mayroon ka? Piliin ang sukat, saka ang numero.';
+
+  @override
+  String get quickSellPriceHelp => 'Magkano ang presyo mo sa bawat isa?';
+
+  @override
+  String get quickSellDaPriceSpoken =>
+      'Ang presyo sa palengke ngayon ayon sa DA ay';
+
+  @override
+  String get quickSellYouReceiveSpoken => 'Matatanggap mo ang';
+
+  @override
+  String get quickSellTakePhoto => 'Kumuha ng litrato';
+
+  @override
+  String get quickSellRetake => 'Kunan ulit';
+
+  @override
+  String get quickSellNext => 'Susunod';
+
+  @override
+  String get quickSellChoose => 'Pumili';
+
+  @override
+  String get quickSellChange => 'Palitan';
+
+  @override
+  String get quickSellPost => 'I-post';
+
+  @override
+  String get quickSellWhenHarvested => 'Kailan inani?';
+
+  @override
+  String get quickSellWhenCaught => 'Kailan nahuli?';
+
+  @override
+  String get quickSellJustCaught => 'Ngayon lang';
+
+  @override
+  String get quickSellCaughtThisMorning => 'Kaninang umaga';
+
+  @override
+  String get quickSellToday => 'Ngayon';
+
+  @override
+  String get quickSellYesterday => 'Kahapon';
+
+  @override
+  String get quickSellTwoDaysAgo => '2 araw na';
+
+  @override
+  String quickSellPriceTitle(String unit) {
+    return 'Presyo sa 1 $unit';
+  }
+
+  @override
+  String get quickSellNoDaPrice =>
+      'Walang presyo ng DA para sa produktong ito ngayon.';
+
+  @override
+  String quickSellAboveCeiling(String price) {
+    return 'Lampas sa legal na presyo na $price. Pakibaba ang presyo mo.';
+  }
+
+  @override
+  String quickSellStepOf(int step, int total) {
+    return 'Hakbang $step sa $total';
+  }
+
+  @override
+  String quickSellDaPrice(String range, String unit) {
+    return 'Presyo sa palengke (DA): $range bawat $unit';
+  }
+
+  @override
+  String quickSellDaPriceDate(String date) {
+    return 'Ulat ng DA noong $date';
+  }
+
+  @override
+  String quickSellDaPriceOld(String date) {
+    return 'Walang ulat ng DA ngayon. Huling ulat: $date';
+  }
+
+  @override
+  String quickSellSuggested(String range) {
+    return 'Mungkahing presyo sa bukid: $range';
+  }
+
+  @override
+  String quickSellSaleTotal(String amount) {
+    return 'Benta: $amount';
+  }
+
+  @override
+  String quickSellCommission(String rate, String amount) {
+    return 'BagsakAni $rate: $amount';
+  }
+
+  @override
+  String quickSellYouReceive(String amount) {
+    return 'Matatanggap mo: $amount';
+  }
+
+  @override
+  String get needsTitle => 'Mga kailangan ko';
+
+  @override
+  String get needsHelp =>
+      'Sabihin ang kailangan mo, kahit maaga pa. Hahanapan ka namin ng magsasaka malapit sa iyo.';
+
+  @override
+  String get needsCouldNotLoad => 'Hindi ma-load ang listahan mo';
+
+  @override
+  String get needsEmpty =>
+      'Wala pa. Pindutin ang \"Idagdag ang kailangan ko\".';
+
+  @override
+  String get needsAdd => 'Idagdag ang kailangan ko';
+
+  @override
+  String get needsAddHelp =>
+      'Piliin ang produkto, ilan, at kailan mo kailangan.';
+
+  @override
+  String get needsPickTitle => 'Ano ang kailangan mo?';
+
+  @override
+  String get needsWhen => 'Kailan mo kailangan?';
+
+  @override
+  String get needsTomorrow => 'Bukas';
+
+  @override
+  String get needsIn3Days => 'Sa loob ng 3 araw';
+
+  @override
+  String get needsNextWeek => 'Sa susunod na linggo';
+
+  @override
+  String get needsHowOften => 'Gaano kadalas?';
+
+  @override
+  String get needsOnce => 'Isang beses';
+
+  @override
+  String get needsWeekly => 'Bawat linggo';
+
+  @override
+  String get needsDaily => 'Araw-araw';
+
+  @override
+  String get needsSave => 'I-save';
+
+  @override
+  String get needsStatusLooking => 'Hinahanap';
+
+  @override
+  String get needsStatusPartial => 'May nakita, kulang pa';
+
+  @override
+  String get needsStatusMatched => 'Nakita na';
+
+  @override
+  String get needsStatusClosed => 'Sarado na';
+
+  @override
+  String simpleHomeHello(String name) {
+    return 'Kumusta, $name!';
+  }
+
+  @override
+  String get simpleHomeQuestion => 'Ano ang gusto mong gawin?';
+
+  @override
+  String get simpleHomeSell => 'Magbenta';
+
+  @override
+  String get simpleHomeBuy => 'Bumili';
+
+  @override
+  String get simpleHomeSellSpoken =>
+      'Berdeng button: ibenta ang ani o huli mo.';
+
+  @override
+  String get simpleHomeBuySpoken => 'Kahel na button: bumili sa mga magsasaka.';
+
+  @override
+  String get simpleHomeNeed => 'Mga kailangan ko';
+
+  @override
+  String get simpleHomeNeedHint => 'Sabihin nang maaga, hahanapan ka namin';
+
+  @override
+  String get simpleHomeNeedSpoken =>
+      'Mga kailangan ko: sabihin ang kailangan mo at hahanapan ka namin ng magsasaka.';
+
+  @override
+  String get simpleHomeHarvest => 'Aking ani';
+
+  @override
+  String get simpleHomeHarvestHint => 'Ang mga produkto at order mo';
+
+  @override
+  String get simpleHomeHarvestSpoken =>
+      'Aking ani: ang mga produkto at order mo.';
 }

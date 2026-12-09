@@ -5,6 +5,8 @@ import '../../widgets/subscription_widgets.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+
+import '../../config/feature_flags.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../utils/image_picking.dart';
 import '../../models/category.dart';
@@ -1612,6 +1614,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
   }
 
   Widget _imageUpgradeBanner() {
+    if (!FeatureFlags.subscriptions) return const SizedBox.shrink();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.md),
       decoration: BoxDecoration(color: AppColors.elevatedSurface, borderRadius: BorderRadius.circular(AppRadius.md)),

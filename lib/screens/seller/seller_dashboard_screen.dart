@@ -4,6 +4,9 @@ import 'seller_statements_screen.dart';
 import '../../services/seller_finance_service.dart';
 import '../../utils/seller_agreement_gate.dart';
 import 'package:flutter/material.dart';
+import '../../config/feature_flags.dart';
+
+import '../simple/simple_home_screen.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 
@@ -11,7 +14,6 @@ import '../../services/subscription_service.dart';
 import '../../services/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/notification_service.dart';
-import '../home/home_screen.dart';
 import '../home/notification_screen.dart';
 import 'product_repository_screen.dart';
 import 'seller_add_product_screen.dart';
@@ -652,16 +654,17 @@ _buildWelcomeCard(context),
                   badgeColor: AppColors.warning,
                   onTap: () => _goToOrders(context),
                 ),
-                _sidebarItem(
-                  icon: Icons.card_membership_rounded,
-                  label: l10n.myPlan,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SellerSubscriptionScreen()),
-                    );
-                  },
-                ),
+                if (FeatureFlags.subscriptions)
+                  _sidebarItem(
+                    icon: Icons.card_membership_rounded,
+                    label: l10n.myPlan,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const SellerSubscriptionScreen()),
+                      );
+                    },
+                  ),
                 _sidebarItem(
                   icon: Icons.add_location_alt_outlined,
                   label: l10n.shopLocationMap,
@@ -872,9 +875,11 @@ _buildWelcomeCard(context),
       onPressed: () async {
         await auth.switchMode('buyer');
         if (context.mounted) {
-          Navigator.pushReplacement(
+          // Back to the one home (Sell / Buy), not the old buyer feed.
+          Navigator.pushAndRemoveUntil(
             context,
-            FadeScalePageRoute(builder: (_) => const HomeScreen()),
+            FadeScalePageRoute(builder: (_) => const SimpleHomeScreen()),
+            (route) => false,
           );
         }
       },
