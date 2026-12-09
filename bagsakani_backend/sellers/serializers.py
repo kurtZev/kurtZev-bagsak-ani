@@ -131,6 +131,15 @@ class StoreOpenStatusMixin:
 WEEKDAY_CODES = ('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN')
 
 
+class DeliveryScheduleMixin:
+    """``delivery_schedule``: the one line buyers read ('' when no delivery day is set)."""
+
+    def get_delivery_schedule(self, obj):
+        from .schedule import delivery_schedule_text
+
+        return delivery_schedule_text(obj)
+
+
 class StoreTrustMixin:
     """
     ``is_verified``: the seller passed the admin verification of their
@@ -233,6 +242,7 @@ class SellerProfileSerializer(
     SellerFollowMixin,
     PaidPlanMixin,
     SellerRatingMixin,
+    DeliveryScheduleMixin,
     serializers.ModelSerializer,
 ):
     """
@@ -254,9 +264,17 @@ class SellerProfileSerializer(
     # from buyers because the plan lapsed.
     banner_image = serializers.ImageField(required=False, allow_null=True)
     operating_days = serializers.JSONField(required=False)
+    delivery_days = serializers.JSONField(required=False)
+    delivery_schedule = serializers.SerializerMethodField()
 
     def get_is_verified(self, obj):
         return StoreTrustMixin.get_is_verified(self, obj)
+
+    def validate_delivery_days(self, value):
+        return validate_operating_days(value)
+
+    def validate_delivery_days_note(self, value):
+        return (value or '').strip()
 
     def validate_banner_image(self, value):
         if value is None:
@@ -291,6 +309,11 @@ class SellerProfileSerializer(
             'delivery_enabled',
             'delivery_max_orders_per_day',
             'delivery_notes',
+            'delivery_days',
+            'delivery_cutoff_time',
+            'delivery_cutoff_day_before',
+            'delivery_days_note',
+            'delivery_schedule',
             'is_verified',
             'identity_verified',
             'average_rating',
@@ -321,7 +344,7 @@ class SellerProfileSerializer(
 
 class SellerPublicSerializer(
     StoreTrustMixin, StoreOpenStatusMixin, SellerFollowMixin, PaidPlanMixin, SellerRatingMixin,
-    serializers.ModelSerializer,
+    DeliveryScheduleMixin, serializers.ModelSerializer,
 ):
     """
     Public shop serializer for viewing approved seller shops.
@@ -338,6 +361,7 @@ class SellerPublicSerializer(
     following_count = serializers.SerializerMethodField()
     paid_plan = serializers.SerializerMethodField()
     banner_image = serializers.SerializerMethodField()
+    delivery_schedule = serializers.SerializerMethodField()
 
     class Meta:
         model = SellerProfile
@@ -364,6 +388,8 @@ class SellerPublicSerializer(
             'delivery_enabled',
             'delivery_max_orders_per_day',
             'delivery_notes',
+            'delivery_days',
+            'delivery_schedule',
             'is_verified',
             'identity_verified',
             'average_rating',
@@ -540,7 +566,8 @@ class SellerLocationSerializer(SellerLocationValidationMixin, serializers.ModelS
 
 
 class NearbyStoreSerializer(
-    StoreTrustMixin, StoreOpenStatusMixin, SellerFollowMixin, SellerRatingMixin, serializers.ModelSerializer
+    StoreTrustMixin, StoreOpenStatusMixin, SellerFollowMixin, SellerRatingMixin, DeliveryScheduleMixin,
+    serializers.ModelSerializer
 ):
     """
     One shop on the buyers' Nearby Stores map.
@@ -572,6 +599,7 @@ class NearbyStoreSerializer(
     product_count = serializers.SerializerMethodField()
     is_verified = serializers.SerializerMethodField()
     banner_image = serializers.SerializerMethodField()
+    delivery_schedule = serializers.SerializerMethodField()
     # Premium sellers' extra farms / pickup points, public while Premium is active.
     additional_locations = serializers.SerializerMethodField()
     # True for the viewer's own shop, so the buyer map can label it.
@@ -585,6 +613,8 @@ class NearbyStoreSerializer(
             'banner_image',
             'operating_days',
             'delivery_notes',
+            'delivery_days',
+            'delivery_schedule',
             'additional_locations',
             'id',
             'store_name',

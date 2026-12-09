@@ -162,6 +162,9 @@ def delete_account(user):
             seller.banner_image = None
             seller.operating_days = []
             seller.delivery_notes = ''
+            seller.delivery_days = []
+            seller.delivery_cutoff_time = None
+            seller.delivery_days_note = ''
             seller.id_or_permit_number = ''
             seller.verification_document = None
             seller.status = SellerProfile.Status.CLOSED

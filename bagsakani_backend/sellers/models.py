@@ -104,6 +104,17 @@ class SellerProfile(models.Model):
     delivery_max_orders_per_day = models.PositiveIntegerField(null=True, blank=True)
     delivery_notes = models.CharField(max_length=255, blank=True, default='')
 
+    # Delivery days, free on every plan and shown to buyers as one line
+    # ("Delivers: Tue, Fri · order by 5 PM the day before"). Weekday codes as
+    # in operating_days; empty means the seller has not said, and the line is
+    # hidden. See sellers.schedule.
+    delivery_days = models.JSONField(default=list, blank=True)
+    delivery_cutoff_time = models.TimeField(null=True, blank=True,
+                                            help_text=_('Last time to order for the next delivery'))
+    delivery_cutoff_day_before = models.BooleanField(
+        default=True, help_text=_('The cut-off is on the day before the delivery day (not the same day)'))
+    delivery_days_note = models.CharField(max_length=120, blank=True, default='')
+
     # Verification Fields
     verification_doc_type = models.CharField(
         max_length=100,

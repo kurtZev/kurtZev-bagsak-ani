@@ -245,6 +245,8 @@ class ProductSerializer(serializers.ModelSerializer):
     is_promoted = serializers.SerializerMethodField()
     is_priority_listing = serializers.SerializerMethodField()
     seller_is_verified = serializers.SerializerMethodField()
+    # The farm's delivery days line ('' when not set), for the product page.
+    seller_delivery_schedule = serializers.SerializerMethodField()
     # Owner-only: this listing is hidden from buyers because the seller has
     # more active listings than their current plan allows.
     is_over_plan_limit = serializers.SerializerMethodField()
@@ -342,6 +344,7 @@ class ProductSerializer(serializers.ModelSerializer):
             'is_promoted',
             'is_priority_listing',
             'seller_is_verified',
+            'seller_delivery_schedule',
             'is_over_plan_limit',
             'scheduled_sale',
             'pricing_rule',
@@ -356,6 +359,7 @@ class ProductSerializer(serializers.ModelSerializer):
             'is_promoted',
             'is_priority_listing',
             'seller_is_verified',
+            'seller_delivery_schedule',
             'is_over_plan_limit',
             'scheduled_sale',
             'pricing_rule',
@@ -510,6 +514,11 @@ class ProductSerializer(serializers.ModelSerializer):
         # review) — independent of any subscription plan.
         seller = obj.seller
         return bool(seller and seller.status == SellerProfile.Status.APPROVED and seller.user.is_active)
+
+    def get_seller_delivery_schedule(self, obj):
+        from sellers.schedule import delivery_schedule_text
+
+        return delivery_schedule_text(obj.seller) if obj.seller else ''
 
     def get_is_over_plan_limit(self, obj):
         request = self.context.get('request')

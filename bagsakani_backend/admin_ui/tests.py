@@ -128,7 +128,7 @@ class DashboardTests(AdminTestBase):
                              commission_amount=Decimal('20.00'), status=Order.Status.CANCELLED)
         page = self.page()
         sales = next(c for c in page.context['overview'] if c['label'].startswith('Sales in'))
-        commission = next(c for c in page.context['overview'] if c['label'].startswith('BagsakAni 5%'))
+        commission = next(c for c in page.context['overview'] if c['label'].startswith('BagsakAni fees'))
         self.assertEqual((sales['value'], sales['count']), ('₱1,000', 1))
         self.assertEqual(commission['value'], '₱50.00')
 
