@@ -174,6 +174,14 @@ class LinkAndPricesTests(WomenTestCase):
             BuyerProfile.objects.filter(user=self.buyer).update(women_synced_at=timezone.now() - timedelta(days=2))
             self.assertFalse(women_link.status(self.buyer)['active'])
 
+    def test_status_tells_the_app_her_discount_and_the_wowfund_share(self):
+        self.link()
+        r = self.client.get('/api/market/women/')
+        self.assertEqual((r.data['discount_percent'], r.data['wowfund_percent']), ('6.00', '2.00'))
+        self.women.active = False
+        r = self.client.get('/api/market/women/?fresh=1')
+        self.assertEqual(r.data['discount_percent'], '0')
+
     def test_unlink(self):
         self.link()
         self.assertEqual(self.client.delete('/api/market/women/').status_code, 204)
@@ -318,6 +326,11 @@ class CheckoutTests(WomenTestCase):
         r = self.checkout({str(self.seller.pk): 'group'}, items=heavy)
         self.assertEqual(r.status_code, 400)
         self.assertEqual(Order.objects.count(), 0)
+
+    def test_a_cart_without_group_sends_group_day_null(self):
+        self.as_buyer()
+        r = self.checkout({str(self.seller.pk): 'pickup', str(self.farm_b.pk): 'pickup'}, day=None)
+        self.assertEqual(r.status_code, 201, r.data)
 
     def test_far_farm_cannot_use_group(self):
         self.link()

@@ -349,7 +349,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
         child=serializers.ChoiceField(choices=['pickup', 'farmer', 'group']),
         required=False, write_only=True)
     # The SmartPath Women delivery day (ISO time) when any farm goes by group.
-    group_day = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    group_day = serializers.CharField(required=False, allow_blank=True, allow_null=True, write_only=True)
 
     class Meta:
         model = Order

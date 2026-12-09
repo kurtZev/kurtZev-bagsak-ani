@@ -26,16 +26,28 @@ def _json(v):
     return v
 
 
+def _with_prices(user, out):
+    """Add what the app shows: her discount (the higher of level and senior/PWD) and the WoWFund share."""
+    from .women_membership import member_discount_percent
+
+    cfg = MarketSettings.get()
+    out = dict(out)
+    out['discount_percent'] = str(member_discount_percent(user, cfg)) if out.get('active') else '0'
+    out['wowfund_percent'] = str(cfg.women_wowfund_share_percent or 0)
+    return out
+
+
 class WomenLinkView(APIView):
     """POST {code} links; DELETE unlinks; GET is her status as Women says now."""
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        return Response(women_link.status(request.user, force=request.query_params.get('fresh') == '1'))
+        return Response(_with_prices(request.user, women_link.status(
+            request.user, force=request.query_params.get('fresh') == '1')))
 
     def post(self, request):
         try:
-            return Response(women_link.link(request.user, request.data.get('code')))
+            return Response(_with_prices(request.user, women_link.link(request.user, request.data.get('code'))))
         except women_link.WomenRefused as exc:
             return Response({'error': exc.message}, status=exc.status if exc.status < 500 else 409)
         except women_link.WomenUnavailable:
