@@ -37,6 +37,9 @@ class SellerAgreementTests(APITestCase):
         self.product = Product.objects.create(seller=self.seller, name='Test Kangkong', price=Decimal('20.00'),
                                               quantity=Decimal('10'), unit='bundle', category=self.category)
         self.v1 = SellerAgreement.objects.get(version='1.0')  # seeded by migration
+        # These tests are about the mechanics, starting from v1 alone. The real
+        # v2 (seeded too) has its own tests in SellerAgreementV2Tests.
+        SellerAgreement.objects.filter(version='2.0').delete()
 
     def accept(self, version='1.0', agreed=True, user=None):
         self.client.force_authenticate(user or self.seller_user)
@@ -215,3 +218,67 @@ class SellerAgreementTests(APITestCase):
                                        is_published=False)
         self.assertEqual(services.current_agreement().version, '1.0')
         self.assertEqual(self.create_product().status_code, 201)
+
+
+@override_settings(SELLER_AGREEMENT_ENFORCED=True)
+class SellerAgreementV2Tests(APITestCase):
+    """The real v2.0 text: fees per sale, suki, delivery, keep deals in the app."""
+
+    def setUp(self):
+        self.seller_user = User.objects.create_user(email='v2-seller@test.local', name='V2 Seller',
+                                                    password='TestPass123!')
+        self.seller = SellerProfile.objects.create(user=self.seller_user, shop_name='V2 Farm',
+                                                   status=SellerProfile.Status.APPROVED)
+        self.v1 = SellerAgreement.objects.get(version='1.0')
+        self.v2 = SellerAgreement.objects.get(version='2.0')  # seeded by migration 0003
+
+    def test_v2_is_published_material_and_states_the_fees(self):
+        from . import agreement_v2
+
+        self.assertTrue(self.v2.is_published and self.v2.requires_reacceptance)
+        self.assertEqual(str(self.v2.effective_date), agreement_v2.EFFECTIVE_DATE)
+        text = self.v2.content
+        self.assertIn('fee of 5% of the product price on each sale', text)
+        self.assertIn('3 or more orders with you', text)
+        self.assertIn('the fee on their next orders is 3% instead of 5%', text)
+        self.assertIn('no fee on deliveries you make with your own vehicle', text)
+        self.assertIn('pays BagsakAni Delivery 10% of the fare', text)
+        self.assertIn('phone numbers and email addresses typed in chat are hidden', text)
+        self.assertIn('Deals made outside the app are not protected', text)
+        self.assertNotIn('0%', text.replace('10%', ''))
+        self.assertIn('5%', self.v2.summary_of_changes)
+        # v1 is untouched: what sellers accepted stays on record.
+        self.assertIn('no commission on product sales (0%)', self.v1.content)
+
+    def test_text_takes_the_numbers_from_market_settings(self):
+        from market.models import MarketSettings
+
+        from . import agreement_v2
+
+        cfg = MarketSettings.get()
+        cfg.seller_commission_percent = Decimal('4.50')
+        cfg.suki_commission_percent = Decimal('2.00')
+        cfg.suki_min_completed_orders = 5
+        cfg.complaint_window_hours = 48
+        text = agreement_v2.content(agreement_v2.numbers_from(cfg))
+        self.assertIn('fee of 4.5% of the product price', text)
+        self.assertIn('5 or more orders with you', text)
+        self.assertIn('2% instead of 4.5%', text)
+        self.assertIn('48 hours', text)
+        cfg.suki_min_completed_orders = 0
+        self.assertIn('no lower suki fee', agreement_v2.content(agreement_v2.numbers_from(cfg)))
+
+    def test_seller_who_accepted_v1_must_accept_v2_once_it_takes_effect(self):
+        from unittest import mock
+
+        services.accept(self.seller, self.seller_user, self.v1)
+        before = self.v2.effective_date - datetime.timedelta(days=1)
+        with mock.patch('agreements.services.manila_today', return_value=before):
+            self.assertFalse(services.status_for(self.seller)['acceptance_required'])
+        with mock.patch('agreements.services.manila_today', return_value=self.v2.effective_date):
+            status_data = services.status_for(self.seller)
+            self.assertEqual((status_data['required_version'], status_data['acceptance_required']), ('2.0', True))
+            with self.assertRaises(services.SellerAgreementRequired):
+                services.require_seller_agreement(self.seller_user)
+            services.accept(self.seller, self.seller_user, self.v2)
+            services.require_seller_agreement(self.seller_user)  # no longer blocked
