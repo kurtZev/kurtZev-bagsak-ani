@@ -6,6 +6,7 @@ PATCH /api/sellers/me/ and buyers read GET /api/sellers/{id}/. Paid plans are
 granted through the real admin approval path (see subscriptions tests).
 """
 
+from django.test import override_settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from products.tests_freshness import image_bytes
@@ -14,6 +15,7 @@ from sellers.models import SellerProfile
 from subscriptions.tests_enforcement import EnforcementTestCase
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class ShopBannerRoundTripTests(EnforcementTestCase):
 
     def upload(self, user, name='banner.jpg'):

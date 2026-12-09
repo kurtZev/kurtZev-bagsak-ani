@@ -366,6 +366,7 @@ class AccountEndpointRateLimitTests(RateLimitTestMixin, APITestCase):
 # ---------------------------------------------------------------------------
 
 @THROTTLE_ON
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class MarketplaceRateLimitTests(RateLimitTestMixin, APITestCase):
     def setUp(self):
         super().setUp()

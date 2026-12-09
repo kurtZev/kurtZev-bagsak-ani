@@ -128,6 +128,13 @@ def get_subscription(user):
 def get_entitlement(user):
     if not _is_authenticated(user):
         return Entitlement(user, None, plans.FREE, False, False)
+    if not plans.seller_plans_enabled():
+        sub, _ = SellerSubscription.objects.get_or_create(
+            user=user,
+            defaults={'plan_id': SellerSubscription.PlanId.FREE, 'plan_name': 'Free', 'price': 0},
+        )
+        return Entitlement(user=user, subscription=sub, plan_id=plans.COMMISSION,
+                           is_paid_active=False, is_trial_active=False)
     sub = get_subscription(user)
     return Entitlement(
         user=user,
@@ -244,6 +251,8 @@ def product_limit_expression(prefix='seller__user__subscription'):
     subscription — mirrors SellerSubscription.current_plan_id: an active paid
     plan wins, then an unexpired trial, otherwise Free.
     """
+    if not plans.seller_plans_enabled():
+        return Value(plans.PLANS[plans.COMMISSION]['max_products'], output_field=IntegerField())
     now = timezone.now()
     paid = Q(**{f'{prefix}__status': SellerSubscription.Status.ACTIVE, f'{prefix}__end_date__gt': now})
     trial = Q(**{f'{prefix}__trial_started_at__lte': now, f'{prefix}__trial_ends_at__gt': now})

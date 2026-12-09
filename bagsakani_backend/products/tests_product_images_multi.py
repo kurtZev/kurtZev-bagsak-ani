@@ -31,6 +31,7 @@ def image_file(name='photo.jpg'):
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix='bagsakani-test-media-multi-'))
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class ProductImageGalleryTests(APITestCase):
 
     @classmethod

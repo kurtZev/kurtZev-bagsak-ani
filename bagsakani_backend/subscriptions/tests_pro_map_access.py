@@ -49,6 +49,7 @@ def _drop_cached_subscription(user):
     user._state.fields_cache.pop('subscription', None)
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class ProMapAccessTestCase(APITestCase):
 
     def setUp(self):
@@ -97,6 +98,7 @@ class ProMapAccessTestCase(APITestCase):
         return [row['store_name'] for row in response.data['results']]
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class ProHelperTests(ProMapAccessTestCase):
 
     def test_user_without_a_subscription_is_not_pro(self):
@@ -143,6 +145,7 @@ class ProHelperTests(ProMapAccessTestCase):
         self.assertFalse(user_has_active_pro_subscription(AnonymousUser()))
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class NearbyStoresBuyerAccessTests(ProMapAccessTestCase):
     """Discovering stores is open to every signed-in buyer."""
 
@@ -176,6 +179,7 @@ class NearbyStoresBuyerAccessTests(ProMapAccessTestCase):
         self.assertEqual(self.get_nearby().status_code, status.HTTP_200_OK)
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class StoreVisibilityByPlanTests(ProMapAccessTestCase):
 
     def test_free_and_pro_sellers_stores_are_both_listed(self):
@@ -205,6 +209,7 @@ class StoreVisibilityByPlanTests(ProMapAccessTestCase):
         self.assertNotIn('Free Seller Farm', self.store_names(self.get_nearby()))
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class StoreWriteProAccessTests(ProMapAccessTestCase):
 
     def location_payload(self):
@@ -350,6 +355,7 @@ class StoreWriteProAccessTests(ProMapAccessTestCase):
         self.assertTrue(response.data['has_map_location'])
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class FreePlanRegressionTests(ProMapAccessTestCase):
     """Everything a free account could do before must still work."""
 
@@ -379,6 +385,7 @@ class FreePlanRegressionTests(ProMapAccessTestCase):
         )
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class SubscriptionInProfilePayloadTests(ProMapAccessTestCase):
 
     def test_profile_reports_free_state(self):

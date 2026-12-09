@@ -188,3 +188,40 @@ def public_matrix():
         row['features'] = {feature: feature in cfg['features'] for feature in ALL_FEATURES}
         out[plan_id] = row
     return out
+
+
+# ---------------------------------------------------------------------------
+# Commission-only mode (the redesign: farmers pay 5% per sale, no plan)
+# ---------------------------------------------------------------------------
+# While settings.SELLER_PLANS_ENABLED is False (the default), every seller is
+# on COMMISSION: no product cap that a farmer would ever hit, every tool
+# open, AI scans as an advisory helper under a fair-use cap (each scan costs
+# a Gemini call). Paid visibility (promote / featured / priority listing) is
+# left out on purpose: matching gives small farmers a fair-share boost, and
+# paid priority would undo it. The Free/Pro/Premium rows above stay for the
+# history of subscriptions already sold and for switching plans back on.
+COMMISSION = 'commission'
+
+PLANS[COMMISSION] = {
+    'id': COMMISSION,
+    'name': 'BagsakAni (5% per sale)',
+    'price': '0.00',
+    'duration_days': None,
+    'max_products': 300,
+    'max_images_per_product': 10,
+    'ai_scan_limit': 30,
+    'ai_scan_period': AI_PERIOD_MONTH,
+    'ai_scan_period_days': None,
+    'ai_scan_period_label': 'per month',
+    'max_locations': 10,
+    'promo_limit': 0,
+    'featured_limit': 0,
+    'features': frozenset(ALL_FEATURES) - {PROMOTE, FEATURED, PRIORITY_LISTING},
+    'badge': 'Verified farmer',
+}
+
+
+def seller_plans_enabled():
+    from django.conf import settings
+
+    return bool(getattr(settings, 'SELLER_PLANS_ENABLED', False))

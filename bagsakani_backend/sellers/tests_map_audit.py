@@ -435,6 +435,7 @@ class StoreSearchAuditTests(MapAuditTestCase):
                          ['Condiments', 'Fish'])
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class NearbyStoresQueryCountTests(MapAuditTestCase):
     """The map payload must not cost extra queries per store."""
 

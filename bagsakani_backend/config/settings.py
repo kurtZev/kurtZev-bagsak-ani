@@ -900,3 +900,8 @@ else:
         'OPTIONS': {'MAX_ENTRIES': 200000},
     }
 
+
+
+# Redesign: farmers pay a 5% commission per sale instead of a plan. Turning
+# this on brings back the Free/Pro/Premium seller plans (subscriptions.plans).
+SELLER_PLANS_ENABLED = os.getenv('SELLER_PLANS_ENABLED', 'False').lower() in ('true', '1', 't', 'yes')

@@ -48,6 +48,7 @@ def image_file(name):
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix='bagsakani-test-media-subs-'))
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class SubscriptionApprovalTestCase(APITestCase):
 
     @classmethod
@@ -173,6 +174,7 @@ class SubscriptionApprovalTestCase(APITestCase):
             self.assertFalse(self.can_create_product_with_images(4))
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class SubmissionIsNotAccessTests(SubscriptionApprovalTestCase):
 
     def test_new_user_is_free(self):
@@ -249,6 +251,7 @@ class SubmissionIsNotAccessTests(SubscriptionApprovalTestCase):
         self.assert_no_paid_benefits()
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class ApprovalTests(SubscriptionApprovalTestCase):
 
     def test_approving_pro_activates_pro_benefits(self):
@@ -351,6 +354,7 @@ class ApprovalTests(SubscriptionApprovalTestCase):
             self.assertTrue(self.client_for(self.seller_user).get('/api/users/me/').data['is_pro'])
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class RejectionTests(SubscriptionApprovalTestCase):
 
     def _reject_plan(self, plan):
@@ -398,6 +402,7 @@ class RejectionTests(SubscriptionApprovalTestCase):
         self.assertEqual(self.current()['status'], 'PENDING')
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class ExpirationTests(SubscriptionApprovalTestCase):
 
     def _expire(self, plan):
@@ -438,6 +443,7 @@ class ExpirationTests(SubscriptionApprovalTestCase):
         self.assert_no_paid_benefits()
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class AuthorizationTests(SubscriptionApprovalTestCase):
 
     def test_normal_user_cannot_approve_or_reject(self):
@@ -552,6 +558,7 @@ class AuthorizationTests(SubscriptionApprovalTestCase):
             self.assertEqual(response.data['error_code'], 'SUBSCRIPTION_PENDING_APPROVAL', url)
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class DjangoAdminReviewTests(SubscriptionApprovalTestCase):
 
     def setUp(self):
@@ -636,6 +643,7 @@ class DjangoAdminReviewTests(SubscriptionApprovalTestCase):
         self.assertEqual(sub.plan_id, 'free')
 
 
+@override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class LegacyDataMigrationTests(SubscriptionApprovalTestCase):
 
     def _migration(self):
