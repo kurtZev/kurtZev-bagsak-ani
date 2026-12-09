@@ -1,3 +1,4 @@
+import 'package:bagsak_ani/config/feature_flags.dart';
 import 'package:bagsak_ani/screens/seller/subscription_screen.dart';
 import 'package:bagsak_ani/services/subscription_service.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,9 @@ import 'subscription_service_test.dart' show activeState, backendState;
 /// The subscription page shows exactly what the backend reports — a submitted
 /// payment is "Waiting for Admin Verification", never "Pro Active".
 void main() {
+  // These cover the paid-plan screens, which are hidden while plans are off.
+  setUpAll(() => FeatureFlags.subscriptions = true);
+  tearDownAll(() => FeatureFlags.subscriptions = false);
   installFakeImageHttp();
 
   setUp(() {

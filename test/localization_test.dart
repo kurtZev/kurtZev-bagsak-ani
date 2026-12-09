@@ -53,7 +53,19 @@ void main() {
     final en = _keys(_arb('en'));
     for (final lang in ['fil', 'hil']) {
       final other = _keys(_arb(lang));
-      expect(en.difference(other), isEmpty, reason: '$lang is missing keys');
+      if (lang == 'hil') {
+        // Hiligaynon is written only by a native speaker: a key may be
+        // missing only while it is listed as pending in
+        // docs/HILIGAYNON_WORDING.md (it then shows the English text).
+        final pending = RegExp(r'^\| `([A-Za-z0-9]+)` \|', multiLine: true)
+            .allMatches(File('docs/HILIGAYNON_WORDING.md').readAsStringSync())
+            .map((m) => m.group(1)!)
+            .toSet();
+        expect(en.difference(other).difference(pending), isEmpty,
+            reason: 'hil is missing keys that are not listed in docs/HILIGAYNON_WORDING.md');
+      } else {
+        expect(en.difference(other), isEmpty, reason: '$lang is missing keys');
+      }
       expect(other.difference(en), isEmpty, reason: '$lang has extra keys');
     }
   });

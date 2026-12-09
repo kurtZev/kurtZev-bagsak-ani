@@ -1,3 +1,4 @@
+import 'package:bagsak_ani/config/feature_flags.dart';
 import 'package:bagsak_ani/screens/profile/buyer_subscription_screen.dart';
 import 'package:bagsak_ani/screens/profile/profile_screen.dart';
 import 'package:bagsak_ani/screens/profile/settings_screen.dart';
@@ -26,6 +27,9 @@ Future<void> _open(WidgetTester tester, String label) async {
 }
 
 void main() {
+  // These cover the paid-plan screens, which are hidden while plans are off.
+  setUpAll(() => FeatureFlags.subscriptions = true);
+  tearDownAll(() => FeatureFlags.subscriptions = false);
   installFakeImageHttp();
 
   group('Buyer profile menu', () {

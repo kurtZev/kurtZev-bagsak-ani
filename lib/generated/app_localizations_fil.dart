@@ -9061,4 +9061,21 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get simpleHomeHarvestSpoken =>
       'Aking ani: ang mga produkto at order mo.';
+
+  @override
+  String get readAloudPrice => 'Presyo:';
+
+  @override
+  String get readAloudPer => 'bawat';
+
+  @override
+  String get readAloudSeller => 'Nagbebenta:';
+
+  @override
+  String get buyHomeSpoken =>
+      'Pindutin ang larawan ng produkto para makita ito. Para maghanap, gamitin ang search box o ang mikropono.';
+
+  @override
+  String get sellerDashboardSpoken =>
+      'Ito ang iyong tindahan. Pindutin ang Magdagdag ng produkto para magbenta. Nasa Orders kung sino ang bumili sa iyo.';
 }

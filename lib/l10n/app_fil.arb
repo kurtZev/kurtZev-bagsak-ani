@@ -2519,5 +2519,10 @@
   "simpleHomeNeedSpoken": "Mga kailangan ko: sabihin ang kailangan mo at hahanapan ka namin ng magsasaka.",
   "simpleHomeHarvest": "Aking ani",
   "simpleHomeHarvestHint": "Ang mga produkto at order mo",
-  "simpleHomeHarvestSpoken": "Aking ani: ang mga produkto at order mo."
+  "simpleHomeHarvestSpoken": "Aking ani: ang mga produkto at order mo.",
+  "readAloudPrice": "Presyo:",
+  "readAloudPer": "bawat",
+  "readAloudSeller": "Nagbebenta:",
+  "buyHomeSpoken": "Pindutin ang larawan ng produkto para makita ito. Para maghanap, gamitin ang search box o ang mikropono.",
+  "sellerDashboardSpoken": "Ito ang iyong tindahan. Pindutin ang Magdagdag ng produkto para magbenta. Nasa Orders kung sino ang bumili sa iyo."
 }

@@ -4655,5 +4655,10 @@
   "simpleHomeNeedSpoken": "What I need: tell us what you need and we find a farmer.",
   "simpleHomeHarvest": "My harvest",
   "simpleHomeHarvestHint": "Your products and orders",
-  "simpleHomeHarvestSpoken": "My harvest: your products and orders."
+  "simpleHomeHarvestSpoken": "My harvest: your products and orders.",
+  "readAloudPrice": "Price:",
+  "readAloudPer": "per",
+  "readAloudSeller": "Seller:",
+  "buyHomeSpoken": "Tap a product picture to see it. To find a product, use the search box or the microphone.",
+  "sellerDashboardSpoken": "This is your store. Tap Add product to sell something. Orders shows who bought from you."
 }

@@ -11,8 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bagsak_ani/screens/auth/forgot_password_screen.dart';
 import 'package:bagsak_ani/screens/auth/login_screen.dart';
 import 'package:bagsak_ani/screens/auth/verify_email_screen.dart';
-import 'package:bagsak_ani/screens/home/home_screen.dart';
-import 'package:bagsak_ani/screens/seller/seller_dashboard_screen.dart';
+import 'package:bagsak_ani/screens/simple/simple_home_screen.dart';
 import 'package:bagsak_ani/services/api_service.dart';
 import 'package:bagsak_ani/services/auth_provider.dart';
 import 'package:bagsak_ani/services/cart_service.dart';
@@ -168,7 +167,7 @@ void main() {
 
       expect(find.byType(VerifyEmailScreen), findsNothing);
       expect(find.byType(LoginScreen), findsNothing);
-      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(SimpleHomeScreen), findsOneWidget);
       expect(auth.isLoggedIn, isTrue);
       expect(auth.currentUser!['id'], 7);
       expect(firebase.verificationEmails, 0);
@@ -185,7 +184,7 @@ void main() {
       expect(find.byType(VerifyEmailScreen), findsNothing);
       expect(find.byType(LoginScreen), findsNothing);
       expect(
-        find.byType(HomeScreen).evaluate().isNotEmpty || find.byType(SellerDashboardScreen).evaluate().isNotEmpty,
+        find.byType(SimpleHomeScreen).evaluate().isNotEmpty,
         isTrue,
       );
       expect(auth.currentUser!['id'], 8);

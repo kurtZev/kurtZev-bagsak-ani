@@ -91,13 +91,24 @@ List<String> _tokenize(String text) {
   final cleaned = text
       // "dalawampu't lima": the 't is the linker "at".
       .replaceAll(RegExp(r"[’']t\b"), ' at')
-      .replaceAll(RegExp(r'[₱]'), ' ')
-      .replaceAll('-', '');
-  return cleaned
-      .split(RegExp(r'[^a-z0-9.,ñ]+'))
-      .map((t) => t.replaceAll(RegExp(r'^[.,]+|[.,]+$'), ''))
-      .where((t) => t.isNotEmpty)
-      .toList();
+      .replaceAll(RegExp(r'[₱]'), ' ');
+  final out = <String>[];
+  for (final raw in cleaned.split(RegExp(r'[^a-z0-9.,ñ-]+'))) {
+    final t = raw.replaceAll(RegExp(r'^[.,-]+|[.,-]+$'), '');
+    if (t.isEmpty) continue;
+    if (!t.contains('-')) {
+      out.add(t);
+      continue;
+    }
+    // "labing-isa" is one Filipino word; "twenty-five" is two English ones.
+    final joined = t.replaceAll('-', '');
+    if (_lookup(joined) != null) {
+      out.add(joined);
+    } else {
+      out.addAll(t.split('-').where((p) => p.isNotEmpty));
+    }
+  }
+  return out;
 }
 
 _Word? _lookup(String token) {

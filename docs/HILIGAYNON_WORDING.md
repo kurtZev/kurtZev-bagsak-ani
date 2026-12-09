@@ -130,3 +130,8 @@ Until a key has a Hiligaynon entry in `lib/l10n/app_hil.arb`:
 | `simpleHomeHarvest` | My harvest | Aking ani | |
 | `simpleHomeHarvestHint` | Your products and orders | Ang mga produkto at order mo | |
 | `simpleHomeHarvestSpoken` | My harvest: your products and orders. | Aking ani: ang mga produkto at order mo. | |
+| `readAloudPrice` | Price: | Presyo: | |
+| `readAloudPer` | per | bawat | |
+| `readAloudSeller` | Seller: | Nagbebenta: | |
+| `buyHomeSpoken` | Tap a product picture to see it. To find a product, use the search box or the microphone. | Pindutin ang larawan ng produkto para makita ito. Para maghanap, gamitin ang search box o ang mikropono. | |
+| `sellerDashboardSpoken` | This is your store. Tap Add product to sell something. Orders shows who bought from you. | Ito ang iyong tindahan. Pindutin ang Magdagdag ng produkto para magbenta. Nasa Orders kung sino ang bumili sa iyo. | |

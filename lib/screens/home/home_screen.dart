@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+
+import '../../services/read_aloud/read_aloud_service.dart';
+import '../../widgets/read_aloud_button.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/paginated.dart';
@@ -590,6 +593,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             SizedBox(width: AppSpace.sm),
+            ReadAloudButton(
+              parts: () => [
+                TextPart(l10n.hello(greetingName)),
+                PhrasePart('buy.help', (s) => s.buyHomeSpoken),
+              ],
+            ),
             TopNavActions(),
           ],
         ),

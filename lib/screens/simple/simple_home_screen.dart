@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../localization/l10n.dart';
 import '../../services/auth_provider.dart';
+import '../../theme/app_colors.dart';
 import '../../services/read_aloud/read_aloud_service.dart';
 import '../../widgets/read_aloud_button.dart';
 import '../home/home_screen.dart';
@@ -95,7 +96,8 @@ class SimpleHomeScreen extends StatelessWidget {
                     key: const ValueKey('home-sell'),
                     icon: Icons.agriculture_rounded,
                     label: l10n.simpleHomeSell,
-                    color: const Color(0xFF2E7D32),
+                    color: AppColors.primaryGreen,
+                    foreground: AppColors.onPrimary,
                     onTap: () => _openSeller(context, const QuickSellScreen()),
                   ),
                 ),
@@ -105,7 +107,8 @@ class SimpleHomeScreen extends StatelessWidget {
                     key: const ValueKey('home-buy'),
                     icon: Icons.shopping_basket_rounded,
                     label: l10n.simpleHomeBuy,
-                    color: const Color(0xFFE65100),
+                    color: AppColors.warning,
+                    foreground: AppColors.onStatus,
                     onTap: () => _openBuyer(context, const HomeScreen()),
                   ),
                 ),
@@ -157,10 +160,18 @@ class SimpleHomeScreen extends StatelessWidget {
 }
 
 class _BigChoice extends StatelessWidget {
-  const _BigChoice({super.key, required this.icon, required this.label, required this.color, required this.onTap});
+  const _BigChoice({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.foreground,
+    required this.onTap,
+  });
   final IconData icon;
   final String label;
   final Color color;
+  final Color foreground;
   final VoidCallback onTap;
 
   @override
@@ -180,7 +191,7 @@ class _BigChoice extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 72, color: Colors.white),
+                Icon(icon, size: 72, color: foreground),
                 const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -188,7 +199,7 @@ class _BigChoice extends StatelessWidget {
                     label,
                     textAlign: TextAlign.center,
                     maxLines: 2,
-                    style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+                    style: TextStyle(color: foreground, fontSize: 22, fontWeight: FontWeight.w800),
                   ),
                 ),
               ],

@@ -9083,4 +9083,21 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get simpleHomeHarvestSpoken => 'My harvest: your products and orders.';
+
+  @override
+  String get readAloudPrice => 'Price:';
+
+  @override
+  String get readAloudPer => 'per';
+
+  @override
+  String get readAloudSeller => 'Seller:';
+
+  @override
+  String get buyHomeSpoken =>
+      'Tap a product picture to see it. To find a product, use the search box or the microphone.';
+
+  @override
+  String get sellerDashboardSpoken =>
+      'This is your store. Tap Add product to sell something. Orders shows who bought from you.';
 }

@@ -15251,6 +15251,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'My harvest: your products and orders.'**
   String get simpleHomeHarvestSpoken;
+
+  /// No description provided for @readAloudPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price:'**
+  String get readAloudPrice;
+
+  /// No description provided for @readAloudPer.
+  ///
+  /// In en, this message translates to:
+  /// **'per'**
+  String get readAloudPer;
+
+  /// No description provided for @readAloudSeller.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller:'**
+  String get readAloudSeller;
+
+  /// No description provided for @buyHomeSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a product picture to see it. To find a product, use the search box or the microphone.'**
+  String get buyHomeSpoken;
+
+  /// No description provided for @sellerDashboardSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your store. Tap Add product to sell something. Orders shows who bought from you.'**
+  String get sellerDashboardSpoken;
 }
 
 class _AppLocalizationsDelegate
