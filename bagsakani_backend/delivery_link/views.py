@@ -1,0 +1,131 @@
+import json
+
+from django.shortcuts import get_object_or_404
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_exempt
+from rest_framework import permissions, status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from orders.models import Order
+
+from . import client, services
+from .models import DeliveryBooking
+
+NOT_YET = {'error_code': 'DELIVERY_NOT_AVAILABLE', 'detail': client.DeliveryUnavailable.message}
+
+
+def booking_json(b):
+    return {
+        'id': b.pk, 'order_id': b.order_id, 'seller_id': b.seller_id, 'mode': b.mode, 'status': b.status,
+        'delivery_id': b.delivery_id, 'tracking_url': b.tracking_url,
+        'quoted_fare': None if b.quoted_fare is None else str(b.quoted_fare),
+        'fare_amount': None if b.fare_amount is None else str(b.fare_amount),
+        'rider': b.rider, 'failure_reason': b.failure_reason, 'created_at': b.created_at.isoformat(),
+    }
+
+
+def _call(fn):
+    try:
+        return fn()
+    except client.DeliveryUnavailable:
+        return Response(NOT_YET, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    except services.BookingError as e:
+        return Response({'detail': e.message}, status=e.status)
+    except client.DeliveryError as e:
+        code = e.status if e.status in (400, 403, 404, 409) else status.HTTP_502_BAD_GATEWAY
+        return Response({'detail': e.message}, status=code)
+
+
+def _seller_order(request, order_id):
+    seller = getattr(request.user, 'seller_profile', None)
+    if seller is None:
+        return None, None
+    order = Order.objects.filter(pk=order_id, items__seller=seller).distinct().first()
+    return seller, order
+
+
+class DeliveryStatusView(APIView):
+    """GET /api/delivery/status/ : is delivery booking switched on?"""
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        return Response({'available': client.is_configured(), 'modes': DeliveryBooking.Mode.values})
+
+
+class DeliveryQuoteView(APIView):
+    """POST /api/delivery/orders/<order_id>/quote/ {mode} (farmer)"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, order_id):
+        seller, order = _seller_order(request, order_id)
+        if order is None:
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        mode = request.data.get('mode') or DeliveryBooking.Mode.OPEN_RIDER
+        return _call(lambda: Response(services.quote_for(order, seller, mode)))
+
+
+class DeliveryBookView(APIView):
+    """POST /api/delivery/orders/<order_id>/book/ {mode: OWN_VEHICLE|OPEN_RIDER} (farmer)"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, order_id):
+        seller, order = _seller_order(request, order_id)
+        if order is None:
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        mode = request.data.get('mode') or DeliveryBooking.Mode.OPEN_RIDER
+
+        def go():
+            booking, created = services.book_for(order, seller, mode)
+            return Response(booking_json(booking), status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+        return _call(go)
+
+
+class OrderDeliveriesView(APIView):
+    """GET /api/delivery/orders/<order_id>/ : bookings the buyer or that farmer may see"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, order_id):
+        order = Order.objects.filter(pk=order_id).first()
+        if order is None:
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        qs = DeliveryBooking.objects.filter(order=order)
+        if order.user_id != request.user.pk:
+            seller = getattr(request.user, 'seller_profile', None)
+            if seller is None or not order.items.filter(seller=seller).exists():
+                return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+            qs = qs.filter(seller=seller)
+        return Response([booking_json(b) for b in qs])
+
+
+class DeliveryCancelView(APIView):
+    """POST /api/delivery/bookings/<id>/cancel/ {reason} (farmer)"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, id):
+        seller = getattr(request.user, 'seller_profile', None)
+        booking = get_object_or_404(DeliveryBooking, pk=id, seller=seller) if seller else None
+        if booking is None:
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        return _call(lambda: Response(booking_json(services.cancel_for(booking, request.data.get('reason', '')))))
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class DeliveryWebhookView(APIView):
+    """POST /api/delivery/webhook/ : signed pushes from BagsakAni Delivery."""
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = []
+
+    def post(self, request):
+        raw = request.body
+        if not client.verify_signature(request.headers.get('X-SmartPath-Signature', ''), raw):
+            return Response({'detail': 'bad signature'}, status=status.HTTP_401_UNAUTHORIZED)
+        try:
+            event = json.loads(raw or b'{}')
+        except ValueError:
+            return Response({'detail': 'bad json'}, status=status.HTTP_400_BAD_REQUEST)
+        if event.get('event') == 'ping':
+            return Response({'ok': True, 'pong': True})
+        result = services.apply_event(event, request.headers.get('X-SmartPath-Notification-Id'))
+        return Response({'ok': True, 'result': result})

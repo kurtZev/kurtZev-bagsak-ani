@@ -84,6 +84,10 @@ INSTALLED_APPS = [
     'agreements',
     'statements',
     'catalog',
+    'market',
+    'matching',
+    'reservations',
+    'delivery_link',
 ]
 
 MIDDLEWARE = [
@@ -905,3 +909,9 @@ else:
 # Redesign: farmers pay a 5% commission per sale instead of a plan. Turning
 # this on brings back the Free/Pro/Premium seller plans (subscriptions.plans).
 SELLER_PLANS_ENABLED = os.getenv('SELLER_PLANS_ENABLED', 'False').lower() in ('true', '1', 't', 'yes')
+
+# BagsakAni Delivery (copy of SmartPath Delivery). Server-side secrets only;
+# when URL or key is blank, delivery booking answers "not available yet".
+BAGSAKANI_DELIVERY_URL = os.getenv('BAGSAKANI_DELIVERY_URL', '')
+BAGSAKANI_DELIVERY_KEY = os.getenv('BAGSAKANI_DELIVERY_KEY', '')
+BAGSAKANI_DELIVERY_WEBHOOK_SECRET = os.getenv('BAGSAKANI_DELIVERY_WEBHOOK_SECRET', '')

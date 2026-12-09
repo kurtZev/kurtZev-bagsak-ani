@@ -1,0 +1,221 @@
+import logging
+from decimal import Decimal
+
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+
+from . import client
+from .models import DeliveryBooking, WebhookReceipt
+
+logger = logging.getLogger(__name__)
+
+
+class BookingError(Exception):
+    def __init__(self, message, status=409):
+        super().__init__(message)
+        self.message = message
+        self.status = status
+
+
+def requester_id(seller):
+    return f'bagsakani-user-{seller.user_id}'
+
+
+def group_ref(seller):
+    return f'bagsakani-farmer:{seller.pk}'
+
+
+def _seller_items(order, seller):
+    return list(order.items.filter(seller=seller).select_related('product__commodity'))
+
+
+def _package(items):
+    weight = Decimal('0')
+    cold = live = False
+    names = []
+    for item in items:
+        commodity = getattr(item.product, 'commodity', None) if item.product_id else None
+        names.append(f'{item.quantity:g} {item.unit} {item.product_name}')
+        if commodity is not None:
+            kg = commodity.to_kg(item.quantity, (item.unit or '').strip().lower())
+            if kg is not None:
+                weight += Decimal(str(kg))
+            cold = cold or commodity.needs_cold_chain
+            live = live or commodity.sale_rule == 'LIVE_ONLY'
+    if weight > 100:
+        vehicle = 'car'
+    elif weight > 20:
+        vehicle = 'tricycle'
+    else:
+        vehicle = 'motorcycle'
+    size = 'small' if weight <= 5 else 'medium' if weight <= 20 else 'large' if weight <= 50 else 'xl'
+    return {
+        'package_description': '; '.join(names)[:250],
+        'package_weight_kg': float(weight) if weight else None,
+        'package_size': size,
+        'vehicle_class': vehicle,
+        # BagsakAni Delivery rules: fish needs a cold box, live animals a cleared vehicle.
+        'requirements': {'cold_box': cold, 'live_animals': live},
+    }
+
+
+def _base_body(order, seller, items):
+    from orders.models import Order
+
+    subtotal = sum((i.price * i.quantity for i in items), Decimal('0'))
+    single_seller = order.items.exclude(seller=seller).count() == 0
+    cod = Decimal('0')
+    if order.payment_method == Order.PaymentMethod.COD:
+        cod = subtotal + (order.shipping_fee if single_seller else Decimal('0'))
+    body = {
+        'requested_by': requester_id(seller),
+        'pickup_name': seller.shop_name, 'pickup_phone': seller.phone or '',
+        'pickup_address': seller.address or seller.shop_name,
+        'pickup_lat': float(seller.latitude) if seller.latitude is not None else None,
+        'pickup_lng': float(seller.longitude) if seller.longitude is not None else None,
+        'dropoff_name': order.recipient_name or order.user.name,
+        'dropoff_phone': order.recipient_phone or '',
+        'dropoff_address': order.delivery_address,
+        'dropoff_lat': float(order.delivery_latitude) if order.delivery_latitude is not None else None,
+        'dropoff_lng': float(order.delivery_longitude) if order.delivery_longitude is not None else None,
+        'dropoff_notes': order.delivery_notes or '',
+        'package_value': float(subtotal),
+        'cod_amount': float(cod),
+        'require_pin': True,
+        'external_reference': f'{order.order_number}:{seller.pk}',
+    }
+    body.update(_package(items))
+    return body
+
+
+def ensure_requester(seller):
+    return client.register_requester({
+        'external_id': requester_id(seller), 'name': seller.owner_name or seller.shop_name,
+        'role': 'farmer', 'phone': seller.phone or '', 'group_ref': group_ref(seller),
+        'group_name': seller.shop_name,
+        'pickup_lat': float(seller.latitude) if seller.latitude is not None else None,
+        'pickup_lng': float(seller.longitude) if seller.longitude is not None else None,
+        'pickup_address': seller.address or '',
+    })
+
+
+def _check_order(order, seller):
+    from orders.models import Order
+
+    if order.transaction_method != Order.TransactionMethod.DELIVERY:
+        raise BookingError('This order is not for delivery.')
+    if order.status in (Order.Status.CANCELLED, Order.Status.COMPLETED):
+        raise BookingError('This order is already finished.')
+    if not order.has_delivery_location:
+        raise BookingError('The buyer has not pinned the delivery place yet.')
+    items = _seller_items(order, seller)
+    if not items:
+        raise BookingError('Not found.', status=404)
+    return items
+
+
+def quote_for(order, seller, mode):
+    items = _check_order(order, seller)
+    ensure_requester(seller)
+    body = _base_body(order, seller, items)
+    data = client.quote(body)
+    riders = data.get('riders') or []
+    own = [r for r in riders if r.get('own') or r.get('is_own_rider')]
+    data['own_riders'] = own
+    data['mode'] = mode
+    return data
+
+
+def book_for(order, seller, mode):
+    if mode not in DeliveryBooking.Mode.values:
+        raise BookingError('Choose own vehicle or a BagsakAni rider.', status=400)
+    existing = DeliveryBooking.objects.filter(order=order, seller=seller).exclude(
+        status__in=['cancelled', 'unavailable', 'failed']).first()
+    if existing is not None:
+        return existing, False
+    items = _check_order(order, seller)
+    ensure_requester(seller)
+    body = _base_body(order, seller, items)
+    body['idempotency_key'] = f'bagsakani:{order.pk}:{seller.pk}:{DeliveryBooking.objects.filter(order=order, seller=seller).count()}'
+    if mode == DeliveryBooking.Mode.OWN_VEHICLE:
+        q = client.quote(body)
+        own = [r for r in (q.get('riders') or []) if r.get('own') or r.get('is_own_rider')]
+        if not own:
+            raise BookingError('Register your own vehicle in the BagsakAni Rider app first, '
+                               'or choose a BagsakAni rider.')
+        body['rider_id'] = own[0]['rider_id']
+        body['self_delivery'] = True
+    data = client.book(body)
+    booking = DeliveryBooking.objects.create(
+        order=order, seller=seller, mode=mode, delivery_id=data.get('delivery_id') or data.get('id'),
+        status=data.get('status') or 'requested', tracking_url=data.get('tracking_url') or '',
+        quoted_fare=data.get('quoted_fare'),
+    )
+    return booking, True
+
+
+def cancel_for(booking, reason):
+    if not booking.is_live:
+        raise BookingError('This delivery is already finished.')
+    if booking.status in ('picked_up',):
+        raise BookingError('The rider already has the goods; it cannot be cancelled now.')
+    client.cancel(booking.delivery_id, reason or 'Cancelled in BagsakAni')
+    booking.status = 'cancelled'
+    booking.save(update_fields=['status', 'updated_at'])
+    return booking
+
+
+def apply_event(event, notification_id=None):
+    """
+    Applies one webhook push. Duplicate notification ids are ignored; a
+    status never moves backwards (pushes can arrive out of order).
+    Returns 'ok', 'duplicate' or 'ignored'.
+    """
+    from orders.models import Order
+
+    kind = event.get('event', '')
+    if notification_id:
+        try:
+            with transaction.atomic():
+                WebhookReceipt.objects.create(notification_id=str(notification_id)[:80], event=kind[:40],
+                                              delivery_id=event.get('delivery_id'))
+        except IntegrityError:
+            return 'duplicate'
+    if kind != 'delivery.status_changed':
+        return 'ignored'
+    with transaction.atomic():
+        booking = DeliveryBooking.objects.select_for_update().filter(delivery_id=event.get('delivery_id')).first()
+        if booking is None:
+            return 'ignored'
+        new = event.get('status') or ''
+        if DeliveryBooking.RANK.get(new, 0) < DeliveryBooking.RANK.get(booking.status, 0):
+            return 'ignored'
+        if booking.status in DeliveryBooking.FINAL and new != booking.status:
+            return 'ignored'
+        booking.status = new
+        booking.rider = event.get('rider')
+        if event.get('quoted_fare') is not None:
+            booking.quoted_fare = Decimal(str(event['quoted_fare']))
+        if event.get('fare_amount') is not None:
+            booking.fare_amount = Decimal(str(event['fare_amount']))
+        booking.failure_reason = (event.get('failure_reason') or event.get('cancellation_reason')
+                                  or event.get('unavailable_reason') or '')[:255]
+        booking.last_event_at = parse_datetime(event.get('occurred_at') or '') or timezone.now()
+        booking.save()
+        order = Order.objects.select_for_update().get(pk=booking.order_id)
+        if new in ('picked_up', 'delivered') and order.status == Order.Status.TO_SHIP:
+            order.status = Order.Status.TO_RECEIVE
+            order.save(update_fields=['status', 'updated_at'])
+    if new in ('failed', 'cancelled', 'unavailable'):
+        try:
+            from notifications.services import NotificationService
+
+            NotificationService.send_notification(
+                recipient=booking.seller.user, title='Delivery did not go through',
+                message=f'Delivery for order {booking.order.order_number}: {new}. {booking.failure_reason}'.strip(),
+                related_order=booking.order, event_id=f'delivery-{booking.delivery_id}-{new}',
+            )
+        except Exception:
+            logger.exception('delivery notification failed')
+    return 'ok'
