@@ -318,7 +318,7 @@ class NationalScopeTests(MatchingBase):
     def setUp(self):
         super().setUp()
         self.codes = {}
-        patcher = mock.patch('market.geo.seller_code', lambda s: self.codes.get(s.pk, ''))
+        patcher = mock.patch('market.geo.seller_code', lambda s, cache=None: self.codes.get(s.pk, ''))
         patcher.start()
         self.addCleanup(patcher.stop)
         cfg = MarketSettings.get()
@@ -403,3 +403,104 @@ class GeoTests(TestCase):
         self.assertEqual(geo.scope_between(TOWN_B, TOWN_B), 'municipality')  # a town code is not a barangay
         self.assertEqual(geo.clean('06-300-02-001'), BRGY_A1)
         self.assertEqual(geo.clean('123'), '')
+
+
+class RealPsgcTests(TestCase):
+    """Real PSA 3Q-2026 codes, loaded through the producers importer."""
+
+    ROWS = [
+        ('0600000000', 'Reg', 'Region VI (Western Visayas)', '', '', ''),
+        ('0603000000', 'Prov', 'Iloilo', '', '', ''),
+        ('0603016000', 'Mun', 'Dingle', '', 'Iloilo', ''),
+        ('0603016001', 'Bgy', 'Abangay', '', '', 'R'),
+        ('0603016002', 'Bgy', 'Agsalanan', '', '', 'R'),
+        ('0631000000', 'City', 'City of Iloilo', 'HUC', 'Iloilo', ''),
+        ('0631000001', 'Bgy', 'Santa Cruz', '', '', 'R'),
+        ('0607900000', 'Prov', 'Guimaras', '', '', ''),
+        ('0607901000', 'Mun', 'Buenavista', '', 'Guimaras', ''),
+        ('0607901001', 'Bgy', 'Agsanayan', '', '', 'R'),
+        ('1300000000', 'Reg', 'National Capital Region (NCR)', '', '', ''),
+        ('1380600000', 'City', 'City of Manila', 'HUC', 'Metro Manila', ''),
+        ('1380601000', 'SubMun', 'Tondo I/II', '', '', ''),
+        ('1380601001', 'Bgy', 'Barangay 1', '', '', 'U'),
+        ('1380602000', 'SubMun', 'Binondo', '', '', ''),
+        ('1380602001', 'Bgy', 'Barangay 287', '', '', 'U'),
+    ]
+    ABANGAY, AGSALANAN, STA_CRUZ, AGSANAYAN = '0603016001', '0603016002', '0631000001', '0607901001'
+
+    def setUp(self):
+        from producers import psgc
+
+        cols = psgc.FIXTURE_COLUMNS
+        psgc.import_rows([dict(zip(cols, r)) for r in self.ROWS], '3Q-2026')
+
+    def test_scope_with_real_codes(self):
+        from market import geo
+
+        self.assertEqual(geo.scope_between(self.ABANGAY, self.ABANGAY), 'barangay')
+        self.assertEqual(geo.scope_between(self.ABANGAY, self.AGSALANAN), 'municipality')
+        # Iloilo City is an HUC with its own province digits (06310 vs 06030)
+        # but sits in Iloilo province geographically.
+        self.assertEqual(geo.scope_between(self.ABANGAY, self.STA_CRUZ), 'province')
+        self.assertEqual(geo.scope_between(self.STA_CRUZ, self.ABANGAY), 'province')
+        self.assertEqual(geo.scope_between(self.ABANGAY, self.AGSANAYAN), 'region')
+        self.assertEqual(geo.scope_between(self.STA_CRUZ, self.AGSANAYAN), 'region')
+        self.assertEqual(geo.scope_between(self.ABANGAY, '1380601001'), 'beyond')
+        # Manila's sub-municipality barangays are one city.
+        self.assertEqual(geo.scope_between('1380601001', '1380602001'), 'municipality')
+        cache = {}
+        self.assertTrue(geo.same_area(self.STA_CRUZ, '0603016000', 'province', cache=cache))
+        self.assertFalse(geo.same_area(self.STA_CRUZ, self.AGSANAYAN, 'province', cache=cache))
+
+    def test_open_follows_municipality_is_active(self):
+        from market import geo
+        from producers.models import Municipality
+
+        self.assertFalse(geo.is_open_municipality(self.ABANGAY))  # imported towns start closed
+        Municipality.objects.filter(psgc_code='0603016000').update(is_active=True)
+        self.assertTrue(geo.is_open_municipality(self.ABANGAY))
+        self.assertFalse(geo.is_open_municipality(self.STA_CRUZ))
+        self.assertTrue(geo.is_open_municipality(''))  # unknown: checked again later
+        with self.settings(BAGSAKANI_OPEN_AREAS=['06079']):  # override opens Guimaras
+            self.assertTrue(geo.is_open_municipality(self.AGSANAYAN))
+            self.assertFalse(geo.is_open_municipality(self.STA_CRUZ))
+            self.assertFalse(geo.is_open_municipality('0999901001'))  # not in the table, not listed
+        self.assertTrue(geo.is_open_municipality('0999901001'))  # not in the table, no list: open
+
+    def test_seller_code_from_verification(self):
+        from market import geo
+        from producers.models import Barangay, Municipality, ProducerVerification as PV
+
+        f = seller('real@psgc.test')
+        self.assertEqual(geo.seller_code(f), '')
+        dingle = Municipality.objects.get(psgc_code='0603016000')
+        v = PV.objects.create(user=f.user, seller=f, id_type=PV.IdType.choices[0][0], full_name='Farmer',
+                              municipality=dingle, barangay='Abangay', status=PV.Status.VERIFIED,
+                              decided_at=timezone.now())
+        self.assertEqual(geo.seller_code(f), '0603016000')
+        v.barangay_ref = Barangay.objects.get(code=self.ABANGAY)
+        v.save()
+        self.assertEqual(geo.seller_code(f), self.ABANGAY)
+        v.status = PV.Status.SUBMITTED
+        v.save()
+        self.assertEqual(geo.seller_code(f), '')  # not cleared: not used
+
+    def test_matcher_uses_real_scope(self):
+        from producers.models import Barangay, Municipality, ProducerVerification as PV
+
+        Municipality.objects.update(is_active=True)
+        tomato = commodity()
+        near = seller('dingle@psgc.test', lat=LAT, lng=LNG)
+        city = seller('city@psgc.test', lat=LAT, lng=LNG)
+        for s, town, code in ((near, '0603016000', self.AGSALANAN), (city, '0631000000', self.STA_CRUZ)):
+            PV.objects.create(user=s.user, seller=s, id_type=PV.IdType.choices[0][0], full_name='F',
+                              municipality=Municipality.objects.get(psgc_code=town), barangay='x',
+                              barangay_ref=Barangay.objects.get(code=code),
+                              status=PV.Status.VERIFIED, decided_at=timezone.now())
+            product(s, tomato, qty='20')
+        buyer = user('buyer@psgc.test')
+        need = Need.objects.create(buyer=buyer, commodity=tomato, quantity=Decimal('5'), unit='kg',
+                                   needed_by=timezone.localdate() + timedelta(days=1),
+                                   latitude=LAT, longitude=LNG, psgc_code=self.ABANGAY)
+        scopes = [(c.seller.pk, c.scope) for c in find_candidates(need, need.quantity)]
+        self.assertEqual(scopes, [(near.pk, 'municipality'), (city.pk, 'province')])

@@ -43,9 +43,10 @@ def open_demand_near(seller, radius_km=None, days=7, now=None, scope='near'):
     )
     types = _buyer_types({n.buyer_id for n in needs})
     groups = OrderedDict()
+    geo_cache = {}
     for need in needs:
         if level:
-            if geo.prefix(need_code(need), level) != geo.prefix(scode, level):
+            if not geo.same_area(need_code(need), scode, level, cache=geo_cache):
                 continue
         else:
             blat, blon = need_location(need)

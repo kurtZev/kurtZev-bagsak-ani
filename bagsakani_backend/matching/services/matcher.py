@@ -272,14 +272,15 @@ def find_candidates(need, remaining, now=None, cfg=None):
     total_weight = Decimal(sum(weights.values()) or 1)
     out = []
     reliability_cache = {}
+    geo_cache = {}
     for product in candidate_products(need):
         seller = product.seller
         if not seller_can_be_matched(seller) or _expired(product, now):
             continue
-        scode = geo.seller_code(seller)
-        if not geo.is_open_municipality(scode):
+        scode = geo.seller_code(seller, cache=geo_cache)
+        if not geo.is_open_municipality(scode, cache=geo_cache):
             continue
-        scope = geo.scope_between(bcode, scode) or ''
+        scope = geo.scope_between(bcode, scode, cache=geo_cache) or ''
         # Outside the region only for bulk needs or produce that keeps.
         if scope == 'beyond' and not (
                 bulk or product.commodity.shelf_life_hours >= cfg.long_haul_min_shelf_life_hours):
