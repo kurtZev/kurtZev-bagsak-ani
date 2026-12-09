@@ -1,0 +1,16 @@
+{% extends "producers/base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<h1>Sign in</h1>
+{% if request.GET.password_set %}<div class="msg">Your password is set. Sign in now.</div>{% endif %}
+<div class="card">
+<form method="post">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <label for="id_username">Email</label><input type="email" name="username" id="id_username" autocomplete="username" required value="{{ form.username.value|default:'' }}">
+  <label for="id_password">Password</label><input type="password" name="password" id="id_password" autocomplete="current-password" required>
+  <input type="hidden" name="next" value="{{ next }}">
+  <p><button class="btn primary">Sign in</button></p>
+</form>
+<p class="muted">For Municipal Agriculture Office staff and BagsakAni admins. No account? Ask the BagsakAni admin to add you.</p>
+</div>
+{% endblock %}

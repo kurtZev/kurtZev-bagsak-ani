@@ -1,0 +1,18 @@
+{% extends "producers/base.html" %}
+{% block title %}Towns{% endblock %}
+{% block content %}
+<h1>Towns and MAO coverage</h1>
+<p class="muted">A town with no active MAO staff sends every case straight to the BagsakAni admin. "Open" means producers from the town can apply and sell.</p>
+<table>
+  <tr><th>Town</th><th>Province</th><th>MAO staff</th><th>Waiting</th><th>On the official list</th><th>Open</th></tr>
+  {% for t in towns %}
+  <tr><td>{{ t.name }}</td><td>{{ t.province }}</td>
+  <td>{% if t.staff %}<span class="tag green">{{ t.staff }}</span>{% else %}<span class="tag amber">none: admin covers</span>{% endif %}</td>
+  <td>{{ t.waiting }}</td><td>{{ t.listed }}</td>
+  <td><form method="post">{% csrf_token %}<input type="hidden" name="municipality" value="{{ t.pk }}">
+    {% if t.is_active %}<input type="hidden" name="is_active" value="0"><button class="btn plain" style="min-height:36px">Open · close it</button>
+    {% else %}<input type="hidden" name="is_active" value="1"><button class="btn plain" style="min-height:36px">Closed · open it</button>{% endif %}
+  </form></td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

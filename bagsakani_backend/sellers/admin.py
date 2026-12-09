@@ -194,12 +194,17 @@ class SellerProfileAdmin(admin.ModelAdmin):
             if not reason:
                 self.message_user(request, 'Unable to reject: enter a reason for the applicant.', messages.ERROR)
                 return False
+            from producers.services import record_admin_seller_rejection
             for profile in profiles:
+                record_admin_seller_rejection(profile, request.user, reason)
                 profile.reject(reason=reason)
             noun = 'Seller application' if len(profiles) == 1 else f'{len(profiles)} seller applications'
             self.message_user(request, f'{noun} rejected successfully.', messages.SUCCESS)
         else:
+            from producers.services import record_admin_seller_approval
             for profile in profiles:
+                # For a farmer, the admin acts as the backup producer reviewer (recorded).
+                record_admin_seller_approval(profile, request.user)
                 profile.approve()
             noun = 'Seller application' if len(profiles) == 1 else f'{len(profiles)} seller applications'
             self.message_user(

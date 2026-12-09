@@ -656,12 +656,15 @@ class ProductSerializer(serializers.ModelSerializer):
             from subscriptions.entitlements import check_product_limit
 
             becomes_available = attrs.get('is_available', True if self.instance is None else self.instance.is_available)
+            from producers.gate import check_provisional_listing_limit
             if self.instance is None:
                 seller_profile = getattr(request_user, 'seller_profile', None)
                 if seller_profile is not None and becomes_available:
                     check_product_limit(request_user, seller_profile)
+                    check_provisional_listing_limit(seller_profile)
             elif becomes_available and not self.instance.is_available:
                 check_product_limit(request_user, self.instance.seller, exclude_pk=self.instance.pk)
+                check_provisional_listing_limit(self.instance.seller, exclude_pk=self.instance.pk)
 
         # Pre-order for an upcoming harvest.
         is_preorder = attrs.get('is_preorder', getattr(self.instance, 'is_preorder', False))
