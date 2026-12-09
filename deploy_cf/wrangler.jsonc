@@ -13,7 +13,7 @@
       "class_name": "Backend",
       // Built from ../bagsakani_backend/Dockerfile and pushed with
       // `wrangler containers push` (see README.md: this Mac's Docker has no buildx).
-      "image": "registry.cloudflare.com/44842ed2d7fc72e97d94d9cd0c6bacfd/bagsakani-api:v202612091216",
+      "image": "registry.cloudflare.com/44842ed2d7fc72e97d94d9cd0c6bacfd/bagsakani-api:v202612091454",
       "instance_type": "basic",
       "max_instances": 1
     }

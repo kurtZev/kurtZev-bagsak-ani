@@ -42,3 +42,20 @@ Android and iOS, then exchange the Supabase access token once at
 - Phone numbers are confirmed without SMS: the agriculture office presses
   "The number is theirs" on a producer case after calling, or staff tick
   "Phone verified" on the user in /admin/.
+
+
+## New vars need a second restart (learned 2026-12-09)
+
+A deploy with a new image restarts the container with the settings of the
+*previous* Worker version, so vars added in the same deploy are missing inside
+Django (SUPABASE_URL was empty -> every Supabase sign-in answered 503). A plain
+`wrangler deploy` does not restart a running container (the 10-minute cron keeps
+it awake). Fix: after a deploy that adds vars, re-tag the same image and deploy
+again:
+
+    NEW=v$(date +%Y%m%d%H%M); docker tag bagsakani-api:<current> bagsakani-api:$NEW
+    HOME=~/.cf-sptech npx wrangler containers push bagsakani-api:$NEW
+    # set the tag in wrangler.jsonc, then
+    HOME=~/.cf-sptech npx wrangler deploy
+
+Check: `curl -X POST .../api/auth/supabase/ -d '{"access_token":"x"}'` must answer 401, not 503.
