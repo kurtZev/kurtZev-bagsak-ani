@@ -536,3 +536,40 @@ def _notify_decision(v):
         _notify(v, 'Please send more information', v.decision_reason)
     elif v.status == PV.Status.REJECTED:
         _notify(v, 'Not approved', v.decision_reason)
+
+
+# ---------------------------------------------------------------------------
+# Account deletion
+# ---------------------------------------------------------------------------
+
+def erase_for_deleted_user(user):
+    """
+    Called inside accounts.deletion.delete_account's transaction. Removes the
+    producer's photos and identifying details; the decision rows stay (who
+    decided what, when) as the audit record. Open cases are closed. MAO
+    access ends.
+    """
+    MAOStaff.objects.filter(user=user, is_active=True).update(is_active=False)
+    for v in PV.objects.select_for_update().filter(user=user):
+        for field in (v.id_photo, v.place_photo, v.endorsement_photo):
+            if field:
+                try:
+                    field.delete(save=False)
+                except Exception:
+                    import logging
+                    logging.getLogger(__name__).exception('Could not delete a producer photo')
+        before = v.status
+        if v.is_open:
+            v.status = PV.Status.REJECTED
+            v.decision_reason = 'The account was deleted.'
+            v.decided_at = timezone.now()
+            v.decided_by_role = Event.ActorRole.SYSTEM
+        v.id_photo = v.place_photo = v.endorsement_photo = None
+        v.reference_number = ''
+        v.full_name = 'Deleted account'
+        v.birth_date = None
+        v.barangay = ''
+        v.place_latitude = v.place_longitude = None
+        v.save()
+        if before != v.status:
+            _log(v, None, Event.ActorRole.SYSTEM, 'ACCOUNT_DELETED', before)

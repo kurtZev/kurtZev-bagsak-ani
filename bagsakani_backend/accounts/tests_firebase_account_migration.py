@@ -199,6 +199,19 @@ class ExistingAccountMigrationTests(APITestCase):
             verification=identity, actor=juan, action=SellerVerificationEvent.Action.APPROVED,
         )
 
+        from producers.models import (
+            MAOStaff, Municipality, ProducerSettings, ProducerVerification, ProducerVerificationEvent, RegistryImport,
+        )
+        town = Municipality.objects.create(name='Dingle', province='Iloilo', is_active=True)
+        MAOStaff.objects.create(user=juan, municipality=town, invited_by=juan)
+        RegistryImport.objects.create(municipality=town, registry_type='RSBSA', source='MAO_UPLOAD', uploaded_by=juan)
+        ProducerSettings.objects.create(pk=1, updated_by=juan)
+        producer_case = ProducerVerification.objects.create(
+            user=juan, seller=shop, sectors=['CROPS'], id_type='RSBSA', full_name='Juan', municipality=town,
+            barangay='Poblacion', status='VERIFIED', decided_by=juan,
+        )
+        ProducerVerificationEvent.objects.create(verification=producer_case, actor=juan, actor_role='MAO', action='VERIFY')
+
     def ownership(self):
         """{'app.Model.field': sorted pks of rows pointing at Juan} for every relation."""
         return {

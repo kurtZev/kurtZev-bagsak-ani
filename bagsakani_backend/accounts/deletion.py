@@ -147,6 +147,10 @@ def delete_account(user):
                 verification.document_image = None
                 verification.save(update_fields=['document_image', 'updated_at'])
 
+        # Producer papers (RSBSA / FishR photos and numbers); MAO access ends.
+        from producers.services import erase_for_deleted_user
+        erase_for_deleted_user(user)
+
         # Buyer side and account-wide data.
         Address.objects.filter(user=user).delete()
         Cart.objects.filter(user=user).delete()

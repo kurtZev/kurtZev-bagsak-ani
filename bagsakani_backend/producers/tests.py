@@ -535,6 +535,30 @@ class PortalTests(Base):
         self.assertEqual(self.client.get('/ops/producers/towns/').status_code, 200)
 
 
+@override_settings(MEDIA_ROOT=_MEDIA)
+class AccountDeletionTests(Base):
+
+    def test_deleting_the_account_erases_producer_papers(self):
+        from accounts.deletion import delete_account
+        v = services.submit(self.farmer, self.seller, {
+            'sectors': ['CROPS'], 'id_type': 'RSBSA', 'reference_number': '06-30-1', 'full_name': 'Juan Dela Cruz',
+            'municipality': self.dingle, 'barangay': 'Poblacion', 'id_photo': jpeg('id.jpg'),
+            'birth_date': date(1970, 1, 1),
+        })
+        path = v.id_photo.path
+        delete_account(self.farmer)
+        v.refresh_from_db()
+        self.assertEqual((v.status, v.full_name, v.reference_number, v.birth_date), ('REJECTED', 'Deleted account', '', None))
+        self.assertFalse(v.id_photo)
+        import os
+        self.assertFalse(os.path.exists(path))
+
+    def test_deleted_mao_loses_access(self):
+        from accounts.deletion import delete_account
+        delete_account(self.mao_user)
+        self.assertFalse(MAOStaff.objects.get(pk=self.mao.pk).is_active)
+
+
 class SeedTests(TestCase):
 
     def test_seed_is_idempotent_and_opens_pilot_towns(self):
