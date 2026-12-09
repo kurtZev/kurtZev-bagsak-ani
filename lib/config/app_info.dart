@@ -36,8 +36,9 @@ class AppInfo {
 
   // CONTACT
 
-  /// Not yet confirmed to receive mail.
-  static const String supportEmail = 'support@bagsakani.com';
+  /// A mailbox BagsakAni controls. bagsakani.com is NOT registered (checked
+  /// 2026-12-10): anyone could buy it and read refund requests sent there.
+  static const String supportEmail = 'sptech.corp@gmail.com';
 
   /// Subject prefilled when the user taps an email address.
   static const String supportEmailSubject = 'BagsakAni Support Request';
