@@ -9311,4 +9311,26 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get assistedStoreNotFound =>
       'Walang tindahan sa code na ito. Itanong ulit ang code sa MAO.';
+
+  @override
+  String get priceChangedTitle => 'Nagbago ang presyo';
+
+  @override
+  String get priceChangedPrompt => 'Binago ng magsasaka ang presyo. Ituloy?';
+
+  @override
+  String priceChangedLine(
+    String product,
+    String oldPrice,
+    String newPrice,
+    String unit,
+  ) {
+    return '$product: $oldPrice → $newPrice bawat $unit';
+  }
+
+  @override
+  String get priceChangedContinue => 'Ituloy';
+
+  @override
+  String get priceSavingsTitle => 'Magandang balita: bumaba ang presyo';
 }

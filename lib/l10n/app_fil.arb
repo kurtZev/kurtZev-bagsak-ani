@@ -2584,5 +2584,10 @@
   "assistedStoreOpen": "Buksan",
   "assistedStoreConfirm": "Oo, akin ang tindahang ito",
   "assistedStoreConfirmed": "Nakumpirma. Nasa account mo na ang tindahan at mga produkto. Sinusuri ng BagsakAni ang bagong tindahan bago makita ng mamimili.",
-  "assistedStoreNotFound": "Walang tindahan sa code na ito. Itanong ulit ang code sa MAO."
+  "assistedStoreNotFound": "Walang tindahan sa code na ito. Itanong ulit ang code sa MAO.",
+  "priceChangedTitle": "Nagbago ang presyo",
+  "priceChangedPrompt": "Binago ng magsasaka ang presyo. Ituloy?",
+  "priceChangedLine": "{product}: {oldPrice} → {newPrice} bawat {unit}",
+  "priceChangedContinue": "Ituloy",
+  "priceSavingsTitle": "Magandang balita: bumaba ang presyo"
 }

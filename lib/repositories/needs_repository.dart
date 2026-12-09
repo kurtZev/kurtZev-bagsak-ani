@@ -1,4 +1,7 @@
+import 'package:flutter/widgets.dart';
+
 import '../services/api_service.dart';
+import '../widgets/price_change_dialog.dart';
 
 /// One thing a buyer needs ("20 kg rice every Monday"). The matcher looks
 /// for farmers who can supply it.
@@ -67,6 +70,66 @@ class NeedsRepository {
 
   Future<void> add(BuyerNeed need) async {
     await (_api ?? ApiService()).post('/api/market/needs/', body: need.toJson());
+  }
+
+  /// POST /api/matching/needs/{needId}/decide/
+  ///
+  /// Accepts (or cancels) matched offers on a buyer need. Throws
+  /// [ApiException] with 409 `PRICE_CHANGED` when a farmer raised their price
+  /// after accepting the offer; pass [seenPrices] (`{offerId: newPrice}`) on
+  /// retry after the buyer confirms.
+  Future<Map<String, dynamic>> decide({
+    required int needId,
+    required String choice,
+    required String transactionMethod,
+    Map<String, String>? seenPrices,
+    Map<String, dynamic>? extra,
+  }) async {
+    final body = <String, dynamic>{
+      'choice': choice,
+      'transaction_method': transactionMethod,
+      if (seenPrices != null && seenPrices.isNotEmpty) 'seen_prices': seenPrices,
+      ...?extra,
+    };
+    final response = await (_api ?? ApiService()).post(
+      '/api/matching/needs/$needId/decide/',
+      body: body,
+    );
+    return response is Map ? Map<String, dynamic>.from(response) : const {};
+  }
+
+  /// Calls [decide] and, if the server answers 409 `PRICE_CHANGED`, asks the
+  /// buyer via [showPriceChangeDialog] before resending with `seen_prices`.
+  /// Returns null if the buyer cancels.
+  Future<Map<String, dynamic>?> decideWithPriceConfirm(
+    BuildContext context, {
+    required int needId,
+    required String choice,
+    required String transactionMethod,
+    Map<String, dynamic>? extra,
+  }) async {
+    final seenPrices = <String, String>{};
+    while (true) {
+      try {
+        return await decide(
+          needId: needId,
+          choice: choice,
+          transactionMethod: transactionMethod,
+          seenPrices: seenPrices.isEmpty ? null : seenPrices,
+          extra: extra,
+        );
+      } on ApiException catch (e) {
+        final changedLines = PriceChangeLine.fromApiException(e);
+        if (changedLines == null || !context.mounted) rethrow;
+        final confirmed = await showPriceChangeDialog(context, changedLines);
+        if (!confirmed) return null;
+        for (final line in changedLines) {
+          if (line.offerId != null) {
+            seenPrices['${line.offerId}'] = line.rawNewUnitPrice;
+          }
+        }
+      }
+    }
   }
 }
 

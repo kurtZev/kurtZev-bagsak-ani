@@ -4789,5 +4789,26 @@
   "assistedStoreOpen": "Open",
   "assistedStoreConfirm": "Yes, this is my store",
   "assistedStoreConfirmed": "Confirmed. Your store and products are now under your account. BagsakAni checks new stores before buyers see them.",
-  "assistedStoreNotFound": "No store waits under this code. Check the code with your MAO."
+  "assistedStoreNotFound": "No store waits under this code. Check the code with your MAO.",
+  "priceChangedTitle": "Price changed",
+  "priceChangedPrompt": "The farmer changed the price. Continue?",
+  "priceChangedLine": "{product}: {oldPrice} → {newPrice} per {unit}",
+  "@priceChangedLine": {
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "oldPrice": {
+        "type": "String"
+      },
+      "newPrice": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "priceChangedContinue": "Continue",
+  "priceSavingsTitle": "Good news: the price went down"
 }

@@ -79,6 +79,8 @@ String? localizedErrorCode(String? code, [Object? data]) {
       return l10n.errReauthRequired;
     case 'CONFIRMATION_REQUIRED':
       return l10n.errConfirmationRequired;
+    case 'PRICE_CHANGED':
+      return l10n.priceChangedPrompt;
   }
   return null;
 }

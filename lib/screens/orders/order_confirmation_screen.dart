@@ -9,6 +9,7 @@ import 'track_order_screen.dart';
 import '../home/home_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/price_change_dialog.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
@@ -17,9 +18,11 @@ class OrderConfirmationScreen extends StatelessWidget {
   const OrderConfirmationScreen({
     super.key,
     required this.order,
+    this.priceSavings = const [],
   });
 
   final Order order;
+  final List<PriceChangeLine> priceSavings;
 
 
   @override
@@ -77,6 +80,11 @@ class OrderConfirmationScreen extends StatelessWidget {
                 const SizedBox(height: AppSpace.sm),
 
                 const SizedBox(height: AppSpace.lg),
+
+                if (priceSavings.isNotEmpty) ...[
+                  PriceSavingsBanner(lines: priceSavings),
+                  const SizedBox(height: AppSpace.lg),
+                ],
 
                 // What happens next, in the order it will happen, for how
                 // this order is handed over. The one thing a buyer needs

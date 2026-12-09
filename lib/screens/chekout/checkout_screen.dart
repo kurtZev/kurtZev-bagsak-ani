@@ -19,6 +19,7 @@ import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/price_change_dialog.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
@@ -1028,49 +1029,74 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _isPlacingOrder = true;
     });
 
-    try {
-      final selectedAddress = addresses.selected;
-      final formattedAddress = selectedAddress == null
-          ? ''
-          : (selectedAddress.formattedAddress.isNotEmpty
-              ? selectedAddress.formattedAddress
-              : selectedAddress.street);
+    final seenUnitPrices = <String, String>{};
 
-      // The backend validates everything again, prices the order from the
-      // database, reserves stock and clears the purchased cart lines.
-      final savedOrder = await orderService.placeOrder(
-        items: items,
-        transactionMethod: transactionMethod,
-        paymentMethod: payment,
-        recipientName: _isDelivery ? (selectedAddress?.fullName ?? '') : '',
-        recipientPhone: _isDelivery ? (selectedAddress?.phone ?? '') : '',
-        deliveryAddress: _isDelivery ? formattedAddress : '',
-        deliveryNotes: _isDelivery ? _deliveryNotesController.text.trim() : '',
-        deliveryLocation: _isDelivery ? _deliveryLocation : null,
-        meetupDetails: _meetupDetailsController.text.trim(),
-      );
+    while (true) {
+      try {
+        final selectedAddress = addresses.selected;
+        final formattedAddress = selectedAddress == null
+            ? ''
+            : (selectedAddress.formattedAddress.isNotEmpty
+                ? selectedAddress.formattedAddress
+                : selectedAddress.street);
 
-      // Only now is the order real — refresh the cart so the purchased lines
-      // (cleared server-side) disappear while unrelated items remain.
-      await cart.fetchCart();
+        // The backend validates everything again, prices the order from the
+        // database, reserves stock and clears the purchased cart lines.
+        final savedOrder = await orderService.placeOrder(
+          items: items,
+          transactionMethod: transactionMethod,
+          paymentMethod: payment,
+          recipientName: _isDelivery ? (selectedAddress?.fullName ?? '') : '',
+          recipientPhone: _isDelivery ? (selectedAddress?.phone ?? '') : '',
+          deliveryAddress: _isDelivery ? formattedAddress : '',
+          deliveryNotes: _isDelivery ? _deliveryNotesController.text.trim() : '',
+          deliveryLocation: _isDelivery ? _deliveryLocation : null,
+          meetupDetails: _meetupDetailsController.text.trim(),
+          seenUnitPrices: seenUnitPrices.isEmpty ? null : seenUnitPrices,
+        );
+        final savings = orderService.lastPriceSavings;
 
-      if (!mounted) return;
+        // Only now is the order real — refresh the cart so the purchased lines
+        // (cleared server-side) disappear while unrelated items remain.
+        await cart.fetchCart();
 
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => OrderConfirmationScreen(
-            order: savedOrder,
+        if (!mounted) return;
+
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => OrderConfirmationScreen(
+              order: savedOrder,
+              priceSavings: savings,
+            ),
           ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _isPlacingOrder = false;
-      });
-
-      _showMessage(_friendlyError(e));
+        );
+        return;
+      } on ApiException catch (e) {
+        final changedLines = PriceChangeLine.fromApiException(e);
+        if (changedLines != null && mounted) {
+          setState(() => _isPlacingOrder = false);
+          final confirmed = await showPriceChangeDialog(context, changedLines);
+          if (!mounted) return;
+          if (!confirmed) {
+            await cart.fetchCart();
+            return;
+          }
+          for (final line in changedLines) {
+            seenUnitPrices[line.itemKey] = line.rawNewUnitPrice;
+          }
+          setState(() => _isPlacingOrder = true);
+          continue;
+        }
+        if (!mounted) return;
+        setState(() => _isPlacingOrder = false);
+        _showMessage(_friendlyError(e));
+        return;
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _isPlacingOrder = false);
+        _showMessage(_friendlyError(e));
+        return;
+      }
     }
   }
 

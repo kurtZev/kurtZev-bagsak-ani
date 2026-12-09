@@ -2463,5 +2463,10 @@
   "assistedStoreOpen": "Buksan",
   "assistedStoreConfirm": "Huo, akon ini nga tindahan",
   "assistedStoreConfirmed": "Nakumpirma. Yara na sa imo account ang tindahan kag mga produkto. Ginasusi sang BagsakAni ang bag-o nga tindahan antes makita sang bumalakal.",
-  "assistedStoreNotFound": "Wala sang tindahan sa sini nga code. Pamangkuta liwat ang code sa MAO."
+  "assistedStoreNotFound": "Wala sang tindahan sa sini nga code. Pamangkuta liwat ang code sa MAO.",
+  "priceChangedTitle": "Nagbag-o ang presyo",
+  "priceChangedPrompt": "Ginbag-o sang mangunguma ang presyo. Padayon?",
+  "priceChangedLine": "{product}: {oldPrice} → {newPrice} kada {unit}",
+  "priceChangedContinue": "Padayon",
+  "priceSavingsTitle": "Maayo nga balita: nagnubo ang presyo"
 }

@@ -15641,6 +15641,41 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No store waits under this code. Check the code with your MAO.'**
   String get assistedStoreNotFound;
+
+  /// No description provided for @priceChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Price changed'**
+  String get priceChangedTitle;
+
+  /// No description provided for @priceChangedPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'The farmer changed the price. Continue?'**
+  String get priceChangedPrompt;
+
+  /// No description provided for @priceChangedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{product}: {oldPrice} → {newPrice} per {unit}'**
+  String priceChangedLine(
+    String product,
+    String oldPrice,
+    String newPrice,
+    String unit,
+  );
+
+  /// No description provided for @priceChangedContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get priceChangedContinue;
+
+  /// No description provided for @priceSavingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Good news: the price went down'**
+  String get priceSavingsTitle;
 }
 
 class _AppLocalizationsDelegate

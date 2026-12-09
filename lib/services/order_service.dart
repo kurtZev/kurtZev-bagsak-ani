@@ -1,6 +1,7 @@
 import '../models/cart_item.dart';
 import '../models/geo_point.dart';
 import '../models/order.dart';
+import '../widgets/price_change_dialog.dart';
 import 'api_service.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
 
@@ -125,6 +126,9 @@ class OrderService {
   ///
   /// Throws [ApiException] when the backend rejects the order, so the UI never
   /// reports success for an order that was not actually created.
+  /// Price drops reported by the server on the most recent [placeOrder] call.
+  List<PriceChangeLine> lastPriceSavings = const [];
+
   Future<Order> placeOrder({
     required List<CartItem> items,
     required String transactionMethod,
@@ -135,6 +139,7 @@ class OrderService {
     String deliveryNotes = '',
     String meetupDetails = '',
     ResolvedLocation? deliveryLocation,
+    Map<String, String>? seenUnitPrices,
   }) async {
     if (items.isEmpty) {
       throw ApiException(l10n.yourOrderMustContainAtLeast);
@@ -143,13 +148,16 @@ class OrderService {
     final body = <String, dynamic>{
       'payment_method': paymentMethod,
       'transaction_method': transactionMethod,
-      'items': items
-          .map((item) => {
-                'product_id': item.product.id,
-                if (item.variant != null) 'variant_id': item.variant!.id,
-                'quantity': item.quantity,
-              })
-          .toList(),
+      'items': items.map((item) {
+        final key = '${item.product.id}:${item.variant?.id ?? ''}';
+        final seen = seenUnitPrices?[key];
+        return {
+          'product_id': item.product.id,
+          if (item.variant != null) 'variant_id': item.variant!.id,
+          'quantity': item.quantity,
+          'seen_unit_price': ?seen,
+        };
+      }).toList(),
     };
 
     // Delivery details are only meaningful for delivery orders.
@@ -175,6 +183,7 @@ class OrderService {
     final response = await _api.post('/api/orders/', body: body);
 
     if (response is Map<String, dynamic> && response['order'] != null) {
+      lastPriceSavings = PriceChangeLine.fromJsonList(response['price_savings']);
       final savedOrder = Order.fromJson(response['order'] as Map<String, dynamic>);
       addOrder(savedOrder);
       return savedOrder;

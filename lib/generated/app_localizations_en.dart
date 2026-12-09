@@ -9262,4 +9262,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assistedStoreNotFound =>
       'No store waits under this code. Check the code with your MAO.';
+
+  @override
+  String get priceChangedTitle => 'Price changed';
+
+  @override
+  String get priceChangedPrompt => 'The farmer changed the price. Continue?';
+
+  @override
+  String priceChangedLine(
+    String product,
+    String oldPrice,
+    String newPrice,
+    String unit,
+  ) {
+    return '$product: $oldPrice → $newPrice per $unit';
+  }
+
+  @override
+  String get priceChangedContinue => 'Continue';
+
+  @override
+  String get priceSavingsTitle => 'Good news: the price went down';
 }
