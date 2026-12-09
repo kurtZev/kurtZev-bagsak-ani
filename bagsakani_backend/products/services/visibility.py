@@ -54,8 +54,11 @@ def within_plan_limit(queryset):
 
 
 def publicly_listed(queryset):
-    """Available products buyers may browse, search, order and be notified about."""
-    return within_plan_limit(queryset.filter(is_available=True))
+    """
+    Available products buyers may browse, search, order and be notified about.
+    A farmer paused for review (market.SellerPause) shows nothing.
+    """
+    return within_plan_limit(queryset.filter(is_available=True).exclude(seller__market_pause__active=True))
 
 
 def is_publicly_listed(product):

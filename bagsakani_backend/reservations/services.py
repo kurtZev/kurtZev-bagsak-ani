@@ -4,10 +4,10 @@ from decimal import ROUND_HALF_UP, Decimal
 from types import SimpleNamespace
 
 from django.db import IntegrityError, transaction
-from django.db.models import F, Sum
+from django.db.models import Sum
 from django.utils import timezone
 
-from market.models import BuyerProfile, MarketSettings, ReliabilityEvent, SellerBalanceEntry
+from market.models import MarketSettings, ReliabilityEvent, SellerBalanceEntry
 
 from .models import HarvestOutcome, Hold, PreOrder
 
@@ -50,20 +50,28 @@ def _give_back(product_id, quantity):
 
 
 def _release(hold, status, now):
+    from escrow.services import settle_hold_deposit
+    from market import trust
+    from market.models import NoShowEvent
+
+    never_started = hold.status == Hold.Status.AWAITING_DEPOSIT
     _give_back(hold.product_id, hold.quantity)
     hold.status = status
     hold.released_at = now
     hold.save(update_fields=['status', 'released_at'])
-    if status in (Hold.Status.EXPIRED, Hold.Status.NO_SHOW):
-        profile = BuyerProfile.for_user(hold.buyer)
-        BuyerProfile.objects.filter(pk=profile.pk).update(no_show_count=F('no_show_count') + 1)
+    # A reservation whose deposit was never paid is not a no-show.
+    no_show = status in (Hold.Status.EXPIRED, Hold.Status.NO_SHOW) and not never_started
+    if no_show:
+        trust.record_no_show(hold.buyer, NoShowEvent.Kind.HOLD_NO_SHOW, f'hold:{hold.pk}',
+                             note=f'reservation #{hold.pk}')
+    settle_hold_deposit(hold, no_show=no_show)
     return hold
 
 
 def release_expired_holds(now=None, product_id=None, buyer=None):
-    """Releases every ACTIVE hold whose time ran out. Returns how many."""
+    """Releases every hold whose time (or deposit time) ran out. Returns how many."""
     now = now or timezone.now()
-    qs = Hold.objects.filter(status=Hold.Status.ACTIVE, hold_until__lte=now)
+    qs = Hold.objects.filter(status__in=[Hold.Status.ACTIVE, Hold.Status.AWAITING_DEPOSIT], hold_until__lte=now)
     if product_id is not None:
         qs = qs.filter(product_id=product_id)
     if buyer is not None:
@@ -72,14 +80,23 @@ def release_expired_holds(now=None, product_id=None, buyer=None):
     for hold_id in list(qs.values_list('id', flat=True)):
         with transaction.atomic():
             hold = Hold.objects.select_for_update().get(pk=hold_id)
-            if hold.status != Hold.Status.ACTIVE or hold.hold_until > now:
+            if hold.status not in (Hold.Status.ACTIVE, Hold.Status.AWAITING_DEPOSIT) or hold.hold_until > now:
                 continue
             _release(hold, Hold.Status.EXPIRED, now)
             n += 1
     return n
 
 
-def create_hold(buyer, product_id, quantity, pickup_at=None, payment_reference='', now=None):
+def create_hold(buyer, product_id, quantity, pickup_at=None, now=None):
+    """
+    Sets stock aside. When the buyer's trust level asks for a deposit the
+    hold waits (AWAITING_DEPOSIT, online_payment_minutes) for the online
+    deposit (escrow: POST /api/payments/holds/<id>/checkout/); it starts
+    when PayMongo confirms. Raises market.trust.NotAllowedNow / PaymentFirst.
+    """
+    from escrow.services import hold_deposit_amount, online_available
+    from market import trust
+
     now = now or timezone.now()
     cfg = MarketSettings.get()
     quantity = Decimal(str(quantity))
@@ -91,12 +108,12 @@ def create_hold(buyer, product_id, quantity, pickup_at=None, payment_reference='
             raise ReservationError('Choose a time later than now.', field='pickup_at')
         if pickup_at > latest:
             raise ReservationError(f'Choose a time within {cfg.hold_max_hours} hours.', field='pickup_at')
-    profile = BuyerProfile.for_user(buyer)
-    requires_payment = profile.no_show_count >= cfg.no_show_limit
-    if requires_payment and not (payment_reference or '').strip():
-        raise ReservationError(
-            'You missed reservations before, so this one must be paid first. Enter your GCash reference number.',
-            field='payment_reference', code='payment_required')
+    t = trust.check_can_order(buyer)
+    requires_payment = t.rule.hold_needs_deposit
+    if requires_payment and not online_available():
+        raise trust.PaymentFirst(
+            'Reserving needs a small deposit paid online, which is not available yet. You can buy it now instead.',
+            'hold_deposit')
     release_expired_holds(now, product_id=product_id)
     with transaction.atomic():
         product = _locked_product(product_id)
@@ -109,10 +126,16 @@ def create_hold(buyer, product_id, quantity, pickup_at=None, payment_reference='
             raise ReservationError(f'Only {product.quantity} {product.unit} left.', field='quantity')
         product.quantity = product.quantity - quantity
         product.save(update_fields=['quantity', 'updated_at'])
+        if requires_payment:
+            return Hold.objects.create(
+                buyer=buyer, product=product, quantity=quantity, pickup_at=pickup_at,
+                status=Hold.Status.AWAITING_DEPOSIT, requires_payment=True,
+                hold_until=now + timedelta(minutes=cfg.online_payment_minutes),
+                deposit_amount=hold_deposit_amount(product, quantity, cfg),
+            )
         until = min(pickup_at or now + timedelta(minutes=cfg.hold_default_minutes), latest)
         return Hold.objects.create(
             buyer=buyer, product=product, quantity=quantity, hold_until=until, pickup_at=pickup_at,
-            requires_payment=requires_payment, payment_reference=(payment_reference or '').strip()[:64],
         )
 
 
@@ -120,7 +143,7 @@ def cancel_hold(hold, now=None):
     now = now or timezone.now()
     with transaction.atomic():
         hold = Hold.objects.select_for_update().get(pk=hold.pk)
-        if hold.status != Hold.Status.ACTIVE:
+        if hold.status not in (Hold.Status.ACTIVE, Hold.Status.AWAITING_DEPOSIT):
             raise ReservationError('This reservation is already finished.')
         return _release(hold, Hold.Status.CANCELLED, now)
 
@@ -129,19 +152,27 @@ def mark_no_show(hold, now=None):
     now = now or timezone.now()
     with transaction.atomic():
         hold = Hold.objects.select_for_update().get(pk=hold.pk)
+        if hold.status == Hold.Status.AWAITING_DEPOSIT:
+            raise ReservationError('The deposit was never paid; it will end by itself.')
         if hold.status != Hold.Status.ACTIVE:
             raise ReservationError('This reservation is already finished.')
         return _release(hold, Hold.Status.NO_SHOW, now)
 
 
-def _create_order(buyer, product_id, quantity, checkout):
+def _create_order(buyer, product_id, quantity, checkout, skip_trust=False):
+    """
+    The normal checkout. ``skip_trust`` only for orders the system makes on
+    the buyer's earlier, already-secured promise (a farmer recording a cash
+    pickup, a harvest filling paid pre-orders).
+    """
     from orders.serializers import OrderCreateSerializer
 
     payload = dict(checkout or {})
     payload.setdefault('transaction_method', 'PICKUP')
     payload.setdefault('payment_method', 'COD')
     payload['items'] = [{'product_id': product_id, 'quantity': str(quantity)}]
-    s = OrderCreateSerializer(data=payload, context={'request': SimpleNamespace(user=buyer, data=payload)})
+    s = OrderCreateSerializer(data=payload, context={'request': SimpleNamespace(user=buyer, data=payload),
+                                                     'skip_trust': skip_trust})
     if not s.is_valid():
         first_key = next(iter(s.errors))
         first = s.errors[first_key]
@@ -152,18 +183,26 @@ def _create_order(buyer, product_id, quantity, checkout):
     return order
 
 
-def checkout_hold(hold, checkout=None, now=None):
-    """Turns an ACTIVE hold into a normal order (the held stock is used, not taken twice)."""
+def checkout_hold(hold, checkout=None, now=None, skip_trust=False):
+    """
+    Turns an ACTIVE hold into a normal order (the held stock is used, not
+    taken twice). A paid deposit counts toward the order.
+    """
+    from escrow.services import apply_hold_deposit
+
     now = now or timezone.now()
     with transaction.atomic():
         hold = Hold.objects.select_for_update().get(pk=hold.pk)
+        if hold.status == Hold.Status.AWAITING_DEPOSIT:
+            raise ReservationError('Pay the deposit first.', code='payment_required')
         if hold.status != Hold.Status.ACTIVE:
             raise ReservationError('This reservation is already finished.')
         if hold.hold_until <= now:
             _release(hold, Hold.Status.EXPIRED, now)
             raise ReservationError('The reservation time ran out.', code='expired')
         _give_back(hold.product_id, hold.quantity)
-        order = _create_order(hold.buyer, hold.product_id, hold.quantity, checkout)
+        order = _create_order(hold.buyer, hold.product_id, hold.quantity, checkout, skip_trust=skip_trust)
+        apply_hold_deposit(hold, order)
         hold.status = Hold.Status.CONVERTED
         hold.order = order
         hold.released_at = now
@@ -175,7 +214,7 @@ def seller_picked_up(hold, now=None):
     """The farmer says the buyer came and paid: record the sale as a completed cash pickup."""
     from orders.models import Order
 
-    hold = checkout_hold(hold, {'transaction_method': 'PICKUP', 'payment_method': 'COD'}, now)
+    hold = checkout_hold(hold, {'transaction_method': 'PICKUP', 'payment_method': 'COD'}, now, skip_trust=True)
     order = hold.order
     order.status = Order.Status.COMPLETED
     order.save(update_fields=['status', 'updated_at'])
@@ -191,6 +230,7 @@ def _deposit(total, percent):
 
 
 def create_preorder(buyer, product_id, quantity, checkout=None, payment_reference='', now=None):
+    from market import trust
     from products.services.pricing import quote
 
     now = now or timezone.now()
@@ -198,6 +238,7 @@ def create_preorder(buyer, product_id, quantity, checkout=None, payment_referenc
     quantity = Decimal(str(quantity))
     if quantity <= 0:
         raise ReservationError('Enter how much to reserve.', field='quantity')
+    trust.check_can_order(buyer)
     with transaction.atomic():
         product = _locked_product(product_id)
         _check_buyable(product, buyer)
@@ -261,10 +302,18 @@ def _return_preorder_stock(p):
 
 
 def _refund_all(p, note):
-    """Paid -> REFUNDED with the whole deposit; nothing paid -> CANCELLED."""
+    """
+    Paid -> REFUNDED with the whole deposit (back through PayMongo when paid
+    online; staff by hand otherwise); nothing paid -> CANCELLED.
+    """
+    from escrow.models import Payment
+    from escrow.services import refund_preorder
+
+    Payment.objects.filter(preorder=p, status=Payment.Status.PENDING).update(status=Payment.Status.CANCELLED)
     if p.status == PreOrder.Status.HELD or p.payment_reference:
         p.status = PreOrder.Status.REFUNDED
         p.refund_amount = p.deposit_amount
+        refund_preorder(p, p.deposit_amount, note, 'all')
     else:
         p.status = PreOrder.Status.CANCELLED
     p.note = note[:255]
@@ -309,6 +358,10 @@ def confirm_harvest(product, actual_quantity, now=None):
     part of the deposit back. Unpaid reservations are cancelled. Whatever is
     left goes on sale. Returns the HarvestOutcome.
     """
+    from escrow.services import (
+        amount_due, apply_deposit, mark_order_paid_from_deposits, online_available, preorder_payment,
+        refund_preorder,
+    )
     from orders.models import Order, OrderItem
 
     now = now or timezone.now()
@@ -348,11 +401,16 @@ def confirm_harvest(product, actual_quantity, now=None):
             if fill <= 0:
                 _refund_all(p, 'Not enough was harvested.')
                 continue
+            # The deposit already secured this order, so no trust check;
+            # online checkout is kept only while online payment works.
+            checkout = dict(p.checkout or {})
+            if checkout.get('payment_method') == 'ONLINE' and not online_available():
+                checkout['payment_method'] = 'COD'
             try:
-                order = _create_order(p.buyer, product.pk, fill, p.checkout)
+                order = _create_order(p.buyer, product.pk, fill, checkout, skip_trust=True)
             except ReservationError:
                 # e.g. the farmer turned delivery off: fall back to pickup.
-                order = _create_order(p.buyer, product.pk, fill, {'transaction_method': 'PICKUP'})
+                order = _create_order(p.buyer, product.pk, fill, {'transaction_method': 'PICKUP'}, skip_trust=True)
             product.refresh_from_db()
             available = product.quantity
             applied = (p.deposit_amount * fill / p.quantity).quantize(CENT, rounding=ROUND_HALF_UP)
@@ -364,6 +422,11 @@ def confirm_harvest(product, actual_quantity, now=None):
             p.note = '' if fill == p.quantity else f'Only {fill} of {p.quantity} was harvested for you.'
             p.save(update_fields=['status', 'filled_qty', 'applied_amount', 'refund_amount', 'order', 'note',
                                   'updated_at'])
+            apply_deposit(order, applied, payment=preorder_payment(p))
+            if p.refund_amount > 0:
+                refund_preorder(p, p.refund_amount, p.note or 'Unused part of the deposit.', 'partial')
+            if order.status == order.Status.TO_PAY and amount_due(order) <= 0:
+                mark_order_paid_from_deposits(order)
         return outcome
 
 

@@ -133,6 +133,7 @@ class NeedSerializer(serializers.ModelSerializer):
 class DecideSerializer(serializers.Serializer):
     choice = serializers.ChoiceField(choices=Need.Choice.choices)
     payment_method = serializers.CharField(required=False)
+    for_someone_else = serializers.BooleanField(required=False)
     transaction_method = serializers.CharField(required=False)
     recipient_name = serializers.CharField(required=False, allow_blank=True)
     recipient_phone = serializers.CharField(required=False, allow_blank=True)

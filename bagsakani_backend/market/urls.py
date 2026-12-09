@@ -9,4 +9,6 @@ urlpatterns = [
     path('starter-list/', views.StarterListView.as_view(), name='market_starter_list'),
     path('starter-list/use/', views.StarterUseView.as_view(), name='market_starter_use'),
     path('balance/', views.SellerBalanceView.as_view(), name='market_balance'),
+    path('trust/', views.TrustView.as_view(), name='market_trust'),
+    path('orders/<int:id>/no-show/', views.SellerOrderNoShowView.as_view(), name='market_order_no_show'),
 ]

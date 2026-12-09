@@ -235,6 +235,23 @@ class ExistingAccountMigrationTests(APITestCase):
         )
         SellerBalanceEntry.objects.create(seller=shop, kind='ADJUSTMENT', amount=Decimal('1'),
                                           idempotency_key='test-juan', created_by=juan)
+        # Trust, abuse signals and held money.
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from escrow.models import Dispute, Payment, Refund
+        from market.models import AbuseSignal, DeviceSighting, NoShowEvent, SellerPause
+
+        NoShowEvent.objects.create(buyer=juan, kind='PICKUP_NO_SHOW', key='fixture-noshow')
+        SellerPause.objects.create(seller=shop, reason='fixture', reviewed_by=juan)
+        DeviceSighting.objects.create(device_hash='f' * 64, user=juan)
+        AbuseSignal.objects.create(kind='NO_SHOW', user=juan, key='fixture-signal', reviewed_by=juan)
+        pay = Payment.objects.create(purpose='ORDER', buyer=juan, amount=Decimal('10'), reference='BA-FIXTURE',
+                                     confirmed_by=juan)
+        Refund.objects.create(buyer=juan, payment=pay, amount=Decimal('1'), reason='fixture', status='SUCCEEDED',
+                              key='fixture-refund', done_by=juan)
+        juan_order = Order.objects.filter(user=juan).first() or Order.objects.first()
+        Dispute.objects.create(order=juan_order, buyer=juan, reason='OTHER', resolved_by=juan, status='REJECTED',
+                               photo=SimpleUploadedFile('p.jpg', b'x', content_type='image/jpeg'))
 
     def ownership(self):
         """{'app.Model.field': sorted pks of rows pointing at Juan} for every relation."""

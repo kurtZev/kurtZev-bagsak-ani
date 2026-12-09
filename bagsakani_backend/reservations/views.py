@@ -23,7 +23,11 @@ def _seller(user):
 
 
 class HoldListCreateView(APIView):
-    """GET /api/reservations/holds/ (mine) · POST {product_id, quantity, pickup_at?, payment_reference?}"""
+    """
+    GET /api/reservations/holds/ (mine) · POST {product_id, quantity, pickup_at?}
+    When the buyer's trust level asks for a deposit the new hold is
+    AWAITING_DEPOSIT and the answer carries ``payment`` (the PayMongo page).
+    """
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
@@ -38,11 +42,21 @@ class HoldListCreateView(APIView):
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
         try:
             hold = services.create_hold(request.user, s.validated_data['product_id'], s.validated_data['quantity'],
-                                        s.validated_data.get('pickup_at'),
-                                        s.validated_data.get('payment_reference', ''))
+                                        s.validated_data.get('pickup_at'))
         except services.ReservationError as e:
             return _err(e)
-        return Response(HoldSerializer(hold).data, status=status.HTTP_201_CREATED)
+        data = HoldSerializer(hold).data
+        if hold.status == Hold.Status.AWAITING_DEPOSIT:
+            from escrow import client
+            from escrow.services import EscrowError, ensure_hold_checkout, payment_json
+
+            try:
+                data['payment'] = payment_json(ensure_hold_checkout(hold))
+            except (client.PaymentUnavailable, client.PaymentError, EscrowError) as e:
+                data['payment'] = {'status': 'NOT_STARTED', 'checkout_url': '',
+                                   'detail': getattr(e, 'message', 'Could not open the payment page.'),
+                                   'retry_url': f'/api/payments/holds/{hold.pk}/checkout/'}
+        return Response(data, status=status.HTTP_201_CREATED)
 
 
 class HoldCancelView(APIView):
@@ -130,7 +144,20 @@ class PreOrderListCreateView(APIView):
                                          s.to_checkout(), s.validated_data.get('payment_reference', ''))
         except services.ReservationError as e:
             return _err(e)
-        return Response(PreOrderSerializer(p).data, status=status.HTTP_201_CREATED)
+        data = PreOrderSerializer(p).data
+        if p.status == PreOrder.Status.DEPOSIT_PENDING and not p.payment_reference:
+            # Online deposit when it is on; otherwise the old GCash reference + staff check.
+            from escrow import client
+            from escrow.services import EscrowError, ensure_preorder_checkout, online_available, payment_json
+
+            if online_available():
+                try:
+                    data['payment'] = payment_json(ensure_preorder_checkout(p))
+                except (client.PaymentUnavailable, client.PaymentError, EscrowError) as e:
+                    data['payment'] = {'status': 'NOT_STARTED', 'checkout_url': '',
+                                       'detail': getattr(e, 'message', 'Could not open the payment page.'),
+                                       'retry_url': f'/api/payments/preorders/{p.pk}/checkout/'}
+        return Response(data, status=status.HTTP_201_CREATED)
 
 
 class PreOrderPayView(APIView):

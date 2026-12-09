@@ -22,7 +22,8 @@ JOBS = {
     'fetch-prices': [('fetch_prices', [])],
     'escalate-verifications': [('escalate_producer_verifications', [])],
     'run-matching': [('run_matching', [])],
-    'release-holds': [('release_expired_holds', [])],
+    # Same Worker trigger: holds, unpaid online orders, held money due to farmers.
+    'release-holds': [('release_expired_holds', []), ('expire_unpaid_orders', []), ('release_escrow', [])],
     # One-off after the first deploy; every command in it is idempotent.
     'bootstrap': [
         ('seed_categories', []),

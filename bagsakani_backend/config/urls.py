@@ -51,6 +51,7 @@ urlpatterns = [
     path('api/matching/', include('matching.urls')),
     path('api/reservations/', include('reservations.urls')),
     path('api/delivery/', include('delivery_link.urls')),
+    path('api/payments/', include('escrow.urls')),
 ]
 
 # Serve media and static files during development

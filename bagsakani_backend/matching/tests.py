@@ -8,7 +8,7 @@ from rest_framework.test import APIClient
 
 from catalog.models import Commodity
 from market.models import BuyerProfile, MarketSettings, ReliabilityEvent
-from market.testing import HERE, commodity, product, seller, user
+from market.testing import HERE, commodity, product, relax_trust, seller, user
 from orders.models import Order
 
 from .models import MatchOffer, Need
@@ -26,6 +26,7 @@ def near(km):
 class MatchingBase(TestCase):
 
     def setUp(self):
+        relax_trust()
         self.tomato = commodity('tomato', 'Tomato')
         self.buyer = user('buyer@m.test', name='Buyer')
         BuyerProfile.objects.create(user=self.buyer, buyer_type='CARINDERIA', latitude=LAT, longitude=LNG)

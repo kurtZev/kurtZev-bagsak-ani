@@ -15,20 +15,20 @@ class HoldSerializer(_ProductBits):
     class Meta:
         model = Hold
         fields = ['id', 'product', 'product_name', 'product_unit', 'seller_id', 'seller_name', 'quantity', 'status',
-                  'status_display', 'hold_until', 'pickup_at', 'requires_payment', 'payment_reference',
-                  'payment_verified', 'order', 'created_at']
+                  'status_display', 'hold_until', 'pickup_at', 'requires_payment', 'deposit_amount',
+                  'payment_reference', 'payment_verified', 'order', 'created_at']
 
 
 class HoldCreateSerializer(serializers.Serializer):
     product_id = serializers.IntegerField()
     quantity = serializers.DecimalField(max_digits=10, decimal_places=2)
     pickup_at = serializers.DateTimeField(required=False, allow_null=True)
-    payment_reference = serializers.CharField(required=False, allow_blank=True, max_length=64)
 
 
 class CheckoutSerializer(serializers.Serializer):
     transaction_method = serializers.ChoiceField(choices=['DELIVERY', 'PICKUP', 'MEET_UP'], required=False)
     payment_method = serializers.CharField(required=False)
+    for_someone_else = serializers.BooleanField(required=False)
     recipient_name = serializers.CharField(required=False, allow_blank=True)
     recipient_phone = serializers.CharField(required=False, allow_blank=True)
     delivery_address = serializers.CharField(required=False, allow_blank=True)

@@ -959,6 +959,12 @@ class PremiumReportTests(EnforcementTestCase):
 @override_settings(SELLER_PLANS_ENABLED=True)  # tests the dormant Free/Pro/Premium seller plans
 class MarketplaceFeatureTests(EnforcementTestCase):
 
+    def setUp(self):
+        super().setUp()
+        from market.testing import relax_trust
+
+        relax_trust()  # big cash orders here are about pricing, not buyer trust
+
     def test_bulk_price_is_recalculated_on_the_server(self):
         seller = self.make_seller('bulk@enf.test')
         response = self.create_product(seller, price='100.00', quantity='100', bulk_prices=[

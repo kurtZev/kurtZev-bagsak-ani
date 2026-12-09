@@ -159,11 +159,18 @@ def seller_reliability(seller, now=None):
     )
     counts = {r['status']: r['n'] for r in rows}
     done = counts.get(Order.Status.COMPLETED, 0)
-    cancelled = counts.get(Order.Status.CANCELLED, 0)
+    # Only orders the farmer cancelled (or older ones with no reason) count:
+    # a buyer cancelling, not paying or not showing up is not the farmer's fault.
+    cancelled = (
+        Order.objects.filter(items__seller=seller, created_at__gte=since, status=Order.Status.CANCELLED,
+                             cancelled_by__in=['', Order.CancelledBy.SELLER])
+        .distinct().count()
+    )
     # Saying no is allowed (the harvest may be promised elsewhere); not
-    # answering, failing a pre-order or cancelling is what counts against.
+    # answering, failing a pre-order or a complaint is what counts against.
+    # (A cancelled order is already counted above.)
     events = ReliabilityEvent.objects.filter(seller=seller, created_at__gte=since).exclude(
-        kind=ReliabilityEvent.Kind.OFFER_DECLINED).count()
+        kind__in=[ReliabilityEvent.Kind.OFFER_DECLINED, ReliabilityEvent.Kind.ORDER_CANCELLED]).count()
     total = done + cancelled + events
     if total == 0:
         return Decimal('0.80'), 'New farmer'

@@ -1,0 +1,110 @@
+from django import forms
+from django.contrib import admin, messages
+from django.shortcuts import redirect, render
+
+from . import services
+from .models import Dispute, OrderEscrow, Payment, Refund, WebhookEvent
+
+
+class _ReferenceForm(forms.Form):
+    reference = forms.CharField(max_length=64, label='GCash / bank reference you checked or sent')
+
+
+def _ask_reference(modeladmin, request, queryset, title, apply):
+    """A small form asking staff for the reference, then ``apply(obj, reference)`` for each row."""
+    if 'apply' in request.POST:
+        form = _ReferenceForm(request.POST)
+        if form.is_valid():
+            n = 0
+            for obj in queryset:
+                try:
+                    apply(obj, form.cleaned_data['reference'])
+                    n += 1
+                except services.EscrowError as e:
+                    modeladmin.message_user(request, f'{obj}: {e.message}', messages.ERROR)
+            modeladmin.message_user(request, f'{n} done.', messages.SUCCESS)
+            return redirect(request.get_full_path())
+    else:
+        form = _ReferenceForm()
+    return render(request, 'admin/escrow/reference_form.html', {
+        'title': title, 'form': form, 'queryset': queryset, 'action': request.POST.get('action'),
+        'opts': modeladmin.model._meta,
+    })
+
+
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    list_display = ('reference', 'purpose', 'buyer', 'amount', 'status', 'provider', 'method_used', 'paid_at',
+                    'refunded_amount')
+    list_filter = ('status', 'purpose', 'provider')
+    search_fields = ('reference', 'checkout_id', 'provider_payment_id', 'manual_reference', 'buyer__email')
+    raw_id_fields = ('buyer', 'order', 'hold', 'preorder', 'confirmed_by')
+    readonly_fields = ('status', 'provider_payment_id', 'checkout_id', 'checkout_url', 'paid_at', 'refunded_amount')
+    actions = ['confirm_by_hand', 'ask_paymongo']
+
+    @admin.action(description='Ask PayMongo again (pending payments)')
+    def ask_paymongo(self, request, queryset):
+        for p in queryset.filter(status=Payment.Status.PENDING):
+            services.refresh_from_provider(p)
+        self.message_user(request, 'Checked with PayMongo.', messages.INFO)
+
+    @admin.action(description='Staff fallback: I checked the GCash receipt, confirm as paid')
+    def confirm_by_hand(self, request, queryset):
+        return _ask_reference(self, request, queryset.filter(status=Payment.Status.PENDING),
+                              'Confirm payments by hand',
+                              lambda p, ref: services.confirm_manually(p, request.user, ref))
+
+
+@admin.register(OrderEscrow)
+class OrderEscrowAdmin(admin.ModelAdmin):
+    list_display = ('order', 'state', 'amount_paid', 'deposit_applied', 'released_amount', 'refunded_amount',
+                    'release_after', 'released_at')
+    list_filter = ('state',)
+    search_fields = ('order__order_number',)
+    raw_id_fields = ('order',)
+    readonly_fields = [f.name for f in OrderEscrow._meta.fields if f.name not in ('note',)]
+
+
+@admin.register(Refund)
+class RefundAdmin(admin.ModelAdmin):
+    list_display = ('created_at', 'buyer', 'amount', 'status', 'reason', 'provider_refund_id', 'staff_reference')
+    list_filter = ('status',)
+    search_fields = ('buyer__email', 'provider_refund_id', 'staff_reference', 'key')
+    raw_id_fields = ('buyer', 'payment', 'order', 'done_by')
+    actions = ['mark_sent_by_hand']
+
+    @admin.action(description='I sent this refund by hand (GCash / bank)')
+    def mark_sent_by_hand(self, request, queryset):
+        return _ask_reference(self, request, queryset.exclude(status=Refund.Status.SUCCEEDED),
+                              'Refunds sent by hand',
+                              lambda r, ref: services.staff_mark_refund_sent(r, request.user, ref))
+
+
+@admin.register(Dispute)
+class DisputeAdmin(admin.ModelAdmin):
+    list_display = ('created_at', 'order', 'buyer', 'reason', 'status', 'refund_amount', 'resolved_by')
+    list_filter = ('status', 'reason')
+    search_fields = ('order__order_number', 'buyer__email')
+    raw_id_fields = ('order', 'buyer', 'resolved_by')
+    readonly_fields = ('status', 'refund_amount', 'resolved_by', 'resolved_at')
+    actions = ['uphold_full_refund', 'reject']
+
+    @admin.action(description='Buyer was right: refund the goods, lower the farmer\'s reliability')
+    def uphold_full_refund(self, request, queryset):
+        for d in queryset.filter(status=Dispute.Status.OPEN):
+            services.resolve_dispute(d, request.user, upheld=True, note='Upheld in admin')
+        self.message_user(request, 'Upheld.', messages.SUCCESS)
+
+    @admin.action(description='Not upheld: pay the farmer')
+    def reject(self, request, queryset):
+        for d in queryset.filter(status=Dispute.Status.OPEN):
+            services.resolve_dispute(d, request.user, upheld=False, note='Not upheld in admin')
+        self.message_user(request, 'Closed; the farmer is paid.', messages.SUCCESS)
+
+
+@admin.register(WebhookEvent)
+class WebhookEventAdmin(admin.ModelAdmin):
+    list_display = ('received_at', 'event_type', 'event_id', 'result')
+    list_filter = ('event_type',)
+    search_fields = ('event_id',)
+    readonly_fields = ('event_id', 'event_type', 'payload', 'result', 'received_at')
