@@ -78,6 +78,24 @@ class Product {
   final String? image;
   final double price;
   final double quantity;
+
+  /// What a buyer can still order (server: available_quantity), and
+  /// in_stock / low / sold_out (owner 2026-12-10: every post says how many are
+  /// left; sold-out posts are hidden from buyer lists).
+  final double? availableQuantityRaw;
+  final String stockStatusRaw;
+
+  double get availableQuantity => availableQuantityRaw ?? quantity;
+
+  String get stockStatus {
+    if (stockStatusRaw.isNotEmpty) return stockStatusRaw;
+    final q = availableQuantity;
+    if (q <= 0) return 'sold_out';
+    if (q <= 3) return 'low';
+    return 'in_stock';
+  }
+
+  bool get isSoldOut => stockStatus == 'sold_out';
   final String? unit;
   final String description;
   final bool isAvailable;
@@ -202,6 +220,8 @@ class Product {
     dynamic stockQty,
     this.unit = 'kg',
     this.description = '',
+    this.availableQuantityRaw,
+    this.stockStatusRaw = '',
     bool? isAvailable,
     bool? isActive,
     this.harvestDate,
@@ -558,6 +578,8 @@ class Product {
       image: json['image']?.toString() ?? json['image_url']?.toString(),
       price: parsedPrice,
       quantity: parsedQuantity,
+      availableQuantityRaw: double.tryParse('${json['available_quantity'] ?? ''}'),
+      stockStatusRaw: '${json['stock_status'] ?? ''}',
       // Null when the seller never set one; screens then leave the unit
       // off instead of guessing "kg".
       unit: (json['unit']?.toString().trim().isNotEmpty ?? false)

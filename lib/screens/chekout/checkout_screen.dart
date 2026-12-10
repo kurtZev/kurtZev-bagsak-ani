@@ -1,6 +1,8 @@
 import '../../widgets/no_break_text.dart';
 import '../../widgets/freshness_fact_chip.dart';
 import '../../repositories/women_repository.dart';
+import '../../repositories/delivery_repository.dart';
+import '../../widgets/order_delivery_card.dart' show deliveredByText;
 import 'package:flutter/material.dart';
 import 'package:bagsak_ani/widgets/buyer_protection_line.dart';
 import 'package:provider/provider.dart';
@@ -35,7 +37,11 @@ class CheckoutScreen extends StatefulWidget {
   /// buyer's currently selected cart items.
   final List<CartItem>? directItems;
 
-  const CheckoutScreen({super.key, this.directItems});
+  /// For tests: replaces the delivery price lookup and pre-pins the place.
+  final DeliveryRepository? deliveryRepository;
+  final ResolvedLocation? initialDeliveryLocation;
+
+  const CheckoutScreen({super.key, this.directItems, this.deliveryRepository, this.initialDeliveryLocation});
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -59,6 +65,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
+    _deliveryLocation = widget.initialDeliveryLocation;
     paymentRepository.methods().then((m) {
       if (!mounted || m == null || m['online_available'] != true || m['pay_to'] is! Map) return;
       setState(() => _payTo = Map<String, dynamic>.from(m['pay_to'] as Map));
@@ -88,11 +95,49 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// delivery order can be placed — the backend rejects one without it.
   ResolvedLocation? _deliveryLocation;
 
-  /// Delivery is the only method that carries a shipping fee. Mirrors
-  /// DELIVERY_SHIPPING_FEE on the Django side; the backend remains authoritative.
-  /// Split per BagsakAni Delivery migration 33: ₱30 delivery fare + ₱15 service fee = ₱45.
-  static const double deliveryFee = 45.0;
-  static const double deliveryServiceFee = 15.0;
+  /// Each farm's delivery price from BagsakAni Delivery, for the pinned place
+  /// (owner 2026-12-10: every trip has its computed price; only pick up is free).
+  List<FarmDeliveryOptions>? _farmOptions;
+  bool _loadingFarmOptions = false;
+
+  /// seller id -> 'pickup' | 'asap' | 'day:' + slot start | 'farmer'
+  final Map<int, String> _farmChoice = {};
+
+  Future<void> _loadFarmOptions(List<CartItem> items) async {
+    final pin = _deliveryLocation;
+    if (pin == null || items.isEmpty) return;
+    setState(() => _loadingFarmOptions = true);
+    final opts = await (widget.deliveryRepository ?? deliveryRepository).options([
+      for (final i in items)
+        {'product_id': i.product.id, if (i.variant != null) 'variant_id': i.variant!.id, 'quantity': i.quantity},
+    ], pin.latitude, pin.longitude);
+    if (!mounted) return;
+    setState(() {
+      _loadingFarmOptions = false;
+      _farmOptions = opts;
+      for (final f in opts ?? const <FarmDeliveryOptions>[]) {
+        final keep = _farmChoice[f.sellerId];
+        final stillThere = keep == 'pickup' ||
+            (keep == 'asap' && f.asapFee != null) ||
+            (keep == 'farmer' && f.farmerFee != null) ||
+            (keep != null && keep.startsWith('day:') && f.slots.any((s) => 'day:${s.from}' == keep));
+        if (!stillThere) {
+          _farmChoice[f.sellerId] = f.asapFee != null ? 'asap' : (f.farmerFee != null ? 'farmer' : 'pickup');
+        }
+      }
+    });
+  }
+
+  double _feeFor(FarmDeliveryOptions f) {
+    final c = _farmChoice[f.sellerId] ?? 'pickup';
+    if (c == 'asap') return f.asapFee ?? 0;
+    if (c == 'farmer') return f.farmerFee ?? 0;
+    if (c.startsWith('day:')) return f.dayFee ?? 0;
+    return 0;
+  }
+
+  double get _farmShipping =>
+      (_farmOptions ?? const <FarmDeliveryOptions>[]).fold<double>(0, (t, f) => t + _feeFor(f));
 
   bool _isPlacingOrder = false;
 
@@ -112,25 +157,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         (total, item) => total + (item.unitPrice * item.quantity),
       );
 
-  /// Delivery may only be offered when every seller in the order supports it.
-  bool _allSellersDeliver(List<CartItem> items) {
-    if (items.isEmpty) return false;
-    return items.every((item) => item.product.sellerDeliveryEnabled);
-  }
-
-  List<String> _nonDeliveringSellers(List<CartItem> items) {
-    final names = <String>[];
-    for (final item in items) {
-      if (!item.product.sellerDeliveryEnabled) {
-        final name = item.product.sellerName.isNotEmpty
-            ? item.product.sellerName
-            : l10n.thisSeller;
-        if (!names.contains(name)) names.add(name);
-      }
-    }
-    return names;
-  }
-
   bool get _isDelivery => transactionMethod == TransactionMethod.delivery;
 
   // BUILD
@@ -141,7 +167,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     final selectedItems = _itemsFor(cart);
     final subtotal = _subtotalFor(selectedItems);
-    final shipping = _isDelivery ? deliveryFee : 0.0;
+    final shipping = _isDelivery ? _farmShipping : 0.0;
     final memberDiscount = _memberDiscountFor(selectedItems);
     final total = subtotal - memberDiscount + shipping;
 
@@ -212,6 +238,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                       const SizedBox(height: AppSpace.lg),
                                       _buildDeliveryLocationCard(addresses),
                                       const SizedBox(height: AppSpace.lg),
+                                      _buildFarmDeliveryCard(selectedItems),
+                                      const SizedBox(height: AppSpace.lg),
                                     ],
                                     _buildOrderSummary(selectedItems, subtotal),
                                   ],
@@ -251,6 +279,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 _buildAddressCard(context, addresses),
                                 const SizedBox(height: AppSpace.md),
                                 _buildDeliveryLocationCard(addresses),
+                                const SizedBox(height: AppSpace.md),
+                                _buildFarmDeliveryCard(selectedItems),
                                 const SizedBox(height: AppSpace.md),
                               ],
 
@@ -323,8 +353,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   // TRANSACTION METHOD (how the buyer receives the order)
   Widget _buildTransactionMethodCard(List<CartItem> items) {
-    final canDeliver = _allSellersDeliver(items);
-    final blockedSellers = _nonDeliveringSellers(items);
 
     return Card(
       elevation: 0,
@@ -363,11 +391,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             _transactionOption(
               value: TransactionMethod.delivery,
               icon: Icons.local_shipping_outlined,
-              title: l10n.delivery,
-              subtitle: canDeliver
-                  ? l10n.fee(formatPeso(deliveryFee))
-                  : l10n.notAvailableFrom(blockedSellers.join(', ')),
-              enabled: canDeliver,
+              title: l10n.cfDeliveryOption,
+              subtitle: l10n.cfDeliverySubtitle,
+              enabled: true,
             ),
 
             // Extra details for the chosen method
@@ -418,6 +444,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               : (selected) {
                   if (selected == null) return;
                   setState(() => transactionMethod = selected);
+                  if (selected == TransactionMethod.delivery && _farmOptions == null) {
+                    _loadFarmOptions(_itemsFor(Provider.of<CartService>(context, listen: false)));
+                  }
                 },
           secondary: Icon(icon, color: AppColors.primaryGreen, size: 26),
           title: Text(
@@ -772,6 +801,78 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _deliveryLocation = result.location;
       _deliveryNotesController.text = result.instructions;
     });
+    // The price depends on the pin: ask again.
+    _loadFarmOptions(_itemsFor(Provider.of<CartService>(context, listen: false)));
+  }
+
+  // EACH FARM: PICK UP (FREE) OR DELIVER AT ITS COMPUTED PRICE
+  Widget _buildFarmDeliveryCard(List<CartItem> items) {
+    Widget body;
+    if (_deliveryLocation == null) {
+      body = Text(l10n.cfPinFirst, style: context.text.bodyMedium);
+    } else if (_loadingFarmOptions) {
+      body = Text(l10n.cfLoadingPrices, style: context.text.bodyMedium);
+    } else if (_farmOptions == null) {
+      body = Text(l10n.cfNoDelivery, style: context.text.bodyMedium);
+    } else {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final f in _farmOptions!) ...[
+            const SizedBox(height: AppSpace.sm),
+            Text(f.shopName, style: context.text.titleSmall),
+            _farmRadio(f, 'pickup', l10n.cfPickupFree),
+            if (f.asapFee != null) _farmRadio(f, 'asap', l10n.cfAsap(formatPeso(f.asapFee!))),
+            if (f.dayFee != null)
+              for (final slot in f.slots.take(3))
+                _farmRadio(f, 'day:${slot.from}', l10n.cfDeliveryDay(slot.label, formatPeso(f.dayFee!))),
+            if (f.asapFee == null && f.farmerFee != null)
+              _farmRadio(f, 'farmer', l10n.cfFarmerDelivery(formatPeso(f.farmerFee!))),
+            if (f.asapFee != null)
+              Padding(
+                padding: const EdgeInsets.only(left: AppSpace.md),
+                child: Text(deliveredByText(f.deliveredBy), style: context.text.bodySmall),
+              ),
+            if (!f.canDeliver)
+              Padding(
+                padding: const EdgeInsets.only(left: AppSpace.md),
+                child: Text(l10n.cfNoDelivery, style: context.text.bodySmall),
+              ),
+          ],
+          const SizedBox(height: AppSpace.sm),
+          Text(l10n.cfPriceNote, style: context.text.bodySmall?.copyWith(color: AppColors.secondaryText)),
+        ],
+      );
+    }
+    return Card(
+      key: const Key('farm-delivery-card'),
+      elevation: 0,
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: AppColors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [Text(l10n.cfHowEachFarmComes, style: context.text.titleMedium), body],
+        ),
+      ),
+    );
+  }
+
+  Widget _farmRadio(FarmDeliveryOptions f, String value, String label) {
+    return RadioListTile<String>(
+      key: Key('farm-${f.sellerId}-$value'),
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      value: value,
+      groupValue: _farmChoice[f.sellerId] ?? 'pickup',
+      activeColor: AppColors.primaryGreen,
+      onChanged: _isPlacingOrder ? null : (v) => setState(() => _farmChoice[f.sellerId] = v ?? 'pickup'),
+      title: Text(label, style: context.text.bodyMedium),
+    );
   }
 
   // ORDER SUMMARY
@@ -968,17 +1069,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             const SizedBox(height: AppSpace.sm),
             _summaryLine(
               l10n.checkoutDeliveryLine,
-              formatPeso(shipping >= deliveryServiceFee ? shipping - deliveryServiceFee : shipping),
-            ),
-            const SizedBox(height: AppSpace.sm),
-            _summaryLine(
-              l10n.checkoutServiceFeeLine,
-              formatPeso(shipping >= deliveryServiceFee ? deliveryServiceFee : 0.0),
-            ),
-            const SizedBox(height: AppSpace.xxs),
-            Text(
-              l10n.checkoutServiceFeeExplain,
-              style: context.text.bodySmall?.copyWith(color: AppColors.secondaryText),
+              formatPeso(shipping),
             ),
             const SizedBox(height: AppSpace.xs),
             Text(
@@ -1176,13 +1267,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }
     }
 
-    // Delivery is only allowed when every seller supports it
-    if (_isDelivery && !_allSellersDeliver(items)) {
-      _showMessage(
-        l10n.deliveryIsNotAvailableFromPlease(_nonDeliveringSellers(items).join(', ')),
-      );
-      return;
-    }
 
     // Delivery orders need an address
     if (_isDelivery && addresses.selected == null) {
@@ -1194,6 +1278,30 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (_isDelivery && _deliveryLocation == null) {
       _showMessage(l10n.pleaseChooseYourDropOffSpot);
       return;
+    }
+
+    // Each farm: pick up or deliver at the price shown (the server prices it again).
+    Map<String, String>? farmDelivery;
+    Map<String, String>? farmSlot;
+    if (_isDelivery) {
+      if (_farmOptions == null) {
+        _showMessage(l10n.cfLoadingPrices);
+        _loadFarmOptions(items);
+        return;
+      }
+      farmDelivery = {};
+      farmSlot = {};
+      for (final f in _farmOptions!) {
+        final c = _farmChoice[f.sellerId] ?? 'pickup';
+        if (c == 'pickup') {
+          farmDelivery['${f.sellerId}'] = 'pickup';
+        } else if (c == 'farmer') {
+          farmDelivery['${f.sellerId}'] = 'farmer';
+        } else {
+          farmDelivery['${f.sellerId}'] = 'deliver';
+          if (c.startsWith('day:')) farmSlot['${f.sellerId}'] = c.substring(4);
+        }
+      }
     }
 
     // Start loading
@@ -1226,6 +1334,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           meetupDetails: _meetupDetailsController.text.trim(),
           seenUnitPrices: seenUnitPrices.isEmpty ? null : seenUnitPrices,
           reviewed: _reviewed,
+          farmDelivery: farmDelivery,
+          farmSlot: farmSlot,
         );
         final savings = orderService.lastPriceSavings;
 

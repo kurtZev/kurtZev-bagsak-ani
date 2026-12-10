@@ -12,6 +12,7 @@ import '../../services/review_service.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/meeting_place_dialog.dart';
 import '../../widgets/meetup_location_section.dart';
+import '../../widgets/order_delivery_card.dart';
 import '../../widgets/review_card.dart';
 import '../../widgets/safe_network_image.dart';
 import '../location/location_map_view_screen.dart';
@@ -340,6 +341,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             ),
                           ),
                         ),
+                        // Confirm first: each farm's delivery, Pay now, pick up instead.
+                        if (order.isDelivery || orderStatus == OrderStatus.toPay) ...[
+                          const SizedBox(height: AppSpace.md),
+                          OrderDeliveryCard(orderId: order.id),
+                        ],
                         const SizedBox(height: AppSpace.lg),
                         ConstrainedBox(
                           constraints: const BoxConstraints(minHeight: 54),

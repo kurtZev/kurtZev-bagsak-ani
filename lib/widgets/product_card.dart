@@ -1,3 +1,4 @@
+import 'package:bagsak_ani/utils/stock_label.dart';
 import 'subscription_widgets.dart';
 import 'package:flutter/material.dart';
 
@@ -213,6 +214,22 @@ class ProductCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: AppSpace.xxs),
                 child: FreshnessFactChip(product: product),
               ),
+            // How many are left: "10 kg available", "Only 3 kg left", "Sold out".
+            Text(
+              stockLabel(product),
+              key: const Key('product-card-stock'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: AppTextSize.caption,
+                fontWeight: product.stockStatus == 'in_stock' ? FontWeight.w500 : FontWeight.w700,
+                color: product.isSoldOut
+                    ? AppColors.secondaryText
+                    : product.stockStatus == 'low'
+                        ? AppColors.error
+                        : AppColors.secondaryText,
+              ),
+            ),
             if (product.seller.isNotEmpty)
             Row(
               children: [

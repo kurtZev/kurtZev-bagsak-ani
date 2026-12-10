@@ -546,8 +546,14 @@ class _ProductCard extends StatelessWidget {
                     ),
                     SizedBox(height: AppSpace.xxs),
                     Text(
-                      l10n.inStock3(formatAmount(product.quantity, product.unit)),
-                      style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText),
+                      product.quantity <= 0
+                          ? l10n.stockSoldOutFarmer
+                          : l10n.inStock3(formatAmount(product.quantity, product.unit)),
+                      style: TextStyle(
+                        fontSize: AppTextSize.body,
+                        color: product.quantity <= 0 ? AppColors.error : AppColors.secondaryText,
+                        fontWeight: product.quantity <= 0 ? FontWeight.w700 : FontWeight.w400,
+                      ),
                     ),
                     // Freshness from the latest AI scan, or "Not scanned" —
                     // always shown so the seller knows when to (re)scan.

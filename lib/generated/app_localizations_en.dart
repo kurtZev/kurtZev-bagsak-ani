@@ -9497,4 +9497,137 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sellerWaitingForPaymentHelp =>
       'The buyer has not paid yet. Do not pick or pack until BagsakAni confirms the payment.';
+
+  @override
+  String get cfHowEachFarmComes => 'How each farm\'s goods reach you';
+
+  @override
+  String get cfPinFirst =>
+      'Pin your place on the map to see the delivery price.';
+
+  @override
+  String get cfLoadingPrices => 'Getting the delivery prices...';
+
+  @override
+  String get cfPickupFree => 'I\'ll pick it up at the farm - Free';
+
+  @override
+  String cfAsap(String fee) {
+    return 'As soon as possible - $fee';
+  }
+
+  @override
+  String cfDeliveryDay(String day, String fee) {
+    return 'Delivery day $day - $fee';
+  }
+
+  @override
+  String cfFarmerDelivery(String fee) {
+    return 'Farmer\'s delivery - $fee';
+  }
+
+  @override
+  String get cfByFarmer => 'Delivered by the farmer';
+
+  @override
+  String cfByGroup(String group) {
+    return 'Delivered by $group group\'s rider';
+  }
+
+  @override
+  String get cfByRider => 'Delivered by a BagsakAni Delivery rider';
+
+  @override
+  String get cfNoDelivery =>
+      'No delivery for this farm right now. Pick it up at the farm.';
+
+  @override
+  String get cfPriceNote =>
+      'The price is for this trip, from the farm to your pin. You pay after the delivery is accepted.';
+
+  @override
+  String get cfDeliveryOption => 'Delivery: price per farm';
+
+  @override
+  String get cfDeliverySubtitle =>
+      'Each farm shows its price after you pin your place';
+
+  @override
+  String get cfWaitingTitle => 'Waiting for the delivery to be confirmed';
+
+  @override
+  String cfWaitingBy(String time) {
+    return 'Waiting for the delivery to be confirmed (by $time)';
+  }
+
+  @override
+  String get cfWaitingHelp =>
+      'You pay once the delivery is accepted. We tell you when.';
+
+  @override
+  String cfAccepted(String window) {
+    return 'Accepted: $window';
+  }
+
+  @override
+  String cfRider(String name) {
+    return 'Rider: $name';
+  }
+
+  @override
+  String get cfSentToRider => 'On its way to the rider';
+
+  @override
+  String get cfBecamePickup => 'Pick up at the farm';
+
+  @override
+  String get cfPickupInstead => 'I\'ll pick it up at the farm instead';
+
+  @override
+  String cfPayNow(String amount) {
+    return 'Pay now $amount';
+  }
+
+  @override
+  String cfPayBy(String time) {
+    return 'Pay by $time, or the order is cancelled.';
+  }
+
+  @override
+  String get cfPlacedWaiting =>
+      'Order placed. You pay once the delivery is accepted.';
+
+  @override
+  String get cfMyDeliveries => 'Open my deliveries';
+
+  @override
+  String get cfMyDeliveriesHelp =>
+      'Accept your deliveries and set the time on the BagsakAni Delivery website.';
+
+  @override
+  String cfToAccept(String count) {
+    return '$count to accept';
+  }
+
+  @override
+  String get cfLinkFailed => 'Could not open your deliveries. Try again.';
+
+  @override
+  String stockAvailable(String qty, String unit) {
+    return '$qty $unit available';
+  }
+
+  @override
+  String stockOnlyLeft(String qty, String unit) {
+    return 'Only $qty $unit left';
+  }
+
+  @override
+  String get stockSoldOut => 'Sold out';
+
+  @override
+  String get stockSoldOutFarmer => 'Sold out - add stock to show it again';
+
+  @override
+  String get stockHowMany => 'How many do you have?';
 }

@@ -16012,6 +16012,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The buyer has not paid yet. Do not pick or pack until BagsakAni confirms the payment.'**
   String get sellerWaitingForPaymentHelp;
+
+  /// No description provided for @cfHowEachFarmComes.
+  ///
+  /// In en, this message translates to:
+  /// **'How each farm\'s goods reach you'**
+  String get cfHowEachFarmComes;
+
+  /// No description provided for @cfPinFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin your place on the map to see the delivery price.'**
+  String get cfPinFirst;
+
+  /// No description provided for @cfLoadingPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the delivery prices...'**
+  String get cfLoadingPrices;
+
+  /// No description provided for @cfPickupFree.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ll pick it up at the farm - Free'**
+  String get cfPickupFree;
+
+  /// No description provided for @cfAsap.
+  ///
+  /// In en, this message translates to:
+  /// **'As soon as possible - {fee}'**
+  String cfAsap(String fee);
+
+  /// No description provided for @cfDeliveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery day {day} - {fee}'**
+  String cfDeliveryDay(String day, String fee);
+
+  /// No description provided for @cfFarmerDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Farmer\'s delivery - {fee}'**
+  String cfFarmerDelivery(String fee);
+
+  /// No description provided for @cfByFarmer.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered by the farmer'**
+  String get cfByFarmer;
+
+  /// No description provided for @cfByGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered by {group} group\'s rider'**
+  String cfByGroup(String group);
+
+  /// No description provided for @cfByRider.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered by a BagsakAni Delivery rider'**
+  String get cfByRider;
+
+  /// No description provided for @cfNoDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'No delivery for this farm right now. Pick it up at the farm.'**
+  String get cfNoDelivery;
+
+  /// No description provided for @cfPriceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The price is for this trip, from the farm to your pin. You pay after the delivery is accepted.'**
+  String get cfPriceNote;
+
+  /// No description provided for @cfDeliveryOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery: price per farm'**
+  String get cfDeliveryOption;
+
+  /// No description provided for @cfDeliverySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Each farm shows its price after you pin your place'**
+  String get cfDeliverySubtitle;
+
+  /// No description provided for @cfWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the delivery to be confirmed'**
+  String get cfWaitingTitle;
+
+  /// No description provided for @cfWaitingBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the delivery to be confirmed (by {time})'**
+  String cfWaitingBy(String time);
+
+  /// No description provided for @cfWaitingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'You pay once the delivery is accepted. We tell you when.'**
+  String get cfWaitingHelp;
+
+  /// No description provided for @cfAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted: {window}'**
+  String cfAccepted(String window);
+
+  /// No description provided for @cfRider.
+  ///
+  /// In en, this message translates to:
+  /// **'Rider: {name}'**
+  String cfRider(String name);
+
+  /// No description provided for @cfSentToRider.
+  ///
+  /// In en, this message translates to:
+  /// **'On its way to the rider'**
+  String get cfSentToRider;
+
+  /// No description provided for @cfBecamePickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up at the farm'**
+  String get cfBecamePickup;
+
+  /// No description provided for @cfPickupInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ll pick it up at the farm instead'**
+  String get cfPickupInstead;
+
+  /// No description provided for @cfPayNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay now {amount}'**
+  String cfPayNow(String amount);
+
+  /// No description provided for @cfPayBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by {time}, or the order is cancelled.'**
+  String cfPayBy(String time);
+
+  /// No description provided for @cfPlacedWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Order placed. You pay once the delivery is accepted.'**
+  String get cfPlacedWaiting;
+
+  /// No description provided for @cfMyDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Open my deliveries'**
+  String get cfMyDeliveries;
+
+  /// No description provided for @cfMyDeliveriesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept your deliveries and set the time on the BagsakAni Delivery website.'**
+  String get cfMyDeliveriesHelp;
+
+  /// No description provided for @cfToAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to accept'**
+  String cfToAccept(String count);
+
+  /// No description provided for @cfLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open your deliveries. Try again.'**
+  String get cfLinkFailed;
+
+  /// No description provided for @stockAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} {unit} available'**
+  String stockAvailable(String qty, String unit);
+
+  /// No description provided for @stockOnlyLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {qty} {unit} left'**
+  String stockOnlyLeft(String qty, String unit);
+
+  /// No description provided for @stockSoldOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold out'**
+  String get stockSoldOut;
+
+  /// No description provided for @stockSoldOutFarmer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold out - add stock to show it again'**
+  String get stockSoldOutFarmer;
+
+  /// No description provided for @stockHowMany.
+  ///
+  /// In en, this message translates to:
+  /// **'How many do you have?'**
+  String get stockHowMany;
 }
 
 class _AppLocalizationsDelegate

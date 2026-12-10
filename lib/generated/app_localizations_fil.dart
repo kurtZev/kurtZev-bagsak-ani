@@ -9549,4 +9549,139 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get sellerWaitingForPaymentHelp =>
       'Hindi pa nagbabayad ang mamimili. Huwag munang mamitas o mag-impake hangga\'t hindi kinukumpirma ng BagsakAni ang bayad.';
+
+  @override
+  String get cfHowEachFarmComes => 'Paano darating ang paninda ng bawat bukid';
+
+  @override
+  String get cfPinFirst =>
+      'I-pin ang lugar mo sa mapa para makita ang presyo ng delivery.';
+
+  @override
+  String get cfLoadingPrices => 'Kinukuha ang presyo ng delivery...';
+
+  @override
+  String get cfPickupFree => 'Kukunin ko sa bukid - Libre';
+
+  @override
+  String cfAsap(String fee) {
+    return 'Sa lalong madaling panahon - $fee';
+  }
+
+  @override
+  String cfDeliveryDay(String day, String fee) {
+    return 'Araw ng delivery $day - $fee';
+  }
+
+  @override
+  String cfFarmerDelivery(String fee) {
+    return 'Delivery ng magsasaka - $fee';
+  }
+
+  @override
+  String get cfByFarmer => 'Ihahatid ng magsasaka';
+
+  @override
+  String cfByGroup(String group) {
+    return 'Ihahatid ng rider ng grupong $group';
+  }
+
+  @override
+  String get cfByRider => 'Ihahatid ng rider ng BagsakAni Delivery';
+
+  @override
+  String get cfNoDelivery =>
+      'Walang delivery para sa bukid na ito ngayon. Kunin sa bukid.';
+
+  @override
+  String get cfPriceNote =>
+      'Ang presyo ay para sa biyaheng ito, mula sa bukid hanggang sa pin mo. Magbabayad ka kapag tinanggap na ang delivery.';
+
+  @override
+  String get cfDeliveryOption => 'Delivery: presyo kada bukid';
+
+  @override
+  String get cfDeliverySubtitle =>
+      'Lalabas ang presyo ng bawat bukid kapag na-pin mo ang lugar mo';
+
+  @override
+  String get cfWaitingTitle => 'Hinihintay na makumpirma ang delivery';
+
+  @override
+  String cfWaitingBy(String time) {
+    return 'Hinihintay na makumpirma ang delivery (hanggang $time)';
+  }
+
+  @override
+  String get cfWaitingHelp =>
+      'Magbabayad ka kapag tinanggap na ang delivery. Sasabihan ka namin.';
+
+  @override
+  String cfAccepted(String window) {
+    return 'Tinanggap: $window';
+  }
+
+  @override
+  String cfRider(String name) {
+    return 'Rider: $name';
+  }
+
+  @override
+  String get cfSentToRider => 'Papunta na sa rider';
+
+  @override
+  String get cfBecamePickup => 'Kunin sa bukid';
+
+  @override
+  String get cfPickupInstead => 'Kukunin ko na lang sa bukid';
+
+  @override
+  String cfPayNow(String amount) {
+    return 'Magbayad na $amount';
+  }
+
+  @override
+  String cfPayBy(String time) {
+    return 'Magbayad bago mag-$time, kung hindi ay kakanselahin ang order.';
+  }
+
+  @override
+  String get cfPlacedWaiting =>
+      'Nailagay na ang order. Magbabayad ka kapag tinanggap na ang delivery.';
+
+  @override
+  String get cfMyDeliveries => 'Buksan ang mga delivery ko';
+
+  @override
+  String get cfMyDeliveriesHelp =>
+      'Tanggapin ang mga delivery mo at itakda ang oras sa BagsakAni Delivery website.';
+
+  @override
+  String cfToAccept(String count) {
+    return '$count na tatanggapin';
+  }
+
+  @override
+  String get cfLinkFailed =>
+      'Hindi mabuksan ang mga delivery mo. Subukan ulit.';
+
+  @override
+  String stockAvailable(String qty, String unit) {
+    return '$qty $unit ang mayroon';
+  }
+
+  @override
+  String stockOnlyLeft(String qty, String unit) {
+    return '$qty $unit na lang';
+  }
+
+  @override
+  String get stockSoldOut => 'Ubos na';
+
+  @override
+  String get stockSoldOutFarmer =>
+      'Ubos na - magdagdag ng stock para lumabas ulit';
+
+  @override
+  String get stockHowMany => 'Ilan ang mayroon ka?';
 }

@@ -1,3 +1,4 @@
+import 'package:bagsak_ani/utils/stock_label.dart';
 import 'package:bagsak_ani/widgets/farm_info_lines.dart';
 import '../../widgets/product_offers_panel.dart';
 import '../../widgets/subscription_widgets.dart';
@@ -160,11 +161,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   String get _stock {
     final resolved = _resolvedProduct;
-    if (resolved != null && resolved.id > 0) {
-      final qty = formatQuantity(resolved.quantity);
-      return _unit.isEmpty ? l10n.inStock(qty) : l10n.inStock2(qty, _unit);
-    }
+    if (resolved != null && resolved.id > 0) return stockLabel(resolved);
     return widget.stock;
+  }
+
+  /// Opened directly (cart, old order, shared link) but sold out: the page
+  /// shows "Sold out" and there is nothing to add to the cart.
+  bool get _soldOut {
+    final resolved = _resolvedProduct;
+    return resolved != null && resolved.id > 0 && resolved.isSoldOut;
   }
 
   int? get _sellerId => widget.sellerId ?? _resolvedProduct?.sellerId;
@@ -810,7 +815,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         Expanded(
           child: SizedBox(
             child: PressScale(child: OutlinedButton(
-              onPressed: _isLoadingProduct ? null : _openPurchaseOptions,
+              key: const Key('product-add-to-cart'),
+              onPressed: (_isLoadingProduct || _soldOut) ? null : _openPurchaseOptions,
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                 side: BorderSide(color: AppColors.primaryGreen, width: 1.5),
@@ -821,9 +827,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  l10n.addToCart3,
+                  _soldOut ? l10n.stockSoldOut : l10n.addToCart3,
                   style: TextStyle(
-                    color: AppColors.primaryGreen,
+                    color: _soldOut ? AppColors.secondaryText : AppColors.primaryGreen,
                     fontSize: AppTextSize.body,
                     fontWeight: FontWeight.w700,
                   ),
@@ -838,7 +844,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         Expanded(
           child: SizedBox(
             child: PressScale(child: ElevatedButton(
-              onPressed: _isLoadingProduct ? null : _openPurchaseOptions,
+              key: const Key('product-buy-now'),
+              onPressed: (_isLoadingProduct || _soldOut) ? null : _openPurchaseOptions,
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
                 shape: RoundedRectangleBorder(

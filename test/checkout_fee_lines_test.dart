@@ -12,7 +12,7 @@ import 'package:bagsak_ani/screens/orders/order_confirmation_screen.dart';
 import 'package:bagsak_ani/services/cart_service.dart';
 
 void main() {
-  testWidgets('CheckoutScreen shows Goods, Delivery, Service fee, explanation and Total for delivery', (tester) async {
+  testWidgets('CheckoutScreen: delivery is priced per farm after the pin; one Delivery line, no fixed fee', (tester) async {
     final product = Product(
       id: 1,
       name: 'Carrots',
@@ -40,16 +40,13 @@ void main() {
     await tester.pumpAndSettle();
 
     // Switch transaction method to Delivery.
-    await tester.tap(find.text('Delivery'));
+    await tester.tap(find.text('Delivery: price per farm'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Pin your place on the map to see the delivery price.'), findsOneWidget);
     expect(find.text('Goods'), findsOneWidget);
     expect(find.text('Delivery (BagsakAni Delivery)'), findsOneWidget);
-    expect(find.text('Service fee (BagsakAni Delivery)'), findsOneWidget);
-    expect(
-      find.text('Tracking, photos at pickup and hand-over, and payment protection.'),
-      findsOneWidget,
-    );
+    expect(find.text('Service fee (BagsakAni Delivery)'), findsNothing, reason: 'no fixed P15 fee any more');
     expect(
       find.text('Delivery money is collected on behalf of BagsakAni Delivery.'),
       findsOneWidget,
@@ -98,7 +95,8 @@ void main() {
 
     expect(find.text('Goods'), findsOneWidget);
     expect(find.text('Delivery (BagsakAni Delivery)'), findsOneWidget);
-    expect(find.text('Service fee (BagsakAni Delivery)'), findsOneWidget);
+    expect(find.text('Service fee (BagsakAni Delivery)'), findsNothing);
+    expect(find.text('₱45'), findsWidgets, reason: 'the whole delivery price on one line');
     expect(
       find.text('Delivery money is collected on behalf of BagsakAni Delivery.'),
       findsOneWidget,

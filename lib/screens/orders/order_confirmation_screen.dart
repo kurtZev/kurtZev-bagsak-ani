@@ -10,6 +10,7 @@ import '../home/home_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/price_change_dialog.dart';
+import '../../widgets/order_delivery_card.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
@@ -76,6 +77,12 @@ class OrderConfirmationScreen extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+
+                // Confirm first: waiting for the delivery, then Pay now.
+                if (order.isDelivery) ...[
+                  const SizedBox(height: AppSpace.md),
+                  OrderDeliveryCard(orderId: order.id),
+                ],
 
                 const SizedBox(height: AppSpace.sm),
 
@@ -290,18 +297,11 @@ class OrderConfirmationScreen extends StatelessWidget {
 
             SizedBox(height: AppSpace.sm),
 
+            // One delivery line: the trip's price as BagsakAni Delivery computed it.
             _summaryRow(
               context,
               l10n.checkoutDeliveryLine,
-              formatPeso(order.shipping >= 15.0 ? order.shipping - 15.0 : order.shipping),
-            ),
-
-            SizedBox(height: AppSpace.sm),
-
-            _summaryRow(
-              context,
-              l10n.checkoutServiceFeeLine,
-              formatPeso(order.shipping >= 15.0 ? 15.0 : 0.0),
+              formatPeso(order.shipping),
             ),
 
             SizedBox(height: AppSpace.xs),

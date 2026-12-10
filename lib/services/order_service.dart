@@ -149,6 +149,8 @@ class OrderService {
     ResolvedLocation? deliveryLocation,
     Map<String, String>? seenUnitPrices,
     bool reviewed = false,
+    Map<String, String>? farmDelivery,
+    Map<String, String>? farmSlot,
   }) async {
     if (items.isEmpty) {
       throw ApiException(l10n.yourOrderMustContainAtLeast);
@@ -169,6 +171,12 @@ class OrderService {
         };
       }).toList(),
     };
+
+    // Per farm: pick up (free) or deliver at BagsakAni Delivery's price.
+    if (farmDelivery != null && farmDelivery.isNotEmpty) {
+      body['farm_delivery'] = farmDelivery;
+      if (farmSlot != null && farmSlot.isNotEmpty) body['farm_slot'] = farmSlot;
+    }
 
     // Delivery details are only meaningful for delivery orders.
     if (transactionMethod == TransactionMethod.delivery) {

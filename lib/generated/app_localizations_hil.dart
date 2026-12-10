@@ -9580,4 +9580,139 @@ class AppLocalizationsHil extends AppLocalizations {
   @override
   String get sellerWaitingForPaymentHelp =>
       'Wala pa nagbayad ang mamalakal. Indi anay mag-ani ukon mag-empake tubtob makumpirma sang BagsakAni ang bayad.';
+
+  @override
+  String get cfHowEachFarmComes => 'Paano makaabot ang baligya sang kada uma';
+
+  @override
+  String get cfPinFirst =>
+      'I-pin ang imo lugar sa mapa para makita ang presyo sang delivery.';
+
+  @override
+  String get cfLoadingPrices => 'Ginakuha ang presyo sang delivery...';
+
+  @override
+  String get cfPickupFree => 'Kuhaon ko sa uma - Libre';
+
+  @override
+  String cfAsap(String fee) {
+    return 'Sa labing madali - $fee';
+  }
+
+  @override
+  String cfDeliveryDay(String day, String fee) {
+    return 'Adlaw sang delivery $day - $fee';
+  }
+
+  @override
+  String cfFarmerDelivery(String fee) {
+    return 'Delivery sang mangunguma - $fee';
+  }
+
+  @override
+  String get cfByFarmer => 'Ihatod sang mangunguma';
+
+  @override
+  String cfByGroup(String group) {
+    return 'Ihatod sang rider sang grupo nga $group';
+  }
+
+  @override
+  String get cfByRider => 'Ihatod sang rider sang BagsakAni Delivery';
+
+  @override
+  String get cfNoDelivery =>
+      'Wala delivery para sa sining uma subong. Kuhaa sa uma.';
+
+  @override
+  String get cfPriceNote =>
+      'Ang presyo para sa sini nga biyahe, halin sa uma tubtob sa imo pin. Magbayad ka kon ginbaton na ang delivery.';
+
+  @override
+  String get cfDeliveryOption => 'Delivery: presyo kada uma';
+
+  @override
+  String get cfDeliverySubtitle =>
+      'Makita ang presyo sang kada uma kon ma-pin mo ang imo lugar';
+
+  @override
+  String get cfWaitingTitle => 'Ginahulat nga makumpirma ang delivery';
+
+  @override
+  String cfWaitingBy(String time) {
+    return 'Ginahulat nga makumpirma ang delivery (tubtob $time)';
+  }
+
+  @override
+  String get cfWaitingHelp =>
+      'Magbayad ka kon ginbaton na ang delivery. Sugiran ka namon.';
+
+  @override
+  String cfAccepted(String window) {
+    return 'Ginbaton: $window';
+  }
+
+  @override
+  String cfRider(String name) {
+    return 'Rider: $name';
+  }
+
+  @override
+  String get cfSentToRider => 'Padulong na sa rider';
+
+  @override
+  String get cfBecamePickup => 'Kuhaon sa uma';
+
+  @override
+  String get cfPickupInstead => 'Kuhaon ko na lang sa uma';
+
+  @override
+  String cfPayNow(String amount) {
+    return 'Magbayad na $amount';
+  }
+
+  @override
+  String cfPayBy(String time) {
+    return 'Magbayad antes $time, kon indi makanselar ang order.';
+  }
+
+  @override
+  String get cfPlacedWaiting =>
+      'Nabutang na ang order. Magbayad ka kon ginbaton na ang delivery.';
+
+  @override
+  String get cfMyDeliveries => 'Buksan ang akon mga delivery';
+
+  @override
+  String get cfMyDeliveriesHelp =>
+      'Batuna ang imo mga delivery kag itakda ang oras sa BagsakAni Delivery website.';
+
+  @override
+  String cfToAccept(String count) {
+    return '$count nga batunon';
+  }
+
+  @override
+  String get cfLinkFailed =>
+      'Indi mabuksan ang imo mga delivery. Tilawi liwat.';
+
+  @override
+  String stockAvailable(String qty, String unit) {
+    return '$qty $unit ang may ara';
+  }
+
+  @override
+  String stockOnlyLeft(String qty, String unit) {
+    return '$qty $unit na lang';
+  }
+
+  @override
+  String get stockSoldOut => 'Ubos na';
+
+  @override
+  String get stockSoldOutFarmer =>
+      'Ubos na - dugangi ang stock para makita liwat';
+
+  @override
+  String get stockHowMany => 'Pila ang imo?';
 }
