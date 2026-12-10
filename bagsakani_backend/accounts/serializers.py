@@ -11,7 +11,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from config import throttling
 from config.upload_validation import validate_image_upload
 from . import email_codes
-from .age import BirthDateRequired, check_birth_date
+from .age import BirthDateRequired, check_birth_date, confirm_adult
 from .models import User
 from .phone_numbers import normalize_ph_mobile
 from .tokens import password_reset_token_generator, email_verification_token_generator
@@ -172,6 +172,15 @@ class UserSummarySerializer(serializers.ModelSerializer):
         ]
 
 
+class OptionalDateField(serializers.DateField):
+    """A date that may be left out: an empty string counts as not sent."""
+
+    def to_internal_value(self, value):
+        if value in ('', None):
+            return None
+        return super().to_internal_value(value)
+
+
 class UserRegistrationSerializer(serializers.ModelSerializer):
     """
     Serializer for user registration.
@@ -190,14 +199,10 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
     # is never created with a type the user did not pick. It sets the
     # starting experience only: selling still needs an approved seller
     # application (SellerProfile), and ADMIN can never be chosen here.
-    role = serializers.CharField(
-        required=True,
-        error_messages={
-            'required': 'Please choose an account type: Buyer or Seller.',
-            'blank': 'Please choose an account type: Buyer or Seller.',
-            'null': 'Please choose an account type: Buyer or Seller.',
-        },
-    )
+    # Owner 2026-12-10: sign-up no longer asks; everyone starts as a BUYER
+    # and Sell on the home screen starts the seller application. Older app
+    # builds still send BUYER or SELLER, which is kept.
+    role = serializers.CharField(required=False, allow_blank=True, default=User.Role.BUYER)
 
     # Proof from /api/auth/register/verify-code/ that the caller owns the
     # email. Without it no account is created, whichever client is calling.
@@ -212,15 +217,14 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         },
     )
 
-    # 18+ only; see accounts.age.
-    birth_date = serializers.DateField(
-        required=True,
-        error_messages={
-            'required': 'Please enter your date of birth.',
-            'null': 'Please enter your date of birth.',
-            'invalid': 'Please enter a valid date of birth.',
-        },
+    # 18+ only; see accounts.age. The app sends adult_confirmed; older
+    # builds send a birth date instead.
+    birth_date = OptionalDateField(
+        required=False,
+        allow_null=True,
+        error_messages={'invalid': 'Please enter a valid date of birth.'},
     )
+    adult_confirmed = serializers.BooleanField(required=False, default=False, write_only=True)
 
     class Meta:
         model = User
@@ -233,6 +237,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             'phone',
             'role',
             'birth_date',
+            'adult_confirmed',
             'email_verification_token',
         ]
         # No model UniqueValidator: it runs before validate_email and would
@@ -260,10 +265,10 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         return _clean_phone(value)
 
     def validate_birth_date(self, value):
-        return check_birth_date(value)
+        return check_birth_date(value) if value else None
 
     def validate_role(self, value):
-        role = value.strip().upper()
+        role = (value or '').strip().upper() or User.Role.BUYER
         if role == User.Role.ADMIN:
             raise serializers.ValidationError("Cannot register with ADMIN role.")
         if role not in (User.Role.BUYER, User.Role.SELLER):
@@ -276,6 +281,9 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
         if password != password_confirm:
             raise serializers.ValidationError({"password_confirm": "Passwords do not match."})
+
+        confirm_adult(attrs, serializers.ValidationError(
+            {'adult_confirmed': 'Please confirm you are 18 or older.'}))
 
         # Validate password strength
         try:
@@ -302,6 +310,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         from django.db import IntegrityError, transaction
 
         validated_data.pop('password_confirm', None)
+        validated_data.pop('adult_confirmed', None)
         proof = validated_data.pop('email_verification_token')
         password = validated_data.pop('password')
         try:
@@ -736,6 +745,7 @@ class FirebaseLoginSerializer(serializers.Serializer):
     # Only used when this login creates the Django account.
     name = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=255)
     birth_date = serializers.DateField(write_only=True, required=False, allow_null=True)
+    adult_confirmed = serializers.BooleanField(write_only=True, required=False, default=False)
     # Only used to link an existing account whose Firebase email is not
     # verified. Checked, never stored, logged or echoed back.
     password = serializers.CharField(
@@ -784,12 +794,7 @@ class FirebaseLoginSerializer(serializers.Serializer):
                 name = (attrs.get('name') or claims.get('name') or '').strip()
                 if len(name) < 2:
                     raise serializers.ValidationError({'name': 'Name is required.'})
-                if not attrs.get('birth_date'):
-                    raise BirthDateRequired()
-                try:
-                    birth_date = check_birth_date(attrs['birth_date'])
-                except serializers.ValidationError as err:
-                    raise serializers.ValidationError({'birth_date': err.detail})
+                birth_date = confirm_adult(attrs, BirthDateRequired())
                 try:
                     with transaction.atomic():
                         user = User.objects.create_user(
@@ -949,10 +954,10 @@ class SupabaseLoginSerializer(serializers.Serializer):
        so nobody can take over an account by signing up to Supabase with
        someone else's address.
     3. With no such user, a confirmed email gets a new account. That needs a
-       name, a birth date (18+, accounts.age) and Buyer or Seller; when one
-       is missing nothing is created and the answer is 400
-       PROFILE_REQUIRED with ``missing``, so the app asks and sends the same
-       token again with those fields.
+       name and the 18+ confirmation (accounts.age.confirm_adult); the role
+       defaults to BUYER. When one is missing nothing is created and the
+       answer is 400 PROFILE_REQUIRED with ``missing``, so the app asks and
+       sends the same token again with those fields.
 
     A Supabase id is never moved between users.
     """
@@ -963,6 +968,7 @@ class SupabaseLoginSerializer(serializers.Serializer):
     first_name = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=120)
     last_name = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=120)
     birth_date = serializers.DateField(write_only=True, required=False, allow_null=True)
+    adult_confirmed = serializers.BooleanField(write_only=True, required=False, default=False)
     phone = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=20)
 
     def validate_role(self, value):
@@ -1042,16 +1048,13 @@ class SupabaseLoginSerializer(serializers.Serializer):
                 missing = []
                 if len(name) < 2:
                     missing.append('name')
-                if not attrs.get('birth_date'):
-                    missing.append('birth_date')
-                if not attrs.get('role'):
-                    missing.append('role')
+                if not attrs.get('birth_date') and attrs.get('adult_confirmed') is not True:
+                    # New app builds answer adult_confirmed, older ones a
+                    # birth date; each shows the field it knows.
+                    missing += ['adult_confirmed', 'birth_date']
                 if missing:
                     raise ProfileRequired(missing)
-                try:
-                    birth_date = check_birth_date(attrs['birth_date'])
-                except serializers.ValidationError as err:
-                    raise serializers.ValidationError({'birth_date': err.detail})
+                birth_date = confirm_adult(attrs, ProfileRequired(['adult_confirmed', 'birth_date']))
                 try:
                     with transaction.atomic():
                         user = User.objects.create_user(
@@ -1061,7 +1064,9 @@ class SupabaseLoginSerializer(serializers.Serializer):
                             is_verified=True,
                             supabase_uid=supabase_uid,
                             birth_date=birth_date,
-                            role=attrs['role'],
+                            # Everyone starts as a buyer; Sell on the home
+                            # screen starts the seller application.
+                            role=attrs.get('role') or User.Role.BUYER,
                             phone=attrs.get('phone') or None,
                         )
                     created = True
@@ -1198,6 +1203,7 @@ class FirebaseRegistrationSerializer(UserRegistrationSerializer):
         duplicate = EmailAlreadyRegistered()
 
         validated_data.pop('password_confirm', None)
+        validated_data.pop('adult_confirmed', None)
         proof = validated_data.pop('email_verification_token', None) or None
         verified = proof is not None
         password = validated_data.pop('password')

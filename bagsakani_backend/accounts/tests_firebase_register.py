@@ -155,13 +155,11 @@ class FirebaseRegistrationTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertEqual(User.objects.get(email='ana@example.com').role, User.Role.SELLER)
 
-    def test_missing_or_invalid_role_creates_no_firebase_account(self):
-        for bad in (None, '', 'ADMIN', 'moderator'):
+    def test_invalid_role_creates_no_firebase_account(self):
+        # A missing or blank role now means BUYER (owner 2026-12-10).
+        for bad in ('ADMIN', 'moderator'):
             body = payload()
-            if bad is None:
-                del body['role']
-            else:
-                body['role'] = bad
+            body['role'] = bad
             res = self.client.post(URL, body, format='json')
             self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST, bad)
             self.assertIn('role', res.data)

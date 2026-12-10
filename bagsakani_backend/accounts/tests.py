@@ -90,19 +90,19 @@ class RegistrationTests(APITestCase):
         self.assertIn("role", response.data)
         self.assertFalse(UserModel.objects.filter(email="admin_hacker@example.com").exists())
 
-    def test_registration_without_role_is_rejected(self):
-        payload = self.valid_payload.copy()
-        del payload["role"]
-        response = self.client.post(self.register_url, payload, format='json')
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(
-            response.data["role"][0],
-            "Please choose an account type: Buyer or Seller.",
-        )
-        self.assertFalse(UserModel.objects.filter(email="juan@example.com").exists())
+    def test_registration_without_role_creates_a_buyer(self):
+        # Owner 2026-12-10: sign-up no longer asks Buyer or Seller.
+        for n, payload in enumerate([
+            {k: v for k, v in self.payload_for("norole0@example.com").items() if k != "role"},
+            {**self.payload_for("norole1@example.com"), "role": ""},
+            {**self.payload_for("norole2@example.com"), "role": "   "},
+        ]):
+            response = self.client.post(self.register_url, payload, format='json')
+            self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+            self.assertEqual(UserModel.objects.get(email=f"norole{n}@example.com").role, User.Role.BUYER)
 
-    def test_registration_with_blank_or_unknown_role_is_rejected(self):
-        for bad in ["", "   ", "SUPERUSER", "staff", "farmer"]:
+    def test_registration_with_unknown_role_is_rejected(self):
+        for bad in ["SUPERUSER", "staff", "farmer", "ADMIN"]:
             payload = self.valid_payload.copy()
             payload["role"] = bad
             response = self.client.post(self.register_url, payload, format='json')
@@ -151,7 +151,7 @@ class RegistrationTests(APITestCase):
         self.assertIn("name", response.data)
         self.assertIn("email", response.data)
         self.assertIn("password", response.data)
-        self.assertIn("role", response.data)
+        self.assertNotIn("role", response.data)
 
     def test_under_18_cannot_register(self):
         from datetime import date, timedelta
@@ -176,14 +176,40 @@ class RegistrationTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertEqual(User.objects.get(email='juan@example.com').birth_date, birthday)
 
-    def test_birth_date_is_required_and_must_be_real(self):
-        for value in (None, '', 'not-a-date', '2999-01-01', '1800-01-01'):
+    def test_a_sent_birth_date_must_be_real(self):
+        for value in ('not-a-date', '2999-01-01', '1800-01-01'):
+            payload = {**self.valid_payload, 'birth_date': value}
+            response = self.client.post(self.register_url, payload, format='json')
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, value)
+            self.assertIn('birth_date', response.data, value)
+
+    def test_without_birth_date_the_18_plus_confirmation_is_needed(self):
+        # Owner 2026-12-10: no date of birth at sign-up; the app sends
+        # adult_confirmed after "By continuing, you confirm you are 18 or older".
+        for value in (None, ''):
             payload = {k: v for k, v in self.valid_payload.items() if k != 'birth_date'}
             if value is not None:
                 payload['birth_date'] = value
             response = self.client.post(self.register_url, payload, format='json')
             self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, value)
-            self.assertIn('birth_date', response.data, value)
+            self.assertIn('adult_confirmed', response.data, value)
+            self.assertFalse(User.objects.filter(email='juan@example.com').exists())
+
+    def test_adult_confirmed_without_birth_date_or_role_creates_a_buyer(self):
+        payload = {k: v for k, v in self.valid_payload.items() if k not in ('birth_date', 'role')}
+        payload['adult_confirmed'] = True
+        response = self.client.post(self.register_url, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        user = User.objects.get(email='juan@example.com')
+        self.assertEqual(user.role, User.Role.BUYER)
+        self.assertIsNone(user.birth_date)
+
+    def test_adult_confirmed_false_is_not_a_confirmation(self):
+        payload = {k: v for k, v in self.valid_payload.items() if k != 'birth_date'}
+        payload['adult_confirmed'] = False
+        response = self.client.post(self.register_url, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('adult_confirmed', response.data)
 
     def test_mismatched_password_confirmation_fails(self):
         payload = self.valid_payload.copy()

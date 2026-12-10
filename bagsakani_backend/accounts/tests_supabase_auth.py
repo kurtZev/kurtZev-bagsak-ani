@@ -264,7 +264,28 @@ class SupabaseLoginTests(SupabaseTestMixin, APITestCase):
         self.assertEqual(r.status_code, 400)
         self.assertEqual(r.data['error_code'], 'PROFILE_REQUIRED')
         self.assertTrue(r.data['needs_profile'])
-        self.assertEqual(sorted(r.data['missing']), ['birth_date', 'name', 'role'])
+        # Role is no longer asked (defaults to BUYER); the 18+ answer is
+        # adult_confirmed (new app) or birth_date (older builds).
+        self.assertEqual(sorted(r.data['missing']), ['adult_confirmed', 'birth_date', 'name'])
+        self.assertFalse(User.objects.exists())
+
+    def test_adult_confirmed_creates_a_buyer_without_birth_date_or_role(self):
+        r = self.post(token(), name='Juan Dela Cruz', adult_confirmed=True)
+        self.assertEqual(r.status_code, 200, r.data)
+        user = User.objects.get(email='juan@example.com')
+        self.assertEqual(user.role, User.Role.BUYER)
+        self.assertIsNone(user.birth_date)
+
+    def test_adult_confirmed_false_still_asks(self):
+        r = self.post(token(), name='Juan Dela Cruz', adult_confirmed=False)
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(sorted(r.data['missing']), ['adult_confirmed', 'birth_date'])
+        self.assertFalse(User.objects.exists())
+
+    def test_an_under_18_birth_date_is_refused_even_with_the_confirmation(self):
+        young = date.today().replace(year=date.today().year - 15, day=1).isoformat()
+        r = self.post(token(), name='Juan Dela Cruz', adult_confirmed=True, birth_date=young)
+        self.assertEqual(r.status_code, 403, r.data)
         self.assertFalse(User.objects.exists())
 
     def test_creates_account(self):

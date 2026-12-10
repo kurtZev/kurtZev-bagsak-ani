@@ -2,10 +2,11 @@
 The 18+ rule for new accounts.
 
 Every path that creates a User (``/api/auth/register/``,
-``/api/auth/firebase/register/`` and a first ``/api/auth/firebase/`` login)
-asks for a birth date and calls :func:`check_birth_date`. The app keeps the
-age out of the form wording, and remembers an under-age attempt on the
-device, so simply re-entering another date does not get through.
+``/api/auth/firebase/register/``, a first ``/api/auth/firebase/`` or
+``/api/auth/supabase/`` login) calls :func:`confirm_adult`: the app shows
+"By continuing, you confirm you are 18 or older" and sends
+``adult_confirmed: true`` (owner 2026-12-10: no date of birth at sign-up).
+Older app builds still send a birth date, which must be 18+.
 """
 
 from datetime import date
@@ -50,3 +51,22 @@ def check_birth_date(birth_date: date) -> date:
     if age_on(birth_date, today) < MINIMUM_AGE:
         raise Underage()
     return birth_date
+
+
+def confirm_adult(attrs, missing_error):
+    """The 18+ rule for a new account.
+
+    A birth date (older app builds) must be plausible and 18+; otherwise the
+    person must have confirmed they are 18 or older (``adult_confirmed``).
+    Returns the birth date to store, or None. Raises ``missing_error`` when
+    neither was sent.
+    """
+    birth_date = attrs.get('birth_date')
+    if birth_date:
+        try:
+            return check_birth_date(birth_date)
+        except serializers.ValidationError as err:
+            raise serializers.ValidationError({'birth_date': err.detail})
+    if attrs.get('adult_confirmed') is True:
+        return None
+    raise missing_error
