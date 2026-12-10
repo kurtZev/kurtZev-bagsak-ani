@@ -174,6 +174,18 @@ class CartAPITestCase(APITestCase):
         self.assertEqual(Decimal(str(response.data['subtotal'])), Decimal('325.00'))
         self.assertEqual(len(response.data['items']), 2)
 
+    def test_cart_lines_carry_the_farmers_harvest_day_and_condition_note(self):
+        """Checkout shows these before the buyer orders fresh goods."""
+        import datetime
+        self.product1.harvest_date = datetime.date(2026, 12, 10)
+        self.product1.condition_note = 'A few small marks on the skin'
+        self.product1.save(update_fields=['harvest_date', 'condition_note'])
+        self.auth_buyer1()
+        self.client.post('/api/cart/items/', {'product_id': self.product1.id, 'quantity': 1})
+        line = self.client.get('/api/cart/').data['items'][0]['product']
+        self.assertEqual(str(line['harvest_date']), '2026-12-10')
+        self.assertEqual(line['condition_note'], 'A few small marks on the skin')
+
     # =========================================================================
     # 3. POST /api/cart/items/
     # =========================================================================

@@ -35,6 +35,9 @@ class CartItemProductSerializer(serializers.ModelSerializer):
             'is_available',
             'is_preorder',
             'expected_harvest_date',
+            # Shown at checkout so the buyer reads what the farmer said before ordering.
+            'harvest_date',
+            'condition_note',
             'preorder_quantity',
             'bulk_prices',
             'seller_id',
