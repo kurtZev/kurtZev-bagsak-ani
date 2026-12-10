@@ -48,6 +48,9 @@ class FakeDeliveryRepository extends DeliveryRepository {
 
   @override
   Future<String?> myDeliveriesLink() async => link;
+
+  @override
+  Future<String?> riderCode() async => 'RIDE-4821';
 }
 
 Widget app(Widget child) => MaterialApp(
@@ -220,6 +223,9 @@ void main() {
       await tester.tap(find.byKey(const Key('open-my-deliveries')));
       await tester.pumpAndSettle();
       expect(opened, ['https://delivery.test/l/x']);
+      await tester.tap(find.byKey(const Key('get-rider-code')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Your rider code: RIDE-4821.'), findsOneWidget);
 
       await tester.pumpWidget(app(MyDeliveriesButton(
           key: const Key('noseat'), repository: FakeDeliveryRepository(status: {'available': false}))));

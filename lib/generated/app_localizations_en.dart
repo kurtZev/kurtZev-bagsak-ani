@@ -10018,4 +10018,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideShowMe => 'Show me how';
+
+  @override
+  String get cfRiderCode => 'Get my rider code';
+
+  @override
+  String cfRiderCodeIs(String code) {
+    return 'Your rider code: $code. Type it in the BagsakAni Rider app to sign up as the rider of your vehicle.';
+  }
+
+  @override
+  String get cfRiderCodeFailed => 'Could not get a rider code. Try again.';
 }

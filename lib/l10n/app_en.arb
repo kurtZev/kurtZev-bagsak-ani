@@ -5138,5 +5138,9 @@
   "gMb2": "This is your profit (or loss) for the month.",
   "gMb3": "Add what you spent: seeds, fertilizer, transport, packaging, labor.",
   "gMb4": "Use the arrows to see other months.",
-  "guideShowMe": "Show me how"
+  "guideShowMe": "Show me how",
+  "cfRiderCode": "Get my rider code",
+  "cfRiderCodeIs": "Your rider code: {code}. Type it in the BagsakAni Rider app to sign up as the rider of your vehicle.",
+  "@cfRiderCodeIs": {"placeholders": {"code": {"type": "String"}}},
+  "cfRiderCodeFailed": "Could not get a rider code. Try again."
 }

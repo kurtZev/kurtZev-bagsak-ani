@@ -10078,4 +10078,15 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get guideShowMe => 'Ipakita sa akin';
+
+  @override
+  String get cfRiderCode => 'Kunin ang rider code ko';
+
+  @override
+  String cfRiderCodeIs(String code) {
+    return 'Ang rider code mo: $code. I-type ito sa BagsakAni Rider app para mag-sign up bilang rider ng sasakyan mo.';
+  }
+
+  @override
+  String get cfRiderCodeFailed => 'Hindi makuha ang rider code. Subukan ulit.';
 }

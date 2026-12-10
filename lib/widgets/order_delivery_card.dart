@@ -205,6 +205,20 @@ class _MyDeliveriesButtonState extends State<MyDeliveriesButton> {
   DeliveryRepository get _repo => widget.repository ?? deliveryRepository;
   Map<String, dynamic>? _status;
   bool _busy = false;
+  String? _riderCode;
+
+  Future<void> _getRiderCode() async {
+    setState(() => _busy = true);
+    final code = await _repo.riderCode();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _riderCode = code;
+    });
+    if (code == null) {
+      ScaffoldMessenger.of(context).showAppSnackBar(SnackBar(content: Text(l10n.cfRiderCodeFailed)));
+    }
+  }
 
   @override
   void initState() {
@@ -260,6 +274,18 @@ class _MyDeliveriesButtonState extends State<MyDeliveriesButton> {
               icon: const Icon(Icons.local_shipping_outlined),
               label: Text(l10n.cfMyDeliveries),
             ),
+            if (_status?['has_seat'] == true) ...[
+              const SizedBox(height: AppSpace.xs),
+              if (_riderCode != null)
+                SelectableText(l10n.cfRiderCodeIs(_riderCode!), key: const Key('rider-code'))
+              else
+                TextButton.icon(
+                  key: const Key('get-rider-code'),
+                  onPressed: _busy ? null : _getRiderCode,
+                  icon: const Icon(Icons.badge_outlined),
+                  label: Text(l10n.cfRiderCode),
+                ),
+            ],
           ],
         ),
       ),

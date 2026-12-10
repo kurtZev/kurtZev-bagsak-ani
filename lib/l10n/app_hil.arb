@@ -2794,5 +2794,8 @@
   "gMb2": "Amo ini ang imo ganansya (ukon lugi) sa sini nga bulan.",
   "gMb3": "Idugang ang imo gin-gastos: binhi, abono, pasahe, pangputos, mamumugon.",
   "gMb4": "Gamita ang mga arrow para makita ang iban nga bulan.",
-  "guideShowMe": "Ipakita sa akon"
+  "guideShowMe": "Ipakita sa akon",
+  "cfRiderCode": "Kuhaa ang akon rider code",
+  "cfRiderCodeIs": "Ang imo rider code: {code}. I-type ini sa BagsakAni Rider app para mag-sign up bilang rider sang imo salakyan.",
+  "cfRiderCodeFailed": "Indi makuha ang rider code. Tilawi liwat."
 }

@@ -16906,6 +16906,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show me how'**
   String get guideShowMe;
+
+  /// No description provided for @cfRiderCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Get my rider code'**
+  String get cfRiderCode;
+
+  /// No description provided for @cfRiderCodeIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rider code: {code}. Type it in the BagsakAni Rider app to sign up as the rider of your vehicle.'**
+  String cfRiderCodeIs(String code);
+
+  /// No description provided for @cfRiderCodeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get a rider code. Try again.'**
+  String get cfRiderCodeFailed;
 }
 
 class _AppLocalizationsDelegate

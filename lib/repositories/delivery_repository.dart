@@ -158,6 +158,17 @@ class DeliveryRepository {
     }
   }
 
+  /// The farmer's invite code for the BagsakAni Rider app (own-vehicle seat only).
+  Future<String?> riderCode() async {
+    try {
+      final r = await _a.post('/api/delivery/rider-invite/', body: const {});
+      final code = r is Map ? '${r['code'] ?? ''}' : '';
+      return code.isEmpty ? null : code;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// A one-time sign-in link to the BagsakAni Delivery website.
   Future<String?> myDeliveriesLink() async {
     try {

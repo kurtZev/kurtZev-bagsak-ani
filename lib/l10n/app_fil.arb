@@ -2794,5 +2794,8 @@
   "gMb2": "Ito ang kita (o lugi) mo ngayong buwan.",
   "gMb3": "Idagdag ang ginastos mo: binhi, pataba, pamasahe, pambalot, trabahador.",
   "gMb4": "Gamitin ang mga arrow para makita ang ibang buwan.",
-  "guideShowMe": "Ipakita sa akin"
+  "guideShowMe": "Ipakita sa akin",
+  "cfRiderCode": "Kunin ang rider code ko",
+  "cfRiderCodeIs": "Ang rider code mo: {code}. I-type ito sa BagsakAni Rider app para mag-sign up bilang rider ng sasakyan mo.",
+  "cfRiderCodeFailed": "Hindi makuha ang rider code. Subukan ulit."
 }

@@ -10113,4 +10113,15 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get guideShowMe => 'Ipakita sa akon';
+
+  @override
+  String get cfRiderCode => 'Kuhaa ang akon rider code';
+
+  @override
+  String cfRiderCodeIs(String code) {
+    return 'Ang imo rider code: $code. I-type ini sa BagsakAni Rider app para mag-sign up bilang rider sang imo salakyan.';
+  }
+
+  @override
+  String get cfRiderCodeFailed => 'Indi makuha ang rider code. Tilawi liwat.';
 }
