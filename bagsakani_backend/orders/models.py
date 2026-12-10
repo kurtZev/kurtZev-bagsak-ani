@@ -272,6 +272,9 @@ class OrderItem(models.Model):
 
     @property
     def total_price(self):
+        # None on a blank line (Admin's empty "add another" row), never a crash.
+        if self.quantity is None or self.price is None:
+            return None
         return self.quantity * self.price
 
 
