@@ -16,6 +16,24 @@ HOME=$HOME/.cf-sptech npx wrangler deploy
 
 Container logs: Cloudflare dashboard -> Containers -> bagsakani-api-backend -> Logs.
 
+## Check speed after a deploy (learned 2026-12-10)
+
+Every query is a round trip to the database in Singapore, so where the
+container lands decides how fast every screen is.
+
+```sh
+# LOCATION of the copy that serves (sg-main): sin / kul / cgk / bkk are near;
+# kix, nrt, hkg, syd, bom are far.
+HOME=$HOME/.cf-sptech npx wrangler containers instances a0352785-d21d-4e1f-b5d9-8c06575cbdb5
+# db;dur per query: ~10 ms near, ~90 ms far.
+curl -sD - -o /dev/null https://bagsakani-api.smartpathtech.app/api/market/rules/ | grep -i server-timing
+```
+
+If it landed far, the copy name in `src/index.js` (`MAIN`) can be changed to
+a new name: the new copy is placed near Singapore (location hint) and the old
+one just sleeps. City-level placement (`constraints.cities`) is not available
+on this account.
+
 ## Settings
 
 Plain settings are `vars` in `wrangler.jsonc`. Secrets go in with
