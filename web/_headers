@@ -1,0 +1,18 @@
+# Cloudflare Pages response headers (copied into build/web by flutter build).
+#
+# Everything else keeps Pages' default (revalidate on every load), on purpose:
+# main.dart.js, the CanvasKit engine, AssetManifest and the icon fonts
+# (MaterialIcons, CupertinoIcons are cut down to the icons used, per build)
+# must always match the deployed build.
+#
+# Bundled fonts never change, and pictures change rarely: phones keep them
+# instead of asking again on every start. A changed picture shows within a day.
+
+/assets/assets/fonts/Poppins-*
+  Cache-Control: public, max-age=604800
+
+/assets/assets/images/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/assets/assets/commodities/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
