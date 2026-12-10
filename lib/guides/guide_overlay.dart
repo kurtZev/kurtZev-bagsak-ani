@@ -207,7 +207,9 @@ class _GuideOverlayState extends State<GuideOverlay> {
               key: const Key('guide-barrier'),
               behavior: HitTestBehavior.opaque,
               onTap: () {},
-              child: CustomPaint(painter: _HolePainter(hole, AppColors.primaryText.withValues(alpha: 0.72))),
+              child: CustomPaint(
+              painter: _HolePainter(hole, AppColors.primaryText.withValues(alpha: 0.72), AppColors.warning),
+            ),
             ),
           ),
           if (!_moving)
@@ -352,10 +354,11 @@ class _GuideOverlayState extends State<GuideOverlay> {
 }
 
 class _HolePainter extends CustomPainter {
-  _HolePainter(this.hole, this.color);
+  _HolePainter(this.hole, this.color, this.ring);
 
   final Rect? hole;
   final Color color;
+  final Color ring;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -374,11 +377,11 @@ class _HolePainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3
-          ..color = const Color(0xFFFFD54F),
+          ..color = ring,
       );
     }
   }
 
   @override
-  bool shouldRepaint(_HolePainter old) => old.hole != hole || old.color != color;
+  bool shouldRepaint(_HolePainter old) => old.hole != hole || old.color != color || old.ring != ring;
 }

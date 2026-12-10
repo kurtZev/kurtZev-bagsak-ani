@@ -86,19 +86,6 @@ class SettingsScreen extends StatelessWidget {
 
                         const SizedBox(height: AppSpace.xl),
 
-                        _sectionTitle(l10n.guideHowItWorks),
-
-                        _settingsItem(
-                          icon: Icons.school_outlined,
-                          title: l10n.guideHowItWorks,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const HowItWorksScreen()),
-                          ),
-                        ),
-
-                        const SizedBox(height: AppSpace.xl),
-
                         _sectionTitle(l10n.readAloud),
 
                         const ReadAloudSettings(),
@@ -151,6 +138,19 @@ class SettingsScreen extends StatelessWidget {
                             ),
                           ),
                         ],
+
+                        const SizedBox(height: AppSpace.xl),
+
+                        _sectionTitle(l10n.guideHowItWorks),
+
+                        _settingsItem(
+                          icon: Icons.school_outlined,
+                          title: l10n.guideHowItWorks,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const HowItWorksScreen()),
+                          ),
+                        ),
 
                         const SizedBox(height: AppSpace.xl),
 
