@@ -372,6 +372,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
             const SizedBox(height: AppSpace.xs),
 
+            RadioGroup<String>(
+              groupValue: transactionMethod,
+              onChanged: (selected) {
+                if (selected == null || _isPlacingOrder) return;
+                setState(() => transactionMethod = selected);
+                if (selected == TransactionMethod.delivery && _farmOptions == null) {
+                  _loadFarmOptions(_itemsFor(Provider.of<CartService>(context, listen: false)));
+                }
+              },
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _transactionOption(
               value: TransactionMethod.meetUp,
               icon: Icons.handshake_outlined,
@@ -394,6 +404,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               title: l10n.cfDeliveryOption,
               subtitle: l10n.cfDeliverySubtitle,
               enabled: true,
+            ),
+              ]),
             ),
 
             // Extra details for the chosen method
@@ -435,19 +447,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
         child: RadioListTile<String>(
           value: value,
-          groupValue: transactionMethod,
+          enabled: enabled && !_isPlacingOrder,
           contentPadding: const EdgeInsets.only(left: AppSpace.xs, right: AppSpace.md),
           activeColor: AppColors.primaryGreen,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-          onChanged: (!enabled || _isPlacingOrder)
-              ? null
-              : (selected) {
-                  if (selected == null) return;
-                  setState(() => transactionMethod = selected);
-                  if (selected == TransactionMethod.delivery && _farmOptions == null) {
-                    _loadFarmOptions(_itemsFor(Provider.of<CartService>(context, listen: false)));
-                  }
-                },
           secondary: Icon(icon, color: AppColors.primaryGreen, size: 26),
           title: Text(
             title,
@@ -821,13 +824,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           for (final f in _farmOptions!) ...[
             const SizedBox(height: AppSpace.sm),
             Text(f.shopName, style: context.text.titleSmall),
-            _farmRadio(f, 'pickup', l10n.cfPickupFree),
-            if (f.asapFee != null) _farmRadio(f, 'asap', l10n.cfAsap(formatPeso(f.asapFee!))),
-            if (f.dayFee != null)
-              for (final slot in f.slots.take(3))
-                _farmRadio(f, 'day:${slot.from}', l10n.cfDeliveryDay(slot.label, formatPeso(f.dayFee!))),
-            if (f.asapFee == null && f.farmerFee != null)
-              _farmRadio(f, 'farmer', l10n.cfFarmerDelivery(formatPeso(f.farmerFee!))),
+            RadioGroup<String>(
+              groupValue: _farmChoice[f.sellerId] ?? 'pickup',
+              onChanged: (v) {
+                if (!_isPlacingOrder) setState(() => _farmChoice[f.sellerId] = v ?? 'pickup');
+              },
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _farmRadio(f, 'pickup', l10n.cfPickupFree),
+                if (f.asapFee != null) _farmRadio(f, 'asap', l10n.cfAsap(formatPeso(f.asapFee!))),
+                if (f.dayFee != null)
+                  for (final slot in f.slots.take(3))
+                    _farmRadio(f, 'day:${slot.from}', l10n.cfDeliveryDay(slot.label, formatPeso(f.dayFee!))),
+                if (f.asapFee == null && f.farmerFee != null)
+                  _farmRadio(f, 'farmer', l10n.cfFarmerDelivery(formatPeso(f.farmerFee!))),
+              ]),
+            ),
             if (f.asapFee != null)
               Padding(
                 padding: const EdgeInsets.only(left: AppSpace.md),
@@ -868,9 +879,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       dense: true,
       contentPadding: EdgeInsets.zero,
       value: value,
-      groupValue: _farmChoice[f.sellerId] ?? 'pickup',
+      enabled: !_isPlacingOrder,
       activeColor: AppColors.primaryGreen,
-      onChanged: _isPlacingOrder ? null : (v) => setState(() => _farmChoice[f.sellerId] = v ?? 'pickup'),
       title: Text(label, style: context.text.bodyMedium),
     );
   }
