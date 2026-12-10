@@ -1,7 +1,10 @@
+from rest_framework.authentication import SessionAuthentication
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.settings import api_settings
+
+from accounts.password_change import check_api_request
 
 
 def token_predates_revocation(user, token):
@@ -40,19 +43,36 @@ class OptionalJWTAuthentication(JWTAuthentication):
     refresh-and-retry flow is unaffected.
 
     Tokens issued before the user's sessions were revoked count as stale.
+
+    An account still on a temporary password gets 403
+    password_change_required outside the few endpoints it may use
+    (accounts.password_change).
     """
 
     def authenticate(self, request):
         try:
-            return super().authenticate(request)
+            result = super().authenticate(request)
         except (InvalidToken, TokenError):
             return None
+        if result is not None:
+            check_api_request(request, result[0])
+        return result
 
     def get_user(self, validated_token):
         user = super().get_user(validated_token)
         if token_predates_revocation(user, validated_token):
             raise InvalidToken('Session has been revoked.')
         return user
+
+
+class PasswordCheckingSessionAuthentication(SessionAuthentication):
+    """DRF's session sign-in (admin, browsable API), with the same temporary-password rule."""
+
+    def authenticate(self, request):
+        result = super().authenticate(request)
+        if result is not None:
+            check_api_request(request, result[0])
+        return result
 
 
 class RevocationAwareTokenRefreshSerializer(TokenRefreshSerializer):

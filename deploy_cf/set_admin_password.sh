@@ -1,11 +1,14 @@
 #!/bin/sh
-# Sets the BagsakAni super admin password (account sptech.corp@gmail.com) ONCE.
+# Sets a TEMPORARY BagsakAni super admin password (account sptech.corp@gmail.com).
 # You type it; it is hidden and stored only as a Cloudflare secret. On the next
-# start the server applies it to the admin account (only if that account has
-# no password yet), then you can delete the secret:
-#   HOME="$HOME/.cf-sptech" npx wrangler secret delete BAGSAKANI_SUPERADMIN_PASSWORD
+# container start the server applies each new secret value once (even if the
+# account already has a password) and requires choosing a new password at next
+# sign-in. Once you have signed in and chosen your own password, delete the secret:
+#   HOME="$HOME/.cf-sptech" npx wrangler secret delete BAGSAKANI_SUPERADMIN_PASSWORD --name bagsakani-api
 set -e
 cd "$(dirname "$0")"
-echo "Choose the super admin password (at least 12 characters):"
-HOME="$HOME/.cf-sptech" npx wrangler secret put BAGSAKANI_SUPERADMIN_PASSWORD
-echo "Done. Tell Claude the admin password is set."
+echo "Choose a temporary super admin password (at least 12 characters):"
+HOME="$HOME/.cf-sptech" npx wrangler secret put BAGSAKANI_SUPERADMIN_PASSWORD --name bagsakani-api
+echo "Done. The temporary password will be applied on the next server start."
+echo "After you sign in and choose your own password, delete the secret with:"
+echo "  HOME=\"\$HOME/.cf-sptech\" npx wrangler secret delete BAGSAKANI_SUPERADMIN_PASSWORD --name bagsakani-api"

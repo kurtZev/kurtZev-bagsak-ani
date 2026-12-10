@@ -7,6 +7,10 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.translation import gettext_lazy as _
 
 from .models import User
+from .password_change import OwnPasswordChangeForm
+
+# Header -> Change password: also ends "choose your own password" (accounts.password_change).
+admin.site.password_change_form = OwnPasswordChangeForm
 
 
 @admin.register(User)
@@ -37,7 +41,7 @@ class UserAdmin(BaseUserAdmin):
     ordering = ('-created_at',)
 
     fieldsets = (
-        (None, {'fields': ('email', 'password')}),
+        (None, {'fields': ('email', 'password', 'must_change_password')}),
         (_('Personal info'), {'fields': ('name', 'phone', 'profile_image', 'role')}),
         # Staff tick "phone verified" after calling or meeting the person
         # (there is no paid SMS check). The time is filled in on save.
@@ -59,8 +63,11 @@ class UserAdmin(BaseUserAdmin):
         (_('Important dates'), {'fields': ('last_login', 'created_at', 'updated_at')}),
     )
 
+    # must_change_password is set only by bootstrap_site (the owner's
+    # temporary password) and cleared when the person chooses their own.
     readonly_fields = (
         'created_at', 'updated_at', 'last_login', 'phone_verified_at', 'firebase_uid', 'supabase_uid',
+        'must_change_password',
     )
 
     add_fieldsets = (

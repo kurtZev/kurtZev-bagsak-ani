@@ -84,6 +84,14 @@ class _MyAppState extends State<MyApp> {
     authProvider.onSessionEnded = _openLogin;
     authProvider.onExternalSignIn = _afterExternalSignIn;
     authProvider.onPasswordRecovery = _openSetNewPassword;
+    authProvider.onPasswordChangeRequired = _openChooseOwnPassword;
+  }
+
+  /// The server says this account must first choose its own password (it
+  /// signed in with a temporary one): open that screen over everything.
+  void _openChooseOwnPassword() {
+    final navigator = notificationService.navigatorKey.currentState;
+    if (navigator != null) openChooseOwnPassword(navigator);
   }
 
   /// Google came back, or an email link was opened, while the app was
@@ -122,6 +130,9 @@ class _MyAppState extends State<MyApp> {
     if (authProvider.onSessionEnded == _openLogin) authProvider.onSessionEnded = null;
     if (authProvider.onExternalSignIn == _afterExternalSignIn) authProvider.onExternalSignIn = null;
     if (authProvider.onPasswordRecovery == _openSetNewPassword) authProvider.onPasswordRecovery = null;
+    if (authProvider.onPasswordChangeRequired == _openChooseOwnPassword) {
+      authProvider.onPasswordChangeRequired = null;
+    }
     super.dispose();
   }
 

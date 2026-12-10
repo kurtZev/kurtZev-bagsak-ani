@@ -2881,5 +2881,10 @@
   "pickupNoticeTitle": "Tingnan ang kuhanan mo: nakikita ng mamimili ang pin na ito",
   "pickupNoticeBody": "Pumili ng pampublikong lugar gaya ng puwesto sa palengke, tindahan, barangay hall o tarangkahan ng bukid. Kung bahay mo ang naka-pin, ilipat ito.",
   "pickupNoticeButton": "Tingnan sa mapa",
-  "pickupAreaLabel": "Kuhanan: {area}"
+  "pickupAreaLabel": "Kuhanan: {area}",
+  "chooseYourOwnPassword": "Pumili ng sarili mong password",
+  "chooseOwnPasswordIntro": "Pansamantalang password ang ginamit mo sa pag-sign in. Pumili ng sarili mong password para magpatuloy. Hindi na gagana ang pansamantala kapag napalitan mo na ito.",
+  "temporaryPassword": "Pansamantalang password",
+  "pleaseEnterTheTemporaryPassword": "Ilagay ang pansamantalang password",
+  "errPasswordChangeRequired": "Pumili ng sarili mong password para magpatuloy."
 }

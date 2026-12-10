@@ -114,6 +114,15 @@ class User(AbstractBaseUser, PermissionsMixin):
     deleted_at = models.DateTimeField(null=True, blank=True)
     # "How it works" guides (accounts.guides): {"done": {id: date}, "later": {role: date}}.
     guides = models.JSONField(default=dict, blank=True, db_default=models.Value({}, output_field=models.JSONField()))
+    # The password is a temporary one the owner set (bootstrap_site): until
+    # the user chooses their own, the admin only opens "Change password" and
+    # the API answers 403 password_change_required (accounts.password_change).
+    # Cleared when the user changes or resets the password.
+    must_change_password = models.BooleanField(
+        default=False, db_default=False,
+        help_text='Set when the owner gave this account a temporary password; '
+                  'cleared once the person chooses their own.',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -254,6 +263,28 @@ class EmailVerificationCode(models.Model):
 
     def __str__(self):
         return f"{self.email} ({self.purpose})"
+
+
+class AppliedSecret(models.Model):
+    """
+    Which value of a start-up secret was last applied, so each new value is
+    applied once and a restart with the same value changes nothing (e.g.
+    BAGSAKANI_SUPERADMIN_PASSWORD in bootstrap_site: a password the owner
+    chose later is never overwritten by the old secret).
+
+    Only a salted one-way hash (Django's make_password) is kept, never the
+    value itself.
+    """
+    name = models.CharField(max_length=100, unique=True)
+    fingerprint = models.CharField(max_length=255)
+    applied_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Applied start-up secret'
+        verbose_name_plural = 'Applied start-up secrets'
+
+    def __str__(self):
+        return self.name
 
 
 class BuyerLocation(models.Model):

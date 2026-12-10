@@ -49,6 +49,10 @@ class UserSerializer(serializers.ModelSerializer):
     # Reuses the existing SellerSubscription record — no duplicate plan data.
     subscription = serializers.SerializerMethodField(read_only=True)
     is_pro = serializers.SerializerMethodField(read_only=True)
+    # The account has a password this API checks (staff, and accounts made
+    # before Supabase), so the app's Settings -> Security can change it with
+    # /api/auth/password/change/. Linked accounts change theirs in Supabase.
+    can_change_password = serializers.SerializerMethodField(read_only=True)
     # Optional in every direction: an account may simply have no picture.
     #  * omit the field       -> the current picture is left untouched
     #  * send a file          -> that exact file becomes the picture
@@ -76,12 +80,16 @@ class UserSerializer(serializers.ModelSerializer):
             'is_pro',
             'is_active',
             'is_verified',
+            'must_change_password',
+            'can_change_password',
             'created_at',
             'updated_at',
         ]
         read_only_fields = [
             'id',
             'email',
+            # Set by bootstrap_site, cleared by a password change or reset.
+            'must_change_password',
             # Set only by /api/auth/firebase/phone/verify/.
             'phone_verified',
             'phone_verified_at',
@@ -103,6 +111,9 @@ class UserSerializer(serializers.ModelSerializer):
         """Plan and status, so the app can show Pro state on one round trip."""
         from subscriptions.services import subscription_summary
         return subscription_summary(obj)
+
+    def get_can_change_password(self, obj):
+        return obj.has_usable_password() and not (obj.firebase_uid or obj.supabase_uid)
 
     def get_is_pro(self, obj):
         """Convenience flag. The backend permissions remain authoritative."""
@@ -377,6 +388,8 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
                 'phone': user.phone or '',
                 'phone_verified': user.phone_verified,
                 'role': user.role,
+                # True: open "Choose your own password" before anything else.
+                'must_change_password': user.must_change_password,
                 'is_buyer': user.is_buyer,
                 'is_seller': user.is_seller,
                 'has_seller_profile': user.has_seller_profile,
@@ -455,6 +468,8 @@ class ChangePasswordSerializer(serializers.Serializer):
     def save(self, **kwargs):
         user = self.context['request'].user
         user.set_password(self.validated_data['new_password'])
+        # Their own password now, not the owner's temporary one.
+        user.must_change_password = False
         user.save()
         return user
 
@@ -580,6 +595,7 @@ class ResetPasswordSerializer(serializers.Serializer):
     def save(self, **kwargs):
         user = self.validated_data['user']
         user.set_password(self.validated_data['new_password'])
+        user.must_change_password = False
         user.save()
         return user
 
@@ -705,7 +721,10 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
             # The code just proved the inbox.
             user.is_verified = True
             user.sessions_revoked_at = timezone.now()
-            user.save(update_fields=['password', 'is_verified', 'sessions_revoked_at', 'updated_at'])
+            # The person chose this password themselves.
+            user.must_change_password = False
+            user.save(update_fields=['password', 'is_verified', 'sessions_revoked_at', 'must_change_password',
+                                     'updated_at'])
 
         if user.firebase_uid:
             mark_firebase_email_verified(user.firebase_uid, user.email)
@@ -860,6 +879,8 @@ class FirebaseLoginSerializer(serializers.Serializer):
                 'phone': user.phone or '',
                 'phone_verified': user.phone_verified,
                 'role': user.role,
+                # True: open "Choose your own password" before anything else.
+                'must_change_password': user.must_change_password,
                 'is_buyer': user.is_buyer,
                 'is_seller': user.is_seller,
                 'has_seller_profile': user.has_seller_profile,
@@ -919,6 +940,7 @@ def login_payload(user):
             'phone': user.phone or '',
             'phone_verified': user.phone_verified,
             'role': user.role,
+            'must_change_password': user.must_change_password,
             'is_buyer': user.is_buyer,
             'is_seller': user.is_seller,
             'has_seller_profile': user.has_seller_profile,

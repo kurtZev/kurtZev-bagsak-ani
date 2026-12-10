@@ -10391,4 +10391,22 @@ class AppLocalizationsFil extends AppLocalizations {
   String pickupAreaLabel(String area) {
     return 'Kuhanan: $area';
   }
+
+  @override
+  String get chooseYourOwnPassword => 'Pumili ng sarili mong password';
+
+  @override
+  String get chooseOwnPasswordIntro =>
+      'Pansamantalang password ang ginamit mo sa pag-sign in. Pumili ng sarili mong password para magpatuloy. Hindi na gagana ang pansamantala kapag napalitan mo na ito.';
+
+  @override
+  String get temporaryPassword => 'Pansamantalang password';
+
+  @override
+  String get pleaseEnterTheTemporaryPassword =>
+      'Ilagay ang pansamantalang password';
+
+  @override
+  String get errPasswordChangeRequired =>
+      'Pumili ng sarili mong password para magpatuloy.';
 }

@@ -14,6 +14,8 @@ String? localizedErrorCode(String? code, [Object? data]) {
   switch (code) {
     case 'SELLER_AGREEMENT_REQUIRED':
       return l10n.errSellerAgreementRequired;
+    case 'PASSWORD_CHANGE_REQUIRED':
+      return l10n.errPasswordChangeRequired;
     case 'INVALID_CODE':
       return l10n.errInvalidCode;
     case 'CODE_EXPIRED':

@@ -16,7 +16,9 @@ import '../../widgets/app_back_button.dart';
 /// Settings -> Security. Supabase owns the password, password reset and
 /// email verification; this screen only calls [AuthProvider], which keeps
 /// that logic in one place. Only controls that work for the signed-in
-/// account are shown.
+/// account are shown. Staff (and other accounts whose password the server
+/// checks itself, [SecurityStatus.serverPasswordSignIn]) can change their
+/// password here too.
 ///
 /// Not offered (see the project notes): signing out of all devices (Django
 /// session tokens cannot be revoked yet). Deleting the account is under
@@ -165,19 +167,19 @@ class _SecurityScreenState extends State<SecurityScreen> {
                         _statusRow(
                           Icons.password_rounded,
                           l10n.password,
-                          status.passwordSignIn ? l10n.available : l10n.notApplicable,
+                          status.passwordSignIn || status.serverPasswordSignIn ? l10n.available : l10n.notApplicable,
                         ),
                         _statusRow(
                           Icons.login_rounded,
                           l10n.signInMethod,
-                          status.passwordSignIn
+                          status.passwordSignIn || status.serverPasswordSignIn
                               ? l10n.emailPassword
                               : status.googleSignIn
                                   ? 'Google'
                                   : l10n.bagsakaniAccount,
                         ),
 
-                        if (!status.authSession) ...[
+                        if (!status.authSession && !status.serverPasswordSignIn) ...[
                           const SizedBox(height: AppSpace.md),
                           _note(
                             l10n.toChangeYourPasswordOrManage,
@@ -219,6 +221,17 @@ class _SecurityScreenState extends State<SecurityScreen> {
                             icon: Icons.lock_reset_rounded,
                             title: l10n.resetPasswordByEmail,
                             onTap: () => _resetPassword(status.email!),
+                          ),
+                        ],
+
+                        if (status.serverPasswordSignIn) ...[
+                          const SizedBox(height: AppSpace.xl),
+                          _sectionTitle(l10n.password),
+                          _actionItem(
+                            key: const Key('security_change_password'),
+                            icon: Icons.lock_outline,
+                            title: l10n.changePassword,
+                            onTap: _changePassword,
                           ),
                         ],
 
@@ -332,9 +345,10 @@ class _SecurityScreenState extends State<SecurityScreen> {
   }
 }
 
-/// Current password, new password, confirm. Pops `true` once Supabase has
-/// changed the password. The fields are cleared and disposed on close; no
-/// password leaves this dialog except to Supabase through [AuthProvider].
+/// Current password, new password, confirm. Pops `true` once the password
+/// was changed (Supabase, or the server for staff accounts). The fields are
+/// cleared and disposed on close; no password leaves this dialog except
+/// through [AuthProvider.changePassword].
 class ChangePasswordDialog extends StatefulWidget {
   const ChangePasswordDialog({super.key});
 

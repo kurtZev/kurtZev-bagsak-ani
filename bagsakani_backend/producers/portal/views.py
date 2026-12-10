@@ -26,6 +26,8 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from django.views.decorators.http import require_POST
 
+from accounts.password_change import OwnSetPasswordForm
+
 from .. import registry, services
 from .. import local_prices
 from ..models import (
@@ -130,6 +132,8 @@ class PortalLoginView(auth_views.LoginView):
 
 class PortalSetPasswordView(auth_views.PasswordResetConfirmView):
     template_name = 'producers/set_password.html'
+    # Choosing a password here also ends "choose your own password".
+    form_class = OwnSetPasswordForm
 
     def get_success_url(self):
         return reverse(LOGIN_URL) + '?password_set=1'

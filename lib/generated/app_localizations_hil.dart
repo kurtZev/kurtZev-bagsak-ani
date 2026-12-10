@@ -10426,4 +10426,22 @@ class AppLocalizationsHil extends AppLocalizations {
   String pickupAreaLabel(String area) {
     return 'Kuhaan: $area';
   }
+
+  @override
+  String get chooseYourOwnPassword => 'Pilia ang imo kaugalingon nga password';
+
+  @override
+  String get chooseOwnPasswordIntro =>
+      'Temporaryo nga password ang imo gin-gamit sa pag-sign in. Pilia ang imo kaugalingon nga password para magpadayon. Indi na mag-obra ang temporaryo kon mailisan mo na ini.';
+
+  @override
+  String get temporaryPassword => 'Temporaryo nga password';
+
+  @override
+  String get pleaseEnterTheTemporaryPassword =>
+      'Ibutang ang temporaryo nga password';
+
+  @override
+  String get errPasswordChangeRequired =>
+      'Pilia ang imo kaugalingon nga password para magpadayon.';
 }

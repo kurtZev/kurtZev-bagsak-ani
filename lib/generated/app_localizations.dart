@@ -17428,6 +17428,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pickup point: {area}'**
   String pickupAreaLabel(String area);
+
+  /// No description provided for @chooseYourOwnPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your own password'**
+  String get chooseYourOwnPassword;
+
+  /// No description provided for @chooseOwnPasswordIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'You signed in with a temporary password. Choose your own to continue. The temporary one stops working once you change it.'**
+  String get chooseOwnPasswordIntro;
+
+  /// No description provided for @temporaryPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary password'**
+  String get temporaryPassword;
+
+  /// No description provided for @pleaseEnterTheTemporaryPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter the temporary password'**
+  String get pleaseEnterTheTemporaryPassword;
+
+  /// No description provided for @errPasswordChangeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your own password to continue.'**
+  String get errPasswordChangeRequired;
 }
 
 class _AppLocalizationsDelegate

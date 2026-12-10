@@ -2881,5 +2881,10 @@
   "pickupNoticeTitle": "Tan-awa ang imo kuhaan: nakita sang manugbakal ini nga pin",
   "pickupNoticeBody": "Magpili sang publiko nga lugar pareho sang puesto sa merkado, tindahan, barangay hall ukon gawang sang uma. Kon ang imo balay ang naka-pin, saylohon ini.",
   "pickupNoticeButton": "Tan-awa sa mapa",
-  "pickupAreaLabel": "Kuhaan: {area}"
+  "pickupAreaLabel": "Kuhaan: {area}",
+  "chooseYourOwnPassword": "Pilia ang imo kaugalingon nga password",
+  "chooseOwnPasswordIntro": "Temporaryo nga password ang imo gin-gamit sa pag-sign in. Pilia ang imo kaugalingon nga password para magpadayon. Indi na mag-obra ang temporaryo kon mailisan mo na ini.",
+  "temporaryPassword": "Temporaryo nga password",
+  "pleaseEnterTheTemporaryPassword": "Ibutang ang temporaryo nga password",
+  "errPasswordChangeRequired": "Pilia ang imo kaugalingon nga password para magpadayon."
 }

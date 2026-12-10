@@ -320,6 +320,21 @@ class ApiService {
     );
   }
 
+  /// Changes the password the server checks (`POST /api/auth/password/change/`),
+  /// for accounts without a Supabase password: staff, and "choose your own
+  /// password" after a temporary one. Nothing is stored or logged here.
+  Future<void> changePassword({required String currentPassword, required String newPassword}) async {
+    await post(
+      '/api/auth/password/change/',
+      body: {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+        'new_password_confirm': newPassword,
+      },
+      timeout: _authTimeout,
+    );
+  }
+
   /// Logout and clear stored session
   Future<void> logout() async {
     await clearTokens();
@@ -510,6 +525,11 @@ class ApiService {
   /// refresh token nor the Supabase session could renew it -- the session
   /// ended elsewhere (e.g. a password reset signed every device out).
   Future<void> Function()? onSessionLost;
+
+  /// Set by AuthProvider: called when the server refused a request because
+  /// the account must first choose its own password (403
+  /// `password_change_required`, after signing in with a temporary one).
+  void Function()? onPasswordChangeRequired;
 
   /// Runs [sessionRecovery] (only ever inside [_renewSession], so once at a
   /// time). Its Supabase exchange is sent with `renewOnUnauthorized: false`,
@@ -807,6 +827,12 @@ class ApiService {
       debugPrint('API ${response.request?.method} ${response.request?.url} '
           '-> ${response.statusCode}: '
           '${body.length > 500 ? '${body.substring(0, 500)}…' : body}');
+    }
+
+    if (response.statusCode == 403 &&
+        responseData is Map &&
+        responseData['error_code'] == 'PASSWORD_CHANGE_REQUIRED') {
+      onPasswordChangeRequired?.call();
     }
 
     String errorMessage = _fallbackErrorMessage(response.statusCode);

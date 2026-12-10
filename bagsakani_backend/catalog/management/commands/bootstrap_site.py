@@ -4,10 +4,14 @@ work that is missing. Started in the background by deploy/container_start.sh
 so the server answers while it runs.
 
 Super admin: when BAGSAKANI_SUPERADMIN_EMAIL is set and no such user exists,
-one is created with no usable password. When the owner has put a
-BAGSAKANI_SUPERADMIN_PASSWORD secret on the Worker, it is set ONCE, only on
-an account that has no usable password yet (so it never overwrites a
-password the owner changed later). Nothing secret is ever printed.
+one is created with no usable password. The BAGSAKANI_SUPERADMIN_PASSWORD
+secret on the Worker is a TEMPORARY password: each new value is applied once
+(whatever password the account had), and the account must choose its own on
+the next sign-in (User.must_change_password). A salted one-way hash of the
+value last applied is kept (accounts.AppliedSecret), so restarts with the same
+secret change nothing and never overwrite the password the owner chose. To
+reset the owner's password, put a different secret. Nothing secret is ever
+printed.
 """
 import os
 
@@ -53,11 +57,30 @@ class Command(BaseCommand):
         elif not (user.is_staff and user.is_superuser):
             user.is_staff = user.is_superuser = True
             user.save(update_fields=['is_staff', 'is_superuser'])
-        password = os.getenv('BAGSAKANI_SUPERADMIN_PASSWORD', '')
-        if password and not user.has_usable_password():
+        self._apply_temporary_password(user, os.getenv('BAGSAKANI_SUPERADMIN_PASSWORD', ''))
+
+    def _apply_temporary_password(self, user, password):
+        """Sets ``password`` as a temporary one, once per new secret value."""
+        from django.contrib.auth.hashers import check_password, make_password
+        from django.db import transaction
+
+        from accounts.models import AppliedSecret
+
+        if not password:
+            return
+        # The email is part of it, so the same secret for another account is new.
+        value = f'{user.email}\n{password}'
+        name = 'BAGSAKANI_SUPERADMIN_PASSWORD'
+        with transaction.atomic():
+            applied = AppliedSecret.objects.select_for_update().filter(name=name).first()
+            if applied is not None and check_password(value, applied.fingerprint):
+                return  # this secret was applied already; the owner may have changed the password since
             user.set_password(password)
-            user.save(update_fields=['password'])
-            self.stdout.write('super admin password set from the Worker secret (remove the secret now)')
+            user.must_change_password = True
+            user.save(update_fields=['password', 'must_change_password', 'updated_at'])
+            AppliedSecret.objects.update_or_create(name=name, defaults={'fingerprint': make_password(value)})
+        self.stdout.write('super admin password set from the Worker secret: a temporary one, '
+                          'to be changed at the first sign-in (remove the secret now)')
 
     # Apps and models SmartPath support may only look at (money, rights, settings).
     _VIEW_ONLY_APPS = {

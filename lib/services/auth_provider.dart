@@ -33,6 +33,7 @@ class SecurityStatus {
     required this.authSession,
     required this.passwordSignIn,
     this.googleSignIn = false,
+    this.serverPasswordSignIn = false,
   });
 
   final String? email;
@@ -48,6 +49,11 @@ class SecurityStatus {
 
   /// The account signs in with Google.
   final bool googleSignIn;
+
+  /// No Supabase session, but the account has a BagsakAni password the
+  /// server checks itself (staff, accounts made before Supabase): it is
+  /// changed through `/api/auth/password/change/`.
+  final bool serverPasswordSignIn;
 }
 
 /// The account types a new user can pick on the sign-up screen, as the
@@ -80,6 +86,22 @@ class AuthProvider extends ChangeNotifier {
       : _auth = authService ?? supabaseAuthService {
     apiService.sessionRecovery = _recoverDjangoSession;
     apiService.onSessionLost = _handleSessionLost;
+    apiService.onPasswordChangeRequired = _handlePasswordChangeRequired;
+  }
+
+  /// Called when this account must choose its own password before anything
+  /// else (it signed in with a temporary one the owner set); the app opens
+  /// "Choose your own password" ([mustChangePassword]).
+  VoidCallback? onPasswordChangeRequired;
+
+  /// The server refused a request because the account is still on a
+  /// temporary password (403 `password_change_required`): remember it and
+  /// open "Choose your own password" once.
+  void _handlePasswordChangeRequired() {
+    if (!_isLoggedIn || _sessionChanging || mustChangePassword) return;
+    _currentUser = {...?_currentUser, 'must_change_password': true};
+    notifyListeners();
+    onPasswordChangeRequired?.call();
   }
 
   /// Called after this device was signed out because its session ended
@@ -160,6 +182,10 @@ class AuthProvider extends ChangeNotifier {
     }
     return '';
   }
+
+  /// The account signed in with a temporary password the owner set; it must
+  /// choose its own ([chooseOwnPassword]) before anything else.
+  bool get mustChangePassword => _currentUser?['must_change_password'] == true;
 
   /// True only when the backend says [phone] was confirmed -- by the town
   /// office (MAO) when it checks the farmer, never by a paid text message.
@@ -556,16 +582,8 @@ class AuthProvider extends ChangeNotifier {
           notifyListeners();
 
           // The plan is always re-read from the server, never restored locally.
-          subscriptionService.syncWithBackend();
-
-          // Register device token and fetch notifications after session restored
-          notificationService.registerDeviceToken().catchError((e) {
-            debugPrint('Failed to register device token on initSession: $e');
-          });
-          notificationService.fetchNotifications().catchError((e) {
-            debugPrint('Failed to fetch notifications on initSession: $e');
-            return <NotificationItem>[];
-          });
+          // Register device token and fetch notifications after session restored.
+          _startAccountSync('initSession');
 
           return true;
         }
@@ -721,16 +739,8 @@ class AuthProvider extends ChangeNotifier {
 
         _isLoggedIn = true;
 
-        subscriptionService.syncWithBackend();
-
-        // Register device token and fetch initial notifications on login
-        notificationService.registerDeviceToken().catchError((e) {
-          debugPrint('Failed to register device token on login: $e');
-        });
-        notificationService.fetchNotifications().catchError((e) {
-          debugPrint('Failed to fetch notifications on login: $e');
-          return <NotificationItem>[];
-        });
+        // Plan, device token and first notifications.
+        _startAccountSync('login');
       }
     } catch (e) {
       _errorMessage = e.toString();
@@ -1152,6 +1162,22 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Re-reads the plan, registers this device for push and fetches the
+  /// notifications for the signed-in account. Waits while the account must
+  /// choose its own password: the server refuses all of it until then
+  /// ([chooseOwnPassword] runs it afterwards).
+  void _startAccountSync(String when) {
+    if (mustChangePassword) return;
+    subscriptionService.syncWithBackend();
+    notificationService.registerDeviceToken().catchError((e) {
+      debugPrint('Failed to register device token on $when: $e');
+    });
+    notificationService.fetchNotifications().catchError((e) {
+      debugPrint('Failed to fetch notifications on $when: $e');
+      return <NotificationItem>[];
+    });
+  }
+
   // ============================================================
   // SECURITY SETTINGS
   // ============================================================
@@ -1182,6 +1208,7 @@ class AuthProvider extends ChangeNotifier {
       authSession: authSession,
       passwordSignIn: passwordSignIn,
       googleSignIn: googleSignIn,
+      serverPasswordSignIn: !authSession && _currentUser?['can_change_password'] == true,
     );
   }
 
@@ -1199,9 +1226,16 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// Changes the password: proves [currentPassword], then sets
-  /// [newPassword]. Neither is sent to Django, stored or logged.
+  /// [newPassword]. Supabase accounts: neither is sent to Django, stored or
+  /// logged. An account whose password the server checks itself
+  /// ([SecurityStatus.serverPasswordSignIn], e.g. staff) changes it there.
   Future<void> changePassword({required String currentPassword, required String newPassword}) async {
-    if (!securityStatus.passwordSignIn) {
+    final status = securityStatus;
+    if (!status.passwordSignIn && status.serverPasswordSignIn) {
+      await _changeServerPassword(currentPassword, newPassword);
+      return;
+    }
+    if (!status.passwordSignIn) {
       throw ApiException(l10n.passwordChangeIsNotAvailableFor);
     }
     try {
@@ -1213,6 +1247,49 @@ class AuthProvider extends ChangeNotifier {
       await _auth.updatePassword(newPassword);
     } on AuthServiceException catch (e) {
       throw _securityError(e);
+    }
+  }
+
+  /// "Choose your own password" after signing in with a temporary one:
+  /// [temporaryPassword] proves it is the same person, [newPassword] becomes
+  /// the password, and the app continues as after any sign-in.
+  Future<void> chooseOwnPassword({required String temporaryPassword, required String newPassword}) async {
+    await _changeServerPassword(temporaryPassword, newPassword);
+    _currentUser = {...?_currentUser, 'must_change_password': false};
+    try {
+      final profile = await apiService.get('/api/users/me/');
+      if (profile is Map<String, dynamic>) _updateUserData(profile);
+    } catch (e) {
+      debugPrint('[AuthProvider] Profile refresh after password change failed: ${e.runtimeType}');
+    }
+    if (_currentUser != null) await apiService.saveUser(_currentUser!);
+    notifyListeners();
+    _startAccountSync('password change');
+  }
+
+  /// `POST /api/auth/password/change/`. The server's refusals become the
+  /// same readable messages as the Supabase path.
+  Future<void> _changeServerPassword(String currentPassword, String newPassword) async {
+    try {
+      await apiService.changePassword(currentPassword: currentPassword, newPassword: newPassword);
+    } on NetworkException {
+      rethrow;
+    } on ApiException catch (e) {
+      final data = e.data;
+      if (e.statusCode == 400 && data is Map) {
+        if (data.containsKey('current_password')) {
+          throw ApiException(l10n.theCurrentPasswordIsIncorrect, statusCode: 400, data: data);
+        }
+        if (data.containsKey('new_password_confirm')) {
+          throw ApiException(l10n.passwordsDoNotMatch2, statusCode: 400, data: data);
+        }
+        final rules = data['new_password'];
+        if (rules != null) {
+          final first = rules is List && rules.isNotEmpty ? rules.first.toString() : rules.toString();
+          throw ApiException(first.isNotEmpty ? first : l10n.thisPasswordIsTooWeakPlease, statusCode: 400, data: data);
+        }
+      }
+      rethrow;
     }
   }
 

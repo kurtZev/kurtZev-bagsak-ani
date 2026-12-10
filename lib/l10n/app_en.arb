@@ -5240,5 +5240,10 @@
   "pickupNoticeBody": "Choose a public place like a market stall, store, barangay hall or your farm gate. If you pinned your house, move it.",
   "pickupNoticeButton": "Check on the map",
   "pickupAreaLabel": "Pickup point: {area}",
-  "@pickupAreaLabel": {"placeholders": {"area": {"type": "String"}}}
+  "@pickupAreaLabel": {"placeholders": {"area": {"type": "String"}}},
+  "chooseYourOwnPassword": "Choose your own password",
+  "chooseOwnPasswordIntro": "You signed in with a temporary password. Choose your own to continue. The temporary one stops working once you change it.",
+  "temporaryPassword": "Temporary password",
+  "pleaseEnterTheTemporaryPassword": "Please enter the temporary password",
+  "errPasswordChangeRequired": "Choose your own password to continue."
 }

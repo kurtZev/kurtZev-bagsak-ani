@@ -10332,4 +10332,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String pickupAreaLabel(String area) {
     return 'Pickup point: $area';
   }
+
+  @override
+  String get chooseYourOwnPassword => 'Choose your own password';
+
+  @override
+  String get chooseOwnPasswordIntro =>
+      'You signed in with a temporary password. Choose your own to continue. The temporary one stops working once you change it.';
+
+  @override
+  String get temporaryPassword => 'Temporary password';
+
+  @override
+  String get pleaseEnterTheTemporaryPassword =>
+      'Please enter the temporary password';
+
+  @override
+  String get errPasswordChangeRequired =>
+      'Choose your own password to continue.';
 }

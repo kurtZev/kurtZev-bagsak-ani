@@ -13,7 +13,7 @@ class BootstrapSuperAdminTests(TestCase):
              mock.patch('catalog.management.commands.bootstrap_site.call_command'):
             call_command('bootstrap_site')
 
-    def test_creates_admin_then_sets_password_once(self):
+    def test_creates_admin_then_sets_a_temporary_password_once(self):
         self.run_bootstrap(BAGSAKANI_SUPERADMIN_EMAIL='Owner@Example.com')
         user = get_user_model().objects.get(email='owner@example.com')
         self.assertTrue(user.is_superuser and user.is_staff)
@@ -23,9 +23,15 @@ class BootstrapSuperAdminTests(TestCase):
                            BAGSAKANI_SUPERADMIN_PASSWORD='a-long-test-pass-1')
         user.refresh_from_db()
         self.assertTrue(user.check_password('a-long-test-pass-1'))
+        self.assertTrue(user.must_change_password)
 
-        # Never overwrites a password the owner set later.
+        # Never overwrites a password the owner set later with the same secret
+        # (more cases in accounts/tests_password_change.py).
+        user.set_password('owner-chose-this-1')
+        user.must_change_password = False
+        user.save()
         self.run_bootstrap(BAGSAKANI_SUPERADMIN_EMAIL='owner@example.com',
-                           BAGSAKANI_SUPERADMIN_PASSWORD='another-pass-22')
+                           BAGSAKANI_SUPERADMIN_PASSWORD='a-long-test-pass-1')
         user.refresh_from_db()
-        self.assertTrue(user.check_password('a-long-test-pass-1'))
+        self.assertTrue(user.check_password('owner-chose-this-1'))
+        self.assertFalse(user.must_change_password)

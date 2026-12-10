@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'choose_own_password_screen.dart';
 import 'finish_profile_screen.dart';
 import '../seller/become_a_seller_screen.dart';
 import '../simple/simple_home_screen.dart';
@@ -15,7 +16,14 @@ import '../../widgets/motion.dart';
 ///
 /// Someone who signed up as a seller but has no application yet still gets
 /// the seller setup opened on top (back returns to the home).
+///
+/// An account that signed in with a temporary password the owner set goes
+/// to [ChooseOwnPasswordScreen] first; it comes back here once done.
 void openAccountHome(NavigatorState navigator, AuthProvider auth) {
+  if (auth.mustChangePassword) {
+    openChooseOwnPassword(navigator);
+    return;
+  }
   navigator.pushAndRemoveUntil(
     FadeScalePageRoute(builder: (_) => const SimpleHomeScreen()),
     (route) => false,
@@ -37,4 +45,12 @@ void openAfterSignIn(NavigatorState navigator, AuthProvider auth) {
     return;
   }
   if (auth.isLoggedIn) openAccountHome(navigator, auth);
+}
+
+/// "Choose your own password", alone on the stack (nothing to go back to).
+void openChooseOwnPassword(NavigatorState navigator) {
+  navigator.pushAndRemoveUntil(
+    FadeScalePageRoute(builder: (_) => const ChooseOwnPasswordScreen()),
+    (route) => false,
+  );
 }

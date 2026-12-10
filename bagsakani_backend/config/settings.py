@@ -114,6 +114,9 @@ MIDDLEWARE = [
     # The app's language (Accept-Language) for AI answers; see ai_services/language.py.
     'ai_services.language.AppLanguageMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    # A temporary password (bootstrap_site) only opens the admin's Change
+    # password until the user chooses their own (accounts/password_change.py).
+    'accounts.password_change.PasswordChangeRequiredMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     # Optional X-Device-Id from the app, for staff abuse signals only.
     'market.abuse.DeviceIdMiddleware',
@@ -437,7 +440,7 @@ CSRF_TRUSTED_ORIGINS = [
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'config.authentication.OptionalJWTAuthentication',
-        'rest_framework.authentication.SessionAuthentication',
+        'config.authentication.PasswordCheckingSessionAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',

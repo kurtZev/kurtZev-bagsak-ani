@@ -26,6 +26,9 @@ def get_user_from_token(token_string):
         user = User.objects.get(id=user_id, is_active=True)
         if token_predates_revocation(user, validated_token):
             return AnonymousUser(), None
+        # Still on the owner's temporary password: no chat until they choose their own.
+        if user.must_change_password:
+            return AnonymousUser(), None
         return user, validated_token.get('exp')
     except (InvalidToken, TokenError, User.DoesNotExist):
         return AnonymousUser(), None
