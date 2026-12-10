@@ -655,9 +655,9 @@ void main() {
   // ── Entry points ────────────────────────────────────────────────────
 
   group('Entry point', () {
-    testWidgets('buyer Home shows "Ask Anita" with the header and bottom nav unchanged', (tester) async {
+    testWidgets('buyer Home has Anita in the bottom bar, never over the list (360px)', (tester) async {
       tester.view.devicePixelRatio = 1.0;
-      tester.view.physicalSize = const Size(320, 690);
+      tester.view.physicalSize = const Size(360, 690);
       addTearDown(tester.view.reset);
       await tester.pumpWidget(hostApp(const HomeScreen()));
       await tester.pump(const Duration(seconds: 1));
@@ -665,10 +665,17 @@ void main() {
       for (final key in const ['top-nav-cart', 'top-nav-messages', 'top-nav-notifications']) {
         expect(find.byKey(ValueKey(key)), findsOneWidget);
       }
-      // Never on top of the bottom navigation.
+      for (final label in const ['Home', 'Map', 'Orders', 'Profile']) {
+        expect(find.byKey(ValueKey('buyer-nav-$label')), findsOneWidget);
+      }
+      // In the bar's row, below every scrolling list: it can never cover an
+      // Add to cart button, however far she scrolls.
       final button = tester.getRect(find.byKey(AiAssistantButton.buttonKey));
       final nav = tester.getRect(find.byKey(const ValueKey('buyer-nav-Home')));
-      expect(button.bottom, lessThanOrEqualTo(nav.top));
+      expect(button.center.dy, closeTo(nav.center.dy, nav.height / 2));
+      // The visible content area ends above the bar (inner lists are clipped by it).
+      final content = tester.getRect(find.byType(RefreshIndicator).first);
+      expect(content.overlaps(button), isFalse, reason: 'Anita must sit outside the scrolling content');
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.byKey(AiAssistantButton.buttonKey));
@@ -677,7 +684,7 @@ void main() {
       expect(find.text(kBuyerSuggestions.first), findsOneWidget);
     });
 
-    testWidgets('only on the Home tab', (tester) async {
+    testWidgets('stays in the bar on the other tabs too', (tester) async {
       tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = const Size(412, 860);
       addTearDown(tester.view.reset);
@@ -685,7 +692,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.byKey(const ValueKey('buyer-nav-Profile')));
       await tester.pump(const Duration(seconds: 1));
-      expect(find.byKey(AiAssistantButton.buttonKey), findsNothing);
+      expect(find.byKey(AiAssistantButton.buttonKey), findsOneWidget);
     });
 
     testWidgets('seller dashboard opens the assistant with store suggestions', (tester) async {

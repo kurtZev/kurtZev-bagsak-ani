@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'seller_orders_screen.dart';
 import 'seller_profile_screen.dart';
 import 'seller_shop_map_screen.dart';
+import '../../widgets/ai_assistant_button.dart';
 import '../../widgets/app_nav_bar.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
 
@@ -37,6 +38,8 @@ class SellerBottomNav extends StatelessWidget {
       keyPrefix: 'seller-nav',
       selectedIndex: current.index,
       onTap: (index) => onSelect(SellerNavTab.values[index]),
+      // Anita AI: in the bar, so she never covers a button on the dashboard.
+      trailing: const AiAssistantButton(sellerMode: true, dimension: 44),
       items: [
         AppNavItem(
           icon: Icons.dashboard_outlined,

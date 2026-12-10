@@ -38,12 +38,16 @@ class AppNavBar extends StatelessWidget {
   /// Prefix of each item's key, e.g. "buyer-nav" → `buyer-nav-Map`.
   final String keyPrefix;
 
+  /// After the items, e.g. Anita's face (in the bar, never over the content).
+  final Widget? trailing;
+
   const AppNavBar({
     super.key,
     required this.items,
     required this.selectedIndex,
     required this.onTap,
     required this.keyPrefix,
+    this.trailing,
   });
 
   @override
@@ -69,6 +73,11 @@ class AppNavBar extends StatelessWidget {
                       selected: i == selectedIndex,
                       onTap: () => onTap(i),
                     ),
+                  ),
+                if (trailing != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
+                    child: trailing,
                   ),
               ],
             ),

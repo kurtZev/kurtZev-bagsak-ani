@@ -5,10 +5,11 @@ import '../theme/app_colors.dart';
 import 'anita_avatar.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
 
-/// "Ask Anita" — opens Anita AI. A floating button, so the header buttons
-/// and bottom navigation stay exactly as they are.
+/// "Ask Anita" — opens Anita AI. Her face sits at the end of the bottom
+/// navigation (owner 2026-12-10: floating over the list it covered Add to
+/// cart buttons while scrolling); the desktop dashboard keeps it floating.
 class AiAssistantButton extends StatelessWidget {
-  const AiAssistantButton({super.key, this.sellerMode = false});
+  const AiAssistantButton({super.key, this.sellerMode = false, this.dimension = size});
 
   /// Seller dashboard: store-oriented suggestions.
   final bool sellerMode;
@@ -19,6 +20,9 @@ class AiAssistantButton extends StatelessWidget {
   /// Now just her face in a small circle; the name stays for screen readers
   /// and appears on long-press.
   static const double size = 52;
+
+  /// 44 in the bottom navigation.
+  final double dimension;
 
   @override
   Widget build(BuildContext context) {
@@ -41,10 +45,10 @@ class AiAssistantButton extends StatelessWidget {
               MaterialPageRoute(builder: (_) => AiAssistantScreen(sellerMode: sellerMode)),
             ),
             child: SizedBox.square(
-              dimension: size,
+              dimension: dimension,
               child: Padding(
                 padding: const EdgeInsets.all(4),
-                child: AnitaAvatar(circular: true, size: size - 8, borderColor: AnitaBrand.leafYellow),
+                child: AnitaAvatar(circular: true, size: dimension - 8, borderColor: AnitaBrand.leafYellow),
               ),
             ),
           ),

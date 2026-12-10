@@ -554,8 +554,7 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
                                 Responsive.value(context: context, mobile: 16.0, tablet: 24.0, desktop: 32.0),
                                 16.0,
                                 Responsive.value(context: context, mobile: 16.0, tablet: 24.0, desktop: 32.0),
-                                // Room so the last row is never hidden behind "Ask Anita".
-                                _selectedIndex == _homeTab ? 88.0 : 16.0,
+                                16.0,
                               ),
                               child: Entrance(
                                 key: ValueKey('buyer-tab-$_selectedIndex'),
@@ -564,14 +563,6 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
                             ),
                           ),
                         ),
-                        // Anita AI. Above the content, inside the body so
-                        // it never covers the bottom navigation.
-                        if (_selectedIndex == _homeTab)
-                          Positioned(
-                            right: AppSpace.lg,
-                            bottom: AppSpace.lg,
-                            child: AiAssistantButton(),
-                          ),
                       ],
                     ),
                   ),
@@ -1286,6 +1277,8 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
     return AppNavBar(
       keyPrefix: 'buyer-nav',
       selectedIndex: selected,
+      // Anita AI: in the bar, so she never covers an Add to cart button.
+      trailing: const AiAssistantButton(dimension: 44),
       items: [
         AppNavItem(icon: Icons.home_outlined, activeIcon: Icons.home, label: l10n.home),
         AppNavItem(icon: Icons.map_outlined, activeIcon: Icons.map, label: l10n.map),
