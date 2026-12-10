@@ -176,6 +176,13 @@ class DeliverySeatView(APIView):
         if not seller.delivery_enabled:
             seller.delivery_enabled = True
             seller.save(update_fields=['delivery_enabled'])
+        # Delivery routes this farm's jobs to him while the seat runs.
+        from django.db import transaction as _tx
+
+        from delivery_link.services import sync_seat
+
+        seller_pk = seller.pk
+        _tx.on_commit(lambda: sync_seat(seller_pk))
         return self.get(request)
 
 

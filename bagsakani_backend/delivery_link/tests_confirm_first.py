@@ -45,7 +45,7 @@ class FakeDelivery:
              'open': True},
             {'from': '2030-01-19T00:00:00+00:00', 'to': '2030-01-19T04:00:00+00:00', 'label': 'Sat 8-12',
              'open': False, 'full': True}]}
-        self.delivered_by = {'kind': 'group', 'name': 'Jaro'}
+        self.handled_by = {'kind': 'group', 'name': 'Jaro', 'app': 'bagsakani'}
         self.possible = True
         self.confirm_first = True
         self.jobs = {}
@@ -56,12 +56,16 @@ class FakeDelivery:
         if path == 'requesters':
             return {'ok': True}
         if path.startswith('requesters/') and path.endswith('/login-link'):
-            return {'url': 'https://delivery.test/l/one-time', 'expires_at': '2030-01-01T00:10:00Z'}
+            return {'url': 'https://delivery.test/l/one-time', 'expires_at': '2030-01-01T00:10:00Z',
+                    'apps': body.get('apps')}
+        if path == 'riders/invite':
+            return {'code': 'RIDE-4821', 'expires_at': '2030-01-08T00:00:00Z', 'for': body['for'], 'seats': 1,
+                    'seats_used': 0}
         if path == 'quote':
             if not self.possible:
                 return {'delivery_possible': False, 'reason': 'no_rider'}
             return {'quoted_fare': self.fare, 'distance_km': 6.2, 'delivery_day': self.day,
-                    'delivered_by': self.delivered_by, 'riders': []}
+                    'handled_by': self.handled_by, 'riders': []}
         if path == 'deliveries':
             self.next_id += 1
             job = {'delivery_id': self.next_id, 'status': 'requested', 'quoted_fare': self.fare,
@@ -335,7 +339,7 @@ class FarmerOwnVehicleTests(ConfirmFirstTestCase):
         DeliverySeatSubscription.objects.create(
             kind=DeliverySeatSubscription.SeatKind.FARMER_OWN_VEHICLE, seller=self.farmer,
             starts_at=now - timedelta(days=1), ends_at=now + timedelta(days=29), vehicle='tricycle')
-        self.fake.delivered_by = {'kind': 'farmer'}
+        self.fake.handled_by = {'kind': 'own_vehicle', 'name': 'Farm farm'}
 
     def test_cash_on_delivery_is_released_right_after_he_accepts(self):
         order, _ = self.placed(payment='COD')
@@ -350,16 +354,22 @@ class FarmerOwnVehicleTests(ConfirmFirstTestCase):
     def test_seat_goes_to_delivery_and_open_my_deliveries_gives_a_one_time_link(self):
         services.ensure_requester(self.farmer)
         reg = self.fake.paths('requesters')[-1][2]
-        self.assertTrue(reg['own_vehicle_seat']['active'])
-        self.assertEqual(reg['own_vehicle_seat']['vehicle'], 'tricycle')
+        self.assertIs(reg['own_vehicle_seat'], True)
         r = api(self.farmer.user).get('/api/delivery/my-deliveries-link/')
         self.assertTrue(r.data['available'])
         r = api(self.farmer.user).post('/api/delivery/my-deliveries-link/')
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.data['url'], 'https://delivery.test/l/one-time')
+        self.assertEqual(self.fake.paths('/login-link')[-1][2], {'apps': ['bagsakani']})
+        r = api(self.farmer.user).post('/api/delivery/rider-invite/')
+        self.assertEqual(r.data['code'], 'RIDE-4821')
+        self.assertEqual(self.fake.paths('riders/invite')[-1][2]['for'], 'own_vehicle')
         other = seller('noseat@cf.test')
         r = api(other.user).post('/api/delivery/my-deliveries-link/')
         self.assertEqual(r.status_code, 403)
+        self.assertEqual(api(other.user).post('/api/delivery/rider-invite/').status_code, 403)
+        services.ensure_requester(other)
+        self.assertIs(self.fake.paths('requesters')[-1][2]['own_vehicle_seat'], False)
 
     def test_delivery_fee_is_not_part_of_the_sale_fee(self):
         order, _ = self.placed(payment='COD')

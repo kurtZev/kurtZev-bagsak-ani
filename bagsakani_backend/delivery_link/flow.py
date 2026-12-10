@@ -286,6 +286,10 @@ def on_confirmed(booking_id, data, by=None, label=DELIVERY_LABEL, reason=''):
                 c = _update_entry(order, booking.seller_id, fee=quoted)
         booking.save()
         rider_name = (booking.rider or {}).get('name') or ''
+        if data.get('handled_by'):
+            from .services import delivered_by
+
+            _update_entry(order, booking.seller_id, delivered_by=delivered_by(data))
         c = _update_entry(order, booking.seller_id, state=CONFIRMED,
                           window_from=booking.window_from.isoformat() if booking.window_from else None,
                           window_to=booking.window_to.isoformat() if booking.window_to else None,

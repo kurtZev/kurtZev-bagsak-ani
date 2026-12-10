@@ -373,6 +373,10 @@ def _seat_paid(p, now):
     if not seller.delivery_enabled:
         seller.delivery_enabled = True
         seller.save(update_fields=['delivery_enabled'])
+    from delivery_link.services import sync_seat
+
+    seller_pk = seller.pk
+    transaction.on_commit(lambda: sync_seat(seller_pk))
 
 
 def start_remit_payment(seller):

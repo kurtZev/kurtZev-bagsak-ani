@@ -96,7 +96,12 @@ def release(delivery_id, fleet='farmer'):
     return _call('POST', f'deliveries/{int(delivery_id)}/release', {}, fleet=fleet)
 
 
-def login_link(external_id, fleet='farmer'):
+def invite_rider(body, fleet='farmer'):
+    """POST riders/invite {requested_by, for, name?, phone?} -> {code, expires_at, for, seats, seats_used}."""
+    return _call('POST', 'riders/invite', body, fleet=fleet)
+
+
+def login_link(external_id, apps=None, fleet='farmer'):
     """
     A one-time sign-in link to the Delivery website for this requester (a
     farmer with his own-vehicle seat): {url, expires_at}. One Delivery website
@@ -104,7 +109,8 @@ def login_link(external_id, fleet='farmer'):
     """
     from urllib.parse import quote as _q
 
-    return _call('POST', f'requesters/{_q(str(external_id), safe="")}/login-link', {}, fleet=fleet)
+    return _call('POST', f'requesters/{_q(str(external_id), safe="")}/login-link',
+                 {'apps': apps} if apps else {}, fleet=fleet)
 
 
 def get(delivery_id, fleet='farmer'):

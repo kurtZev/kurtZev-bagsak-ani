@@ -340,3 +340,14 @@ class MyDeliveriesLinkView(APIView):
                                                      mode=DeliveryBooking.Mode.OWN_VEHICLE).count()
         return Response({'available': has_seat and client.is_configured(), 'has_seat': has_seat,
                          'to_accept': waiting})
+
+
+class RiderInviteView(APIView):
+    """POST /api/delivery/rider-invite/ (farmer with an own-vehicle seat): his code for the Rider app."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        seller = getattr(request.user, 'seller_profile', None)
+        if seller is None:
+            return Response({'detail': 'For farmers only.'}, status=status.HTTP_403_FORBIDDEN)
+        return _call(lambda: Response(services.rider_invite_for(seller)))

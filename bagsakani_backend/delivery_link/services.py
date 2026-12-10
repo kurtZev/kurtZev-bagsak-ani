@@ -127,7 +127,8 @@ def delivered_by(data, own_rider_id=None):
     decides): the farmer himself (own-vehicle seat) or the nearest SmartPath
     Women group covering the farm. Returns {kind: farmer|group|rider, name}.
     """
-    raw = data.get('delivered_by') or data.get('route') or {}
+    # Delivery's partner API: handled_by {kind: group|own_vehicle|smartpath, name, app}.
+    raw = data.get('handled_by') or data.get('delivered_by') or {}
     if isinstance(raw, str):
         raw = {'kind': raw}
     kind = str(raw.get('kind') or raw.get('type') or '').lower()
@@ -248,9 +249,8 @@ def ensure_requester(seller):
         'pickup_lat': float(seller.latitude) if seller.latitude is not None else None,
         'pickup_lng': float(seller.longitude) if seller.longitude is not None else None,
         'pickup_address': seller.address or '',
-        'own_vehicle_seat': ({'active': True, 'vehicle': seat.vehicle, 'ends_at': seat.ends_at.isoformat(),
-                              'rider_name': seller.owner_name or seller.shop_name, 'rider_phone': seller.phone or ''}
-                             if seat is not None else {'active': False}),
+        # Partner API (migration 34): true while the seat runs = one rider, the seller.
+        'own_vehicle_seat': seat is not None,
     })
 
 
@@ -269,13 +269,31 @@ def sync_seat(seller_id):
         return False
 
 
+def rider_invite_for(seller):
+    """
+    Riders cannot sign up on their own: the own-vehicle seat gives the farmer
+    one invite code for the BagsakAni Rider app (he is the seat's rider).
+    """
+    if own_vehicle_seat(seller) is None:
+        raise BookingError('A rider code comes with an own-vehicle seat.', status=403)
+    try:
+        ensure_requester(seller)
+        data = client.invite_rider({'requested_by': requester_id(seller), 'for': 'own_vehicle',
+                                    'name': seller.owner_name or seller.shop_name, 'phone': seller.phone or ''})
+    except client.DeliveryUnavailable as exc:
+        raise BookingError(exc.message, status=503)
+    except client.DeliveryError as exc:
+        raise BookingError(exc.message, status=exc.status if exc.status < 500 else 502)
+    return {'code': str(data.get('code') or ''), 'expires_at': data.get('expires_at')}
+
+
 def login_link_for(seller):
     """'Open my deliveries': a one-time link to the Delivery website, own-vehicle seat only."""
     if own_vehicle_seat(seller) is None:
         raise BookingError('Open my deliveries is for farmers with an own-vehicle seat.', status=403)
     try:
         ensure_requester(seller)
-        data = client.login_link(requester_id(seller))
+        data = client.login_link(requester_id(seller), apps=['bagsakani'])
     except client.DeliveryUnavailable as exc:
         raise BookingError(exc.message, status=503)
     except client.DeliveryError as exc:
