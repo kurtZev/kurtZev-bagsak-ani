@@ -2617,6 +2617,8 @@
   "payToAccountSend": "Ipadala ang {amount} kay {name}, {number}",
   "payToAccountReference": "Reference number sa resibo mo",
   "payToAccountReceipt": "Maglagay ng litrato ng resibo",
+  "payToAccountReferenceMissing": "I-type ang reference number mula sa resibo ng GCash mo.",
+  "payToAccountReceiptMissing": "Maglagay muna ng litrato ng resibo ng GCash mo.",
   "payToAccountSubmit": "Naipadala ko na ang bayad",
   "payToAccountChecking": "Salamat. Sinusuri ng BagsakAni ang bayad mo.",
   "farmerOwes": "May utang ka sa BagsakAni na {amount} mula sa cash na benta",

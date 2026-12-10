@@ -46,7 +46,7 @@ class _PayToAccountScreenState extends State<PayToAccountScreen> {
   Future<void> _send() async {
     final ref = _reference.text.trim();
     if (ref.isEmpty || _receipt == null) {
-      setState(() => _error = ref.isEmpty ? l10n.payToAccountReference : l10n.payToAccountReceipt);
+      setState(() => _error = ref.isEmpty ? l10n.payToAccountReferenceMissing : l10n.payToAccountReceiptMissing);
       return;
     }
     setState(() {

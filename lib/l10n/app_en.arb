@@ -4919,6 +4919,8 @@
   },
   "payToAccountReference": "Reference number on your receipt",
   "payToAccountReceipt": "Add a photo of the receipt",
+  "payToAccountReferenceMissing": "Type the reference number from your GCash receipt.",
+  "payToAccountReceiptMissing": "Add a photo of your GCash receipt first.",
   "payToAccountSubmit": "I sent the money",
   "payToAccountChecking": "Thank you. BagsakAni staff are checking your payment.",
   "farmerOwes": "You owe BagsakAni {amount} from cash sales",

@@ -15839,6 +15839,18 @@ abstract class AppLocalizations {
   /// **'Add a photo of the receipt'**
   String get payToAccountReceipt;
 
+  /// No description provided for @payToAccountReferenceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the reference number from your GCash receipt.'**
+  String get payToAccountReferenceMissing;
+
+  /// No description provided for @payToAccountReceiptMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo of your GCash receipt first.'**
+  String get payToAccountReceiptMissing;
+
   /// No description provided for @payToAccountSubmit.
   ///
   /// In en, this message translates to:

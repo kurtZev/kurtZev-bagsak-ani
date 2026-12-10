@@ -9472,6 +9472,14 @@ class AppLocalizationsHil extends AppLocalizations {
   String get payToAccountReceipt => 'Magbutang sang litrato sang resibo';
 
   @override
+  String get payToAccountReferenceMissing =>
+      'I-type ang reference number gikan sa resibo sang GCash mo.';
+
+  @override
+  String get payToAccountReceiptMissing =>
+      'Magbutang anay sang litrato sang resibo sang GCash mo.';
+
+  @override
   String get payToAccountSubmit => 'Napadala ko na ang bayad';
 
   @override

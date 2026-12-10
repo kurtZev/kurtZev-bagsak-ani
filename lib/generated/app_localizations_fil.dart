@@ -9440,6 +9440,14 @@ class AppLocalizationsFil extends AppLocalizations {
   String get payToAccountReceipt => 'Maglagay ng litrato ng resibo';
 
   @override
+  String get payToAccountReferenceMissing =>
+      'I-type ang reference number mula sa resibo ng GCash mo.';
+
+  @override
+  String get payToAccountReceiptMissing =>
+      'Maglagay muna ng litrato ng resibo ng GCash mo.';
+
+  @override
   String get payToAccountSubmit => 'Naipadala ko na ang bayad';
 
   @override

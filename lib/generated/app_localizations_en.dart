@@ -9391,6 +9391,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payToAccountReceipt => 'Add a photo of the receipt';
 
   @override
+  String get payToAccountReferenceMissing =>
+      'Type the reference number from your GCash receipt.';
+
+  @override
+  String get payToAccountReceiptMissing =>
+      'Add a photo of your GCash receipt first.';
+
+  @override
   String get payToAccountSubmit => 'I sent the money';
 
   @override

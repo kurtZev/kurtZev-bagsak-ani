@@ -59,7 +59,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('pay-reference')), '1234567890');
     await tester.tap(find.byKey(const ValueKey('pay-submit')));
     await tester.pumpAndSettle();
-    expect(find.text('Add a photo of the receipt'), findsNWidgets(2));
+    expect(find.text('Add a photo of your GCash receipt first.'), findsOneWidget);
   });
 
   testWidgets('a long payment code stays on one line on a 360px phone', (tester) async {
