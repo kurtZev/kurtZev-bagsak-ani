@@ -10,6 +10,7 @@ import 'package:bagsak_ani/guides/guides.dart';
 import 'package:bagsak_ani/guides/tour_target.dart';
 import 'package:bagsak_ani/models/product.dart';
 import 'package:bagsak_ani/screens/seller/farm_tools_screens.dart';
+import 'package:bagsak_ani/theme/app_colors.dart';
 import 'package:bagsak_ani/widgets/top_nav_actions.dart';
 
 import 'farm_tools_test.dart' show FakeFarmTools, tomato;
@@ -328,6 +329,45 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('double-tapping start does not stack two guide overlays and progress bar advances', (tester) async {
+    await phone(tester);
+    final progress = GuideProgress(offline: true);
+    await tester.pumpWidget(host(StartPage(
+      pressed: ValueNotifier(0),
+      onStart: (c) {
+        startGuide(c, sample(), progress: progress, settle: Duration.zero);
+        startGuide(c, sample(), progress: progress, settle: Duration.zero);
+      },
+    )));
+    await tester.tap(find.byKey(const Key('start')));
+    await settle(tester);
+    expect(find.byKey(const Key('guide-card')), findsOneWidget);
+    final bar1 = tester.widget<LinearProgressIndicator>(find.byKey(const Key('guide-progress')));
+    expect(bar1.value, closeTo(1 / 3, 0.01));
+
+    await tester.tap(find.byKey(const Key('guide-next')));
+    await settle(tester, 25);
+    final bar2 = tester.widget<LinearProgressIndicator>(find.byKey(const Key('guide-progress')));
+    expect(bar2.value, closeTo(2 / 3, 0.01));
+
+    await tester.tap(find.byKey(const Key('guide-skip')));
+    await settle(tester);
+    expect(find.byKey(const Key('guide-card')), findsNothing);
+  });
+
+  testWidgets('GuideOfferCard uses elevatedSurface for readable dark-mode contrast', (tester) async {
+    await phone(tester);
+    AppColors.usePalette(AppPalette.dark);
+    addTearDown(() => AppColors.usePalette(AppPalette.light));
+    final progress = GuideProgress(offline: true);
+    await progress.load();
+    await tester.pumpWidget(host(Scaffold(body: GuideOfferCard(role: 'buyer', progress: progress))));
+    await tester.pump();
+    final container = tester.widget<Container>(find.byKey(const Key('guide-offer-buyer')));
+    final decoration = container.decoration as BoxDecoration;
+    expect(decoration.color, AppPalette.dark.elevatedSurface);
+  });
 }
 
 extension on Guide {

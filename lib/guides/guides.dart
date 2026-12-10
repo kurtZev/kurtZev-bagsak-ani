@@ -401,30 +401,47 @@ class _GuideOfferCardState extends State<GuideOfferCard> {
           margin: const EdgeInsets.only(bottom: AppSpace.md),
           padding: const EdgeInsets.all(AppSpace.lg),
           decoration: BoxDecoration(
-            color: AppColors.lightAccent,
+            color: AppColors.elevatedSurface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.25)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Icon(Icons.school_outlined, color: AppColors.primaryGreen),
-              const SizedBox(width: AppSpace.sm),
+              Container(
+                padding: const EdgeInsets.all(AppSpace.sm),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Icon(Icons.school_outlined, color: AppColors.primaryGreen),
+              ),
+              const SizedBox(width: AppSpace.md),
               Expanded(
-                child: Text(l10n.guideNewHere,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.bodyLarge)),
+                child: Text(
+                  l10n.guideNewHere,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: AppTextSize.bodyLarge,
+                    color: AppColors.primaryText,
+                  ),
+                ),
               ),
             ]),
-            const SizedBox(height: AppSpace.sm),
+            const SizedBox(height: AppSpace.md),
             Wrap(spacing: AppSpace.sm, runSpacing: AppSpace.xs, children: [
               ElevatedButton(
                 key: Key('guide-offer-start-${widget.role}'),
                 onPressed: () => startGuide(context, guides.first, progress: _p),
-                style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryGreen,
+                  foregroundColor: AppColors.onPrimary,
+                ),
                 child: Text(l10n.guideShowMe),
               ),
               TextButton(
                 key: Key('guide-offer-later-${widget.role}'),
                 onPressed: () => _p.markLater(widget.role),
+                style: TextButton.styleFrom(foregroundColor: AppColors.secondaryText),
                 child: Text(l10n.guideLater),
               ),
             ]),
@@ -501,12 +518,31 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
       margin: const EdgeInsets.only(bottom: AppSpace.sm),
       child: ListTile(
         minVerticalPadding: AppSpace.md,
-        leading: Icon(g.icon, color: AppColors.primaryGreen, size: 28),
-        title: Text(g.title(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.bodyLarge)),
-        subtitle: finished ? Text(l10n.guideFinished) : null,
+        leading: Container(
+          padding: const EdgeInsets.all(AppSpace.sm),
+          decoration: BoxDecoration(
+            color: finished ? AppColors.successSoft : AppColors.elevatedSurface,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: Icon(g.icon, color: AppColors.primaryGreen, size: 26),
+        ),
+        title: Text(
+          g.title(),
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: AppTextSize.bodyLarge,
+            color: AppColors.primaryText,
+          ),
+        ),
+        subtitle: finished
+            ? Text(
+                l10n.guideFinished,
+                style: TextStyle(color: AppColors.success, fontWeight: FontWeight.w600),
+              )
+            : null,
         trailing: finished
-            ? Icon(Icons.check_circle, color: AppColors.success, semanticLabel: l10n.guideFinished)
-            : Icon(Icons.play_circle_outline, color: AppColors.primaryGreen),
+            ? Icon(Icons.check_circle_rounded, color: AppColors.success, semanticLabel: l10n.guideFinished)
+            : Icon(Icons.play_circle_outline_rounded, color: AppColors.primaryGreen),
         onTap: () => startGuide(context, g, progress: _p),
       ),
     );

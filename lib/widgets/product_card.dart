@@ -87,8 +87,12 @@ class ProductCard extends StatelessWidget {
     return Entrance(
       stagger: true,
       child: Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-      elevation: 2,
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: AppColors.border),
+      ),
+      elevation: 0,
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.sm),
         child: Column(

@@ -85,25 +85,26 @@ class AppPalette {
     onPrimary: Color(0xFFF3F7F4),
   );
 
-  /// The original BagsakAni light look, expressed with the same tokens.
+  /// The BagsakAni light palette: fresh, vibrant harvest greens on a warm
+  /// botanical canvas with warm amber accents and AA+ readable contrast.
   static const AppPalette light = AppPalette(
     brightness: Brightness.light,
-    primaryBackground: Color(0xFFF8FAF8),
+    primaryBackground: Color(0xFFF4F7F3),
     surface: Color(0xFFFFFFFF),
-    elevatedSurface: Color(0xFFEAF4EB),
-    primaryGreen: Color(0xFF175B2A),
-    brightAccent: Color(0xFF2E7D4F),
-    lightAccent: Color(0xFF76A77B),
-    primaryText: Color(0xFF26352B),
-    secondaryText: Color(0xFF5C665F),
-    border: Color(0xFFD9E5DC),
-    inputBorder: Color(0xFF7D8E82),
-    inputBackground: Color(0xFFF3F8F4),
-    success: Color(0xFF2E7D4F),
-    // Dark enough to read as text on every light surface (at least 5.2:1,
-    // including on its own soft tint).
-    warning: Color(0xFF8A5200),
-    error: Color(0xFFC62828),
+    elevatedSurface: Color(0xFFE7F5EC),
+    primaryGreen: Color(0xFF15803D),
+    brightAccent: Color(0xFF1E9E52),
+    lightAccent: Color(0xFF6EE7A0),
+    primaryText: Color(0xFF132219),
+    secondaryText: Color(0xFF4B5E52),
+    border: Color(0xFFD5E4D9),
+    inputBorder: Color(0xFF748B7C),
+    inputBackground: Color(0xFFF7FAF8),
+    success: Color(0xFF15803D),
+    // Rich warm harvest amber — high-contrast on light surfaces (~5.0:1 on
+    // white and with light onStatus text) without looking muddy brown.
+    warning: Color(0xFFB45309),
+    error: Color(0xFFDC2626),
     onPrimary: Color(0xFFFFFFFF),
   );
 }

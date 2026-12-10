@@ -41,6 +41,9 @@ class Guide {
   final List<GuideStep> steps;
 }
 
+OverlayEntry? _activeGuideEntry;
+OverlayState? _activeGuideOverlay;
+
 /// Starts a guide over whatever is on screen. Completes when it is closed.
 Future<void> startGuide(
   BuildContext context,
@@ -49,9 +52,12 @@ Future<void> startGuide(
   void Function(String text)? speak,
   Duration settle = const Duration(milliseconds: 450),
 }) {
+  final overlay = Overlay.of(context, rootOverlay: true);
+  if (_activeGuideEntry != null && _activeGuideOverlay == overlay && overlay.mounted) {
+    return Future<void>.value();
+  }
   final nav = Navigator.of(context);
   final start = ModalRoute.of(context);
-  final overlay = Overlay.of(context, rootOverlay: true);
   final done = Completer<void>();
   late OverlayEntry entry;
   entry = OverlayEntry(
@@ -63,11 +69,23 @@ Future<void> startGuide(
       speak: speak,
       settle: settle,
       onClose: () {
-        entry.remove();
+        if (_activeGuideEntry == entry) {
+          _activeGuideEntry = null;
+          _activeGuideOverlay = null;
+        }
+        if (entry.mounted) entry.remove();
         if (!done.isCompleted) done.complete();
+      },
+      onDisposed: () {
+        if (_activeGuideEntry == entry) {
+          _activeGuideEntry = null;
+          _activeGuideOverlay = null;
+        }
       },
     ),
   );
+  _activeGuideEntry = entry;
+  _activeGuideOverlay = overlay;
   overlay.insert(entry);
   return done.future;
 }
@@ -80,6 +98,7 @@ class GuideOverlay extends StatefulWidget {
     required this.startRoute,
     required this.progress,
     required this.onClose,
+    this.onDisposed,
     this.speak,
     this.settle = const Duration(milliseconds: 450),
   });
@@ -89,6 +108,7 @@ class GuideOverlay extends StatefulWidget {
   final Route<dynamic>? startRoute;
   final GuideProgress progress;
   final VoidCallback onClose;
+  final VoidCallback? onDisposed;
   final void Function(String text)? speak;
   final Duration settle;
 
@@ -113,6 +133,14 @@ class _GuideOverlayState extends State<GuideOverlay> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _go(0));
   }
 
+  @override
+  void dispose() {
+    _gen++;
+    readAloud.stop();
+    widget.onDisposed?.call();
+    super.dispose();
+  }
+
   void _toStart() {
     final start = widget.startRoute;
     if (start != null && start.isActive) {
@@ -122,6 +150,7 @@ class _GuideOverlayState extends State<GuideOverlay> {
 
   Future<void> _go(int i) async {
     final gen = ++_gen;
+    readAloud.stop();
     setState(() {
       _moving = true;
       _index = i;
@@ -151,7 +180,9 @@ class _GuideOverlayState extends State<GuideOverlay> {
       for (var tries = 0; tries < 20 && gen == _gen; tries++) {
         final ctx = TourTargets.contextOf(step.target!);
         if (ctx != null && ctx.mounted) {
-          await Scrollable.ensureVisible(ctx, alignment: 0.35, duration: const Duration(milliseconds: 200));
+          try {
+            await Scrollable.ensureVisible(ctx, alignment: 0.35, duration: const Duration(milliseconds: 200));
+          } catch (_) {}
           await Future<void>.delayed(const Duration(milliseconds: 50));
           rect = TourTargets.rectOf(step.target!);
           if (rect != null) break;
@@ -208,11 +239,37 @@ class _GuideOverlayState extends State<GuideOverlay> {
               behavior: HitTestBehavior.opaque,
               onTap: () {},
               child: CustomPaint(
-              painter: _HolePainter(hole, AppColors.primaryText.withValues(alpha: 0.72), AppColors.warning),
-            ),
+                painter: _HolePainter(
+                  hole,
+                  AppColors.shadow.withValues(alpha: AppColors.isDark ? 0.78 : 0.64),
+                  AppColors.brightAccent,
+                ),
+              ),
             ),
           ),
-          if (!_moving)
+          if (_moving)
+            Center(
+              child: Material(
+                color: AppColors.surface,
+                elevation: 6,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  side: BorderSide(color: AppColors.border),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.md),
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: AppColors.primaryGreen,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
             Align(
               alignment: cardOnTop ? Alignment.topCenter : Alignment.bottomCenter,
               child: SafeArea(
@@ -231,11 +288,16 @@ class _GuideOverlayState extends State<GuideOverlay> {
   }
 
   Widget _card(BuildContext context, GuideStep? step, bool showExample) {
+    final progressValue = (_index + 1) / _total;
     return Material(
       key: const Key('guide-card'),
       color: AppColors.surface,
-      elevation: 8,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
+      elevation: 10,
+      shadowColor: AppColors.shadow.withValues(alpha: 0.28),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        side: BorderSide(color: AppColors.border),
+      ),
       // The buttons stay in view; only the words and the example scroll (large text).
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.lg),
@@ -243,6 +305,17 @@ class _GuideOverlayState extends State<GuideOverlay> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              child: LinearProgressIndicator(
+                key: const Key('guide-progress'),
+                value: progressValue,
+                minHeight: 5,
+                backgroundColor: AppColors.elevatedSurface,
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryGreen),
+              ),
+            ),
+            const SizedBox(height: AppSpace.sm),
             Flexible(
               child: SingleChildScrollView(
                 child: Column(
@@ -251,34 +324,79 @@ class _GuideOverlayState extends State<GuideOverlay> {
                   children: [
                     Row(
                       children: [
-                        Expanded(
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpace.sm,
+                            vertical: AppSpace.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.elevatedSurface,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                          ),
                           child: Text(
                             l10n.guideStepOf('${_index + 1}', '$_total'),
                             key: const Key('guide-step-count'),
-                            style: TextStyle(color: AppColors.secondaryText, fontWeight: FontWeight.w700),
+                            style: TextStyle(
+                              color: AppColors.primaryGreen,
+                              fontWeight: FontWeight.w700,
+                              fontSize: AppTextSize.small,
+                            ),
                           ),
                         ),
+                        const Spacer(),
                         IconButton(
                           key: const Key('guide-read-aloud'),
                           tooltip: l10n.readAloud,
-                          iconSize: 28,
+                          iconSize: 26,
+                          color: AppColors.primaryGreen,
                           icon: const Icon(Icons.volume_up_rounded),
                           onPressed: _readAloud,
                         ),
                       ],
                     ),
-                    Text(
-                      _text,
-                      key: const Key('guide-text'),
-                      style: TextStyle(
-                        fontSize: AppTextSize.headline,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryText,
-                      ),
+                    const SizedBox(height: AppSpace.xs),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (_isDoneStep) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2, right: AppSpace.sm),
+                            child: Icon(
+                              Icons.check_circle_rounded,
+                              color: AppColors.success,
+                              size: 28,
+                            ),
+                          ),
+                        ],
+                        Expanded(
+                          child: Text(
+                            _text,
+                            key: const Key('guide-text'),
+                            style: TextStyle(
+                              fontSize: AppTextSize.headline,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryText,
+                              height: 1.25,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     if (step?.irreversible ?? false) ...[
-                      const SizedBox(height: AppSpace.xs),
-                      Text(l10n.guideWeWontPress, style: TextStyle(color: AppColors.secondaryText)),
+                      const SizedBox(height: AppSpace.sm),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.shield_outlined, size: 18, color: AppColors.primaryGreen),
+                          const SizedBox(width: AppSpace.xs),
+                          Expanded(
+                            child: Text(
+                              l10n.guideWeWontPress,
+                              style: TextStyle(color: AppColors.secondaryText),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                     if (showExample) ...[
                       const SizedBox(height: AppSpace.md),
@@ -297,9 +415,10 @@ class _GuideOverlayState extends State<GuideOverlay> {
                             Text(
                               l10n.guideExample.toUpperCase(),
                               style: TextStyle(
-                                fontSize: AppTextSize.small,
+                                fontSize: AppTextSize.caption,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.secondaryText,
+                                letterSpacing: 0.6,
+                                color: AppColors.primaryGreen,
                               ),
                             ),
                             const SizedBox(height: AppSpace.xs),
@@ -322,26 +441,37 @@ class _GuideOverlayState extends State<GuideOverlay> {
                   TextButton(
                     key: const Key('guide-skip'),
                     onPressed: () => _close(finished: false),
+                    style: TextButton.styleFrom(foregroundColor: AppColors.secondaryText),
                     child: Text(l10n.guideSkip),
                   ),
                 if (_index > 0)
                   OutlinedButton(
                     key: const Key('guide-back'),
                     onPressed: () => _go(_index - 1),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primaryGreen,
+                      side: BorderSide(color: AppColors.primaryGreen, width: 1.5),
+                    ),
                     child: Text(l10n.back),
                   ),
                 if (_isDoneStep)
                   ElevatedButton(
                     key: const Key('guide-finish'),
                     onPressed: () => _close(finished: true),
-                    style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryGreen,
+                      foregroundColor: AppColors.onPrimary,
+                    ),
                     child: Text(l10n.guideFinish),
                   )
                 else
                   ElevatedButton(
                     key: const Key('guide-next'),
                     onPressed: () => _go(_index + 1),
-                    style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryGreen,
+                      foregroundColor: AppColors.onPrimary,
+                    ),
                     child: Text(l10n.next),
                   ),
               ],
@@ -365,13 +495,20 @@ class _HolePainter extends CustomPainter {
     final path = Path()..addRect(Offset.zero & size);
     RRect? r;
     if (hole != null) {
-      r = RRect.fromRectAndRadius(hole!.inflate(6), const Radius.circular(12));
+      r = RRect.fromRectAndRadius(hole!.inflate(6), const Radius.circular(14));
       path
         ..addRRect(r)
         ..fillType = PathFillType.evenOdd;
     }
     canvas.drawPath(path, Paint()..color = color);
     if (r != null) {
+      canvas.drawRRect(
+        r.inflate(2),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 7
+          ..color = ring.withValues(alpha: 0.30),
+      );
       canvas.drawRRect(
         r,
         Paint()

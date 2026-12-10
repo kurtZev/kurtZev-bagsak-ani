@@ -260,7 +260,11 @@ class _WalkInSaleScreenState extends State<WalkInSaleScreen> {
 
   Widget _tag(String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
-    decoration: BoxDecoration(color: AppColors.lightAccent, borderRadius: BorderRadius.circular(AppRadius.pill)),
+    decoration: BoxDecoration(
+      color: AppColors.elevatedSurface,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+      border: Border.all(color: AppColors.border),
+    ),
     child: Text(
       text,
       style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w700, color: AppColors.primaryGreen),

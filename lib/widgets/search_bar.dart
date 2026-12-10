@@ -28,19 +28,25 @@ class AppSearchBar extends StatelessWidget {
   }
 
   Widget _field() {
+    final outline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      borderSide: BorderSide(color: AppColors.border),
+    );
     return TextField(
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
       style: const TextStyle(fontSize: AppTextSize.bodyLarge),
       decoration: InputDecoration(
-        prefixIcon: Icon(Icons.search, size: 26, color: AppColors.primaryGreen),
+        prefixIcon: Icon(Icons.search_rounded, size: 26, color: AppColors.primaryGreen),
         hintText: hintText ?? l10n.searchProducts,
         filled: true,
-        fillColor: AppColors.inputBackground,
-        border: OutlineInputBorder(
+        fillColor: AppColors.surface,
+        border: outline,
+        enabledBorder: outline,
+        focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          borderSide: BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.primaryGreen, width: 2),
         ),
       ),
     );

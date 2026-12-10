@@ -116,9 +116,11 @@ class AppTheme {
       appBarTheme: AppBarTheme(
         centerTitle: true,
         elevation: 0,
+        scrolledUnderElevation: 0,
         backgroundColor: p.surface,
         surfaceTintColor: Colors.transparent,
         foregroundColor: primary,
+        shape: Border(bottom: BorderSide(color: border)),
         iconTheme: IconThemeData(color: primary, size: 26),
         titleTextStyle: textTheme.titleLarge!.copyWith(color: primary),
       ),
@@ -130,6 +132,10 @@ class AppTheme {
           disabledBackgroundColor: border,
           disabledForegroundColor: softText,
           minimumSize: const Size(minTap, 52),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.lg,
+            vertical: AppSpace.md,
+          ),
           textStyle: buttonText.copyWith(fontSize: AppTextSize.bodyLarge),
           shape: buttonShape,
           elevation: 0,
@@ -143,6 +149,10 @@ class AppTheme {
           disabledBackgroundColor: border,
           disabledForegroundColor: softText,
           minimumSize: const Size(minTap, 52),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.lg,
+            vertical: AppSpace.md,
+          ),
           textStyle: buttonText.copyWith(fontSize: AppTextSize.bodyLarge),
           shape: buttonShape,
         ),
@@ -153,6 +163,10 @@ class AppTheme {
           foregroundColor: primary,
           // Same height as the filled buttons it is paired with.
           minimumSize: const Size(minTap, 52),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.lg,
+            vertical: AppSpace.md,
+          ),
           textStyle: buttonText,
           side: BorderSide(color: primary, width: 1.5),
           shape: buttonShape,
@@ -261,6 +275,10 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: p.surface,
         surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          side: BorderSide(color: border),
+        ),
         titleTextStyle: textTheme.titleLarge,
         contentTextStyle: textTheme.bodyMedium,
       ),
@@ -269,6 +287,9 @@ class AppTheme {
         backgroundColor: p.surface,
         modalBackgroundColor: p.surface,
         surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+        ),
         dragHandleColor: border,
       ),
 
@@ -306,6 +327,9 @@ class AppTheme {
         backgroundColor: p.elevatedSurface,
         contentTextStyle: TextStyle(fontFamily: 'Poppins', color: text),
         actionTextColor: p.brightAccent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
       ),
 
       navigationBarTheme: NavigationBarThemeData(
