@@ -2910,6 +2910,12 @@ abstract class AppLocalizations {
   /// **'Could not open the phone app.'**
   String get couldNotOpenThePhoneApp;
 
+  /// No description provided for @callTheFarmer.
+  ///
+  /// In en, this message translates to:
+  /// **'Call the farmer'**
+  String get callTheFarmer;
+
   /// No description provided for @couldNotOpenThisOrderPlease.
   ///
   /// In en, this message translates to:

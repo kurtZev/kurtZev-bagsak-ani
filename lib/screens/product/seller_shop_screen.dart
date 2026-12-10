@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../models/product.dart';
 import '../../models/review.dart';
 import '../../models/follow.dart';
@@ -332,19 +331,6 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
   bool get _isVerified =>
       _sellerDetail?.isVerified ?? _sellerProducts.any((p) => p.sellerIsVerified);
 
-  /// Opens the phone's dialer on the shop's public contact number.
-  Future<void> _callShop() async {
-    final phone = _sellerDetail?.phone.trim() ?? '';
-    if (phone.isEmpty) return;
-    var opened = false;
-    try {
-      opened = await launchUrl(Uri(scheme: 'tel', path: phone));
-    } catch (_) {
-      opened = false;
-    }
-    if (!opened && mounted) _showFollowMessage(l10n.couldNotOpenThePhoneApp);
-  }
-
   void _openProduct(Product product, {Object? heroTag}) {
     Navigator.push(
       context,
@@ -422,8 +408,8 @@ class _SellerShopScreenState extends State<SellerShopScreen> {
                     ? null
                     : () => _openFollowList(FollowListKind.followers),
                 location: displayLocation,
-                phone: seller?.phone.trim() ?? '',
-                onPhoneTap: _callShop,
+                // No phone here (owner 2026-12-10): buyers use Chat until they
+                // order; the order detail has the farmer's number.
                 statusLine: seller?.isOpen != null ? _buildOpenStatus(seller!) : null,
                 loading: _showHeaderSkeleton,
                 onBack: () => Navigator.maybePop(context),

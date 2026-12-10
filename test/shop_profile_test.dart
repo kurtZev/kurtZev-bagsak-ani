@@ -122,7 +122,7 @@ void main() {
       }, () => client);
     }
 
-    testWidgets('shows the real banner, badges, counts and contact', (tester) async {
+    testWidgets('shows the real banner, badges, counts and Chat, never the phone', (tester) async {
       _tallView(tester);
       await openShop(tester, _shopJson());
 
@@ -136,7 +136,10 @@ void main() {
       expect(find.text('37'), findsOneWidget);
       expect(find.text('1,204'), findsOneWidget);
       expect(find.text('Estancia, Iloilo'), findsOneWidget);
-      expect(find.text('09171234567'), findsOneWidget);
+      // The farmer's phone is not on the shop page, even if a payload carried
+      // it (owner 2026-12-10): buyers chat until they order.
+      expect(find.text('09171234567'), findsNothing);
+      expect(find.byIcon(Icons.phone_outlined), findsNothing);
       expect(find.text('About this shop'), findsOneWidget);
       expect(find.text('Fresh rice from our farm.'), findsOneWidget);
       // Existing buyer actions are still there.

@@ -2,6 +2,7 @@ import 'package:bagsak_ani/utils/reorder.dart';
 import 'package:bagsak_ani/widgets/buyer_protection_line.dart';
 import 'package:bagsak_ani/widgets/goods_photos_card.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/address.dart';
 import '../../models/order.dart';
@@ -429,6 +430,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                               ? _buildDeliveryInfo(order, address)
                               : _buildHandoverInfo(order),
                         ),
+                        // The farmer's number comes with the order; before an
+                        // order buyers use the in-app chat (owner 2026-12-10).
+                        if (_farmerPhone(order).isNotEmpty) ...[
+                          const SizedBox(height: AppSpace.md),
+                          _buildFarmerContact(order, _farmerPhone(order)),
+                        ],
                         // The rider's photos of the goods (pickup, hand-over).
                         if (order.isDelivery && int.tryParse(order.id) != null) ...[
                           const SizedBox(height: AppSpace.lg),
@@ -754,6 +761,64 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
           ),
         ],
       ],
+    );
+  }
+
+  String _farmerPhone(Order order) {
+    for (final item in order.items) {
+      final phone = item.product.sellerPhone.trim();
+      if (phone.isNotEmpty) return phone;
+    }
+    return '';
+  }
+
+  /// Opens the phone's own dialer (no SMS service, no cost to BagsakAni).
+  Future<void> _callFarmer(String phone) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var opened = false;
+    try {
+      opened = await launchUrl(Uri(scheme: 'tel', path: phone));
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened && mounted) {
+      messenger.showAppSnackBar(SnackBar(content: Text(l10n.couldNotOpenThePhoneApp)));
+    }
+  }
+
+  Widget _buildFarmerContact(Order order, String phone) {
+    return Container(
+      key: const ValueKey('order-farmer-phone'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpace.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            order.sellerName.isNotEmpty ? order.sellerName : l10n.farmSellerLocation,
+            style: context.text.titleMedium,
+          ),
+          const SizedBox(height: AppSpace.xs),
+          Text(
+            phone,
+            style: TextStyle(color: AppColors.secondaryText, fontSize: AppTextSize.body),
+          ),
+          const SizedBox(height: AppSpace.sm),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => _callFarmer(phone),
+              icon: const Icon(Icons.call_outlined, size: 22),
+              label: Text(l10n.callTheFarmer),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

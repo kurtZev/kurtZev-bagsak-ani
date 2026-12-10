@@ -501,7 +501,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final product = items.isNotEmpty ? items.first.product : null;
     final shop = product?.sellerName ?? '';
     final address = product?.sellerAddress ?? '';
-    final phone = product?.sellerPhone ?? '';
+    // No farmer's phone before the order (owner 2026-12-10): Chat with seller
+    // is below; the order detail shows the number once ordered.
 
     if (shop.isEmpty && address.isEmpty) return const SizedBox.shrink();
 
@@ -528,10 +529,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           if (address.isNotEmpty) ...[
             const SizedBox(height: AppSpace.xs),
             _iconLine(Icons.location_on_outlined, address),
-          ],
-          if (phone.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.xs),
-            _iconLine(Icons.phone_outlined, phone),
           ],
         ],
       ),

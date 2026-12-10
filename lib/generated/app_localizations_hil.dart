@@ -1676,6 +1676,9 @@ class AppLocalizationsHil extends AppLocalizations {
   String get couldNotOpenThePhoneApp => 'Indi mabuksan ang phone app.';
 
   @override
+  String get callTheFarmer => 'Tawgan ang mangunguma';
+
+  @override
   String get couldNotOpenThisOrderPlease =>
       'Indi mabuksan ini nga order. Palihog tilawi liwat.';
 

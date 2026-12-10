@@ -1663,6 +1663,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couldNotOpenThePhoneApp => 'Could not open the phone app.';
 
   @override
+  String get callTheFarmer => 'Call the farmer';
+
+  @override
   String get couldNotOpenThisOrderPlease =>
       'Could not open this order. Please try again.';
 
