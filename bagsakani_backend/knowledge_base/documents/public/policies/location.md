@@ -22,4 +22,4 @@ Effective: October 6, 2026. Last updated: October 7, 2026.
 
 - Device location is requested only when you open a feature that needs it, and only while the app is in use.
 - You can deny or turn off location permission in your phone settings. You can still browse and type an address manually.
-- A seller's shop location is shown to buyers. Sellers can remove their shop from the map.
+- A seller's pickup point is shown to buyers. Sellers can remove their shop from the map.
