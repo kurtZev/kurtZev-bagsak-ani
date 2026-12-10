@@ -21,7 +21,8 @@ logger = logging.getLogger(__name__)
 JOBS = {
     # DA daily feeds only; PSA farmgate (slow, monthly data) runs weekly.
     'fetch-prices': [('fetch_prices', ['--feed', f]) for f in ('da_ncr', 'da_car', 'da_r2', 'da_r3', 'da_r4b', 'da_r6')],
-    'fetch-prices-psa': [('fetch_prices', ['--feed', 'psa'])],
+    # Monday 11:00 Manila: also the Managed by SmartPath weekly note (does nothing while it is off).
+    'fetch-prices-psa': [('fetch_prices', ['--feed', 'psa']), ('managed_weekly_summary', [])],
     'escalate-verifications': [('escalate_producer_verifications', [])],
     'run-matching': [('run_matching', [])],
     # Same Worker trigger: holds, unpaid online orders, held money due to farmers.

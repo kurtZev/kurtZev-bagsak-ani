@@ -31,6 +31,7 @@ from cart.models import Cart
 from chat.models import ContactShareAttempt, Conversation, Message
 from notifications.models import DeviceToken, Notification, NotificationPreference
 from farmtools.models import Expense, StockChange, WalkInSale
+from managed.models import (ManagedAccess, ManagedAction, ManagedApproval, ManagedStore, ManagedSubmission)
 from orders.models import MeetupLocation, Order, OrderEvent, OrderItem
 from payments.models import PaymentMethod
 from catalog.models import Commodity
@@ -138,6 +139,15 @@ class ExistingAccountMigrationTests(APITestCase):
                                    after=Decimal('49'), reason=StockChange.Reason.WALK_IN, walk_in=sale, by_user=juan)
         Expense.objects.create(seller=shop, category='seeds', amount=Decimal('20.00'),
                                spent_on=date(2026, 12, 1), by_user=juan)
+        # Managed by SmartPath rows that name a staff user (Juan stands in for the staff member).
+        ManagedStore.objects.create(seller=shop, plan='post', consent_on=True, manager=juan, backup_manager=juan)
+        ManagedAction.objects.create(seller=shop, actor=juan, actor_name='Juan', kind='stock', method='POST',
+                                     route='farm-stock', path='/api/farm/stock/1/')
+        ManagedAccess.objects.create(seller=shop, actor=juan, actor_name='Juan', day=date(2026, 12, 1),
+                                     first_at=timezone.now(), last_at=timezone.now())
+        ManagedApproval.objects.create(seller=shop, actor=juan, actor_name='Juan', kind='price_change',
+                                       method='PATCH', path='/api/products/1/')
+        ManagedSubmission.objects.create(seller=shop, note='okra', handled_by=juan)
         # Maria bought from Juan: an order item on Juan's shop.
         maria_order = Order.objects.create(
             user=maria, subtotal=Decimal('8.00'), shipping_fee=Decimal('0.00'), total_amount=Decimal('8.00'),

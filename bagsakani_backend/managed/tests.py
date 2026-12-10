@@ -323,3 +323,22 @@ class AdminPages(_Base):
         c = APIClient()
         c.force_login(clerk)
         self.assertIn(c.get(reverse('admin:managed_managedstore_work')).status_code, (302, 403))
+
+
+class WeeklyNote(_Base):
+    def test_weekly_note_only_while_on(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        from notifications.models import Notification
+
+        self.hire()
+        self.act('PATCH', f'/api/products/{self.p.pk}/', {'price': '62.00'}, expected_updated_at=self.stamp())
+        switch(False)
+        call_command('managed_weekly_summary', stdout=StringIO())
+        self.assertFalse(Notification.objects.filter(recipient=self.farmer.user, title='Your week with SmartPath').exists())
+        switch(True)
+        call_command('managed_weekly_summary', stdout=StringIO())
+        n = Notification.objects.get(recipient=self.farmer.user, title='Your week with SmartPath')
+        self.assertIn('1 thing', n.message)
