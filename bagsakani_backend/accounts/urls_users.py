@@ -1,4 +1,6 @@
 from django.urls import path
+
+from .guides import GuidesView
 from .views import (
     AccountDeleteView,
     BuyerLocationUpdateView,
@@ -12,6 +14,7 @@ from .views import (
 urlpatterns = [
     path('me/', UserProfileView.as_view(), name='user_me'),
     path('me/delete/', AccountDeleteView.as_view(), name='user_me_delete'),
+    path('me/guides/', GuidesView.as_view(), name='user_me_guides'),
     path('location/', BuyerLocationUpdateView.as_view(), name='buyer_location_update'),
 
     # Followers & following (any account; a shop is followed via its owner)

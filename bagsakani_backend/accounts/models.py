@@ -112,6 +112,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     # Set when the user deleted the account (accounts.deletion): the row is
     # kept for orders, reviews and payments, emptied of personal data.
     deleted_at = models.DateTimeField(null=True, blank=True)
+    # "How it works" guides (accounts.guides): {"done": {id: date}, "later": {role: date}}.
+    guides = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
