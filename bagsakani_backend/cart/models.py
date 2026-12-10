@@ -43,7 +43,13 @@ class Cart(models.Model):
         Never trusts client-provided prices or subtotals.
         """
         total = Decimal('0.00')
-        for item in self.items.select_related('product').all():
+        # The cart page prefetches its lines with their prices; anywhere else,
+        # load each line's product in the same query.
+        if 'items' in getattr(self, '_prefetched_objects_cache', {}):
+            items = self.items.all()
+        else:
+            items = self.items.select_related('product')
+        for item in items:
             total += item.subtotal
         return total.quantize(Decimal('0.01'))
 

@@ -23,9 +23,15 @@ class CartDetailView(generics.RetrieveAPIView):
     permission_classes = [IsAuthenticated, IsBuyerUser]
 
     def get_object(self):
+        from products.services.listing import upcoming_sales_prefetch
+
+        # Bulk tiers and sales up front: pricing each line read them again for
+        # the unit price, subtotal and savings (~16 queries per line).
         cart, _ = Cart.objects.prefetch_related(
             'items__product__seller',
             'items__product__category',
+            'items__product__bulk_prices',
+            upcoming_sales_prefetch('items__product__scheduled_sales'),
             'items__variant',
         ).get_or_create(user=self.request.user)
         from orders.price_guard import refresh_cart_snapshot

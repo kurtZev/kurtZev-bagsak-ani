@@ -16,22 +16,30 @@ from django.db.models import Prefetch
 from django.utils import timezone
 
 
-def with_card_relations(queryset):
+def upcoming_sales_prefetch(lookup='scheduled_sales'):
+    """
+    The product's upcoming scheduled sales as ``prefetched_sales``, which
+    pricing.running_sale() and ProductSerializer.get_scheduled_sale() read
+    instead of querying per product. ``lookup`` may go through a relation,
+    e.g. ``'items__product__scheduled_sales'``.
+    """
     from products.models import ScheduledSale
 
     upcoming_sales = ScheduledSale.objects.filter(
         status=ScheduledSale.Status.SCHEDULED,
         ends_at__gt=timezone.now(),
     ).order_by('starts_at', 'id')
+    return Prefetch(lookup, queryset=upcoming_sales, to_attr='prefetched_sales')
+
+
+def with_card_relations(queryset):
     return queryset.select_related(
         'seller', 'seller__user', 'seller__user__subscription', 'category', 'commodity',
     ).prefetch_related(
         'bulk_prices',
         'images',
         'variants',
-        # pricing.running_sale() and ProductSerializer.get_scheduled_sale()
-        # both read this list instead of querying per product.
-        Prefetch('scheduled_sales', queryset=upcoming_sales, to_attr='prefetched_sales'),
+        upcoming_sales_prefetch(),
     )
 
 
