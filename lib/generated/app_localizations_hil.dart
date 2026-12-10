@@ -9715,4 +9715,230 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get stockHowMany => 'Pila ang imo?';
+
+  @override
+  String get ftWalkInSale => 'Baligya sa uma';
+
+  @override
+  String get ftWalkInSaleHelp =>
+      'Magbaligya sa tawo nga nag-abot sa imo uma. Kuhaon ini sa amo man nga stock.';
+
+  @override
+  String get ftNoFeeNote => 'Wala sing bayad sa BagsakAni sa baligya sa uma.';
+
+  @override
+  String get ftChooseProducts => 'I-tap ang ila ginabakal';
+
+  @override
+  String get ftNothingInStock =>
+      'Wala sing stock. Dugangi anay ang stock sang imo mga produkto.';
+
+  @override
+  String ftQuantity(String unit) {
+    return 'Pila ($unit)';
+  }
+
+  @override
+  String ftPriceEach(String unit) {
+    return 'Presyo kada $unit';
+  }
+
+  @override
+  String get ftBuyerName => 'Ngalan sang bumalakal (indi kinahanglan)';
+
+  @override
+  String ftTotal(String amount) {
+    return 'Kabilugan $amount';
+  }
+
+  @override
+  String get ftRecordSale => 'Isulat ang baligya';
+
+  @override
+  String get ftSaleRecorded => 'Nasulat na ang baligya';
+
+  @override
+  String get ftCopyReceipt => 'Kopyaha ang resibo';
+
+  @override
+  String get ftTextReceipt => 'Ipadala paagi sa text';
+
+  @override
+  String get ftReceiptCopied => 'Nakopya na ang resibo';
+
+  @override
+  String get ftNewSale => 'Bag-o nga baligya';
+
+  @override
+  String get ftWalkInsThisMonth => 'Mga baligya sa uma subong nga bulan';
+
+  @override
+  String get ftWalkInTag => 'Walk-in';
+
+  @override
+  String get ftStockHistory => 'Kasaysayan sang stock';
+
+  @override
+  String ftStockNow(String qty, String unit) {
+    return 'Stock subong: $qty $unit';
+  }
+
+  @override
+  String get ftAddStock => 'Dugangan ang stock';
+
+  @override
+  String get ftRecordSpoiled => 'Isulat ang nadunot ukon nadaot';
+
+  @override
+  String get ftCorrectCount => 'Ayuhon ang isip';
+
+  @override
+  String get ftWhyNote => 'Ngaa? (halimbawa: gin-isip liwat)';
+
+  @override
+  String get ftNoteOptional => 'Nota (indi kinahanglan)';
+
+  @override
+  String get ftHowManyNow => 'Pila ang ara sa imo subong?';
+
+  @override
+  String get ftChooseOption => 'Diin nga klase?';
+
+  @override
+  String get ftNoHistory => 'Wala pa sing pagbag-o.';
+
+  @override
+  String get ftReasonFirst => 'Una nga stock';
+
+  @override
+  String get ftReasonAdded => 'Gindugangan ang stock';
+
+  @override
+  String ftReasonOrder(String order) {
+    return 'Online nga order $order';
+  }
+
+  @override
+  String ftReasonReturned(String order) {
+    return 'Ginkansela ang order, nagbalik ang stock $order';
+  }
+
+  @override
+  String ftReasonWalkIn(String number) {
+    return 'Baligya sa uma $number';
+  }
+
+  @override
+  String get ftReasonSpoiled => 'Nadunot ukon nadaot';
+
+  @override
+  String get ftReasonCorrected => 'Gin-ayo ang isip';
+
+  @override
+  String get ftReasonEdited => 'Ginbag-o sa form sang produkto';
+
+  @override
+  String get ftReasonHeld => 'Ginreserba sang bumalakal';
+
+  @override
+  String get ftReasonHoldBack => 'Natapos ang reserba, nagbalik ang stock';
+
+  @override
+  String get ftReasonHarvest => 'Nag-abot ang ani';
+
+  @override
+  String get ftByFarmer => 'ikaw';
+
+  @override
+  String get ftByStaff => 'sang staff sang BagsakAni';
+
+  @override
+  String get ftByBuyer => 'sang bumalakal';
+
+  @override
+  String get ftByApp => 'sang BagsakAni';
+
+  @override
+  String get ftMoneyBook => 'Libro sang kuwarta';
+
+  @override
+  String get ftMoneyBookHelp =>
+      'Ang nagsulod, nagguwa, kag ang imo ganansya kada bulan.';
+
+  @override
+  String ftOnlineSales(String count) {
+    return 'Baligya online ($count ka order)';
+  }
+
+  @override
+  String ftWalkInSales(String count) {
+    return 'Baligya sa uma ($count)';
+  }
+
+  @override
+  String get ftFees => 'Bayad sa BagsakAni';
+
+  @override
+  String get ftSeat => 'Delivery seat';
+
+  @override
+  String get ftExpenses => 'Gastos';
+
+  @override
+  String get ftProfit => 'Ganansya';
+
+  @override
+  String get ftLoss => 'Lugi';
+
+  @override
+  String get ftAddExpense => 'Dugangi ang gastos';
+
+  @override
+  String get ftNoExpenses => 'Wala sing gastos subong nga bulan.';
+
+  @override
+  String get ftAmount => 'Kantidad (₱)';
+
+  @override
+  String ftDay(String day) {
+    return 'Adlaw: $day';
+  }
+
+  @override
+  String get ftReceiptPhoto =>
+      'Dugangi sang litrato sang resibo (indi kinahanglan)';
+
+  @override
+  String get ftPhotoAdded => 'Nadugang na ang litrato';
+
+  @override
+  String get ftCatSeeds => 'Binhi kag semilya';
+
+  @override
+  String get ftCatFertilizer => 'Abono kag spray';
+
+  @override
+  String get ftCatTransport => 'Pasahe kag gasolina';
+
+  @override
+  String get ftCatPackaging => 'Pangputos';
+
+  @override
+  String get ftCatLabor => 'Mamumugon';
+
+  @override
+  String get ftCatOther => 'Iban pa';
+
+  @override
+  String get ftPrevMonth => 'Nagligad nga bulan';
+
+  @override
+  String get ftNextMonth => 'Masunod nga bulan';
+
+  @override
+  String get ftCouldNotLoad =>
+      'Indi ma-load. Tan-awa ang internet kag tilawi liwat.';
+
+  @override
+  String get ftFarmTools => 'Mga gamit sa uma';
 }

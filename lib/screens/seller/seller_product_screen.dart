@@ -4,6 +4,7 @@ import '../../services/api_service.dart';
 import '../../services/subscription_service.dart';
 import 'product_repository_screen.dart';
 import 'seller_add_product_screen.dart';
+import 'farm_tools_screens.dart';
 import 'seller_edit_product_screen.dart';
 import 'seller_subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
@@ -139,6 +140,14 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
   }
 
   // EDIT PRODUCT
+  Future<void> _openStock(Product product) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (context) => StockHistoryScreen(productId: product.id)),
+    );
+    if (mounted) _repo.fetchProducts();
+  }
+
   Future<void> _goToEditProduct(Product product) async {
     final Product? result = await Navigator.push<Product>(
       context,
@@ -396,6 +405,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                                         return Entrance(stagger: true, animate: _entranceGate.animate, child: _ProductCard(
                                           product: product,
                                           onEdit: () => _goToEditProduct(product),
+                                          onStock: () => _openStock(product),
                                           onDelete: () => _confirmDelete(product),
                                           onPromote: () => _handlePromoteProduct(product),
                                           onFeature: () => _handleFeatureProduct(product),
@@ -413,6 +423,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                                       return Entrance(stagger: true, animate: _entranceGate.animate, child: _ProductCard(
                                         product: product,
                                         onEdit: () => _goToEditProduct(product),
+                                        onStock: () => _openStock(product),
                                         onDelete: () => _confirmDelete(product),
                                         onPromote: () => _handlePromoteProduct(product),
                                         onFeature: () => _handleFeatureProduct(product),
@@ -479,6 +490,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
 class _ProductCard extends StatelessWidget {
   final Product product;
   final VoidCallback onEdit;
+  final VoidCallback onStock;
   final VoidCallback onDelete;
   final VoidCallback onPromote;
   final VoidCallback onFeature;
@@ -486,6 +498,7 @@ class _ProductCard extends StatelessWidget {
   const _ProductCard({
     required this.product,
     required this.onEdit,
+    required this.onStock,
     required this.onDelete,
     required this.onPromote,
     required this.onFeature,
@@ -615,6 +628,12 @@ class _ProductCard extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                 ),
+              )),
+              PressScale(child: TextButton.icon(
+                key: Key('product-stock-${product.id}'),
+                onPressed: onStock,
+                icon: const Icon(Icons.inventory_2_outlined, size: 20),
+                label: Text(l10n.ftStockHistory),
               )),
               PressScale(child: TextButton.icon(
                 onPressed: onPromote,

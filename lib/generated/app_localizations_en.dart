@@ -9630,4 +9630,229 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stockHowMany => 'How many do you have?';
+
+  @override
+  String get ftWalkInSale => 'Walk-in sale';
+
+  @override
+  String get ftWalkInSaleHelp =>
+      'Sell to someone who came to your farm. It comes out of the same stock.';
+
+  @override
+  String get ftNoFeeNote => 'No BagsakAni fee on walk-in sales.';
+
+  @override
+  String get ftChooseProducts => 'Tap what they are buying';
+
+  @override
+  String get ftNothingInStock =>
+      'Nothing in stock. Add stock to your products first.';
+
+  @override
+  String ftQuantity(String unit) {
+    return 'How many ($unit)';
+  }
+
+  @override
+  String ftPriceEach(String unit) {
+    return 'Price per $unit';
+  }
+
+  @override
+  String get ftBuyerName => 'Buyer\'s name (optional)';
+
+  @override
+  String ftTotal(String amount) {
+    return 'Total $amount';
+  }
+
+  @override
+  String get ftRecordSale => 'Record sale';
+
+  @override
+  String get ftSaleRecorded => 'Sale recorded';
+
+  @override
+  String get ftCopyReceipt => 'Copy receipt';
+
+  @override
+  String get ftTextReceipt => 'Send by text';
+
+  @override
+  String get ftReceiptCopied => 'Receipt copied';
+
+  @override
+  String get ftNewSale => 'New sale';
+
+  @override
+  String get ftWalkInsThisMonth => 'Walk-in sales this month';
+
+  @override
+  String get ftWalkInTag => 'Walk-in';
+
+  @override
+  String get ftStockHistory => 'Stock history';
+
+  @override
+  String ftStockNow(String qty, String unit) {
+    return 'In stock now: $qty $unit';
+  }
+
+  @override
+  String get ftAddStock => 'Add stock';
+
+  @override
+  String get ftRecordSpoiled => 'Record spoiled or damaged';
+
+  @override
+  String get ftCorrectCount => 'Correct the count';
+
+  @override
+  String get ftWhyNote => 'Why? (for example: counted again)';
+
+  @override
+  String get ftNoteOptional => 'Note (optional)';
+
+  @override
+  String get ftHowManyNow => 'How many do you have now?';
+
+  @override
+  String get ftChooseOption => 'Which option?';
+
+  @override
+  String get ftNoHistory => 'No changes yet.';
+
+  @override
+  String get ftReasonFirst => 'First stock';
+
+  @override
+  String get ftReasonAdded => 'Added stock';
+
+  @override
+  String ftReasonOrder(String order) {
+    return 'Online order $order';
+  }
+
+  @override
+  String ftReasonReturned(String order) {
+    return 'Order cancelled, stock back $order';
+  }
+
+  @override
+  String ftReasonWalkIn(String number) {
+    return 'Walk-in sale $number';
+  }
+
+  @override
+  String get ftReasonSpoiled => 'Spoiled or damaged';
+
+  @override
+  String get ftReasonCorrected => 'Count corrected';
+
+  @override
+  String get ftReasonEdited => 'Changed on the product form';
+
+  @override
+  String get ftReasonHeld => 'Reserved by a buyer';
+
+  @override
+  String get ftReasonHoldBack => 'Reservation ended, stock back';
+
+  @override
+  String get ftReasonHarvest => 'Harvest came in';
+
+  @override
+  String get ftByFarmer => 'by you';
+
+  @override
+  String get ftByStaff => 'by BagsakAni staff';
+
+  @override
+  String get ftByBuyer => 'by a buyer';
+
+  @override
+  String get ftByApp => 'by BagsakAni';
+
+  @override
+  String get ftMoneyBook => 'Money book';
+
+  @override
+  String get ftMoneyBookHelp =>
+      'What came in, what went out, and your profit each month.';
+
+  @override
+  String ftOnlineSales(String count) {
+    return 'Online sales ($count orders)';
+  }
+
+  @override
+  String ftWalkInSales(String count) {
+    return 'Walk-in sales ($count)';
+  }
+
+  @override
+  String get ftFees => 'BagsakAni fees';
+
+  @override
+  String get ftSeat => 'Delivery seat';
+
+  @override
+  String get ftExpenses => 'Expenses';
+
+  @override
+  String get ftProfit => 'Profit';
+
+  @override
+  String get ftLoss => 'Loss';
+
+  @override
+  String get ftAddExpense => 'Add expense';
+
+  @override
+  String get ftNoExpenses => 'No expenses this month.';
+
+  @override
+  String get ftAmount => 'Amount (₱)';
+
+  @override
+  String ftDay(String day) {
+    return 'Day: $day';
+  }
+
+  @override
+  String get ftReceiptPhoto => 'Add receipt photo (optional)';
+
+  @override
+  String get ftPhotoAdded => 'Photo added';
+
+  @override
+  String get ftCatSeeds => 'Seeds and seedlings';
+
+  @override
+  String get ftCatFertilizer => 'Fertilizer and spray';
+
+  @override
+  String get ftCatTransport => 'Transport and fuel';
+
+  @override
+  String get ftCatPackaging => 'Packaging';
+
+  @override
+  String get ftCatLabor => 'Labor';
+
+  @override
+  String get ftCatOther => 'Other';
+
+  @override
+  String get ftPrevMonth => 'Previous month';
+
+  @override
+  String get ftNextMonth => 'Next month';
+
+  @override
+  String get ftCouldNotLoad =>
+      'Could not load. Check your internet and try again.';
+
+  @override
+  String get ftFarmTools => 'Farm tools';
 }

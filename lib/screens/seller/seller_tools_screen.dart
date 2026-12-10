@@ -7,6 +7,7 @@ import '../../services/seller_tools_service.dart';
 import '../../services/subscription_service.dart';
 import '../../utils/subscription_errors.dart';
 import '../../widgets/subscription_widgets.dart';
+import 'farm_tools_screens.dart';
 import 'product_repository_screen.dart';
 import 'shop_banner_editor.dart';
 import 'seller_agreement_screen.dart';
@@ -162,6 +163,18 @@ class _SellerToolsScreenState extends State<SellerToolsScreen> {
       backgroundColor: AppColors.primaryBackground,
       appBar: _appBar(context, l10n.sellerTools),
       body: _page([
+        _tile(
+          icon: Icons.point_of_sale_outlined,
+          title: l10n.ftWalkInSale,
+          subtitle: l10n.ftWalkInSaleHelp,
+          screen: () => const WalkInSaleScreen(),
+        ),
+        _tile(
+          icon: Icons.menu_book_outlined,
+          title: l10n.ftMoneyBook,
+          subtitle: l10n.ftMoneyBookHelp,
+          screen: () => const MoneyBookScreen(),
+        ),
         _tile(
           icon: Icons.receipt_long_outlined,
           title: l10n.statementOfAccount,

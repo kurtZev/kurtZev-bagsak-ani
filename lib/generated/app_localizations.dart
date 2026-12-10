@@ -16216,6 +16216,408 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How many do you have?'**
   String get stockHowMany;
+
+  /// No description provided for @ftWalkInSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-in sale'**
+  String get ftWalkInSale;
+
+  /// No description provided for @ftWalkInSaleHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell to someone who came to your farm. It comes out of the same stock.'**
+  String get ftWalkInSaleHelp;
+
+  /// No description provided for @ftNoFeeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No BagsakAni fee on walk-in sales.'**
+  String get ftNoFeeNote;
+
+  /// No description provided for @ftChooseProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap what they are buying'**
+  String get ftChooseProducts;
+
+  /// No description provided for @ftNothingInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in stock. Add stock to your products first.'**
+  String get ftNothingInStock;
+
+  /// No description provided for @ftQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'How many ({unit})'**
+  String ftQuantity(String unit);
+
+  /// No description provided for @ftPriceEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per {unit}'**
+  String ftPriceEach(String unit);
+
+  /// No description provided for @ftBuyerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Buyer\'s name (optional)'**
+  String get ftBuyerName;
+
+  /// No description provided for @ftTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total {amount}'**
+  String ftTotal(String amount);
+
+  /// No description provided for @ftRecordSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Record sale'**
+  String get ftRecordSale;
+
+  /// No description provided for @ftSaleRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale recorded'**
+  String get ftSaleRecorded;
+
+  /// No description provided for @ftCopyReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy receipt'**
+  String get ftCopyReceipt;
+
+  /// No description provided for @ftTextReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Send by text'**
+  String get ftTextReceipt;
+
+  /// No description provided for @ftReceiptCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt copied'**
+  String get ftReceiptCopied;
+
+  /// No description provided for @ftNewSale.
+  ///
+  /// In en, this message translates to:
+  /// **'New sale'**
+  String get ftNewSale;
+
+  /// No description provided for @ftWalkInsThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-in sales this month'**
+  String get ftWalkInsThisMonth;
+
+  /// No description provided for @ftWalkInTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-in'**
+  String get ftWalkInTag;
+
+  /// No description provided for @ftStockHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock history'**
+  String get ftStockHistory;
+
+  /// No description provided for @ftStockNow.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock now: {qty} {unit}'**
+  String ftStockNow(String qty, String unit);
+
+  /// No description provided for @ftAddStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Add stock'**
+  String get ftAddStock;
+
+  /// No description provided for @ftRecordSpoiled.
+  ///
+  /// In en, this message translates to:
+  /// **'Record spoiled or damaged'**
+  String get ftRecordSpoiled;
+
+  /// No description provided for @ftCorrectCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct the count'**
+  String get ftCorrectCount;
+
+  /// No description provided for @ftWhyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Why? (for example: counted again)'**
+  String get ftWhyNote;
+
+  /// No description provided for @ftNoteOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get ftNoteOptional;
+
+  /// No description provided for @ftHowManyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'How many do you have now?'**
+  String get ftHowManyNow;
+
+  /// No description provided for @ftChooseOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Which option?'**
+  String get ftChooseOption;
+
+  /// No description provided for @ftNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes yet.'**
+  String get ftNoHistory;
+
+  /// No description provided for @ftReasonFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First stock'**
+  String get ftReasonFirst;
+
+  /// No description provided for @ftReasonAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added stock'**
+  String get ftReasonAdded;
+
+  /// No description provided for @ftReasonOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Online order {order}'**
+  String ftReasonOrder(String order);
+
+  /// No description provided for @ftReasonReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Order cancelled, stock back {order}'**
+  String ftReasonReturned(String order);
+
+  /// No description provided for @ftReasonWalkIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-in sale {number}'**
+  String ftReasonWalkIn(String number);
+
+  /// No description provided for @ftReasonSpoiled.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoiled or damaged'**
+  String get ftReasonSpoiled;
+
+  /// No description provided for @ftReasonCorrected.
+  ///
+  /// In en, this message translates to:
+  /// **'Count corrected'**
+  String get ftReasonCorrected;
+
+  /// No description provided for @ftReasonEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed on the product form'**
+  String get ftReasonEdited;
+
+  /// No description provided for @ftReasonHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved by a buyer'**
+  String get ftReasonHeld;
+
+  /// No description provided for @ftReasonHoldBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Reservation ended, stock back'**
+  String get ftReasonHoldBack;
+
+  /// No description provided for @ftReasonHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest came in'**
+  String get ftReasonHarvest;
+
+  /// No description provided for @ftByFarmer.
+  ///
+  /// In en, this message translates to:
+  /// **'by you'**
+  String get ftByFarmer;
+
+  /// No description provided for @ftByStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'by BagsakAni staff'**
+  String get ftByStaff;
+
+  /// No description provided for @ftByBuyer.
+  ///
+  /// In en, this message translates to:
+  /// **'by a buyer'**
+  String get ftByBuyer;
+
+  /// No description provided for @ftByApp.
+  ///
+  /// In en, this message translates to:
+  /// **'by BagsakAni'**
+  String get ftByApp;
+
+  /// No description provided for @ftMoneyBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Money book'**
+  String get ftMoneyBook;
+
+  /// No description provided for @ftMoneyBookHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'What came in, what went out, and your profit each month.'**
+  String get ftMoneyBookHelp;
+
+  /// No description provided for @ftOnlineSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Online sales ({count} orders)'**
+  String ftOnlineSales(String count);
+
+  /// No description provided for @ftWalkInSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-in sales ({count})'**
+  String ftWalkInSales(String count);
+
+  /// No description provided for @ftFees.
+  ///
+  /// In en, this message translates to:
+  /// **'BagsakAni fees'**
+  String get ftFees;
+
+  /// No description provided for @ftSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery seat'**
+  String get ftSeat;
+
+  /// No description provided for @ftExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get ftExpenses;
+
+  /// No description provided for @ftProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit'**
+  String get ftProfit;
+
+  /// No description provided for @ftLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss'**
+  String get ftLoss;
+
+  /// No description provided for @ftAddExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense'**
+  String get ftAddExpense;
+
+  /// No description provided for @ftNoExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses this month.'**
+  String get ftNoExpenses;
+
+  /// No description provided for @ftAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (₱)'**
+  String get ftAmount;
+
+  /// No description provided for @ftDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day: {day}'**
+  String ftDay(String day);
+
+  /// No description provided for @ftReceiptPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add receipt photo (optional)'**
+  String get ftReceiptPhoto;
+
+  /// No description provided for @ftPhotoAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo added'**
+  String get ftPhotoAdded;
+
+  /// No description provided for @ftCatSeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Seeds and seedlings'**
+  String get ftCatSeeds;
+
+  /// No description provided for @ftCatFertilizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer and spray'**
+  String get ftCatFertilizer;
+
+  /// No description provided for @ftCatTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport and fuel'**
+  String get ftCatTransport;
+
+  /// No description provided for @ftCatPackaging.
+  ///
+  /// In en, this message translates to:
+  /// **'Packaging'**
+  String get ftCatPackaging;
+
+  /// No description provided for @ftCatLabor.
+  ///
+  /// In en, this message translates to:
+  /// **'Labor'**
+  String get ftCatLabor;
+
+  /// No description provided for @ftCatOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get ftCatOther;
+
+  /// No description provided for @ftPrevMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get ftPrevMonth;
+
+  /// No description provided for @ftNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get ftNextMonth;
+
+  /// No description provided for @ftCouldNotLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load. Check your internet and try again.'**
+  String get ftCouldNotLoad;
+
+  /// No description provided for @ftFarmTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm tools'**
+  String get ftFarmTools;
 }
 
 class _AppLocalizationsDelegate
