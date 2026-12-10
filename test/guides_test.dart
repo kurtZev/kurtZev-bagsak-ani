@@ -10,6 +10,7 @@ import 'package:bagsak_ani/guides/guides.dart';
 import 'package:bagsak_ani/guides/tour_target.dart';
 import 'package:bagsak_ani/models/product.dart';
 import 'package:bagsak_ani/screens/seller/farm_tools_screens.dart';
+import 'package:bagsak_ani/widgets/top_nav_actions.dart';
 
 import 'farm_tools_test.dart' show FakeFarmTools, tomato;
 
@@ -257,6 +258,17 @@ void main() {
     expect(built, 0, reason: 'the open buyer home is used, not a second one');
     expect(find.text('What do you want to do?'), findsNothing);
     await settle(tester, 40); // the guide's 3-second open cap
+  });
+
+  // Sim 2026-12-10: "open your cart here" lit up Cart, Messages and the bell together.
+  testWidgets('the cart step lights up the cart button only', (tester) async {
+    await phone(tester);
+    await tester.pumpWidget(host(const Scaffold(body: Align(alignment: Alignment.topRight, child: TopNavActions(cartTourId: 'buyer-cart')))));
+    await tester.pump();
+    final rect = TourTargets.rectOf('buyer-cart')!;
+    final cart = tester.getRect(find.byKey(const ValueKey('top-nav-cart')));
+    expect(rect.width, lessThan(cart.width + 1), reason: 'not the whole row of three');
+    expect(rect.overlaps(cart), isTrue);
   });
 
   testWidgets('first-visit card: Show me how or Later, never forced', (tester) async {

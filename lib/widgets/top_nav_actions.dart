@@ -8,6 +8,7 @@ import '../services/cart_service.dart';
 import '../services/notification_service.dart';
 import '../theme/app_colors.dart';
 import 'motion.dart';
+import '../guides/tour_target.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
@@ -25,14 +26,17 @@ class TopNavActions extends StatelessWidget {
   /// and still the minimum comfortable tap target.
   static const double _size = 48;
 
-  const TopNavActions({super.key});
+  const TopNavActions({super.key, this.cartTourId});
+
+  /// When set, a "How it works" guide can point at the Cart button alone.
+  final String? cartTourId;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _cartButton(context),
+        if (cartTourId != null) TourTarget(id: cartTourId!, child: _cartButton(context)) else _cartButton(context),
         SizedBox(width: AppSpace.sm),
         _messagesButton(context),
         SizedBox(width: AppSpace.sm),

@@ -606,7 +606,7 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
                   PhrasePart('buy.help', (s) => s.buyHomeSpoken),
                 ],
               ),
-              const TourTarget(id: 'buyer-cart', child: TopNavActions()),
+              const TopNavActions(cartTourId: 'buyer-cart'),
             ],
           ),
           NoBreakText(l10n.hello(greetingName), style: context.text.titleLarge),
@@ -626,7 +626,7 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
                 PhrasePart('buy.help', (s) => s.buyHomeSpoken),
               ],
             ),
-            const TourTarget(id: 'buyer-cart', child: TopNavActions()),
+            const TopNavActions(cartTourId: 'buyer-cart'),
           ],
         ),
 
