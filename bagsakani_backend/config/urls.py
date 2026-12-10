@@ -59,6 +59,7 @@ urlpatterns = [
     path('api/payments/', include('escrow.urls')),
     path('api/farm/', include('farmtools.urls')),
     path('api/smartpath-income/', include('smartpath_income.urls')),
+    path('api/managed/', include('managed.urls')),
 ]
 
 # Serve media and static files during development

@@ -67,7 +67,37 @@ def _mao_detail(user):
     ]
 
 
+def _managed_stores(user):
+    return [
+        {'text': 'These farms hired Managed by SmartPath. You can work on a farm only while its month is paid '
+                 'and the farmer has not paused it.', 'sel': '#content-main table'},
+        {'text': 'New photos counts what the farmer sent with "Send to my manager". Post them within a day.',
+         'sel': '#content-main th:nth-child(4)'},
+        {'text': 'Open a farm to work on it. Everything you do shows to the farmer with your name.',
+         'sel': '#content-main td a'},
+    ]
+
+
+def _managed_store(user):
+    return [
+        {'text': 'Start with the photos and notes he sent. Press Done when you have posted them.',
+         'sel': '#managed-photos'},
+        {'text': 'Add a product with his photo number. It waits for his OK before buyers see it.',
+         'sel': '#managed-add'},
+        {'text': 'Change a price or the stock here. A price change of more than 20% or a big stock correction '
+                 'waits for his OK. If he changed the product since you opened this page, nothing is saved: '
+                 'open it again.', 'sel': '#managed-products'},
+        {'text': 'Waiting for his OK lists what he still has to approve in his app.', 'sel': '#managed-waiting'},
+        {'text': 'What SmartPath did is the same list the farmer reads, with your name on every line.',
+         'sel': '#managed-done'},
+        {'text': 'You never touch his payout account, password, payments or agreement, and never delete '
+                 'anything.', 'sel': ''},
+    ]
+
+
 GUIDES = {
+    'managed_stores': ('Managed stores', _managed_stores),
+    'managed_store': ('Working on a managed store', _managed_store),
     'stuck': ('Stuck orders', _stuck),
     'order': ('Order history', _order),
     'mao_queue': ('Checking farmers', _mao_queue),

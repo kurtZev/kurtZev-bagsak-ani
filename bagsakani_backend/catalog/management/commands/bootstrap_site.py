@@ -62,7 +62,7 @@ class Command(BaseCommand):
     # Apps and models SmartPath support may only look at (money, rights, settings).
     _VIEW_ONLY_APPS = {
         'admin', 'auth', 'contenttypes', 'sessions', 'escrow', 'statements', 'subscriptions',
-        'orders', 'agreements', 'payments', 'delivery_link', 'farmtools',
+        'orders', 'agreements', 'payments', 'delivery_link', 'farmtools', 'managed',
     }
     _VIEW_ONLY_MODELS = {
         'accounts.emailverificationcode', 'producers.officestaff', 'producers.producersettings',
@@ -93,6 +93,9 @@ class Command(BaseCommand):
                 continue  # help people, never make accounts (rights fields stay read-only too)
             elif action in ('add', 'change'):
                 wanted.append(perm)
+        # Managed by SmartPath: SmartPath support works on the farms that hired us.
+        wanted += list(Permission.objects.filter(content_type__app_label='managed',
+                                                 codename='managed_store_manager'))
         group.permissions.set(wanted)
 
         emails = [e.strip().lower() for e in os.getenv('BAGSAKANI_SUPPORT_EMAILS', '').split(',') if e.strip()]

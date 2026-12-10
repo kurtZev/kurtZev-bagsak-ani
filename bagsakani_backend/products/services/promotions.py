@@ -47,21 +47,37 @@ def _delivery_seat_now(now):
         is_active=True, starts_at__lte=now, ends_at__gte=now)
 
 
+def _managed_now(now):
+    """Managed by SmartPath: the farm hired us, consent on, this month paid (owner 2026-12-10 perk)."""
+    from managed.models import ManagedStore, ManagedStoreCharge
+    from managed.services import month_start
+
+    paid = ManagedStoreCharge.objects.filter(
+        seller=OuterRef('seller'), month=month_start(timezone.localdate(now)),
+        status__in=[ManagedStoreCharge.Status.PAID, ManagedStoreCharge.Status.WAIVED])
+    return ManagedStore.objects.filter(seller=OuterRef('seller'), consent_on=True).filter(Exists(paid))
+
+
 def with_placement_flags(queryset):
     """Annotates is_featured_now / is_promoted_now / is_priority_seller on products.
-    Priority seller: an active Pro/Premium plan, or a BagsakAni Delivery seat
-    (farmers who deliver are shown first within the same distance)."""
+    Priority seller: an active Pro/Premium plan, a BagsakAni Delivery seat
+    (farmers who deliver are shown first within the same distance), or a farm
+    on Managed by SmartPath while that service is switched on."""
+    from managed.services import enabled as managed_enabled
     from products.models import ProductPromotion
 
     now = timezone.now()
+    managed = Exists(_managed_now(now)) if managed_enabled() else Value(False)
     return queryset.annotate(
         has_featured_window=Exists(_running(ProductPromotion.Kind.FEATURED, now)),
         has_promoted_window=Exists(_running(ProductPromotion.Kind.PROMOTED, now)),
         has_delivery_seat=Exists(_delivery_seat_now(now)),
+        has_managed_plan=managed,
     ).annotate(
         is_priority_seller=Case(
             When(active_pro_subscription_filter('seller__user'), then=Value(True)),
             When(has_delivery_seat=True, then=Value(True)),
+            When(has_managed_plan=True, then=Value(True)),
             default=Value(False),
             output_field=BooleanField(),
         ),

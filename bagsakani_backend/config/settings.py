@@ -92,6 +92,7 @@ INSTALLED_APPS = [
     'prices',
     'escrow',
     'farmtools',
+    'managed',
 ]
 
 MIDDLEWARE = [

@@ -1,0 +1,71 @@
+{% extends "admin/base_site.html" %}
+{% load guide_tags %}
+{% block content %}
+<div id="content-main">
+  {% guide_panel guide_id %}
+  <p style="max-width:60em" id="managed-intro">Plan: <strong>{{ store.get_plan_display }}</strong>.
+    Everything you save goes through the farmer's own app rules and shows to him as
+    "Done by SmartPath ({{ request.user.name|default:request.user.email }}) for you".
+    A new product, a price change of more than 20%, a promo, a big stock correction or cancelling a paid order
+    waits for his OK. You can never touch his payout account, password, payments or agreement.</p>
+
+  <h2 id="managed-photos">Photos and notes he sent</h2>
+  <table><thead><tr><th>When</th><th>Note</th><th>Photos</th><th></th></tr></thead><tbody>
+  {% for s in submissions %}<tr>
+    <td>{{ s.created_at|date:"M j, H:i" }}</td><td>{{ s.note }}</td>
+    <td>{% for ph in s.photos.all %}<a href="{{ ph.image.url }}" target="_blank" rel="noopener">#{{ ph.pk }}</a> {% endfor %}</td>
+    <td>{% if s.status == 'new' %}<form method="post">{% csrf_token %}<input type="hidden" name="do" value="done">
+      <input type="hidden" name="submission_id" value="{{ s.pk }}"><button class="button">Done</button></form>{% else %}Done{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="4">Nothing sent yet.</td></tr>{% endfor %}
+  </tbody></table>
+
+  <h2 id="managed-add">Add a product (waits for his OK)</h2>
+  <form method="post">{% csrf_token %}<input type="hidden" name="do" value="add">
+    <input name="name" placeholder="Name" required> <input name="price" placeholder="Price" size="7" required>
+    <input name="unit" placeholder="Unit (kg)" size="6" value="kg"> <input name="quantity" placeholder="Stock" size="6" required>
+    <select name="category_id">{% for c in categories %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select>
+    <input name="harvest_date" type="date"> <input name="condition_note" placeholder="Condition (his words)" size="24">
+    <input name="photo_ids" placeholder="Photo # (from above)" size="10">
+    <button class="button">Send for his OK</button></form>
+
+  <h2 id="managed-products">His products</h2>
+  <table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Change</th><th>Stock buttons</th></tr></thead><tbody>
+  {% for p in products %}<tr>
+    <td>{{ p.name }}{% if not p.is_available %} (hidden){% endif %}</td><td>P{{ p.price }} / {{ p.unit }}</td><td>{{ p.quantity|floatformat:"-2" }}</td>
+    <td><form method="post">{% csrf_token %}<input type="hidden" name="do" value="change">
+      <input type="hidden" name="product_id" value="{{ p.pk }}"><input type="hidden" name="updated_at" value="{{ p.updated_at.isoformat }}">
+      <input name="price" placeholder="New price" size="7">
+      <select name="is_available"><option value="">Show/hide: no change</option><option value="yes">Show</option><option value="no">Hide</option></select>
+      <button class="button">Save</button></form></td>
+    <td><form method="post">{% csrf_token %}<input type="hidden" name="do" value="stock">
+      <input type="hidden" name="product_id" value="{{ p.pk }}"><input type="hidden" name="updated_at" value="{{ p.updated_at.isoformat }}">
+      <select name="action"><option value="add">Add stock</option><option value="spoiled">Spoiled</option><option value="correct">Correct the count</option></select>
+      <input name="quantity" size="5" placeholder="Qty"> <input name="note" size="14" placeholder="Why (needed to correct)">
+      <button class="button">Save</button></form></td>
+  </tr>{% empty %}<tr><td colspan="5">No products yet.</td></tr>{% endfor %}
+  </tbody></table>
+
+  {% if store.plan == 'run' %}
+  <h2 id="managed-orders">Open orders (Run my store)</h2>
+  <table><thead><tr><th>Order</th><th>Status</th><th>Next step</th></tr></thead><tbody>
+  {% for o in orders %}<tr><td>{{ o.order_number }}</td><td>{{ o.get_status_display }}</td>
+    <td><form method="post">{% csrf_token %}<input type="hidden" name="do" value="order"><input type="hidden" name="order_id" value="{{ o.pk }}">
+      <select name="status"><option value="TO_RECEIVE">Ready / on the way</option><option value="TO_SHIP">Accept (to ship)</option><option value="CANCELLED">Cancel (paid: waits for his OK)</option></select>
+      <button class="button">Save</button></form></td></tr>
+  {% empty %}<tr><td colspan="3">No open orders.</td></tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+
+  <h2 id="managed-waiting">Waiting for his OK</h2>
+  <table><thead><tr><th>When</th><th>What</th><th>By</th><th>State</th></tr></thead><tbody>
+  {% for a in approvals %}<tr><td>{{ a.created_at|date:"M j, H:i" }}</td><td>{{ a.summary }}</td><td>{{ a.actor_name }}</td><td>{{ a.get_status_display }}{% if a.result %}: {{ a.result }}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4">Nothing.</td></tr>{% endfor %}
+  </tbody></table>
+
+  <h2 id="managed-done">What SmartPath did (he sees the same list)</h2>
+  <table><thead><tr><th>When</th><th>What</th><th>By</th></tr></thead><tbody>
+  {% for a in actions %}<tr><td>{{ a.created_at|date:"M j, H:i" }}</td><td>{{ a.summary }}{% if a.approved_by_seller %} (he approved){% endif %}</td><td>{{ a.actor_name }}</td></tr>
+  {% empty %}<tr><td colspan="3">Nothing yet.</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endblock %}
