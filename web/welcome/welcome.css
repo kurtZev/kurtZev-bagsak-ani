@@ -1,7 +1,7 @@
 /* BagsakAni landing page. Colours come from the app's palettes
-   (lib/theme/app_colors.dart: AppPalette.dark and AppPalette.light) and
-   brand green #175B2A. The theme is set on <html data-theme> by an inline
-   script in index.html (saved choice, else the device setting).
+   (lib/theme/app_colors.dart: AppPalette.dark and AppPalette.light). The
+   theme is set on <html data-theme> by an inline script in index.html
+   (saved choice, else light).
    Font: the app's bundled Poppins (served by the Flutter build). */
 
 @font-face { font-family: "Poppins"; font-weight: 400; font-display: swap; src: url("../assets/assets/fonts/Poppins-Regular.ttf") format("truetype"); }
@@ -38,27 +38,29 @@
   color-scheme: dark;
 }
 
-/* Light theme: AppPalette.light */
+/* Light theme: AppPalette.light, "light green like veggies" (owner
+   2026-12-10): lettuce-light page, pechay-tinted panels, one leafy green for
+   buttons and links (white on it 5.4:1), young-leaf green only as decoration. */
 [data-theme="light"] {
-  --bg: #F8FAF8;
+  --bg: #F3F9EE;
   --bg-2: #FFFFFF;
   --surface: #FFFFFF;
-  --surface-2: #EAF4EB;
-  --border: #D9E5DC;
-  --accent: #2E7D4F;
-  --accent-soft: #2E7D4F;
-  --text: #26352B;
-  --muted: #5C665F;
-  --btn-bg: #175B2A;
+  --surface-2: #E6F4DC;
+  --border: #D3E6C4;
+  --accent: #2F7A1F;
+  --accent-soft: #2F7A1F;
+  --text: #16281A;
+  --muted: #4A5E44;
+  --btn-bg: #2F7A1F;
   --btn-fg: #FFFFFF;
-  --btn-hover: #1E6B33;
-  --nav-bg: rgba(248, 250, 248, .82);
-  --chip-bg: rgba(234, 244, 235, .8);
-  --eyebrow: #175B2A;
-  --line: rgba(23, 91, 42, .14);
-  --glow: rgba(118, 167, 123, .28);
+  --btn-hover: #3A7B20;
+  --nav-bg: rgba(243, 249, 238, .85);
+  --chip-bg: rgba(230, 244, 220, .85);
+  --eyebrow: #2F7A1F;
+  --line: rgba(47, 122, 31, .14);
+  --glow: rgba(139, 195, 74, .30);
   --tile-border: #FFFFFF;
-  --shadow: rgba(23, 50, 30, .35);
+  --shadow: rgba(30, 60, 20, .30);
   color-scheme: light;
 }
 body { transition: background-color .3s var(--ease), color .3s var(--ease); }

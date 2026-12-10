@@ -85,26 +85,30 @@ class AppPalette {
     onPrimary: Color(0xFFF3F7F4),
   );
 
-  /// The BagsakAni light palette: fresh, vibrant harvest greens on a warm
-  /// botanical canvas with warm amber accents and AA+ readable contrast.
+  /// The BagsakAni light palette (owner 2026-12-10: "light green like
+  /// veggies"): lettuce-light pages, pechay-tinted cards and one leafy green
+  /// for buttons, links and the active tab. Every text pairing stays AA:
+  /// white on [primaryGreen] 5.4:1, [primaryGreen] and [brightAccent] text
+  /// at least 4.5:1 on the page, a card and the tinted [elevatedSurface].
+  /// [lightAccent] (young-leaf green) is decoration only, never text.
+  /// Amber is only for warnings and red only for errors.
   static const AppPalette light = AppPalette(
     brightness: Brightness.light,
-    primaryBackground: Color(0xFFF4F7F3),
+    primaryBackground: Color(0xFFF3F9EE),
     surface: Color(0xFFFFFFFF),
-    elevatedSurface: Color(0xFFE7F5EC),
-    primaryGreen: Color(0xFF15803D),
-    brightAccent: Color(0xFF1E9E52),
-    lightAccent: Color(0xFF6EE7A0),
-    primaryText: Color(0xFF132219),
-    secondaryText: Color(0xFF4B5E52),
-    border: Color(0xFFD5E4D9),
-    inputBorder: Color(0xFF748B7C),
-    inputBackground: Color(0xFFF7FAF8),
-    success: Color(0xFF15803D),
-    // Rich warm harvest amber — high-contrast on light surfaces (~5.0:1 on
-    // white and with light onStatus text) without looking muddy brown.
+    elevatedSurface: Color(0xFFE6F4DC),
+    primaryGreen: Color(0xFF2F7A1F),
+    brightAccent: Color(0xFF3A7B20),
+    lightAccent: Color(0xFF8BC34A),
+    primaryText: Color(0xFF16281A),
+    secondaryText: Color(0xFF4A5E44),
+    border: Color(0xFFD3E6C4),
+    inputBorder: Color(0xFF6F8A5E),
+    inputBackground: Color(0xFFFAFDF7),
+    success: Color(0xFF2F7A1F),
+    // Harvest amber, warnings only: 4.7:1 with the light status text.
     warning: Color(0xFFB45309),
-    // Light text on it stays at least 4.6:1 (the badge and status chips).
+    // Errors only. Light text on it stays at least 4.6:1.
     error: Color(0xFFD52222),
     onPrimary: Color(0xFFFFFFFF),
   );
