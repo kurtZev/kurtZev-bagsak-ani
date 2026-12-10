@@ -158,10 +158,11 @@ class SellerProductsView(APIView):
         )
         from products.services.listing import with_card_relations
         from products.services.promotions import with_placement_flags
-        from products.services.visibility import publicly_listed
+        from products.services.visibility import browsable
 
-        # Listings beyond the seller's current plan limit stay hidden (not deleted).
-        products = list(with_placement_flags(publicly_listed(with_card_relations(seller.products.all()))))
+        # Listings beyond the seller's current plan limit stay hidden (not deleted);
+        # sold-out posts too, until restocked.
+        products = list(with_placement_flags(browsable(with_card_relations(seller.products.all()))))
         serializer = ProductSerializer(products, many=True, context={'request': request})
         return Response(
             {
@@ -243,9 +244,9 @@ class NearbyStoresView(APIView):
         # pin saved in Seller Mode is visibly live on the buyer map. The
         # serializer flags it (`is_own_store`); it is managed from Seller Mode.
 
-        from products.services.visibility import publicly_listed
+        from products.services.visibility import browsable
 
-        available_products = publicly_listed(Product.objects.all())
+        available_products = browsable(Product.objects.all())
 
         search = (params.get('search') or '').strip()
         if search:

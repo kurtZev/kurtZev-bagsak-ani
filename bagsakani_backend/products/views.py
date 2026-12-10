@@ -34,7 +34,7 @@ from .models import Category, Product, ProductInteraction
 from .serializers import CategorySerializer, ProductSerializer, ProductInteractionSerializer
 from .services.listing import with_card_relations
 from .services.promotions import with_placement_flags, with_placement_rank
-from .services.visibility import is_publicly_listed, publicly_listed
+from .services.visibility import browsable, is_publicly_listed, publicly_listed
 from .permissions import IsAdminOrReadOnly, IsAdminOrApprovedSellerCreateOrReadOnly, IsProductSellerOrAdminOrReadOnly
 from products.services.recommendation_engine import (
     rank_newsfeed_products,
@@ -109,7 +109,8 @@ class ProductListCreateView(generics.ListCreateAPIView):
     def get_queryset(self):
         # Only listings within each seller's plan limit are public; over-limit
         # products are kept and restored automatically on upgrade.
-        queryset = with_placement_flags(publicly_listed(with_card_relations(Product.objects.all())))
+        # Sold-out posts are not shown in any list (owner 2026-12-10); back when restocked.
+        queryset = with_placement_flags(browsable(with_card_relations(Product.objects.all())))
 
         # Search parameter (?search=tomato)
         search = self.request.query_params.get('search')
@@ -984,7 +985,7 @@ class BagsakPresyoListView(generics.ListAPIView):
     def get_queryset(self):
         from django.utils import timezone as tz
         now = tz.now()
-        qs = with_placement_flags(publicly_listed(Product.objects.filter(
+        qs = with_placement_flags(browsable(Product.objects.filter(
             is_bagsak_presyo=True,
             bagsak_is_active=True,
         )).exclude(
@@ -1102,7 +1103,7 @@ class FeaturedProductListView(generics.ListAPIView):
             kind=ProductPromotion.Kind.FEATURED, cancelled_at__isnull=True,
             starts_at__lte=now, ends_at__gt=now,
         ).values('product_id')
-        queryset = with_placement_flags(publicly_listed(
+        queryset = with_placement_flags(browsable(
             with_card_relations(Product.objects.filter(id__in=featured_ids))
         )).filter(is_priority_seller=True, has_featured_window=True)
 

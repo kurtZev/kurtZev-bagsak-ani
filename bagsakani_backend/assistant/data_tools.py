@@ -50,7 +50,7 @@ def search_products(user, query=None, category=None, min_price=None, max_price=N
     from analytics.marketplace import resolve_categories
     from products.models import Product
     from products.services.pricing import quote
-    from products.services.visibility import publicly_listed
+    from products.services.visibility import browsable as publicly_listed
     from sellers.models import SellerProfile
 
     listed = publicly_listed(Product.objects.filter(seller__status=SellerProfile.Status.APPROVED))
@@ -140,7 +140,7 @@ FIND_SELLERS_SCHEMA = {
 
 def find_sellers(user, query=None, produce=None, municipality=None, delivers=None, open_now=False, limit=5):
     from products.models import Product
-    from products.services.visibility import publicly_listed
+    from products.services.visibility import browsable as publicly_listed
     from reviews.services import rating_summaries
     from sellers.models import SellerProfile
     from sellers.services import is_store_open

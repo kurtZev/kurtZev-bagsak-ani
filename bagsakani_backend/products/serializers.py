@@ -64,6 +64,21 @@ class CategorySummarySerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'image']
 
 
+def _low_stock_units(context):
+    """MarketSettings.low_stock_units, read once per response."""
+    if context is not None and '_low_stock_units' in context:
+        return context['_low_stock_units']
+    from market.models import MarketSettings
+
+    value = MarketSettings.get().low_stock_units
+    if context is not None:
+        try:
+            context['_low_stock_units'] = value
+        except TypeError:
+            pass
+    return value
+
+
 class ProductVariantSerializer(serializers.ModelSerializer):
     """
     Selectable product option (colour / size). Buyers read these to build the
@@ -71,6 +86,7 @@ class ProductVariantSerializer(serializers.ModelSerializer):
     """
     label = serializers.CharField(read_only=True)
     effective_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    stock_status = serializers.SerializerMethodField()
 
     class Meta:
         model = ProductVariant
@@ -79,12 +95,18 @@ class ProductVariantSerializer(serializers.ModelSerializer):
             'color',
             'size',
             'stock',
+            'stock_status',
             'price',
             'effective_price',
             'label',
             'is_active',
         ]
-        read_only_fields = ['id', 'label', 'effective_price']
+        read_only_fields = ['id', 'label', 'effective_price', 'stock_status']
+
+    def get_stock_status(self, obj):
+        from .services.visibility import stock_status
+
+        return stock_status(obj.stock or Decimal('0'), _low_stock_units(self.context))
 
     def validate(self, attrs):
         if not (attrs.get('color') or '').strip() and not (attrs.get('size') or '').strip():
@@ -257,6 +279,20 @@ class ProductSerializer(serializers.ModelSerializer):
     pricing_rule = serializers.SerializerMethodField()
     # Buyers see only this; the farmer and staff see the full price history.
     price_updated_today = serializers.SerializerMethodField()
+    # Owner 2026-12-10: every post says how many are left ("10 kg available");
+    # 0 = Sold out (hidden from buyer lists, shown on a direct open).
+    available_quantity = serializers.SerializerMethodField()
+    stock_status = serializers.SerializerMethodField()
+
+    def get_available_quantity(self, obj):
+        from .services.visibility import available_quantity
+
+        return str(available_quantity(obj).quantize(Decimal('0.01')))
+
+    def get_stock_status(self, obj):
+        from .services.visibility import available_quantity, stock_status
+
+        return stock_status(available_quantity(obj), _low_stock_units(self.context))
 
     def get_price_updated_today(self, obj):
         from django.utils import timezone as tz
@@ -321,6 +357,8 @@ class ProductSerializer(serializers.ModelSerializer):
             'distance_tier',
             'relevance_label',
             'price_updated_today',
+            'available_quantity',
+            'stock_status',
             # Bagsak Presyo fields
             'is_bagsak_presyo',
             'bagsak_is_active',

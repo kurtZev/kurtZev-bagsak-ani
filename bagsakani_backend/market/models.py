@@ -172,6 +172,9 @@ class MarketSettings(models.Model):
         default=30, help_text='An online order not paid in this time is cancelled and the stock comes back.')
     # No PayMongo (owner 2026-12-09): buyers send money to the account in
     # Subscription Payment Settings and upload the receipt; staff confirm.
+    # Product cards say "Only 3 kg left" at or under this many units.
+    low_stock_units = models.PositiveIntegerField(
+        default=3, db_default=3, help_text='Buyers see "Only N left" when a post has this many units or fewer.')
     # Admin "Stuck" page (owner 2026-12-10): an order whose step has not moved
     # for this long is listed with Call / Text links.
     stuck_minutes = models.PositiveIntegerField(

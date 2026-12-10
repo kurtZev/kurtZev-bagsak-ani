@@ -252,7 +252,7 @@ def _commodity_ids(need):
 
 def candidate_products(need):
     from products.models import Product
-    from products.services.visibility import publicly_listed
+    from products.services.visibility import browsable as publicly_listed
 
     qs = (
         Product.objects.filter(commodity_id__in=_commodity_ids(need), is_available=True)

@@ -554,6 +554,13 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
 
             quantity = entry['quantity']
             available = _available_stock(product, variant)
+            if available <= 0:
+                raise serializers.ValidationError({
+                    'items': (
+                        f"'{product.name}{f' ({variant.label})' if variant else ''}' is sold out. "
+                        'Remove it from your cart.'
+                    )
+                })
             if quantity > available:
                 raise serializers.ValidationError({
                     'items': (

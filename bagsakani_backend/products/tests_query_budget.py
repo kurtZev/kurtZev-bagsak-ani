@@ -71,6 +71,11 @@ def _make_catalog(sellers, per_seller, category):
 
 class ProductListQueryBudgetTests(APITestCase):
     def setUp(self):
+        from market.models import MarketSettings
+
+        # The settings row always exists in production (cards read low_stock_units
+        # from it: one query per request, memoized).
+        MarketSettings.get()
         self.category = Category.objects.create(name='Vegetables')
         self.buyer = User.objects.create_user(
             email='qb_buyer@example.com', name='QB Buyer', password='StrongPassword123!',

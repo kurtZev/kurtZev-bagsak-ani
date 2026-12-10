@@ -13,7 +13,7 @@ is evaluated in SQL at read time from the live subscription, so:
   (``is_available=False`` never counts toward the limit).
 """
 
-from django.db.models import Count, F, OuterRef, Q, Subquery, Value
+from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 
 from subscriptions.entitlements import product_limit_expression
@@ -101,6 +101,64 @@ def publicly_listed(queryset):
     return within_plan_limit(
         fresh_and_allowed(queryset.filter(is_available=True)).exclude(seller__market_pause__active=True)
     )
+
+
+def in_stock(queryset):
+    """
+    Owner 2026-12-10: a sold-out post is not shown to buyers at all. It comes
+    back the moment there is stock again: evaluated at read time, no job.
+
+    In stock = what a buyer can still order (orders.serializers._available_stock):
+    with options, any active option with stock; a pre-order, its allocation;
+    otherwise the on-hand quantity. Orders take their stock when placed
+    (unpaid ones too) and give it back when cancelled, so this is already net
+    of every open order.
+    """
+    from products.models import ProductVariant
+
+    active = ProductVariant.objects.filter(product=OuterRef('pk'), is_active=True)
+    return queryset.filter(
+        Exists(active.filter(stock__gt=0))
+        | (~Exists(active) & ((Q(is_preorder=True) & Q(preorder_quantity__gt=0))
+                              | (Q(is_preorder=False) & Q(quantity__gt=0))))
+    )
+
+
+def browsable(queryset):
+    """What buyers see in lists (market, home, search, store, category,
+    featured, recommendations, counts): publicly listed AND in stock. A direct
+    open (cart, old order, shared link) uses publicly_listed only and shows
+    "Sold out"."""
+    return in_stock(publicly_listed(queryset))
+
+
+def available_quantity(product, variant=None):
+    """What a buyer can still order of this post (or option)."""
+    from decimal import Decimal
+
+    if variant is not None:
+        return max(Decimal('0'), variant.stock or Decimal('0'))
+    variants = [v for v in product.variants.all() if v.is_active]
+    if variants:
+        return max(Decimal('0'), sum((v.stock or Decimal('0') for v in variants), Decimal('0')))
+    if product.is_preorder:
+        return max(Decimal('0'), product.preorder_quantity or Decimal('0'))
+    return max(Decimal('0'), product.quantity or Decimal('0'))
+
+
+def stock_status(quantity, low_at=None):
+    """sold_out (0) / low (at or under the setting, default 3) / in_stock."""
+    from decimal import Decimal
+
+    if low_at is None:
+        from market.models import MarketSettings
+
+        low_at = MarketSettings.get().low_stock_units
+    if quantity <= 0:
+        return 'sold_out'
+    if quantity <= Decimal(str(low_at)):
+        return 'low'
+    return 'in_stock'
 
 
 def is_publicly_listed(product):

@@ -713,7 +713,9 @@ class NearbyStoreSerializer(
         prefetched = getattr(obj, 'available_products', None)
         if prefetched is not None:
             return prefetched
-        return list(obj.products.filter(is_available=True).select_related('category'))
+        from products.services.visibility import browsable
+
+        return list(browsable(obj.products.all()).select_related('category'))
 
     def get_product_categories(self, obj):
         names = []
