@@ -113,7 +113,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     # kept for orders, reviews and payments, emptied of personal data.
     deleted_at = models.DateTimeField(null=True, blank=True)
     # "How it works" guides (accounts.guides): {"done": {id: date}, "later": {role: date}}.
-    guides = models.JSONField(default=dict, blank=True)
+    guides = models.JSONField(default=dict, blank=True, db_default=models.Value({}, output_field=models.JSONField()))
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

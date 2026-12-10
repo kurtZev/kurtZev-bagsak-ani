@@ -119,12 +119,17 @@ def confirm(code, user):
                 phone=store.farmer_phone, address=', '.join(x for x in (store.barangay, str(store.municipality)) if x),
                 status=SellerProfile.Status.PENDING)
         town = store.municipality
+        from farmtools.models import StockChange
+        from farmtools.stock import log as stock_log
+
         for row in store.products:
-            Product.objects.create(
+            p = Product.objects.create(
                 seller=seller, name=row['name'], unit=row['unit'], price=Decimal(row['price']),
                 quantity=Decimal(row['quantity']),
                 commodity=Commodity.objects.filter(pk=row.get('commodity_id')).first() if row.get('commodity_id') else None,
                 municipality=town.name, province=town.province or '')
+            stock_log(p, None, p.quantity, StockChange.Reason.FIRST, by=user,
+                      note='Store started with the agriculture office')
         store.status = AssistedStore.Status.CONFIRMED
         store.confirmed_by = user
         store.seller = seller
