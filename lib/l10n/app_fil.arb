@@ -2578,6 +2578,7 @@
   "sukiOrderedTimes": "{count, plural, other{Naka-order ka na rito ng {count} beses.}}",
   "sukiOrdersToGo": "{count, plural, other{{count} pang order para maging suki: mas mababa na ang bayad ng sakahan.}}",
   "protectionMoneyHeld": "Bayad sa BagsakAni: hawak namin ang pera mo hanggang matanggap mo ang paninda.",
+  "protectionMoneyHeldOncePaid": "Kapag nagbayad ka sa BagsakAni, hawak namin ang pera mo hanggang matanggap mo ang paninda.",
   "protectionPhotos": "May litrato pag-abot sa iyo.",
   "reorder": "Umorder ulit",
   "assistedStoreTitle": "Tindahang sinimulan ng MAO",

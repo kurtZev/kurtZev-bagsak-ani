@@ -74,8 +74,11 @@ class MarketRepository {
   }
 
   /// Null when not signed in, offline or unknown: the suki line is then left out.
+  ///
+  /// Suki is off (owner 2026-12-09: membership replaces it), so no request is
+  /// made; the server still answers is_suki false for old app builds.
   Future<SukiStatus?> sukiStatus(int sellerId) async {
-    if (sellerId <= 0) return null;
+    if (!sukiEnabled || sellerId <= 0) return null;
     try {
       final response = await (_api ?? ApiService())
           .get('/api/market/suki/', queryParams: {'seller_id': '$sellerId'});
@@ -86,5 +89,8 @@ class MarketRepository {
     }
   }
 }
+
+/// Suki (a lower fee for repeat buyers) was removed by the owner on 2026-12-09.
+const bool sukiEnabled = false;
 
 final MarketRepository marketRepository = MarketRepository();

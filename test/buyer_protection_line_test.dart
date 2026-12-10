@@ -12,10 +12,19 @@ Widget _app(Widget child) => MaterialApp(
 
 void main() {
   testWidgets('says only what is true for the order', (tester) async {
-    await tester.pumpWidget(_app(const BuyerProtectionLine(paymentCode: 'ONLINE', isDelivery: true)));
+    await tester.pumpWidget(_app(const BuyerProtectionLine(paymentCode: 'ONLINE', isDelivery: true, paid: true)));
     await tester.pumpAndSettle();
     expect(
       find.text('Paid through BagsakAni: your money is held until you receive the goods. '
+          'A photo at hand-over.'),
+      findsOneWidget,
+    );
+    // Not paid yet (checkout, waiting for payment): what happens once she pays,
+    // never that her money is already held.
+    await tester.pumpWidget(_app(const BuyerProtectionLine(paymentCode: 'ONLINE', isDelivery: true)));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Once you pay through BagsakAni, your money is held until you receive the goods. '
           'A photo at hand-over.'),
       findsOneWidget,
     );

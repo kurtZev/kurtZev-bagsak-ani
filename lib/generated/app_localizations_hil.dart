@@ -9321,6 +9321,10 @@ class AppLocalizationsHil extends AppLocalizations {
       'Bayad paagi sa BagsakAni: ginakaptan namon ang imo kwarta tubtob nga mabaton mo ang baligya.';
 
   @override
+  String get protectionMoneyHeldOncePaid =>
+      'Kon magbayad ka paagi sa BagsakAni, ginakaptan namon ang imo kwarta tubtob nga mabaton mo ang baligya.';
+
+  @override
   String get protectionPhotos => 'May litrato pag-abot sa imo.';
 
   @override

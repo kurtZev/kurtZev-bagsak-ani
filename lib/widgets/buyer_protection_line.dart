@@ -10,18 +10,22 @@ import '../theme/app_tokens.dart';
 /// - delivered through BagsakAni Delivery: photos at pickup and hand-over.
 /// A cash pickup or meet-up order shows nothing.
 class BuyerProtectionLine extends StatelessWidget {
-  const BuyerProtectionLine({super.key, required this.paymentCode, required this.isDelivery});
+  const BuyerProtectionLine({super.key, required this.paymentCode, required this.isDelivery, this.paid = false});
 
   /// Raw backend payment method, e.g. ONLINE or COD.
   final String paymentCode;
   final bool isDelivery;
+
+  /// False at checkout and while the order waits for payment: the line then
+  /// says what happens once she pays, never that her money is already held.
+  final bool paid;
 
   static bool heldPayment(String paymentCode) => paymentCode.toUpperCase() == 'ONLINE';
 
   @override
   Widget build(BuildContext context) {
     final parts = [
-      if (heldPayment(paymentCode)) l10n.protectionMoneyHeld,
+      if (heldPayment(paymentCode)) paid ? l10n.protectionMoneyHeld : l10n.protectionMoneyHeldOncePaid,
       if (isDelivery) l10n.protectionPhotos,
     ];
     if (parts.isEmpty) return const SizedBox.shrink();

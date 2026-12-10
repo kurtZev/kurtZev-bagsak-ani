@@ -9291,6 +9291,10 @@ class AppLocalizationsFil extends AppLocalizations {
       'Bayad sa BagsakAni: hawak namin ang pera mo hanggang matanggap mo ang paninda.';
 
   @override
+  String get protectionMoneyHeldOncePaid =>
+      'Kapag nagbayad ka sa BagsakAni, hawak namin ang pera mo hanggang matanggap mo ang paninda.';
+
+  @override
   String get protectionPhotos => 'May litrato pag-abot sa iyo.';
 
   @override

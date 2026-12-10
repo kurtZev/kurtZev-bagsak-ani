@@ -552,7 +552,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                         ),
                         // What protects this order (only what is true for it).
                         const SizedBox(height: AppSpace.md),
-                        BuyerProtectionLine(paymentCode: order.paymentMethodCode, isDelivery: order.isDelivery),
+                        BuyerProtectionLine(
+                          paymentCode: order.paymentMethodCode,
+                          isDelivery: order.isDelivery,
+                          paid: order.status != OrderStatus.toPay && order.status != OrderStatus.cancelled,
+                        ),
                         // BUYER REVIEW — completed transactions only
                         if (order.status == OrderStatus.completed) ...[
                           const SizedBox(height: AppSpace.lg),

@@ -2457,6 +2457,7 @@
   "sukiOrderedTimes": "{count, plural, other{Naka-order ka na diri sing {count} ka beses.}}",
   "sukiOrdersToGo": "{count, plural, other{{count} pa ka order para mangin suki: mas manubo na ang bayad sang uma.}}",
   "protectionMoneyHeld": "Bayad paagi sa BagsakAni: ginakaptan namon ang imo kwarta tubtob nga mabaton mo ang baligya.",
+  "protectionMoneyHeldOncePaid": "Kon magbayad ka paagi sa BagsakAni, ginakaptan namon ang imo kwarta tubtob nga mabaton mo ang baligya.",
   "protectionPhotos": "May litrato pag-abot sa imo.",
   "reorder": "Mag-order liwat",
   "assistedStoreTitle": "Tindahan nga ginsugdan sang MAO",

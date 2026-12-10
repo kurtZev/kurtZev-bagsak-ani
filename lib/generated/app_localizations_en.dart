@@ -9243,6 +9243,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Paid through BagsakAni: your money is held until you receive the goods.';
 
   @override
+  String get protectionMoneyHeldOncePaid =>
+      'Once you pay through BagsakAni, your money is held until you receive the goods.';
+
+  @override
   String get protectionPhotos => 'A photo at hand-over.';
 
   @override

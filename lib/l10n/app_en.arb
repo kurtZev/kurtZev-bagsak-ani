@@ -4784,6 +4784,7 @@
     }
   },
   "protectionMoneyHeld": "Paid through BagsakAni: your money is held until you receive the goods.",
+  "protectionMoneyHeldOncePaid": "Once you pay through BagsakAni, your money is held until you receive the goods.",
   "protectionPhotos": "A photo at hand-over.",
   "reorder": "Reorder",
   "assistedStoreTitle": "Store started by the MAO",

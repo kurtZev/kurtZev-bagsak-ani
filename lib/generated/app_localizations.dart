@@ -15600,6 +15600,12 @@ abstract class AppLocalizations {
   /// **'Paid through BagsakAni: your money is held until you receive the goods.'**
   String get protectionMoneyHeld;
 
+  /// No description provided for @protectionMoneyHeldOncePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Once you pay through BagsakAni, your money is held until you receive the goods.'**
+  String get protectionMoneyHeldOncePaid;
+
   /// No description provided for @protectionPhotos.
   ///
   /// In en, this message translates to:
