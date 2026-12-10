@@ -77,6 +77,14 @@ def _base_body(order, seller, items):
             cod = subtotal + Decimal(str(own.get('fee') or '0'))
         else:
             cod = subtotal + (order.shipping_fee if single_seller else Decimal('0'))
+        # The cash is what her order says: this farm's part of the member /
+        # Senior discount comes off and of the buyer fee goes on (the rider
+        # took the full goods price from a Senior before, 2026-12-10 run).
+        goods = order.subtotal or Decimal('0')
+        share = (subtotal / goods) if goods > 0 else Decimal('1')
+        cents = Decimal('0.01')
+        cod -= ((order.member_discount_amount or Decimal('0')) * share).quantize(cents)
+        cod += ((order.buyer_platform_fee or Decimal('0')) * share).quantize(cents)
         # A reservation / pre-order deposit BagsakAni holds is not collected again.
         escrow = getattr(order, 'escrow', None) if hasattr(order, 'escrow') else None
         if escrow is not None and single_seller:

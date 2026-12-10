@@ -91,6 +91,19 @@ class BookingTests(DeliveryBase):
         body = fake.bodies('deliveries')[0]
         self.assertTrue(body['requirements']['cold_box'])
         self.assertEqual(body['cod_amount'], float(Decimal('900.00') + self.order.shipping_fee))
+
+    def test_cash_on_delivery_is_the_order_total_after_discount_and_buyer_fee(self):
+        # A Senior member's 5% and the buyer fee: the rider collects what her order says.
+        self.order.member_discount_amount = Decimal('45.00')
+        self.order.buyer_platform_fee = Decimal('10.00')
+        self.order.total_amount = self.order.subtotal - Decimal('45.00') + self.order.shipping_fee + Decimal('10.00')
+        self.order.save()
+        fake = FakeDelivery()
+        with mock.patch('delivery_link.client.requests.request', fake):
+            r = api(self.farmer.user).post(f'/api/delivery/orders/{self.order.pk}/book/', {'mode': 'OPEN_RIDER'})
+            self.assertEqual(r.status_code, 201, r.data)
+        body = fake.bodies('deliveries')[0]
+        self.assertEqual(Decimal(str(body['cod_amount'])), self.order.total_amount)
         self.assertEqual(body['requested_by'], f'bagsakani-user-{self.farmer.user_id}')
         self.assertNotIn('rider_id', body)
         self.assertEqual(fake.calls[0][3]['X-Partner-Key'], 'spd_test_key')
