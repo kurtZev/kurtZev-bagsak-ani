@@ -29,9 +29,23 @@
         if (location.hash.length > 1 || /[?&]app(=|&|$)/.test(location.search)) return;
         if (location.pathname.indexOf('/welcome') !== -1 || navigator.onLine === false) return;
         if (window.sessionStorage.getItem('bagsakani.landing.continued')) return;
+        window.bagsakaniLeaving = true;
         location.replace('welcome/');
       } catch (e) { /* storage blocked: just open the app */ }
     })();
+  </script>
+  <!-- Opening the app (not sent to welcome/ above): start downloading the app
+       code now, instead of after flutter_bootstrap.js has loaded and asked
+       for it. Added from script so a visitor on the way to welcome/ never
+       starts this 1.6 MB download. -->
+  <script>
+    if (!window.bagsakaniLeaving) {
+      var bagsakaniPreload = document.createElement('link');
+      bagsakaniPreload.rel = 'preload';
+      bagsakaniPreload.as = 'script';
+      bagsakaniPreload.href = 'main.dart.js';
+      document.head.appendChild(bagsakaniPreload);
+    }
   </script>
 
   <meta charset="UTF-8">
@@ -54,8 +68,49 @@
 
   <title>BagsakAni</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Loading screen: shown from the first moment instead of a blank page
+       while the app downloads (several seconds on a slow phone line), and
+       removed when the app draws its first frame. Colours: the app's page
+       background and leafy green (lib/theme/app_colors.dart, light). -->
+  <style>
+    html, body { margin: 0; background: #F3F9EE; }
+    #bagsakani-splash {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; background: #F3F9EE; color: #2F7A1F;
+      font: 600 18px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      transition: opacity .25s ease;
+    }
+    #bagsakani-splash img { width: 96px; height: 96px; border-radius: 22px; }
+    #bagsakani-splash .bar {
+      width: 140px; height: 4px; border-radius: 2px; overflow: hidden; background: #D3E6C4;
+    }
+    #bagsakani-splash .bar span {
+      display: block; width: 40%; height: 100%; border-radius: 2px; background: #2F7A1F;
+      animation: bagsakani-load 1.2s ease-in-out infinite;
+    }
+    #bagsakani-splash.done { opacity: 0; pointer-events: none; }
+    @keyframes bagsakani-load { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    @media (prefers-reduced-motion: reduce) {
+      #bagsakani-splash .bar span { animation: none; width: 100%; }
+    }
+  </style>
 </head>
 <body>
+  <div id="bagsakani-splash" role="progressbar" aria-label="Loading BagsakAni">
+    <img src="icons/Icon-192.png" alt="" fetchpriority="high">
+    <div>BagsakAni</div>
+    <div class="bar"><span></span></div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var splash = document.getElementById('bagsakani-splash');
+      if (!splash) return;
+      splash.classList.add('done');
+      setTimeout(function () { splash.remove(); }, 300);
+    }, { once: true });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
