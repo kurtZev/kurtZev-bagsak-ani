@@ -15869,6 +15869,12 @@ abstract class AppLocalizations {
   /// **'Thank you. BagsakAni staff are checking your payment.'**
   String get payToAccountChecking;
 
+  /// Shown after a farmer sends proof of his SmartPath Delivery subscription payment; SmartPath (not BagsakAni) checks it.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. SmartPath is checking your payment.'**
+  String get payToAccountCheckingSmartPath;
+
   /// No description provided for @farmerOwes.
   ///
   /// In en, this message translates to:
@@ -16010,7 +16016,7 @@ abstract class AppLocalizations {
   /// No description provided for @seatTitle.
   ///
   /// In en, this message translates to:
-  /// **'BagsakAni Delivery'**
+  /// **'SmartPath Delivery subscription'**
   String get seatTitle;
 
   /// No description provided for @seatPerk.
@@ -16238,7 +16244,7 @@ abstract class AppLocalizations {
   /// No description provided for @cfMyDeliveriesHelp.
   ///
   /// In en, this message translates to:
-  /// **'Accept your deliveries and set the time on the BagsakAni Delivery website.'**
+  /// **'Accept your deliveries and set the time on the SmartPath Delivery website.'**
   String get cfMyDeliveriesHelp;
 
   /// No description provided for @cfToAccept.
@@ -16874,7 +16880,7 @@ abstract class AppLocalizations {
   /// No description provided for @gDel2.
   ///
   /// In en, this message translates to:
-  /// **'Tap Open my deliveries. It opens the BagsakAni Delivery website, already signed in.'**
+  /// **'Tap Open my deliveries. It opens the SmartPath Delivery website, already signed in.'**
   String get gDel2;
 
   /// No description provided for @gDel3.

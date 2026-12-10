@@ -9491,6 +9491,10 @@ class AppLocalizationsHil extends AppLocalizations {
       'Salamat. Ginausisa sang BagsakAni ang bayad mo.';
 
   @override
+  String get payToAccountCheckingSmartPath =>
+      'Salamat. Ginausisa sang SmartPath ang bayad mo.';
+
+  @override
   String farmerOwes(String amount) {
     return 'May utang ka sa BagsakAni nga $amount halin sa cash nga baligya';
   }
@@ -9581,7 +9585,7 @@ class AppLocalizationsHil extends AppLocalizations {
   }
 
   @override
-  String get seatTitle => 'BagsakAni Delivery';
+  String get seatTitle => 'SmartPath Delivery subscription';
 
   @override
   String get seatPerk =>
@@ -9727,7 +9731,7 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get cfMyDeliveriesHelp =>
-      'Batuna ang imo mga delivery kag itakda ang oras sa BagsakAni Delivery website.';
+      'Batuna ang imo mga delivery kag itakda ang oras sa SmartPath Delivery website.';
 
   @override
   String cfToAccept(String count) {
@@ -10095,7 +10099,7 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get gDel2 =>
-      'I-tap ang Open my deliveries. Mabuksan ang website sang BagsakAni Delivery, naka-sign in na.';
+      'I-tap ang Open my deliveries. Mabuksan ang website sang SmartPath Delivery, naka-sign in na.';
 
   @override
   String get gDel3 =>

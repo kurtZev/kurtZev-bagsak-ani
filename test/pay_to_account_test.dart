@@ -84,6 +84,24 @@ void main() {
     expect(find.byKey(const ValueKey('pay-submit')), findsNothing);
   });
 
+  testWidgets('a sent SmartPath Delivery subscription receipt says SmartPath checks it', (tester) async {
+    await tester.pumpWidget(_app(PayToAccountScreen(
+        payment: Map<String, dynamic>.from(_payment)
+          ..['transfer_step'] = 'checking'
+          ..['checked_by'] = 'smartpath')));
+    await tester.pumpAndSettle();
+    expect(find.text('Thank you. SmartPath is checking your payment.'), findsOneWidget);
+    expect(find.textContaining('BagsakAni staff'), findsNothing);
+  });
+
+  testWidgets('the farmer card calls the seat the SmartPath Delivery subscription', (tester) async {
+    await tester.pumpWidget(_app(FarmerOwesCard(
+        repository: _FakePayments({'owed': '0.00', 'blocked': false, 'seat_fee': '300.00'}))));
+    await tester.pumpAndSettle();
+    expect(find.text('SmartPath Delivery subscription'), findsOneWidget);
+    expect(find.text('BagsakAni Delivery'), findsNothing);
+  });
+
   testWidgets('farmer sees what he owes and that cash orders are paused', (tester) async {
     await tester.pumpWidget(_app(FarmerOwesCard(
         repository: _FakePayments({'owed': '1100.00', 'blocked': true, 'seat_fee': '300.00'}))));

@@ -125,7 +125,11 @@ class _PayToAccountScreenState extends State<PayToAccountScreen> {
             ],
             const SizedBox(height: AppSpace.lg),
             if (checking)
-              Text(l10n.payToAccountChecking, key: const ValueKey('pay-checking'), style: text.titleMedium)
+              Text(
+                // A SmartPath Delivery subscription is checked by SmartPath, not BagsakAni.
+                _payment['checked_by'] == 'smartpath' ? l10n.payToAccountCheckingSmartPath : l10n.payToAccountChecking,
+                key: const ValueKey('pay-checking'),
+                style: text.titleMedium)
             else ...[
               // The label sits above the box: inside it, "Reference number on
               // your receipt" was cut short on a phone.

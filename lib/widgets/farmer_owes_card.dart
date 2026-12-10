@@ -10,7 +10,9 @@ import '../services/api_service.dart';
 
 /// What the farmer owes BagsakAni from cash sales (the 10% fee on cash he
 /// kept), whether his cash orders are paused, a Pay button, and one month of
-/// BagsakAni Delivery (free first month; a seat lists his products first).
+/// his SmartPath Delivery subscription (free first month; a seat lists his
+/// products first). The subscription is SmartPath's: he pays SmartPath
+/// directly and SmartPath checks the payment.
 class FarmerOwesCard extends StatefulWidget {
   const FarmerOwesCard({super.key, this.repository});
   final PaymentRepository? repository;
