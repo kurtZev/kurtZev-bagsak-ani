@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'seller_dashboard_screen.dart';
 import 'seller_orders_screen.dart';
 import 'seller_profile_screen.dart';
 import 'seller_shop_map_screen.dart';
@@ -41,10 +42,11 @@ class SellerBottomNav extends StatelessWidget {
       // Anita AI: in the bar, so she never covers a button on the dashboard.
       trailing: const AiAssistantButton(sellerMode: true, dimension: 44),
       items: [
+        // "My harvest", the same name and picture as on the one home.
         AppNavItem(
-          icon: Icons.dashboard_outlined,
-          activeIcon: Icons.dashboard_rounded,
-          label: l10n.dashboard,
+          icon: Icons.inventory_2_outlined,
+          activeIcon: Icons.inventory_2_rounded,
+          label: l10n.simpleHomeHarvest,
         ),
         AppNavItem(
           icon: Icons.receipt_long_outlined,
@@ -67,6 +69,16 @@ class SellerBottomNav extends StatelessWidget {
   }
 }
 
+/// The route name every push of the seller dashboard carries, so the
+/// My harvest tab can find it again.
+const String kSellerDashboardRoute = 'seller-dashboard';
+
+/// The seller dashboard as a route the My harvest tab can return to.
+Route<void> sellerDashboardRoute() => MaterialPageRoute<void>(
+      settings: const RouteSettings(name: kSellerDashboardRoute),
+      builder: (_) => const SellerDashboardScreen(),
+    );
+
 /// Opens a seller destination from any seller screen other than the
 /// dashboard. Dashboard returns to the root seller dashboard route.
 void openSellerTab(
@@ -77,7 +89,16 @@ void openSellerTab(
   if (tab == from) return;
 
   if (tab == SellerNavTab.dashboard) {
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    // Back to the dashboard under this screen. The one home (Sell / Buy) is
+    // usually the first route, so "pop to the first route" used to land
+    // there instead of on My harvest.
+    final navigator = Navigator.of(context);
+    var found = false;
+    navigator.popUntil((route) {
+      if (route.settings.name == kSellerDashboardRoute) found = true;
+      return found || route.isFirst;
+    });
+    if (!found) navigator.pushReplacement(sellerDashboardRoute());
     return;
   }
 

@@ -12,7 +12,6 @@ import '../../utils/seller_agreement_gate.dart';
 import 'package:flutter/material.dart';
 import '../../config/feature_flags.dart';
 
-import '../simple/simple_home_screen.dart';
 import '../../services/read_aloud/read_aloud_service.dart';
 import '../../widgets/read_aloud_button.dart';
 import 'package:flutter/scheduler.dart';
@@ -58,6 +57,7 @@ import 'package:bagsak_ani/widgets/confirm_dialog.dart';
 import 'package:bagsak_ani/widgets/section_header.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/start_home_button.dart';
 class SellerDashboardScreen extends StatefulWidget {
   const SellerDashboardScreen({super.key});
 
@@ -655,8 +655,8 @@ _buildWelcomeCard(context),
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
               children: [
                 _sidebarItem(
-                  icon: Icons.dashboard_rounded,
-                  label: l10n.dashboard,
+                  icon: Icons.inventory_2_rounded,
+                  label: l10n.simpleHomeHarvest,
                   isActive: true,
                   onTap: () {},
                 ),
@@ -809,14 +809,14 @@ _buildWelcomeCard(context),
           // else does, so a narrow tablet never pushes the actions off-screen.
           Expanded(
             child: Text(
-              l10n.dashboard,
+              l10n.simpleHomeHarvest,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.text.titleLarge,
             ),
           ),
           SizedBox(width: AppSpace.md),
-          _buildSwitchToBuyerButton(context, fontSize: AppTextSize.body),
+          const StartHomeButton(),
           SizedBox(width: AppSpace.sm),
           ReadAloudButton(parts: _speech),
           _buildChatButton(context),
@@ -903,35 +903,7 @@ _buildWelcomeCard(context),
         PhrasePart('dashboard.help', (s) => s.sellerDashboardSpoken),
       ];
 
-  Widget _buildSwitchToBuyerButton(BuildContext context, {double fontSize = 11}) {
-    final auth = context.read<AuthProvider>();
-    return PressScale(child: OutlinedButton.icon(
-      onPressed: () async {
-        await auth.switchMode('buyer');
-        if (context.mounted) {
-          // Back to the one home (Sell / Buy), not the old buyer feed.
-          Navigator.pushAndRemoveUntil(
-            context,
-            FadeScalePageRoute(builder: (_) => const SimpleHomeScreen()),
-            (route) => false,
-          );
-        }
-      },
-      icon: const Icon(Icons.swap_horiz_rounded, size: 22),
-      label: Text(
-        l10n.buyerMode,
-        style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold),
-      ),
-      style: OutlinedButton.styleFrom(
-        side: BorderSide(color: AppColors.primaryGreen, width: 1.5),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
-        minimumSize: const Size(48, 44),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-        ),
-      ),
-    ));
-  }
+
 
   /// Bell with the real unread count (the old dot was always shown).
   Widget _buildNotificationButton(BuildContext context) {
@@ -986,7 +958,7 @@ _buildWelcomeCard(context),
     // NoBreakText: at large text "Dashboard" shrinks a little rather than
     // splitting into "Dashboa / rd".
     final titleBlock = NoBreakText(
-      l10n.dashboard,
+      l10n.simpleHomeHarvest,
       style: TextStyle(
         fontSize: AppTextSize.headline,
         fontWeight: FontWeight.bold,
@@ -1004,7 +976,7 @@ _buildWelcomeCard(context),
             alignment: WrapAlignment.start,
             children: [
               titleBlock,
-              _buildSwitchToBuyerButton(context),
+              const StartHomeButton(),
             ],
           ),
         ),

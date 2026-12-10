@@ -14,6 +14,7 @@ import '../profile/profile_screen.dart';
 import '../seller/become_a_seller_screen.dart';
 import '../seller/seller_application_status_screen.dart';
 import '../seller/seller_dashboard_screen.dart';
+import '../seller/seller_navigation.dart';
 import 'quick_sell_screen.dart';
 import 'what_i_need_screen.dart';
 
@@ -28,7 +29,11 @@ class SimpleHomeScreen extends StatelessWidget {
 
   void _open(BuildContext context, Widget screen) {
     if (opener != null) return opener!(context, screen);
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+    Navigator.of(context).push(MaterialPageRoute(
+      // My harvest's tab finds the dashboard again by this name.
+      settings: screen is SellerDashboardScreen ? const RouteSettings(name: kSellerDashboardRoute) : null,
+      builder: (_) => screen,
+    ));
   }
 
   /// Where Sell and My harvest lead for this account: an approved seller
@@ -108,8 +113,11 @@ class SimpleHomeScreen extends StatelessWidget {
                     key: const ValueKey('home-buy'),
                     icon: Icons.shopping_basket_rounded,
                     label: l10n.simpleHomeBuy,
-                    color: AppColors.warning,
-                    foreground: AppColors.onStatus,
+                    // Amber is only for warnings (owner 2026-12-10): Buy is
+                    // the light leaf tint, Sell the leafy green.
+                    color: AppColors.elevatedSurface,
+                    foreground: AppColors.primaryGreen,
+                    outline: AppColors.lightAccent,
                     onTap: () => _openBuyer(context, const HomeScreen()),
                   ),
                 ),
@@ -123,6 +131,9 @@ class SimpleHomeScreen extends StatelessWidget {
               hint: l10n.simpleHomeNeedHint,
               onTap: () => _openBuyer(context, const WhatINeedScreen()),
             ),
+            // My harvest only once there is a farm (or an application) to
+            // show; before that, Sell is the one way in.
+            if (auth.isSeller || auth.hasSellerApplication) ...[
             const SizedBox(height: 10),
             _Entry(
               key: const ValueKey('home-harvest'),
@@ -131,6 +142,7 @@ class SimpleHomeScreen extends StatelessWidget {
               hint: l10n.simpleHomeHarvestHint,
               onTap: () => _openSeller(context, const SellerDashboardScreen()),
             ),
+            ],
             const SizedBox(height: 10),
             Row(
               children: [
@@ -167,12 +179,14 @@ class _BigChoice extends StatelessWidget {
     required this.label,
     required this.color,
     required this.foreground,
+    this.outline,
     required this.onTap,
   });
   final IconData icon;
   final String label;
   final Color color;
   final Color foreground;
+  final Color? outline;
   final VoidCallback onTap;
 
   @override
@@ -186,6 +200,7 @@ class _BigChoice extends StatelessWidget {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
+          side: outline == null ? BorderSide.none : BorderSide(color: outline!, width: 2),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),

@@ -47,7 +47,7 @@ void main() {
         (tester) async {
       await pumpBuyer(tester, const HomeScreen());
 
-      for (final label in ['Home', 'Map', 'Orders', 'Profile']) {
+      for (final label in ['Buy', 'Orders', 'Map', 'Profile']) {
         expect(find.byKey(ValueKey('buyer-nav-$label')), findsOneWidget,
             reason: '$label should stay in the bottom bar');
       }

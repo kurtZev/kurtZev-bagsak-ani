@@ -665,13 +665,13 @@ void main() {
       for (final key in const ['top-nav-cart', 'top-nav-messages', 'top-nav-notifications']) {
         expect(find.byKey(ValueKey(key)), findsOneWidget);
       }
-      for (final label in const ['Home', 'Map', 'Orders', 'Profile']) {
+      for (final label in const ['Buy', 'Orders', 'Map', 'Profile']) {
         expect(find.byKey(ValueKey('buyer-nav-$label')), findsOneWidget);
       }
       // In the bar's row, below every scrolling list: it can never cover an
       // Add to cart button, however far she scrolls.
       final button = tester.getRect(find.byKey(AiAssistantButton.buttonKey));
-      final nav = tester.getRect(find.byKey(const ValueKey('buyer-nav-Home')));
+      final nav = tester.getRect(find.byKey(const ValueKey('buyer-nav-Buy')));
       expect(button.center.dy, closeTo(nav.center.dy, nav.height / 2));
       // The visible content area ends above the bar (inner lists are clipped by it).
       final content = tester.getRect(find.byType(RefreshIndicator).first);

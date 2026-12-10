@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:bagsak_ani/theme/theme_controller.dart';
 import 'package:bagsak_ani/widgets/skeleton/skeleton_layouts.dart';
 import 'package:flutter/material.dart';
+import 'package:bagsak_ani/screens/simple/simple_home_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -277,8 +278,10 @@ void main() {
       }
     });
 
-    testWidgets('exposes exactly one Switch Mode control per layout',
+    testWidgets('exposes exactly one Home control per layout',
         (tester) async {
+      // Owner 2026-12-10: "Buyer Mode" became Home (back to Sell / Buy), the
+      // same button the Buy screen has.
       for (final width in kTestWidths) {
         await pumpAtWidth(
           tester,
@@ -286,39 +289,27 @@ void main() {
           width: width,
         );
 
-        expect(
-          find.text('Buyer Mode'),
-          findsOneWidget,
-          reason: 'expected a single mode switch at ${width}px',
-        );
-        expect(
-          find.text('Switch to Buyer Mode'),
-          findsNothing,
-          reason: 'the duplicate switch card is gone (${width}px)',
-        );
-        expect(find.byIcon(Icons.swap_horiz_rounded), findsOneWidget,
-            reason: 'only one switch control at ${width}px');
+        expect(find.byKey(const ValueKey('start-home')), findsOneWidget,
+            reason: 'expected a single Home control at ${width}px');
+        expect(find.text('Buyer Mode'), findsNothing, reason: '${width}px');
+        expect(find.byIcon(Icons.swap_horiz_rounded), findsNothing,
+            reason: 'no mode switch next to Home at ${width}px');
         expect(tester.takeException(), isNull);
       }
     });
 
-    testWidgets('the remaining Switch Mode control is tappable', (tester) async {
+    testWidgets('the Home control opens the one home', (tester) async {
       await pumpAtWidth(
         tester,
         hostApp(const SellerDashboardScreen()),
         width: 360,
       );
 
-      final button = find.ancestor(
-        of: find.text('Buyer Mode'),
-        matching: find.byType(OutlinedButton),
-      );
-      expect(button, findsOneWidget);
-      expect(
-        tester.widget<OutlinedButton>(button).onPressed,
-        isNotNull,
-        reason: 'the surviving switch must still be wired up',
-      );
+      await tester.tap(find.byKey(const ValueKey('start-home')));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.byType(SimpleHomeScreen), findsOneWidget);
     });
   });
 

@@ -10,6 +10,8 @@ import '../../widgets/motion.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/dates.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
+import 'seller_navigation.dart';
 /// The signed-in user's seller application, exactly as the backend reports it
 /// (GET /api/seller/application-status/). Nothing here is guessed: if the
 /// request fails the screen says so and offers Try again.
@@ -89,11 +91,7 @@ class _SellerApplicationStatusScreenState
                   ),
                   child: Row(
                     children: [
-                      IconButton(
-                        tooltip: l10n.back,
-                        onPressed: () => Navigator.maybePop(context),
-                        icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
-                      ),
+                      const AppBackButton(),
                       SizedBox(width: AppSpace.xs),
                       Expanded(
                         child: Text(
@@ -284,7 +282,9 @@ class _SellerApplicationStatusScreenState
             if (!mounted) return;
             Navigator.pushReplacement(
               context,
-              FadeScalePageRoute(builder: (_) => const SellerDashboardScreen()),
+              FadeScalePageRoute(
+                    settings: const RouteSettings(name: kSellerDashboardRoute),
+                    builder: (_) => const SellerDashboardScreen()),
             );
           },
           icon: const Icon(Icons.storefront_rounded),

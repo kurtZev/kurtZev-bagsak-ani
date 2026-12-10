@@ -358,7 +358,7 @@ void main() {
 
       final mapNav = find.byKey(const ValueKey('buyer-nav-Map'));
       expect(mapNav, findsOneWidget);
-      for (final label in ['Home', 'Orders', 'Profile']) {
+      for (final label in ['Buy', 'Orders', 'Profile']) {
         expect(find.byKey(ValueKey('buyer-nav-$label')), findsOneWidget);
       }
       // Cart and Messages moved to the top bar, so they are gone from the

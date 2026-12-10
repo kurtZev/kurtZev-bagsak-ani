@@ -311,7 +311,7 @@ void main() {
 
         final nav = find.byKey(const ValueKey('seller-bottom-nav'));
         expect(nav, findsOneWidget, reason: '${width}px');
-        for (final label in ['Dashboard', 'Orders', 'Map', 'Profile']) {
+        for (final label in ['My harvest', 'Orders', 'Map', 'Profile']) {
           expect(
             find.descendant(of: nav, matching: find.text(label)),
             findsOneWidget,

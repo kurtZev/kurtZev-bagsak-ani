@@ -1,4 +1,3 @@
-import '../../widgets/no_break_text.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 
@@ -45,6 +44,8 @@ import 'package:bagsak_ani/widgets/section_header.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../seller/seller_navigation.dart';
+import '../../widgets/start_home_button.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -584,33 +585,17 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // HEADER — greeting, then Cart, Messages and Notifications. With
-        // large text (older eyes) the icons go on top and the greeting gets
-        // the whole width, instead of "Kamu/sta, L…".
-        if (MediaQuery.textScalerOf(context).scale(10) > 13) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              ReadAloudButton(
-                parts: () => [
-                  TextPart(l10n.hello(greetingName)),
-                  PhrasePart('buy.help', (s) => s.buyHomeSpoken),
-                ],
-              ),
-              const TopNavActions(cartTourId: 'buyer-cart'),
-            ],
-          ),
-          NoBreakText(l10n.hello(greetingName), style: context.text.titleLarge),
-        ] else
-        Row(
+        // HEADER — Home (back to Sell / Buy), then Read to me, Cart,
+        // Messages and Notifications. The one home already greets by name,
+        // so the name is only spoken here, not printed a second time.
+        LayoutBuilder(builder: (context, box) => Row(
           children: [
-            Expanded(
-              child: NoBreakText(
-                l10n.hello(greetingName),
-                style: context.text.titleLarge,
-              ),
+            // With its label while it fits next to the four buttons; just
+            // the house on a narrow phone or with large text.
+            StartHomeButton(
+              compact: box.maxWidth < 344 || MediaQuery.textScalerOf(context).scale(10) > 13,
             ),
-            SizedBox(width: AppSpace.sm),
+            const Spacer(),
             ReadAloudButton(
               parts: () => [
                 TextPart(l10n.hello(greetingName)),
@@ -619,7 +604,7 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
             ),
             const TopNavActions(cartTourId: 'buyer-cart'),
           ],
-        ),
+        )),
 
         SizedBox(height: AppSpace.lg),
 
@@ -641,7 +626,9 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
               if (mounted) {
                 Navigator.pushReplacement(
                   context,
-                  FadeScalePageRoute(builder: (_) => const SellerDashboardScreen()),
+                  FadeScalePageRoute(
+                    settings: const RouteSettings(name: kSellerDashboardRoute),
+                    builder: (_) => const SellerDashboardScreen()),
                 );
               }
             },
@@ -1262,7 +1249,7 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
   }
 
   // BOTTOM NAVIGATION
-  // Home | Map | Orders | Profile. Cart and Messages live in the top bar,
+  // Buy | Orders | Map | Profile. Cart and Messages live in the top bar,
   // and Categories stays one tap away from the Home tab's category row.
   Widget _buildBottomNav(Color primary) {
     // One navigation bar for every buyer tab (Home and Map included), so
@@ -1270,7 +1257,7 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
     // the same bar Seller mode uses, with buyer destinations.
     final int? selected = switch (_selectedIndex) {
       _homeTab || _categoriesTab => 0,
-      _mapTab => 1,
+      _mapTab => 2,
       _profileTab => 3,
       _ => null,
     };
@@ -1280,13 +1267,19 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
       // Anita AI: in the bar, so she never covers an Add to cart button.
       trailing: const AiAssistantButton(dimension: 44),
       items: [
-        AppNavItem(icon: Icons.home_outlined, activeIcon: Icons.home, label: l10n.home),
-        AppNavItem(icon: Icons.map_outlined, activeIcon: Icons.map, label: l10n.map),
+        // "Buy", the same name and picture as on the one home; the bar has
+        // the same order as the seller's (first tab, Orders, Map, Profile).
+        AppNavItem(
+          icon: Icons.shopping_basket_outlined,
+          activeIcon: Icons.shopping_basket_rounded,
+          label: l10n.simpleHomeBuy,
+        ),
         AppNavItem(
           icon: Icons.receipt_long_outlined,
           activeIcon: Icons.receipt_long,
           label: l10n.orders,
         ),
+        AppNavItem(icon: Icons.map_outlined, activeIcon: Icons.map, label: l10n.map),
         AppNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: l10n.profile),
       ],
       onTap: (index) {
@@ -1294,12 +1287,12 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
           case 0:
             setState(() => _selectedIndex = _homeTab);
           case 1:
-            setState(() => _selectedIndex = _mapTab);
-          case 2:
             Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const OrdersScreen()),
             );
+          case 2:
+            setState(() => _selectedIndex = _mapTab);
           case 3:
             setState(() => _selectedIndex = _profileTab);
         }

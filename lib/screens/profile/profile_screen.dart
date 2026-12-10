@@ -32,6 +32,8 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
+import '../seller/seller_navigation.dart';
 // ============================================================
 // PROFILE DATA
 // ============================================================
@@ -404,7 +406,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               if (context.mounted) {
                                 Navigator.pushReplacement(
                                   context,
-                                  FadeScalePageRoute(builder: (_) => const SellerDashboardScreen()),
+                                  FadeScalePageRoute(
+                    settings: const RouteSettings(name: kSellerDashboardRoute),
+                    builder: (_) => const SellerDashboardScreen()),
                                 );
                               }
                             },
@@ -961,15 +965,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                   // ==================================================
                   Row(
                     children: [
-                      IconButton(
-                        onPressed: isSaving ? null : widget.onBack,
-                        tooltip: l10n.back,
-                        icon: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.primaryGreen,
-                          size: 26,
-                        ),
-                      ),
+                      AppBackButton(enabled: !isSaving, onPressed: widget.onBack),
 
                       const SizedBox(width: AppSpace.xs),
 
