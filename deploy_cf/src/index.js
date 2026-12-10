@@ -2,7 +2,7 @@
 // One Django container (daphne, HTTP + WebSocket chat) behind this Worker.
 // Every string binding (vars + secrets) is handed to the container as an
 // environment variable, so Django reads them exactly as it did on Render.
-import { Container, getContainer } from '@cloudflare/containers';
+import { Container } from '@cloudflare/containers';
 
 export class Backend extends Container {
   defaultPort = 8080;
@@ -37,9 +37,16 @@ export class Backend extends Container {
   }
 }
 
-const backend = (env) => getContainer(env.BACKEND, 'main');
+// Which copy serves. A Durable Object, and the container started for it,
+// are placed when the name is first used; the hint asks for Southeast Asia,
+// next to the database (Supabase ap-southeast-1). See where a copy runs with
+// `wrangler containers instances <app id>` (LOCATION column).
+const PLACEMENT = { locationHint: 'apac-se' };
+const MAIN = 'sg-main';
+const named = (env, name) => env.BACKEND.get(env.BACKEND.idFromName(name), PLACEMENT);
+const backend = (env) => named(env, MAIN);
 
-// Live chat (WebSocket + its REST calls) and timed jobs always use 'main':
+// Live chat (WebSocket + its REST calls) and timed jobs always use MAIN:
 // without Redis, a chat message only reaches people connected to the same
 // copy. Everything else may spread over BACKEND_INSTANCES copies (default 1,
 // i.e. exactly as before). Raise it together with max_instances in
@@ -49,7 +56,7 @@ const backendFor = (env, pathname) => {
   const copies = Math.max(1, parseInt(env.BACKEND_INSTANCES || '1', 10) || 1);
   if (copies === 1 || PINNED.some((p) => pathname.startsWith(p))) return backend(env);
   const pick = Math.floor(Math.random() * copies);
-  return getContainer(env.BACKEND, pick === 0 ? 'main' : `web-${pick}`);
+  return named(env, pick === 0 ? MAIN : `sg-web-${pick}`);
 };
 
 // Cron expression (UTC) -> Django job in config/cron.py.
