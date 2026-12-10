@@ -200,8 +200,10 @@ def trip_quote(seller, lat, lng, kg=0):
         out['message'] = exc.message
         return out
     if data.get('delivery_possible') is False:
-        out['reason'] = str(data.get('reason') or data.get('delivery_impossible_reason') or 'no_rider')[:60]
-        out['message'] = str(data.get('message') or '')[:200]
+        # Delivery answers a sentence ("No delivery group serves this pickup
+        # point yet, ..."), not a code: the code is ours, the sentence is shown.
+        out['reason'] = 'no_rider'
+        out['message'] = str(data.get('reason') or data.get('message') or '')[:200]
         cache.set(key, out, QUOTE_CACHE_SECONDS)
         return out
     fee = _money(data.get('quoted_fare'))

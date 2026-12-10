@@ -63,7 +63,9 @@ class FakeDelivery:
                     'seats_used': 0}
         if path == 'quote':
             if not self.possible:
-                return {'delivery_possible': False, 'reason': 'no_rider'}
+                return {'delivery_possible': False, 'handled_by': {'kind': 'none'}, 'reason': (
+                    'No delivery group serves this pickup point yet, and the seller has no own-vehicle seat. '
+                    'The buyer can pick up.')}
             return {'quoted_fare': self.fare, 'distance_km': 6.2, 'delivery_day': self.day,
                     'handled_by': self.handled_by, 'riders': []}
         if path == 'deliveries':
@@ -184,6 +186,7 @@ class CheckoutPriceTests(ConfirmFirstTestCase):
         o = self.options()
         self.assertFalse(o['deliver']['available'])
         self.assertEqual(o['deliver']['reason'], 'no_rider')
+        self.assertTrue(o['deliver']['message'].startswith('No delivery group serves this pickup point'))
         r = self.checkout()
         self.assertEqual(r.status_code, 400)
         self.assertEqual(Order.objects.count(), 0)
