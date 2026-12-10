@@ -81,6 +81,32 @@ def cancel(delivery_id, reason, fleet='farmer'):
     return _call('POST', f'deliveries/{int(delivery_id)}/cancel', {'reason': reason}, fleet=fleet)
 
 
+def confirm(delivery_id, body, fleet='farmer'):
+    """Accept a confirm-first job: {requested_by, scheduled_for, deliver_by, rider_id}."""
+    return _call('POST', f'deliveries/{int(delivery_id)}/confirm', body, fleet=fleet)
+
+
+def not_available(delivery_id, requested_by, reason='', fleet='farmer'):
+    return _call('POST', f'deliveries/{int(delivery_id)}/not-available',
+                 {'requested_by': requested_by, 'reason': reason}, fleet=fleet)
+
+
+def release(delivery_id, fleet='farmer'):
+    """The buyer paid: the job may go to its rider now."""
+    return _call('POST', f'deliveries/{int(delivery_id)}/release', {}, fleet=fleet)
+
+
+def login_link(external_id, fleet='farmer'):
+    """
+    A one-time sign-in link to the Delivery website for this requester (a
+    farmer with his own-vehicle seat): {url, expires_at}. One Delivery website
+    for every subscriber (owner 2026-12-10); BagsakAni has no accept screen.
+    """
+    from urllib.parse import quote as _q
+
+    return _call('POST', f'requesters/{_q(str(external_id), safe="")}/login-link', {}, fleet=fleet)
+
+
 def get(delivery_id, fleet='farmer'):
     return _call('GET', f'deliveries/{int(delivery_id)}', fleet=fleet)
 

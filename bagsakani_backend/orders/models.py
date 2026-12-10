@@ -2,6 +2,7 @@ import uuid
 from decimal import Decimal
 from django.db import models
 from django.conf import settings
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from products.models import Product
 from sellers.models import SellerProfile
@@ -90,6 +91,13 @@ class Order(models.Model):
     women_status = models.CharField(max_length=20, blank=True, default='')
     women_delivery_status = models.CharField(max_length=30, blank=True, default='')
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    # Confirm first (owner 2026-12-10): True while a farm's delivery waits for
+    # a coordinator (or the farmer) to accept it. Nothing can be paid then, so
+    # nothing needs refunding if delivery turns out not to be available.
+    awaiting_delivery = models.BooleanField(default=False, db_default=False, db_index=True)
+    # When paying became possible; the pay-in-time clock runs from here, not
+    # from created_at. Set by save() for every order not awaiting delivery.
+    payable_since = models.DateTimeField(null=True, blank=True)
 
     # Delivery & Contact
     recipient_name = models.CharField(max_length=255, blank=True, default='')
@@ -167,7 +175,18 @@ class Order(models.Model):
         update_fields = kwargs.get('update_fields')
         if update_fields is not None and 'status' in update_fields and 'completed_at' not in update_fields:
             kwargs['update_fields'] = list(update_fields) + ['completed_at']
+        if not self.awaiting_delivery and self.payable_since is None:
+            from django.utils import timezone
+            self.payable_since = self.created_at or timezone.now()
+            update_fields = kwargs.get('update_fields')
+            if update_fields is not None and 'payable_since' not in update_fields:
+                kwargs['update_fields'] = list(update_fields) + ['payable_since']
         super().save(*args, **kwargs)
+
+    @property
+    def pay_clock_start(self):
+        """When the pay-in-time clock started (orders before confirm-first: created_at)."""
+        return self.payable_since or self.created_at
 
 
 class OrderItem(models.Model):
@@ -347,3 +366,42 @@ class MeetupLocation(models.Model):
             self.stop_sharing(save=save and self.pk is not None)
             return True
         return False
+
+
+class OrderEvent(models.Model):
+    """
+    One step in an order's life, for the history staff and SmartPath support
+    read (owner 2026-12-10): order steps, payment, every delivery hold and
+    status change, with the time and who did it. Write-only from code; never
+    edited or deleted.
+    """
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='events')
+    at = models.DateTimeField(default=timezone.now, db_index=True)
+    # Short machine word: placed, delivery_booked, delivery_accepted,
+    # delivery_not_available, farm_to_pickup, pay_open, proof_sent, paid,
+    # released, rider_<status>, cancelled, delivery_fee_refunded, override.
+    kind = models.CharField(max_length=40, db_index=True)
+    text = models.CharField(max_length=300)
+    reason = models.CharField(max_length=300, blank=True, default='')
+    by_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name='+')
+    # Who, in words, when there is no user: "BagsakAni Delivery", "System".
+    by_label = models.CharField(max_length=80, blank=True, default='')
+    seller = models.ForeignKey('sellers.SellerProfile', on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name='+')
+    delivery_id = models.BigIntegerField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['at', 'id']
+        indexes = [models.Index(fields=['order', 'at'])]
+
+    def __str__(self):
+        return f'{self.order_id} {self.kind} @ {self.at:%Y-%m-%d %H:%M}'
+
+    @property
+    def who(self):
+        if self.by_user_id:
+            u = self.by_user
+            return (getattr(u, 'name', '') or getattr(u, 'email', '') or f'user {self.by_user_id}')
+        return self.by_label or 'System'

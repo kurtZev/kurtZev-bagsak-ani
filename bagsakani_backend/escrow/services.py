@@ -130,13 +130,22 @@ def ensure_order_checkout(order, now=None):
         raise EscrowError('This order is paid in cash.')
     if order.status != Order.Status.TO_PAY:
         raise EscrowError('This order is not waiting for payment.')
+    if order.awaiting_delivery:
+        # Confirm first (owner 2026-12-10): she pays once she sees the
+        # delivery time and price; nothing to refund if it is not available.
+        raise EscrowError('Waiting for the delivery to be confirmed. You can pay once it is accepted.')
+    due = amount_due(order)
     existing = _pending_payment(order=order, purpose=Payment.Purpose.ORDER)
     if existing is not None:
-        return existing
+        if existing.amount == due or existing.proof_submitted_at or existing.proof_reference:
+            return existing
+        # The total changed (a farm became pick up): open a new one for the right amount.
+        existing.status = Payment.Status.CANCELLED
+        existing.note = 'The total changed; a new payment was opened.'
+        existing.save(update_fields=['status', 'note', 'updated_at'])
     if not online_available():
         raise client.PaymentUnavailable()
     ensure_order_escrow(order)
-    due = amount_due(order)
     if due <= 0:
         mark_order_paid_from_deposits(order)
         return None
@@ -144,7 +153,7 @@ def ensure_order_checkout(order, now=None):
     provider = _provider()
     minutes = cfg.online_payment_minutes if provider == Payment.Provider.PAYMONGO else cfg.transfer_payment_minutes
     payment = _new_payment(purpose=Payment.Purpose.ORDER, buyer=order.user, order=order, amount=due,
-                           provider=provider, expires_at=order.created_at + timedelta(minutes=minutes))
+                           provider=provider, expires_at=order.pay_clock_start + timedelta(minutes=minutes))
     try:
         return _start(payment, f'BagsakAni order {order.order_number}',
                       f'Order {order.order_number}. BagsakAni keeps the money until you receive it.',
@@ -263,6 +272,12 @@ def _order_now_paid(order):
     order.status = Order.Status.PREORDER if order.is_preorder else Order.Status.TO_SHIP
     order.save(update_fields=['status', 'updated_at'])
     transaction.on_commit(lambda: announce_order(order))
+    # Confirm first: the accepted deliveries go to their riders now.
+    from delivery_link import flow
+
+    flow.log(order, 'paid', f'Payment confirmed: P{order.total_amount:,.2f}.')
+    order_pk = order.pk
+    transaction.on_commit(lambda: flow.after_paid(order_pk))
 
 
 def mark_order_paid_from_deposits(order):
@@ -685,15 +700,20 @@ def expire_unpaid_orders(now=None):
     shortest = min(cfg.online_payment_minutes, cfg.transfer_payment_minutes)
     cutoff = now - timedelta(minutes=shortest)
     n = 0
-    for order in Order.objects.filter(status=Order.Status.TO_PAY, payment_method=Order.PaymentMethod.ONLINE,
-                                      created_at__lte=cutoff):
+    from django.db.models import Q
+
+    # The clock starts when she can pay (confirm first: when every delivery is
+    # decided), not when the order was placed.
+    for order in Order.objects.filter(
+            Q(payable_since__lte=cutoff) | Q(payable_since__isnull=True, created_at__lte=cutoff),
+            status=Order.Status.TO_PAY, payment_method=Order.PaymentMethod.ONLINE, awaiting_delivery=False):
         pending = list(Payment.objects.filter(order=order, status=Payment.Status.PENDING))
         if any(p.proof_submitted_at for p in pending):
             continue  # a receipt is with staff: they confirm or reject it, never the clock
         manual = any(p.provider == Payment.Provider.MANUAL for p in pending) or (
             not pending and not client.is_configured())
         limit = cfg.transfer_payment_minutes if manual else cfg.online_payment_minutes
-        if order.created_at > now - timedelta(minutes=limit):
+        if order.pay_clock_start > now - timedelta(minutes=limit):
             continue
         for p in pending:
             refresh_from_provider(p)

@@ -50,4 +50,10 @@ def cancel(order, by, give_back=True):
         order.save(update_fields=['status', 'cancelled_by', 'updated_at'])
         if give_back:
             restock(order)
+        from delivery_link import flow
+
+        flow.log(order, 'cancelled', f'Order cancelled ({order.get_cancelled_by_display() or by}).')
+        order_pk = order.pk
+        # Its waiting deliveries end too (confirm first: nothing was riding yet).
+        transaction.on_commit(lambda: flow.cancel_order_jobs(order_pk))
     return order

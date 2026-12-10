@@ -103,7 +103,144 @@ def _base_body(order, seller, items):
     return body
 
 
+def _trip_package(kg):
+    kg = float(kg or 0)
+    vehicle = 'car' if kg > 100 else 'tricycle' if kg > 20 else 'motorcycle'
+    size = 'small' if kg <= 5 else 'medium' if kg <= 20 else 'large' if kg <= 50 else 'xl'
+    out = {'package_size': size, 'vehicle_class': vehicle}
+    if kg > 0:
+        out['package_weight_kg'] = round(kg, 2)
+    return out
+
+
+def _money(value):
+    try:
+        v = Decimal(str(value)).quantize(Decimal('0.01'))
+    except Exception:  # noqa: BLE001 -- a missing or odd price is "no price"
+        return None
+    return v if v > 0 else None
+
+
+def delivered_by(data, own_rider_id=None):
+    """
+    Who Delivery routed this farm's trip to (owner 2026-12-10: Delivery
+    decides): the farmer himself (own-vehicle seat) or the nearest SmartPath
+    Women group covering the farm. Returns {kind: farmer|group|rider, name}.
+    """
+    raw = data.get('delivered_by') or data.get('route') or {}
+    if isinstance(raw, str):
+        raw = {'kind': raw}
+    kind = str(raw.get('kind') or raw.get('type') or '').lower()
+    name = str(raw.get('name') or raw.get('group_name') or '')[:80]
+    if kind in ('farmer', 'own', 'own_vehicle', 'self', 'self_delivery'):
+        return {'kind': 'farmer', 'name': ''}
+    if kind in ('group', 'women_group', 'women'):
+        return {'kind': 'group', 'name': name}
+    if own_rider_id:
+        return {'kind': 'farmer', 'name': ''}
+    return {'kind': 'rider', 'name': name}
+
+
+QUOTE_CACHE_SECONDS = 120
+
+
+def trip_quote(seller, lat, lng, kg=0):
+    """
+    The price of one farm's goods from the farmer's pickup pin to the buyer's
+    pin, computed by BagsakAni Delivery (owner 2026-12-10: every trip has its
+    computed price; nothing is ever free except picking it up yourself).
+
+    Returns {available, reason, fee (as soon as possible), day: {fee, slots} |
+    None, own_rider_id, km, delivered_by}. A price of 0 or none is "no price",
+    never free. Delivery decides who goes (the farmer with his own-vehicle
+    seat, else the nearest Women group covering the farm); when nobody can,
+    it answers delivery_possible: false and the farm is pick up only.
+
+    Cached two minutes per farm, pin and weight: checkout asks again on every
+    change of the cart, and Delivery should not be asked the same thing twice.
+    """
+    from django.core.cache import cache
+
+    out = {'available': False, 'reason': '', 'fee': None, 'day': None, 'own_rider_id': None, 'km': None,
+           'delivered_by': None}
+    if not client.is_configured():
+        out['reason'] = 'delivery_off'
+        return out
+    if None in (seller.latitude, seller.longitude):
+        out['reason'] = 'farm_not_pinned'
+        return out
+    if lat in (None, '') or lng in (None, ''):
+        out['reason'] = 'no_pin'
+        return out
+    key = f'spd-trip:{seller.pk}:{float(lat):.5f}:{float(lng):.5f}:{round(float(kg or 0), 1)}'
+    hit = cache.get(key)
+    if hit is not None:
+        return dict(hit)
+    body = {'requested_by': requester_id(seller),
+            'pickup_lat': float(seller.latitude), 'pickup_lng': float(seller.longitude),
+            'dropoff_lat': float(lat), 'dropoff_lng': float(lng), **_trip_package(kg)}
+    try:
+        try:
+            data = client.quote(body)
+        except client.DeliveryError as exc:
+            if exc.status not in (403, 404):
+                raise
+            # A farm not registered yet: register it once, then price it.
+            ensure_requester(seller)
+            data = client.quote(body)
+    except client.DeliveryUnavailable:
+        out['reason'] = 'delivery_off'
+        return out
+    except client.DeliveryError as exc:
+        if exc.status >= 500:
+            out['reason'] = 'delivery_off'
+        else:
+            out['reason'] = 'too_far' if str(exc.message).lower().startswith('too far') else 'no_rider'
+        out['message'] = exc.message
+        return out
+    if data.get('delivery_possible') is False:
+        out['reason'] = str(data.get('reason') or data.get('delivery_impossible_reason') or 'no_rider')[:60]
+        out['message'] = str(data.get('message') or '')[:200]
+        cache.set(key, out, QUOTE_CACHE_SECONDS)
+        return out
+    fee = _money(data.get('quoted_fare'))
+    if fee is None:
+        out['reason'] = 'no_price'
+        return out
+    out.update(available=True, fee=fee, km=data.get('distance_km'))
+    day = data.get('delivery_day') or None
+    if day:
+        day_fee = _money(day.get('fare'))
+        slots = [sl for sl in (day.get('slots') or []) if sl.get('open')]
+        if day_fee is not None and slots:
+            out['day'] = {'fee': day_fee, 'slots': slots}
+    own = [r for r in (data.get('riders') or []) if r.get('own') or r.get('is_own_rider')]
+    if own:
+        out['own_rider_id'] = own[0].get('rider_id')
+    out['delivered_by'] = delivered_by(data, out['own_rider_id'])
+    cache.set(key, out, QUOTE_CACHE_SECONDS)
+    return out
+
+
+def own_vehicle_seat(seller):
+    """The farmer's active own-vehicle seat, or None."""
+    from market.models import DeliverySeatSubscription
+
+    now = timezone.now()
+    return (DeliverySeatSubscription.objects
+            .filter(kind=DeliverySeatSubscription.SeatKind.FARMER_OWN_VEHICLE, seller=seller,
+                    is_active=True, starts_at__lte=now, ends_at__gte=now)
+            .order_by('-ends_at').first())
+
+
 def ensure_requester(seller):
+    """
+    Registers (or updates) the farm in BagsakAni Delivery. Riders cannot sign
+    up on their own (owner 2026-12-10): a farmer's own-vehicle seat is what
+    makes him the rider of his own farm, so the seat goes with it. Delivery
+    then routes this farm's jobs to him while the seat runs.
+    """
+    seat = own_vehicle_seat(seller)
     return client.register_requester({
         'external_id': requester_id(seller), 'name': seller.owner_name or seller.shop_name,
         'role': 'farmer', 'phone': seller.phone or '', 'group_ref': group_ref(seller),
@@ -111,7 +248,42 @@ def ensure_requester(seller):
         'pickup_lat': float(seller.latitude) if seller.latitude is not None else None,
         'pickup_lng': float(seller.longitude) if seller.longitude is not None else None,
         'pickup_address': seller.address or '',
+        'own_vehicle_seat': ({'active': True, 'vehicle': seat.vehicle, 'ends_at': seat.ends_at.isoformat(),
+                              'rider_name': seller.owner_name or seller.shop_name, 'rider_phone': seller.phone or ''}
+                             if seat is not None else {'active': False}),
     })
+
+
+def sync_seat(seller_id):
+    """After a seat starts or ends: tell Delivery (never raises; checkout asks again anyway)."""
+    from sellers.models import SellerProfile
+
+    seller = SellerProfile.objects.filter(pk=seller_id).first()
+    if seller is None or not client.is_configured():
+        return False
+    try:
+        ensure_requester(seller)
+        return True
+    except Exception as exc:  # noqa: BLE001
+        logger.warning('could not send the own-vehicle seat of farm %s to Delivery: %s', seller_id, exc)
+        return False
+
+
+def login_link_for(seller):
+    """'Open my deliveries': a one-time link to the Delivery website, own-vehicle seat only."""
+    if own_vehicle_seat(seller) is None:
+        raise BookingError('Open my deliveries is for farmers with an own-vehicle seat.', status=403)
+    try:
+        ensure_requester(seller)
+        data = client.login_link(requester_id(seller))
+    except client.DeliveryUnavailable as exc:
+        raise BookingError(exc.message, status=503)
+    except client.DeliveryError as exc:
+        raise BookingError(exc.message, status=exc.status if exc.status < 500 else 502)
+    url = str(data.get('url') or '')
+    if not url.startswith('https://') and not url.startswith('http://'):
+        raise BookingError('Delivery did not send a sign-in link. Try again.', status=502)
+    return {'url': url, 'expires_at': data.get('expires_at')}
 
 
 def _check_order(order, seller):
@@ -248,8 +420,11 @@ def apply_event(event, notification_id=None):
             return 'ignored'
         if booking.status in DeliveryBooking.FINAL and new != booking.status:
             return 'ignored'
+        prev_status, prev_hold = booking.status, booking.hold
+        if event.get('confirm_by'):
+            booking.confirm_by = parse_datetime(event['confirm_by']) or booking.confirm_by
         booking.status = new
-        booking.rider = event.get('rider')
+        booking.rider = event.get('rider') or booking.rider
         ev_quoted, ev_delivery_fare, ev_service_fee = client.parse_fare_split(event)
         if ev_quoted is not None:
             booking.quoted_fare = ev_quoted
@@ -278,7 +453,9 @@ def apply_event(event, notification_id=None):
             from market import own_vehicle
 
             own_vehicle.charge(booking)
-    if new == 'failed':
+    if booking.confirm_first:
+        _apply_confirm_first(booking, event, new, prev_status, prev_hold)
+    if new == 'failed' and not (booking.confirm_first and not _is_buyer_fault(booking)):
         _buyer_no_show(booking)
     if new in ('failed', 'cancelled', 'unavailable'):
         try:
@@ -292,6 +469,44 @@ def apply_event(event, notification_id=None):
         except Exception:
             logger.exception('delivery notification failed')
     return 'ok'
+
+
+def _is_buyer_fault(booking):
+    from market import noshow
+
+    return noshow.is_buyer_no_show_reason(booking.failure_reason)
+
+
+RIDER_WORDS = {'accepted': 'a rider took the job', 'at_pickup': 'the rider is at the farm',
+               'picked_up': 'the rider has the goods', 'delivered': 'delivered',
+               'failed': 'the delivery did not go through', 'cancelled': 'the delivery was cancelled',
+               'unavailable': 'no delivery'}
+
+
+def _apply_confirm_first(booking, event, new, prev_status, prev_hold):
+    """Hold changes and endings of a confirm-first job (docs CONFIRM_FIRST.md)."""
+    from . import flow
+
+    has_hold = 'hold' in event
+    hold = event.get('hold')
+    reason = booking.failure_reason or ''
+    if new != prev_status and new in RIDER_WORDS and new not in ('unavailable', 'cancelled', 'failed'):
+        flow.log(booking.order, f'rider_{new}', f'{booking.seller.shop_name}: {RIDER_WORDS[new]}.',
+                 label=flow.DELIVERY_LABEL, seller=booking.seller_id, delivery_id=booking.delivery_id)
+    if new in ('unavailable', 'cancelled'):
+        if prev_status != new:
+            flow.on_ended(booking.pk, new, reason or ('No rider is free for this delivery.'
+                                                      if new == 'unavailable' else 'Cancelled.'))
+        return
+    if new == 'failed':
+        if prev_status != new and not _is_buyer_fault(booking):
+            # Not her fault: the delivery fee comes back, the goods wait for pick up.
+            flow.on_ended(booking.pk, 'failed', reason or 'The rider could not deliver it.')
+        return
+    if has_hold and prev_hold == 'coordinator' and hold == 'payment':
+        flow.on_confirmed(booking.pk, event)
+    elif has_hold and prev_hold == 'payment' and hold is None:
+        flow.on_released(booking.pk)
 
 
 def _buyer_no_show(booking):

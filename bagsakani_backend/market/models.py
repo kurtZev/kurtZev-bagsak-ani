@@ -82,18 +82,19 @@ class MarketSettings(models.Model):
     # is pickup or the farmer's own delivery. On brings back the group rider.
     women_group_delivery_enabled = models.BooleanField(
         default=False, db_default=False,
-        help_text='SmartPath Women group riders deliver BagsakAni orders. Off = pickup or farmer delivery only.')
+        help_text='Not used any more: BagsakAni Delivery decides who delivers (the farmer, or the nearest Women '
+                  'group covering the farm), always at its computed price.')
     # Group delivery for members (owner 2026-12-09): a small fee per group
     # drop, free when the goods going to the group's pickup place reach
     # women_group_free_from. 0 = always free.
     women_group_drop_fee = models.DecimalField(
         max_digits=8, decimal_places=2, default=Decimal('30.00'),
         validators=[MinValueValidator(Decimal('0'))],
-        help_text='What a member pays for one group delivery (one pickup place).')
+        help_text='Not used any more (owner 2026-12-10: no group delivery, no free delivery).')
     women_group_free_from = models.DecimalField(
         max_digits=10, decimal_places=2, default=Decimal('2000.00'),
         validators=[MinValueValidator(Decimal('0'))],
-        help_text='Group delivery is free when the goods for the group reach this amount. 0 = never free.')
+        help_text='Not used any more (owner 2026-12-10: no free delivery; every trip has its computed price).')
     delivery_seat_monthly_fee = models.DecimalField(
         max_digits=8, decimal_places=2, default=Decimal('300.00'),
         validators=[MinValueValidator(Decimal('0'))],
@@ -171,6 +172,11 @@ class MarketSettings(models.Model):
         default=30, help_text='An online order not paid in this time is cancelled and the stock comes back.')
     # No PayMongo (owner 2026-12-09): buyers send money to the account in
     # Subscription Payment Settings and upload the receipt; staff confirm.
+    # Admin "Stuck" page (owner 2026-12-10): an order whose step has not moved
+    # for this long is listed with Call / Text links.
+    stuck_minutes = models.PositiveIntegerField(
+        default=10, db_default=10,
+        help_text='Admin Stuck page: list an order when its step has not moved for this many minutes.')
     transfer_payment_minutes = models.PositiveIntegerField(
         default=180, help_text='Pay-to-account: an order with no receipt sent in this time is cancelled. '
                                'Once a receipt is sent the order waits for staff.')

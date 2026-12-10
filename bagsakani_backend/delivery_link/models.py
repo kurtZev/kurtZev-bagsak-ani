@@ -40,6 +40,22 @@ class DeliveryBooking(models.Model):
     # for someone else); riders and farmers never see it.
     delivery_pin = models.CharField(max_length=8, blank=True, default='')
     last_event_at = models.DateTimeField(null=True, blank=True)
+    # Confirm first (owner 2026-12-10, smartpath-delivery docs/CONFIRM_FIRST.md):
+    # booked when the order is placed, but no rider sees it until a
+    # coordinator (or the farmer, own vehicle) accepts and the buyer pays.
+    confirm_first = models.BooleanField(default=False, db_default=False)
+    # 'coordinator' (waiting for Accept) / 'payment' (accepted, waiting for
+    # the buyer's payment) / '' (released, or an older booking).
+    hold = models.CharField(max_length=12, blank=True, default='', db_default='', db_index=True)
+    confirm_by = models.DateTimeField(null=True, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    window_from = models.DateTimeField(null=True, blank=True)
+    window_to = models.DateTimeField(null=True, blank=True)
+    released_at = models.DateTimeField(null=True, blank=True)
+    # 'express' (as soon as possible) or 'run' (the area's delivery day).
+    service = models.CharField(max_length=10, blank=True, default='express', db_default='express')
+    # Own vehicle: the farmer's own rider in BagsakAni Delivery (he accepts himself).
+    own_rider_id = models.BigIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

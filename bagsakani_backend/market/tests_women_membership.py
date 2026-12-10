@@ -266,7 +266,7 @@ class CheckoutTests(WomenTestCase):
         self.as_buyer()
         r = self.checkout({str(self.seller.pk): 'group', str(self.farm_b.pk): 'farmer'})
         self.assertEqual(r.status_code, 400)
-        self.assertIn('SmartPath Women members', str(r.data))
+        self.assertIn('Group delivery is no longer offered', str(r.data))
         r = self.checkout({str(self.seller.pk): 'pickup', str(self.farm_b.pk): 'farmer'})
         self.assertEqual(r.status_code, 201, r.data)
         order = Order.objects.get(pk=r.data['order']['id'])
@@ -275,111 +275,40 @@ class CheckoutTests(WomenTestCase):
         self.assertEqual(order.shipping_fee, fee)
         self.assertEqual(order.member_discount_amount, Decimal('0.00'))
 
-    def test_member_cart_from_two_farms_group_and_farmer(self):
-        self.trial(self.farm_b)
-        self.link()
-        r = self.checkout({str(self.seller.pk): 'group', str(self.farm_b.pk): 'farmer'}, payment='COD')
-        self.assertEqual(r.status_code, 400, 'group delivery is paid in the app')
-        self.assertIn('paid in the app', str(r.data))
-        r = self.checkout({str(self.seller.pk): 'group', str(self.farm_b.pk): 'farmer'})
-        self.assertEqual(r.status_code, 201, r.data)
-        order = Order.objects.get(pk=r.data['order']['id'])
-        # Women got only farm A's goods (P400, 4 kg), for the chosen day.
-        sent = self.women.orders[order.order_number]
-        self.assertEqual((sent['goods_total'], sent['weight_kg'], sent['slot']), (400.0, 4.0, DAY))
-        self.assertIn('Flow Farm', sent['farmers'])
-        self.assertNotIn('Farm B', sent['farmers'])
-        self.assertEqual(order.women_status, 'waiting_goods')
-        # Galante 6% off P560 goods; delivery: farm B's fee only (group is free within 7 km).
-        self.assertEqual(order.member_discount_amount, Decimal('33.60'))
-        farm_fee = Decimal(next(c for c in order.delivery_choices if c['method'] == 'farmer')['fee'])
-        self.assertEqual(order.shipping_fee, farm_fee)
-        group = next(c for c in order.delivery_choices if c['method'] == 'group')
-        self.assertEqual(group['bring_to'], 'Jaro Hall')
-        # Farm A brings it to the group; it cannot book its own delivery.
-        from delivery_link import services
-        with self.assertRaises(services.BookingError) as e:
-            services._check_order(order, self.seller)
-        self.assertIn('Jaro Hall', e.exception.message)
-        # Farm A's day list shows the drop at the pickup place.
-        self.client.force_authenticate(user=self.seller_user)
-        lst = self.client.get('/api/market/farmer-deliveries/').data
-        self.assertEqual(lst['group_drops'][0]['bring_to'], 'Jaro Hall')
-        self.client.force_authenticate(user=self.farm_b.user)
-        lst = self.client.get('/api/market/farmer-deliveries/').data
-        self.assertEqual(lst['route'][0]['order_number'], order.order_number)
-
-    def test_distance_fee_past_7km_is_charged_at_checkout(self):
-        self.link()
-        self.women.delivery.update(distance_km=9.4, extra_fee=30)
-        r = self.checkout({str(self.seller.pk): 'group', str(self.farm_b.pk): 'pickup'})
-        self.assertEqual(r.status_code, 201, r.data)
-        order = Order.objects.get(pk=r.data['order']['id'])
-        self.assertEqual((order.shipping_fee, order.group_extra_fee), (Decimal('30.00'), Decimal('30.00')))
-
-    def test_group_delivery_is_off_unless_switched_on(self):
-        """Owner 2026-12-09: no group delivery; members keep the discount."""
+    def test_group_delivery_is_refused_even_when_the_old_switch_is_on(self):
+        """Owner 2026-12-10: no free delivery, no group delivery; members keep the discount."""
         cfg = MarketSettings.get()
-        cfg.women_group_delivery_enabled = False
+        cfg.women_group_delivery_enabled = True
         cfg.save()
         self.link()
         r = self.checkout({str(self.seller.pk): 'group', str(self.farm_b.pk): 'pickup'})
         self.assertEqual(r.status_code, 400)
-        self.assertIn('group delivery is not offered', str(r.data))
+        self.assertIn('Group delivery is no longer offered', str(r.data))
+        self.assertEqual(self.women.orders, {}, 'nothing is sent to SmartPath Women')
+        opts = self.client.post('/api/market/delivery-options/', {
+            'items': [{'product_id': self.plain.id, 'quantity': '4'}], 'lat': BUYER[0], 'lng': BUYER[1]},
+            format='json').data
+        self.assertEqual(opts['farms'][0]['options']['group'], {'available': False, 'reason': 'group_off'})
         r = self.checkout({str(self.seller.pk): 'pickup', str(self.farm_b.pk): 'pickup'})
         self.assertEqual(r.status_code, 201, r.data)
-        self.assertGreater(Order.objects.get(pk=r.data['order']['id']).member_discount_amount, 0)
+        order = Order.objects.get(pk=r.data['order']['id'])
+        self.assertGreater(order.member_discount_amount, 0)
+        self.assertEqual(order.shipping_fee, Decimal('0.00'), 'pick up is the only free way')
 
-    def test_group_drop_costs_p30_and_is_free_from_p2000(self):
-        """Owner 2026-12-09: simple, in pesos. P30 per group drop; free when the group part is P2,000+."""
-        cfg = MarketSettings.get()
-        cfg.women_group_drop_fee, cfg.women_group_free_from = Decimal('30.00'), Decimal('2000.00')
-        cfg.save()
+    def test_member_pays_the_farmers_delivery_like_everyone(self):
+        self.trial(self.farm_b)
         self.link()
-        r = self.checkout({str(self.seller.pk): 'group', str(self.farm_b.pk): 'pickup'})
+        r = self.checkout({str(self.seller.pk): 'pickup', str(self.farm_b.pk): 'farmer'})
         self.assertEqual(r.status_code, 201, r.data)
         order = Order.objects.get(pk=r.data['order']['id'])
-        self.assertEqual(order.shipping_fee, Decimal('30.00'))  # P400 of goods by group
-        self.assertEqual(order.group_extra_fee, Decimal('0.00'))  # the P30 is not the group's km fee
-        self.assertEqual(next(c for c in order.delivery_choices if c['method'] == 'group')['drop_fee'], '30.00')
-        cfg.women_group_free_from = Decimal('400.00')
-        cfg.save()
-        r = self.checkout({str(self.seller.pk): 'group', str(self.farm_b.pk): 'pickup'})
-        self.assertEqual(r.status_code, 201, r.data)
-        self.assertEqual(Order.objects.get(pk=r.data['order']['id']).shipping_fee, Decimal('0.00'))
-
-    def test_group_needs_p300_open_day_and_light_enough(self):
-        self.link()
-        small = [{'product_id': self.plain.id, 'quantity': '2.00'}]
-        r = self.checkout({str(self.seller.pk): 'group'}, items=small)
-        self.assertIn('P300', str(r.data))
-        r = self.checkout({str(self.seller.pk): 'group'}, items=[{'product_id': self.plain.id, 'quantity': '4.00'}],
-                          day='2030-01-10T02:00:00+00:00')
-        self.assertIn('open delivery days', str(r.data))
-        heavy = [{'product_id': self.plain.id, 'quantity': '30.00'}]
-        r = self.checkout({str(self.seller.pk): 'group'}, items=heavy)
-        self.assertEqual(r.status_code, 400)
-        self.assertEqual(Order.objects.count(), 0)
+        fee = Decimal(next(c for c in order.delivery_choices if c['method'] == 'farmer')['fee'])
+        self.assertGreater(fee, 0)
+        self.assertEqual(order.shipping_fee, fee)
 
     def test_a_cart_without_group_sends_group_day_null(self):
         self.as_buyer()
         r = self.checkout({str(self.seller.pk): 'pickup', str(self.farm_b.pk): 'pickup'}, day=None)
         self.assertEqual(r.status_code, 201, r.data)
-
-    def test_far_farm_cannot_use_group(self):
-        self.link()
-        r = self.checkout({str(self.seller.pk): 'pickup', str(self.farm_b.pk): 'group'})
-        self.assertIn('too far from your SmartPath Women group', str(r.data))
-
-    def test_women_refusal_undoes_the_whole_order(self):
-        self.link()
-        self.women.refuse_order = 'That delivery day is full (the riders\' load). Choose another day.'
-        before = Product.objects.get(pk=self.plain.pk).quantity
-        r = self.checkout({str(self.seller.pk): 'group', str(self.farm_b.pk): 'pickup'})
-        self.assertEqual(r.status_code, 400)
-        self.assertIn('day is full', str(r.data))
-        self.assertEqual(Order.objects.count(), 0)
-        self.assertEqual(Product.objects.get(pk=self.plain.pk).quantity, before, 'stock given back')
 
     def test_old_app_without_farm_choices_still_works_and_gets_no_free_ride(self):
         self.link()
@@ -425,12 +354,3 @@ class WoWFundTests(WomenTestCase):
         self.assertEqual(women_link.flush_purchases(), 1)
         self.assertEqual(WoWFundEntry.objects.get(order=order).report_status, 'reported')
 
-    def test_cancelling_a_group_order_calls_off_the_women_leg(self):
-        self.link()
-        r = self.checkout({str(self.seller.pk): 'group', str(self.farm_b.pk): 'pickup'})
-        order = Order.objects.get(pk=r.data['order']['id'])
-        self.assertIn(order.order_number, self.women.orders)
-        with self.captureOnCommitCallbacks(execute=True):
-            order.status = Order.Status.CANCELLED
-            order.save()
-        self.assertNotIn(order.order_number, self.women.orders)

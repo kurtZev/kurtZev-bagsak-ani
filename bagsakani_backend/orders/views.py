@@ -71,7 +71,12 @@ class OrderListCreateView(generics.ListCreateAPIView):
 
         # Online orders: the farmer hears about it once PayMongo confirms the payment.
         payment = None
-        if order.status == Order.Status.TO_PAY:
+        if order.status == Order.Status.TO_PAY and order.awaiting_delivery:
+            # Confirm first: she pays once every delivery is accepted (or became pick up).
+            payment = {'status': 'WAITING_DELIVERY', 'checkout_url': '',
+                       'detail': 'Waiting for the delivery to be confirmed. We tell you when you can pay.',
+                       'retry_url': f'/api/payments/orders/{order.pk}/checkout/'}
+        elif order.status == Order.Status.TO_PAY:
             payment = self._start_payment(order)
         else:
             # Trigger push notifications to sellers
@@ -83,7 +88,9 @@ class OrderListCreateView(generics.ListCreateAPIView):
                 logging.getLogger(__name__).error(f"Error triggering new order notification: {e}")
 
         body = {
-            "message": "Order placed successfully!" if payment is None else "Pay now to confirm your order.",
+            "message": ("Order placed successfully!" if payment is None
+                        else "Order placed. You pay once the delivery is accepted."
+                        if payment.get('status') == 'WAITING_DELIVERY' else "Pay now to confirm your order."),
             "order": OrderSerializer(order, context={'request': request}).data,
             # Lines that got cheaper since the buyer saw them (shown as savings).
             "price_savings": getattr(order, 'price_savings', []),

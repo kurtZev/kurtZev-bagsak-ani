@@ -30,7 +30,7 @@ from addresses.models import Address
 from cart.models import Cart
 from chat.models import ContactShareAttempt, Conversation, Message
 from notifications.models import DeviceToken, Notification, NotificationPreference
-from orders.models import MeetupLocation, Order, OrderItem
+from orders.models import MeetupLocation, Order, OrderEvent, OrderItem
 from payments.models import PaymentMethod
 from catalog.models import Commodity
 from prices.models import Level, PriceCeiling, PriceObservation, Source
@@ -129,6 +129,8 @@ class ExistingAccountMigrationTests(APITestCase):
         )
         Review.objects.create(order=order, buyer=juan, seller=maria_shop, rating=5)
         MeetupLocation.objects.create(order=order, buyer=juan)
+        # A step Juan did on his order (order history).
+        OrderEvent.objects.create(order=order, kind='placed', text='Order placed.', by_user=juan)
         # Maria bought from Juan: an order item on Juan's shop.
         maria_order = Order.objects.create(
             user=maria, subtotal=Decimal('8.00'), shipping_fee=Decimal('0.00'), total_amount=Decimal('8.00'),

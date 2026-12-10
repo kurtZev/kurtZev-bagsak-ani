@@ -1,32 +1,25 @@
 """
-How each farm in a cart can reach the buyer (owner 2026-12-09).
+How each farm in a cart can reach the buyer.
 
-A cart can hold goods from several farms. Each farm gets its own choice:
+Owner 2026-12-10: every delivery has its computed price; only "I'll pick it
+up at the farm" is free. Per farm:
 
 - pickup   at the farm (or the agreed meet-up): always, free.
-- farmer   the farmer's own vehicle: only if the farmer has an active
-           BagsakAni Delivery subscription (or the free trial), the buyer is
-           within his max km (cap 40), the load fits his vehicle and his day
-           is not full. Fee: market.farmer_delivery.
-- group    SmartPath Women members only: the farmer brings the goods to the
-           member's group pickup place (only farms within his
-           bring_to_group_km of it), and the group's rider brings everything
-           home in ONE trip on the group's delivery day. PHP 30 per drop, free
-           when the goods sent this way reach PHP 2,000; to 7 km from the
-           pickup place, P10 a started km after, none over 20 km; P300 minimum
-           of goods sent this way; the group's biggest vehicle limits the kg.
-
-Why per farm: one farm may be next door (group), another two towns away with
-its own truck (farmer), a third only by pickup. Consolidating the near farms
-at the group's pickup place is what keeps many orders from piling up: many
-farms -> one hub -> one rider route per delivery day.
+- deliver  BagsakAni Delivery prices the trip from the farmer's pickup pin to
+           the buyer's pin: "As soon as possible" (quoted_fare) and, where the
+           area has delivery days, "Delivery day" (cheaper, one rider, many
+           stops). Delivery decides who goes: the farmer himself when he has
+           an own-vehicle seat, else the nearest SmartPath Women group that
+           covers the farm. When nobody can, the farm is pick up only.
+- farmer   (only when BagsakAni Delivery is not connected) the farmer's own
+           vehicle at market.farmer_delivery's price; he books after payment.
+- group    the old Women group delivery: off for good (no free delivery).
 """
 from decimal import Decimal
 
 from . import farmer_delivery, women_link
-from .women_membership import seller_has_active_delivery_seat
 
-PICKUP, FARMER, GROUP = 'pickup', 'farmer', 'group'
+PICKUP, DELIVER, FARMER, GROUP = 'pickup', 'deliver', 'farmer', 'group'
 
 
 def line_kg(product, quantity):
@@ -65,77 +58,57 @@ def _farms(lines):
     return farms
 
 
-def drop_fee_terms(cfg=None):
-    """What a member pays for one group delivery, in pesos (owner 2026-12-09)."""
-    from .models import MarketSettings
+def _deliver_option(seller, lat, lng, kg):
+    """The BagsakAni Delivery choice for one farm (never a fee of 0)."""
+    from delivery_link import services as spd
 
-    cfg = cfg or MarketSettings.get()
-    return {'drop_fee': cfg.women_group_drop_fee, 'free_from': cfg.women_group_free_from}
+    q = spd.trip_quote(seller, lat, lng, kg)
+    if not q['available'] or q['fee'] is None or q['fee'] <= 0:
+        return {'available': False, 'reason': q.get('reason') or 'no_price', 'message': q.get('message') or ''}
+    opt = {'available': True, 'fee': q['fee'], 'km': q.get('km'), 'delivered_by': q.get('delivered_by'),
+           'own_rider_id': q.get('own_rider_id'), 'day': None}
+    day = q.get('day')
+    if day and day.get('fee') and day['fee'] > 0 and day.get('slots'):
+        opt['day'] = {'fee': day['fee'],
+                      'slots': [{k: sl.get(k) for k in ('from', 'to', 'label', 'cutoff_at')} for sl in day['slots']]}
+    return opt
 
 
-def drop_fee(goods, cfg=None):
-    """PHP 30 per group drop; free when the goods sent through the group reach PHP 2,000."""
-    t = drop_fee_terms(cfg)
-    if t['free_from'] and Decimal(goods) >= t['free_from']:
-        return Decimal('0.00')
-    return Decimal(t['drop_fee']).quantize(Decimal('0.01'))
-
-
-def plan(user, lines, lat, lng, with_group=True):
+def plan(user, lines, lat, lng, with_group=False):
     """Every farm's options for this buyer and pin.
 
-    Returns {'farms': [{seller_id, shop_name, goods, kg, options: {pickup, farmer, group}}],
-             'group': {...} | None, 'member': {...}}
+    Returns {'farms': [{seller_id, shop_name, goods, kg, options: {pickup, deliver, farmer, group}}],
+             'group': None, 'member': {...}, 'delivery_connected': bool}
     """
+    from delivery_link import client as spd_client
     from orders.serializers import _delivery_capacity_reached
 
-    from .models import MarketSettings
-
-    group_on = MarketSettings.get().women_group_delivery_enabled
-    with_group = with_group and group_on
+    connected = spd_client.is_configured()
     farms = _farms(lines)
     member = women_link.status(user) if user is not None and user.is_authenticated else {'active': False}
-    area = member.get('area') or {}
-    hub = (area.get('lat'), area.get('lng'))
     out = []
-    group_ok = []
     for f in farms.values():
         s = f['seller']
         km = farmer_delivery.road_km(s.latitude, s.longitude, lat, lng)
-        opts = {PICKUP: {'available': True, 'fee': Decimal('0.00')}}
-        seat = _seat(s)
-        if seat is None:
-            opts[FARMER] = {'available': False, 'reason': 'no_subscription'}
-        elif not s.delivery_enabled:
-            opts[FARMER] = {'available': False, 'reason': 'not_offered'}
-        elif _delivery_capacity_reached(s):
-            opts[FARMER] = {'available': False, 'reason': 'full'}
+        opts = {PICKUP: {'available': True, 'fee': Decimal('0.00')},
+                GROUP: {'available': False, 'reason': 'group_off'}}
+        if connected:
+            opts[DELIVER] = _deliver_option(s, lat, lng, f['kg'])
+            opts[FARMER] = {'available': False, 'reason': 'use_deliver'}
         else:
-            opts[FARMER] = farmer_delivery.quote(s, seat.vehicle, km, f['kg'])
-        if not group_on:
-            opts[GROUP] = {'available': False, 'reason': 'group_off'}
-        elif not member.get('active'):
-            opts[GROUP] = {'available': False, 'reason': 'not_member'}
-        else:
-            hub_km = farmer_delivery.road_km(s.latitude, s.longitude, hub[0], hub[1])
-            if hub_km is None or Decimal(str(hub_km)) > Decimal(str(s.bring_to_group_km or 0)):
-                opts[GROUP] = {'available': False, 'reason': 'farm_far_from_group', 'farm_to_group_km': hub_km}
+            opts[DELIVER] = {'available': False, 'reason': 'delivery_off'}
+            seat = _seat(s)
+            if seat is None:
+                opts[FARMER] = {'available': False, 'reason': 'no_subscription'}
+            elif not s.delivery_enabled:
+                opts[FARMER] = {'available': False, 'reason': 'not_offered'}
+            elif _delivery_capacity_reached(s):
+                opts[FARMER] = {'available': False, 'reason': 'full'}
             else:
-                opts[GROUP] = {'available': True, 'fee': Decimal('0.00'), 'farm_to_group_km': hub_km}
-                group_ok.append(f)
+                opts[FARMER] = farmer_delivery.quote(s, seat.vehicle, km, f['kg'])
+                fee = opts[FARMER].get('fee')
+                if opts[FARMER].get('available') and (fee is None or Decimal(str(fee)) <= 0):
+                    opts[FARMER] = {'available': False, 'reason': 'no_price'}
         out.append({'seller_id': s.pk, 'shop_name': s.shop_name, 'goods': f['goods'], 'kg': round(f['kg'], 2),
                     'kg_unknown': f['kg_unknown'], 'km': km, 'options': opts})
-    group = None
-    if with_group and group_ok and lat is not None and lng is not None:
-        kg = sum(f['kg'] for f in group_ok)
-        g = women_link.group_delivery(user, lat, lng, kg)
-        group = {k: g.get(k) for k in ('available', 'reason', 'distance_km', 'extra_fee', 'manual', 'max_kg',
-                                       'free_km', 'km_rate', 'max_km', 'min_order', 'days')}
-        group['hub'] = {'name': (g.get('area') or {}).get('pickup_place') or (g.get('area') or {}).get('name'),
-                        'lat': hub[0], 'lng': hub[1]}
-        group.update(drop_fee_terms())
-        if not g.get('available'):
-            for row in out:
-                if row['options'][GROUP].get('available'):
-                    row['options'][GROUP] = {'available': False, 'reason': g.get('reason') or 'group_unavailable'}
-    return {'farms': out, 'group': group, 'member': member}
+    return {'farms': out, 'group': None, 'member': member, 'delivery_connected': connected}

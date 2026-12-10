@@ -144,10 +144,12 @@ class PayToAccountTests(TestCase):
     def test_unpaid_without_receipt_is_cancelled_after_the_transfer_window_only(self):
         cfg = MarketSettings.get()
         o = Payment.objects.get(pk=self.order().data['payment']['id']).order
-        Order.objects.filter(pk=o.pk).update(created_at=timezone.now() - timedelta(minutes=cfg.online_payment_minutes + 1))
+        # The clock runs from when she could pay (payable_since; = placed for an order without confirm-first).
+        t = timezone.now() - timedelta(minutes=cfg.online_payment_minutes + 1)
+        Order.objects.filter(pk=o.pk).update(created_at=t, payable_since=t)
         self.assertEqual(services.expire_unpaid_orders(), 0)  # 30 min is PayMongo's window, not ours
-        Order.objects.filter(pk=o.pk).update(
-            created_at=timezone.now() - timedelta(minutes=cfg.transfer_payment_minutes + 1))
+        t = timezone.now() - timedelta(minutes=cfg.transfer_payment_minutes + 1)
+        Order.objects.filter(pk=o.pk).update(created_at=t, payable_since=t)
         self.assertEqual(services.expire_unpaid_orders(), 1)
         self.assertEqual(Order.objects.get(pk=o.pk).status, Order.Status.CANCELLED)
 

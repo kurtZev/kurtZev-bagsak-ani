@@ -27,6 +27,12 @@ def booking_json(b):
         'rider': b.rider, 'failure_reason': b.failure_reason, 'created_at': b.created_at.isoformat(),
         # Own vehicle: BagsakAni's fee on the fare, in pesos (the sale fee is separate).
         'own_vehicle_fee': str(b.own_vehicle_fee_amount) if b.mode == DeliveryBooking.Mode.OWN_VEHICLE else None,
+        # Confirm first: coordinator (waiting for Accept) / payment (accepted) / '' (sent to the rider).
+        'confirm_first': b.confirm_first, 'hold': b.hold,
+        'confirm_by': b.confirm_by.isoformat() if b.confirm_by else None,
+        'window_from': b.window_from.isoformat() if b.window_from else None,
+        'window_to': b.window_to.isoformat() if b.window_to else None,
+        'service': b.service,
     }
 
 
@@ -279,3 +285,58 @@ class PartnerSettlementExportView(APIView):
         resp = HttpResponse(settlement.settlement_csv(report, record), content_type='text/csv; charset=utf-8')
         resp['Content-Disposition'] = f'attachment; filename="bagsakani-delivery-settlement-{start}-{end}.csv"'
         return resp
+
+
+class PickupInsteadView(APIView):
+    """POST /api/delivery/orders/<order_id>/pickup-instead/ {seller_id} (buyer, before she pays)"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, order_id):
+        from . import flow
+
+        order = Order.objects.filter(pk=order_id, user=request.user).first()
+        if order is None:
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            seller_id = int(request.data.get('seller_id'))
+        except (TypeError, ValueError):
+            return Response({'detail': 'Choose the farm.'}, status=status.HTTP_400_BAD_REQUEST)
+        from escrow.models import Payment
+
+        if Payment.objects.filter(order=order, status=Payment.Status.PENDING, proof_submitted_at__isnull=False).exists():
+            return Response({'detail': 'You already sent your payment. Ask BagsakAni to change it.'},
+                            status=status.HTTP_409_CONFLICT)
+
+        def go():
+            flow.pickup_instead(order, seller_id, request.user)
+            from orders.serializers import OrderSerializer
+
+            order.refresh_from_db()
+            return Response(OrderSerializer(order, context={'request': request}).data)
+        return _call(go)
+
+
+class MyDeliveriesLinkView(APIView):
+    """
+    POST /api/delivery/my-deliveries-link/ (farmer with an own-vehicle seat):
+    a one-time sign-in link to the BagsakAni Delivery website, where he
+    accepts his deliveries and sets the time (one website for every
+    subscriber; owner 2026-12-10).
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        seller = getattr(request.user, 'seller_profile', None)
+        if seller is None:
+            return Response({'detail': 'For farmers only.'}, status=status.HTTP_403_FORBIDDEN)
+        return _call(lambda: Response(services.login_link_for(seller)))
+
+    def get(self, request):
+        seller = getattr(request.user, 'seller_profile', None)
+        has_seat = seller is not None and services.own_vehicle_seat(seller) is not None
+        waiting = 0
+        if has_seat:
+            waiting = DeliveryBooking.objects.filter(seller=seller, confirm_first=True, hold='coordinator',
+                                                     mode=DeliveryBooking.Mode.OWN_VEHICLE).count()
+        return Response({'available': has_seat and client.is_configured(), 'has_seat': has_seat,
+                         'to_accept': waiting})

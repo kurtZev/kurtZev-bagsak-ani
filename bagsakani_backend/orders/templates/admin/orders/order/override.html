@@ -1,0 +1,22 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div id="content-main">
+  <p style="max-width:60em">Super admin only. Every step is written in the order history with your name and reason.
+  Order {{ order.order_number }}: {{ order.get_status_display }}, total P{{ order.total_amount }}.</p>
+  <form method="post">{% csrf_token %}
+    <p><label>Step<br><select name="action" required>
+      {% for key, text in actions.items %}<option value="{{ key }}">{{ text }}</option>{% endfor %}
+    </select></label></p>
+    <p><label>Farm<br><select name="seller_id"><option value="">(whole order)</option>
+      {% for f in farms %}<option value="{{ f.seller_id }}">{{ f.label }}</option>{% endfor %}
+    </select></label></p>
+    <p><label>Delivery time from (accept only)<br><input type="datetime-local" name="window_from"></label>
+       <label>to<br><input type="datetime-local" name="window_to"></label></p>
+    <p><label>Rider number in BagsakAni Delivery (accept only)<br><input name="rider_id" size="10"></label></p>
+    <p><label>Payment reference you checked (confirm payment only)<br><input name="reference" size="30"></label></p>
+    <p><label>Reason (required)<br><textarea name="reason" rows="3" cols="60" required></textarea></label></p>
+    <p><button type="submit" class="button default">Do it</button>
+       <a href="{% url 'admin:orders_order_change' order.pk %}">Back</a></p>
+  </form>
+</div>
+{% endblock %}

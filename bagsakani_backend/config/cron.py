@@ -25,7 +25,7 @@ JOBS = {
     'escalate-verifications': [('escalate_producer_verifications', [])],
     'run-matching': [('run_matching', [])],
     # Same Worker trigger: holds, unpaid online orders, held money due to farmers.
-    'release-holds': [('release_expired_holds', []), ('expire_unpaid_orders', []), ('release_escrow', []),
+    'release-holds': [('release_expired_holds', []), ('expire_unpaid_orders', []), ('delivery_sweep', []), ('release_escrow', []),
                       ('women_sync', [])],
     # One-off after the first deploy; every command in it is idempotent.
     'bootstrap': [('bootstrap_site', [])],
