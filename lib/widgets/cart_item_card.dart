@@ -135,7 +135,10 @@ class CartItemCard extends StatelessWidget {
                       const SizedBox(height: AppSpace.xxs),
 
                       Text(
-                        l10n.each(formatPeso(item.unitPrice)),
+                        // Same as the product card: "P66 / kg", not "P66 each" for goods sold by weight.
+                        (item.product.unit ?? '').trim().isNotEmpty
+                            ? '${formatPeso(item.unitPrice)} / ${item.product.unit!.trim()}'
+                            : l10n.each(formatPeso(item.unitPrice)),
                         style: context.text.bodySmall,
                       ),
 

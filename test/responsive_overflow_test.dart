@@ -427,6 +427,17 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('CartItemCard shows the price per unit like the product card, not "each"', (tester) async {
+      final p = Product(id: 7, name: 'Tomato', seller: 'Rodel', price: 66, category: 'Vegetables', unit: 'kg', image: '');
+      await pumpAtWidth(
+        tester,
+        hostApp(slot(CartItemCard(item: CartItem(product: p, quantity: 1), onRemove: () {}))),
+        width: 360,
+      );
+      expect(find.text('₱66 / kg'), findsOneWidget);
+      expect(find.text('₱66 each'), findsNothing);
+    });
+
     testWidgets('ProductOptionsSheet', (tester) async {
       await pumpAtWidth(
         tester,
