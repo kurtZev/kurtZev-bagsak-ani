@@ -16163,6 +16163,36 @@ abstract class AppLocalizations {
   /// **'On its way to the rider'**
   String get cfSentToRider;
 
+  /// No description provided for @cfRiderAtFarm.
+  ///
+  /// In en, this message translates to:
+  /// **'The rider is at the farm'**
+  String get cfRiderAtFarm;
+
+  /// No description provided for @cfOnTheWayToYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked up - on the way to you'**
+  String get cfOnTheWayToYou;
+
+  /// No description provided for @cfDeliveredToYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get cfDeliveredToYou;
+
+  /// No description provided for @cfHandoverCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this code to the rider when you get your goods:'**
+  String get cfHandoverCode;
+
+  /// No description provided for @cfTextCodeTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Text the code to {name}'**
+  String cfTextCodeTo(String name);
+
   /// No description provided for @cfBecamePickup.
   ///
   /// In en, this message translates to:

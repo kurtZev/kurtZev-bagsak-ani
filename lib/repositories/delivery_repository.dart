@@ -98,6 +98,16 @@ class OrderFarmDelivery {
   String get note => '${raw['note'] ?? ''}';
   bool get wasDelivery => raw['was_method'] != null;
 
+  /// After release: the job's status in Delivery (accepted, at_pickup, picked_up, delivered...).
+  String get bookingStatus => '${raw['booking_status'] ?? ''}';
+
+  /// The hand-over code the rider asks for (buyer only), or a ready text
+  /// to send it to the person who receives an order made for someone else.
+  String get pin => '${raw['pin'] ?? ''}';
+  String get pinFor => '${raw['pin_for'] ?? ''}';
+  String get pinSmsLink => '${raw['pin_sms_link'] ?? ''}';
+  String get recipientName => '${raw['recipient_name'] ?? ''}';
+
   bool get isDelivery => method == 'farmer' || method == 'rider';
 
   /// She may still choose "I'll pick it up" (before she pays).

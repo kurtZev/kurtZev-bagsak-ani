@@ -244,6 +244,40 @@ void main() {
     });
   });
 
+  group('buyer: hand-over code', () {
+    testWidgets('after pickup she sees where the rider is and the code to give him', (tester) async {
+      final repo = FakeDeliveryRepository(orderJson: {
+        'status': 'TO_SHIP',
+        'total_amount': '172.00',
+        'delivery_farms': [
+          {'seller_id': 5, 'shop_name': 'Tiwi Farm', 'method': 'rider', 'state': 'released', 'fee': '106.00',
+           'delivered_by': {'kind': 'group', 'name': 'Jaro'}, 'rider_name': 'Ella',
+           'booking_status': 'picked_up', 'pin': '5894', 'pin_for': 'buyer'},
+        ],
+      });
+      await tester.pumpWidget(app(OrderDeliveryCard(orderId: '9', repository: repo)));
+      await tester.pumpAndSettle();
+      expect(find.text('Picked up - on the way to you'), findsOneWidget);
+      expect(find.text('5894'), findsOneWidget);
+      expect(find.text('On its way to the rider'), findsNothing);
+    });
+
+    testWidgets('delivered: the code is gone', (tester) async {
+      final repo = FakeDeliveryRepository(orderJson: {
+        'status': 'TO_RECEIVE',
+        'total_amount': '172.00',
+        'delivery_farms': [
+          {'seller_id': 5, 'shop_name': 'Tiwi Farm', 'method': 'rider', 'state': 'released', 'fee': '106.00',
+           'booking_status': 'delivered', 'pin': '5894', 'pin_for': 'buyer'},
+        ],
+      });
+      await tester.pumpWidget(app(OrderDeliveryCard(orderId: '9', repository: repo)));
+      await tester.pumpAndSettle();
+      expect(find.text('Delivered'), findsOneWidget);
+      expect(find.text('5894'), findsNothing);
+    });
+  });
+
   group('farmer: open my deliveries', () {
     testWidgets('only with a seat; opens the one-time link', (tester) async {
       final opened = <String>[];

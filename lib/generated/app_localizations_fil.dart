@@ -9649,6 +9649,24 @@ class AppLocalizationsFil extends AppLocalizations {
   String get cfSentToRider => 'Papunta na sa rider';
 
   @override
+  String get cfRiderAtFarm => 'Nasa bukid na ang rider';
+
+  @override
+  String get cfOnTheWayToYou => 'Nakuha na - papunta na sa iyo';
+
+  @override
+  String get cfDeliveredToYou => 'Naihatid na';
+
+  @override
+  String get cfHandoverCode =>
+      'Ibigay ang code na ito sa rider pagkatanggap mo ng paninda:';
+
+  @override
+  String cfTextCodeTo(String name) {
+    return 'I-text ang code kay $name';
+  }
+
+  @override
   String get cfBecamePickup => 'Kunin sa bukid';
 
   @override

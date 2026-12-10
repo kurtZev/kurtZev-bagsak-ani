@@ -9598,6 +9598,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cfSentToRider => 'On its way to the rider';
 
   @override
+  String get cfRiderAtFarm => 'The rider is at the farm';
+
+  @override
+  String get cfOnTheWayToYou => 'Picked up - on the way to you';
+
+  @override
+  String get cfDeliveredToYou => 'Delivered';
+
+  @override
+  String get cfHandoverCode =>
+      'Give this code to the rider when you get your goods:';
+
+  @override
+  String cfTextCodeTo(String name) {
+    return 'Text the code to $name';
+  }
+
+  @override
   String get cfBecamePickup => 'Pick up at the farm';
 
   @override

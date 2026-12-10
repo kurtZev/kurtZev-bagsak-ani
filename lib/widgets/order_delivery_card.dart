@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:bagsak_ani/localization/l10n.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
@@ -114,7 +115,16 @@ class _OrderDeliveryCardState extends State<OrderDeliveryCard> {
         final window = from == null ? '' : '${formatShortDateTime(from)}${to == null ? '' : ' - ${formatShortDateTime(to)}'}';
         return l10n.cfAccepted(window);
       case 'released':
-        return l10n.cfSentToRider;
+        switch (f.bookingStatus) {
+          case 'at_pickup':
+            return l10n.cfRiderAtFarm;
+          case 'picked_up':
+            return l10n.cfOnTheWayToYou;
+          case 'delivered':
+            return l10n.cfDeliveredToYou;
+          default:
+            return l10n.cfSentToRider;
+        }
       case 'pickup':
         return f.note.isEmpty ? l10n.cfBecamePickup : '${l10n.cfBecamePickup}. ${f.note}';
       default:
@@ -157,6 +167,31 @@ class _OrderDeliveryCardState extends State<OrderDeliveryCard> {
               Text(_stateText(f), style: context.text.bodyMedium),
               if (f.riderName.isNotEmpty && f.state != 'pickup')
                 Text(l10n.cfRider(f.riderName), style: context.text.bodySmall),
+              // The rider finishes only with this code: without it the goods cannot be handed over.
+              if (f.state == 'released' && f.bookingStatus != 'delivered' && f.pin.isNotEmpty)
+                Container(
+                  key: Key('handover-pin-${f.sellerId}'),
+                  margin: const EdgeInsets.only(top: AppSpace.xs),
+                  padding: const EdgeInsets.all(AppSpace.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.elevatedSurface,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(l10n.cfHandoverCode, style: context.text.bodyMedium),
+                    Text(f.pin, style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 4)),
+                  ]),
+                ),
+              if (f.state == 'released' && f.bookingStatus != 'delivered' && f.pinFor == 'recipient' && f.pinSmsLink.isNotEmpty)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: Key('handover-pin-sms-${f.sellerId}'),
+                    onPressed: () => launchUrl(Uri.parse(f.pinSmsLink)),
+                    icon: const Icon(Icons.sms_outlined),
+                    label: Text(l10n.cfTextCodeTo(f.recipientName)),
+                  ),
+                ),
               if (f.canSwitchToPickup && _order?['status'] != 'TO_SHIP')
                 Align(
                   alignment: Alignment.centerLeft,
