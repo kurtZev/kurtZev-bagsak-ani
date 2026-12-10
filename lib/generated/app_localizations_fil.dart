@@ -7750,6 +7750,9 @@ class AppLocalizationsFil extends AppLocalizations {
   String get waitingForTheSeller => 'Hinihintay ang nagtitinda';
 
   @override
+  String get orderWaitingForYourPayment => 'Hinihintay ang bayad mo';
+
+  @override
   String get waitingForVerification => 'Hinihintay ang Beripikasyon';
 
   @override

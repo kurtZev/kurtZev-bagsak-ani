@@ -3959,6 +3959,7 @@
   },
   "waitingForTheHarvest": "Waiting for the harvest",
   "waitingForTheSeller": "Waiting for the seller",
+  "orderWaitingForYourPayment": "Waiting for your payment",
   "waitingForVerification": "Waiting for Verification",
   "warehouse": "Warehouse",
   "weAreMatchingYourFaceTo": "We are matching your face to your ID and checking that the photo is live.",

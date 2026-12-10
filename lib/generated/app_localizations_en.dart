@@ -7717,6 +7717,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waitingForTheSeller => 'Waiting for the seller';
 
   @override
+  String get orderWaitingForYourPayment => 'Waiting for your payment';
+
+  @override
   String get waitingForVerification => 'Waiting for Verification';
 
   @override

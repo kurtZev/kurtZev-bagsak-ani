@@ -2164,6 +2164,7 @@
   "waitingForTheBuyerToConfirm": "{transactionMethod}. Hinihintay ang mamimili na kumpirmahing natanggap niya ito.",
   "waitingForTheHarvest": "Hinihintay ang ani",
   "waitingForTheSeller": "Hinihintay ang nagtitinda",
+  "orderWaitingForYourPayment": "Hinihintay ang bayad mo",
   "waitingForVerification": "Hinihintay ang Beripikasyon",
   "warehouse": "Bodega",
   "weAreMatchingYourFaceTo": "Itinutugma namin ang iyong mukha sa iyong ID at sinusuri kung live ang larawan.",

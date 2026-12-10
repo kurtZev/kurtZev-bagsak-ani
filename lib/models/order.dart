@@ -206,12 +206,22 @@ class Order {
   final bool isPreorder;
   final bool awaitingHarvest;
 
+  /// Confirm-first delivery: a farm's delivery is not accepted yet, so the
+  /// order cannot be paid yet.
+  final bool awaitingDelivery;
+
+  /// Every farm's way is settled and the buyer can pay now (online orders).
+  final bool payable;
+
   /// "Pre-order (awaiting harvest)" while waiting, otherwise the status label.
   /// The status in full, worded for how this order is handed over.
   String get statusLabel {
     if (awaitingHarvest) return l10n.preOrderAwaitingHarvest;
     switch (status) {
       case OrderStatus.toPay:
+        // Say who the order waits for: the delivery, the buyer's payment, or the seller.
+        if (awaitingDelivery) return l10n.cfWaitingTitle;
+        if (payable && paymentMethodCode.toUpperCase() == 'ONLINE') return l10n.orderWaitingForYourPayment;
         return l10n.waitingForTheSeller;
       case OrderStatus.toShip:
         return l10n.preparing;
@@ -248,6 +258,8 @@ class Order {
     this.reviewStatus = const OrderReviewStatus(),
     this.isPreorder = false,
     this.awaitingHarvest = false,
+    this.awaitingDelivery = false,
+    this.payable = false,
     DateTime? createdAt,
   })  : orderNumber = orderNumber ?? id,
         transactionMethodDisplay =
@@ -374,6 +386,8 @@ class Order {
           : const OrderReviewStatus(),
       isPreorder: json['is_preorder'] as bool? ?? false,
       awaitingHarvest: json['status']?.toString().toUpperCase() == 'PREORDER',
+      awaitingDelivery: json['awaiting_delivery'] == true,
+      payable: json['payable'] == true,
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
     );
   }

@@ -7778,6 +7778,9 @@ class AppLocalizationsHil extends AppLocalizations {
   String get waitingForTheSeller => 'Ginahulat ang manugbaligya';
 
   @override
+  String get orderWaitingForYourPayment => 'Ginahulat ang imo bayad';
+
+  @override
   String get waitingForVerification => 'Ginahulat ang Beripikasyon';
 
   @override

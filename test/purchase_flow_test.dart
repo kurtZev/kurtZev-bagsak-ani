@@ -151,6 +151,17 @@ void main() {
       expect(order.meetupDetails, 'Public market, 8am');
     });
 
+    test('an unpaid order says who it waits for: the delivery, your payment, or the seller', () {
+      Order make(Map<String, dynamic> extra) => Order.fromJson({
+            'id': 9, 'order_number': 'BSA-W', 'payment_method': 'ONLINE', 'transaction_method': 'DELIVERY',
+            'subtotal': '66.00', 'shipping_fee': '106.00', 'total_amount': '172.00', 'status': 'TO_PAY', 'items': [],
+            ...extra,
+          });
+      expect(make({'awaiting_delivery': true, 'payable': false}).statusLabel, 'Waiting for the delivery to be confirmed');
+      expect(make({'awaiting_delivery': false, 'payable': true}).statusLabel, 'Waiting for your payment');
+      expect(make({'payment_method': 'COD'}).statusLabel, 'Waiting for the seller');
+    });
+
     test('delivery orders are flagged and labelled', () {
       final order = Order.fromJson({
         'id': 6,

@@ -2164,6 +2164,7 @@
   "waitingForTheBuyerToConfirm": "{transactionMethod}. Ginahulat ang manugbakal nga kumpirmahon nga nabaton niya ini.",
   "waitingForTheHarvest": "Ginahulat ang ani",
   "waitingForTheSeller": "Ginahulat ang manugbaligya",
+  "orderWaitingForYourPayment": "Ginahulat ang imo bayad",
   "waitingForVerification": "Ginahulat ang Beripikasyon",
   "warehouse": "Bodega",
   "weAreMatchingYourFaceTo": "Ginatugma namon ang imo guya sa imo ID kag ginausisa kon live ang litrato.",

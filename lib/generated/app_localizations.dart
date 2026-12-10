@@ -13112,6 +13112,12 @@ abstract class AppLocalizations {
   /// **'Waiting for the seller'**
   String get waitingForTheSeller;
 
+  /// No description provided for @orderWaitingForYourPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your payment'**
+  String get orderWaitingForYourPayment;
+
   /// No description provided for @waitingForVerification.
   ///
   /// In en, this message translates to:
