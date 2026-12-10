@@ -109,12 +109,27 @@ class SellerListView(generics.ListAPIView):
         queryset = with_follower_counts(
             SellerProfile.objects
             .filter(status=SellerProfile.Status.APPROVED)
-            .select_related('user')
+            .select_related('user', 'user__subscription')
         )
         search = self.request.query_params.get('search')
         if search:
             queryset = queryset.filter(shop_name__icontains=search.strip())
         return queryset
+
+    def list(self, request, *args, **kwargs):
+        # Ratings, verified sales and follower figures for the whole page in a
+        # few grouped queries; each shop used to cost three more of its own.
+        from products.services.listing import preload_seller_stats
+
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        shops = list(page if page is not None else queryset)
+        context = self.get_serializer_context()
+        preload_seller_stats(context, shops)
+        serializer = self.get_serializer_class()(shops, many=True, context=context)
+        if page is not None:
+            return self.get_paginated_response(serializer.data)
+        return Response(serializer.data)
 
 
 class SellerDetailView(generics.RetrieveAPIView):
