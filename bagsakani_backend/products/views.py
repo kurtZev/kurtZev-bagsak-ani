@@ -312,7 +312,9 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
         # Persist an elapsed freshness verification; the serializer already
         # reports it as EXPIRED either way.
         instance.expire_ai_verification_if_due()
-        response = super().retrieve(request, *args, **kwargs)
+        # Serialize the product loaded above; super().retrieve() loaded it, and
+        # its five related lists, a second time (six more round trips).
+        response = Response(self.get_serializer(instance).data)
         # Record view interaction asynchronously if buyer is authenticated
         if request.user.is_authenticated and request.user != getattr(instance.seller, 'user', None):
             _log_interaction_async(
