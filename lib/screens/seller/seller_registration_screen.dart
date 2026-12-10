@@ -12,6 +12,7 @@ import '../../theme/app_colors.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class SellerRegistrationScreen extends StatefulWidget {
   const SellerRegistrationScreen({super.key});
 
@@ -324,16 +325,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                     ),
                     child: Row(
                       children: [
-                        IconButton(
-                          tooltip: l10n.back,
-                          onPressed: () => Navigator.pop(context),
-                          padding: EdgeInsets.zero,
-                          icon: Icon(
-                            Icons.arrow_back_rounded,
-                            color: AppColors.primaryGreen,
-                            size: 20,
-                          ),
-                        ),
+                        const AppBackButton(),
                         const SizedBox(width: AppSpace.sm),
                         Flexible(
                           child: Text(
@@ -362,7 +354,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                             // 1. SELLER CATEGORY / TIER SELECTOR
                             // ==================================================
                             Text(
-                              l10n.chooseSellerCategory,
+                              '1. ${l10n.chooseSellerCategory}',
                               style: TextStyle(
                                 color: AppColors.primaryText,
                                 fontSize: AppTextSize.body,
@@ -386,7 +378,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                             // 2. FARM / SHOP DETAILS
                             // ==================================================
                             Text(
-                              l10n.farmContactInformation,
+                              '2. ${l10n.farmContactInformation}',
                               style: TextStyle(
                                 color: AppColors.primaryText,
                                 fontSize: AppTextSize.body,
@@ -491,7 +483,7 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                                 const SizedBox(width: AppSpace.sm),
                                 Flexible(
                                   child: Text(
-                                    _sellerType == 'FARMER' ? l10n.farmerVerification : l10n.businessVerification,
+                                    '3. ${_sellerType == 'FARMER' ? l10n.farmerVerification : l10n.businessVerification}',
                                     style: TextStyle(
                                       color: AppColors.primaryText,
                                       fontSize: AppTextSize.body,

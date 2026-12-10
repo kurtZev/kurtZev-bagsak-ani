@@ -83,7 +83,8 @@ class _PayToAccountScreenState extends State<PayToAccountScreen> {
           children: [
             if (payTo != null) ...[
               Text(
-                l10n.payToAccountSend(formatPeso(amount), '${payTo['account_name']}', '${payTo['account_number']}'),
+                // Numbered: send, write the code, type the reference, add the receipt.
+                '1. ${l10n.payToAccountSend(formatPeso(amount), '${payTo['account_name']}', '${payTo['account_number']}')}',
                 key: const ValueKey('pay-to-line'),
                 style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
@@ -103,7 +104,7 @@ class _PayToAccountScreenState extends State<PayToAccountScreen> {
                 style: text.titleMedium,
               ),
               const SizedBox(height: AppSpace.md),
-              Text(l10n.payToAccountCodeLabel, style: text.bodyMedium),
+              Text('2. ${l10n.payToAccountCodeLabel}', style: text.bodyMedium),
               _CopyRow(
                 key: const ValueKey('pay-copy-code'),
                 value: '${_payment['reference'] ?? ''}',
@@ -133,7 +134,7 @@ class _PayToAccountScreenState extends State<PayToAccountScreen> {
             else ...[
               // The label sits above the box: inside it, "Reference number on
               // your receipt" was cut short on a phone.
-              Text(l10n.payToAccountReference, style: text.titleSmall),
+              Text('3. ${l10n.payToAccountReference}', style: text.titleSmall),
               const SizedBox(height: AppSpace.xs),
               TextField(
                 key: const ValueKey('pay-reference'),
@@ -145,7 +146,7 @@ class _PayToAccountScreenState extends State<PayToAccountScreen> {
                 key: const ValueKey('pay-receipt'),
                 onPressed: _sending ? null : _pick,
                 icon: Icon(_receipt == null ? Icons.add_a_photo_outlined : Icons.check_circle_outline),
-                label: Text(l10n.payToAccountReceipt),
+                label: Text('4. ${l10n.payToAccountReceipt}'),
               ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpace.sm),

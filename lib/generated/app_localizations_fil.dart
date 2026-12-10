@@ -10357,4 +10357,19 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get adultTermsEnd => '.';
+
+  @override
+  String get orderPayNow => 'Magbayad na';
+
+  @override
+  String get addStepPhotos => '1. Mga larawan';
+
+  @override
+  String get addStepDetails => '2. Ano ang ibinebenta mo at ang presyo';
+
+  @override
+  String get addStepWhere => '3. Saan ito makukuha ng mamimili';
+
+  @override
+  String get addStepExtras => '4. Iba pang opsyon (puwedeng laktawan)';
 }

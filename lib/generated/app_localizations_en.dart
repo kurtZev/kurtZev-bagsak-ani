@@ -10295,4 +10295,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adultTermsEnd => '.';
+
+  @override
+  String get orderPayNow => 'Pay now';
+
+  @override
+  String get addStepPhotos => '1. Photos';
+
+  @override
+  String get addStepDetails => '2. What you sell and the price';
+
+  @override
+  String get addStepWhere => '3. Where buyers get it';
+
+  @override
+  String get addStepExtras => '4. More options (you can skip these)';
 }

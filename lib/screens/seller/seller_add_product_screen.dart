@@ -35,6 +35,7 @@ import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/dates.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// Scanner button labels: before a photo is chosen, and once one is.
 String get kScanFreshnessLabel => l10n.scanFreshness;
 String get kStartFreshnessScanLabel => l10n.startFreshnessScan;
@@ -785,14 +786,18 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
               child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Numbered parts, basics first; the extras come last and can
+              // be skipped (owner 2026-12-10: easy to follow).
+              _StepTitle(l10n.addStepPhotos),
               _buildUploadBox(),
               // Always visible, whatever the photo or subscription state.
-              const SizedBox(height: AppSpace.md),
-              if (FeatureFlags.aiFreshness) _buildFreshnessScanSection(),
-              const SizedBox(height: AppSpace.md),
-              ProductSellingOptions(controller: _sellingOptions, unit: _selectedUnit ?? 'kg'),
+              if (FeatureFlags.aiFreshness) ...[
+                const SizedBox(height: AppSpace.md),
+                _buildFreshnessScanSection(),
+              ],
               const SizedBox(height: AppSpace.xl),
 
+              _StepTitle(l10n.addStepDetails),
               _buildLabel(l10n.productName),
               _buildTextField(
                 controller: _nameController,
@@ -880,13 +885,18 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
 
               _buildLabel(l10n.harvestDate),
               _buildDatePickerField(context),
-              const SizedBox(height: AppSpace.lg),
+              const SizedBox(height: AppSpace.xl),
 
+              _StepTitle(l10n.addStepWhere),
               // Product Location Section (Requirement 2)
               _buildProductLocationSection(),
               const SizedBox(height: AppSpace.sm),
 
               _buildDeliverySwitch(),
+              const SizedBox(height: AppSpace.xl),
+
+              _StepTitle(l10n.addStepExtras),
+              ProductSellingOptions(controller: _sellingOptions, unit: _selectedUnit ?? 'kg'),
               const SizedBox(height: AppSpace.lg),
 
               _buildVariantsSection(),
@@ -911,11 +921,7 @@ class _SellerAddProductScreenState extends State<SellerAddProductScreen> {
       backgroundColor: AppColors.surface,
       elevation: 0,
       centerTitle: false,
-      leading: IconButton(
-        icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen),
-        tooltip: l10n.back,
-        onPressed: _handleBack,
-      ),
+      leading: AppBackButton(onPressed: _handleBack),
       title: Text(
         l10n.addProduct,
         style: TextStyle(
@@ -2804,4 +2810,28 @@ class _DashedBorderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// A numbered part of the Add product form ("1. Photos").
+class _StepTitle extends StatelessWidget {
+  const _StepTitle(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.md),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: AppTextSize.title,
+            fontWeight: FontWeight.w800,
+            color: AppColors.primaryGreen,
+          ),
+        ),
+      ),
+    );
+  }
 }

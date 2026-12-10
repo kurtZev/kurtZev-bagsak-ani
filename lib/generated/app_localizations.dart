@@ -17362,6 +17362,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'.'**
   String get adultTermsEnd;
+
+  /// No description provided for @orderPayNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay now'**
+  String get orderPayNow;
+
+  /// No description provided for @addStepPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Photos'**
+  String get addStepPhotos;
+
+  /// No description provided for @addStepDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'2. What you sell and the price'**
+  String get addStepDetails;
+
+  /// No description provided for @addStepWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Where buyers get it'**
+  String get addStepWhere;
+
+  /// No description provided for @addStepExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'4. More options (you can skip these)'**
+  String get addStepExtras;
 }
 
 class _AppLocalizationsDelegate

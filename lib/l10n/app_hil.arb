@@ -2870,5 +2870,10 @@
   "adultTermsTerms": "Mga Termino",
   "adultTermsAnd": " kag sa ",
   "adultTermsPrivacy": "Palisiya sa Privacy",
-  "adultTermsEnd": "."
+  "adultTermsEnd": ".",
+  "orderPayNow": "Magbayad na",
+  "addStepPhotos": "1. Mga litrato",
+  "addStepDetails": "2. Ano ang ginabaligya mo kag ang presyo",
+  "addStepWhere": "3. Diin ini makuha sang bumalakal",
+  "addStepExtras": "4. Iban pa nga pilian (puwede laktawan)"
 }

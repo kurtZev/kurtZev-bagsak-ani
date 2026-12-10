@@ -15,6 +15,7 @@ import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
 
@@ -113,19 +114,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
-                      IconButton(
-                        onPressed: () {
-                          if (Navigator.canPop(context)) {
-                            Navigator.pop(context);
-                          }
-                        },
-                        tooltip: l10n.back,
-                        icon: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.primaryGreen,
-                          size: 26,
-                        ),
-                      ),
+                      const AppBackButton(),
 
                       SizedBox(width: AppSpace.xxs),
 
@@ -327,9 +316,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
         final statusColor = _statusColor(order.status);
 
+        // One clear next step per order: pay it, buy it again, or follow it.
+        final payNow = order.status == OrderStatus.toPay &&
+            order.payable &&
+            order.paymentMethodCode.toUpperCase() == 'ONLINE';
         final actionText = order.status == OrderStatus.completed
             ? l10n.buyAgain
-            : l10n.trackOrder;
+            : payNow
+                ? l10n.orderPayNow
+                : l10n.trackOrder;
 
         return Entrance(stagger: true, animate: _entranceGate.animate, child: InkWell(
           onTap: () => _open(OrderDetailsScreen(order: order)),
@@ -469,6 +464,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             // REORDER: the same lines back into the cart.
                             if (order.status == OrderStatus.completed) {
                               await reorderToCart(context, order);
+                              return;
+                            }
+
+                            // PAY: the order page shows where to pay.
+                            if (payNow) {
+                              _open(OrderDetailsScreen(order: order));
                               return;
                             }
 

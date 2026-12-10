@@ -11,7 +11,6 @@ import '../../services/cart_service.dart';
 import '../../services/address_service.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
-import '../../widgets/dark_mode_toggle.dart';
 import '../../widgets/adult_terms_line.dart';
 import '../../widgets/bagsakani_logo.dart';
 import '../../widgets/google_sign_in_button.dart';
@@ -488,14 +487,8 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         )),
-
-        // Compact theme switch in the upper-right corner; SafeArea keeps it
-        // below the status bar.
-        const Positioned(
-          top: 4,
-          right: 12,
-          child: DarkModeToggle(),
-        ),
+        // Light or dark is chosen in Settings; the sign-in screen keeps to
+        // signing in (owner 2026-12-10: nothing extra on the way in).
         ]),
       ),
     );

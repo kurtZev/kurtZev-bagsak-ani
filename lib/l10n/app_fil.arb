@@ -2870,5 +2870,10 @@
   "adultTermsTerms": "Mga Tuntunin",
   "adultTermsAnd": " at sa ",
   "adultTermsPrivacy": "Patakaran sa Privacy",
-  "adultTermsEnd": "."
+  "adultTermsEnd": ".",
+  "orderPayNow": "Magbayad na",
+  "addStepPhotos": "1. Mga larawan",
+  "addStepDetails": "2. Ano ang ibinebenta mo at ang presyo",
+  "addStepWhere": "3. Saan ito makukuha ng mamimili",
+  "addStepExtras": "4. Iba pang opsyon (puwedeng laktawan)"
 }

@@ -32,6 +32,7 @@ import '../payments/pay_to_account_screen.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class CheckoutScreen extends StatefulWidget {
   /// Items to check out directly (Buy Now). When null the screen uses the
   /// buyer's currently selected cart items.
@@ -326,19 +327,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ),
       child: Row(
         children: [
-          IconButton(
-            onPressed: _isPlacingOrder
-                ? null
-                : () {
-                    Navigator.maybePop(context);
-                  },
-            tooltip: l10n.back,
-            icon: Icon(
-              Icons.arrow_back_rounded,
-              color: AppColors.primaryGreen,
-              size: 26,
-            ),
-          ),
+          AppBackButton(enabled: !_isPlacingOrder),
 
           const SizedBox(width: AppSpace.xxs),
 
@@ -366,8 +355,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Checkout reads as numbered steps: 1 how, 2 what, 3 check.
             Text(
-              l10n.howWillYouGetYourOrder,
+              '1. ${l10n.howWillYouGetYourOrder}',
               style: context.text.titleMedium,
             ),
             const SizedBox(height: AppSpace.xs),
@@ -908,7 +898,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              items.length == 1 ? l10n.item : l10n.items(items.length),
+              '2. ${items.length == 1 ? l10n.item : l10n.items(items.length)}',
               style: context.text.titleMedium,
             ),
 
@@ -1200,7 +1190,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(l10n.beforeYouOrderTitle, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        Text('3. ${l10n.beforeYouOrderTitle}', style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: AppSpace.xs),
         for (final rule in [
           l10n.beforeYouOrderFresh,

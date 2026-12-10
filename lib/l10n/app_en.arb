@@ -5228,5 +5228,10 @@
   "adultTermsTerms": "Terms",
   "adultTermsAnd": " and the ",
   "adultTermsPrivacy": "Privacy Policy",
-  "adultTermsEnd": "."
+  "adultTermsEnd": ".",
+  "orderPayNow": "Pay now",
+  "addStepPhotos": "1. Photos",
+  "addStepDetails": "2. What you sell and the price",
+  "addStepWhere": "3. Where buyers get it",
+  "addStepExtras": "4. More options (you can skip these)"
 }

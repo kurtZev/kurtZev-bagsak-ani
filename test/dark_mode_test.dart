@@ -165,27 +165,13 @@ void main() {
     expect(indicator('System default').icon, Icons.check_circle_rounded);
   });
 
-  for (final width in [320.0, 390.0, 768.0]) {
-    testWidgets('Login theme button sits top-right without overlaps @$width',
-        (tester) async {
-      await pumpAtWidth(tester, _darkHost(const LoginScreen()), width: width);
-      expect(tester.takeException(), isNull);
-
-      final button = tester.getRect(find.byType(DarkModeToggle));
-      final screen = tester.getRect(find.byType(Scaffold).first);
-      expect(button.right, closeTo(screen.right - 12, 1));
-      expect(button.top, lessThan(screen.top + 60));
-      expect(button.width, lessThanOrEqualTo(48));
-
-      for (final other in [
-        find.byType(TextFormField).first,
-        find.byType(Image).first,
-        find.text('BagsakAni'),
-      ]) {
-        expect(button.overlaps(tester.getRect(other)), isFalse, reason: '$other');
-      }
-    });
-  }
+  // Owner 2026-12-10: the sign-in screen keeps to signing in; light or dark
+  // is chosen in Settings.
+  testWidgets('Log in has no theme switch', (tester) async {
+    await pumpAtWidth(tester, _darkHost(const LoginScreen()), width: 390);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(DarkModeToggle), findsNothing);
+  });
 
   group('Every screen renders in Dark Mode', () {
     for (final entry in screens().entries) {
