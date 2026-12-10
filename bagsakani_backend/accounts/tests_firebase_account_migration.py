@@ -11,7 +11,7 @@ Firebase is never contacted (the token verifier is patched); runs on the
 in-memory SQLite test DB.
 """
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from unittest import mock
 
@@ -30,6 +30,7 @@ from addresses.models import Address
 from cart.models import Cart
 from chat.models import ContactShareAttempt, Conversation, Message
 from notifications.models import DeviceToken, Notification, NotificationPreference
+from farmtools.models import Expense, StockChange, WalkInSale
 from orders.models import MeetupLocation, Order, OrderEvent, OrderItem
 from payments.models import PaymentMethod
 from catalog.models import Commodity
@@ -131,6 +132,12 @@ class ExistingAccountMigrationTests(APITestCase):
         MeetupLocation.objects.create(order=order, buyer=juan)
         # A step Juan did on his order (order history).
         OrderEvent.objects.create(order=order, kind='placed', text='Order placed.', by_user=juan)
+        # Juan's own farm tools: a walk-in sale, its stock change, an expense.
+        sale = WalkInSale.objects.create(seller=shop, number='W261210-TEST', total=Decimal('8.00'), by_user=juan)
+        StockChange.objects.create(seller=shop, product=product, product_name='Eggs', change=Decimal('-1'),
+                                   after=Decimal('49'), reason=StockChange.Reason.WALK_IN, walk_in=sale, by_user=juan)
+        Expense.objects.create(seller=shop, category='seeds', amount=Decimal('20.00'),
+                               spent_on=date(2026, 12, 1), by_user=juan)
         # Maria bought from Juan: an order item on Juan's shop.
         maria_order = Order.objects.create(
             user=maria, subtotal=Decimal('8.00'), shipping_fee=Decimal('0.00'), total_amount=Decimal('8.00'),
