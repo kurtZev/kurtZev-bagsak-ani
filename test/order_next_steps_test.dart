@@ -73,7 +73,7 @@ void main() {
     await pumpAtWidth(tester, hostApp(OrderConfirmationScreen(order: _order(method: 'DELIVERY'))),
         width: 412);
 
-    expect(find.text('The seller brings it to your address.'), findsOneWidget);
+    expect(find.text('The farmer or a rider brings it to your address.'), findsOneWidget);
     expect(find.text('Message the seller'), findsNothing);
   });
 
