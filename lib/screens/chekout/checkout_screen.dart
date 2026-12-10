@@ -376,7 +376,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               groupValue: transactionMethod,
               onChanged: (selected) {
                 if (selected == null || _isPlacingOrder) return;
-                setState(() => transactionMethod = selected);
+                setState(() {
+                  transactionMethod = selected;
+                  // The saved address already has a pin: price from it at once
+                  // (the buyer can still move it with Choose on map).
+                  final saved = addressService.selected;
+                  if (selected == TransactionMethod.delivery && _deliveryLocation == null && saved?.location != null) {
+                    _deliveryLocation = ResolvedLocation(point: saved!.location!, address: saved.formattedAddress);
+                  }
+                });
                 if (selected == TransactionMethod.delivery && _farmOptions == null) {
                   _loadFarmOptions(_itemsFor(Provider.of<CartService>(context, listen: false)));
                 }

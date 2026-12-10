@@ -1,3 +1,5 @@
+import 'package:bagsak_ani/services/address_service.dart';
+import 'package:bagsak_ani/models/address.dart';
 // Confirm first, pay, then the rider (owner 2026-12-10), and stock on every post.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,8 +24,13 @@ class FakeDeliveryRepository extends DeliveryRepository {
   String? link;
   final pickups = <int>[];
 
+  final asked = <List<double>>[];
+
   @override
-  Future<List<FarmDeliveryOptions>?> options(List<Map<String, dynamic>> items, double lat, double lng) async => farms;
+  Future<List<FarmDeliveryOptions>?> options(List<Map<String, dynamic>> items, double lat, double lng) async {
+    asked.add([lat, lng]);
+    return farms;
+  }
 
   @override
   Future<Map<String, dynamic>?> order(String orderId) async => orderJson;
@@ -137,6 +144,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('₱120'), findsNothing);
       expect(find.text('₱72'), findsNothing);
+    });
+
+    testWidgets('the saved address pin prices delivery at once, no map step', (tester) async {
+      tester.view.physicalSize = const Size(900, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addressService.select(Address(
+        id: '1', fullName: 'Joy', phone: '09171112222', city: 'Jaro', barangay: 'Tabuc Suba',
+        street: 'Blk 4', postalCode: '5000', location: const GeoPoint(10.7235, 122.556),
+      ));
+      final repo = FakeDeliveryRepository(farms: [farm()]);
+      await tester.pumpWidget(ChangeNotifierProvider<CartService>.value(
+        value: CartService(),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CheckoutScreen(
+            directItems: [CartItem(product: tomato(), quantity: 3, isSelected: true)],
+            deliveryRepository: repo,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delivery: price per farm'));
+      await tester.pumpAndSettle();
+      expect(repo.asked, [[10.7235, 122.556]]);
+      expect(find.text('As soon as possible - ₱120'), findsOneWidget);
+      expect(find.text('Delivery day Sat 8-12 - ₱72'), findsOneWidget);
     });
 
     testWidgets('a farm nobody can deliver offers only pick up', (tester) async {
