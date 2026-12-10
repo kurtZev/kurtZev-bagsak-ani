@@ -97,6 +97,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # First, so its Server-Timing header covers everything below (config/server_timing.py).
+    'config.server_timing.ServerTimingMiddleware',
     'django.middleware.security.SecurityMiddleware',
     # One read of MarketSettings per request (config/request_memo.py).
     'config.request_memo.RequestMemoMiddleware',
