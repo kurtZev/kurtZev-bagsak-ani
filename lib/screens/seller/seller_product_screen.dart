@@ -8,6 +8,7 @@ import 'farm_tools_screens.dart';
 import 'seller_edit_product_screen.dart';
 import 'seller_subscription_screen.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
+import '../../config/feature_flags.dart';
 import '../../widgets/freshness_badge.dart';
 import '../../widgets/subscription_widgets.dart';
 import '../../theme/app_colors.dart';
@@ -576,7 +577,9 @@ class _ProductCard extends StatelessWidget {
                         children: [
                           if (product.hasFreshnessBadge)
                             FreshnessBadge.forProduct(product)
-                          else
+                          // The AI check is off: "Not scanned" would ask for
+                          // a scan the farmer cannot do.
+                          else if (FeatureFlags.aiFreshness)
                             FreshnessNotScannedChip(),
                           if (product.isOverPlanLimit) ListingChip.overLimit(),
                           if (product.isFeatured) ListingChip.featured(),
