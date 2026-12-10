@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 from .models import Category, Product, ProductImage, ProductPriceChange, ProductVariant
@@ -58,6 +59,13 @@ class ProductAdmin(admin.ModelAdmin):
         'ai_verification_expires_at', 'ai_model_version', 'ai_image_reference', 'freshness_scanned_at',
     )
     inlines = [ProductImageInline, ProductVariantInline]
+
+    def get_fieldsets(self, request, obj=None):
+        # The AI freshness check is off (owner 2026-12-09): hide its section.
+        sets = super().get_fieldsets(request, obj)
+        if settings.AI_FRESHNESS_ENABLED:
+            return sets
+        return [(name, opts) for name, opts in sets if 'freshness_score' not in opts.get('fields', ())]
 
     fieldsets = (
         (None, {

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin, messages
 
 from accounts.roles import MoneyAdminMixin
@@ -95,6 +96,24 @@ class SellerSubscriptionAdmin(MoneyAdminMixin, admin.ModelAdmin):
         'latest_payment', 'plan_matrix', 'created_at', 'updated_at',
     )
     exclude = ('promotions_used', 'featured_products_used')
+
+    # The AI freshness check is off (owner 2026-12-09: not accurate). While it
+    # is off, Admin shows no AI-scan columns or fields either.
+    _AI_FIELDS = ('ai_scans_allowed', 'ai_scans_used', 'ai_scans_remaining', 'bonus_ai_scans',
+                  'ai_scan_usage', 'ai_scan_period')
+
+    def get_list_display(self, request):
+        shown = super().get_list_display(request)
+        if settings.AI_FRESHNESS_ENABLED:
+            return shown
+        return tuple(f for f in shown if f not in self._AI_FIELDS)
+
+    def get_fieldsets(self, request, obj=None):
+        sets = super().get_fieldsets(request, obj)
+        if settings.AI_FRESHNESS_ENABLED:
+            return sets
+        return [(name, {**opts, 'fields': tuple(f for f in opts['fields'] if f not in self._AI_FIELDS)})
+                for name, opts in sets]
 
     def has_add_permission(self, request):
         return False
