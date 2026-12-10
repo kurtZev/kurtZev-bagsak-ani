@@ -266,6 +266,48 @@
   }
 
   // ---------------------------------------------------------------------
+  // Get the web app ready while the visitor reads this page
+  // ---------------------------------------------------------------------
+  // The app needs ~4 MB before it can draw (its code, the drawing engine for
+  // this browser, fonts). Fetched quietly here once this page has loaded,
+  // "Continue on Web" then opens from the browser's cache instead of
+  // starting that download after the tap. Skipped with Data Saver on or on
+  // a 2G connection, where it would slow this page down.
+  function warmApp() {
+    var c = navigator.connection || {};
+    if (c.saveData || /2g$/.test(c.effectiveType || '')) return;
+    // The same engine choice as Flutter's loader (flutter_bootstrap.js):
+    // the smaller "chromium" build on Blink browsers that have these APIs.
+    var blink = (navigator.vendor || '').indexOf('Google') === 0 || ua.indexOf('Edg/') !== -1;
+    var chromium = blink && typeof window.ImageDecoder !== 'undefined' &&
+      typeof Intl.v8BreakIterator !== 'undefined' && typeof Intl.Segmenter !== 'undefined';
+    var engine = chromium ? '../canvaskit/chromium/' : '../canvaskit/';
+    [
+      '../flutter_bootstrap.js',
+      '../main.dart.js',
+      engine + 'canvaskit.js',
+      engine + 'canvaskit.wasm',
+      '../assets/FontManifest.json',
+      '../assets/AssetManifest.bin.json',
+      '../assets/fonts/MaterialIcons-Regular.otf',
+      '../assets/assets/fonts/Poppins-Regular.ttf',
+      '../assets/assets/fonts/Poppins-Medium.ttf',
+      '../assets/assets/fonts/Poppins-Bold.ttf'
+    ].forEach(function (href) {
+      var link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.href = href;
+      document.head.appendChild(link);
+    });
+  }
+  function warmAppWhenIdle() {
+    var later = window.requestIdleCallback || function (fn) { setTimeout(fn, 1500); };
+    later(warmApp, { timeout: 4000 });
+  }
+  if (document.readyState === 'complete') warmAppWhenIdle();
+  else window.addEventListener('load', warmAppWhenIdle, { once: true });
+
+  // ---------------------------------------------------------------------
   // Reveal animations and footer year
   // ---------------------------------------------------------------------
   var year = document.querySelector('[data-year]');
