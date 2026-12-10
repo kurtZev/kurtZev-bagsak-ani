@@ -204,3 +204,16 @@ class WhoMayTests(_Farm):
         self.assertEqual(c.get(f'/api/farm/money-book/?seller={self.farmer.pk}').status_code, 403)
         self.assertEqual(c.get(f'/api/farm/stock/{self.p.pk}/').status_code, 404)
         self.assertEqual(api(user('buyer@tools.test')).get('/api/farm/money-book/').status_code, 403)
+
+
+class SalesReportLineTests(_Farm):
+
+    def test_walk_in_is_its_own_line_in_the_sales_report(self):
+        from analytics.services import sales_report, sales_report_csv
+
+        self.me.post('/api/farm/walk-in/', {'lines': [{'product_id': self.p.pk, 'quantity': '2'}]}, format='json')
+        today = timezone.localdate()
+        r = sales_report(self.farmer, None, None, today, today)
+        self.assertEqual((r['total_sales'], r['walk_in_sales'], r['walk_in_count']), ('0.00', '132.00', 1))
+        self.assertEqual([x['status'] for x in r['lines']], ['WALK-IN'])
+        self.assertIn('"Walk-in sales at the farm (PHP, no BagsakAni fee)",132.00', sales_report_csv(r))

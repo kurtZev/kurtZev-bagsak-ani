@@ -178,7 +178,33 @@ def sales_report(seller, start, end, start_date, end_date):
         .order_by('-revenue')
     ]
     totals = items.order_by().aggregate(revenue=Sum(_line_total()), orders=Count('order', distinct=True), qty=Sum('quantity'))
+
+    # Walk-in sales (farm tools): their own line, no BagsakAni fee, never in statements.
+    from farmtools.models import WalkInLine
+
+    walk_in = WalkInLine.objects.filter(sale__seller=seller).select_related('sale').order_by('sale__sold_at', 'id')
+    if start is not None:
+        walk_in = walk_in.filter(sale__sold_at__gte=start)
+    if end is not None:
+        walk_in = walk_in.filter(sale__sold_at__lt=end)
+    walk_in_total = Decimal('0')
+    walk_in_sales = set()
+    for line in walk_in:
+        walk_in_total += line.line_total
+        walk_in_sales.add(line.sale_id)
+        lines.append({
+            'date': timezone.localtime(line.sale.sold_at).strftime('%Y-%m-%d %H:%M'),
+            'order_number': line.sale.number,
+            'status': 'WALK-IN',
+            'product': line.product_name + (f' ({line.variant_label})' if line.variant_label else ''),
+            'quantity': str(line.quantity),
+            'unit': line.unit,
+            'unit_price': _money(line.unit_price),
+            'line_total': _money(line.line_total),
+        })
     return {
+        'walk_in_sales': _money(walk_in_total),
+        'walk_in_count': len(walk_in_sales),
         'shop_name': seller.shop_name,
         'start_date': start_date.isoformat(),
         'end_date': end_date.isoformat(),
@@ -200,6 +226,7 @@ def sales_report_csv(report):
     writer.writerow(['Total orders', report['total_orders']])
     writer.writerow(['Total quantity sold', report['total_quantity_sold']])
     writer.writerow(['Total sales (PHP)', report['total_sales']])
+    writer.writerow(['Walk-in sales at the farm (PHP, no BagsakAni fee)', report.get('walk_in_sales', '0.00')])
     writer.writerow([])
     writer.writerow(['Products sold'])
     writer.writerow(['Product', 'Quantity sold', 'Revenue (PHP)'])
