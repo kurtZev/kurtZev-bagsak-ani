@@ -68,3 +68,11 @@ class PhoneConfirmTests(Base):
         self.farmer.refresh_from_db()
         self.assertTrue(self.farmer.phone_verified, getattr(r, 'context', None) and r.context.get('errors'))
         self.assertIsNotNone(self.farmer.phone_verified_at)
+
+    def test_office_pages_have_the_how_it_works_panel(self):
+        self.client.force_login(self.mao_user)
+        page = self.client.get('/mao/').content.decode()
+        self.assertIn('These farmers are waiting for your check.', page)
+        page = self.client.get(f'/mao/case/{self.case.pk}/').content.decode()
+        self.assertIn('Verify when the farm is real.', page)
+        self.assertIn('This guide never presses a button.', page)

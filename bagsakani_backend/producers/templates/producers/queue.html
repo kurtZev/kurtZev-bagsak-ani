@@ -1,7 +1,9 @@
 {% extends "producers/base.html" %}
+{% load guide_tags %}
 {% block title %}Waiting for a check{% endblock %}
 {% block content %}
 <h1>Waiting for a check</h1>
+{% guide_panel 'mao_queue' %}
 <div class="stats">
   <div class="card"><b>{{ counts.waiting }}</b>waiting</div>
   <div class="card"><b>{{ counts.with_pao }}</b>with the provincial office</div>

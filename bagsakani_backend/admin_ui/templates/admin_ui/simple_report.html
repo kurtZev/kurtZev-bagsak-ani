@@ -1,8 +1,10 @@
 {% extends "admin/base_site.html" %}
+{% load guide_tags %}
 {% comment %}A plain staff report: intro, optional filters, one table, optional CSV link. Context:
   title, intro, rows (list of lists), columns (list), csv_url, filters (list of {name,label,value,options}).{% endcomment %}
 {% block content %}
 <div id="content-main">
+  {% if guide_id %}{% guide_panel guide_id %}{% endif %}
   {% if intro %}<p style="max-width:60em">{{ intro }}</p>{% endif %}
   {% if filters %}
   <form method="get" style="margin:12px 0">

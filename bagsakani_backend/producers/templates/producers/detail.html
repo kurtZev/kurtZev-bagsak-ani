@@ -1,8 +1,10 @@
 {% extends "producers/base.html" %}
+{% load guide_tags %}
 {% block title %}{{ v.full_name }}{% endblock %}
 {% block content %}
 <p><a href="{% url ns|add:':queue' %}">&larr; Back to the list</a></p>
 <h1>{{ v.full_name }}</h1>
+{% guide_panel 'mao_detail' %}
 <div class="card">
   <div class="row"><span class="tag">{{ v.get_status_display }}</span>
   {% if v.route != 'MAO' %}<span class="tag amber">With {{ v.get_route_display }}: {{ v.get_escalation_reason_display }}</span>{% endif %}

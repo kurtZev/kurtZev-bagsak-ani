@@ -28,10 +28,11 @@ def csv_response(filename, sections):
     return response
 
 
-def render_report(request, admin_site, *, title, sections, intro='', csv_url='', pdf_url='', filters=None):
+def render_report(request, admin_site, *, title, sections, intro='', csv_url='', pdf_url='', filters=None,
+                  guide_id=''):
     context = {
         **admin_site.each_context(request),
         'title': title, 'intro': intro, 'sections': sections, 'csv_url': csv_url, 'pdf_url': pdf_url,
-        'filters': filters or [],
+        'filters': filters or [], 'guide_id': guide_id,
     }
     return TemplateResponse(request, 'admin_ui/simple_report.html', context)

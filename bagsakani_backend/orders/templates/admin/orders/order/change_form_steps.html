@@ -1,4 +1,6 @@
 {% extends "admin/change_form.html" %}
+{% load guide_tags %}
+{% block content %}{% if original %}{% guide_panel 'order' %}{% endif %}{{ block.super }}{% endblock %}
 {% block object-tools-items %}
   {% if original %}
     <li><a href="{% url 'admin:orders_order_stuck' %}">Stuck orders</a></li>

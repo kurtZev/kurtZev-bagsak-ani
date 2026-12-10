@@ -1,0 +1,94 @@
+{% comment %}"How it works" for staff pages: offer bar, then one step at a time. No dependency.
+The lit part gets a ring and the rest of the page goes dark; a clear layer on top catches
+every click, so the guide never presses anything.{% endcomment %}
+{{ guide|json_script:"bk-guide-data" }}
+<div id="bk-guide-offer" class="bk-guide-bar" hidden>
+  <strong>New here? Show me how (2 minutes)</strong>
+  <button type="button" class="button" data-bk="start">Show me how</button>
+  <button type="button" class="button" data-bk="later">Later</button>
+</div>
+<p id="bk-guide-replay" hidden><a href="#" data-bk="start">How it works: {{ guide.title }}</a></p>
+<div id="bk-guide-shield" hidden></div>
+<div id="bk-guide-card" role="dialog" aria-live="polite" hidden>
+  <div class="bk-guide-count"></div>
+  <p class="bk-guide-text"></p>
+  <div class="bk-guide-buttons">
+    <button type="button" class="button" data-bk="speak">Read aloud</button>
+    <button type="button" class="button" data-bk="skip">Skip</button>
+    <button type="button" class="button" data-bk="back">Back</button>
+    <button type="button" class="button default" data-bk="next">Next</button>
+  </div>
+</div>
+<style>
+  .bk-guide-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; margin:8px 0 12px;
+    border:1px solid #c9dccc; background:#eef6ef; border-radius:8px; font-size:16px; }
+  #bk-guide-shield { position:fixed; inset:0; z-index:10002; }
+  #bk-guide-shield.dark { background:rgba(0,0,0,.6); }
+  .bk-guide-lit { position:relative !important; z-index:10001 !important; border-radius:6px;
+    box-shadow:0 0 0 4px #ffd54f, 0 0 0 9999px rgba(0,0,0,.6) !important; background:#fff; }
+  #bk-guide-card { position:fixed; left:50%; transform:translateX(-50%); bottom:16px; z-index:10003;
+    width:min(560px, calc(100vw - 24px)); max-height:60vh; overflow:auto; background:#fff; color:#1b1f1c;
+    border-radius:12px; padding:16px; box-shadow:0 8px 30px rgba(0,0,0,.35); }
+  #bk-guide-card.top { top:16px; bottom:auto; }
+  .bk-guide-count { color:#5b655e; font-weight:700; }
+  .bk-guide-text { font-size:21px; line-height:1.4; margin:8px 0 12px; }
+  .bk-guide-buttons { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+  .bk-guide-bar .button, #bk-guide-card .button { min-height:40px; padding:6px 14px; border-radius:8px;
+    border:1px solid #c9dccc; background:#fff; color:#1b1f1c; cursor:pointer; font-size:15px; }
+  #bk-guide-card .button.default { background:#1f6f3f; border-color:#1f6f3f; color:#fff; }
+</style>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('bk-guide-data').textContent);
+  var key = 'bagsakani-guide-' + data.id;
+  var steps = data.steps.concat([{text: data.done, sel: ''}]);
+  var i = 0, lit = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var offer = $('bk-guide-offer'), replay = $('bk-guide-replay'), shield = $('bk-guide-shield'), card = $('bk-guide-card');
+  var state = null;
+  try { state = localStorage.getItem(key); } catch (e) {}
+  (state ? replay : offer).hidden = false;
+
+  function save(v) { try { localStorage.setItem(key, v); } catch (e) {} }
+  function unlight() { if (lit) { lit.classList.remove('bk-guide-lit'); lit = null; } }
+  function show() {
+    unlight();
+    var s = steps[i], el = null;
+    if (s.sel) { try { el = document.querySelector(s.sel); } catch (e) { el = null; } }
+    if (el) {
+      el.scrollIntoView({block: 'center'});
+      el.classList.add('bk-guide-lit');
+      lit = el;
+    }
+    shield.classList.toggle('dark', !el);
+    var r = el ? el.getBoundingClientRect() : null;
+    card.classList.toggle('top', !!(r && r.top + r.height / 2 > window.innerHeight / 2));
+    card.querySelector('.bk-guide-count').textContent = (i + 1) + ' of ' + steps.length;
+    card.querySelector('.bk-guide-text').textContent = s.text;
+    var last = i === steps.length - 1;
+    card.querySelector('[data-bk=back]').hidden = i === 0;
+    card.querySelector('[data-bk=skip]').hidden = last;
+    card.querySelector('[data-bk=next]').textContent = last ? 'Finish' : 'Next';
+  }
+  function start(e) { if (e) e.preventDefault(); i = 0; offer.hidden = true; shield.hidden = false; card.hidden = false; show(); }
+  function close(v) {
+    unlight(); shield.hidden = true; card.hidden = true; offer.hidden = true; replay.hidden = false;
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (v === 'done' || !state) { save(v); state = v; }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bk]');
+    if (!b) return;
+    var what = b.getAttribute('data-bk');
+    if (what === 'start') return start(e);
+    if (what === 'later') { save('later'); state = 'later'; offer.hidden = true; replay.hidden = false; return; }
+    if (what === 'skip') return close('later');
+    if (what === 'back') { if (i > 0) { i--; show(); } return; }
+    if (what === 'next') { if (i < steps.length - 1) { i++; show(); } else { close('done'); } return; }
+    if (what === 'speak' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(steps[i].text));
+    }
+  });
+})();
+</script>

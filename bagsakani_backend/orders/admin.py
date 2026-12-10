@@ -119,7 +119,7 @@ class OrderAdmin(MoneyAdminMixin, admin.ModelAdmin):
                    'from your own phone. Only a super admin can do a step for someone (open the order, then '
                    '"Do a step").'),
             sections=[{'columns': ['Order', 'Step', 'Waiting', 'Farm', 'Buyer', 'Farmer', 'Rider'], 'rows': rows}],
-            filters=[{'name': 'minutes', 'label': 'Minutes', 'value': minutes}])
+            filters=[{'name': 'minutes', 'label': 'Minutes', 'value': minutes}], guide_id='stuck')
 
     def override_view(self, request, order_id):
         from django.contrib import messages
