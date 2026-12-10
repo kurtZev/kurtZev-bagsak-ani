@@ -146,6 +146,8 @@ class OrderSerializer(serializers.ModelSerializer):
     payable = serializers.SerializerMethodField()
     pay_by = serializers.SerializerMethodField()
     waiting_delivery_until = serializers.SerializerMethodField()
+    # Every farm's goods were handed over by a rider; the buyer has not tapped Received yet.
+    goods_delivered = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -153,6 +155,7 @@ class OrderSerializer(serializers.ModelSerializer):
             'id',
             'order_number',
             'awaiting_delivery',
+            'goods_delivered',
             'delivery_farms',
             'payable',
             'pay_by',
@@ -225,6 +228,14 @@ class OrderSerializer(serializers.ModelSerializer):
         row['booking_status'] = booking.status
         if buyer_view:
             row.update(pin_json(obj, booking))
+
+    def get_goods_delivered(self, obj):
+        if obj.status != Order.Status.TO_RECEIVE:
+            return False
+        if any(c.get('method') == 'pickup' or c.get('state') == 'pickup' for c in obj.delivery_choices or []):
+            return False  # part of it still waits for her at a farm
+        live = [b.status for b in obj.delivery_bookings.all() if b.status not in ('cancelled', 'unavailable')]
+        return bool(live) and all(s == 'delivered' for s in live)
 
     def get_payable(self, obj):
         return (obj.payment_method == Order.PaymentMethod.ONLINE and obj.status == Order.Status.TO_PAY

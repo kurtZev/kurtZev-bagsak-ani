@@ -271,6 +271,19 @@ class NotPayableUntilDecidedTests(ConfirmFirstTestCase):
         seen = api(self.farmer.user).get(f'/api/orders/{order.pk}/').data['delivery_farms'][0]
         self.assertIsNone(seen.get('pin'))
 
+    def test_delivered_says_so_until_she_taps_received(self):
+        order, _ = self.placed()
+        b = self.accept(order)
+        self.pay(order)
+        with self.captureOnCommitCallbacks(execute=True):
+            webhook(b.delivery_id, 3, status='picked_up')
+        seen = api(self.buyer).get(f'/api/orders/{order.pk}/').data
+        self.assertEqual((seen['status'], seen['goods_delivered']), ('TO_RECEIVE', False))
+        with self.captureOnCommitCallbacks(execute=True):
+            webhook(b.delivery_id, 4, status='delivered')
+        seen = api(self.buyer).get(f'/api/orders/{order.pk}/').data
+        self.assertEqual((seen['status'], seen['goods_delivered']), ('TO_RECEIVE', True))
+
     def test_not_available_turns_the_farm_into_pick_up_and_she_pays_goods_only(self):
         order, _ = self.placed()
         b = DeliveryBooking.objects.get(order=order)

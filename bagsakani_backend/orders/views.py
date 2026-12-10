@@ -38,7 +38,7 @@ class OrderListCreateView(generics.ListCreateAPIView):
         queryset = Order.objects.filter(user=user).select_related(
             'user__seller_profile', 'escrow'
         ).prefetch_related(
-            'items__seller', 'items__product', 'reviews__seller'
+            'items__seller', 'items__product', 'reviews__seller', 'delivery_bookings'
         ).order_by('-created_at')
 
         status_param = self.request.query_params.get('status')
@@ -617,7 +617,7 @@ class SellerOrdersListView(generics.ListAPIView):
         queryset = Order.objects.filter(items__seller=seller).select_related(
             'user__seller_profile', 'escrow'
         ).prefetch_related(
-            'items__seller', 'items__product', 'reviews__seller'
+            'items__seller', 'items__product', 'reviews__seller', 'delivery_bookings'
         ).distinct().order_by('-created_at')
 
         status_param = self.request.query_params.get('status')
