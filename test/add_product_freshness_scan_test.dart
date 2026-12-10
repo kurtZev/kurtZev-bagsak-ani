@@ -745,7 +745,7 @@ void main() {
               await fillAndPublish(tester, setLocation: false);
 
               expect(backend.createRequests, isEmpty);
-              expect(find.textContaining('Set where your produce is'), findsOneWidget);
+              expect(find.textContaining('Set your pickup point'), findsOneWidget);
             }));
   });
 }

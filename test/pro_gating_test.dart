@@ -164,7 +164,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('Add Your Store'), findsOneWidget);
-      expect(find.text('Add your store location'), findsOneWidget);
+      expect(find.text('Add your pickup point'), findsOneWidget);
     });
 
     testWidgets('carries a PRO badge', (tester) async {

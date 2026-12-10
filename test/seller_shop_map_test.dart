@@ -95,7 +95,7 @@ Future<void> pumpShopMap(
 }
 
 Future<void> saveThroughSheet(WidgetTester tester) async {
-  await tester.tap(find.text('Save Shop Location'));
+  await tester.tap(find.text('Save pickup point'));
   await settle(tester);
 }
 
@@ -121,12 +121,12 @@ void main() {
       );
 
       expect(find.text('Not on map'), findsOneWidget);
-      expect(find.text('No shop location saved yet.'), findsOneWidget);
+      expect(find.text('No pickup point saved yet.'), findsOneWidget);
 
-      await tester.tap(find.text('Set Shop Location'));
+      await tester.tap(find.text('Set your pickup point'));
       await settle(tester);
 
-      expect(find.text('Confirm Shop Location'), findsOneWidget);
+      expect(find.text('Confirm pickup point'), findsOneWidget);
       expect(find.text('Coordinates: ${movedPoint.formattedCoordinates}'), findsOneWidget);
       await saveThroughSheet(tester);
 
@@ -138,7 +138,7 @@ void main() {
       // The UI shows the server's saved pin, not just local state.
       expect(find.text('On the map'), findsOneWidget);
       expect(find.text(movedPoint.formattedCoordinates), findsOneWidget);
-      expect(find.text('Edit Shop Location'), findsOneWidget);
+      expect(find.text('Change your pickup point'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -149,7 +149,7 @@ void main() {
 
       expect(find.text('On the map'), findsOneWidget);
       expect(find.text(shopPoint.formattedCoordinates), findsOneWidget);
-      expect(find.text('Edit Shop Location'), findsOneWidget);
+      expect(find.text('Change your pickup point'), findsOneWidget);
 
       // A fresh screen instance (app restart / re-login / mode switch) reads
       // the same persisted value.
@@ -168,7 +168,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Edit Shop Location'));
+      await tester.tap(find.text('Change your pickup point'));
       await settle(tester);
       await saveThroughSheet(tester);
 
@@ -192,7 +192,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Edit Shop Location'));
+      await tester.tap(find.text('Change your pickup point'));
       await settle(tester);
       await saveThroughSheet(tester);
 
@@ -203,9 +203,9 @@ void main() {
       final backend = FakeShopBackend(shop(point: shopPoint));
       await pumpShopMap(tester, backend); // picker returns null
 
-      await tester.tap(find.text('Edit Shop Location'));
+      await tester.tap(find.text('Change your pickup point'));
       await settle(tester);
-      expect(find.text('Confirm Shop Location'), findsNothing);
+      expect(find.text('Confirm pickup point'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
       await pumpShopMap(
@@ -215,7 +215,7 @@ void main() {
           location: ResolvedLocation(point: movedPoint, address: 'X'),
         ),
       );
-      await tester.tap(find.text('Edit Shop Location'));
+      await tester.tap(find.text('Change your pickup point'));
       await settle(tester);
       await tester.tap(find.text('Cancel'));
       await settle(tester);
@@ -239,7 +239,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Edit Shop Location'));
+      await tester.tap(find.text('Change your pickup point'));
       await settle(tester);
       await saveThroughSheet(tester);
 
@@ -283,7 +283,7 @@ void main() {
     testWidgets('an account without a seller profile is told so', (tester) async {
       await pumpShopMap(tester, FakeShopBackend(null));
       expect(find.text('No seller profile yet'), findsOneWidget);
-      expect(find.text('Set Shop Location'), findsNothing);
+      expect(find.text('Set your pickup point'), findsNothing);
     });
 
     testWidgets('lays out on small, normal and wide screens', (tester) async {
@@ -294,7 +294,7 @@ void main() {
           width: size.width,
           height: size.height,
         );
-        expect(find.text('Edit Shop Location'), findsOneWidget, reason: '$size');
+        expect(find.text('Change your pickup point'), findsOneWidget, reason: '$size');
         expect(tester.takeException(), isNull, reason: '$size');
         await tester.pumpWidget(const SizedBox());
       }
@@ -338,13 +338,13 @@ void main() {
       expect(find.byType(NearbyStoresScreen), findsNothing);
     });
 
-    testWidgets('desktop seller sidebar has a Shop Location Map entry',
+    testWidgets('desktop seller sidebar has a Pickup point map entry',
         (tester) async {
       setSize(tester, 1440, 900);
       await tester.pumpWidget(hostApp(const SellerDashboardScreen()));
       await settle(tester);
 
-      final entry = find.text('Shop Location Map');
+      final entry = find.text('Pickup point map');
       expect(entry, findsOneWidget);
       await tester.tap(entry);
       await settle(tester);
