@@ -173,8 +173,11 @@ class _CopyRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(children: [
-      Expanded(child: SelectableText(value, style: style)),
+    // Never break a code mid-word ("BA-CA66...4A4" + "D" on its own line
+    // reads as a shorter code): it stays on one line, shrinking if it must,
+    // and the Copy button moves under it when both do not fit.
+    return Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: AppSpace.sm, children: [
+      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: SelectableText(value, style: style, maxLines: 1)),
       TextButton.icon(
         onPressed: () {
           Clipboard.setData(ClipboardData(text: value));

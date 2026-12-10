@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -59,6 +60,20 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pay-submit')));
     await tester.pumpAndSettle();
     expect(find.text('Add a photo of the receipt'), findsNWidgets(2));
+  });
+
+  testWidgets('a long payment code stays on one line on a 360px phone', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(_app(PayToAccountScreen(payment: {..._payment, 'reference': 'BA-CA6682EC783A4A4D'})));
+    await tester.pumpAndSettle();
+    const c = 'BA-CA6682EC783A4A4D';
+    final eds = tester.allRenderObjects.whereType<RenderEditable>().where((r) => r.text?.toPlainText() == c).toList();
+    expect(eds, hasLength(1));
+    final tops = eds.single.getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: c.length)).map((b) => b.top).toSet();
+    expect(tops, hasLength(1), reason: 'the code must not wrap');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a sent receipt shows that staff are checking', (tester) async {
