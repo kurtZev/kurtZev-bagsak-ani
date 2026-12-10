@@ -2386,6 +2386,8 @@
     }
   },
   "payWhenYouGetYourOrder2": "Pay {total} ({method}) when you get your order.",
+  "payOnlineWhenAccepted": "Pay {total} to the account shown once the order is accepted. We tell you when.",
+  "@payOnlineWhenAccepted": {"placeholders": {"total": {"type": "String"}}},
   "@payWhenYouGetYourOrder2": {
     "placeholders": {
       "total": {
@@ -3582,7 +3584,7 @@
   "theProductLooksModeratelyFreshWith": "The product looks moderately fresh, with some visible loss of freshness.",
   "theRulesForUsingBagsakani": "The rules for using BagsakAni.",
   "theSellerAcceptsYourOrderAnd": "The seller accepts your order and prepares it.",
-  "theSellerBringsItToYour": "The seller brings it to your address.",
+  "theSellerBringsItToYour": "The farmer or a rider brings it to your address.",
   "theSellerCouldNotBeFound": "The seller could not be found.",
   "theSellerIsPreparingYourOrder": "The seller is preparing your order",
   "theSellerSentYourOrder": "The seller sent your order",

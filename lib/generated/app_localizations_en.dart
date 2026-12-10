@@ -4617,6 +4617,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String payOnlineWhenAccepted(String total) {
+    return 'Pay $total to the account shown once the order is accepted. We tell you when.';
+  }
+
+  @override
   String get payWithGcash => 'Pay with GCash';
 
   @override
@@ -6922,7 +6927,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The seller accepts your order and prepares it.';
 
   @override
-  String get theSellerBringsItToYour => 'The seller brings it to your address.';
+  String get theSellerBringsItToYour =>
+      'The farmer or a rider brings it to your address.';
 
   @override
   String get theSellerCouldNotBeFound => 'The seller could not be found.';

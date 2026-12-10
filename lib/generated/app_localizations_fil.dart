@@ -4657,6 +4657,11 @@ class AppLocalizationsFil extends AppLocalizations {
   }
 
   @override
+  String payOnlineWhenAccepted(String total) {
+    return 'Magbayad ng $total sa account na ipapakita kapag tinanggap na ang order. Sasabihan ka namin.';
+  }
+
+  @override
   String get payWithGcash => 'Magbayad gamit ang GCash';
 
   @override
@@ -6960,7 +6965,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get theSellerBringsItToYour =>
-      'Dadalhin ng nagtitinda ang order sa iyong address.';
+      'Dadalhin ito ng magsasaka o ng rider sa iyong address.';
 
   @override
   String get theSellerCouldNotBeFound => 'Hindi mahanap ang nagtitinda.';

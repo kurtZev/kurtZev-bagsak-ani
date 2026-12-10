@@ -4673,6 +4673,11 @@ class AppLocalizationsHil extends AppLocalizations {
   }
 
   @override
+  String payOnlineWhenAccepted(String total) {
+    return 'Magbayad sang $total sa account nga ipakita kon batunon na ang order. Sugiran ka namon.';
+  }
+
+  @override
   String get payWithGcash => 'Magbayad gamit ang GCash';
 
   @override
@@ -6984,7 +6989,7 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get theSellerBringsItToYour =>
-      'Dal-on sang manugbaligya ang order sa imo address.';
+      'Dal-on ini sang mangunguma ukon sang rider sa imo address.';
 
   @override
   String get theSellerCouldNotBeFound => 'Indi makita ang manugbaligya.';

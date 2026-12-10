@@ -105,4 +105,32 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('OrderConfirmationScreen: a GCash (pay to account) order is never told to have cash ready', (tester) async {
+    Order make(String label, String code) => Order(
+          id: '13',
+          orderNumber: '#BSA-13',
+          items: [CartItem(product: Product(id: 1, name: 'Tomato', seller: 'Rodel', price: 66, category: 'Vegetables', unit: 'kg', image: ''), quantity: 1, isSelected: true)],
+          address: Address(id: '1', fullName: 'Joy', phone: '09171112222', region: '', city: '', barangay: '', street: '', postalCode: ''),
+          paymentMethod: label,
+          paymentMethodCode: code,
+          transactionMethod: 'DELIVERY',
+          subtotal: 66,
+          shipping: 106,
+          total: 172,
+          status: OrderStatus.toPay,
+        );
+    Future<void> show(Order o) => tester.pumpWidget(MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: OrderConfirmationScreen(order: o),
+        ));
+    await show(make('Pay to account (GCash)', 'ONLINE'));
+    await tester.pumpAndSettle();
+    expect(find.text('Have ₱172 ready in cash when you get your order.'), findsNothing);
+    expect(find.text('Pay ₱172 to the account shown once the order is accepted. We tell you when.'), findsOneWidget);
+    await show(make('Cash on Delivery', 'COD'));
+    await tester.pumpAndSettle();
+    expect(find.text('Have ₱172 ready in cash when you get your order.'), findsOneWidget);
+  });
 }

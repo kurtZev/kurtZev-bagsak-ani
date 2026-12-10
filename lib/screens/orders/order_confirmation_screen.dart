@@ -139,11 +139,16 @@ class OrderConfirmationScreen extends StatelessWidget {
   Widget _buildNextSteps(BuildContext context) {
     final total = formatPeso(order.total);
     final method = order.paymentMethod.trim();
-    final pay = method.isEmpty
-        ? l10n.payWhenYouGetYourOrder(total)
-        : method.toLowerCase().contains('cash')
+    // Decide on the code, not the label: "Pay to account (GCash)" contains
+    // "cash" and used to tell an online payer to have cash ready.
+    final code = order.paymentMethodCode.trim().toUpperCase();
+    final pay = code == 'ONLINE'
+        ? l10n.payOnlineWhenAccepted(total)
+        : code == 'COD' || (code.isEmpty && method.toLowerCase().contains('cash on'))
             ? l10n.haveReadyInCashWhenYou(total)
-            : l10n.payWhenYouGetYourOrder2(total, method);
+            : method.isEmpty
+                ? l10n.payWhenYouGetYourOrder(total)
+                : l10n.payWhenYouGetYourOrder2(total, method);
     final meetup = order.meetupDetails.trim();
 
     final steps = <String>[

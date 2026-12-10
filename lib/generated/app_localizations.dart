@@ -7942,6 +7942,12 @@ abstract class AppLocalizations {
   /// **'Pay {total} ({method}) when you get your order.'**
   String payWhenYouGetYourOrder2(Object? total, Object? method);
 
+  /// No description provided for @payOnlineWhenAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {total} to the account shown once the order is accepted. We tell you when.'**
+  String payOnlineWhenAccepted(String total);
+
   /// No description provided for @payWithGcash.
   ///
   /// In en, this message translates to:
@@ -11819,7 +11825,7 @@ abstract class AppLocalizations {
   /// No description provided for @theSellerBringsItToYour.
   ///
   /// In en, this message translates to:
-  /// **'The seller brings it to your address.'**
+  /// **'The farmer or a rider brings it to your address.'**
   String get theSellerBringsItToYour;
 
   /// No description provided for @theSellerCouldNotBeFound.
