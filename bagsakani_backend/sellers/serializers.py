@@ -5,6 +5,7 @@ from config.geo import InvalidCoordinates, clean_coordinate_pair
 from config.upload_validation import validate_image_upload, validate_verification_upload
 from .models import MAX_SHOP_DESCRIPTION_LENGTH, SellerLocation, SellerProfile
 from .services import followed_seller_ids, follower_count, following_count, is_store_open
+from .pickup import can_see_full_address, pickup_area
 
 
 class ShopImageValidationMixin:
@@ -410,6 +411,9 @@ class SellerPublicSerializer(
     is_verified = serializers.SerializerMethodField()
     following_count = serializers.SerializerMethodField()
     paid_plan = serializers.SerializerMethodField()
+    # The pickup point's barangay and town. The full text address is not
+    # public (owner 2026-12-10): buyers with an order get it on the order.
+    pickup_area = serializers.SerializerMethodField()
     banner_image = serializers.SerializerMethodField()
     delivery_schedule = serializers.SerializerMethodField()
 
@@ -425,7 +429,7 @@ class SellerPublicSerializer(
             'produce_type',
             'description',
             'phone',
-            'address',
+            'pickup_area',
             'barangay',
             'latitude',
             'longitude',
@@ -452,6 +456,9 @@ class SellerPublicSerializer(
             'paid_plan',
             'created_at',
         ]
+
+    def get_pickup_area(self, obj):
+        return pickup_area(obj)
 
 
 class SellerRegistrationSerializer(
@@ -590,8 +597,9 @@ class SellerRejectionSerializer(serializers.Serializer):
 
 class SellerLocationSerializer(SellerLocationValidationMixin, serializers.ModelSerializer):
     """
-    Farm / business location only — used by
-    ``GET|PUT /api/sellers/{id}/location/``.
+    The pickup point only — used by ``GET|PUT /api/sellers/{id}/location/``.
+    The full text address goes to the seller, staff and buyers with an order;
+    everyone else gets the pin and the pickup area.
 
     Deliberately narrow: it exposes the shop name and the marketplace-level
     location a buyer needs to find the farm, and nothing else about the seller.
@@ -614,6 +622,14 @@ class SellerLocationSerializer(SellerLocationValidationMixin, serializers.ModelS
 
     def validate_address(self, value):
         return (value or '').strip()
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['pickup_area'] = pickup_area(instance)
+        request = self.context.get('request')
+        if not can_see_full_address(getattr(request, 'user', None), instance):
+            data['address'] = ''
+        return data
 
 
 class NearbyStoreSerializer(
@@ -648,6 +664,8 @@ class NearbyStoreSerializer(
     # available products — the same catalogue the rest of the app shows.
     product_categories = serializers.SerializerMethodField()
     product_count = serializers.SerializerMethodField()
+    # Barangay and town of the pickup point; the full address is not public.
+    pickup_area = serializers.SerializerMethodField()
     is_verified = serializers.SerializerMethodField()
     banner_image = serializers.SerializerMethodField()
     delivery_schedule = serializers.SerializerMethodField()
@@ -675,7 +693,7 @@ class NearbyStoreSerializer(
             'description',
             'category',
             'produce_type',
-            'address',
+            'pickup_area',
             'barangay',
             'latitude',
             'longitude',
@@ -734,7 +752,10 @@ class NearbyStoreSerializer(
 
         if not seller_has_paid_feature(obj, plans.MULTIPLE_LOCATIONS):
             return []
-        return SellerExtraLocationSerializer(obj.locations.all(), many=True).data
+        return SellerExtraLocationPublicSerializer(obj.locations.all(), many=True).data
+
+    def get_pickup_area(self, obj):
+        return pickup_area(obj)
 
 
 class SellerExtraLocationSerializer(SellerLocationValidationMixin, serializers.ModelSerializer):
@@ -763,3 +784,17 @@ class SellerExtraLocationSerializer(SellerLocationValidationMixin, serializers.M
         if self.instance is None and ('latitude' not in attrs or 'longitude' not in attrs):
             raise serializers.ValidationError({'latitude': 'Pick this location on the map.'})
         return attrs
+
+
+class SellerExtraLocationPublicSerializer(serializers.ModelSerializer):
+    """An extra pickup point on the public map: the pin and barangay, no address."""
+    location_type_display = serializers.CharField(source='get_location_type_display', read_only=True)
+
+    class Meta:
+        model = SellerLocation
+        fields = [
+            'id', 'name', 'location_type', 'location_type_display', 'barangay',
+            'latitude', 'longitude', 'contact_number', 'notes',
+        ]
+        read_only_fields = fields
+

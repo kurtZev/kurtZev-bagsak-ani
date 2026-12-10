@@ -57,7 +57,7 @@ class SellerProfileAdmin(admin.ModelAdmin):
         (_('Application & User Info'), {
             'fields': ('user', 'seller_type', 'shop_name', 'owner_name', 'produce_type', 'status')
         }),
-        (_('Contact & Location Details'), {
+        (_('Contact & Pickup Point'), {
             'fields': (
                 'phone', 'address', 'latitude', 'longitude',
                 'opening_time', 'closing_time', 'description', 'shop_image',

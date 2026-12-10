@@ -139,8 +139,10 @@ class NearbyStoreDiscoveryTests(NearbyStoresTestCase):
         store = response.data['results'][0]
 
         for field in ('id', 'store_name', 'seller_name', 'latitude',
-                      'longitude', 'address', 'distance_km'):
+                      'longitude', 'pickup_area', 'distance_km'):
             self.assertIn(field, store)
+        # The full text address is not public (owner 2026-12-10).
+        self.assertNotIn('address', store)
         self.assertEqual(store['category'], 'Vegetables')
 
     def test_anonymous_visitor_cannot_browse_the_map(self):

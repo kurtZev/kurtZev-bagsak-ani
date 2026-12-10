@@ -15,7 +15,9 @@ class CartItemProductSerializer(serializers.ModelSerializer):
     seller_delivery_enabled = serializers.BooleanField(
         source='seller.delivery_enabled', read_only=True, default=False
     )
-    seller_address = serializers.CharField(source='seller.address', read_only=True, default='')
+    # Barangay and town only before an order (owner 2026-12-10); the order
+    # carries the full pickup address.
+    seller_pickup_area = serializers.SerializerMethodField()
     seller_phone = serializers.CharField(source='seller.phone', read_only=True, default='')
     category_name = serializers.CharField(source='category.name', read_only=True, default='')
     stock_quantity = serializers.DecimalField(source='quantity', max_digits=10, decimal_places=2, read_only=True)
@@ -43,11 +45,16 @@ class CartItemProductSerializer(serializers.ModelSerializer):
             'seller_id',
             'seller_name',
             'seller_delivery_enabled',
-            'seller_address',
+            'seller_pickup_area',
             'seller_phone',
             'category_name',
         ]
         read_only_fields = fields
+
+    def get_seller_pickup_area(self, obj):
+        from sellers.pickup import pickup_area
+
+        return pickup_area(obj.seller) if obj.seller_id else ''
 
     def get_bulk_prices(self, obj):
         return [

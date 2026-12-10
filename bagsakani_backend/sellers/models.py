@@ -42,13 +42,24 @@ class SellerProfile(models.Model):
     )
     produce_type = models.CharField(max_length=100, blank=True, default='')
     phone = models.CharField(max_length=50, blank=True, default='')
-    address = models.TextField(blank=True, default='')
+    # The PICKUP POINT (owner 2026-12-10): where buyers and riders collect
+    # the goods, never the farmer's house. Only the seller, staff, buyers with
+    # an order and the rider's job get this text; the public sees the pin and
+    # the barangay/town (sellers.pickup).
+    address = models.TextField(
+        blank=True, default='', verbose_name=_('pickup point address'),
+        help_text=_(
+            'Where buyers and riders collect the goods: a market stall, store, '
+            'barangay hall or the farm gate. A public place, not the house. '
+            'Shown only to the seller, staff and buyers with an order.'
+        ),
+    )
 
     # The store's barangay, shown under the store name on the buyers' map so a
     # buyer recognises the neighbourhood without reading the full address.
     barangay = models.CharField(max_length=255, blank=True, default='')
 
-    # Farm / business coordinates picked on the map. Nullable so sellers who
+    # The pickup point's pin, picked on the map. Nullable so sellers who
     # registered before the map feature keep working with a text address only;
     # the pair is always written together (see sellers.serializers).
     latitude = models.DecimalField(
@@ -56,14 +67,16 @@ class SellerProfile(models.Model):
         decimal_places=6,
         null=True,
         blank=True,
-        help_text=_('Farm / business latitude, selected on the map')
+        verbose_name=_('pickup point latitude'),
+        help_text=_('Pickup point pin (public): a market stall, store, barangay hall or farm gate, not the house')
     )
     longitude = models.DecimalField(
         max_digits=10,
         decimal_places=6,
         null=True,
         blank=True,
-        help_text=_('Farm / business longitude, selected on the map')
+        verbose_name=_('pickup point longitude'),
+        help_text=_('Pickup point pin (public): a market stall, store, barangay hall or farm gate, not the house')
     )
 
     # The shop bio, written by the seller. Blank is a normal, supported state:

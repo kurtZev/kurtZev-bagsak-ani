@@ -229,7 +229,9 @@ class CartVariantTests(PurchaseFlowTestCase):
         response = self.client.get('/api/cart/')
         product_payload = response.data['items'][0]['product']
         self.assertTrue(product_payload['seller_delivery_enabled'])
-        self.assertEqual(product_payload['seller_address'], 'Brgy. Tiwi, Barotac Nuevo, Iloilo')
+        # Before an order only the pickup area (owner 2026-12-10).
+        self.assertNotIn('seller_address', product_payload)
+        self.assertTrue(product_payload['seller_pickup_area'].startswith('Brgy. Tiwi'))
 
     def test_cart_requires_authentication(self):
         response = self.client.get('/api/cart/')
