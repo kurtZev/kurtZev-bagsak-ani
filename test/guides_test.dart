@@ -1,0 +1,264 @@
+// "How it works" guides (owner 2026-12-10).
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:bagsak_ani/generated/app_localizations.dart';
+import 'package:bagsak_ani/guides/guide_overlay.dart';
+import 'package:bagsak_ani/guides/guide_progress.dart';
+import 'package:bagsak_ani/guides/guides.dart';
+import 'package:bagsak_ani/guides/tour_target.dart';
+import 'package:bagsak_ani/models/product.dart';
+import 'package:bagsak_ani/screens/seller/farm_tools_screens.dart';
+
+import 'farm_tools_test.dart' show FakeFarmTools, tomato;
+
+Widget host(Widget home, {double scale = 1}) => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, c) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+        child: c!,
+      ),
+      home: home,
+    );
+
+Future<void> phone(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(360 * 3, 760 * 3);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
+Future<void> settle(WidgetTester tester, [int times = 12]) async {
+  for (var i = 0; i < times; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+class StartPage extends StatelessWidget {
+  const StartPage({super.key, required this.onStart, required this.pressed});
+  final void Function(BuildContext) onStart;
+  final ValueNotifier<int> pressed;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TourTarget(
+              id: 'send',
+              child: ElevatedButton(onPressed: () => pressed.value++, child: const Text('Send money')),
+            ),
+            TextButton(key: const Key('start'), onPressed: () => onStart(context), child: const Text('start')),
+          ]),
+        ),
+      );
+}
+
+Guide sample({GuideOpen? open}) => Guide(
+      id: 'farmer_walk_in',
+      role: 'farmer',
+      title: () => 'Sample',
+      icon: Icons.school,
+      steps: [
+        GuideStep(text: () => 'This sends money.', target: 'send', irreversible: true),
+        GuideStep(text: () => 'Empty list here.', target: 'missing', example: (_) => const Text('Example row')),
+        if (open != null) GuideStep(text: () => 'Another screen.', target: 'other', screen: 'other', open: open),
+      ],
+    );
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('steps light up the target, never press it, show an example when empty, and save Done',
+      (tester) async {
+    await phone(tester);
+    final progress = GuideProgress(offline: true);
+    final pressed = ValueNotifier<int>(0);
+    final spoken = <String>[];
+    await tester.pumpWidget(host(StartPage(
+      pressed: pressed,
+      onStart: (c) => startGuide(c, sample(), progress: progress, speak: spoken.add, settle: Duration.zero),
+    )));
+    await tester.tap(find.byKey(const Key('start')));
+    await settle(tester);
+
+    expect(find.text('This sends money.'), findsOneWidget);
+    expect(find.text('1 of 3'), findsOneWidget);
+    expect(find.text('We will not press this for you.'), findsOneWidget);
+    await tester.tapAt(tester.getCenter(find.text('Send money')));
+    await tester.pump();
+    expect(pressed.value, 0, reason: 'the guide catches every tap; the lit button is never pressed');
+
+    await tester.tap(find.byKey(const Key('guide-read-aloud')));
+    expect(spoken, ['This sends money.']);
+
+    await tester.tap(find.byKey(const Key('guide-next')));
+    await settle(tester, 25);
+    expect(find.text('Empty list here.'), findsOneWidget);
+    expect(find.byKey(const Key('guide-example')), findsOneWidget);
+    expect(find.text('Example row'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('guide-back')));
+    await settle(tester);
+    expect(find.text('This sends money.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('guide-next')));
+    await settle(tester, 25);
+    await tester.tap(find.byKey(const Key('guide-next')));
+    await settle(tester);
+    expect(find.text('Done! You can replay this any time in Settings > How it works.'), findsOneWidget);
+    expect(find.text('3 of 3'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('guide-finish')));
+    await settle(tester);
+    expect(find.byKey(const Key('guide-card')), findsNothing);
+    expect(progress.done, {'farmer_walk_in'});
+    expect(pressed.value, 0);
+  });
+
+  testWidgets('Skip closes the guide and puts the first-visit offer off', (tester) async {
+    await phone(tester);
+    final progress = GuideProgress(offline: true);
+    await tester.pumpWidget(host(StartPage(
+      pressed: ValueNotifier(0),
+      onStart: (c) => startGuide(c, sample(), progress: progress, settle: Duration.zero),
+    )));
+    await tester.tap(find.byKey(const Key('start')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('guide-skip')));
+    await settle(tester);
+    expect(find.byKey(const Key('guide-card')), findsNothing);
+    expect(progress.later, {'farmer'});
+    expect(progress.done, isEmpty);
+  });
+
+  testWidgets('the guide opens the screen it explains and goes back where it started', (tester) async {
+    await phone(tester);
+    final progress = GuideProgress(offline: true);
+    await tester.pumpWidget(host(StartPage(
+      pressed: ValueNotifier(0),
+      onStart: (c) => startGuide(
+        c,
+        sample(
+          open: (nav) {
+            nav.push(MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(body: Center(child: TourTarget(id: 'other', child: Text('Other screen')))),
+            ));
+          },
+        ),
+        progress: progress,
+        settle: const Duration(milliseconds: 400),
+      ),
+    )));
+    await tester.tap(find.byKey(const Key('start')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('guide-next')));
+    await settle(tester, 25);
+    await tester.tap(find.byKey(const Key('guide-next')));
+    await settle(tester, 25);
+    expect(find.text('Other screen'), findsOneWidget);
+    expect(find.text('Another screen.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('guide-next')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('guide-finish')));
+    await settle(tester);
+    expect(find.text('Other screen'), findsNothing);
+    expect(find.text('Send money'), findsOneWidget);
+  });
+
+  testWidgets('walk-in guide opens the walk-in screen and points at its parts', (tester) async {
+    await phone(tester);
+    final progress = GuideProgress(offline: true);
+    final catalog = GuideCatalog(
+      walkIn: () => WalkInSaleScreen(repository: FakeFarmTools(), loadProducts: () async => <Product>[tomato()]),
+    );
+    await tester.pumpWidget(host(StartPage(
+      pressed: ValueNotifier(0),
+      onStart: (c) => startGuide(c, catalog.farmerWalkIn, progress: progress, settle: const Duration(milliseconds: 400)),
+    )));
+    await tester.tap(find.byKey(const Key('start')));
+    await settle(tester, 20);
+    expect(find.text('Walk-in sale'), findsOneWidget, reason: 'the guide opened the screen itself');
+    expect(find.text('Use this when someone buys at your farm. It takes from the same stock as the app.'),
+        findsOneWidget);
+    expect(find.text('1 of 6'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('guide-next')));
+    await settle(tester, 20);
+    expect(find.byKey(const Key('guide-example')), findsNothing, reason: 'there is a product to point at');
+    await tester.tap(find.byKey(const Key('guide-next')));
+    await settle(tester, 20);
+    expect(find.byKey(const Key('guide-example')), findsOneWidget, reason: 'record sale is only an example');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('first-visit card: Show me how or Later, never forced', (tester) async {
+    await phone(tester);
+    final progress = GuideProgress(offline: true);
+    await progress.load();
+    await tester.pumpWidget(host(Scaffold(body: GuideOfferCard(role: 'buyer', progress: progress))));
+    await tester.pump();
+    expect(find.text('New here? Show me how (2 minutes)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('guide-offer-later-buyer')));
+    await tester.pump();
+    expect(find.byKey(const Key('guide-offer-buyer')), findsNothing);
+    expect(progress.later, {'buyer'});
+  });
+
+  testWidgets('Settings > How it works lists the guides with ticks', (tester) async {
+    await phone(tester);
+    final progress = GuideProgress(offline: true);
+    await progress.load();
+    await progress.markDone('farmer_money_book');
+    await tester.pumpWidget(host(HowItWorksScreen(progress: progress, isSeller: true)));
+    await tester.pump();
+    expect(find.text('For buyers'), findsOneWidget);
+    expect(find.text('For farmers'), findsOneWidget);
+    expect(find.text('For farmers with their own vehicle'), findsOneWidget);
+    expect(find.byKey(const Key('how-buyer_order')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('how-farmer_money_book')), matching: find.text('Finished')),
+        findsOneWidget);
+    await tester.pumpWidget(host(HowItWorksScreen(progress: progress, isSeller: false)));
+    await tester.pump();
+    expect(find.text('For farmers'), findsNothing);
+  });
+
+  for (final scale in [1.0, 1.75]) {
+    testWidgets('guide card and list fit 360px at ${scale}x text', (tester) async {
+      await phone(tester);
+      final progress = GuideProgress(offline: true);
+      await progress.load();
+      await tester.pumpWidget(host(
+        StartPage(
+          pressed: ValueNotifier(0),
+          onStart: (c) => startGuide(c, GuideCatalog().buyerOrder.copyWithoutOpen(), progress: progress,
+              settle: Duration.zero),
+        ),
+        scale: scale,
+      ));
+      await tester.tap(find.byKey(const Key('start')));
+      await settle(tester, 25);
+      for (var i = 0; i < 6; i++) {
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.byKey(const Key('guide-next')));
+        await settle(tester, 25);
+      }
+      expect(find.byKey(const Key('guide-finish')), findsOneWidget);
+      await tester.pumpWidget(host(HowItWorksScreen(progress: progress, isSeller: true), scale: scale));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
+
+extension on Guide {
+  /// The buyer guide without going to the app's home (there is none in a test).
+  Guide copyWithoutOpen() => Guide(
+        id: id,
+        role: role,
+        title: title,
+        icon: icon,
+        steps: [
+          for (final s in steps)
+            GuideStep(text: s.text, target: s.target, example: s.example, irreversible: s.irreversible),
+        ],
+      );
+}

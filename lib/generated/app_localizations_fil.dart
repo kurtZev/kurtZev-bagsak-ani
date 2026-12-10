@@ -9909,4 +9909,173 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get ftFarmTools => 'Mga gamit sa bukid';
+
+  @override
+  String get guideNewHere => 'Bago ka rito? Ipakita kung paano (2 minuto)';
+
+  @override
+  String get guideLater => 'Mamaya na';
+
+  @override
+  String get guideHowItWorks => 'Paano ito gumagana';
+
+  @override
+  String get guideHowItWorksHelp =>
+      'Maiikling gabay. I-tap ang isa para makita ulit.';
+
+  @override
+  String guideStepOf(String n, String total) {
+    return '$n sa $total';
+  }
+
+  @override
+  String get guideSkip => 'Laktawan';
+
+  @override
+  String get guideFinish => 'Tapos na';
+
+  @override
+  String get guideDone =>
+      'Tapos na! Mapapanood mo ulit ito kahit kailan sa Settings > Paano ito gumagana.';
+
+  @override
+  String get guideExample => 'Halimbawa';
+
+  @override
+  String get guideWeWontPress => 'Hindi namin ito pipindutin para sa iyo.';
+
+  @override
+  String get guideForBuyers => 'Para sa mamimili';
+
+  @override
+  String get guideForFarmers => 'Para sa magsasaka';
+
+  @override
+  String get guideForOwnVehicle => 'Para sa magsasakang may sariling sasakyan';
+
+  @override
+  String get guideFinished => 'Natapos na';
+
+  @override
+  String get guideBuyerOrderTitle => 'Mag-order, ipadala o kunin';
+
+  @override
+  String get guideQuickSellTitle => 'Magbenta gamit ang Quick Sell';
+
+  @override
+  String get guideDeliveriesTitle => 'Tanggapin ang mga delivery';
+
+  @override
+  String get guideWalkInTitle => 'Benta sa bukid';
+
+  @override
+  String get guideSpoiledTitle => 'Itala ang bulok na stock';
+
+  @override
+  String get guideMoneyBookTitle => 'Libro ng pera';
+
+  @override
+  String get gBuy1 =>
+      'Dito maghanap ng pagkain malapit sa iyo. Mag-type ng pangalan, gaya ng kamatis.';
+
+  @override
+  String get gBuy2 =>
+      'I-tap ang produkto para makita ang presyo, ilan pa ang natitira at kailan inani.';
+
+  @override
+  String get gBuy3 =>
+      'I-tap ang Add to cart. Tapos buksan ang cart dito at i-tap ang Checkout.';
+
+  @override
+  String get gBuy4 =>
+      'Sa bawat bukid pumili: kunin sa bukid (libre), sa araw ng delivery, o sa lalong madaling panahon. Makikita mo ang presyo bago mag-order.';
+
+  @override
+  String get gBuy5 =>
+      'Maghintay sandali: tatanggapin ng bukid o rider at itatakda ang oras. Isang beses ka lang magbabayad, sa Pay now. Kung walang makakapag-deliver, kukunin mo na lang ito.';
+
+  @override
+  String get gBuy6 =>
+      'Nasa Orders sa ibaba ng screen ang mga order mo. Suriin ang paninda pagdating.';
+
+  @override
+  String get gQs1 => 'I-tap dito at kunan ng litrato ang ibinebenta mo ngayon.';
+
+  @override
+  String get gQs2 =>
+      'I-tap ang larawan ng kung ano ito, tapos i-type kung ilan ang mayroon ka.';
+
+  @override
+  String get gQs3 =>
+      'Tingnan ang presyo. Ipinapakita ng BagsakAni ang presyo sa palengke para tulungan ka.';
+
+  @override
+  String get gQs4 =>
+      'I-tap ang Post. Makikita agad ito ng mga mamimili malapit sa iyo.';
+
+  @override
+  String get gDel1 =>
+      'Kapag gusto ng mamimili ng delivery, may darating na abiso sa iyo.';
+
+  @override
+  String get gDel2 =>
+      'I-tap ang Open my deliveries. Bubukas ang website ng BagsakAni Delivery, naka-sign in na.';
+
+  @override
+  String get gDel3 =>
+      'Tanggapin at itakda ang oras. Kung hindi ka makakapunta, i-tap ang Not available: kukunin na lang ito ng mamimili.';
+
+  @override
+  String get gDel4 =>
+      'Magbabayad ang mamimili pagkatapos mong tanggapin. Umalis lang kapag bayad na.';
+
+  @override
+  String get gWalk1 =>
+      'Gamitin ito kapag may bumili sa bukid mo. Kukunin ito sa parehong stock ng app.';
+
+  @override
+  String get gWalk2 =>
+      'I-tap ang binibili nila, i-type kung ilan at ang presyo.';
+
+  @override
+  String get gWalk3 => 'Tingnan ang kabuuan, tapos i-tap ang Itala ang benta.';
+
+  @override
+  String get gWalk4 => 'Ipadala ang resibo sa text, o kopyahin ito.';
+
+  @override
+  String get gWalk5 =>
+      'Ang mga benta mo sa bukid ngayong buwan. Walang bayad sa BagsakAni dito.';
+
+  @override
+  String get gSp1 => 'Ito ang dami ng mayroon ka ngayon.';
+
+  @override
+  String get gSp2 =>
+      'May nasira? I-tap dito at i-type kung ilan. Hindi mag-oorder ang mamimili ng wala ka.';
+
+  @override
+  String get gSp3 =>
+      'Binilang ulit at iba ang bilang? I-tap dito at isulat kung bakit.';
+
+  @override
+  String get gSp4 =>
+      'Nakalista dito ang bawat pagbabago: sino, kailan at bakit.';
+
+  @override
+  String get gMb1 =>
+      'Pumasok: benta online at benta sa bukid. Lumabas: bayad sa BagsakAni, delivery seat at gastos.';
+
+  @override
+  String get gMb2 => 'Ito ang kita (o lugi) mo ngayong buwan.';
+
+  @override
+  String get gMb3 =>
+      'Idagdag ang ginastos mo: binhi, pataba, pamasahe, pambalot, trabahador.';
+
+  @override
+  String get gMb4 => 'Gamitin ang mga arrow para makita ang ibang buwan.';
+
+  @override
+  String get guideShowMe => 'Ipakita sa akin';
 }

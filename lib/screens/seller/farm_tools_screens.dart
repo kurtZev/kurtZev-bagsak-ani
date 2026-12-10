@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../guides/tour_target.dart';
 import '../../localization/l10n.dart';
 import '../../models/product.dart';
 import '../../repositories/farm_tools_repository.dart';
@@ -22,24 +23,27 @@ void _toast(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showAppSnackBar(SnackBar(content: Text(text)));
 
 PreferredSizeWidget _bar(String title) => AppBar(
-      backgroundColor: AppColors.surface,
-      foregroundColor: AppColors.primaryGreen,
-      elevation: 0,
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.title)),
-    );
+  backgroundColor: AppColors.surface,
+  foregroundColor: AppColors.primaryGreen,
+  elevation: 0,
+  title: Text(
+    title,
+    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.title),
+  ),
+);
 
 Widget _box({required Widget child, Key? key, Color? color}) => Container(
-      key: key,
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: AppSpace.md),
-      padding: const EdgeInsets.all(AppSpace.lg),
-      decoration: BoxDecoration(
-        color: color ?? AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: child,
-    );
+  key: key,
+  width: double.infinity,
+  margin: const EdgeInsets.only(bottom: AppSpace.md),
+  padding: const EdgeInsets.all(AppSpace.lg),
+  decoration: BoxDecoration(
+    color: color ?? AppColors.surface,
+    borderRadius: BorderRadius.circular(AppRadius.lg),
+    border: Border.all(color: AppColors.border),
+  ),
+  child: child,
+);
 
 Widget _body(List<Widget> children, {Future<void> Function()? onRefresh}) {
   final list = Center(
@@ -56,9 +60,19 @@ Widget _body(List<Widget> children, {Future<void> Function()? onRefresh}) {
 }
 
 String _monthName(int m) => [
-      l10n.monthJan, l10n.monthFeb, l10n.monthMar, l10n.monthApr, l10n.monthMay, l10n.monthJun,
-      l10n.monthJul, l10n.monthAug, l10n.monthSep, l10n.monthOct, l10n.monthNov, l10n.monthDec,
-    ][m - 1];
+  l10n.monthJan,
+  l10n.monthFeb,
+  l10n.monthMar,
+  l10n.monthApr,
+  l10n.monthMay,
+  l10n.monthJun,
+  l10n.monthJul,
+  l10n.monthAug,
+  l10n.monthSep,
+  l10n.monthOct,
+  l10n.monthNov,
+  l10n.monthDec,
+][m - 1];
 
 String _day(DateTime d) => '${_monthName(d.month)} ${d.day}, ${d.year}';
 
@@ -68,6 +82,8 @@ String _dayTime(DateTime d) {
   return '${_monthName(l.month)} ${l.day}, $h:${l.minute.toString().padLeft(2, '0')} '
       '${l.hour >= 12 ? l10n.timePm : l10n.timeAm}';
 }
+
+Widget _wrapFirst(int i, String id, Widget child) => i == 0 ? TourTarget(id: id, child: child) : child;
 
 /// A sale line in the walk-in cart.
 class _Line {
@@ -139,8 +155,7 @@ class _WalkInSaleScreenState extends State<WalkInSaleScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
-  bool _sellable(Product p) =>
-      p.hasVariants ? p.activeVariants.any((v) => v.stock > 0) : p.availableQuantity > 0;
+  bool _sellable(Product p) => p.hasVariants ? p.activeVariants.any((v) => v.stock > 0) : p.availableQuantity > 0;
 
   double get _total => _cart.values.fold(0, (s, l) => s + l.total);
 
@@ -169,7 +184,10 @@ class _WalkInSaleScreenState extends State<WalkInSaleScreen> {
       if (!mounted) return;
       _cart.clear();
       _buyer.clear();
-      await showDialog<void>(context: context, builder: (_) => _ReceiptDialog(sale: sale, launch: widget.launch));
+      await showDialog<void>(
+        context: context,
+        builder: (_) => _ReceiptDialog(sale: sale, launch: widget.launch),
+      );
       await _load();
     } catch (e) {
       if (mounted) _toast(context, _err(e));
@@ -186,81 +204,113 @@ class _WalkInSaleScreenState extends State<WalkInSaleScreen> {
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
           : _body(onRefresh: _load, [
-              Text(l10n.ftWalkInSaleHelp, style: context.text.bodyMedium),
+              TourTarget(
+                id: 'walkin-help',
+                child: Text(l10n.ftWalkInSaleHelp, style: context.text.bodyMedium),
+              ),
               const SizedBox(height: AppSpace.xs),
               Text(l10n.ftNoFeeNote, style: context.text.bodySmall?.copyWith(color: AppColors.secondaryText)),
               const SizedBox(height: AppSpace.md),
               if (_cart.isNotEmpty) _cartCard(),
-              Text(l10n.ftChooseProducts,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.bodyLarge)),
+              Text(
+                l10n.ftChooseProducts,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.bodyLarge),
+              ),
               const SizedBox(height: AppSpace.sm),
               if (_error != null)
-                _box(child: Text(_error!, style: TextStyle(color: AppColors.error)))
+                _box(
+                  child: Text(_error!, style: TextStyle(color: AppColors.error)),
+                )
               else if (_products.isEmpty)
                 _box(key: const Key('walkin-empty'), child: Text(l10n.ftNothingInStock)),
-              for (final p in _products) _productTile(p),
+              for (final (i, p) in _products.indexed)
+                i == 0 ? TourTarget(id: 'walkin-first-product', child: _productTile(p)) : _productTile(p),
               const SizedBox(height: AppSpace.lg),
-              Text(l10n.ftWalkInsThisMonth,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.bodyLarge)),
+              TourTarget(
+                id: 'walkin-month',
+                child: Text(
+                  l10n.ftWalkInsThisMonth,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.bodyLarge),
+                ),
+              ),
               const SizedBox(height: AppSpace.sm),
               for (final s in _sales)
                 _box(
-                  child: Row(children: [
-                    _tag(l10n.ftWalkInTag),
-                    const SizedBox(width: AppSpace.sm),
-                    Expanded(
-                      child: Text(
-                        [s.number, if (s.soldAt != null) _dayTime(s.soldAt!), if (s.buyerName.isNotEmpty) s.buyerName]
-                            .join('  '),
-                        style: context.text.bodySmall,
+                  child: Row(
+                    children: [
+                      _tag(l10n.ftWalkInTag),
+                      const SizedBox(width: AppSpace.sm),
+                      Expanded(
+                        child: Text(
+                          [
+                            s.number,
+                            if (s.soldAt != null) _dayTime(s.soldAt!),
+                            if (s.buyerName.isNotEmpty) s.buyerName,
+                          ].join('  '),
+                          style: context.text.bodySmall,
+                        ),
                       ),
-                    ),
-                    Text(formatPeso(s.total), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  ]),
+                      Text(formatPeso(s.total), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ],
+                  ),
                 ),
             ]),
     );
   }
 
   Widget _tag(String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
-        decoration: BoxDecoration(color: AppColors.lightAccent, borderRadius: BorderRadius.circular(AppRadius.pill)),
-        child: Text(text, style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w700, color: AppColors.primaryGreen)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
+    decoration: BoxDecoration(color: AppColors.lightAccent, borderRadius: BorderRadius.circular(AppRadius.pill)),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: AppTextSize.small, fontWeight: FontWeight.w700, color: AppColors.primaryGreen),
+    ),
+  );
 
   Widget _productTile(Product p) {
-    final left = p.hasVariants
-        ? p.activeVariants.fold<double>(0, (s, v) => s + v.stock)
-        : p.availableQuantity;
+    final left = p.hasVariants ? p.activeVariants.fold<double>(0, (s, v) => s + v.stock) : p.availableQuantity;
     return _box(
       key: Key('walkin-product-${p.id}'),
       child: InkWell(
         onTap: () => _pick(p),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.bodyLarge)),
-              Text(l10n.stockAvailable(_qty(left), p.unit ?? ''), style: context.text.bodySmall),
-              Text(formatPesoPerUnit(p.price, p.unit), style: context.text.bodySmall),
-            ]),
-          ),
-          Icon(Icons.add_circle_outline, color: AppColors.primaryGreen, size: 28),
-        ]),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    p.name,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.bodyLarge),
+                  ),
+                  Text(l10n.stockAvailable(_qty(left), p.unit ?? ''), style: context.text.bodySmall),
+                  Text(formatPesoPerUnit(p.price, p.unit), style: context.text.bodySmall),
+                ],
+              ),
+            ),
+            Icon(Icons.add_circle_outline, color: AppColors.primaryGreen, size: 28),
+          ],
+        ),
       ),
     );
   }
 
   Widget _cartCard() => _box(
-        key: const Key('walkin-cart'),
-        color: AppColors.successSoft,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final l in _cart.values)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpace.sm),
-              child: Row(children: [
+    key: const Key('walkin-cart'),
+    color: AppColors.successSoft,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final l in _cart.values)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.sm),
+            child: Row(
+              children: [
                 Expanded(
-                  child: Text('${l.label}: ${_qty(l.quantity)} ${l.unit} x ${formatPeso(l.price)}',
-                      style: context.text.bodyMedium),
+                  child: Text(
+                    '${l.label}: ${_qty(l.quantity)} ${l.unit} x ${formatPeso(l.price)}',
+                    style: context.text.bodyMedium,
+                  ),
                 ),
                 Text(formatPeso(l.total), style: const TextStyle(fontWeight: FontWeight.w700)),
                 IconButton(
@@ -268,25 +318,32 @@ class _WalkInSaleScreenState extends State<WalkInSaleScreen> {
                   icon: const Icon(Icons.close),
                   onPressed: () => setState(() => _cart.remove(l.key)),
                 ),
-              ]),
-            ),
-          TextField(controller: _buyer, decoration: InputDecoration(labelText: l10n.ftBuyerName)),
-          const SizedBox(height: AppSpace.md),
-          Text(l10n.ftTotal(formatPeso(_total)),
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppTextSize.title)),
-          const SizedBox(height: AppSpace.sm),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              key: const Key('walkin-record'),
-              onPressed: _saving ? null : _record,
-              icon: const Icon(Icons.point_of_sale_outlined),
-              label: Text(l10n.ftRecordSale),
-              style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
+              ],
             ),
           ),
-        ]),
-      );
+        TextField(
+          controller: _buyer,
+          decoration: InputDecoration(labelText: l10n.ftBuyerName),
+        ),
+        const SizedBox(height: AppSpace.md),
+        Text(
+          l10n.ftTotal(formatPeso(_total)),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppTextSize.title),
+        ),
+        const SizedBox(height: AppSpace.sm),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            key: const Key('walkin-record'),
+            onPressed: _saving ? null : _record,
+            icon: const Icon(Icons.point_of_sale_outlined),
+            label: Text(l10n.ftRecordSale),
+            style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _AddLineSheet extends StatefulWidget {
@@ -345,55 +402,70 @@ class _AddLineSheetState extends State<_AddLineSheet> {
     final opts = p.activeVariants.where((v) => v.stock > 0).toList();
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          AppSpace.lg, AppSpace.lg, AppSpace.lg, MediaQuery.of(context).viewInsets.bottom + AppSpace.lg),
+        AppSpace.lg,
+        AppSpace.lg,
+        AppSpace.lg,
+        MediaQuery.of(context).viewInsets.bottom + AppSpace.lg,
+      ),
       child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppTextSize.title)),
-          Text(l10n.stockAvailable(_qty(_stockOf(p, _variant)), p.unit ?? ''), style: context.text.bodySmall),
-          if (opts.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.md),
-            Text(l10n.ftChooseOption, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Wrap(spacing: AppSpace.sm, runSpacing: AppSpace.xs, children: [
-              for (final v in opts)
-                ChoiceChip(
-                  label: Text(v.label),
-                  selected: _variant?.id == v.id,
-                  onSelected: (_) => setState(() {
-                    _variant = v;
-                    _priceCtl.text = _priceFor(v).toString();
-                  }),
-                ),
-            ]),
-          ],
-          const SizedBox(height: AppSpace.md),
-          TextField(
-            key: const Key('walkin-qty'),
-            controller: _qtyCtl,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: l10n.ftQuantity(p.unit ?? '')),
-          ),
-          const SizedBox(height: AppSpace.sm),
-          TextField(
-            key: const Key('walkin-price'),
-            controller: _priceCtl,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: l10n.ftPriceEach(p.unit ?? ''), prefixText: '₱ '),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpace.sm),
-            Text(_error!, style: TextStyle(color: AppColors.error)),
-          ],
-          const SizedBox(height: AppSpace.md),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              key: const Key('walkin-add-line'),
-              onPressed: _add,
-              style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
-              child: Text(l10n.add),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              p.name,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppTextSize.title),
             ),
-          ),
-        ]),
+            Text(l10n.stockAvailable(_qty(_stockOf(p, _variant)), p.unit ?? ''), style: context.text.bodySmall),
+            if (opts.isNotEmpty) ...[
+              const SizedBox(height: AppSpace.md),
+              Text(l10n.ftChooseOption, style: const TextStyle(fontWeight: FontWeight.w700)),
+              Wrap(
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.xs,
+                children: [
+                  for (final v in opts)
+                    ChoiceChip(
+                      label: Text(v.label),
+                      selected: _variant?.id == v.id,
+                      onSelected: (_) => setState(() {
+                        _variant = v;
+                        _priceCtl.text = _priceFor(v).toString();
+                      }),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: AppSpace.md),
+            TextField(
+              key: const Key('walkin-qty'),
+              controller: _qtyCtl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: l10n.ftQuantity(p.unit ?? '')),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            TextField(
+              key: const Key('walkin-price'),
+              controller: _priceCtl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: l10n.ftPriceEach(p.unit ?? ''), prefixText: '₱ '),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: AppSpace.sm),
+              Text(_error!, style: TextStyle(color: AppColors.error)),
+            ],
+            const SizedBox(height: AppSpace.md),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                key: const Key('walkin-add-line'),
+                onPressed: _add,
+                style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
+                child: Text(l10n.add),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -408,9 +480,7 @@ class _ReceiptDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(l10n.ftSaleRecorded),
-      content: SingleChildScrollView(
-        child: SelectableText(sale.receiptText, key: const Key('walkin-receipt')),
-      ),
+      content: SingleChildScrollView(child: SelectableText(sale.receiptText, key: const Key('walkin-receipt'))),
       actions: [
         TextButton.icon(
           icon: const Icon(Icons.copy_outlined),
@@ -476,11 +546,13 @@ class _StockHistoryScreenState extends State<StockHistoryScreen> {
     );
     if (result == null) return;
     try {
-      await _repo.adjust(widget.productId,
-          action: action,
-          quantity: result['quantity'] as double,
-          variantId: result['variant_id'] as int?,
-          note: result['note'] as String? ?? '');
+      await _repo.adjust(
+        widget.productId,
+        action: action,
+        quantity: result['quantity'] as double,
+        variantId: result['variant_id'] as int?,
+        note: result['note'] as String? ?? '',
+      );
       await _load();
     } catch (e) {
       if (mounted) _toast(context, _err(e));
@@ -488,26 +560,26 @@ class _StockHistoryScreenState extends State<StockHistoryScreen> {
   }
 
   String _reason(StockChangeRow r) => switch (r.reason) {
-        'first' => l10n.ftReasonFirst,
-        'added' => l10n.ftReasonAdded,
-        'order' => l10n.ftReasonOrder(r.orderNumber),
-        'returned' => l10n.ftReasonReturned(r.orderNumber),
-        'walk_in' => l10n.ftReasonWalkIn(r.walkInNumber),
-        'spoiled' => l10n.ftReasonSpoiled,
-        'corrected' => l10n.ftReasonCorrected,
-        'edited' => l10n.ftReasonEdited,
-        'held' => l10n.ftReasonHeld,
-        'hold_back' => l10n.ftReasonHoldBack,
-        'harvest' => l10n.ftReasonHarvest,
-        _ => r.reason,
-      };
+    'first' => l10n.ftReasonFirst,
+    'added' => l10n.ftReasonAdded,
+    'order' => l10n.ftReasonOrder(r.orderNumber),
+    'returned' => l10n.ftReasonReturned(r.orderNumber),
+    'walk_in' => l10n.ftReasonWalkIn(r.walkInNumber),
+    'spoiled' => l10n.ftReasonSpoiled,
+    'corrected' => l10n.ftReasonCorrected,
+    'edited' => l10n.ftReasonEdited,
+    'held' => l10n.ftReasonHeld,
+    'hold_back' => l10n.ftReasonHoldBack,
+    'harvest' => l10n.ftReasonHarvest,
+    _ => r.reason,
+  };
 
   String _by(String by) => switch (by) {
-        'farmer' => l10n.ftByFarmer,
-        'staff' => l10n.ftByStaff,
-        'buyer' => l10n.ftByBuyer,
-        _ => l10n.ftByApp,
-      };
+    'farmer' => l10n.ftByFarmer,
+    'staff' => l10n.ftByStaff,
+    'buyer' => l10n.ftByBuyer,
+    _ => l10n.ftByApp,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -518,18 +590,34 @@ class _StockHistoryScreenState extends State<StockHistoryScreen> {
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
           : s == null
-              ? _body([_box(child: Text(_error ?? l10n.ftCouldNotLoad))], onRefresh: _load)
-              : _body(onRefresh: _load, [
-                  _box(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(s.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppTextSize.title)),
-                      const SizedBox(height: AppSpace.xs),
-                      if (s.options.isEmpty)
-                        Text(l10n.ftStockNow(_qty(s.quantity), s.unit), key: const Key('stock-now'))
-                      else
-                        for (final o in s.options) Text('${o.label}: ${_qty(o.stock)} ${s.unit}'),
-                      const SizedBox(height: AppSpace.md),
-                      Wrap(spacing: AppSpace.sm, runSpacing: AppSpace.sm, children: [
+          ? _body([_box(child: Text(_error ?? l10n.ftCouldNotLoad))], onRefresh: _load)
+          : _body(onRefresh: _load, [
+              _box(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.name,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppTextSize.title),
+                    ),
+                    const SizedBox(height: AppSpace.xs),
+                    TourTarget(
+                      id: 'stock-now',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (s.options.isEmpty)
+                            Text(l10n.ftStockNow(_qty(s.quantity), s.unit), key: const Key('stock-now'))
+                          else
+                            for (final o in s.options) Text('${o.label}: ${_qty(o.stock)} ${s.unit}'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.md),
+                    Wrap(
+                      spacing: AppSpace.sm,
+                      runSpacing: AppSpace.sm,
+                      children: [
                         ElevatedButton.icon(
                           key: const Key('stock-add'),
                           onPressed: () => _act('add'),
@@ -537,25 +625,42 @@ class _StockHistoryScreenState extends State<StockHistoryScreen> {
                           label: Text(l10n.ftAddStock),
                           style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
                         ),
-                        OutlinedButton.icon(
-                          key: const Key('stock-spoiled'),
-                          onPressed: () => _act('spoiled'),
-                          icon: const Icon(Icons.delete_sweep_outlined),
-                          label: Text(l10n.ftRecordSpoiled),
+                        TourTarget(
+                          id: 'stock-spoiled',
+                          child: OutlinedButton.icon(
+                            key: const Key('stock-spoiled'),
+                            onPressed: () => _act('spoiled'),
+                            icon: const Icon(Icons.delete_sweep_outlined),
+                            label: Text(l10n.ftRecordSpoiled),
+                          ),
                         ),
-                        OutlinedButton.icon(
-                          key: const Key('stock-correct'),
-                          onPressed: () => _act('correct'),
-                          icon: const Icon(Icons.edit_note_outlined),
-                          label: Text(l10n.ftCorrectCount),
+                        TourTarget(
+                          id: 'stock-correct',
+                          child: OutlinedButton.icon(
+                            key: const Key('stock-correct'),
+                            onPressed: () => _act('correct'),
+                            icon: const Icon(Icons.edit_note_outlined),
+                            label: Text(l10n.ftCorrectCount),
+                          ),
                         ),
-                      ]),
-                    ]),
-                  ),
-                  if (s.history.isEmpty) _box(child: Text(l10n.ftNoHistory)),
-                  for (final r in s.history)
-                    _box(
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (s.history.isEmpty)
+                TourTarget(
+                  id: 'stock-history',
+                  child: _box(child: Text(l10n.ftNoHistory)),
+                ),
+              for (final (i, r) in s.history.indexed)
+                _wrapFirst(
+                  i,
+                  'stock-history',
+                  _box(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
                           '${r.change > 0 ? '+' : ''}${_qty(r.change)}',
                           style: TextStyle(
@@ -566,21 +671,30 @@ class _StockHistoryScreenState extends State<StockHistoryScreen> {
                         ),
                         const SizedBox(width: AppSpace.md),
                         Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(
-                              [_reason(r), if (r.variantLabel.isNotEmpty) '(${r.variantLabel})'].join(' '),
-                              style: const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            Text(
-                              [if (r.at != null) _dayTime(r.at!), _by(r.by), '= ${_qty(r.after)} ${r.unit}'].join('  '),
-                              style: context.text.bodySmall,
-                            ),
-                            if (r.note.isNotEmpty) Text('"${r.note}"', style: context.text.bodySmall),
-                          ]),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                [_reason(r), if (r.variantLabel.isNotEmpty) '(${r.variantLabel})'].join(' '),
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              Text(
+                                [
+                                  if (r.at != null) _dayTime(r.at!),
+                                  _by(r.by),
+                                  '= ${_qty(r.after)} ${r.unit}',
+                                ].join('  '),
+                                style: context.text.bodySmall,
+                              ),
+                              if (r.note.isNotEmpty) Text('"${r.note}"', style: context.text.bodySmall),
+                            ],
+                          ),
                         ),
-                      ]),
+                      ],
                     ),
-                ]),
+                  ),
+                ),
+            ]),
     );
   }
 }
@@ -614,10 +728,10 @@ class _AdjustDialogState extends State<_AdjustDialog> {
   }
 
   String get _title => switch (widget.action) {
-        'add' => l10n.ftAddStock,
-        'spoiled' => l10n.ftRecordSpoiled,
-        _ => l10n.ftCorrectCount,
-      };
+    'add' => l10n.ftAddStock,
+    'spoiled' => l10n.ftRecordSpoiled,
+    _ => l10n.ftCorrectCount,
+  };
 
   void _save() {
     final q = double.tryParse(_q.text.trim());
@@ -639,37 +753,42 @@ class _AdjustDialogState extends State<_AdjustDialog> {
     return AlertDialog(
       title: Text(_title),
       content: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (widget.sheet.options.isNotEmpty) ...[
-            Text(l10n.ftChooseOption),
-            Wrap(spacing: AppSpace.sm, children: [
-              for (final o in widget.sheet.options)
-                ChoiceChip(
-                  label: Text(o.label),
-                  selected: _variant == o.id,
-                  onSelected: (_) => setState(() => _variant = o.id),
-                ),
-            ]),
-          ],
-          TextField(
-            key: const Key('stock-qty'),
-            controller: _q,
-            autofocus: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: correct ? l10n.ftHowManyNow : l10n.ftQuantity(widget.sheet.unit),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (widget.sheet.options.isNotEmpty) ...[
+              Text(l10n.ftChooseOption),
+              Wrap(
+                spacing: AppSpace.sm,
+                children: [
+                  for (final o in widget.sheet.options)
+                    ChoiceChip(
+                      label: Text(o.label),
+                      selected: _variant == o.id,
+                      onSelected: (_) => setState(() => _variant = o.id),
+                    ),
+                ],
+              ),
+            ],
+            TextField(
+              key: const Key('stock-qty'),
+              controller: _q,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: correct ? l10n.ftHowManyNow : l10n.ftQuantity(widget.sheet.unit)),
             ),
-          ),
-          TextField(
-            key: const Key('stock-note'),
-            controller: _note,
-            decoration: InputDecoration(labelText: correct ? l10n.ftWhyNote : l10n.ftNoteOptional),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpace.sm),
-            Text(_error!, style: TextStyle(color: AppColors.error)),
+            TextField(
+              key: const Key('stock-note'),
+              controller: _note,
+              decoration: InputDecoration(labelText: correct ? l10n.ftWhyNote : l10n.ftNoteOptional),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: AppSpace.sm),
+              Text(_error!, style: TextStyle(color: AppColors.error)),
+            ],
           ],
-        ]),
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
@@ -690,13 +809,13 @@ class _AdjustDialogState extends State<_AdjustDialog> {
 const expenseCategories = ['seeds', 'fertilizer', 'transport', 'packaging', 'labor', 'other'];
 
 String expenseCategoryLabel(String c) => switch (c) {
-      'seeds' => l10n.ftCatSeeds,
-      'fertilizer' => l10n.ftCatFertilizer,
-      'transport' => l10n.ftCatTransport,
-      'packaging' => l10n.ftCatPackaging,
-      'labor' => l10n.ftCatLabor,
-      _ => l10n.ftCatOther,
-    };
+  'seeds' => l10n.ftCatSeeds,
+  'fertilizer' => l10n.ftCatFertilizer,
+  'transport' => l10n.ftCatTransport,
+  'packaging' => l10n.ftCatPackaging,
+  'labor' => l10n.ftCatLabor,
+  _ => l10n.ftCatOther,
+};
 
 class MoneyBookScreen extends StatefulWidget {
   const MoneyBookScreen({super.key, this.repository, this.now});
@@ -756,14 +875,18 @@ class _MoneyBookScreenState extends State<MoneyBookScreen> {
   }
 
   Widget _line(String label, double amount, {bool minus = false, Key? key}) => Padding(
-        key: key,
-        padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
-        child: Row(children: [
-          Expanded(child: Text(label)),
-          Text('${minus ? '- ' : '+ '}${formatPeso(amount)}',
-              style: TextStyle(fontWeight: FontWeight.w700, color: minus ? AppColors.error : AppColors.primaryText)),
-        ]),
-      );
+    key: key,
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+    child: Row(
+      children: [
+        Expanded(child: Text(label)),
+        Text(
+          '${minus ? '- ' : '+ '}${formatPeso(amount)}',
+          style: TextStyle(fontWeight: FontWeight.w700, color: minus ? AppColors.error : AppColors.primaryText),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -771,86 +894,124 @@ class _MoneyBookScreenState extends State<MoneyBookScreen> {
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
       appBar: _bar(l10n.ftMoneyBook),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('money-add-expense'),
-        onPressed: _addExpense,
-        icon: const Icon(Icons.add),
-        label: Text(l10n.ftAddExpense),
+      floatingActionButton: TourTarget(
+        id: 'money-add-expense',
+        child: FloatingActionButton.extended(
+          key: const Key('money-add-expense'),
+          onPressed: _addExpense,
+          icon: const Icon(Icons.add),
+          label: Text(l10n.ftAddExpense),
+        ),
       ),
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
           : _body(onRefresh: _load, [
-              Row(children: [
-                IconButton(tooltip: l10n.ftPrevMonth, icon: const Icon(Icons.chevron_left), onPressed: () => _shift(-1)),
-                Expanded(
-                  child: Text('${_monthName(_month.month)} ${_month.year}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppTextSize.title)),
+              TourTarget(
+                id: 'money-month',
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: l10n.ftPrevMonth,
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: () => _shift(-1),
+                    ),
+                    Expanded(
+                      child: Text(
+                        '${_monthName(_month.month)} ${_month.year}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppTextSize.title),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.ftNextMonth,
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: _isThisMonth ? null : () => _shift(1),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  tooltip: l10n.ftNextMonth,
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: _isThisMonth ? null : () => _shift(1),
-                ),
-              ]),
+              ),
               Text(l10n.ftMoneyBookHelp, style: context.text.bodySmall),
               const SizedBox(height: AppSpace.md),
               if (_error != null)
-                _box(child: Text(_error!, style: TextStyle(color: AppColors.error)))
-              else if (b != null)
                 _box(
-                  key: const Key('money-summary'),
-                  child: Column(children: [
-                    _line(l10n.ftOnlineSales(b.onlineOrders.toString()), b.onlineSales),
-                    _line(l10n.ftWalkInSales(b.walkInCount.toString()), b.walkInSales),
-                    _line(l10n.ftFees, b.fees, minus: true),
-                    _line(l10n.ftSeat, b.seat, minus: true),
-                    _line(l10n.ftExpenses, b.expenses, minus: true),
-                    const Divider(),
-                    Row(children: [
-                      Expanded(
-                        child: Text(b.profit < 0 ? l10n.ftLoss : l10n.ftProfit,
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppTextSize.title)),
-                      ),
-                      Text(
-                        formatPeso(b.profit.abs()),
-                        key: const Key('money-profit'),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: AppTextSize.title,
-                          color: b.profit < 0 ? AppColors.error : AppColors.success,
+                  child: Text(_error!, style: TextStyle(color: AppColors.error)),
+                )
+              else if (b != null)
+                TourTarget(
+                  id: 'money-summary',
+                  child: _box(
+                    key: const Key('money-summary'),
+                    child: Column(
+                      children: [
+                        _line(l10n.ftOnlineSales(b.onlineOrders.toString()), b.onlineSales),
+                        _line(l10n.ftWalkInSales(b.walkInCount.toString()), b.walkInSales),
+                        _line(l10n.ftFees, b.fees, minus: true),
+                        _line(l10n.ftSeat, b.seat, minus: true),
+                        _line(l10n.ftExpenses, b.expenses, minus: true),
+                        const Divider(),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                b.profit < 0 ? l10n.ftLoss : l10n.ftProfit,
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppTextSize.title),
+                              ),
+                            ),
+                            TourTarget(
+                              id: 'money-profit',
+                              child: Text(
+                                formatPeso(b.profit.abs()),
+                                key: const Key('money-profit'),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: AppTextSize.title,
+                                  color: b.profit < 0 ? AppColors.error : AppColors.success,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ]),
-                  ]),
+                      ],
+                    ),
+                  ),
                 ),
-              Text(l10n.ftExpenses, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.bodyLarge)),
+              Text(
+                l10n.ftExpenses,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppTextSize.bodyLarge),
+              ),
               const SizedBox(height: AppSpace.sm),
               if (_expenses.isEmpty) _box(child: Text(l10n.ftNoExpenses)),
               for (final e in _expenses)
                 _box(
-                  child: Row(children: [
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(expenseCategoryLabel(e.category), style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text([if (e.spentOn != null) _day(e.spentOn!), e.note].where((x) => x.isNotEmpty).join('  '),
-                            style: context.text.bodySmall),
-                      ]),
-                    ),
-                    Text(formatPeso(e.amount), style: const TextStyle(fontWeight: FontWeight.w700)),
-                    IconButton(
-                      tooltip: l10n.delete,
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () async {
-                        try {
-                          await _repo.deleteExpense(e.id);
-                          _load();
-                        } catch (err) {
-                          if (context.mounted) _toast(context, _err(err));
-                        }
-                      },
-                    ),
-                  ]),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(expenseCategoryLabel(e.category), style: const TextStyle(fontWeight: FontWeight.w700)),
+                            Text(
+                              [if (e.spentOn != null) _day(e.spentOn!), e.note].where((x) => x.isNotEmpty).join('  '),
+                              style: context.text.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(formatPeso(e.amount), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      IconButton(
+                        tooltip: l10n.delete,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () async {
+                          try {
+                            await _repo.deleteExpense(e.id);
+                            _load();
+                          } catch (err) {
+                            if (context.mounted) _toast(context, _err(err));
+                          }
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               const SizedBox(height: 72),
             ]),
@@ -883,7 +1044,9 @@ class _ExpenseSheetState extends State<_ExpenseSheet> {
     final t = widget.today;
     final m = widget.month;
     // In an earlier month the day starts on that month's last day.
-    _day = (m.year == t.year && m.month == t.month) ? DateTime(t.year, t.month, t.day) : DateTime(m.year, m.month + 1, 0);
+    _day = (m.year == t.year && m.month == t.month)
+        ? DateTime(t.year, t.month, t.day)
+        : DateTime(m.year, m.month + 1, 0);
   }
 
   @override
@@ -921,66 +1084,88 @@ class _ExpenseSheetState extends State<_ExpenseSheet> {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          AppSpace.lg, AppSpace.lg, AppSpace.lg, MediaQuery.of(context).viewInsets.bottom + AppSpace.lg),
+        AppSpace.lg,
+        AppSpace.lg,
+        AppSpace.lg,
+        MediaQuery.of(context).viewInsets.bottom + AppSpace.lg,
+      ),
       child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l10n.ftAddExpense, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppTextSize.title)),
-          const SizedBox(height: AppSpace.sm),
-          Wrap(spacing: AppSpace.sm, runSpacing: AppSpace.xs, children: [
-            for (final c in expenseCategories)
-              ChoiceChip(
-                key: Key('expense-cat-$c'),
-                label: Text(expenseCategoryLabel(c)),
-                selected: _category == c,
-                onSelected: (_) => setState(() => _category = c),
-              ),
-          ]),
-          TextField(
-            key: const Key('expense-amount'),
-            controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: l10n.ftAmount),
-          ),
-          TextField(controller: _note, decoration: InputDecoration(labelText: l10n.ftNoteOptional)),
-          const SizedBox(height: AppSpace.sm),
-          Wrap(spacing: AppSpace.sm, runSpacing: AppSpace.sm, children: [
-            OutlinedButton.icon(
-              icon: const Icon(Icons.event_outlined),
-              label: Text(l10n.ftDay(_day.toString().substring(0, 10))),
-              onPressed: () async {
-                final picked = await showDatePicker(
-                  context: context,
-                  initialDate: _day,
-                  firstDate: DateTime(2020),
-                  lastDate: widget.today,
-                );
-                if (picked != null) setState(() => _day = picked);
-              },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.ftAddExpense,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppTextSize.title),
             ),
-            OutlinedButton.icon(
-              icon: Icon(_photo == null ? Icons.photo_camera_outlined : Icons.check),
-              label: Text(_photo == null ? l10n.ftReceiptPhoto : l10n.ftPhotoAdded),
-              onPressed: () async {
-                final picked = await AppImagePicker.pick(source: ImageSource.camera);
-                if (picked != null && mounted) setState(() => _photo = picked);
-              },
-            ),
-          ]),
-          if (_error != null) ...[
             const SizedBox(height: AppSpace.sm),
-            Text(_error!, style: TextStyle(color: AppColors.error)),
-          ],
-          const SizedBox(height: AppSpace.md),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              key: const Key('expense-save'),
-              onPressed: _saving ? null : _save,
-              style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
-              child: Text(l10n.save),
+            Wrap(
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.xs,
+              children: [
+                for (final c in expenseCategories)
+                  ChoiceChip(
+                    key: Key('expense-cat-$c'),
+                    label: Text(expenseCategoryLabel(c)),
+                    selected: _category == c,
+                    onSelected: (_) => setState(() => _category = c),
+                  ),
+              ],
             ),
-          ),
-        ]),
+            TextField(
+              key: const Key('expense-amount'),
+              controller: _amount,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: l10n.ftAmount),
+            ),
+            TextField(
+              controller: _note,
+              decoration: InputDecoration(labelText: l10n.ftNoteOptional),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            Wrap(
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
+              children: [
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.event_outlined),
+                  label: Text(l10n.ftDay(_day.toString().substring(0, 10))),
+                  onPressed: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _day,
+                      firstDate: DateTime(2020),
+                      lastDate: widget.today,
+                    );
+                    if (picked != null) setState(() => _day = picked);
+                  },
+                ),
+                OutlinedButton.icon(
+                  icon: Icon(_photo == null ? Icons.photo_camera_outlined : Icons.check),
+                  label: Text(_photo == null ? l10n.ftReceiptPhoto : l10n.ftPhotoAdded),
+                  onPressed: () async {
+                    final picked = await AppImagePicker.pick(source: ImageSource.camera);
+                    if (picked != null && mounted) setState(() => _photo = picked);
+                  },
+                ),
+              ],
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: AppSpace.sm),
+              Text(_error!, style: TextStyle(color: AppColors.error)),
+            ],
+            const SizedBox(height: AppSpace.md),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                key: const Key('expense-save'),
+                onPressed: _saving ? null : _save,
+                style: ElevatedButton.styleFrom(foregroundColor: AppColors.onPrimary),
+                child: Text(l10n.save),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

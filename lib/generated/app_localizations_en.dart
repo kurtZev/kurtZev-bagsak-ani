@@ -9855,4 +9855,167 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ftFarmTools => 'Farm tools';
+
+  @override
+  String get guideNewHere => 'New here? Show me how (2 minutes)';
+
+  @override
+  String get guideLater => 'Later';
+
+  @override
+  String get guideHowItWorks => 'How it works';
+
+  @override
+  String get guideHowItWorksHelp => 'Short guides. Tap one to see it again.';
+
+  @override
+  String guideStepOf(String n, String total) {
+    return '$n of $total';
+  }
+
+  @override
+  String get guideSkip => 'Skip';
+
+  @override
+  String get guideFinish => 'Finish';
+
+  @override
+  String get guideDone =>
+      'Done! You can replay this any time in Settings > How it works.';
+
+  @override
+  String get guideExample => 'Example';
+
+  @override
+  String get guideWeWontPress => 'We will not press this for you.';
+
+  @override
+  String get guideForBuyers => 'For buyers';
+
+  @override
+  String get guideForFarmers => 'For farmers';
+
+  @override
+  String get guideForOwnVehicle => 'For farmers with their own vehicle';
+
+  @override
+  String get guideFinished => 'Finished';
+
+  @override
+  String get guideBuyerOrderTitle => 'Order, delivery or pick up';
+
+  @override
+  String get guideQuickSellTitle => 'Sell with Quick Sell';
+
+  @override
+  String get guideDeliveriesTitle => 'Accept deliveries';
+
+  @override
+  String get guideWalkInTitle => 'Walk-in sale';
+
+  @override
+  String get guideSpoiledTitle => 'Record spoiled stock';
+
+  @override
+  String get guideMoneyBookTitle => 'Money book';
+
+  @override
+  String get gBuy1 => 'Find food near you here. Type a name, like tomato.';
+
+  @override
+  String get gBuy2 =>
+      'Tap a product to see the price, how many are left and when it was harvested.';
+
+  @override
+  String get gBuy3 =>
+      'Tap Add to cart. Then open your cart here and tap Checkout.';
+
+  @override
+  String get gBuy4 =>
+      'For each farm choose: pick it up at the farm (free), the delivery day, or as soon as possible. You see the price before you order.';
+
+  @override
+  String get gBuy5 =>
+      'Then wait a little: the farm or the rider accepts and sets the time. You pay once, with Pay now. If no one can deliver, it becomes pick up.';
+
+  @override
+  String get gBuy6 =>
+      'Your orders are in Orders, at the bottom of the screen. Check the goods when they arrive.';
+
+  @override
+  String get gQs1 => 'Tap here and take a photo of what you are selling today.';
+
+  @override
+  String get gQs2 =>
+      'Tap the picture of what it is, then type how many you have.';
+
+  @override
+  String get gQs3 =>
+      'Check the price. BagsakAni shows the market price to help you.';
+
+  @override
+  String get gQs4 => 'Tap Post. Buyers near you see it right away.';
+
+  @override
+  String get gDel1 => 'When a buyer wants delivery, you get a notice.';
+
+  @override
+  String get gDel2 =>
+      'Tap Open my deliveries. It opens the BagsakAni Delivery website, already signed in.';
+
+  @override
+  String get gDel3 =>
+      'Accept and set the time. If you cannot go, tap Not available: the buyer picks it up instead.';
+
+  @override
+  String get gDel4 =>
+      'The buyer pays after you accept. Go only when it says paid.';
+
+  @override
+  String get gWalk1 =>
+      'Use this when someone buys at your farm. It takes from the same stock as the app.';
+
+  @override
+  String get gWalk2 => 'Tap what they buy, type how many and the price.';
+
+  @override
+  String get gWalk3 => 'Check the total, then tap Record sale.';
+
+  @override
+  String get gWalk4 => 'Send the receipt by text, or copy it.';
+
+  @override
+  String get gWalk5 =>
+      'Your walk-in sales this month. No BagsakAni fee on these.';
+
+  @override
+  String get gSp1 => 'This is how many you have now.';
+
+  @override
+  String get gSp2 =>
+      'Some went bad? Tap here and type how many. Buyers will not order what you do not have.';
+
+  @override
+  String get gSp3 =>
+      'Counted again and the number is different? Tap here and write why.';
+
+  @override
+  String get gSp4 => 'Every change is listed here: who, when and why.';
+
+  @override
+  String get gMb1 =>
+      'Money in: online sales and walk-in sales. Money out: BagsakAni fees, delivery seat and expenses.';
+
+  @override
+  String get gMb2 => 'This is your profit (or loss) for the month.';
+
+  @override
+  String get gMb3 =>
+      'Add what you spent: seeds, fertilizer, transport, packaging, labor.';
+
+  @override
+  String get gMb4 => 'Use the arrows to see other months.';
+
+  @override
+  String get guideShowMe => 'Show me how';
 }

@@ -15,6 +15,7 @@ import 'security_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import 'package:bagsak_ani/guides/guides.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -80,6 +81,19 @@ class SettingsScreen extends StatelessWidget {
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(builder: (_) => const LanguageScreen()),
+                          ),
+                        ),
+
+                        const SizedBox(height: AppSpace.xl),
+
+                        _sectionTitle(l10n.guideHowItWorks),
+
+                        _settingsItem(
+                          icon: Icons.school_outlined,
+                          title: l10n.guideHowItWorks,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const HowItWorksScreen()),
                           ),
                         ),
 

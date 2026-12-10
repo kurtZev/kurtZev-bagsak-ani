@@ -6,6 +6,8 @@ import 'package:bagsak_ani/utils/dates.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 
+import '../guides/guides.dart';
+import '../guides/tour_target.dart';
 import '../repositories/delivery_repository.dart';
 import '../screens/payments/pay_to_account_screen.dart';
 import '../theme/app_colors.dart';
@@ -228,6 +230,14 @@ class _MyDeliveriesButtonState extends State<MyDeliveriesButton> {
   Widget build(BuildContext context) {
     if (_status?['available'] != true) return const SizedBox.shrink();
     final waiting = int.tryParse('${_status?['to_accept'] ?? 0}') ?? 0;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // First visit with an own-vehicle seat: offer the deliveries guide.
+      if (_status?['has_seat'] == true) const GuideOfferCard(role: 'own_vehicle'),
+      TourTarget(id: 'my-deliveries', child: _card(waiting)),
+    ]);
+  }
+
+  Widget _card(int waiting) {
     return Card(
       key: const Key('my-deliveries-card'),
       elevation: 0,

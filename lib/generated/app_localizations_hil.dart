@@ -9941,4 +9941,176 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get ftFarmTools => 'Mga gamit sa uma';
+
+  @override
+  String get guideNewHere => 'Bag-o ka diri? Ipakita kon paano (2 minutos)';
+
+  @override
+  String get guideLater => 'Dason na lang';
+
+  @override
+  String get guideHowItWorks => 'Paano ini nagagamit';
+
+  @override
+  String get guideHowItWorksHelp =>
+      'Malip-ot nga giya. I-tap ang isa para makita liwat.';
+
+  @override
+  String guideStepOf(String n, String total) {
+    return '$n sa $total';
+  }
+
+  @override
+  String get guideSkip => 'Laktawan';
+
+  @override
+  String get guideFinish => 'Tapos na';
+
+  @override
+  String get guideDone =>
+      'Tapos na! Matan-awan mo ini liwat bisan san-o sa Settings > Paano ini nagagamit.';
+
+  @override
+  String get guideExample => 'Halimbawa';
+
+  @override
+  String get guideWeWontPress => 'Indi namon ini pagpindoton para sa imo.';
+
+  @override
+  String get guideForBuyers => 'Para sa bumalakal';
+
+  @override
+  String get guideForFarmers => 'Para sa mangunguma';
+
+  @override
+  String get guideForOwnVehicle =>
+      'Para sa mangunguma nga may kaugalingon nga salakyan';
+
+  @override
+  String get guideFinished => 'Natapos na';
+
+  @override
+  String get guideBuyerOrderTitle => 'Mag-order, ipadala ukon kuhaon';
+
+  @override
+  String get guideQuickSellTitle => 'Magbaligya paagi sa Quick Sell';
+
+  @override
+  String get guideDeliveriesTitle => 'Batuna ang mga delivery';
+
+  @override
+  String get guideWalkInTitle => 'Baligya sa uma';
+
+  @override
+  String get guideSpoiledTitle => 'Isulat ang nadunot nga stock';
+
+  @override
+  String get guideMoneyBookTitle => 'Libro sang kuwarta';
+
+  @override
+  String get gBuy1 =>
+      'Diri mangita sang pagkaon malapit sa imo. Mag-type sang ngalan, pareho sang kamatis.';
+
+  @override
+  String get gBuy2 =>
+      'I-tap ang produkto para makita ang presyo, pila pa ang nabilin kag san-o gin-ani.';
+
+  @override
+  String get gBuy3 =>
+      'I-tap ang Add to cart. Dayon buksi ang cart diri kag i-tap ang Checkout.';
+
+  @override
+  String get gBuy4 =>
+      'Sa kada uma pilia: kuhaon sa uma (libre), sa adlaw sang delivery, ukon sa labing madali. Makita mo ang presyo antes mag-order.';
+
+  @override
+  String get gBuy5 =>
+      'Maghulat sing sandali: batunon sang uma ukon rider kag itakda ang oras. Makaisa ka lang magbayad, sa Pay now. Kon wala sing makadeliver, kuhaon mo na lang ini.';
+
+  @override
+  String get gBuy6 =>
+      'Ara sa Orders sa idalom sang screen ang imo mga order. Tan-awa ang baligya pag-abot.';
+
+  @override
+  String get gQs1 =>
+      'I-tap diri kag kuhai sang litrato ang imo ginabaligya subong.';
+
+  @override
+  String get gQs2 =>
+      'I-tap ang larawan sang kon ano ini, dayon i-type kon pila ang ara sa imo.';
+
+  @override
+  String get gQs3 =>
+      'Tan-awa ang presyo. Ginapakita sang BagsakAni ang presyo sa merkado para buligan ka.';
+
+  @override
+  String get gQs4 =>
+      'I-tap ang Post. Makita dayon ini sang mga bumalakal malapit sa imo.';
+
+  @override
+  String get gDel1 =>
+      'Kon gusto sang bumalakal sang delivery, may abiso nga mag-abot sa imo.';
+
+  @override
+  String get gDel2 =>
+      'I-tap ang Open my deliveries. Mabuksan ang website sang BagsakAni Delivery, naka-sign in na.';
+
+  @override
+  String get gDel3 =>
+      'Batuna kag itakda ang oras. Kon indi ka makakadto, i-tap ang Not available: kuhaon na lang ini sang bumalakal.';
+
+  @override
+  String get gDel4 =>
+      'Magabayad ang bumalakal pagkatapos mo batunon. Maglakat lang kon bayad na.';
+
+  @override
+  String get gWalk1 =>
+      'Gamita ini kon may nagbakal sa imo uma. Kuhaon ini sa amo man nga stock sang app.';
+
+  @override
+  String get gWalk2 =>
+      'I-tap ang ila ginabakal, i-type kon pila kag ang presyo.';
+
+  @override
+  String get gWalk3 =>
+      'Tan-awa ang kabilugan, dayon i-tap ang Isulat ang baligya.';
+
+  @override
+  String get gWalk4 => 'Ipadala ang resibo paagi sa text, ukon kopyaha ini.';
+
+  @override
+  String get gWalk5 =>
+      'Ang imo mga baligya sa uma subong nga bulan. Wala sing bayad sa BagsakAni diri.';
+
+  @override
+  String get gSp1 => 'Amo ini ang kadamuon sang ara sa imo subong.';
+
+  @override
+  String get gSp2 =>
+      'May nadunot? I-tap diri kag i-type kon pila. Indi mag-order ang bumalakal sang wala sa imo.';
+
+  @override
+  String get gSp3 =>
+      'Gin-isip liwat kag lain ang isip? I-tap diri kag isulat kon ngaa.';
+
+  @override
+  String get gSp4 =>
+      'Nakalista diri ang tagsa ka pagbag-o: sin-o, san-o kag ngaa.';
+
+  @override
+  String get gMb1 =>
+      'Nagsulod: baligya online kag baligya sa uma. Nagguwa: bayad sa BagsakAni, delivery seat kag gastos.';
+
+  @override
+  String get gMb2 => 'Amo ini ang imo ganansya (ukon lugi) sa sini nga bulan.';
+
+  @override
+  String get gMb3 =>
+      'Idugang ang imo gin-gastos: binhi, abono, pasahe, pangputos, mamumugon.';
+
+  @override
+  String get gMb4 => 'Gamita ang mga arrow para makita ang iban nga bulan.';
+
+  @override
+  String get guideShowMe => 'Ipakita sa akon';
 }

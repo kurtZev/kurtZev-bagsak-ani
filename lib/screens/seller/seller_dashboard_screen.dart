@@ -28,6 +28,7 @@ import 'seller_order_detail_screen.dart' as detail;
 import 'seller_orders_screen.dart';
 import 'seller_product_screen.dart';
 import 'seller_navigation.dart';
+import '../../guides/guides.dart';
 import 'seller_shop_map_screen.dart';
 import 'seller_store_screen.dart';
 import 'seller_profile_screen.dart';
@@ -379,9 +380,12 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                               children: [
                                 _buildAgreementBanner(context),
 _buildWelcomeCard(context),
+              const GuideOfferCard(role: 'farmer'),
                                 const SizedBox(height: AppSpace.xl),
                                 _buildResponsiveStats(isDesktop: true),
                                 const SizedBox(height: AppSpace.xl),
+                                const FarmerOwesCard(),
+                                _myDeliveries(),
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -456,9 +460,12 @@ _buildWelcomeCard(context),
                         children: [
                           _buildAgreementBanner(context),
 _buildWelcomeCard(context),
+              const GuideOfferCard(role: 'farmer'),
                           const SizedBox(height: AppSpace.xl),
                           _buildResponsiveStats(),
                           const SizedBox(height: AppSpace.lg),
+                          const FarmerOwesCard(),
+                          _myDeliveries(),
                           _buildBagsakPresyoSection(context),
                           const SizedBox(height: AppSpace.xl),
                           _buildRecentOrdersHeader(context),
@@ -507,6 +514,7 @@ _buildWelcomeCard(context),
               const SizedBox(height: AppSpace.md),
               _buildAgreementBanner(context),
 _buildWelcomeCard(context),
+              const GuideOfferCard(role: 'farmer'),
               const SizedBox(height: AppSpace.md),
               // Listing a harvest is the main job, so it is one tap away
               // here, not only on the Products screen.
@@ -524,9 +532,7 @@ _buildWelcomeCard(context),
               // What he owes from cash sales and his delivery month, where he looks every day.
               const FarmerOwesCard(),
               // Own-vehicle seat: his deliveries to accept live on the BagsakAni Delivery website.
-              MyDeliveriesButton(
-                open: (url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-              ),
+              _myDeliveries(),
               _buildBagsakPresyoSection(context),
               _buildRecentOrdersHeader(context),
               SizedBox(height: AppSpace.xs),
@@ -814,6 +820,11 @@ _buildWelcomeCard(context),
       ),
     );
   }
+
+  // Own-vehicle seat: his deliveries to accept live on the BagsakAni Delivery website.
+  Widget _myDeliveries() => MyDeliveriesButton(
+        open: (url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+      );
 
   // ============================================================
   // RESPONSIVE STATS (DESKTOP / TABLET)

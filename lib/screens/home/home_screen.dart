@@ -20,6 +20,8 @@ import '../../widgets/category_chip.dart';
 import '../../widgets/freshness_badge.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/search_bar.dart';
+import '../../guides/guides.dart';
+import '../../guides/tour_target.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/top_nav_actions.dart';
 
@@ -112,6 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    guideShowHome.addListener(_guideWantsHome);
     _showSavedFeed();
     _loadInitialData();
   }
@@ -144,8 +147,13 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _guideWantsHome() {
+    if (mounted && _selectedIndex != _homeTab) setState(() => _selectedIndex = _homeTab);
+  }
+
   @override
   void dispose() {
+    guideShowHome.removeListener(_guideWantsHome);
     _debounce?.cancel();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
@@ -595,7 +603,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   PhrasePart('buy.help', (s) => s.buyHomeSpoken),
                 ],
               ),
-              TopNavActions(),
+              const TourTarget(id: 'buyer-cart', child: TopNavActions()),
             ],
           ),
           NoBreakText(l10n.hello(greetingName), style: context.text.titleLarge),
@@ -615,11 +623,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 PhrasePart('buy.help', (s) => s.buyHomeSpoken),
               ],
             ),
-            TopNavActions(),
+            const TourTarget(id: 'buyer-cart', child: TopNavActions()),
           ],
         ),
 
         SizedBox(height: AppSpace.lg),
+
+        // First visit: "New here? Show me how" (never forced).
+        const GuideOfferCard(role: 'buyer'),
 
         // SELLER MODE BANNER / SWITCHER
         if (auth.isSellerApproved)
@@ -664,9 +675,12 @@ class _HomeScreenState extends State<HomeScreen> {
         // SEARCH BAR
         SizedBox(
           width: double.infinity,
-          child: AppSearchBar(
-            controller: _searchController,
-            onChanged: _onSearchChanged,
+          child: TourTarget(
+            id: 'buyer-search',
+            child: AppSearchBar(
+              controller: _searchController,
+              onChanged: _onSearchChanged,
+            ),
           ),
         ),
 
@@ -851,7 +865,9 @@ class _HomeScreenState extends State<HomeScreen> {
               onTap: () {
                 _openProductDetail(product, heroTag: heroTag);
               },
-              child: ProductCard(product: product, heroTag: heroTag),
+              child: index == 0
+                  ? TourTarget(id: 'buyer-first-product', child: ProductCard(product: product, heroTag: heroTag))
+                  : ProductCard(product: product, heroTag: heroTag),
             );
           },
         ),

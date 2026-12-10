@@ -16618,6 +16618,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Farm tools'**
   String get ftFarmTools;
+
+  /// No description provided for @guideNewHere.
+  ///
+  /// In en, this message translates to:
+  /// **'New here? Show me how (2 minutes)'**
+  String get guideNewHere;
+
+  /// No description provided for @guideLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get guideLater;
+
+  /// No description provided for @guideHowItWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works'**
+  String get guideHowItWorks;
+
+  /// No description provided for @guideHowItWorksHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Short guides. Tap one to see it again.'**
+  String get guideHowItWorksHelp;
+
+  /// No description provided for @guideStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total}'**
+  String guideStepOf(String n, String total);
+
+  /// No description provided for @guideSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get guideSkip;
+
+  /// No description provided for @guideFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get guideFinish;
+
+  /// No description provided for @guideDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done! You can replay this any time in Settings > How it works.'**
+  String get guideDone;
+
+  /// No description provided for @guideExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Example'**
+  String get guideExample;
+
+  /// No description provided for @guideWeWontPress.
+  ///
+  /// In en, this message translates to:
+  /// **'We will not press this for you.'**
+  String get guideWeWontPress;
+
+  /// No description provided for @guideForBuyers.
+  ///
+  /// In en, this message translates to:
+  /// **'For buyers'**
+  String get guideForBuyers;
+
+  /// No description provided for @guideForFarmers.
+  ///
+  /// In en, this message translates to:
+  /// **'For farmers'**
+  String get guideForFarmers;
+
+  /// No description provided for @guideForOwnVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'For farmers with their own vehicle'**
+  String get guideForOwnVehicle;
+
+  /// No description provided for @guideFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get guideFinished;
+
+  /// No description provided for @guideBuyerOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order, delivery or pick up'**
+  String get guideBuyerOrderTitle;
+
+  /// No description provided for @guideQuickSellTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell with Quick Sell'**
+  String get guideQuickSellTitle;
+
+  /// No description provided for @guideDeliveriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept deliveries'**
+  String get guideDeliveriesTitle;
+
+  /// No description provided for @guideWalkInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-in sale'**
+  String get guideWalkInTitle;
+
+  /// No description provided for @guideSpoiledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record spoiled stock'**
+  String get guideSpoiledTitle;
+
+  /// No description provided for @guideMoneyBookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Money book'**
+  String get guideMoneyBookTitle;
+
+  /// No description provided for @gBuy1.
+  ///
+  /// In en, this message translates to:
+  /// **'Find food near you here. Type a name, like tomato.'**
+  String get gBuy1;
+
+  /// No description provided for @gBuy2.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a product to see the price, how many are left and when it was harvested.'**
+  String get gBuy2;
+
+  /// No description provided for @gBuy3.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Add to cart. Then open your cart here and tap Checkout.'**
+  String get gBuy3;
+
+  /// No description provided for @gBuy4.
+  ///
+  /// In en, this message translates to:
+  /// **'For each farm choose: pick it up at the farm (free), the delivery day, or as soon as possible. You see the price before you order.'**
+  String get gBuy4;
+
+  /// No description provided for @gBuy5.
+  ///
+  /// In en, this message translates to:
+  /// **'Then wait a little: the farm or the rider accepts and sets the time. You pay once, with Pay now. If no one can deliver, it becomes pick up.'**
+  String get gBuy5;
+
+  /// No description provided for @gBuy6.
+  ///
+  /// In en, this message translates to:
+  /// **'Your orders are in Orders, at the bottom of the screen. Check the goods when they arrive.'**
+  String get gBuy6;
+
+  /// No description provided for @gQs1.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap here and take a photo of what you are selling today.'**
+  String get gQs1;
+
+  /// No description provided for @gQs2.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the picture of what it is, then type how many you have.'**
+  String get gQs2;
+
+  /// No description provided for @gQs3.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the price. BagsakAni shows the market price to help you.'**
+  String get gQs3;
+
+  /// No description provided for @gQs4.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Post. Buyers near you see it right away.'**
+  String get gQs4;
+
+  /// No description provided for @gDel1.
+  ///
+  /// In en, this message translates to:
+  /// **'When a buyer wants delivery, you get a notice.'**
+  String get gDel1;
+
+  /// No description provided for @gDel2.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Open my deliveries. It opens the BagsakAni Delivery website, already signed in.'**
+  String get gDel2;
+
+  /// No description provided for @gDel3.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept and set the time. If you cannot go, tap Not available: the buyer picks it up instead.'**
+  String get gDel3;
+
+  /// No description provided for @gDel4.
+  ///
+  /// In en, this message translates to:
+  /// **'The buyer pays after you accept. Go only when it says paid.'**
+  String get gDel4;
+
+  /// No description provided for @gWalk1.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this when someone buys at your farm. It takes from the same stock as the app.'**
+  String get gWalk1;
+
+  /// No description provided for @gWalk2.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap what they buy, type how many and the price.'**
+  String get gWalk2;
+
+  /// No description provided for @gWalk3.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the total, then tap Record sale.'**
+  String get gWalk3;
+
+  /// No description provided for @gWalk4.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the receipt by text, or copy it.'**
+  String get gWalk4;
+
+  /// No description provided for @gWalk5.
+  ///
+  /// In en, this message translates to:
+  /// **'Your walk-in sales this month. No BagsakAni fee on these.'**
+  String get gWalk5;
+
+  /// No description provided for @gSp1.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how many you have now.'**
+  String get gSp1;
+
+  /// No description provided for @gSp2.
+  ///
+  /// In en, this message translates to:
+  /// **'Some went bad? Tap here and type how many. Buyers will not order what you do not have.'**
+  String get gSp2;
+
+  /// No description provided for @gSp3.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted again and the number is different? Tap here and write why.'**
+  String get gSp3;
+
+  /// No description provided for @gSp4.
+  ///
+  /// In en, this message translates to:
+  /// **'Every change is listed here: who, when and why.'**
+  String get gSp4;
+
+  /// No description provided for @gMb1.
+  ///
+  /// In en, this message translates to:
+  /// **'Money in: online sales and walk-in sales. Money out: BagsakAni fees, delivery seat and expenses.'**
+  String get gMb1;
+
+  /// No description provided for @gMb2.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your profit (or loss) for the month.'**
+  String get gMb2;
+
+  /// No description provided for @gMb3.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what you spent: seeds, fertilizer, transport, packaging, labor.'**
+  String get gMb3;
+
+  /// No description provided for @gMb4.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the arrows to see other months.'**
+  String get gMb4;
+
+  /// No description provided for @guideShowMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me how'**
+  String get guideShowMe;
 }
 
 class _AppLocalizationsDelegate

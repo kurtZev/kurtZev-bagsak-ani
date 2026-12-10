@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart' show ImageSource;
 
+import '../../guides/tour_target.dart';
 import '../../localization/l10n.dart';
 import '../../models/commodity.dart';
 import '../../utils/seller_agreement_gate.dart';
@@ -279,14 +280,17 @@ class _QuickSellScreenState extends State<QuickSellScreen> {
       2 => (l10n.quickSellNext, (_quantity ?? 0) > 0 ? () => setState(() => _step = 3) : null),
       _ => (l10n.quickSellPost, (_price ?? 0) > 0 && !_posting ? _post : null),
     };
-    return SizedBox(
-      width: double.infinity,
-      height: 60,
-      child: FilledButton(
-        key: const ValueKey('quick-sell-main'),
-        onPressed: action,
-        style: FilledButton.styleFrom(textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-        child: _posting ? const CircularProgressIndicator() : Text(label),
+    return TourTarget(
+      id: 'quick-sell-main',
+      child: SizedBox(
+        width: double.infinity,
+        height: 60,
+        child: FilledButton(
+          key: const ValueKey('quick-sell-main'),
+          onPressed: action,
+          style: FilledButton.styleFrom(textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          child: _posting ? const CircularProgressIndicator() : Text(label),
+        ),
       ),
     );
   }
