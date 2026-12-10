@@ -960,7 +960,9 @@ _buildWelcomeCard(context),
     // Title block + mode switch flow onto one line while they fit and stack
     // automatically when they do not, so the header adapts to the content
     // rather than to a hardcoded device width.
-    final titleBlock = Text(
+    // NoBreakText: at large text "Dashboard" shrinks a little rather than
+    // splitting into "Dashboa / rd".
+    final titleBlock = NoBreakText(
       l10n.dashboard,
       style: TextStyle(
         fontSize: AppTextSize.headline,
@@ -1125,7 +1127,7 @@ _buildWelcomeCard(context),
                 value: _productsValue,
                 loading: _productsStatLoading,
                 onTap: () => _goToProducts(context),
-                labelWidth: inner - 20, // the chevron
+                labelWidth: inner,
               ),
             ),
           ],
@@ -1152,50 +1154,50 @@ _buildWelcomeCard(context),
       // values share one line whatever the labels do.
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
+        // The label gets the card's full width (the open arrow sits by the
+        // figure below), so "Products" / "Produkto" keep their full size.
+        NoBreakText(
+          title,
+          maxWidth: labelWidth?.clamp(1.0, double.infinity),
+          // Wrap onto a second line rather than clipping the label:
+          // "Active Orders" stays readable on a 320px screen; one word shrinks.
+          style: TextStyle(
+            fontSize: AppTextSize.body,
+            color: AppColors.secondaryText,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: AppSpace.xs),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: NoBreakText(
-                title,
-                maxWidth: labelWidth?.clamp(1.0, double.infinity),
-                // Wrap onto a second line rather than clipping the label:
-                // "Active Orders" stays readable on a 320px screen; one word shrinks.
-                style: TextStyle(
-                  fontSize: AppTextSize.body,
-                  color: AppColors.secondaryText,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              child: loading
+                  ? const SkeletonStatValue()
+                  : Entrance(
+                      offsetY: 4,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          value,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: AppTextSize.title,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primaryText,
+                          ),
+                        ),
+                      ),
+                    ),
             ),
             if (onTap != null)
               Icon(
                 Icons.chevron_right_rounded,
-                size: 20,
+                size: 22,
                 color: AppColors.secondaryText,
               ),
           ],
         ),
-        const SizedBox(height: AppSpace.xs),
-        if (loading)
-          const SkeletonStatValue()
-        else
-          Entrance(
-            offsetY: 4,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: AppTextSize.title,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primaryText,
-                ),
-              ),
-            ),
-          ),
       ],
     );
 
