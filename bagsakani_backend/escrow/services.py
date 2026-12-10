@@ -244,6 +244,8 @@ def mark_paid(payment, provider_payment_id='', method='', amount_centavos=None, 
             _seat_paid(p, now)
         elif p.purpose == Payment.Purpose.REMIT:
             _remit_paid(p, now)
+        elif p.purpose == Payment.Purpose.MANAGED:
+            _managed_paid(p, now)
         else:  # pragma: no cover - a new purpose must get its own branch
             raise EscrowError(f'Unknown payment purpose {p.purpose}.')
     return 'paid'
@@ -405,6 +407,42 @@ def _remit_paid(p, now):
         defaults={'seller_id': p.seller_id, 'kind': SellerBalanceEntry.Kind.SETTLEMENT, 'amount': p.amount,
                   'created_by': p.confirmed_by,
                   'note': f'Paid to BagsakAni, ref {p.manual_reference or p.provider_payment_id or p.reference}'[:255]})
+
+
+def start_managed_payment(seller):
+    """Managed by SmartPath: pays this month's fee (the amount is the server's charge row)."""
+    from managed.models import ManagedStoreCharge
+    from managed.services import current_charge
+
+    if not online_available():
+        raise client.PaymentUnavailable()
+    charge = current_charge(seller)
+    if charge is None or charge.status != ManagedStoreCharge.Status.OWED:
+        raise EscrowError('Nothing to pay for Managed by SmartPath this month.')
+    existing = _pending_payment(seller=seller, purpose=Payment.Purpose.MANAGED)
+    if existing is not None:
+        if existing.details.get('charge_id') == charge.pk:
+            return existing
+        if existing.proof_submitted_at is None:
+            existing.status = Payment.Status.CANCELLED
+            existing.save(update_fields=['status', 'updated_at'])
+    payment = _new_payment(purpose=Payment.Purpose.MANAGED, buyer=seller.user, seller=seller,
+                           amount=_q(charge.amount), details={'charge_id': charge.pk, 'month': str(charge.month)})
+    return _start(payment, 'Managed by SmartPath - 1 month',
+                  f'{charge.get_plan_display()} for {charge.month:%B %Y}.', 'managed', seller.pk)
+
+
+def _managed_paid(p, now):
+    """The month's charge is paid: SmartPath staff may work on the store."""
+    from managed.models import ManagedStoreCharge
+
+    charge = ManagedStoreCharge.objects.select_for_update().filter(pk=p.details.get('charge_id')).first()
+    if charge is None or charge.status == ManagedStoreCharge.Status.PAID:
+        return
+    charge.status = ManagedStoreCharge.Status.PAID
+    charge.paid_at = now
+    charge.payment = p
+    charge.save(update_fields=['status', 'paid_at', 'payment'])
 
 
 def refresh_from_provider(payment):

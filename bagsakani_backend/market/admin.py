@@ -29,6 +29,10 @@ class MarketSettingsAdmin(MoneyAdminMixin, admin.ModelAdmin):
                        'women_wowfund_share_percent', 'delivery_seat_monthly_fee',
                        'enforce_member_or_subscribed_delivery'),
         }),
+        ('Managed by SmartPath (SmartPath staff run a farm\'s store)', {
+            'fields': ('managed_service_enabled', 'managed_post_fee', 'managed_run_fee',
+                       'managed_post_monthly_changes'),
+        }),
         ('Reservations', {'fields': ('hold_default_minutes', 'hold_max_hours', 'no_show_limit',
                                      'preorder_deposit_percent', 'buyer_cancel_forfeit_hours')}),
         ('Matching', {'fields': ('offer_response_minutes', 'max_sellers_per_need', 'seller_reach_km',

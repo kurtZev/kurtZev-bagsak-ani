@@ -99,6 +99,18 @@ class MarketSettings(models.Model):
         max_digits=8, decimal_places=2, default=Decimal('300.00'),
         validators=[MinValueValidator(Decimal('0'))],
         help_text='BagsakAni Delivery: monthly subscription per farmer vehicle (PHP 300/month, owner 2026-12-09).')
+    # Managed by SmartPath (owner 2026-12-10): SmartPath staff run a farm's
+    # store for a monthly fee. BagsakAni's owners decide whether to offer it.
+    managed_service_enabled = models.BooleanField(
+        default=False, help_text='Offer "Managed by SmartPath" to farmers. Off until BagsakAni\'s owners agree.')
+    managed_post_fee = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('299.00'), validators=[MinValueValidator(Decimal('0'))],
+        help_text='Post for me: SmartPath posts and updates his products and stock (PHP 299/month).')
+    managed_run_fee = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('799.00'), validators=[MinValueValidator(Decimal('0'))],
+        help_text='Run my store: also orders, buyer messages and deliveries (PHP 799/month).')
+    managed_post_monthly_changes = models.PositiveIntegerField(
+        default=30, help_text='Post for me covers this many product and stock changes a month.')
     delivery_seat_trial_days = models.PositiveIntegerField(
         default=30, help_text='Free trial, once per farmer (owner 2026-12-09).')
     # Farmer own-vehicle delivery fee (owner 2026-12-09): the empty trip home

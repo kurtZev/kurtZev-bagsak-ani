@@ -46,6 +46,7 @@ class Payment(models.Model):
         PREORDER_DEPOSIT = 'PREORDER_DEPOSIT', 'Pre-order deposit'
         SEAT = 'SEAT', 'Delivery seat (monthly)'
         REMIT = 'REMIT', 'Farmer pays what he owes'
+        MANAGED = 'MANAGED', 'Managed by SmartPath (monthly)'
 
     class Status(models.TextChoices):
         PENDING = 'PENDING', 'Waiting for payment'
