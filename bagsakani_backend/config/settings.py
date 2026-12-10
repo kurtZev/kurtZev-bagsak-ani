@@ -1006,6 +1006,14 @@ else:
         'OPTIONS': {'MAX_ENTRIES': 200000},
     }
 
+# Everyday rate limits when the shared cache above is the database
+# (config/throttling.py, SHARED_SCOPES): counted in this process's memory.
+CACHES['throttle_local'] = {
+    'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    'LOCATION': 'bagsakani-throttle-local',
+    'OPTIONS': {'MAX_ENTRIES': 100000},
+}
+
 # Small counters every server copy must agree on (portal sign-in lockout, the
 # statement catch-up gate). Same store as the rate limits, under its own
 # prefix. In tests it is the default cache's own store, so a test's

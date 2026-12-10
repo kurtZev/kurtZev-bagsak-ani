@@ -34,6 +34,7 @@ from functools import wraps
 
 from django.conf import settings
 from django.core.cache import caches
+from django.core.cache.backends.db import DatabaseCache
 from django.core.exceptions import ImproperlyConfigured
 from django.http import JsonResponse
 from rest_framework.settings import api_settings
@@ -42,6 +43,29 @@ from rest_framework.throttling import BaseThrottle
 logger = logging.getLogger(__name__)
 
 THROTTLE_CACHE_ALIAS = 'throttle'
+# Process-memory counters for everyday limits (see _cache_for).
+LOCAL_THROTTLE_CACHE_ALIAS = 'throttle_local'
+
+# Limits that guard accounts or paid API calls. These always use the shared
+# ``throttle`` cache, so every instance sees the same count and a restart does
+# not reset them. Every other scope (browsing, cart, orders, chat, product
+# edits, follows, ...) is an abuse backstop and is counted in process memory
+# when the shared cache is the database: there, one hit cost about ten
+# database round trips (add, incr, read the previous window), which added
+# over a second to every list and every save. With one instance the result
+# is identical; with several, those backstops allow N x the rate.
+SHARED_SCOPES = frozenset({
+    'login_ip', 'login_account', 'register_ip', 'email_check_ip',
+    'password_reset_ip', 'password_reset_email', 'password_reset_code_email',
+    'verification_resend_ip', 'verification_resend_email',
+    'auth_token_submit', 'token_refresh', 'password_change',
+    'phone_verify', 'account_delete',
+    'seller_verification_start', 'seller_verification_document',
+    'seller_verification_selfie', 'seller_verification_mobile_confirm',
+    'freshness_check', 'knowledge_base_ask',
+    'ai_chat', 'ai_chat_burst', 'ai_chat_daily',
+    'bagsak_presyo', 'seller_application',
+})
 RATE_LIMITED_MESSAGE = 'Too many requests. Please try again later.'
 
 SAFE_METHODS = ('GET', 'HEAD', 'OPTIONS')
@@ -147,6 +171,16 @@ def normalize_email(value):
 # Counter core
 # ---------------------------------------------------------------------------
 
+def _cache_for(scope):
+    """The shared ``throttle`` cache, or process memory for everyday scopes
+    when the shared cache is the (slow, remote) database. Tests and Redis
+    setups always get the shared cache."""
+    cache = caches[THROTTLE_CACHE_ALIAS]
+    if scope in SHARED_SCOPES or not isinstance(cache, DatabaseCache):
+        return cache
+    return caches[LOCAL_THROTTLE_CACHE_ALIAS]
+
+
 def _key(scope, ident, bucket):
     return f'rl:{scope}:{ident}:{bucket}'
 
@@ -169,7 +203,7 @@ def hit(scope, ident):
     bucket = int(now // duration)
     elapsed = now - bucket * duration
     key = _key(scope, ident, bucket)
-    cache = caches[THROTTLE_CACHE_ALIAS]
+    cache = _cache_for(scope)
     try:
         # Kept for two windows: it is read back as "previous" in the next one.
         cache.add(key, 0, timeout=2 * duration + 60)
@@ -218,7 +252,7 @@ def reset(scope, ident):
     _limit, duration = get_rate(scope)
     bucket = int(_now() // duration)
     try:
-        caches[THROTTLE_CACHE_ALIAS].delete_many(
+        _cache_for(scope).delete_many(
             [_key(scope, ident, bucket), _key(scope, ident, bucket - 1)]
         )
     except Exception:
