@@ -16,6 +16,7 @@ import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/dates.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// -----------------------------------------------------------------------
 /// MODEL
 /// -----------------------------------------------------------------------
@@ -344,11 +345,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen>
         backgroundColor: AppColors.primaryBackground,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          tooltip: l10n.back,
-          icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        leading: const AppBackButton(),
         title: Text(
           l10n.orders,
           style: context.text.titleLarge,
