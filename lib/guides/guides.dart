@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../localization/l10n.dart';
+import '../screens/home/home_screen.dart';
 import '../screens/seller/farm_tools_screens.dart';
+import '../screens/seller/seller_dashboard_screen.dart';
 import '../screens/simple/quick_sell_screen.dart';
 import '../services/auth_provider.dart';
 import '../services/product_service.dart';
@@ -48,9 +50,43 @@ void _push(NavigatorState nav, Widget screen) {
   nav.push(MaterialPageRoute<void>(builder: (_) => screen));
 }
 
-void _home(NavigatorState nav) {
-  nav.popUntil((r) => r.isFirst);
-  guideShowHome.value++;
+/// The routes the guides call "home", put here by the screens themselves while
+/// they are open ('buyer' = the market home, 'dashboard' = the farmer's).
+final Map<String, Route<dynamic>> guideHomeRoutes = {};
+
+/// A screen a guide can go back to. The guide reuses the open one instead of
+/// popping to the first route, which is the Sell/Buy chooser in this app.
+mixin GuideHome<T extends StatefulWidget> on State<T> {
+  String get guideHomeKey;
+  Route<dynamic>? _guideRoute;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final r = ModalRoute.of(context);
+    if (r != null && r != _guideRoute) {
+      _guideRoute = r;
+      guideHomeRoutes[guideHomeKey] = r;
+    }
+  }
+
+  @override
+  void dispose() {
+    if (guideHomeRoutes[guideHomeKey] == _guideRoute) guideHomeRoutes.remove(guideHomeKey);
+    super.dispose();
+  }
+}
+
+/// Shows the guide's home: back to it when it is open below, else opened fresh.
+void _openHome(NavigatorState nav, String key, Widget Function() screen) {
+  final r = guideHomeRoutes[key];
+  if (r != null && r.isActive && r.navigator == nav) {
+    nav.popUntil((x) => x == r);
+  } else {
+    nav.popUntil((x) => x.isFirst);
+    _push(nav, screen());
+  }
+  if (key == 'buyer') guideShowHome.value++;
 }
 
 /// Every guide in the app. Screens can be swapped in tests.
@@ -58,16 +94,22 @@ class GuideCatalog {
   GuideCatalog({
     Widget Function()? walkIn,
     Widget Function()? moneyBook,
+    Widget Function()? buyerHome,
+    Widget Function()? dashboard,
     Widget Function()? quickSell,
     Widget Function(int productId)? stock,
     Future<int?> Function()? firstProductId,
   })  : walkIn = walkIn ?? (() => const WalkInSaleScreen()),
+        buyerHome = buyerHome ?? (() => const HomeScreen()),
+        dashboard = dashboard ?? (() => const SellerDashboardScreen()),
         moneyBook = moneyBook ?? (() => const MoneyBookScreen()),
         quickSell = quickSell ?? (() => const QuickSellScreen()),
         stock = stock ?? ((id) => StockHistoryScreen(productId: id)),
         firstProductId = firstProductId ?? _firstProductId;
 
   final Widget Function() walkIn;
+  final Widget Function() buyerHome;
+  final Widget Function() dashboard;
   final Widget Function() moneyBook;
   final Widget Function() quickSell;
   final Widget Function(int productId) stock;
@@ -89,7 +131,7 @@ class GuideCatalog {
         title: () => l10n.guideBuyerOrderTitle,
         icon: Icons.shopping_basket_outlined,
         steps: [
-          GuideStep(text: () => l10n.gBuy1, target: 'buyer-search', screen: 'home', open: _home),
+          GuideStep(text: () => l10n.gBuy1, target: 'buyer-search', screen: 'home', open: (nav) => _openHome(nav, 'buyer', buyerHome)),
           GuideStep(
             text: () => l10n.gBuy2,
             target: 'buyer-first-product',
@@ -146,7 +188,7 @@ class GuideCatalog {
         title: () => l10n.guideDeliveriesTitle,
         icon: Icons.local_shipping_outlined,
         steps: [
-          GuideStep(text: () => l10n.gDel1, screen: 'dashboard', open: _home),
+          GuideStep(text: () => l10n.gDel1, screen: 'dashboard', open: (nav) => _openHome(nav, 'dashboard', dashboard)),
           GuideStep(
             text: () => l10n.gDel2,
             target: 'my-deliveries',

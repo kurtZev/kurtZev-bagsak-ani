@@ -190,6 +190,75 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // Sim 2026-12-10: from Settings > How it works the buyer guide popped to the first
+  // route (the Sell/Buy chooser) and explained a search box that was not there.
+  testWidgets('buyer guide from How it works opens the buyer home, not the Sell/Buy chooser', (tester) async {
+    await phone(tester);
+    final progress = GuideProgress(offline: true);
+    final catalog = GuideCatalog(
+      buyerHome: () => const Scaffold(
+          body: Center(child: TourTarget(id: 'buyer-search', child: Text('Buyer home search')))),
+    );
+    await tester.pumpWidget(host(Builder(
+      builder: (context) => Scaffold(
+        body: Center(
+          child: TextButton(
+            key: const Key('to-how'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => StartPage(
+                pressed: ValueNotifier(0),
+                onStart: (c) => startGuide(c, catalog.buyerOrder, progress: progress, settle: const Duration(milliseconds: 400)),
+              ),
+            )),
+            child: const Text('What do you want to do?'),
+          ),
+        ),
+      ),
+    )));
+    await tester.tap(find.byKey(const Key('to-how')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('start')));
+    await settle(tester, 30);
+    expect(find.text('Buyer home search'), findsOneWidget, reason: 'step 1 explains the search on the buyer home');
+    expect(find.text('What do you want to do?'), findsNothing);
+    expect(find.text('1 of 7'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await settle(tester, 40); // the guide's 3-second open cap
+  });
+
+  testWidgets('buyer guide started on the buyer home stays on it', (tester) async {
+    await phone(tester);
+    final progress = GuideProgress(offline: true);
+    var built = 0;
+    final catalog = GuideCatalog(buyerHome: () {
+      built++;
+      return const Scaffold(body: Text('another home'));
+    });
+    await tester.pumpWidget(host(Builder(
+      builder: (context) => Scaffold(
+        body: Center(
+          child: TextButton(
+            key: const Key('to-home'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => _RegisteredHome(
+                onStart: (c) => startGuide(c, catalog.buyerOrder, progress: progress, settle: const Duration(milliseconds: 400)),
+              ),
+            )),
+            child: const Text('What do you want to do?'),
+          ),
+        ),
+      ),
+    )));
+    await tester.tap(find.byKey(const Key('to-home')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('start')));
+    await settle(tester, 30);
+    expect(find.text('Buyer home search'), findsOneWidget);
+    expect(built, 0, reason: 'the open buyer home is used, not a second one');
+    expect(find.text('What do you want to do?'), findsNothing);
+    await settle(tester, 40); // the guide's 3-second open cap
+  });
+
   testWidgets('first-visit card: Show me how or Later, never forced', (tester) async {
     await phone(tester);
     final progress = GuideProgress(offline: true);
@@ -260,5 +329,25 @@ extension on Guide {
           for (final s in steps)
             GuideStep(text: s.text, target: s.target, example: s.example, irreversible: s.irreversible),
         ],
+      );
+}
+
+class _RegisteredHome extends StatefulWidget {
+  const _RegisteredHome({required this.onStart});
+  final void Function(BuildContext) onStart;
+  @override
+  State<_RegisteredHome> createState() => _RegisteredHomeState();
+}
+
+class _RegisteredHomeState extends State<_RegisteredHome> with GuideHome {
+  @override
+  String get guideHomeKey => 'buyer';
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Column(children: [
+          const TourTarget(id: 'buyer-search', child: Text('Buyer home search')),
+          Builder(builder: (c) => TextButton(key: const Key('start'), onPressed: () => widget.onStart(c), child: const Text('start'))),
+        ]),
       );
 }

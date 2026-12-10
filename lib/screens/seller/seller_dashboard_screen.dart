@@ -64,7 +64,10 @@ class SellerDashboardScreen extends StatefulWidget {
   State<SellerDashboardScreen> createState() => _SellerDashboardScreenState();
 }
 
-class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
+class _SellerDashboardScreenState extends State<SellerDashboardScreen> with GuideHome {
+  @override
+  String get guideHomeKey => 'dashboard';
+
   final SubscriptionService _subService = subscriptionService;
   final ProductRepository _productRepo = ProductRepository.instance;
 
