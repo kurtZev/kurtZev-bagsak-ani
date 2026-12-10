@@ -55,3 +55,43 @@ def can_see_full_address(user, seller) -> bool:
     from orders.models import OrderItem
 
     return OrderItem.objects.filter(seller=seller, order__user=user).exists()
+
+
+def _is_owner_or_staff(user, seller) -> bool:
+    return bool(
+        user is not None and getattr(user, 'is_authenticated', False)
+        and (seller.user_id == user.id or getattr(user, 'is_admin_user', False) or user.is_staff)
+    )
+
+
+def contact_visible(context, seller) -> bool:
+    """Whether this request may see the farmer's phone (owner 2026-12-10).
+
+    Same people as the full address: the seller, staff, or a buyer with an
+    order from this store. Everyone else talks in the in-app chat until they
+    order; the order detail then carries the number. The buyer's ordered-from
+    shops are read once per request and kept in the serializer context, so a
+    page of shops or products costs one query, not one per shop.
+    """
+    request = (context or {}).get('request')
+    user = getattr(request, 'user', None)
+    if user is None or not getattr(user, 'is_authenticated', False):
+        return False
+    if _is_owner_or_staff(user, seller):
+        return True
+    ids = context.get('_ordered_from_seller_ids')
+    if ids is None:
+        from orders.models import OrderItem
+
+        ids = set(
+            OrderItem.objects.filter(order__user=user, seller__isnull=False)
+            .values_list('seller_id', flat=True).distinct()
+        )
+        context['_ordered_from_seller_ids'] = ids
+    return seller.id in ids
+
+
+def owner_or_staff_view(context, seller) -> bool:
+    """The seller themself or staff: the only ones who see the account email."""
+    request = (context or {}).get('request')
+    return _is_owner_or_staff(getattr(request, 'user', None), seller)

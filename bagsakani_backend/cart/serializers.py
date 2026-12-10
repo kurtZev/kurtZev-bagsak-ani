@@ -56,6 +56,16 @@ class CartItemProductSerializer(serializers.ModelSerializer):
 
         return pickup_area(obj.seller) if obj.seller_id else ''
 
+    def to_representation(self, instance):
+        from sellers.pickup import contact_visible
+
+        data = super().to_representation(instance)
+        # Not before an order (owner 2026-12-10): the buyer chats in the app;
+        # the order detail carries the farmer's number.
+        if not instance.seller_id or not contact_visible(self.context, instance.seller):
+            data.pop('seller_phone', None)
+        return data
+
     def get_bulk_prices(self, obj):
         return [
             {'min_quantity': str(tier.min_quantity), 'unit_price': str(tier.unit_price)}

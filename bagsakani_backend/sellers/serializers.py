@@ -5,7 +5,7 @@ from config.geo import InvalidCoordinates, clean_coordinate_pair
 from config.upload_validation import validate_image_upload, validate_verification_upload
 from .models import MAX_SHOP_DESCRIPTION_LENGTH, SellerLocation, SellerProfile
 from .services import followed_seller_ids, follower_count, following_count, is_store_open
-from .pickup import can_see_full_address, pickup_area
+from .pickup import can_see_full_address, contact_visible, owner_or_staff_view, pickup_area
 
 
 class ShopImageValidationMixin:
@@ -460,6 +460,17 @@ class SellerPublicSerializer(
     def get_pickup_area(self, obj):
         return pickup_area(obj)
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # The farmer's phone is not public (owner 2026-12-10): buyers chat in
+        # the app until they order, and the order carries the number. The
+        # account email is only for the farmer and staff.
+        if not contact_visible(self.context, instance):
+            data.pop('phone', None)
+        if not owner_or_staff_view(self.context, instance) and isinstance(data.get('user'), dict):
+            data['user'].pop('email', None)
+        return data
+
 
 class SellerRegistrationSerializer(
     SellerLocationValidationMixin,
@@ -752,10 +763,21 @@ class NearbyStoreSerializer(
 
         if not seller_has_paid_feature(obj, plans.MULTIPLE_LOCATIONS):
             return []
-        return SellerExtraLocationPublicSerializer(obj.locations.all(), many=True).data
+        rows = SellerExtraLocationPublicSerializer(obj.locations.all(), many=True).data
+        if not contact_visible(self.context, obj):
+            for row in rows:
+                row.pop('contact_number', None)
+        return rows
 
     def get_pickup_area(self, obj):
         return pickup_area(obj)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # Chat first; the number comes with an order (owner 2026-12-10).
+        if not contact_visible(self.context, instance):
+            data.pop('contact_number', None)
+        return data
 
 
 class SellerExtraLocationSerializer(SellerLocationValidationMixin, serializers.ModelSerializer):

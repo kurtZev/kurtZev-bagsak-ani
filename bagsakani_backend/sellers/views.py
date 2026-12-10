@@ -712,9 +712,17 @@ class SellerPublicLocationsView(APIView):
 
     def get(self, request, id):
         from products.services.pricing import seller_has_paid_feature
-        from .serializers import SellerExtraLocationSerializer
+        from .pickup import contact_visible
+        from .serializers import SellerExtraLocationPublicSerializer
 
         seller = get_object_or_404(SellerProfile.objects.select_related('user'), id=id, status=SellerProfile.Status.APPROVED)
         if not seller_has_paid_feature(seller, 'multiple_locations'):
             return Response({'results': []})
-        return Response({'results': SellerExtraLocationSerializer(seller.locations.all(), many=True).data})
+        # Public: pin, barangay and name only. The full address and the
+        # contact number were on this list for anyone (owner 2026-12-10); the
+        # number now needs an order, the address is on the order itself.
+        rows = SellerExtraLocationPublicSerializer(seller.locations.all(), many=True).data
+        if not contact_visible({'request': request}, seller):
+            for row in rows:
+                row.pop('contact_number', None)
+        return Response({'results': rows})
