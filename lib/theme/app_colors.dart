@@ -104,7 +104,8 @@ class AppPalette {
     // Rich warm harvest amber — high-contrast on light surfaces (~5.0:1 on
     // white and with light onStatus text) without looking muddy brown.
     warning: Color(0xFFB45309),
-    error: Color(0xFFDC2626),
+    // Light text on it stays at least 4.6:1 (the badge and status chips).
+    error: Color(0xFFD52222),
     onPrimary: Color(0xFFFFFFFF),
   );
 }
