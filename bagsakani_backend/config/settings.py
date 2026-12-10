@@ -93,6 +93,7 @@ INSTALLED_APPS = [
     'escrow',
     'farmtools',
     'managed',
+    'smartpath_income',
 ]
 
 MIDDLEWARE = [

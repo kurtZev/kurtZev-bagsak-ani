@@ -63,6 +63,7 @@ class Command(BaseCommand):
     _VIEW_ONLY_APPS = {
         'admin', 'auth', 'contenttypes', 'sessions', 'escrow', 'statements', 'subscriptions',
         'orders', 'agreements', 'payments', 'delivery_link', 'farmtools', 'managed',
+        'smartpath_income',
     }
     _VIEW_ONLY_MODELS = {
         'accounts.emailverificationcode', 'producers.officestaff', 'producers.producersettings',

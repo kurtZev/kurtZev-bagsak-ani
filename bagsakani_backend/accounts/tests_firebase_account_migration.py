@@ -308,6 +308,12 @@ class ExistingAccountMigrationTests(APITestCase):
                                           new_price=Decimal('2'), changed_by=juan)
         WoWFundEntry.objects.create(area_name='Fixture', order=juan_order, buyer=juan, goods_amount=Decimal('100'),
                                     share_percent=Decimal('2'), amount=Decimal('2'), idempotency_key='fixture-wow')
+        import datetime as _dt
+
+        from smartpath_income.models import SmartPathPayment, SmartPathPaymentAccount
+        SmartPathPayment.objects.create(month='2027-01', amount=Decimal('1'), paid_on=_dt.date(2027, 2, 1),
+                                        reference='fixture', recorded_by=juan, voided_by=juan)
+        SmartPathPaymentAccount.objects.create(account_name='Fixture', account_number='09170000009', updated_by=juan)
 
     def ownership(self):
         """{'app.Model.field': sorted pks of rows pointing at Juan} for every relation."""

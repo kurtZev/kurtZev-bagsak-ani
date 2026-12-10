@@ -5,8 +5,10 @@ Settings and sends the reference number and a photo of the receipt. Staff
 check it against the account history and confirm it in Django admin
 (escrow.services.confirm_manually), or reject it, which frees the reference.
 
-Used for orders, reservation and pre-order deposits, the farmer's delivery
-seat (SEAT) and a farmer paying what he owes on cash sales (REMIT).
+Used for orders, reservation and pre-order deposits and a farmer paying what
+he owes on cash sales (REMIT). The farmer's SmartPath Delivery subscription
+(SEAT) goes to SmartPath's own account instead (owner 2026-12-10), and
+SmartPath support confirms it.
 
 Nothing the phone sends confirms a payment: the reference and the photo only
 put it in the staff queue.
@@ -76,6 +78,38 @@ def pay_to(request=None):
     }
 
 
+def smartpath_account():
+    from smartpath_income.models import SmartPathPaymentAccount
+
+    return SmartPathPaymentAccount.current()
+
+
+def smartpath_pay_to(request=None):
+    """SmartPath's own account, for the farmer's SmartPath Delivery subscription. None when not set."""
+    from subscriptions.buyer_services import payment_qr_url
+
+    acct = smartpath_account()
+    if acct is None:
+        return None
+    return {
+        'provider': acct.provider,
+        'account_name': acct.account_name,
+        'account_number': acct.account_number,
+        'qr_url': payment_qr_url(acct, request),
+        'instructions': acct.instructions or '',
+        'collected_by': 'Paid directly to SmartPath for your SmartPath Delivery subscription. SmartPath checks it.',
+    }
+
+
+def pay_to_for(payment, request=None):
+    """Where this payment goes: SmartPath's account for a SmartPath Delivery subscription, else BagsakAni's."""
+    from accounts.roles import is_smartpath_seat_payment
+
+    if is_smartpath_seat_payment(payment):
+        return smartpath_pay_to(request)
+    return pay_to(request)
+
+
 def submit_proof(payment, user, reference, receipt, now=None):
     """
     The payer says he sent the money. Only the payer, only while the payment
@@ -120,13 +154,25 @@ def submit_proof(payment, user, reference, receipt, now=None):
     return p
 
 
+def _not_yours(payment):
+    from accounts.roles import is_smartpath_seat_payment
+
+    if is_smartpath_seat_payment(payment):
+        return 'SmartPath checks SmartPath Delivery subscription payments (they go to SmartPath\'s account).'
+    return 'SmartPath support can look but not move money. Ask a BagsakAni admin.'
+
+
 def reject_proof(payment, staff_user, reason):
     """Staff could not find the money. The payer may send a correct receipt again."""
+    from accounts.roles import can_confirm_payment
+
     reason = (reason or '').strip()
     if not reason:
         raise ProofError('Say why, so the payer knows what to fix.')
     with transaction.atomic():
         p = Payment.objects.select_for_update().get(pk=payment.pk)
+        if staff_user is not None and not can_confirm_payment(staff_user, p):
+            raise ProofError(_not_yours(p), status=403, code='not_allowed')
         if p.status != Payment.Status.PENDING or p.proof_submitted_at is None:
             raise ProofError('There is no receipt waiting on this payment.', status=409)
         old = p.proof_reference

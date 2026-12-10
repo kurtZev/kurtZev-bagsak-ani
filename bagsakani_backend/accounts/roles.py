@@ -6,6 +6,11 @@ BagsakAni through the "SmartPath support" group: they can look at
 everything in Admin and help with farmers, buyers, products and orders, but
 they never move or settle money and never change who has which rights.
 
+The one exception (owner 2026-12-10): SmartPath support confirms or rejects
+the farmers' SmartPath Delivery subscription payments, which go to
+SmartPath's own account (can_confirm_payment); BagsakAni staff only look at
+those.
+
 Money here means: confirming or rejecting a payment, refunds and disputes,
 releasing escrow, statements and payouts, deposits, subscriptions and seats,
 fees and the account buyers pay into, and the Seller Agreement.
@@ -31,6 +36,29 @@ def can_handle_money(user):
     if user.is_superuser:
         return True
     return bool(getattr(user, 'is_admin_user', False)) and not is_support(user)
+
+
+def is_smartpath_seat_payment(payment):
+    """A SmartPath Delivery subscription payment sent to SmartPath's own account."""
+    return (getattr(payment, 'purpose', '') == 'SEAT'
+            and (getattr(payment, 'details', None) or {}).get('paid_to') == 'smartpath')
+
+
+def can_confirm_payment(user, payment):
+    """
+    Who may confirm a pay-to-account payment or send its receipt back
+    (owner 2026-12-10). SmartPath support has exactly one money right: the
+    farmers' SmartPath Delivery subscription payments made to SmartPath's own
+    account. BagsakAni's payment staff confirm everything else and only look
+    at those. A super admin may do either.
+    """
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    if user.is_superuser:
+        return True
+    if is_smartpath_seat_payment(payment):
+        return is_support(user)
+    return can_handle_money(user)
 
 
 def refuse_money_write(request):

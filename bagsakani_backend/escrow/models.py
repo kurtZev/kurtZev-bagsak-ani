@@ -44,7 +44,7 @@ class Payment(models.Model):
         ORDER = 'ORDER', 'Order'
         HOLD_DEPOSIT = 'HOLD_DEPOSIT', 'Reservation deposit'
         PREORDER_DEPOSIT = 'PREORDER_DEPOSIT', 'Pre-order deposit'
-        SEAT = 'SEAT', 'Delivery seat (monthly)'
+        SEAT = 'SEAT', 'SmartPath Delivery subscription (monthly)'
         REMIT = 'REMIT', 'Farmer pays what he owes'
         MANAGED = 'MANAGED', 'Managed by SmartPath (monthly)'
 

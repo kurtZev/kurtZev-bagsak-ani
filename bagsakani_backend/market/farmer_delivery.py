@@ -2,7 +2,7 @@
 Farmer own-vehicle delivery fee (owner 2026-12-09).
 
 The farmer drives his own vehicle and keeps 100% of the fare (0% commission;
-he pays the BagsakAni Delivery subscription instead). The buyer sees one
+he pays the SmartPath Delivery subscription instead). The buyer sees one
 "Delivery" line per farm, made of:
 
 1. the distance fare: BagsakAni Delivery's own rates (base for the first km,

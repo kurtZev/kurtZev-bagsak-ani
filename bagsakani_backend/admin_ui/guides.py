@@ -95,6 +95,31 @@ def _managed_store(user):
     ]
 
 
+def _smartpath_bill(user):
+    from accounts.roles import can_handle_money
+
+    steps = [
+        {'text': 'This page is what BagsakAni owes SmartPath each month, worked out from BagsakAni\'s own orders.',
+         'sel': '#bill-table'},
+        {'text': 'SmartPath\'s share is 2% of goods sold, at least PHP 5,000 a month, from January 2027. '
+                 'Earlier months say "starts January 2027".',
+         'sel': '#bill-terms'},
+        {'text': 'A farmer\'s own-vehicle seat is his SmartPath Delivery subscription: he pays SmartPath directly. '
+                 'Only seat fees BagsakAni collected before 10 December 2026 are on this bill, on top of the share.',
+         'sel': '#bill-table th:nth-child(4)'},
+        {'text': 'Pay SmartPath to the account written here. Print opens a statement for the month.',
+         'sel': '#bill-payto'},
+    ]
+    if can_handle_money(user):
+        steps.append({'text': 'After paying, press "Record a payment to SmartPath" and type the month, amount, date '
+                              'and reference.', 'sel': '#bill-record'})
+    else:
+        steps.append({'text': 'You can read this page. Only BagsakAni admins record payments.', 'sel': ''})
+    steps.append({'text': 'SmartPath confirms each payment in its own system. Recording it here does not mark it '
+                          'confirmed there.', 'sel': ''})
+    return steps
+
+
 GUIDES = {
     'managed_stores': ('Managed stores', _managed_stores),
     'managed_store': ('Working on a managed store', _managed_store),
@@ -102,6 +127,7 @@ GUIDES = {
     'order': ('Order history', _order),
     'mao_queue': ('Checking farmers', _mao_queue),
     'mao_detail': ('One farmer', _mao_detail),
+    'smartpath_bill': ('SmartPath bill', _smartpath_bill),
 }
 
 

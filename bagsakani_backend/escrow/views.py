@@ -155,8 +155,11 @@ class PaymentProofView(APIView):
             p = transfer.submit_proof(p, request.user, request.data.get('reference'), request.FILES.get('receipt'))
         except transfer.ProofError as e:
             return _error(e)
+        from accounts.roles import is_smartpath_seat_payment
+
+        who = 'SmartPath' if is_smartpath_seat_payment(p) else 'BagsakAni staff'
         return Response({'payment': services.payment_json(p, request),
-                         'message': 'Thank you. BagsakAni staff will check your payment, usually within a few hours.'})
+                         'message': f'Thank you. {who} will check your payment, usually within a few hours.'})
 
 
 def _seller_or_403(request):
@@ -166,7 +169,8 @@ def _seller_or_403(request):
 
 
 class SeatPaymentView(APIView):
-    """POST /api/payments/seat/ {vehicle} - pay one month of BagsakAni Delivery."""
+    """POST /api/payments/seat/ {vehicle} - pay one month of the SmartPath Delivery subscription
+    (to SmartPath's own account; 503 ONLINE_PAYMENT_OFF while SmartPath's account is not set)."""
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):

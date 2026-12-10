@@ -5,7 +5,7 @@ MarketSettings), the buyer's type, and the farmer's money ledger.
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 
 
@@ -98,7 +98,8 @@ class MarketSettings(models.Model):
     delivery_seat_monthly_fee = models.DecimalField(
         max_digits=8, decimal_places=2, default=Decimal('300.00'),
         validators=[MinValueValidator(Decimal('0'))],
-        help_text='BagsakAni Delivery: monthly subscription per farmer vehicle (PHP 300/month, owner 2026-12-09).')
+        help_text='SmartPath Delivery subscription: monthly, per farmer vehicle (PHP 300/month, owner 2026-12-09). '
+                  'The farmer pays SmartPath directly.')
     # Managed by SmartPath (owner 2026-12-10): SmartPath staff run a farm's
     # store for a monthly fee. BagsakAni's owners decide whether to offer it.
     managed_service_enabled = models.BooleanField(
@@ -111,6 +112,27 @@ class MarketSettings(models.Model):
         help_text='Run my store: also orders, buyer messages and deliveries (PHP 799/month).')
     managed_post_monthly_changes = models.PositiveIntegerField(
         default=30, help_text='Post for me covers this many product and stock changes a month.')
+    # What BagsakAni pays SmartPath (owner 2026-12-10): 2% of goods sold with a
+    # PHP 5,000 monthly minimum, no retainer and no Women-town fee, from
+    # January 2027. The farmers' own-vehicle delivery seat fees BagsakAni
+    # collects are SmartPath's too, on top (counted from the start, not part
+    # of the minimum). Only a BagsakAni super admin changes these.
+    smartpath_share_percent = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal('2.00'),
+        validators=[MinValueValidator(Decimal('0')), MaxValueValidator(Decimal('100'))],
+        help_text='SmartPath\'s share of goods sold (completed orders), in percent. Owner 2026-12-10: 2%.')
+    smartpath_monthly_minimum = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal('5000.00'), validators=[MinValueValidator(Decimal('0'))],
+        help_text='The share is at least this much each month (PHP 5,000, owner 2026-12-10). '
+                  'Seat fees are on top, not part of it.')
+    smartpath_share_from = models.CharField(
+        max_length=7, default='2027-01',
+        validators=[RegexValidator(r'^\d{4}-(0[1-9]|1[0-2])$', 'Write the month as YYYY-MM, e.g. 2027-01.')],
+        help_text='First month the share is counted (YYYY-MM). Months before it owe no share.')
+    smartpath_pay_to_note = models.TextField(
+        blank=True, default='',
+        help_text='Where BagsakAni pays SmartPath (account name and number), as SmartPath gave it. '
+                  'Shown on the SmartPath bill.')
     delivery_seat_trial_days = models.PositiveIntegerField(
         default=30, help_text='Free trial, once per farmer (owner 2026-12-09).')
     # Farmer own-vehicle delivery fee (owner 2026-12-09): the empty trip home
@@ -633,10 +655,18 @@ class StoreBoost(models.Model):
 
 class DeliverySeatSubscription(models.Model):
     """
-    Monthly software seat subscription (default PHP 500/month) for:
+    A monthly SmartPath Delivery subscription (a "seat"):
     - Women's group rider seat (paid from their WoWFund)
-    - Farmer own-vehicle seat (farmer delivers their own goods using BagsakAni Delivery)
+    - Farmer own-vehicle seat: the farmer delivers his own goods with SmartPath
+      Delivery. It is SmartPath's subscription (owner 2026-12-10): the farmer
+      pays SmartPath directly (SmartPath's own account) and SmartPath confirms
+      it. Seats paid before that went to BagsakAni's account (paid_to
+      'bagsakani'); those fees stay on BagsakAni's bill to SmartPath.
     """
+
+    class PaidTo(models.TextChoices):
+        SMARTPATH = 'smartpath', 'Paid directly to SmartPath'
+        BAGSAKANI = 'bagsakani', 'Collected by BagsakAni for SmartPath'
 
     class SeatKind(models.TextChoices):
         WOMEN_GROUP = 'WOMEN_GROUP', "Women's group rider seat"
@@ -659,11 +689,15 @@ class DeliverySeatSubscription(models.Model):
     starts_at = models.DateTimeField(db_index=True)
     ends_at = models.DateTimeField(db_index=True)
     payment_reference = models.CharField(max_length=120, blank=True, default='')
+    paid_to = models.CharField(max_length=10, choices=PaidTo.choices, default=PaidTo.SMARTPATH, db_index=True,
+                               help_text='Who received the money for this month.')
     is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['-ends_at']
+        verbose_name = 'SmartPath Delivery subscription (seat)'
+        verbose_name_plural = 'SmartPath Delivery subscriptions (seats)'
 
     def __str__(self):
         who = self.seller.shop_name if self.seller_id else (self.group_name or self.municipality)

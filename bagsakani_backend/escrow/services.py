@@ -332,25 +332,39 @@ def _preorder_paid(p, now):
 # Farmer payments: the delivery seat and what he owes on cash sales
 # ---------------------------------------------------------------------------
 
+class SeatPaymentUnavailable(client.PaymentUnavailable):
+    message = 'Paying the SmartPath Delivery subscription in the app is not available yet.'
+
+
 def start_seat_payment(seller, vehicle):
-    """One month of BagsakAni Delivery for one vehicle. Reuses the open payment."""
+    """
+    One month of the SmartPath Delivery subscription for one vehicle. Paid to
+    SmartPath's own account (owner 2026-12-10), never to BagsakAni's or
+    through BagsakAni's PayMongo; SmartPath support confirms it. Reuses the
+    open payment.
+    """
     from market.models import DeliverySeatSubscription
+
+    from . import transfer
 
     if vehicle not in DeliverySeatSubscription.Vehicle.values:
         raise EscrowError('Choose motorcycle, tricycle, multicab or truck.', status=400)
-    if not online_available():
-        raise client.PaymentUnavailable()
     existing = _pending_payment(seller=seller, purpose=Payment.Purpose.SEAT)
     if existing is not None:
         if existing.proof_submitted_at is None and existing.details.get('vehicle') != vehicle:
             existing.details = {**existing.details, 'vehicle': vehicle}
             existing.save(update_fields=['details', 'updated_at'])
         return existing
+    acct = transfer.smartpath_account()
+    if acct is None:
+        raise SeatPaymentUnavailable()
     cfg = MarketSettings.get()
-    payment = _new_payment(purpose=Payment.Purpose.SEAT, buyer=seller.user, seller=seller,
-                           amount=_q(cfg.delivery_seat_monthly_fee), details={'vehicle': vehicle})
-    return _start(payment, 'BagsakAni Delivery - 1 month',
-                  f'Delivery seat for your {vehicle}, 30 days.', 'seat', seller.pk)
+    # The payment keeps its own copy of the account it was sent to.
+    return _new_payment(purpose=Payment.Purpose.SEAT, buyer=seller.user, seller=seller,
+                        provider=Payment.Provider.MANUAL, amount=_q(cfg.delivery_seat_monthly_fee),
+                        details={'vehicle': vehicle, 'paid_to': 'smartpath',
+                                 'pay_to_account': {'provider': acct.provider, 'account_name': acct.account_name,
+                                                    'account_number': acct.account_number}})
 
 
 def _seat_paid(p, now):
@@ -369,6 +383,9 @@ def _seat_paid(p, now):
         kind=DeliverySeatSubscription.SeatKind.FARMER_OWN_VEHICLE, seller=seller, vehicle=vehicle,
         is_trial=False, monthly_fee=p.amount, starts_at=start, ends_at=start + timedelta(days=30),
         payment_reference=(p.manual_reference or p.provider_payment_id or p.reference)[:120],
+        # Paid before 2026-12-10 = to BagsakAni's account; since then to SmartPath's.
+        paid_to=(DeliverySeatSubscription.PaidTo.SMARTPATH if (p.details or {}).get('paid_to') == 'smartpath'
+                 else DeliverySeatSubscription.PaidTo.BAGSAKANI),
         municipality=getattr(seller, 'municipality', '') or '')
     p.seat = seat
     p.save(update_fields=['seat', 'updated_at'])
@@ -464,6 +481,12 @@ def refresh_from_provider(payment):
 
 def confirm_manually(payment, staff_user, manual_reference=''):
     """Staff checked the GCash / bank history themselves. Defaults to the reference the payer sent."""
+    from accounts.roles import can_confirm_payment
+
+    if staff_user is not None and not can_confirm_payment(staff_user, payment):
+        from . import transfer
+
+        raise EscrowError(transfer._not_yours(payment), status=403)
     manual_reference = (manual_reference or '').strip() or (
         Payment.objects.filter(pk=payment.pk).values_list('proof_reference', flat=True).first() or '')
     if not (manual_reference or '').strip():
@@ -947,6 +970,8 @@ def record_payout(seller, amount, staff_user, reference, note=''):
 def payment_json(p, request=None):
     if p is None:
         return None
+    from accounts.roles import is_smartpath_seat_payment
+
     from . import transfer
 
     manual_pending = p.status == Payment.Status.PENDING and p.provider == Payment.Provider.MANUAL
@@ -964,7 +989,9 @@ def payment_json(p, request=None):
         'method_used': p.method_used, 'paid_at': p.paid_at.isoformat() if p.paid_at else None,
         'refunded_amount': str(p.refunded_amount),
         # Pay to account: where to send it, then the receipt; staff confirm.
-        'pay_to': transfer.pay_to(request) if manual_pending else None,
+        'pay_to': transfer.pay_to_for(p, request) if manual_pending else None,
+        # Who checks the receipt: SmartPath for a SmartPath Delivery subscription, else BagsakAni.
+        'checked_by': 'smartpath' if is_smartpath_seat_payment(p) else 'bagsakani',
         'transfer_step': step,
         'proof_reference': p.proof_reference,
         'proof_url': f'/api/payments/{p.pk}/proof/' if manual_pending and not p.proof_submitted_at else '',

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BagsakAni to SmartPath - {{ b.month_label }}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color:#1b1f1c; max-width:720px; margin:24px auto; padding:0 16px; font-size:15px; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:22px 0 8px; }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:7px 6px; border-bottom:1px solid #d9e0da; vertical-align:top; }
+  td.n { text-align:right; white-space:nowrap; } tr.total td { font-weight:700; border-top:2px solid #1b1f1c; }
+  .muted { color:#5b655e; } .box { border:1px solid #c9dccc; background:#f4f9f5; padding:10px 12px; border-radius:6px; margin-top:16px; }
+  .noprint a, .noprint button { font-size:15px; margin-right:8px; }
+  @media print { .noprint { display:none; } body { margin:0; } }
+</style>
+</head>
+<body>
+<p class="noprint"><a href="{{ back_url }}">Back to the SmartPath bill</a> <button type="button" onclick="window.print()">Print</button></p>
+<h1>Statement: BagsakAni to SmartPath Tech</h1>
+<p class="muted">{{ b.month_label }} &middot; printed {{ printed_at|date:"j M Y, g:i A" }}</p>
+
+<h2>What BagsakAni owes SmartPath</h2>
+<table>
+  <tr><td>Goods sold ({{ b.orders_completed }} completed order{{ b.orders_completed|pluralize }})</td><td class="n">&#8369;{{ b.goods_sold|floatformat:"2g" }}</td></tr>
+  <tr><td>SmartPath share:
+    {% if not b.share_applies %}{{ b.share_percent|floatformat:"-2" }}% of goods sold, at least &#8369;{{ b.monthly_minimum|floatformat:"2g" }} a month (starts {{ b.share_from_label }})
+    {% elif b.minimum_applies %}{{ b.share_percent|floatformat:"-2" }}% of &#8369;{{ b.goods_sold|floatformat:"2g" }} = &#8369;{{ b.share_part|floatformat:"2g" }} &rarr; minimum &#8369;{{ b.monthly_minimum|floatformat:"2g" }} applies
+    {% else %}{{ b.share_percent|floatformat:"-2" }}% of &#8369;{{ b.goods_sold|floatformat:"2g" }} (at least &#8369;{{ b.monthly_minimum|floatformat:"2g" }} a month){% endif %}</td>
+    <td class="n">&#8369;{{ b.share|floatformat:"2g" }}</td></tr>
+  <tr><td>SmartPath Delivery subscription fees BagsakAni collected for SmartPath, on top of the share</td><td class="n">&#8369;{{ b.seat_fees|floatformat:"2g" }}</td></tr>
+  <tr class="total"><td>Total due</td><td class="n">&#8369;{{ b.due|floatformat:"2g" }}</td></tr>
+</table>
+
+<p class="muted">For information, not on this bill: farmers paid &#8369;{{ b.seat_fees_direct|floatformat:"2g" }} directly to SmartPath for their SmartPath Delivery subscriptions ({{ b.seats }} paid seat{{ b.seats|pluralize }} this month in all{% if b.seat_free_trials %}; {{ b.seat_free_trials }} free trial{{ b.seat_free_trials|pluralize }} not charged{% endif %}).</p>
+
+<h2>Paid (recorded by BagsakAni)</h2>
+<table>
+  {% for p in b.payments %}
+  <tr><td>{{ p.paid_on|date:"j M Y" }} &middot; ref {{ p.reference }}</td><td class="n">&#8369;{{ p.amount|floatformat:"2g" }}</td></tr>
+  {% empty %}
+  <tr><td class="muted">No payment recorded for this month.</td><td class="n">&#8369;0.00</td></tr>
+  {% endfor %}
+  <tr class="total"><td>Balance</td><td class="n">&#8369;{{ b.balance|floatformat:"2g" }}</td></tr>
+</table>
+
+{% if b.managed_stores and b.managed_stores.total != "0.00" %}
+<h2>Managed by SmartPath plans (not in the total above)</h2>
+<p>Plan fees this month: &#8369;{{ b.managed_stores.total }} (paid &#8369;{{ b.managed_stores.paid }}, owed &#8369;{{ b.managed_stores.owed }}, waived &#8369;{{ b.managed_stores.waived }}), {{ b.managed_stores.stores }} store{{ b.managed_stores.stores|pluralize }}.</p>
+{% endif %}
+
+<div class="box">
+  <p><strong>Pay SmartPath to:</strong> {% if b.pay_to_note %}<span style="white-space:pre-line">{{ b.pay_to_note }}</span>{% else %}<em>not written yet</em>{% endif %}</p>
+  <p><strong>SmartPath confirms each payment in its own system.</strong> This statement is worked out from BagsakAni's own records; SmartPath works out the same bill from the same figures.</p>
+</div>
+</body>
+</html>

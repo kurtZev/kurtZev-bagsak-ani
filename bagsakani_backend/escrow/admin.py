@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib import admin, messages
 
-from accounts.roles import LedgerAdminMixin, MoneyAdminMixin
+from accounts.roles import LedgerAdminMixin, MoneyAdminMixin, is_support
 from django.shortcuts import redirect, render
 
 from django.utils.html import format_html
@@ -56,11 +56,33 @@ class ReceiptWaitingFilter(admin.SimpleListFilter):
         return queryset
 
 
+class PaidToFilter(admin.SimpleListFilter):
+    title = 'paid to'
+    parameter_name = 'paid_to'
+
+    def lookups(self, request, model_admin):
+        return [('smartpath', 'SmartPath (Delivery subscription)'), ('bagsakani', 'BagsakAni')]
+
+    def queryset(self, request, queryset):
+        smartpath = queryset.filter(purpose=Payment.Purpose.SEAT, details__paid_to='smartpath')
+        if self.value() == 'smartpath':
+            return smartpath
+        if self.value() == 'bagsakani':
+            return queryset.exclude(pk__in=smartpath.values('pk'))
+        return queryset
+
+
+# SmartPath support's one money right (owner 2026-12-10): SmartPath Delivery
+# subscription payments sent to SmartPath's own account. The services check
+# every row (accounts.roles.can_confirm_payment); these are the actions it sees.
+SUPPORT_PAYMENT_ACTIONS = ('confirm_receipt', 'reject_receipt')
+
+
 @admin.register(Payment)
 class PaymentAdmin(LedgerAdminMixin, MoneyAdminMixin, admin.ModelAdmin):
     list_display = ('reference', 'purpose', 'buyer', 'amount', 'status', 'provider', 'proof_reference',
                     'proof_submitted_at', 'receipt_link', 'paid_at', 'refunded_amount')
-    list_filter = (ReceiptWaitingFilter, 'status', 'purpose', 'provider')
+    list_filter = (ReceiptWaitingFilter, PaidToFilter, 'status', 'purpose', 'provider')
     search_fields = ('reference', 'checkout_id', 'provider_payment_id', 'manual_reference', 'proof_reference',
                      'buyer__email', 'seller__shop_name')
     raw_id_fields = ('buyer', 'order', 'hold', 'preorder', 'seller', 'seat', 'confirmed_by')
@@ -77,11 +99,22 @@ class PaymentAdmin(LedgerAdminMixin, MoneyAdminMixin, admin.ModelAdmin):
         except Exception:
             return 'stored'
 
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        if is_support(request.user):
+            every = admin.ModelAdmin.get_actions(self, request)
+            actions.update({name: every[name] for name in SUPPORT_PAYMENT_ACTIONS if name in every})
+        return actions
+
     @admin.action(description='I found the money in our account: confirm with the reference they sent')
     def confirm_receipt(self, request, queryset):
         n = 0
         for p in queryset.filter(status=Payment.Status.PENDING, proof_submitted_at__isnull=False):
-            services.confirm_manually(p, request.user, p.proof_reference)
+            try:
+                services.confirm_manually(p, request.user, p.proof_reference)
+            except services.EscrowError as e:
+                self.message_user(request, f'{p}: {e.message}', messages.ERROR)
+                continue
             n += 1
         self.message_user(request, f'{n} confirmed. Only confirm what you saw arrive in the account, '
                                    'for the same amount.', messages.SUCCESS)

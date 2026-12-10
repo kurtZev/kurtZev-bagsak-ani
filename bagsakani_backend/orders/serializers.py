@@ -404,7 +404,7 @@ def _delivery_capacity_reached(seller):
 
 
 FARM_REASONS = {
-    'no_subscription': "does not deliver (no BagsakAni Delivery subscription). Choose pickup.",
+    'no_subscription': "does not deliver (no SmartPath Delivery subscription). Choose pickup.",
     'not_offered': "does not offer delivery. Choose pickup.",
     'full': "has no delivery room left today. Choose pickup or try tomorrow.",
     'too_far': "does not deliver that far. Choose pickup.",

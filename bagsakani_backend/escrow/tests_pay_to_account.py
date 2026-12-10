@@ -174,6 +174,14 @@ class SeatAndRemitTests(TestCase):
         self.staff = user('staff@e.test', name='Staff', is_staff=True)
 
     def test_seat_month_paid_in_the_app_starts_after_the_current_one(self):
+        from django.contrib.auth.models import Group
+
+        from accounts.roles import SUPPORT_GROUP
+        from smartpath_income.models import SmartPathPaymentAccount
+
+        SmartPathPaymentAccount.objects.create(account_name='SmartPath Tech', account_number='09170000001')
+        support = user('help@e.test', name='Help', is_staff=True)
+        support.groups.add(Group.objects.get_or_create(name=SUPPORT_GROUP)[0])
         now = timezone.now()
         trial = DeliverySeatSubscription.objects.create(
             kind='FARMER_OWN_VEHICLE', seller=self.farmer, vehicle='tricycle', is_trial=True,
@@ -187,8 +195,10 @@ class SeatAndRemitTests(TestCase):
         self.assertEqual(again.data['payment']['id'], p.pk)
         api(self.farmer.user).post(f'/api/payments/{p.pk}/proof/', {'reference': '8888888888', 'receipt': receipt()},
                                    format='multipart')
-        services.confirm_manually(p, self.staff)
+        # SmartPath confirms its own subscription payments (owner 2026-12-10).
+        services.confirm_manually(p, support)
         p.refresh_from_db()
+        self.assertEqual(p.seat.paid_to, 'smartpath')
         self.assertEqual(p.seat.starts_at, trial.ends_at)
         self.assertEqual(p.seat.ends_at, trial.ends_at + timedelta(days=30))
         self.assertFalse(p.seat.is_trial)

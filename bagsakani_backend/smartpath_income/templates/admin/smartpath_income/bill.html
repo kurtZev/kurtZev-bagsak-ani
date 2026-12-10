@@ -1,0 +1,56 @@
+{% extends "admin/base_site.html" %}
+{% load guide_tags %}
+{% block content %}
+<div id="content-main">
+  {% guide_panel 'smartpath_bill' %}
+  <p style="max-width:62em">What BagsakAni owes SmartPath each month, worked out from BagsakAni's own orders and
+    delivery seats. SmartPath sees the same numbers in its own system.</p>
+
+  <div id="bill-terms" class="module" style="max-width:62em; padding:10px 12px">
+    <p><strong>Agreed (2026-12-10):</strong> SmartPath gets {{ share_percent|floatformat:"-2" }}% of goods sold, at least
+      &#8369;{{ monthly_minimum|floatformat:"2g" }} a month, from {{ share_from_label }}. No retainer, no Women-town fee.
+      The farmer's own-vehicle seat is his SmartPath Delivery subscription: since 10 December 2026 he pays SmartPath
+      directly. Seat fees BagsakAni collected before that are on this bill, on top of the share.</p>
+    {% if is_superuser %}<p><a href="{{ settings_url }}">Change the terms or where to pay (super admin)</a></p>{% endif %}
+  </div>
+
+  <div id="bill-payto" class="module" style="max-width:62em; padding:10px 12px">
+    <p><strong>Pay SmartPath to:</strong>
+      {% if pay_to_note %}<span style="white-space:pre-line">{{ pay_to_note }}</span>
+      {% else %}<em>not written yet. A BagsakAni super admin writes it in Market settings, as SmartPath gave it.</em>{% endif %}</p>
+    <p><strong>SmartPath confirms each payment in its own system.</strong> Recording a payment here is BagsakAni's own record;
+      it does not mark anything confirmed on SmartPath's side.</p>
+    <p>
+      {% if can_record %}<a class="button" id="bill-record" href="{{ add_url }}">Record a payment to SmartPath</a>{% endif %}
+      <a class="button" href="{{ list_url }}">Payments recorded</a>
+      <a class="button" href="{{ csv_url }}">Download CSV</a>
+    </p>
+  </div>
+
+  <table id="bill-table" style="width:100%; max-width:62em">
+    <thead><tr>
+      <th>Month</th><th>Goods sold</th><th>SmartPath share</th><th>Seat fees BagsakAni collected</th>
+      <th>Total due</th><th>Paid (recorded)</th><th>Balance</th><th>Paid directly to SmartPath</th><th>Statement</th>
+    </tr></thead>
+    <tbody>
+    {% for b in bills %}
+      <tr>
+        <td>{{ b.month_label }}</td>
+        <td>&#8369;{{ b.goods_sold|floatformat:"2g" }} <span class="quiet">({{ b.orders_completed }} order{{ b.orders_completed|pluralize }})</span></td>
+        <td>{% if not b.share_applies %}<span class="quiet">starts {{ b.share_from_label }}</span>
+          {% elif b.minimum_applies %}&#8369;{{ b.share|floatformat:"2g" }} <span class="quiet">({{ b.share_percent|floatformat:"-2" }}% = &#8369;{{ b.share_part|floatformat:"2g" }}; minimum applies)</span>
+          {% else %}&#8369;{{ b.share|floatformat:"2g" }} <span class="quiet">({{ b.share_percent|floatformat:"-2" }}%)</span>{% endif %}</td>
+        <td>&#8369;{{ b.seat_fees|floatformat:"2g" }}</td>
+        <td><strong>&#8369;{{ b.due|floatformat:"2g" }}</strong></td>
+        <td>&#8369;{{ b.paid|floatformat:"2g" }}</td>
+        <td>{% if b.balance > 0 %}<strong>&#8369;{{ b.balance|floatformat:"2g" }}</strong>{% else %}&#8369;{{ b.balance|floatformat:"2g" }}{% endif %}</td>
+        <td class="quiet">&#8369;{{ b.seat_fees_direct|floatformat:"2g" }} (not on this bill)</td>
+        <td><a href="{% url 'admin:smartpath_income_smartpathpayment_statement' b.month %}">Print</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="quiet" style="max-width:62em">Goods sold counts completed orders by the day they were completed (Philippine time).
+    Managed by SmartPath plan fees are not in this bill; they show on each month's statement.</p>
+</div>
+{% endblock %}

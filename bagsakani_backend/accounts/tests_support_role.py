@@ -66,8 +66,10 @@ class SupportRoleTests(TestCase):
         self.client.force_login(self.support)
         page = self.client.get(reverse('admin:escrow_payment_changelist'))
         self.assertEqual(page.status_code, 200)
-        self.assertNotContains(page, 'confirm_receipt')
-        self.assertNotContains(page, 'reject_receipt')
+        # Support's one money right is SmartPath Delivery subscription payments: the two receipt
+        # actions show, but the services refuse them on anything else (below).
+        self.assertContains(page, 'confirm_receipt')
+        self.assertNotContains(page, 'confirm_by_hand')
         p = Payment.objects.first()
         post = self.client.post(reverse('admin:escrow_payment_changelist'),
                                 {'action': 'confirm_receipt', '_selected_action': [p.pk]})

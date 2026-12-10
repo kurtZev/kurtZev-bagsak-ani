@@ -125,8 +125,14 @@ def _seller(request):
     return SellerProfile.objects.filter(user=request.user).first()
 
 
+def _smartpath_account_set():
+    from escrow.transfer import smartpath_account
+
+    return smartpath_account() is not None
+
+
 class DeliverySeatView(APIView):
-    """The farmer's BagsakAni Delivery subscription: GET his seats; POST {vehicle} starts the free trial (once)."""
+    """The farmer's SmartPath Delivery subscription: GET his seats; POST {vehicle} starts the free trial (once)."""
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
@@ -139,6 +145,8 @@ class DeliverySeatView(APIView):
             seller=seller, kind=DeliverySeatSubscription.SeatKind.FARMER_OWN_VEHICLE)
         return Response({
             'monthly_fee': str(cfg.delivery_seat_monthly_fee), 'trial_days': cfg.delivery_seat_trial_days,
+            # Paid to SmartPath directly (owner 2026-12-10); false until SmartPath's account is set.
+            'paid_to': 'smartpath', 'payment_available': _smartpath_account_set(),
             'trial_used': seats.filter(is_trial=True).exists(),
             'active': seats.filter(is_active=True, starts_at__lte=now, ends_at__gte=now).exists(),
             'seats': [{'vehicle': s.vehicle, 'is_trial': s.is_trial, 'starts_at': s.starts_at, 'ends_at': s.ends_at,

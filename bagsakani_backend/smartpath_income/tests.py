@@ -77,8 +77,11 @@ class IncomeReportTests(TestCase):
         self.assertEqual(j['bagsakani_commission'], '97.00')
         self.assertEqual(j['women_towns'], 1)
         self.assertEqual(j['women_town_names'], ['Oton'])
+        # A new seat is paid to SmartPath directly (owner 2026-12-10): direct, not collected by BagsakAni.
         self.assertEqual(j['farmer_delivery_seats'], {'seats': 1, 'free_trials': 1, 'fees': '300.00',
-                                                      'with_payment_reference': 1})
+                                                      'with_payment_reference': 1, 'direct_fees': '300.00',
+                                                      'collected_fees': '0.00'})
+        self.assertNotIn('direct_fees', j['group_rider_seats'])   # Women group rider seats unchanged
         self.assertEqual(j['group_rider_seats']['seats'], 0)
         if j['managed_stores'] is not None:
             self.assertTrue(apps.is_installed('managed'))

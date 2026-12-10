@@ -39,7 +39,7 @@ def _running(kind, now):
 
 
 def _delivery_seat_now(now):
-    """The farmer pays for BagsakAni Delivery (or is in its free month) - owner 2026-12-09 perk."""
+    """The farmer pays for his SmartPath Delivery subscription (or is in its free month) - owner 2026-12-09 perk."""
     from market.models import DeliverySeatSubscription
 
     return DeliverySeatSubscription.objects.filter(
@@ -60,7 +60,7 @@ def _managed_now(now):
 
 def with_placement_flags(queryset):
     """Annotates is_featured_now / is_promoted_now / is_priority_seller on products.
-    Priority seller: an active Pro/Premium plan, a BagsakAni Delivery seat
+    Priority seller: an active Pro/Premium plan, a SmartPath Delivery subscription (seat)
     (farmers who deliver are shown first within the same distance), or a farm
     on Managed by SmartPath while that service is switched on."""
     from managed.services import enabled as managed_enabled

@@ -29,6 +29,13 @@ class MarketSettingsAdmin(MoneyAdminMixin, admin.ModelAdmin):
                        'women_wowfund_share_percent', 'delivery_seat_monthly_fee',
                        'enforce_member_or_subscribed_delivery'),
         }),
+        ('What BagsakAni pays SmartPath (super admin only)', {
+            'fields': ('smartpath_share_percent', 'smartpath_monthly_minimum', 'smartpath_share_from',
+                       'smartpath_pay_to_note'),
+            'description': 'Owner 2026-12-10: 2% of goods sold, at least PHP 5,000 a month, from January 2027; '
+                           'no retainer, no Women-town fee. Farmer own-vehicle seat fees are SmartPath\'s, on top. '
+                           'The bill is under SmartPath bill.',
+        }),
         ('Managed by SmartPath (SmartPath staff run a farm\'s store)', {
             'fields': ('managed_service_enabled', 'managed_post_fee', 'managed_run_fee',
                        'managed_post_monthly_changes'),
@@ -51,6 +58,16 @@ class MarketSettingsAdmin(MoneyAdminMixin, admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return not MarketSettings.objects.exists()
+
+    SMARTPATH_TERMS = ('smartpath_share_percent', 'smartpath_monthly_minimum', 'smartpath_share_from',
+                       'smartpath_pay_to_note')
+
+    def get_readonly_fields(self, request, obj=None):
+        # What BagsakAni pays SmartPath: only a BagsakAni super admin changes it.
+        fields = list(super().get_readonly_fields(request, obj))
+        if not request.user.is_superuser:
+            fields += [f for f in self.SMARTPATH_TERMS if f not in fields]
+        return fields
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
@@ -253,8 +270,9 @@ class StoreBoostAdmin(MoneyAdminMixin, admin.ModelAdmin):
 
 @admin.register(DeliverySeatSubscription)
 class DeliverySeatSubscriptionAdmin(MoneyAdminMixin, admin.ModelAdmin):
-    list_display = ('kind', 'seller', 'group_name', 'municipality', 'monthly_fee', 'starts_at', 'ends_at', 'is_active')
-    list_filter = ('kind', 'is_active')
+    list_display = ('kind', 'seller', 'group_name', 'municipality', 'monthly_fee', 'paid_to', 'starts_at', 'ends_at',
+                    'is_active')
+    list_filter = ('kind', 'paid_to', 'is_active')
     search_fields = ('group_name', 'municipality', 'seller__shop_name', 'payment_reference')
     raw_id_fields = ('seller',)
 
