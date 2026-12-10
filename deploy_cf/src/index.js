@@ -42,7 +42,7 @@ export class Backend extends Container {
 // next to the database (Supabase ap-southeast-1). See where a copy runs with
 // `wrangler containers instances <app id>` (LOCATION column).
 const PLACEMENT = { locationHint: 'apac-se' };
-const MAIN = 'sg-main';
+const MAIN = 'sg-main-2';
 const named = (env, name) => env.BACKEND.get(env.BACKEND.idFromName(name), PLACEMENT);
 const backend = (env) => named(env, MAIN);
 
