@@ -13,8 +13,10 @@ import 'helpers/fake_supabase_auth.dart';
 
 /// Django stand-in for the sign-in endpoints, with the real
 /// /api/auth/supabase/ rules: a known email gets its session; an unknown
-/// one needs name, birth date and role (else 400 PROFILE_REQUIRED, nothing
-/// created); a token for an email Supabase has not confirmed is refused.
+/// one needs a name and the 18+ confirmation (adult_confirmed, or a birth
+/// date from older builds), else 400 PROFILE_REQUIRED and nothing is
+/// created; the role defaults to BUYER. A token for an email Supabase has
+/// not confirmed is refused.
 class _FakeDjango {
   _FakeDjango(this.supabase);
 
@@ -62,8 +64,10 @@ class _FakeDjango {
         if (users.containsKey(email)) return _session(email);
         final missing = [
           if ((body['name'] ?? '').toString().trim().length < 2) 'name',
-          if ((body['birth_date'] ?? '').toString().isEmpty) 'birth_date',
-          if ((body['role'] ?? '').toString().isEmpty) 'role',
+          if ((body['birth_date'] ?? '').toString().isEmpty && body['adult_confirmed'] != true) ...[
+            'adult_confirmed',
+            'birth_date',
+          ],
         ];
         if (missing.isNotEmpty) {
           return _json(400, {
@@ -74,7 +78,8 @@ class _FakeDjango {
           });
         }
         users[email] = {
-          'id': _nextId++, 'name': body['name'], 'email': email, 'role': body['role'],
+          'id': _nextId++, 'name': body['name'], 'email': email,
+          'role': (body['role'] ?? '').toString().isEmpty ? 'BUYER' : body['role'],
           'is_seller': false, 'seller_status': 'NONE',
         };
         return _session(email, created: true);
@@ -194,14 +199,12 @@ void main() {
   });
 
   group('sign-up', () {
-    Future<RegistrationOutcome> register({String email = 'ana@example.com', String role = 'SELLER'}) =>
+    Future<RegistrationOutcome> register({String email = 'ana@example.com'}) =>
         withBackend(() => auth.registerAccount(
               name: 'Ana Reyes',
               email: email,
               password: 'Harvest2026x',
               passwordConfirm: 'Harvest2026x',
-              role: role,
-              birthDate: '1990-05-17',
             ));
 
     test('email confirmation on: waits for the link, then the first sign-in creates the account', () async {
@@ -209,7 +212,7 @@ void main() {
       expect(auth.isLoggedIn, isFalse);
       expect(auth.verificationEmailSent, isTrue);
       expect(supabase.metadata['ana@example.com'],
-          {'name': 'Ana Reyes', 'role': 'SELLER', 'birth_date': '1990-05-17'});
+          {'name': 'Ana Reyes', 'adult_confirmed': true});
       expect(django.exchanges, isEmpty, reason: 'nothing in Django before the email is proven');
 
       // "I opened the link" before opening it: still waiting.
@@ -219,17 +222,18 @@ void main() {
       supabase.unconfirmed.remove('ana@example.com');
       await withBackend(() => auth.completeEmailVerification('ana@example.com'));
       expect(auth.isLoggedIn, isTrue);
-      expect(auth.currentUser!['role'], 'SELLER');
+      // Every new account starts as a buyer; Sell starts the seller setup.
+      expect(auth.currentUser!['role'], 'BUYER');
       // The profile came from what sign-up saved with the Supabase account.
-      expect(django.exchanges.last,
-          containsPair('name', 'Ana Reyes'));
-      expect(django.exchanges.last, containsPair('birth_date', '1990-05-17'));
-      expect(django.exchanges.last, containsPair('role', 'SELLER'));
+      expect(django.exchanges.last, containsPair('name', 'Ana Reyes'));
+      expect(django.exchanges.last, containsPair('adult_confirmed', true));
+      expect(django.exchanges.last.containsKey('birth_date'), isFalse);
+      expect(django.exchanges.last.containsKey('role'), isFalse);
     });
 
     test('email confirmation off: created and signed in at once', () async {
       supabase.confirmEmail = false;
-      expect(await register(role: 'BUYER'), RegistrationOutcome.signedIn);
+      expect(await register(), RegistrationOutcome.signedIn);
       expect(auth.isLoggedIn, isTrue);
       expect(auth.currentUser!['role'], 'BUYER');
     });
@@ -238,11 +242,6 @@ void main() {
       await expectLater(register(email: 'juan@example.com'),
           throwsA(isA<ApiException>().having((e) => e.errorCode, 'code', 'EMAIL_ALREADY_REGISTERED')));
       expect(auth.isLoggedIn, isFalse);
-    });
-
-    test('a wrong account type is refused before anything is created', () async {
-      await expectLater(register(role: 'ADMIN'), throwsA(isA<ApiException>()));
-      expect(supabase.registerCalls, 0);
     });
 
     test('resend sends the confirmation again to the waiting email', () async {
@@ -286,20 +285,31 @@ void main() {
       expect(await storedAccess(), 'django-access-7');
     });
 
-    test('a new Google account first finishes its profile, then is created', () async {
+    test('a new Google account with a name is created at once, as a buyer', () async {
       final error = await externalSignIn(
           () => supabase.completeGoogle('pedro@gmail.com', meta: {'full_name': 'Pedro Santos'}));
       expect(error, isNull);
+      expect(auth.profileRequired, isFalse, reason: 'no extra screen when Google gives the name');
+      expect(auth.isLoggedIn, isTrue);
+      expect(auth.currentUser!['email'], 'pedro@gmail.com');
+      expect(auth.currentUser!['role'], 'BUYER');
+      expect(django.exchanges.last, containsPair('name', 'Pedro Santos'));
+      expect(django.exchanges.last, containsPair('adult_confirmed', true));
+    });
+
+    test('a new Google account without a name only asks for the name', () async {
+      final error = await externalSignIn(() => supabase.completeGoogle('pedro@gmail.com'));
+      expect(error, isNull);
       expect(auth.isLoggedIn, isFalse);
       expect(auth.profileRequired, isTrue);
-      expect(auth.missingProfile, containsAll(['birth_date', 'role']));
+      expect(auth.missingProfile, ['name']);
       expect(supabase.isSignedIn, isTrue, reason: 'kept for the finish-profile screen');
 
-      await withBackend(() => auth.completeProfile(name: 'Pedro Santos', birthDate: '1985-02-01', role: 'BUYER'));
+      await withBackend(() => auth.completeProfile(name: 'Pedro Santos'));
       expect(auth.isLoggedIn, isTrue);
       expect(auth.profileRequired, isFalse);
-      expect(auth.currentUser!['email'], 'pedro@gmail.com');
-      expect(django.exchanges.last, containsPair('role', 'BUYER'));
+      expect(auth.currentUser!['role'], 'BUYER');
+      expect(django.exchanges.last, containsPair('name', 'Pedro Santos'));
     });
 
     test('leaving the finish-profile screen signs out of Supabase', () async {

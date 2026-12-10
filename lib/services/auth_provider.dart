@@ -806,10 +806,13 @@ class AuthProvider extends ChangeNotifier {
   Map<String, dynamic> _profileFromMetadata() {
     final meta = _auth.userMetadata;
     final role = meta['role']?.toString().toUpperCase();
-    final name = meta['name']?.toString().trim();
+    // Google gives full_name (often name too): with it, a new Google
+    // account needs no extra screen.
+    final name = (meta['name'] ?? meta['full_name'])?.toString().trim();
     final birthDate = meta['birth_date']?.toString().trim();
     return {
       if (name != null && name.isNotEmpty) 'name': name,
+      // Accounts started by older app builds still carry these.
       if (role != null && AccountRole.registrable.contains(role)) 'role': role,
       if (birthDate != null && birthDate.isNotEmpty) 'birth_date': birthDate,
     };
@@ -837,7 +840,10 @@ class AuthProvider extends ChangeNotifier {
     try {
       final response = await apiService.loginWithSupabase(
         token,
-        profile: {..._profileFromMetadata(), ...?profile},
+        // Every way into an account (sign-up, log in, Google) shows "By
+        // continuing, you confirm you are 18 or older"; the server only uses
+        // this when the sign-in creates the BagsakAni account.
+        profile: {'adult_confirmed': true, ..._profileFromMetadata(), ...?profile},
         persistSession: persistSession,
         renewOnUnauthorized: renewOnUnauthorized,
       );
@@ -853,28 +859,19 @@ class AuthProvider extends ChangeNotifier {
         _profileRequired = true;
         _missingProfile = missing is List
             ? missing.map((m) => m.toString()).toList()
-            : const ['name', 'birth_date', 'role'];
+            : const ['name'];
         notifyListeners();
       }
       rethrow;
     }
   }
 
-  /// "Finish your profile" for a first sign-in (usually Google): creates the
-  /// BagsakAni account with these details and signs in.
-  Future<void> completeProfile({
-    required String name,
-    required String birthDate,
-    required String role,
-  }) async {
-    final accountRole = role.trim().toUpperCase();
-    if (!AccountRole.registrable.contains(accountRole)) {
-      throw ApiException(l10n.pleaseChooseAnAccountTypeBuyer, statusCode: 400);
-    }
+  /// "Finish your profile" for a first sign-in whose name is unknown (Google
+  /// usually gives it, so this is rare): creates the BagsakAni account and
+  /// signs in.
+  Future<void> completeProfile({required String name}) async {
     await _startSession(() => _exchange(profile: {
           if (name.trim().isNotEmpty) 'name': name.trim(),
-          if (birthDate.trim().isNotEmpty) 'birth_date': birthDate.trim(),
-          'role': accountRole,
         }));
   }
 
@@ -1030,14 +1027,15 @@ class AuthProvider extends ChangeNotifier {
 
   /// Sign-up with Supabase Auth.
   ///
-  /// Supabase creates the account and keeps [name], [role] and [birthDate]
-  /// with it. When Supabase asks for email confirmation (the normal case)
-  /// this returns [RegistrationOutcome.verifyEmail]: the BagsakAni account is
-  /// created by the first sign-in after the link was opened. Otherwise the
-  /// account is created and signed in right away.
+  /// Supabase creates the account and keeps [name] with it. When Supabase
+  /// asks for email confirmation (the normal case) this returns
+  /// [RegistrationOutcome.verifyEmail]: the BagsakAni account is created by
+  /// the first sign-in after the link was opened. Otherwise the account is
+  /// created and signed in right away.
   ///
-  /// [role] is [AccountRole.buyer] or [AccountRole.seller]; [birthDate] is
-  /// `YYYY-MM-DD` (the backend refuses anyone under 18).
+  /// Everyone starts as a buyer (Sell on the home screen starts the seller
+  /// application), and the sign-up screen's "By continuing, you confirm you
+  /// are 18 or older" line is the age confirmation (owner 2026-12-10).
   /// [RegistrationOutcome.logInToContinue] means the account exists but the
   /// user should log in.
   Future<RegistrationOutcome> registerAccount({
@@ -1045,20 +1043,13 @@ class AuthProvider extends ChangeNotifier {
     required String email,
     required String password,
     required String passwordConfirm,
-    required String role,
-    required String birthDate,
   }) async {
-    final accountRole = role.trim().toUpperCase();
-    if (!AccountRole.registrable.contains(accountRole)) {
-      // Checked before any request, so no account is made with a wrong type.
-      throw ApiException(l10n.pleaseChooseAnAccountTypeBuyer, statusCode: 400);
-    }
     if (password != passwordConfirm) {
       throw ApiException(l10n.passwordsDoNotMatch2, statusCode: 400);
     }
 
     final normalized = email.trim().toLowerCase();
-    final profile = <String, dynamic>{'name': name.trim(), 'role': accountRole, 'birth_date': birthDate};
+    final profile = <String, dynamic>{'name': name.trim(), 'adult_confirmed': true};
 
     _isLoading = true;
     _errorMessage = null;
@@ -1106,7 +1097,6 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       await _startSession(() => _exchange(profile: profile));
-      _checkRegisteredRole(accountRole);
       return RegistrationOutcome.signedIn;
     } on ApiException catch (e) {
       // e.g. the birth date was refused: say so, and start clean.
@@ -1119,18 +1109,6 @@ class AuthProvider extends ChangeNotifier {
       debugPrint('[AuthProvider] Sign-in after registration failed: ${e.runtimeType}');
       await _signOutSupabase();
       return RegistrationOutcome.logInToContinue;
-    }
-  }
-
-  /// Surfaces a sign-up the server stored with a different account type than
-  /// the one picked, instead of carrying on silently in the wrong mode.
-  void _checkRegisteredRole(String expected) {
-    final stored = _currentUser?['role']?.toString().toUpperCase();
-    if (stored != null && stored.isNotEmpty && stored != expected) {
-      throw ApiException(
-        l10n.yourAccountWasCreatedButNot,
-        statusCode: 409,
-      );
     }
   }
 

@@ -11,8 +11,8 @@ import '../../services/auth_provider.dart';
 import '../../services/cart_service.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
-import '../../utils/age_gate.dart';
 import '../../utils/password_rules.dart';
+import '../../widgets/adult_terms_line.dart';
 import '../../widgets/bagsakani_logo.dart';
 import '../../widgets/google_sign_in_button.dart';
 import '../../widgets/motion.dart';
@@ -37,22 +37,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _confirmPasswordController =
       TextEditingController();
 
-  final TextEditingController _birthDateController = TextEditingController();
-
-  /// Typed or picked on the form; never prefilled, and the cutoff is not
-  /// shown.
-  DateTime? get _birthDate => AgeGate.parseApiDate(_birthDateController.text);
-
-  /// An under-age birth date was entered on this device (see [AgeGate]).
-  bool _ageBlocked = false;
-
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _isLoading = false;
-
-  /// The account type to create: [AccountRole.buyer] or [AccountRole.seller].
-  /// Buyer is preselected, as every account could buy before this choice.
-  String _role = AccountRole.buyer;
 
   /// Bumped when validation fails, to give the form a short shake.
   int _shakeCount = 0;
@@ -60,16 +47,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final FocusNode _emailFocus = FocusNode();
 
   @override
-  void initState() {
-    super.initState();
-    AgeGate.isBlocked().then((blocked) {
-      if (blocked && mounted) setState(() => _ageBlocked = true);
-    });
-  }
-
-  @override
   void dispose() {
-    _birthDateController.dispose();
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -102,34 +80,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
-  String? _validateBirthDate(String? value) {
-    if (value == null || value.trim().isEmpty) return l10n.pleaseEnterYourDateOfBirth;
-    final date = _birthDate;
-    if (date == null || date.isAfter(DateTime.now()) || date.year < 1900) {
-      return l10n.enterAValidDateAsYyyy;
-    }
-    return null;
-  }
-
-  Future<void> _pickBirthDate() async {
-    final today = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _birthDate ?? DateTime(today.year - 25),
-      firstDate: DateTime(1900),
-      lastDate: today,
-      initialDatePickerMode: DatePickerMode.year,
-      helpText: l10n.dateOfBirth,
-    );
-    if (picked == null || !mounted) return;
-    setState(() => _birthDateController.text = AgeGate.apiDate(picked));
-  }
-
-  Future<void> _blockForAge() async {
-    await AgeGate.block();
-    if (mounted) setState(() => _ageBlocked = true);
-  }
-
   String? _validatePassword(String? value) =>
       PasswordRules.validate(value, email: _emailController.text);
 
@@ -139,18 +89,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   /// Sign-up: Supabase creates the account and emails a confirmation link;
   /// the verification screen finishes once it was opened.
   Future<void> _submitForm() async {
-    if (_isLoading || _ageBlocked) return;
+    if (_isLoading) return;
     final isValid = _formKey.currentState?.validate() ?? false;
     if (!isValid) {
       setState(() => _shakeCount++);
       return;
     }
-    final birthDate = _birthDate!;
-    if (!AgeGate.isOldEnough(birthDate, DateTime.now())) {
-      await _blockForAge();
-      return;
-    }
-
     FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
 
@@ -169,14 +113,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           email: email,
           password: password,
           passwordConfirm: passwordConfirm,
-          role: _role,
-          birthDate: AgeGate.apiDate(birthDate),
         );
       } on ApiException catch (e) {
-        if (e.errorCode == 'UNDERAGE') {
-          await _blockForAge();
-          return;
-        }
         if (_isEmailTaken(e)) {
           if (mounted) _showEmailTakenDialog(email);
           return;
@@ -185,7 +123,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
 
       if (!mounted) return;
-      final bool asSeller = _role == AccountRole.seller;
 
       if (outcome == RegistrationOutcome.verifyEmail) {
         // Nothing to go back to: the account exists and waits for the link.
@@ -207,27 +144,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
         ScaffoldMessenger.of(context).showAppSnackBar(
           SnackBar(
-            content: Text(
-              asSeller
-                  ? l10n.accountCreatedNextSetUpYour
-                  : l10n.accountCreatedWelcomeToBagsakani,
-            ),
+            content: Text(l10n.accountCreatedWelcomeToBagsakani),
             backgroundColor: AppColors.primaryGreen,
             duration: const Duration(seconds: 4),
           ),
         );
-        // Routed from the role the backend returned, not from _role.
         openAccountHome(Navigator.of(context), context.read<AuthProvider>());
         return;
       }
 
       ScaffoldMessenger.of(context).showAppSnackBar(
         SnackBar(
-          content: Text(
-            asSeller
-                ? l10n.accountCreatedPleaseLogInTo
-                : l10n.accountCreatedPleaseLogIn,
-          ),
+          content: Text(l10n.accountCreatedPleaseLogIn),
           backgroundColor: AppColors.primaryGreen,
           duration: const Duration(seconds: 3),
         ),
@@ -315,7 +243,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   /// Continue with Google (see LoginScreen._continueWithGoogle).
   Future<void> _continueWithGoogle() async {
-    if (_isLoading || _googleBusy || _ageBlocked) return;
+    if (_isLoading || _googleBusy) return;
     setState(() => _googleBusy = true);
     try {
       await context.read<AuthProvider>().signInWithGoogle();
@@ -342,7 +270,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xxl, AppSpace.xl, AppSpace.xl),
-              child: _ageBlocked ? _ageBlockedView() : Shake(trigger: _shakeCount, child: Form(
+              child: Shake(trigger: _shakeCount, child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -378,10 +306,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         color: AppColors.primaryText,
                       ),
                     ),
+                    const SizedBox(height: AppSpace.sm),
+                    // The 18+ confirmation for both ways below (Google and
+                    // the form): no date of birth is asked.
+                    const AdultTermsLine(),
                     const SizedBox(height: AppSpace.xl),
 
-                    // Google: name and email come from Google; the next
-                    // screen asks for the birth date and Buyer or Seller.
+                    // Google: name and email come from Google, so nothing
+                    // else is asked.
                     GoogleSignInButton(
                       label: l10n.continueWithGoogle,
                       busy: _googleBusy,
@@ -389,14 +321,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: AppSpace.lg),
                     const OrDivider(),
-                    const SizedBox(height: AppSpace.xl),
-
-                    // Account type
-                    AccountTypeSelector(
-                      selected: _role,
-                      enabled: !_isLoading,
-                      onChanged: (role) => setState(() => _role = role),
-                    ),
                     const SizedBox(height: AppSpace.xl),
 
                     // Name
@@ -444,65 +368,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         hintStyle: TextStyle(color: AppColors.secondaryText),
                       ),
                       validator: _validateName,
-                    ),
-                    const SizedBox(height: AppSpace.lg),
-
-                    // Date of birth
-                    TextFormField(
-                      key: const ValueKey('register-birth-date'),
-                      controller: _birthDateController,
-                      keyboardType: TextInputType.datetime,
-                      style: TextStyle(color: AppColors.primaryText),
-                      decoration: InputDecoration(
-                        labelText: l10n.dateOfBirth,
-                        hintText: 'YYYY-MM-DD',
-                        prefixIcon: Icon(
-                          Icons.cake_outlined,
-                          color: AppColors.primaryGreen,
-                        ),
-                        suffixIcon: IconButton(
-                          tooltip: l10n.pickDateOfBirth,
-                          onPressed: _isLoading ? null : _pickBirthDate,
-                          icon: Icon(
-                            Icons.calendar_month_outlined,
-                            color: AppColors.primaryGreen,
-                          ),
-                        ),
-                        filled: true,
-                        fillColor: AppColors.inputBackground,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: AppSpace.lg,
-                          vertical: AppSpace.lg,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: BorderSide(color: AppColors.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: BorderSide(color: AppColors.border),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: BorderSide(
-                            color: AppColors.primaryGreen,
-                            width: 2,
-                          ),
-                        ),
-                        errorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: BorderSide(color: AppColors.error),
-                        ),
-                        focusedErrorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide: BorderSide(
-                            color: AppColors.error,
-                            width: 2,
-                          ),
-                        ),
-                        hintStyle: TextStyle(color: AppColors.secondaryText),
-                      ),
-                      validator: _validateBirthDate,
                     ),
                     const SizedBox(height: AppSpace.lg),
 
@@ -747,204 +612,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ],
                 ),
               )),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// Shown instead of the form once an under-age birth date was entered here.
-extension on _RegisterScreenState {
-  Widget _ageBlockedView() {
-    return Column(
-      key: const ValueKey('register-age-blocked'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: AppSpace.xl),
-        Icon(Icons.no_accounts_outlined, size: 56, color: AppColors.primaryGreen),
-        const SizedBox(height: AppSpace.lg),
-        Text(
-          l10n.youCanTCreateAnAccount,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: AppTextSize.headline,
-            fontWeight: FontWeight.w700,
-            color: AppColors.primaryText,
-          ),
-        ),
-        const SizedBox(height: AppSpace.md),
-        Text(
-          l10n.bagsakaniAccountsAreOnlyAvailableTo,
-          textAlign: TextAlign.center,
-          style: context.text.bodyLarge,
-        ),
-        const SizedBox(height: AppSpace.xl),
-        OutlinedButton(
-          onPressed: () => Navigator.pushReplacement(
-            context,
-            FadeScalePageRoute(builder: (_) => const LoginScreen()),
-          ),
-          child: Text(l10n.backToLogIn),
-        ),
-      ],
-    );
-  }
-}
-
-/// "I want to" choice between a Buyer and a Seller account. Two large cards
-/// (one tap each) with an icon, a name and a short line of text; the selected
-/// one gets a green border, tint and check mark, and screen readers hear it
-/// as the selected option of a single-choice group.
-class AccountTypeSelector extends StatelessWidget {
-  const AccountTypeSelector({
-    super.key,
-    required this.selected,
-    required this.onChanged,
-    this.enabled = true,
-  });
-
-  final String selected;
-  final ValueChanged<String> onChanged;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final buyer = _AccountTypeCard(
-      icon: Icons.shopping_cart_outlined,
-      title: l10n.buyer,
-      description: l10n.buyProductsFromLocalSellers,
-      selected: selected == AccountRole.buyer,
-      onTap: enabled ? () => onChanged(AccountRole.buyer) : null,
-    );
-    final seller = _AccountTypeCard(
-      icon: Icons.storefront_outlined,
-      title: l10n.seller,
-      description: l10n.sellYourProductsOnBagsakani,
-      selected: selected == AccountRole.seller,
-      onTap: enabled ? () => onChanged(AccountRole.seller) : null,
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.iWantTo,
-            style: context.text.titleMedium,
-          ),
-        ),
-        const SizedBox(height: AppSpace.md),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            // Side by side when there is room; stacked on narrow phones or
-            // with large text, so the descriptions never get squeezed.
-            final textScale = MediaQuery.textScalerOf(context).scale(1);
-            if (constraints.maxWidth < 340 || textScale > 1.3) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [buyer, const SizedBox(height: AppSpace.md), seller],
-              );
-            }
-            return IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: buyer),
-                  const SizedBox(width: AppSpace.md),
-                  Expanded(child: seller),
-                ],
-              ),
-            );
-          },
-        ),
-        if (selected == AccountRole.seller) ...[
-          const SizedBox(height: AppSpace.md),
-          Text(
-            l10n.afterSigningUpYouWillAdd,
-            style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, height: 1.35),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _AccountTypeCard extends StatelessWidget {
-  const _AccountTypeCard({
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color accent = selected ? AppColors.primaryGreen : AppColors.secondaryText;
-    return Semantics(
-      button: true,
-      inMutuallyExclusiveGroup: true,
-      checked: selected,
-      selected: selected,
-      label: l10n.account(title, description),
-      excludeSemantics: true,
-      child: Material(
-        color: selected
-            ? AppColors.primaryGreen.withValues(alpha: 0.10)
-            : AppColors.inputBackground,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(
-            color: selected ? AppColors.primaryGreen : AppColors.border,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 96),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.md, AppSpace.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(icon, size: 30, color: accent),
-                      const Spacer(),
-                      Icon(
-                        selected ? Icons.check_circle : Icons.radio_button_unchecked,
-                        size: 24,
-                        color: accent,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: AppTextSize.title,
-                      fontWeight: FontWeight.w700,
-                      color: selected ? AppColors.primaryGreen : AppColors.primaryText,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.xxs),
-                  Text(
-                    description,
-                    style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText, height: 1.3),
-                  ),
-                ],
-              ),
             ),
           ),
         ),

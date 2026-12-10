@@ -10341,4 +10341,20 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get gMg5 =>
       'Lahat ng ginawa ng staff ay makikita dito kasama ang pangalan nila. Ang I-pause ang SmartPath ay agad na pumipigil sa access nila.';
+
+  @override
+  String get adultTermsLead =>
+      'Sa pagpapatuloy, kinukumpirma mong ikaw ay 18 taong gulang pataas at sumasang-ayon ka sa ';
+
+  @override
+  String get adultTermsTerms => 'Mga Tuntunin';
+
+  @override
+  String get adultTermsAnd => ' at sa ';
+
+  @override
+  String get adultTermsPrivacy => 'Patakaran sa Privacy';
+
+  @override
+  String get adultTermsEnd => '.';
 }

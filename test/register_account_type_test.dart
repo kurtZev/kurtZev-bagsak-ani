@@ -1,5 +1,4 @@
-import 'dart:ui' show Tristate;
-
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -15,24 +14,22 @@ import 'package:bagsak_ani/services/auth_provider.dart';
 import 'package:bagsak_ani/services/cart_service.dart';
 import 'package:bagsak_ani/services/notification_service.dart';
 import 'package:bagsak_ani/theme/app_theme.dart';
-import 'package:bagsak_ani/utils/age_gate.dart';
+import 'package:bagsak_ani/widgets/adult_terms_line.dart';
 
 import 'responsive_overflow_test.dart' show installFakeImageHttp, kTestWidths, pumpAtWidth;
 
-/// Records the chosen role and answers like the backend would: a registered
-/// email is refused (409); otherwise the account is created unverified and
-/// Supabase emails a confirmation link. Only after the link was opened
-/// does the verification screen get a session, whose user payload carries
-/// the role that was stored.
+/// Answers like the backend would: a registered email is refused (409);
+/// otherwise the account is created unverified and Supabase emails a
+/// confirmation link. Only after the link was opened does the verification
+/// screen get a session. Every new account is a buyer (owner 2026-12-10:
+/// no Buyer/Seller choice and no date of birth at sign-up).
 class _RecordingAuth extends AuthProvider {
   _RecordingAuth({this.registeredEmails = const {}});
 
   final Set<String> registeredEmails;
-  final List<String> roles = [];
+  final List<String> names = [];
   final List<String?> proofs = [];
-  final List<String> birthDates = [];
   String? _pendingEmail;
-  String? _pendingRole;
   String? _pendingName;
   bool linkOpened = false;
   int linksSent = 0;
@@ -61,11 +58,8 @@ class _RecordingAuth extends AuthProvider {
     required String email,
     required String password,
     required String passwordConfirm,
-    required String role,
-    required String birthDate,
     String? emailVerificationToken,
   }) async {
-    birthDates.add(birthDate);
     final key = email.trim().toLowerCase();
     if (registeredEmails.contains(key)) {
       throw ApiException(
@@ -74,10 +68,9 @@ class _RecordingAuth extends AuthProvider {
         data: {'error_code': 'EMAIL_ALREADY_REGISTERED'},
       );
     }
-    roles.add(role);
+    names.add(name);
     proofs.add(emailVerificationToken);
     _pendingEmail = key;
-    _pendingRole = role;
     _pendingName = name;
     linksSent++;
     return RegistrationOutcome.verifyEmail;
@@ -96,31 +89,11 @@ class _RecordingAuth extends AuthProvider {
       'id': 7,
       'name': _pendingName,
       'email': _pendingEmail,
-      'role': _pendingRole,
+      'role': AccountRole.buyer,
       'is_seller': false,
       'has_seller_profile': false,
       'seller_status': 'NONE',
     });
-  }
-}
-
-/// The backend refusing the birth date as under 18.
-class _UnderageAuth extends _RecordingAuth {
-  @override
-  Future<RegistrationOutcome> registerAccount({
-    required String name,
-    required String email,
-    required String password,
-    required String passwordConfirm,
-    required String role,
-    required String birthDate,
-    String? emailVerificationToken,
-  }) async {
-    throw ApiException(
-      'You must be at least 18 years old to create a BagsakAni account.',
-      statusCode: 403,
-      data: {'error_code': 'UNDERAGE'},
-    );
   }
 }
 
@@ -146,14 +119,12 @@ Future<void> _settle(WidgetTester tester) async {
 Future<void> _fillAndSubmit(
   WidgetTester tester, {
   String email = 'juan@example.com',
-  String birthDate = '1990-05-17',
 }) async {
   final fields = find.byType(TextFormField);
   await tester.enterText(fields.at(0), 'Juan Dela Cruz');
-  await tester.enterText(fields.at(1), birthDate);
-  await tester.enterText(fields.at(2), email);
+  await tester.enterText(fields.at(1), email);
+  await tester.enterText(fields.at(2), 'Harvest#2026x');
   await tester.enterText(fields.at(3), 'Harvest#2026x');
-  await tester.enterText(fields.at(4), 'Harvest#2026x');
   final submit = find.widgetWithText(ElevatedButton, 'Create account');
   await tester.ensureVisible(submit);
   await tester.tap(submit);
@@ -182,118 +153,63 @@ Future<void> _signUp(WidgetTester tester, _RecordingAuth auth) async {
   await _finishCooldown(tester);
 }
 
-/// Semantics flags are booleans or [Tristate]s depending on the SDK.
-bool _on(Object? flag) => flag == true || flag == Tristate.isTrue;
-
-bool _selected(WidgetTester tester, String type) => _on(
-    tester.getSemantics(find.bySemanticsLabel(RegExp('^$type account'))).flagsCollection.isSelected);
-
 void main() {
   installFakeImageHttp();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('18+ age gate', () {
-    String yearsAgo(int years, {int plusDays = 0}) {
-      final now = DateTime.now();
-      return AgeGate.apiDate(DateTime(now.year - years, now.month, now.day + plusDays));
-    }
-
-    testWidgets('an adult birth date is sent with the sign-up', (tester) async {
-      final auth = _RecordingAuth();
-      await pumpAtWidth(tester, _app(auth), width: 390);
-      await _fillAndSubmit(tester, birthDate: yearsAgo(18));
-      expect(auth.birthDates, [yearsAgo(18)]);
-    });
-
-    testWidgets('under 18 creates nothing and stays blocked on this device', (tester) async {
-      final auth = _RecordingAuth();
-      await pumpAtWidth(tester, _app(auth), width: 390);
-      await _fillAndSubmit(tester, birthDate: yearsAgo(18, plusDays: 1));
-
-      expect(auth.birthDates, isEmpty);
-      expect(find.byKey(const ValueKey('register-age-blocked')), findsOneWidget);
-      // The cutoff is never shown on the form itself.
-      expect(find.textContaining('18'), findsNothing);
-      expect(await AgeGate.isBlocked(), isTrue);
-
-      // Opening sign-up again (another date would be the next try) stays blocked.
-      await tester.pumpWidget(const SizedBox());
-      await pumpAtWidth(tester, _app(_RecordingAuth()), width: 390);
-      await _settle(tester);
-      expect(find.byKey(const ValueKey('register-age-blocked')), findsOneWidget);
-      expect(find.byType(TextFormField), findsNothing);
-    });
-
-    testWidgets('a server UNDERAGE refusal also blocks the device', (tester) async {
-      final auth = _UnderageAuth();
-      await pumpAtWidth(tester, _app(auth), width: 390);
-      await _fillAndSubmit(tester);
-      expect(find.byKey(const ValueKey('register-age-blocked')), findsOneWidget);
-      expect(await AgeGate.isBlocked(), isTrue);
-    });
-
-    testWidgets('an empty or impossible birth date is refused by the form', (tester) async {
-      final auth = _RecordingAuth();
-      await pumpAtWidth(tester, _app(auth), width: 390);
-      await _fillAndSubmit(tester, birthDate: '2001-02-30');
-      expect(find.text('Enter a valid date as YYYY-MM-DD'), findsOneWidget);
-      expect(auth.birthDates, isEmpty);
-      expect(await AgeGate.isBlocked(), isFalse);
-    });
-  });
-
-  testWidgets('shows both account types with Buyer selected by default', (tester) async {
+  testWidgets('one simple form: no Buyer/Seller choice and no date of birth', (tester) async {
     await pumpAtWidth(tester, _app(_RecordingAuth()), width: 390);
 
-    expect(find.text('I want to'), findsOneWidget);
-    expect(find.text('Buyer'), findsOneWidget);
-    expect(find.text('Buy products from local sellers'), findsOneWidget);
-    expect(find.text('Seller'), findsOneWidget);
-    expect(find.text('Sell your products on BagsakAni'), findsOneWidget);
+    // Name, email, password, confirm password. Nothing else to fill in.
+    expect(find.byType(TextFormField), findsNWidgets(4));
+    expect(find.text('I want to'), findsNothing);
+    expect(find.text('Buyer'), findsNothing);
+    expect(find.text('Seller'), findsNothing);
+    expect(find.byKey(const ValueKey('register-birth-date')), findsNothing);
+    expect(find.textContaining('birth'), findsNothing);
 
-    expect(_selected(tester, 'Buyer'), isTrue);
-    expect(_selected(tester, 'Seller'), isFalse);
-    final buyer = tester.getSemantics(find.bySemanticsLabel(RegExp('^Buyer account')));
-    expect(_on(buyer.flagsCollection.isInMutuallyExclusiveGroup), isTrue);
+    // The 18+ rule is one plain line with the Terms and Privacy links.
+    expect(find.byType(AdultTermsLine), findsOneWidget);
+    expect(find.textContaining('18 or older', findRichText: true), findsOneWidget);
   });
 
-  testWidgets('only one type can be selected at a time', (tester) async {
+  testWidgets('the 18+ line opens the Terms', (tester) async {
     await pumpAtWidth(tester, _app(_RecordingAuth()), width: 390);
-
-    await tester.tap(find.text('Seller'));
-    await tester.pump();
-    expect(_selected(tester, 'Seller'), isTrue);
-    expect(_selected(tester, 'Buyer'), isFalse);
-    expect(find.textContaining('farm or shop details'), findsOneWidget);
-
-    await tester.tap(find.text('Buyer'));
-    await tester.pump();
-    expect(_selected(tester, 'Buyer'), isTrue);
-    expect(_selected(tester, 'Seller'), isFalse);
-    expect(find.textContaining('farm or shop details'), findsNothing);
+    final line = tester.widget<Text>(find.byKey(const ValueKey('adult-terms-line')));
+    final spans = <InlineSpan>[];
+    line.textSpan!.visitChildren((span) {
+      spans.add(span);
+      return true;
+    });
+    final terms = spans.whereType<TextSpan>().firstWhere((s) => s.text == 'Terms');
+    (terms.recognizer! as TapGestureRecognizer).onTap!();
+    await _settle(tester);
+    expect(find.byType(RegisterScreen), findsNothing, reason: 'the Terms page is on top');
   });
 
-  testWidgets('buyer sign-up sends BUYER and opens the buyer home', (tester) async {
+  testWidgets('sign-up creates a buyer and opens the one home', (tester) async {
     final auth = _RecordingAuth();
     await pumpAtWidth(tester, _app(auth), width: 390);
     await _signUp(tester, auth);
 
-    expect(auth.roles, [AccountRole.buyer]);
+    expect(auth.names, ['Juan Dela Cruz']);
+    expect(auth.accountRole, AccountRole.buyer);
     expect(find.byType(SimpleHomeScreen), findsOneWidget);
     expect(find.byType(BecomeASellerScreen), findsNothing);
   });
 
-  testWidgets('seller sign-up sends SELLER and opens the seller setup', (tester) async {
+  testWidgets('a new account taps Sell and gets the seller setup', (tester) async {
     final auth = _RecordingAuth();
     await pumpAtWidth(tester, _app(auth), width: 390);
-    await tester.tap(find.text('Seller'));
-    await tester.pump();
     await _signUp(tester, auth);
 
-    expect(auth.roles, [AccountRole.seller]);
+    final sell = find.text('Sell');
+    await tester.ensureVisible(sell.first);
+    await tester.tap(sell.first);
+    await _settle(tester);
     expect(find.byType(BecomeASellerScreen), findsOneWidget);
 
-    // Leaving the setup lands on the buyer home, not a blank screen.
+    // Leaving the setup goes back to the home, not a blank screen.
     final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
     navigator.pop();
     await _settle(tester);
@@ -374,7 +290,7 @@ void main() {
       expect(find.text('Use a different email'), findsOneWidget);
       expect(find.byType(VerifyEmailScreen), findsNothing);
       expect(auth.emailChecks, 1);
-      expect(auth.roles, isEmpty, reason: 'stopped by the check, before creating anything');
+      expect(auth.names, isEmpty, reason: 'stopped by the check, before creating anything');
       expect(auth.linksSent, 0);
 
       await tester.tap(find.widgetWithText(ElevatedButton, 'Log in'));
@@ -384,7 +300,7 @@ void main() {
     });
   });
 
-  testWidgets('the account type section fits every phone and tablet width', (tester) async {
+  testWidgets('the sign-up form fits every phone and tablet width', (tester) async {
     for (final width in kTestWidths) {
       await pumpAtWidth(tester, _app(_RecordingAuth()), width: width);
       expect(tester.takeException(), isNull, reason: 'overflow at $width');

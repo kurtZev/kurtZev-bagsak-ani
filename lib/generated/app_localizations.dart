@@ -17332,6 +17332,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Everything staff did shows here with their name. Pause SmartPath stops their access at once.'**
   String get gMg5;
+
+  /// No description provided for @adultTermsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing, you confirm you are 18 or older and agree to the '**
+  String get adultTermsLead;
+
+  /// No description provided for @adultTermsTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get adultTermsTerms;
+
+  /// No description provided for @adultTermsAnd.
+  ///
+  /// In en, this message translates to:
+  /// **' and the '**
+  String get adultTermsAnd;
+
+  /// No description provided for @adultTermsPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get adultTermsPrivacy;
+
+  /// No description provided for @adultTermsEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'.'**
+  String get adultTermsEnd;
 }
 
 class _AppLocalizationsDelegate

@@ -10377,4 +10377,20 @@ class AppLocalizationsHil extends AppLocalizations {
   @override
   String get gMg5 =>
       'Tanan nga ginhimo sang staff makita diri upod ang ila ngalan. Ang I-pause ang SmartPath dayon nga nagapugong sang ila access.';
+
+  @override
+  String get adultTermsLead =>
+      'Sa pagpadayon, ginapamatud-an mo nga ikaw 18 anyos ukon labaw pa kag nagauyon ka sa ';
+
+  @override
+  String get adultTermsTerms => 'Mga Termino';
+
+  @override
+  String get adultTermsAnd => ' kag sa ';
+
+  @override
+  String get adultTermsPrivacy => 'Palisiya sa Privacy';
+
+  @override
+  String get adultTermsEnd => '.';
 }

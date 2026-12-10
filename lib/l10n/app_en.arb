@@ -5223,5 +5223,10 @@
   "gMg2": "Tick the box, tap Start, then pay for the month. Staff can only open your store after the month is paid.",
   "gMg3": "Send to my manager: take photos and write the price and how many. Your manager posts it for you.",
   "gMg4": "Big changes wait here for your OK. Tap OK, do it, or No.",
-  "gMg5": "Everything staff did shows here with their name. Pause SmartPath stops their access at once."
+  "gMg5": "Everything staff did shows here with their name. Pause SmartPath stops their access at once.",
+  "adultTermsLead": "By continuing, you confirm you are 18 or older and agree to the ",
+  "adultTermsTerms": "Terms",
+  "adultTermsAnd": " and the ",
+  "adultTermsPrivacy": "Privacy Policy",
+  "adultTermsEnd": "."
 }

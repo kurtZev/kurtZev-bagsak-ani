@@ -2865,5 +2865,10 @@
   "gMg2": "I-check ang kahon, pindutin ang Simulan, saka magbayad para sa buwan. Mabubuksan lang ng staff ang tindahan mo kapag bayad na ang buwan.",
   "gMg3": "Ipadala sa manager ko: kumuha ng litrato at isulat ang presyo at ilan. Ang manager mo ang magpo-post.",
   "gMg4": "Ang malalaking pagbabago ay naghihintay dito ng OK mo. Pindutin ang OK, gawin, o Hindi.",
-  "gMg5": "Lahat ng ginawa ng staff ay makikita dito kasama ang pangalan nila. Ang I-pause ang SmartPath ay agad na pumipigil sa access nila."
+  "gMg5": "Lahat ng ginawa ng staff ay makikita dito kasama ang pangalan nila. Ang I-pause ang SmartPath ay agad na pumipigil sa access nila.",
+  "adultTermsLead": "Sa pagpapatuloy, kinukumpirma mong ikaw ay 18 taong gulang pataas at sumasang-ayon ka sa ",
+  "adultTermsTerms": "Mga Tuntunin",
+  "adultTermsAnd": " at sa ",
+  "adultTermsPrivacy": "Patakaran sa Privacy",
+  "adultTermsEnd": "."
 }

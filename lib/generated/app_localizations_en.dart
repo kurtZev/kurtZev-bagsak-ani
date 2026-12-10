@@ -10279,4 +10279,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get gMg5 =>
       'Everything staff did shows here with their name. Pause SmartPath stops their access at once.';
+
+  @override
+  String get adultTermsLead =>
+      'By continuing, you confirm you are 18 or older and agree to the ';
+
+  @override
+  String get adultTermsTerms => 'Terms';
+
+  @override
+  String get adultTermsAnd => ' and the ';
+
+  @override
+  String get adultTermsPrivacy => 'Privacy Policy';
+
+  @override
+  String get adultTermsEnd => '.';
 }

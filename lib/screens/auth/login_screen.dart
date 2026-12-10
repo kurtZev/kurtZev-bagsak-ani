@@ -12,6 +12,7 @@ import '../../services/address_service.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/dark_mode_toggle.dart';
+import '../../widgets/adult_terms_line.dart';
 import '../../widgets/bagsakani_logo.dart';
 import '../../widgets/google_sign_in_button.dart';
 import '../../widgets/motion.dart';
@@ -270,6 +271,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: AppColors.primaryText,
                     ),
                   ),
+                  const SizedBox(height: AppSpace.sm),
+                  // Google can create a new account from here too.
+                  const AdultTermsLine(),
                   const SizedBox(height: AppSpace.xl),
                   GoogleSignInButton(
                     label: l10n.continueWithGoogle,
