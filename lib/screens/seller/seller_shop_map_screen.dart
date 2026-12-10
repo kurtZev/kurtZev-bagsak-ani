@@ -16,6 +16,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// Loads the signed-in seller's own shop; null when they have no seller
 /// profile.
 typedef MyShopLoader = Future<Seller?> Function();
@@ -283,15 +284,7 @@ class _SellerShopMapScreenState extends State<SellerShopMapScreen> {
       ),
       child: Row(
         children: [
-          IconButton(
-            tooltip: l10n.back,
-            onPressed: _isSaving ? null : () => Navigator.maybePop(context),
-            icon: Icon(
-              Icons.arrow_back_rounded,
-              color: AppColors.primaryGreen,
-              size: 20,
-            ),
-          ),
+          AppBackButton(enabled: !_isSaving),
           const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Text(

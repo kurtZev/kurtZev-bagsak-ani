@@ -10,6 +10,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// ============================================================================
 /// SUBSCRIPTION SCREEN
 /// ============================================================================
@@ -165,22 +166,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   constraints: const BoxConstraints(maxWidth: 1350),
                   child: Row(
                     children: [
-                      const SizedBox(width: AppSpace.lg),
-                      GestureDetector(
-                        onTap: () => Navigator.of(context).pop(),
-                        behavior: HitTestBehavior.opaque,
-                        child: SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: Center(
-                            child: Icon(
-                              Icons.arrow_back_rounded,
-                              size: 30,
-                              color: AppColors.primaryGreen,
-                            ),
-                          ),
-                        ),
-                      ),
+                      const SizedBox(width: AppSpace.xs),
+                      const AppBackButton(),
                       const SizedBox(width: AppSpace.xs),
                       Flexible(
                         child: Text(

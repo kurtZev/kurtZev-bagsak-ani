@@ -17,6 +17,7 @@ import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/widgets/app_snackbar.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
 
@@ -83,15 +84,7 @@ class _CartScreenState extends State<CartScreen> {
                   child: Row(
                     children: [
                       // BACK BUTTON
-                      IconButton(
-                        onPressed: _goBack,
-                        icon: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.primaryGreen,
-                          size: 26,
-                        ),
-                        tooltip: l10n.back,
-                      ),
+                      AppBackButton(onPressed: _goBack),
 
                       Expanded(
                         child: Text(

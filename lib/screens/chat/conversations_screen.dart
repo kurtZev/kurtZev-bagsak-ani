@@ -12,6 +12,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/dates.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class ConversationsScreen extends StatefulWidget {
   const ConversationsScreen({super.key});
 
@@ -67,11 +68,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
         elevation: 0,
         backgroundColor: AppColors.surface,
         surfaceTintColor: AppColors.surface,
-        leading: IconButton(
-          onPressed: () => Navigator.pop(context),
-          tooltip: l10n.back,
-          icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
-        ),
+        leading: const AppBackButton(),
         title: Text(l10n.chat),
         actions: [
           IconButton(

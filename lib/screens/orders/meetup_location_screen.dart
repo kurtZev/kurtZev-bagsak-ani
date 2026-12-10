@@ -11,6 +11,7 @@ import '../../widgets/map/location_picker_map.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 
 /// Buyer: "Ready for Meet-Up". Finds the buyer on the map, lets them nudge
 /// the pin to the exact meeting spot, and confirms it to the seller.
@@ -211,11 +212,7 @@ class _MeetupLocationScreenState extends State<MeetupLocationScreen> {
       ),
       child: Row(
         children: [
-          IconButton(
-            onPressed: () => Navigator.maybePop(context),
-            tooltip: l10n.back,
-            icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
-          ),
+          const AppBackButton(),
           Expanded(
             child: Text(
               l10n.meetUpLocation,
@@ -490,11 +487,7 @@ class _BuyerLiveLocationScreenState extends State<BuyerLiveLocationScreen>
                   ),
                   child: Row(
                     children: [
-                      IconButton(
-                        onPressed: () => Navigator.maybePop(context),
-                        tooltip: l10n.back,
-                        icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
-                      ),
+                      const AppBackButton(),
                       Expanded(
                         child: Text(
                           l10n.buyerLocation,

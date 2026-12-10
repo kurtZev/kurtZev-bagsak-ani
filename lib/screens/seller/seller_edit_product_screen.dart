@@ -24,6 +24,7 @@ import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/dates.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// SELLER EDIT / ADD PRODUCT SCREEN
 class SellerEditProductScreen extends StatefulWidget {
   final Product? product;
@@ -1026,11 +1027,7 @@ class _SellerEditProductScreenState extends State<SellerEditProductScreen> {
       padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.xs, AppSpace.lg, AppSpace.xs),
       child: Row(
         children: [
-          IconButton(
-            icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen),
-            tooltip: l10n.back,
-            onPressed: _handleBack,
-          ),
+          AppBackButton(onPressed: _handleBack),
 
           // Flexible so the title shrinks/ellipsizes on narrow phones and with
           // large accessibility text instead of overflowing the header row.

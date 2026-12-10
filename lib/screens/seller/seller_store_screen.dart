@@ -23,6 +23,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// Seller store management — "My Store".
 ///
 /// A BagsakAni store is the seller's own profile, so this screen reads and
@@ -477,16 +478,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
       ),
       child: Row(
         children: [
-          IconButton(
-            tooltip: l10n.back,
-            onPressed: _isSaving ? null : () => Navigator.maybePop(context),
-            splashRadius: 22,
-            icon: Icon(
-              Icons.arrow_back_rounded,
-              color: AppColors.primaryGreen,
-              size: 20,
-            ),
-          ),
+          AppBackButton(enabled: !_isSaving),
           const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Text(

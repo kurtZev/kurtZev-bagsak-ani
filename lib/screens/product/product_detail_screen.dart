@@ -33,6 +33,7 @@ import '../../utils/peso.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class ProductDetailScreen extends StatefulWidget {
   final int? productId;
   final int? sellerId;
@@ -655,15 +656,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                   child: Row(
                     children: [
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        tooltip: l10n.back,
-                        icon: Icon(
-                          Icons.arrow_back_rounded,
-                          size: 26,
-                          color: AppColors.primaryGreen,
-                        ),
-                      ),
+                      const AppBackButton(),
 
                       const SizedBox(width: AppSpace.xs),
 

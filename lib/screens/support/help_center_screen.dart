@@ -5,6 +5,7 @@ import '../../widgets/contact_row.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class HelpCenterScreen extends StatefulWidget {
   const HelpCenterScreen({super.key});
 
@@ -75,15 +76,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
                   child: Row(
                     children: [
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        icon: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.primaryGreen,
-                          size: 26,
-                        ),
-                        tooltip: l10n.back,
-                      ),
+                      const AppBackButton(),
 
                       const SizedBox(width: AppSpace.xxs),
 

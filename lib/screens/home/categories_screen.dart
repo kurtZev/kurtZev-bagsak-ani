@@ -17,6 +17,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class CategoriesScreen extends StatefulWidget {
   final VoidCallback? onBack;
 
@@ -219,21 +220,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           padding: const EdgeInsets.only(top: AppSpace.sm, bottom: AppSpace.md),
           child: Row(
             children: [
-              IconButton(
-                onPressed: () {
+              AppBackButton(onPressed: () {
                   if (widget.onBack != null) {
                     widget.onBack!();
                   } else {
                     Navigator.maybePop(context);
                   }
-                },
-                tooltip: l10n.back,
-                icon: Icon(
-                  Icons.arrow_back_rounded,
-                  color: AppColors.primaryGreen,
-                  size: 26,
-                ),
-              ),
+                }),
 
               Expanded(
                 child: Text(

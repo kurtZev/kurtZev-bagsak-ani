@@ -7,6 +7,7 @@ import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// Read-only map viewer, shared by every "View on Map" button in the app:
 ///
 ///  * the buyer looking at a farm from the product / shop screen,
@@ -122,15 +123,7 @@ class LocationMapViewScreen extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconButton(
-            onPressed: () => Navigator.maybePop(context),
-            tooltip: l10n.back,
-            icon: Icon(
-              Icons.arrow_back_rounded,
-              color: AppColors.primaryGreen,
-              size: 26,
-            ),
-          ),
+          const AppBackButton(),
           const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Text(

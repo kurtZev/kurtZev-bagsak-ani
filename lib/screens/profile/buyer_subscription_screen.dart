@@ -11,6 +11,7 @@ import 'buyer_subscription_payment_screen.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// ============================================================================
 /// BUYER SUBSCRIPTION SCREEN
 ///
@@ -195,11 +196,7 @@ class _BuyerSubscriptionScreenState extends State<BuyerSubscriptionScreen> {
       child: Row(
         children: [
           const SizedBox(width: AppSpace.xs),
-          IconButton(
-            onPressed: () => Navigator.of(context).pop(),
-            tooltip: l10n.back,
-            icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
-          ),
+          const AppBackButton(),
           const SizedBox(width: AppSpace.xs),
           Expanded(
             child: Text(

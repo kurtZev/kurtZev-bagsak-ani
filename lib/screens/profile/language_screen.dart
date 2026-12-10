@@ -4,6 +4,7 @@ import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 
 /// Settings → Language: English, Filipino or Hiligaynon.
 ///
@@ -50,11 +51,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
                       padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                       child: Row(
                         children: [
-                          IconButton(
-                            onPressed: () => Navigator.maybePop(context),
-                            icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
-                            tooltip: l10n.back,
-                          ),
+                          const AppBackButton(),
                           const SizedBox(width: AppSpace.xxs),
                           Expanded(
                             child: Text(

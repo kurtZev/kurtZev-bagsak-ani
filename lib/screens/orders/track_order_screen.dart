@@ -13,6 +13,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/widgets/confirm_dialog.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class TrackOrderScreen extends StatefulWidget {
   const TrackOrderScreen({super.key, this.order});
 
@@ -201,17 +202,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      leading: IconButton(
-        onPressed: () {
-          Navigator.of(context).maybePop();
-        },
-        tooltip: l10n.back,
-        icon: Icon(
-          Icons.arrow_back_rounded,
-          color: AppColors.primaryGreen,
-          size: 26,
-        ),
-      ),
+      leading: const AppBackButton(),
       title: Text(
         l10n.trackOrder,
         style: context.text.titleLarge,

@@ -9,6 +9,7 @@ import 'follow_widgets.dart';
 import 'skeleton/skeleton.dart';
 import 'skeleton/skeleton_layouts.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import 'app_back_button.dart';
 
 /// Text and icons drawn over the banner photo, on a dark scrim. The banner is
 /// a photo in both themes, so this is the dark palette's text color either way.
@@ -440,13 +441,7 @@ class _BannerBackButton extends StatelessWidget {
       color: AppColors.shadow.withValues(alpha: 0.45),
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
-      child: IconButton(
-        tooltip: l10n.back,
-        iconSize: 26,
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-        icon: Icon(Icons.arrow_back_rounded, color: _onBanner),
-        onPressed: onPressed,
-      ),
+      child: AppBackButton(onPressed: onPressed, color: _onBanner),
     );
   }
 }

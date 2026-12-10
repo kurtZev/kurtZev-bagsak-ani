@@ -6,6 +6,7 @@ import '../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import 'app_back_button.dart';
 /// The small `PRO` chip used beside locked navigation entries.
 ///
 /// Kept deliberately plain and used sparingly — one badge per locked entry,
@@ -281,16 +282,7 @@ class ProFeatureGuard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconButton(
-            tooltip: l10n.back,
-            onPressed: () => Navigator.maybePop(context),
-            splashRadius: 22,
-            icon: Icon(
-              Icons.arrow_back_rounded,
-              color: AppColors.primaryGreen,
-              size: 20,
-            ),
-          ),
+          const AppBackButton(),
           const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Text(

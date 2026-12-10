@@ -17,6 +17,7 @@ import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/dates.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// ---------------------------------------------------------------------------
 /// STATUS
 /// The order's stored backend status ("TO_SHIP", ...). Labels and stepper
@@ -396,11 +397,7 @@ class _AppBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.md, AppSpace.sm),
       child: Row(
         children: [
-          IconButton(
-            tooltip: l10n.back,
-            icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
-            onPressed: () => Navigator.maybePop(context),
-          ),
+          const AppBackButton(),
           Expanded(
             child: Text(
               l10n.orderDetails,

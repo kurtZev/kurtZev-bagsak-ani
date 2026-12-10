@@ -14,6 +14,7 @@ import '../../widgets/skeleton/skeleton.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 
 /// "How was your purchase?" — the buyer's post-transaction feedback form.
 ///
@@ -408,15 +409,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       ),
       child: Row(
         children: [
-          IconButton(
-            onPressed: _isSubmitting ? null : () => Navigator.pop(context),
-            tooltip: l10n.back,
-            icon: Icon(
-              Icons.arrow_back_rounded,
-              color: AppColors.brightAccent,
-              size: 28,
-            ),
-          ),
+          AppBackButton(enabled: !_isSubmitting),
           const SizedBox(width: AppSpace.sm),
           Flexible(
             child: Text(

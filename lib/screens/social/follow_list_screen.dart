@@ -17,6 +17,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import '../../widgets/state_view.dart';
 import '../product/seller_shop_screen.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 
 /// The people following an account, or the people it follows.
 ///
@@ -263,11 +264,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
       padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
       child: Row(
         children: [
-          IconButton(
-            onPressed: () => Navigator.pop(context),
-            tooltip: l10n.back,
-            icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
-          ),
+          const AppBackButton(),
           const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Column(

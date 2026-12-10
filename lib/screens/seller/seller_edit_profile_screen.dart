@@ -13,6 +13,7 @@ import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// ---------------------------------------------------------------------------
 /// EDIT PROFILE SCREEN
 /// Receives the current SellerProfile, lets the seller edit it, and:
@@ -235,11 +236,7 @@ class _SellerEditProfileScreenState extends State<SellerEditProfileScreen> {
               padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.lg, AppSpace.sm),
               child: Row(
                 children: [
-                  IconButton(
-                    tooltip: l10n.back,
-                    icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryText),
-                    onPressed: _cancel,
-                  ),
+                  AppBackButton(onPressed: _cancel),
                   Expanded(
                     child: Text(
                       l10n.editProfile2,

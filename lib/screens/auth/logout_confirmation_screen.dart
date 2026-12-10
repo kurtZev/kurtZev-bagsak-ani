@@ -8,6 +8,7 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class LogoutConfirmationScreen extends StatelessWidget {
   const LogoutConfirmationScreen({super.key});
 
@@ -32,18 +33,7 @@ class LogoutConfirmationScreen extends StatelessWidget {
 
                   child: Row(
                     children: [
-                      IconButton(
-                        tooltip: l10n.back,
-                        onPressed: () {
-                          Navigator.pop(context);
-                        },
-
-                        icon: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.primaryGreen,
-                          size: 19,
-                        ),
-                      ),
+                      const AppBackButton(),
 
                       Text(
                         l10n.logOut,

@@ -12,6 +12,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// Full "Buyer Reviews" list for one shop, with the rating breakdown on top
 /// and a star filter.
 class SellerReviewsScreen extends StatefulWidget {
@@ -124,11 +125,7 @@ class _SellerReviewsScreenState extends State<SellerReviewsScreen> {
       padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
       child: Row(
         children: [
-          IconButton(
-            onPressed: () => Navigator.pop(context),
-            tooltip: l10n.back,
-            icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
-          ),
+          const AppBackButton(),
           const SizedBox(width: AppSpace.xxs),
           Expanded(
             child: Column(

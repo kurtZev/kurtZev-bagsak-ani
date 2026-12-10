@@ -16,6 +16,7 @@ import 'security_screen.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
 import 'package:bagsak_ani/guides/guides.dart';
+import '../../widgets/app_back_button.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -38,15 +39,7 @@ class SettingsScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
-                      IconButton(
-                        onPressed: () => Navigator.maybePop(context),
-                        icon: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.primaryGreen,
-                          size: 26,
-                        ),
-                        tooltip: l10n.back,
-                      ),
+                      const AppBackButton(),
 
                       const SizedBox(width: AppSpace.xxs),
 

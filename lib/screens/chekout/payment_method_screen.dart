@@ -6,6 +6,7 @@ import '../../theme/app_colors.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class PaymentMethodScreen extends StatefulWidget {
   final String? selectedPlan;
   final double? price;
@@ -55,15 +56,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                   const SizedBox(width: AppSpace.xs),
 
                   // Back button
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    tooltip: l10n.back,
-                    icon: Icon(
-                      Icons.arrow_back_rounded,
-                      size: 26,
-                      color: AppColors.primaryGreen,
-                    ),
-                  ),
+                  const AppBackButton(),
 
                   const SizedBox(width: AppSpace.xs),
 

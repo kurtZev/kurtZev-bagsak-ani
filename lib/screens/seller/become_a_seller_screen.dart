@@ -6,6 +6,7 @@ import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class BecomeASellerScreen extends StatelessWidget {
   const BecomeASellerScreen({super.key});
 
@@ -43,20 +44,7 @@ class BecomeASellerScreen extends StatelessWidget {
 
                     child: Row(
                       children: [
-                        IconButton(
-                          tooltip: l10n.back,
-                          onPressed: () {
-                            Navigator.pop(context);
-                          },
-
-                          padding: EdgeInsets.zero,
-
-                          icon: Icon(
-                            Icons.arrow_back_rounded,
-                            color: AppColors.primaryGreen,
-                            size: 22,
-                          ),
-                        ),
+                        const AppBackButton(),
 
                         const SizedBox(width: AppSpace.sm),
 

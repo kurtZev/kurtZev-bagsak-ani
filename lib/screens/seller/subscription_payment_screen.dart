@@ -12,6 +12,7 @@ import '../../widgets/gcash_account_card.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// ============================================================================
 /// PRO / PREMIUM GCASH PAYMENT
 ///
@@ -324,11 +325,7 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
                     child: Row(
                       children: [
                         const SizedBox(width: AppSpace.xs),
-                        IconButton(
-                          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-                          tooltip: l10n.back,
-                          icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
-                        ),
+                        AppBackButton(enabled: !_isSubmitting),
                         const SizedBox(width: AppSpace.xs),
                         Flexible(
                           child: Text(

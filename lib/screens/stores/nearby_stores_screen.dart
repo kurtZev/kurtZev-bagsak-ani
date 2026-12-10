@@ -22,6 +22,7 @@ import '../../widgets/motion.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 // BagsakAni palette — the same greens, surfaces and text colours as the Home
 // screen, so the Map reads as part of the app rather than a separate theme.
 
@@ -735,15 +736,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
         child: Row(
           children: [
             if (canGoBack)
-              IconButton(
-                tooltip: l10n.back,
-                onPressed: () => Navigator.maybePop(context),
-                icon: Icon(
-                  Icons.arrow_back_rounded,
-                  size: 26,
-                  color: AppColors.primaryGreen,
-                ),
-              ),
+              const AppBackButton(),
             Padding(
               padding: EdgeInsets.only(left: canGoBack ? 0 : AppSpace.lg, right: AppSpace.sm),
               child: Icon(

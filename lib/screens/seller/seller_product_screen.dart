@@ -21,6 +21,7 @@ import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/utils/dates.dart';
 import 'package:bagsak_ani/widgets/confirm_dialog.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// ============================================================================
 /// SELLER PRODUCT SCREEN
 /// ============================================================================
@@ -281,11 +282,7 @@ class _SellerProductScreenState extends State<SellerProductScreen> {
                   padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.lg, AppSpace.xs),
                   child: Row(
                     children: [
-                      IconButton(
-                        tooltip: l10n.back,
-                        icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
-                        onPressed: () => Navigator.maybePop(context),
-                      ),
+                      const AppBackButton(),
                       SizedBox(width: AppSpace.xs),
                       Expanded(
                         child: Text(

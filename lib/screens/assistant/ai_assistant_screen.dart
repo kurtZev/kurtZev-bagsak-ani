@@ -15,6 +15,7 @@ import '../orders/order_details_screen.dart';
 import '../product/product_detail_screen.dart';
 import '../product/seller_shop_screen.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 
 /// Questions offered on the welcome screen. Seller Mode gets store questions.
 List<String> get kBuyerSuggestions => [
@@ -234,11 +235,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         titleSpacing: 0,
         title: Row(
           children: [
-            IconButton(
-              onPressed: () => Navigator.maybePop(context),
-              tooltip: l10n.back,
-              icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
-            ),
+            const AppBackButton(),
             const AnitaAvatar(circular: true, size: 44, semanticLabel: 'Anita'),
             const SizedBox(width: AppSpace.md),
             Expanded(

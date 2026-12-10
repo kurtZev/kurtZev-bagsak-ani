@@ -12,6 +12,7 @@ import 'selfie_capture_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../../widgets/app_back_button.dart';
 /// Opens the camera or gallery for a verification photo. [selfie] asks for
 /// the front camera.
 typedef VerificationPhotoPicker = Future<PickedImage?> Function(
@@ -100,11 +101,7 @@ class VerificationScaffold extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
-                      IconButton(
-                        tooltip: l10n.back,
-                        icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
-                        onPressed: () => Navigator.maybePop(context),
-                      ),
+                      const AppBackButton(),
                       Expanded(
                         child: Text(
                           title,

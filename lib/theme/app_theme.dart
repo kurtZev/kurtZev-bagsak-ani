@@ -113,6 +113,11 @@ class AppTheme {
 
       iconTheme: IconThemeData(color: softText),
 
+      // Automatic AppBar back buttons draw the same arrow as AppBackButton.
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const Icon(Icons.arrow_back_rounded),
+      ),
+
       appBarTheme: AppBarTheme(
         centerTitle: true,
         elevation: 0,

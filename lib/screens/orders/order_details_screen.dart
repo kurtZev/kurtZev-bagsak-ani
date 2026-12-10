@@ -26,6 +26,7 @@ import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/utils/dates.dart';
 import 'package:bagsak_ani/widgets/confirm_dialog.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class OrderDetailsScreen extends StatefulWidget {
   final Order order;
 
@@ -288,15 +289,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                   ),
                   child: Row(
                     children: [
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        tooltip: l10n.back,
-                        icon: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.primaryGreen,
-                          size: 26,
-                        ),
-                      ),
+                      const AppBackButton(),
                       Expanded(
                         child: Text(
                           l10n.orderDetails,

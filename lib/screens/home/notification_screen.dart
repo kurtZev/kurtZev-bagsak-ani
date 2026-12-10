@@ -10,6 +10,7 @@ import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
 
@@ -69,15 +70,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
               padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.sm, AppSpace.sm),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.maybePop(context),
-                    tooltip: l10n.back,
-                    icon: Icon(
-                      Icons.arrow_back_rounded,
-                      color: AppColors.primaryGreen,
-                      size: 26,
-                    ),
-                  ),
+                  const AppBackButton(),
                   Expanded(
                     child: Text(
                       l10n.notifications,

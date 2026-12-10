@@ -11,6 +11,7 @@ import '../../widgets/skeleton/skeleton_layouts.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// Every review the signed-in buyer has written.
 class MyReviewsScreen extends StatefulWidget {
   const MyReviewsScreen({super.key});
@@ -79,15 +80,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
                   padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        tooltip: l10n.back,
-                        icon: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.primaryGreen,
-                          size: 26,
-                        ),
-                      ),
+                      const AppBackButton(),
                       const SizedBox(width: AppSpace.xxs),
                       Text(
                         l10n.myReviews,

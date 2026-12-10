@@ -7,6 +7,7 @@ import 'delete_account_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// Policy dates live in [AppInfo].
 String get _effectiveDate => AppInfo.policiesEffectiveDate;
 String get _lastUpdated => AppInfo.policiesLastUpdated;
@@ -75,15 +76,7 @@ class _PoliciesScreenState extends State<PoliciesScreen> {
                   padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
-                      IconButton(
-                        onPressed: () => Navigator.maybePop(context),
-                        icon: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.primaryGreen,
-                          size: 26,
-                        ),
-                        tooltip: l10n.back,
-                      ),
+                      const AppBackButton(),
 
                       const SizedBox(width: AppSpace.xxs),
 

@@ -11,6 +11,7 @@ import 'policies_screen.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 /// Settings -> Delete account. Explains what is deleted and what is kept,
 /// then deletes the account on the server (accounts.deletion) after the user
 /// re-enters their password, ticks the confirmation and confirms once more.
@@ -150,11 +151,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                   padding: const EdgeInsets.fromLTRB(AppSpace.xs, AppSpace.sm, AppSpace.lg, AppSpace.sm),
                   child: Row(
                     children: [
-                      IconButton(
-                        onPressed: () => Navigator.maybePop(context),
-                        icon: Icon(Icons.arrow_back_rounded, color: AppColors.primaryGreen, size: 26),
-                        tooltip: l10n.back,
-                      ),
+                      const AppBackButton(),
                       const SizedBox(width: AppSpace.xxs),
                       Expanded(
                         child: Text(

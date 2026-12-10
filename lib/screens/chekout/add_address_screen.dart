@@ -6,6 +6,7 @@ import '../../theme/app_colors.dart';
 
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class AddAddressScreen extends StatefulWidget {
   const AddAddressScreen({super.key});
 
@@ -109,15 +110,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                   padding: const EdgeInsets.fromLTRB(AppSpace.sm, AppSpace.sm, AppSpace.sm, AppSpace.sm),
                   child: Row(
                     children: [
-                      IconButton(
-                        onPressed: () => Navigator.maybePop(context),
-                        tooltip: l10n.back,
-                        icon: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.primaryGreen,
-                          size: 26,
-                        ),
-                      ),
+                      const AppBackButton(),
                       Expanded(
                         child: Text(
                           l10n.addAddress,

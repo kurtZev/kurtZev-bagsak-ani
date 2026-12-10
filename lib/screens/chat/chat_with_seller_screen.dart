@@ -17,6 +17,7 @@ import '../../widgets/motion.dart';
 import 'package:bagsak_ani/theme/app_tokens.dart';
 import 'package:bagsak_ani/widgets/state_view.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
+import '../../widgets/app_back_button.dart';
 class ChatWithSellerScreen extends StatefulWidget {
   final int? conversationId;
   /// User id of the other participant. Works in both directions, so a seller
@@ -114,11 +115,7 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
         appBar: AppBar(
           elevation: 0,
           backgroundColor: AppColors.surface,
-          leading: IconButton(
-            onPressed: () => Navigator.pop(context),
-            tooltip: l10n.back,
-            icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
-          ),
+          leading: const AppBackButton(),
           title: Text(
             _sellerName,
             style: context.text.titleLarge,
@@ -134,11 +131,7 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
         appBar: AppBar(
           elevation: 0,
           backgroundColor: AppColors.surface,
-          leading: IconButton(
-            onPressed: () => Navigator.pop(context),
-            tooltip: l10n.back,
-            icon: Icon(Icons.arrow_back_rounded, size: 26, color: AppColors.primaryGreen),
-          ),
+          leading: const AppBackButton(),
           title: Text(_sellerName),
         ),
         body: Center(
@@ -462,17 +455,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         title: Row(
           children: [
             // Back button
-            IconButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              tooltip: l10n.back,
-              icon: Icon(
-                Icons.arrow_back_rounded,
-                size: 26,
-                color: AppColors.primaryGreen,
-              ),
-            ),
+            const AppBackButton(),
 
             // Seller profile
             _SellerAvatar(imageUrl: widget.sellerImage),
