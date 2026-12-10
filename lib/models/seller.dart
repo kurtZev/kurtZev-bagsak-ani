@@ -206,7 +206,9 @@ class Seller {
       shopName: json['shop_name']?.toString() ?? json['name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       phone: json['phone']?.toString() ?? '',
-      address: json['address']?.toString() ?? '',
+      // Buyers get only the pickup area (barangay, town); the full address
+      // is for the seller, staff and buyers with an order (owner 2026-12-10).
+      address: (json['address'] ?? json['pickup_area'])?.toString() ?? '',
       barangay: json['barangay']?.toString() ?? '',
       shopImage: json['shop_image']?.toString() ?? json['image']?.toString(),
       produceType: (json['produce_type'] ?? json['category'])?.toString() ?? '',
@@ -272,7 +274,9 @@ class SellerLocation {
           ? json['id'] as int
           : int.tryParse(json['id']?.toString() ?? '') ?? 0,
       shopName: json['shop_name']?.toString() ?? '',
-      address: json['address']?.toString() ?? '',
+      // Buyers get only the pickup area (barangay, town); the full address
+      // is for the seller, staff and buyers with an order (owner 2026-12-10).
+      address: (json['address'] ?? json['pickup_area'])?.toString() ?? '',
       point: GeoPoint.tryParse(json['latitude'], json['longitude']),
     );
   }

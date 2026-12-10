@@ -58,6 +58,7 @@ import 'package:bagsak_ani/widgets/section_header.dart';
 import 'package:bagsak_ani/utils/error_text.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
 import '../../widgets/start_home_button.dart';
+import '../../widgets/pickup_point_notice.dart';
 class SellerDashboardScreen extends StatefulWidget {
   const SellerDashboardScreen({super.key});
 
@@ -385,6 +386,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> with Guid
                                 _buildAgreementBanner(context),
 _buildWelcomeCard(context),
               const GuideOfferCard(role: 'farmer'),
+              // Once: "Check your pickup point" (owner 2026-12-10).
+              const PickupPointNotice(),
                                 const SizedBox(height: AppSpace.xl),
                                 _buildResponsiveStats(isDesktop: true),
                                 const SizedBox(height: AppSpace.xl),
@@ -466,6 +469,8 @@ _buildWelcomeCard(context),
                           _buildAgreementBanner(context),
 _buildWelcomeCard(context),
               const GuideOfferCard(role: 'farmer'),
+              // Once: "Check your pickup point" (owner 2026-12-10).
+              const PickupPointNotice(),
                           const SizedBox(height: AppSpace.xl),
                           _buildResponsiveStats(),
                           const SizedBox(height: AppSpace.lg),
@@ -520,6 +525,8 @@ _buildWelcomeCard(context),
               _buildAgreementBanner(context),
 _buildWelcomeCard(context),
               const GuideOfferCard(role: 'farmer'),
+              // Once: "Check your pickup point" (owner 2026-12-10).
+              const PickupPointNotice(),
               const SizedBox(height: AppSpace.md),
               // Listing a harvest is the main job, so it is one tap away
               // here, not only on the Products screen.

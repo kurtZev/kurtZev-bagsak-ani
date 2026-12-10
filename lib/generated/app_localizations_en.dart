@@ -48,7 +48,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aSellerSShopLocationIs =>
-      'A seller\'s shop location is shown to buyers. Sellers can remove their shop from the map.';
+      'A seller\'s pickup point is shown to buyers. Sellers can remove their shop from the map.';
 
   @override
   String get aSpecialCharacterEG => 'A special character (e.g. ! @ # \$ %)';
@@ -289,7 +289,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addYourStore => 'Add Your Store';
 
   @override
-  String get addYourStoreLocation => 'Add your store location';
+  String get addYourStoreLocation => 'Add your pickup point';
 
   @override
   String get addYourStoreSoBuyersCan =>
@@ -577,7 +577,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get approvedShopsWithASavedLocation =>
-      'Approved shops with a saved location appear on the buyers\' BagsakAni Map. This is your permanent shop location — it is separate from your buyer location and delivery addresses.';
+      'Your pickup point shows on the buyers\' BagsakAni Map once your shop is approved. Where buyers and riders collect your goods: a market stall, store, barangay hall or your farm gate. Choose a public place; don\'t pin your house.';
 
   @override
   String get april => 'April';
@@ -1352,7 +1352,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmNewPassword2 => 'Confirm new password';
 
   @override
-  String get confirmShopLocation => 'Confirm Shop Location';
+  String get confirmShopLocation => 'Confirm pickup point';
 
   @override
   String get confirmStore => 'Confirm Store';
@@ -2123,7 +2123,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editReview => 'Edit review';
 
   @override
-  String get editShopLocation => 'Edit Shop Location';
+  String get editShopLocation => 'Change your pickup point';
 
   @override
   String get editShopProfile => 'Edit shop profile';
@@ -2226,7 +2226,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get enterFarmLocation => 'Enter farm location';
+  String get enterFarmLocation => 'Enter your pickup point';
 
   @override
   String get enterPhoneNumber => 'Enter phone number';
@@ -2476,13 +2476,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get farmContactInformation => 'Farm & Contact Information';
 
   @override
-  String get farmLocation => 'Farm location';
+  String get farmLocation => 'Pickup point';
 
   @override
-  String get farmLocation2 => 'Farm Location';
+  String get farmLocation2 => 'Pickup point';
 
   @override
-  String get farmLocationStoreAddress => 'Farm Location / Store Address';
+  String get farmLocationStoreAddress => 'Pickup point';
 
   @override
   String get farmName => 'Farm Name';
@@ -3382,13 +3382,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadingShop => 'Loading shop';
 
   @override
-  String get loadingShopLocation => 'Loading shop location';
+  String get loadingShopLocation => 'Loading pickup point';
 
   @override
   String get loadingStore => 'Loading store';
 
   @override
-  String get loadingStoreLocation => 'Loading store location';
+  String get loadingStoreLocation => 'Loading pickup point';
 
   @override
   String get loadingStores => 'Loading stores';
@@ -4070,7 +4070,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noSellerProfileYet => 'No seller profile yet';
 
   @override
-  String get noShopLocationSavedYet => 'No shop location saved yet.';
+  String get noShopLocationSavedYet => 'No pickup point saved yet.';
 
   @override
   String get noSpaceAtTheStartOr => 'No space at the start or end';
@@ -4081,7 +4081,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noStoreLocationSelectedYet => 'No store location selected yet.';
+  String get noStoreLocationSelectedYet => 'No pickup point chosen yet.';
 
   @override
   String get noStoresFound => 'No stores found';
@@ -5005,7 +5005,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pleaseSelectYourStoreLocationOn =>
-      'Please select your store location on the map first.';
+      'Please choose your pickup point on the map first.';
 
   @override
   String get pleaseSignInAgain => 'Please sign in again.';
@@ -5190,8 +5190,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get productLimitReached => 'Product Limit Reached';
 
   @override
-  String get productLocationWhereProduceIsAvailable =>
-      'Product Location (Where produce is available)';
+  String get productLocationWhereProduceIsAvailable => 'Pickup point';
 
   @override
   String get productName => 'Product Name';
@@ -5497,11 +5496,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get registerAsABagsakaniSellerFirst =>
-      'Register as a BagsakAni seller first, then add your store location so buyers can find you.';
+      'Register as a BagsakAni seller first, then add your pickup point so buyers can find you.';
 
   @override
   String get registerAsABagsakaniSellerFirst2 =>
-      'Register as a BagsakAni seller first, then set your shop location so buyers can find you.';
+      'Register as a BagsakAni seller first, then set your pickup point so buyers can find you.';
 
   @override
   String get registerAsSeller => 'Register as Seller';
@@ -5764,10 +5763,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveChanges => 'Save Changes';
 
   @override
-  String get saveShopLocation => 'Save Shop Location';
+  String get saveShopLocation => 'Save pickup point';
 
   @override
-  String get saveStoreLocation => 'Save Store Location';
+  String get saveStoreLocation => 'Save pickup point';
 
   @override
   String get saveYourGcashReceipt => 'Save your GCash receipt.';
@@ -5948,7 +5947,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectProduceType => 'Select produce type';
 
   @override
-  String get selectStoreLocation => 'Select Store Location';
+  String get selectStoreLocation => 'Choose your pickup point';
 
   @override
   String get selectTheCategoryThatBestDescribes =>
@@ -6162,7 +6161,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setOfferExpiryDateOptional => 'Set offer expiry date (optional)';
 
   @override
-  String get setShopLocation => 'Set Shop Location';
+  String get setShopLocation => 'Set your pickup point';
 
   @override
   String get setTheExpectedHarvestDateFor =>
@@ -6170,7 +6169,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setWhereYourProduceIsTap =>
-      'Set where your produce is: tap \"Use Current Location\" or choose your town.';
+      'Set your pickup point: tap \"Use Current Location\" at the place, or choose your town.';
 
   @override
   String get setYourOwnPricesAndSell =>
@@ -6204,20 +6203,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shopAddress => 'Shop Address *';
 
   @override
-  String get shopLocation => 'Shop Location';
+  String get shopLocation => 'Pickup point';
 
   @override
-  String get shopLocationMap => 'Shop Location Map';
+  String get shopLocationMap => 'Pickup point map';
 
   @override
-  String get shopLocationMap2 => 'Shop location map';
+  String get shopLocationMap2 => 'Pickup point map';
 
   @override
-  String get shopLocationNotSet => 'Shop location not set';
+  String get shopLocationNotSet => 'Pickup point not set';
 
   @override
   String get shopLocationSavedBuyersCanNow =>
-      'Shop location saved. Buyers can now find your shop on the map.';
+      'Pickup point saved. Buyers can now find it on the map.';
 
   @override
   String get shopName => 'Shop Name';
@@ -6468,7 +6467,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storeInformation => 'Store Information';
 
   @override
-  String get storeLocation => 'Store Location';
+  String get storeLocation => 'Pickup point';
 
   @override
   String get storeLocations => 'Store Locations';
@@ -6966,7 +6965,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get theServerDidNotConfirmYour3 =>
-      'The server did not confirm your farm location. Please try again.';
+      'The server did not confirm your pickup point. Please try again.';
 
   @override
   String get theServerDidNotConfirmYour4 =>
@@ -6982,11 +6981,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get theServerDidNotConfirmYour7 =>
-      'The server did not confirm your shop location. Please try again.';
+      'The server did not confirm your pickup point. Please try again.';
 
   @override
   String get theServerDidNotSaveYour =>
-      'The server did not save your shop location. Please try again.';
+      'The server did not save your pickup point. Please try again.';
 
   @override
   String get theServerIsNotRespondingRight =>
@@ -7561,7 +7560,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usedToNotifyClosestBuyersFirst =>
-      'Used to notify closest buyers first. This is where your produce can be picked up or dispatched from.';
+      'Where buyers and riders collect your goods: a market stall, store, barangay hall or your farm gate. Choose a public place; don\'t pin your house.';
 
   @override
   String get usingGpsLocation => 'Using GPS Location';
@@ -8344,7 +8343,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yourSessionExpiredPleaseLogIn4 =>
-      'Your session expired. Please log in again to manage your shop location.';
+      'Your session expired. Please log in again to manage your pickup point.';
 
   @override
   String get yourSessionHasExpiredPleaseLog =>
@@ -8363,15 +8362,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yourShopIsNotOnThe =>
-      'Your shop is not on the map yet. Set your shop location so buyers can find you.';
+      'Your pickup point is not on the map yet. Set it so buyers can find you.';
 
   @override
   String get yourShopLocationIsSavedTo =>
-      'Your shop location is saved to your seller profile and shown to buyers on the BagsakAni Map. It is separate from your buyer location and delivery addresses.';
+      'Buyers and riders see your pickup point on the BagsakAni Map. Where buyers and riders collect your goods: a market stall, store, barangay hall or your farm gate. Choose a public place; don\'t pin your house.';
 
   @override
   String yourShopLocationWasNotSaved(Object? message) {
-    return 'Your shop location was not saved. $message';
+    return 'Your pickup point was not saved. $message';
   }
 
   @override
@@ -10310,4 +10309,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addStepExtras => '4. More options (you can skip these)';
+
+  @override
+  String get pickupPointHelp =>
+      'Where buyers and riders collect your goods: a market stall, store, barangay hall or your farm gate. Choose a public place; don\'t pin your house.';
+
+  @override
+  String get pickupNoticeTitle =>
+      'Check your pickup point: buyers see this pin';
+
+  @override
+  String get pickupNoticeBody =>
+      'Choose a public place like a market stall, store, barangay hall or your farm gate. If you pinned your house, move it.';
+
+  @override
+  String get pickupNoticeButton => 'Check on the map';
+
+  @override
+  String pickupAreaLabel(String area) {
+    return 'Pickup point: $area';
+  }
 }

@@ -163,7 +163,7 @@ abstract class AppLocalizations {
   /// No description provided for @aSellerSShopLocationIs.
   ///
   /// In en, this message translates to:
-  /// **'A seller\'s shop location is shown to buyers. Sellers can remove their shop from the map.'**
+  /// **'A seller\'s pickup point is shown to buyers. Sellers can remove their shop from the map.'**
   String get aSellerSShopLocationIs;
 
   /// No description provided for @aSpecialCharacterEG.
@@ -577,7 +577,7 @@ abstract class AppLocalizations {
   /// No description provided for @addYourStoreLocation.
   ///
   /// In en, this message translates to:
-  /// **'Add your store location'**
+  /// **'Add your pickup point'**
   String get addYourStoreLocation;
 
   /// No description provided for @addYourStoreSoBuyersCan.
@@ -1045,7 +1045,7 @@ abstract class AppLocalizations {
   /// No description provided for @approvedShopsWithASavedLocation.
   ///
   /// In en, this message translates to:
-  /// **'Approved shops with a saved location appear on the buyers\' BagsakAni Map. This is your permanent shop location — it is separate from your buyer location and delivery addresses.'**
+  /// **'Your pickup point shows on the buyers\' BagsakAni Map once your shop is approved. Where buyers and riders collect your goods: a market stall, store, barangay hall or your farm gate. Choose a public place; don\'t pin your house.'**
   String get approvedShopsWithASavedLocation;
 
   /// No description provided for @april.
@@ -2385,7 +2385,7 @@ abstract class AppLocalizations {
   /// No description provided for @confirmShopLocation.
   ///
   /// In en, this message translates to:
-  /// **'Confirm Shop Location'**
+  /// **'Confirm pickup point'**
   String get confirmShopLocation;
 
   /// No description provided for @confirmStore.
@@ -3729,7 +3729,7 @@ abstract class AppLocalizations {
   /// No description provided for @editShopLocation.
   ///
   /// In en, this message translates to:
-  /// **'Edit Shop Location'**
+  /// **'Change your pickup point'**
   String get editShopLocation;
 
   /// No description provided for @editShopProfile.
@@ -3903,7 +3903,7 @@ abstract class AppLocalizations {
   /// No description provided for @enterFarmLocation.
   ///
   /// In en, this message translates to:
-  /// **'Enter farm location'**
+  /// **'Enter your pickup point'**
   String get enterFarmLocation;
 
   /// No description provided for @enterPhoneNumber.
@@ -4317,19 +4317,19 @@ abstract class AppLocalizations {
   /// No description provided for @farmLocation.
   ///
   /// In en, this message translates to:
-  /// **'Farm location'**
+  /// **'Pickup point'**
   String get farmLocation;
 
   /// No description provided for @farmLocation2.
   ///
   /// In en, this message translates to:
-  /// **'Farm Location'**
+  /// **'Pickup point'**
   String get farmLocation2;
 
   /// No description provided for @farmLocationStoreAddress.
   ///
   /// In en, this message translates to:
-  /// **'Farm Location / Store Address'**
+  /// **'Pickup point'**
   String get farmLocationStoreAddress;
 
   /// No description provided for @farmName.
@@ -5839,7 +5839,7 @@ abstract class AppLocalizations {
   /// No description provided for @loadingShopLocation.
   ///
   /// In en, this message translates to:
-  /// **'Loading shop location'**
+  /// **'Loading pickup point'**
   String get loadingShopLocation;
 
   /// No description provided for @loadingStore.
@@ -5851,7 +5851,7 @@ abstract class AppLocalizations {
   /// No description provided for @loadingStoreLocation.
   ///
   /// In en, this message translates to:
-  /// **'Loading store location'**
+  /// **'Loading pickup point'**
   String get loadingStoreLocation;
 
   /// No description provided for @loadingStores.
@@ -7057,7 +7057,7 @@ abstract class AppLocalizations {
   /// No description provided for @noShopLocationSavedYet.
   ///
   /// In en, this message translates to:
-  /// **'No shop location saved yet.'**
+  /// **'No pickup point saved yet.'**
   String get noShopLocationSavedYet;
 
   /// No description provided for @noSpaceAtTheStartOr.
@@ -7075,7 +7075,7 @@ abstract class AppLocalizations {
   /// No description provided for @noStoreLocationSelectedYet.
   ///
   /// In en, this message translates to:
-  /// **'No store location selected yet.'**
+  /// **'No pickup point chosen yet.'**
   String get noStoreLocationSelectedYet;
 
   /// No description provided for @noStoresFound.
@@ -8587,7 +8587,7 @@ abstract class AppLocalizations {
   /// No description provided for @pleaseSelectYourStoreLocationOn.
   ///
   /// In en, this message translates to:
-  /// **'Please select your store location on the map first.'**
+  /// **'Please choose your pickup point on the map first.'**
   String get pleaseSelectYourStoreLocationOn;
 
   /// No description provided for @pleaseSignInAgain.
@@ -8909,7 +8909,7 @@ abstract class AppLocalizations {
   /// No description provided for @productLocationWhereProduceIsAvailable.
   ///
   /// In en, this message translates to:
-  /// **'Product Location (Where produce is available)'**
+  /// **'Pickup point'**
   String get productLocationWhereProduceIsAvailable;
 
   /// No description provided for @productName.
@@ -9401,13 +9401,13 @@ abstract class AppLocalizations {
   /// No description provided for @registerAsABagsakaniSellerFirst.
   ///
   /// In en, this message translates to:
-  /// **'Register as a BagsakAni seller first, then add your store location so buyers can find you.'**
+  /// **'Register as a BagsakAni seller first, then add your pickup point so buyers can find you.'**
   String get registerAsABagsakaniSellerFirst;
 
   /// No description provided for @registerAsABagsakaniSellerFirst2.
   ///
   /// In en, this message translates to:
-  /// **'Register as a BagsakAni seller first, then set your shop location so buyers can find you.'**
+  /// **'Register as a BagsakAni seller first, then set your pickup point so buyers can find you.'**
   String get registerAsABagsakaniSellerFirst2;
 
   /// No description provided for @registerAsSeller.
@@ -9869,13 +9869,13 @@ abstract class AppLocalizations {
   /// No description provided for @saveShopLocation.
   ///
   /// In en, this message translates to:
-  /// **'Save Shop Location'**
+  /// **'Save pickup point'**
   String get saveShopLocation;
 
   /// No description provided for @saveStoreLocation.
   ///
   /// In en, this message translates to:
-  /// **'Save Store Location'**
+  /// **'Save pickup point'**
   String get saveStoreLocation;
 
   /// No description provided for @saveYourGcashReceipt.
@@ -10199,7 +10199,7 @@ abstract class AppLocalizations {
   /// No description provided for @selectStoreLocation.
   ///
   /// In en, this message translates to:
-  /// **'Select Store Location'**
+  /// **'Choose your pickup point'**
   String get selectStoreLocation;
 
   /// No description provided for @selectTheCategoryThatBestDescribes.
@@ -10565,7 +10565,7 @@ abstract class AppLocalizations {
   /// No description provided for @setShopLocation.
   ///
   /// In en, this message translates to:
-  /// **'Set Shop Location'**
+  /// **'Set your pickup point'**
   String get setShopLocation;
 
   /// No description provided for @setTheExpectedHarvestDateFor.
@@ -10577,7 +10577,7 @@ abstract class AppLocalizations {
   /// No description provided for @setWhereYourProduceIsTap.
   ///
   /// In en, this message translates to:
-  /// **'Set where your produce is: tap \"Use Current Location\" or choose your town.'**
+  /// **'Set your pickup point: tap \"Use Current Location\" at the place, or choose your town.'**
   String get setWhereYourProduceIsTap;
 
   /// No description provided for @setYourOwnPricesAndSell.
@@ -10637,31 +10637,31 @@ abstract class AppLocalizations {
   /// No description provided for @shopLocation.
   ///
   /// In en, this message translates to:
-  /// **'Shop Location'**
+  /// **'Pickup point'**
   String get shopLocation;
 
   /// No description provided for @shopLocationMap.
   ///
   /// In en, this message translates to:
-  /// **'Shop Location Map'**
+  /// **'Pickup point map'**
   String get shopLocationMap;
 
   /// No description provided for @shopLocationMap2.
   ///
   /// In en, this message translates to:
-  /// **'Shop location map'**
+  /// **'Pickup point map'**
   String get shopLocationMap2;
 
   /// No description provided for @shopLocationNotSet.
   ///
   /// In en, this message translates to:
-  /// **'Shop location not set'**
+  /// **'Pickup point not set'**
   String get shopLocationNotSet;
 
   /// No description provided for @shopLocationSavedBuyersCanNow.
   ///
   /// In en, this message translates to:
-  /// **'Shop location saved. Buyers can now find your shop on the map.'**
+  /// **'Pickup point saved. Buyers can now find it on the map.'**
   String get shopLocationSavedBuyersCanNow;
 
   /// No description provided for @shopName.
@@ -11093,7 +11093,7 @@ abstract class AppLocalizations {
   /// No description provided for @storeLocation.
   ///
   /// In en, this message translates to:
-  /// **'Store Location'**
+  /// **'Pickup point'**
   String get storeLocation;
 
   /// No description provided for @storeLocations.
@@ -11885,7 +11885,7 @@ abstract class AppLocalizations {
   /// No description provided for @theServerDidNotConfirmYour3.
   ///
   /// In en, this message translates to:
-  /// **'The server did not confirm your farm location. Please try again.'**
+  /// **'The server did not confirm your pickup point. Please try again.'**
   String get theServerDidNotConfirmYour3;
 
   /// No description provided for @theServerDidNotConfirmYour4.
@@ -11909,13 +11909,13 @@ abstract class AppLocalizations {
   /// No description provided for @theServerDidNotConfirmYour7.
   ///
   /// In en, this message translates to:
-  /// **'The server did not confirm your shop location. Please try again.'**
+  /// **'The server did not confirm your pickup point. Please try again.'**
   String get theServerDidNotConfirmYour7;
 
   /// No description provided for @theServerDidNotSaveYour.
   ///
   /// In en, this message translates to:
-  /// **'The server did not save your shop location. Please try again.'**
+  /// **'The server did not save your pickup point. Please try again.'**
   String get theServerDidNotSaveYour;
 
   /// No description provided for @theServerIsNotRespondingRight.
@@ -12827,7 +12827,7 @@ abstract class AppLocalizations {
   /// No description provided for @usedToNotifyClosestBuyersFirst.
   ///
   /// In en, this message translates to:
-  /// **'Used to notify closest buyers first. This is where your produce can be picked up or dispatched from.'**
+  /// **'Where buyers and riders collect your goods: a market stall, store, barangay hall or your farm gate. Choose a public place; don\'t pin your house.'**
   String get usedToNotifyClosestBuyersFirst;
 
   /// No description provided for @usingGpsLocation.
@@ -14121,7 +14121,7 @@ abstract class AppLocalizations {
   /// No description provided for @yourSessionExpiredPleaseLogIn4.
   ///
   /// In en, this message translates to:
-  /// **'Your session expired. Please log in again to manage your shop location.'**
+  /// **'Your session expired. Please log in again to manage your pickup point.'**
   String get yourSessionExpiredPleaseLogIn4;
 
   /// No description provided for @yourSessionHasExpiredPleaseLog.
@@ -14151,19 +14151,19 @@ abstract class AppLocalizations {
   /// No description provided for @yourShopIsNotOnThe.
   ///
   /// In en, this message translates to:
-  /// **'Your shop is not on the map yet. Set your shop location so buyers can find you.'**
+  /// **'Your pickup point is not on the map yet. Set it so buyers can find you.'**
   String get yourShopIsNotOnThe;
 
   /// No description provided for @yourShopLocationIsSavedTo.
   ///
   /// In en, this message translates to:
-  /// **'Your shop location is saved to your seller profile and shown to buyers on the BagsakAni Map. It is separate from your buyer location and delivery addresses.'**
+  /// **'Buyers and riders see your pickup point on the BagsakAni Map. Where buyers and riders collect your goods: a market stall, store, barangay hall or your farm gate. Choose a public place; don\'t pin your house.'**
   String get yourShopLocationIsSavedTo;
 
   /// No description provided for @yourShopLocationWasNotSaved.
   ///
   /// In en, this message translates to:
-  /// **'Your shop location was not saved. {message}'**
+  /// **'Your pickup point was not saved. {message}'**
   String yourShopLocationWasNotSaved(Object? message);
 
   /// No description provided for @yourSignInEmailItCannot.
@@ -17392,6 +17392,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'4. More options (you can skip these)'**
   String get addStepExtras;
+
+  /// No description provided for @pickupPointHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Where buyers and riders collect your goods: a market stall, store, barangay hall or your farm gate. Choose a public place; don\'t pin your house.'**
+  String get pickupPointHelp;
+
+  /// No description provided for @pickupNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your pickup point: buyers see this pin'**
+  String get pickupNoticeTitle;
+
+  /// No description provided for @pickupNoticeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a public place like a market stall, store, barangay hall or your farm gate. If you pinned your house, move it.'**
+  String get pickupNoticeBody;
+
+  /// No description provided for @pickupNoticeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check on the map'**
+  String get pickupNoticeButton;
+
+  /// No description provided for @pickupAreaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup point: {area}'**
+  String pickupAreaLabel(String area);
 }
 
 class _AppLocalizationsDelegate

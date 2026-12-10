@@ -186,7 +186,8 @@ class NearbyStore {
       sellerName: json['seller_name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       category: (json['category'] ?? json['produce_type'])?.toString() ?? '',
-      address: json['address']?.toString() ?? '',
+      // The pickup area (barangay, town); the full address is not public.
+      address: (json['address'] ?? json['pickup_area'])?.toString() ?? '',
       barangay: json['barangay']?.toString() ?? '',
       point: point,
       contactNumber: (json['contact_number'] ?? json['phone'])?.toString() ?? '',

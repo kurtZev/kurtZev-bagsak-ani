@@ -448,11 +448,12 @@ class Product {
       final sellerMap = json['seller'] as Map<String, dynamic>;
       sId = sellerMap['id'] is int ? sellerMap['id'] : int.tryParse(sellerMap['id']?.toString() ?? '');
       sName = sellerMap['shop_name']?.toString() ?? sellerMap['name']?.toString() ?? '';
-      sLoc = sellerMap['address']?.toString() ?? '';
+      sLoc = (sellerMap['address'] ?? sellerMap['pickup_area'])?.toString() ?? '';
       sImg = sellerMap['shop_image']?.toString() ?? '';
       sDelivery = sellerMap['delivery_enabled'] as bool? ?? false;
       sPhone = sellerMap['phone']?.toString() ?? '';
-      sAddress = sellerMap['address']?.toString() ?? '';
+      // The pickup area for buyers; the full address comes with an order.
+      sAddress = (sellerMap['address'] ?? sellerMap['pickup_area'])?.toString() ?? '';
       sPoint = GeoPoint.tryParse(sellerMap['latitude'], sellerMap['longitude']);
       // Only a rating backed by at least one real review.
       final avg = double.tryParse(sellerMap['average_rating']?.toString() ?? '');
@@ -470,8 +471,9 @@ class Product {
     if (json['seller_delivery_enabled'] != null) {
       sDelivery = json['seller_delivery_enabled'] as bool? ?? sDelivery;
     }
-    if (json['seller_address'] != null && sAddress.isEmpty) {
-      sAddress = json['seller_address'].toString();
+    final flatAddress = json['seller_address'] ?? json['seller_pickup_area'];
+    if (flatAddress != null && sAddress.isEmpty) {
+      sAddress = flatAddress.toString();
       if (sLoc.isEmpty) sLoc = sAddress;
     }
     if (json['seller_phone'] != null && sPhone.isEmpty) {

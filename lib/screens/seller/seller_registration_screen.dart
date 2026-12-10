@@ -450,6 +450,11 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
                             const SizedBox(height: AppSpace.md),
 
                             _buildLabel(l10n.farmLocationStoreAddress),
+                            // Owner 2026-12-10: a public pickup point, not the house.
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: AppSpace.sm),
+                              child: Text(l10n.pickupPointHelp, style: context.text.bodySmall),
+                            ),
                             _buildTextField(
                               controller: locationController,
                               hintText: l10n.eGBrgyPoblacionDingleIloilo,

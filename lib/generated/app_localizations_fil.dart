@@ -48,7 +48,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get aSellerSShopLocationIs =>
-      'Ipinapakita sa mga mamimili ang lokasyon ng tindahan ng nagtitinda. Puwedeng alisin ng nagtitinda ang kanilang tindahan sa mapa.';
+      'Ipinapakita sa mamimili ang kuhanan ng seller. Puwedeng alisin ng seller ang tindahan niya sa mapa.';
 
   @override
   String get aSpecialCharacterEG =>
@@ -292,7 +292,7 @@ class AppLocalizationsFil extends AppLocalizations {
   String get addYourStore => 'Idagdag ang Iyong Tindahan';
 
   @override
-  String get addYourStoreLocation => 'Idagdag ang lokasyon ng iyong tindahan';
+  String get addYourStoreLocation => 'Idagdag ang kuhanan mo';
 
   @override
   String get addYourStoreSoBuyersCan =>
@@ -582,7 +582,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get approvedShopsWithASavedLocation =>
-      'Lumalabas sa BagsakAni Map ng mga mamimili ang mga aprubadong tindahan na may naka-save na lokasyon. Ito ang permanenteng lokasyon ng iyong tindahan — hiwalay ito sa lokasyon mo bilang mamimili at sa mga delivery address.';
+      'Lalabas ang kuhanan mo sa BagsakAni Map ng mga mamimili kapag aprubado na ang tindahan mo. Dito kinukuha ng mamimili at rider ang paninda mo: puwesto sa palengke, tindahan, barangay hall o tarangkahan ng bukid. Pumili ng pampublikong lugar; huwag i-pin ang bahay mo.';
 
   @override
   String get april => 'Abril';
@@ -1360,7 +1360,7 @@ class AppLocalizationsFil extends AppLocalizations {
   String get confirmNewPassword2 => 'Kumpirmahin ang bagong password';
 
   @override
-  String get confirmShopLocation => 'Kumpirmahin ang Lokasyon ng Tindahan';
+  String get confirmShopLocation => 'Kumpirmahin ang kuhanan';
 
   @override
   String get confirmStore => 'Kumpirmahin ang Tindahan';
@@ -2138,7 +2138,7 @@ class AppLocalizationsFil extends AppLocalizations {
   String get editReview => 'I-edit ang review';
 
   @override
-  String get editShopLocation => 'I-edit ang Lokasyon ng Tindahan';
+  String get editShopLocation => 'Palitan ang kuhanan mo';
 
   @override
   String get editShopProfile => 'I-edit ang profile ng tindahan';
@@ -2243,7 +2243,7 @@ class AppLocalizationsFil extends AppLocalizations {
   }
 
   @override
-  String get enterFarmLocation => 'Ilagay ang lokasyon ng bukid';
+  String get enterFarmLocation => 'Ilagay ang kuhanan mo';
 
   @override
   String get enterPhoneNumber => 'Ilagay ang phone number';
@@ -2496,14 +2496,13 @@ class AppLocalizationsFil extends AppLocalizations {
   String get farmContactInformation => 'Impormasyon ng Bukid at Contact';
 
   @override
-  String get farmLocation => 'Lokasyon ng bukid';
+  String get farmLocation => 'Kuhanan (pickup point)';
 
   @override
-  String get farmLocation2 => 'Lokasyon ng Bukid';
+  String get farmLocation2 => 'Kuhanan (pickup point)';
 
   @override
-  String get farmLocationStoreAddress =>
-      'Lokasyon ng Bukid / Address ng Tindahan';
+  String get farmLocationStoreAddress => 'Kuhanan (pickup point)';
 
   @override
   String get farmName => 'Pangalan ng Bukid';
@@ -3409,13 +3408,13 @@ class AppLocalizationsFil extends AppLocalizations {
   String get loadingShop => 'Nilo-load ang tindahan';
 
   @override
-  String get loadingShopLocation => 'Nilo-load ang lokasyon ng tindahan';
+  String get loadingShopLocation => 'Nilo-load ang kuhanan';
 
   @override
   String get loadingStore => 'Nilo-load ang tindahan';
 
   @override
-  String get loadingStoreLocation => 'Nilo-load ang lokasyon ng tindahan';
+  String get loadingStoreLocation => 'Nilo-load ang kuhanan';
 
   @override
   String get loadingStores => 'Nilo-load ang mga tindahan';
@@ -4105,8 +4104,7 @@ class AppLocalizationsFil extends AppLocalizations {
   String get noSellerProfileYet => 'Wala pang seller profile';
 
   @override
-  String get noShopLocationSavedYet =>
-      'Wala pang naka-save na lokasyon ng tindahan.';
+  String get noShopLocationSavedYet => 'Wala pang naka-save na kuhanan.';
 
   @override
   String get noSpaceAtTheStartOr => 'Walang espasyo sa simula o dulo';
@@ -4117,8 +4115,7 @@ class AppLocalizationsFil extends AppLocalizations {
   }
 
   @override
-  String get noStoreLocationSelectedYet =>
-      'Wala pang napiling lokasyon ng tindahan.';
+  String get noStoreLocationSelectedYet => 'Wala pang napiling kuhanan.';
 
   @override
   String get noStoresFound => 'Walang nahanap na tindahan';
@@ -5046,7 +5043,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get pleaseSelectYourStoreLocationOn =>
-      'Pumili muna ng lokasyon ng iyong tindahan sa mapa.';
+      'Piliin muna ang kuhanan mo sa mapa.';
 
   @override
   String get pleaseSignInAgain => 'Mag-sign in ulit.';
@@ -5233,8 +5230,7 @@ class AppLocalizationsFil extends AppLocalizations {
   String get productLimitReached => 'Naabot na ang Limit ng Produkto';
 
   @override
-  String get productLocationWhereProduceIsAvailable =>
-      'Lokasyon ng Produkto (Kung saan available ang ani)';
+  String get productLocationWhereProduceIsAvailable => 'Kuhanan (pickup point)';
 
   @override
   String get productName => 'Pangalan ng Produkto';
@@ -5536,11 +5532,11 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get registerAsABagsakaniSellerFirst =>
-      'Magparehistro muna bilang BagsakAni seller, saka idagdag ang lokasyon ng iyong tindahan para mahanap ka ng mga mamimili.';
+      'Magparehistro muna bilang BagsakAni seller, saka idagdag ang kuhanan mo para mahanap ka ng mamimili.';
 
   @override
   String get registerAsABagsakaniSellerFirst2 =>
-      'Magparehistro muna bilang BagsakAni seller, saka itakda ang lokasyon ng iyong tindahan para mahanap ka ng mga mamimili.';
+      'Magparehistro muna bilang BagsakAni seller, saka itakda ang kuhanan mo para mahanap ka ng mamimili.';
 
   @override
   String get registerAsSeller => 'Magparehistro bilang Nagtitinda';
@@ -5803,10 +5799,10 @@ class AppLocalizationsFil extends AppLocalizations {
   String get saveChanges => 'I-save ang mga Pagbabago';
 
   @override
-  String get saveShopLocation => 'I-save ang Lokasyon ng Tindahan';
+  String get saveShopLocation => 'I-save ang kuhanan';
 
   @override
-  String get saveStoreLocation => 'I-save ang Lokasyon ng Tindahan';
+  String get saveStoreLocation => 'I-save ang kuhanan';
 
   @override
   String get saveYourGcashReceipt => 'I-save ang iyong resibo sa GCash.';
@@ -5990,7 +5986,7 @@ class AppLocalizationsFil extends AppLocalizations {
   String get selectProduceType => 'Pumili ng uri ng ani';
 
   @override
-  String get selectStoreLocation => 'Pumili ng Lokasyon ng Tindahan';
+  String get selectStoreLocation => 'Piliin ang kuhanan mo';
 
   @override
   String get selectTheCategoryThatBestDescribes =>
@@ -6209,7 +6205,7 @@ class AppLocalizationsFil extends AppLocalizations {
       'Itakda ang petsa ng pagtatapos ng alok (opsyonal)';
 
   @override
-  String get setShopLocation => 'Itakda ang Lokasyon ng Tindahan';
+  String get setShopLocation => 'Itakda ang kuhanan mo';
 
   @override
   String get setTheExpectedHarvestDateFor =>
@@ -6217,7 +6213,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get setWhereYourProduceIsTap =>
-      'Itakda kung nasaan ang iyong ani: i-tap ang \"Gamitin ang Kasalukuyang Lokasyon\" o piliin ang iyong bayan.';
+      'Itakda ang kuhanan mo: i-tap ang \"Use Current Location\" habang nasa lugar, o piliin ang bayan mo.';
 
   @override
   String get setYourOwnPricesAndSell =>
@@ -6252,20 +6248,20 @@ class AppLocalizationsFil extends AppLocalizations {
   String get shopAddress => 'Address ng Tindahan *';
 
   @override
-  String get shopLocation => 'Lokasyon ng Tindahan';
+  String get shopLocation => 'Kuhanan (pickup point)';
 
   @override
-  String get shopLocationMap => 'Mapa ng Lokasyon ng Tindahan';
+  String get shopLocationMap => 'Mapa ng kuhanan';
 
   @override
-  String get shopLocationMap2 => 'Mapa ng lokasyon ng tindahan';
+  String get shopLocationMap2 => 'Mapa ng kuhanan';
 
   @override
-  String get shopLocationNotSet => 'Hindi pa naitakda ang lokasyon ng tindahan';
+  String get shopLocationNotSet => 'Wala pang kuhanan';
 
   @override
   String get shopLocationSavedBuyersCanNow =>
-      'Na-save ang lokasyon ng tindahan. Mahahanap na ng mga mamimili ang iyong tindahan sa mapa.';
+      'Na-save ang kuhanan. Makikita na ito ng mga mamimili sa mapa.';
 
   @override
   String get shopName => 'Pangalan ng Tindahan';
@@ -6519,7 +6515,7 @@ class AppLocalizationsFil extends AppLocalizations {
   String get storeInformation => 'Impormasyon ng Tindahan';
 
   @override
-  String get storeLocation => 'Lokasyon ng Tindahan';
+  String get storeLocation => 'Kuhanan (pickup point)';
 
   @override
   String get storeLocations => 'Mga Lokasyon ng Tindahan';
@@ -7004,7 +7000,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get theServerDidNotConfirmYour3 =>
-      'Hindi kinumpirma ng server ang lokasyon ng iyong bukid. Pakisubukan ulit.';
+      'Hindi nakumpirma ng server ang kuhanan mo. Pakisubukan ulit.';
 
   @override
   String get theServerDidNotConfirmYour4 =>
@@ -7020,11 +7016,11 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get theServerDidNotConfirmYour7 =>
-      'Hindi kinumpirma ng server ang lokasyon ng iyong tindahan. Pakisubukan ulit.';
+      'Hindi nakumpirma ng server ang kuhanan mo. Pakisubukan ulit.';
 
   @override
   String get theServerDidNotSaveYour =>
-      'Hindi na-save ng server ang lokasyon ng iyong tindahan. Pakisubukan ulit.';
+      'Hindi na-save ng server ang kuhanan mo. Pakisubukan ulit.';
 
   @override
   String get theServerIsNotRespondingRight =>
@@ -7594,7 +7590,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get usedToNotifyClosestBuyersFirst =>
-      'Ginagamit para unang maabisuhan ang pinakamalapit na mamimili. Dito puwedeng kunin o ipadala ang iyong ani.';
+      'Dito kinukuha ng mamimili at rider ang paninda mo: puwesto sa palengke, tindahan, barangay hall o tarangkahan ng bukid. Pumili ng pampublikong lugar; huwag i-pin ang bahay mo.';
 
   @override
   String get usingGpsLocation => 'Gamit ang GPS Location';
@@ -8388,7 +8384,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get yourSessionExpiredPleaseLogIn4 =>
-      'Nag-expire ang iyong session. Mag-log in ulit para ma-manage ang lokasyon ng iyong tindahan.';
+      'Nag-expire ang session mo. Mag-log in ulit para ayusin ang kuhanan mo.';
 
   @override
   String get yourSessionHasExpiredPleaseLog =>
@@ -8407,15 +8403,15 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get yourShopIsNotOnThe =>
-      'Wala pa sa mapa ang iyong tindahan. Itakda ang lokasyon ng iyong tindahan para mahanap ka ng mga mamimili.';
+      'Wala pa sa mapa ang kuhanan mo. Itakda ito para mahanap ka ng mamimili.';
 
   @override
   String get yourShopLocationIsSavedTo =>
-      'Naka-save sa iyong seller profile ang lokasyon ng iyong tindahan at ipinapakita sa mga mamimili sa BagsakAni Map. Hiwalay ito sa lokasyon mo bilang mamimili at sa mga delivery address.';
+      'Nakikita ng mamimili at rider ang kuhanan mo sa BagsakAni Map. Dito kinukuha ng mamimili at rider ang paninda mo: puwesto sa palengke, tindahan, barangay hall o tarangkahan ng bukid. Pumili ng pampublikong lugar; huwag i-pin ang bahay mo.';
 
   @override
   String yourShopLocationWasNotSaved(Object? message) {
-    return 'Hindi na-save ang lokasyon ng iyong tindahan. $message';
+    return 'Hindi na-save ang kuhanan mo. $message';
   }
 
   @override
@@ -10372,4 +10368,24 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get addStepExtras => '4. Iba pang opsyon (puwedeng laktawan)';
+
+  @override
+  String get pickupPointHelp =>
+      'Dito kinukuha ng mamimili at rider ang paninda mo: puwesto sa palengke, tindahan, barangay hall o tarangkahan ng bukid. Pumili ng pampublikong lugar; huwag i-pin ang bahay mo.';
+
+  @override
+  String get pickupNoticeTitle =>
+      'Tingnan ang kuhanan mo: nakikita ng mamimili ang pin na ito';
+
+  @override
+  String get pickupNoticeBody =>
+      'Pumili ng pampublikong lugar gaya ng puwesto sa palengke, tindahan, barangay hall o tarangkahan ng bukid. Kung bahay mo ang naka-pin, ilipat ito.';
+
+  @override
+  String get pickupNoticeButton => 'Tingnan sa mapa';
+
+  @override
+  String pickupAreaLabel(String area) {
+    return 'Kuhanan: $area';
+  }
 }

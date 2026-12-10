@@ -890,6 +890,9 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                 color: AppColors.primaryText,
               ),
             ),
+            const SizedBox(height: AppSpace.xs),
+            // Owner 2026-12-10: a public pickup point, not the house.
+            Text(l10n.pickupPointHelp, style: context.text.bodySmall),
             const SizedBox(height: AppSpace.sm),
             _buildLocationCard(),
 
