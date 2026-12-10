@@ -16,6 +16,25 @@ export class Backend extends Container {
       Object.entries(env).filter(([, value]) => typeof value === 'string'),
     );
   }
+
+  // A freshly deployed or woken copy updates the database before it listens
+  // (deploy/container_start.sh), which can take longer than the library's
+  // 20-second wait: the first requests after a deploy failed with "Failed to
+  // start container" (measured 2026-12-10: 30 s, then 500). Wait up to 90 s.
+  async fetch(request) {
+    const state = await this.getState();
+    if (!this.container.running || state.status !== 'healthy') {
+      try {
+        await this.startAndWaitForPorts(this.defaultPort, {
+          abort: request.signal,
+          portReadyTimeoutMS: 90_000,
+        });
+      } catch {
+        // Fall through: super.fetch() tries once more and reports the error.
+      }
+    }
+    return super.fetch(request);
+  }
 }
 
 const backend = (env) => getContainer(env.BACKEND, 'main');
