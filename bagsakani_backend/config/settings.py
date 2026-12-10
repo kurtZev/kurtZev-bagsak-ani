@@ -91,6 +91,7 @@ INSTALLED_APPS = [
     'delivery_link',
     'prices',
     'escrow',
+    'farmtools',
 ]
 
 MIDDLEWARE = [

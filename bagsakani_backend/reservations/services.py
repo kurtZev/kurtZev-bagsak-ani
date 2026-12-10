@@ -42,10 +42,19 @@ def _check_buyable(product, buyer):
 # Holds
 # ---------------------------------------------------------------------------
 
+def _stock_log(product, change, reason, by=None):
+    from farmtools.stock import log
+
+    log(product, None, change, reason, by=by)
+
+
 def _give_back(product_id, quantity):
+    from farmtools.models import StockChange
+
     product = _locked_product(product_id)
     product.quantity = product.quantity + quantity
     product.save(update_fields=['quantity', 'updated_at'])
+    _stock_log(product, quantity, StockChange.Reason.HOLD_BACK)
     return product
 
 
@@ -126,6 +135,9 @@ def create_hold(buyer, product_id, quantity, pickup_at=None, now=None):
             raise ReservationError(f'Only {product.quantity} {product.unit} left.', field='quantity')
         product.quantity = product.quantity - quantity
         product.save(update_fields=['quantity', 'updated_at'])
+        from farmtools.models import StockChange
+
+        _stock_log(product, -quantity, StockChange.Reason.HELD, by=buyer)
         if requires_payment:
             return Hold.objects.create(
                 buyer=buyer, product=product, quantity=quantity, pickup_at=pickup_at,
@@ -387,11 +399,15 @@ def confirm_harvest(product, actual_quantity, now=None):
         live = list(PreOrder.objects.select_for_update().filter(
             product=product, expected_harvest_date=cycle, status__in=PreOrder.LIVE).order_by('created_at', 'id'))
         # The harvest is in: the product is now sold from stock.
+        before_harvest = product.quantity or Decimal('0')
         product.is_preorder = False
         product.preorder_quantity = Decimal('0')
         product.quantity = available
         product.harvest_date = timezone.localdate(now)
         product.save(update_fields=['is_preorder', 'preorder_quantity', 'quantity', 'harvest_date', 'updated_at'])
+        from farmtools.models import StockChange
+
+        _stock_log(product, available - before_harvest, StockChange.Reason.HARVEST, by=product.seller.user)
 
         for p in live:
             if p.status == PreOrder.Status.DEPOSIT_PENDING:

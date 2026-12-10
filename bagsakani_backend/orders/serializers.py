@@ -832,6 +832,10 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
             from escrow.services import ensure_order_escrow
             ensure_order_escrow(order)
 
+        from farmtools.models import StockChange
+        from farmtools.stock import log as stock_log
+
+        StockReason = StockChange.Reason
         low_stock = []
         for product, variant, quantity, price in locked_lines:
             OrderItem.objects.create(
@@ -862,6 +866,7 @@ class OrderCreateSerializer(DeliveryLocationMixin, serializers.ModelSerializer):
                 product.quantity = max(Decimal('0.00'), product.quantity - quantity)
                 product.save(update_fields=['quantity', 'updated_at'])
                 low_stock.append(product)
+                stock_log(product, variant, -quantity, StockReason.ORDER, by=user, order=order)
 
         def remind_low_stock():
             from products.services.alerts import notify_low_stock

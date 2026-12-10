@@ -10,6 +10,8 @@ def restock(order):
     quantity or stock). Once per order (Order.stock_returned). Call inside a
     transaction with the order row locked. Returns the products touched.
     """
+    from farmtools.models import StockChange
+    from farmtools.stock import log as stock_log
     from products.models import Product, ProductVariant
 
     from .models import Order
@@ -28,12 +30,14 @@ def restock(order):
             if variant is not None:
                 variant.stock = variant.stock + item.quantity
                 variant.save(update_fields=['stock', 'updated_at'])
+                stock_log(product, variant, item.quantity, StockChange.Reason.RETURNED, order=order)
         elif item.is_preorder and product.is_preorder:
             product.preorder_quantity = (product.preorder_quantity or Decimal('0')) + item.quantity
             product.save(update_fields=['preorder_quantity', 'updated_at'])
         else:
             product.quantity = product.quantity + item.quantity
             product.save(update_fields=['quantity', 'updated_at'])
+            stock_log(product, None, item.quantity, StockChange.Reason.RETURNED, order=order)
         touched.append(product)
     Order.objects.filter(pk=order.pk).update(stock_returned=True)
     order.stock_returned = True

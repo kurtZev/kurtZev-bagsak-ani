@@ -62,7 +62,7 @@ class Command(BaseCommand):
     # Apps and models SmartPath support may only look at (money, rights, settings).
     _VIEW_ONLY_APPS = {
         'admin', 'auth', 'contenttypes', 'sessions', 'escrow', 'statements', 'subscriptions',
-        'orders', 'agreements', 'payments', 'delivery_link',
+        'orders', 'agreements', 'payments', 'delivery_link', 'farmtools',
     }
     _VIEW_ONLY_MODELS = {
         'accounts.emailverificationcode', 'producers.officestaff', 'producers.producersettings',

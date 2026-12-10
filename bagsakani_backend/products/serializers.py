@@ -1067,8 +1067,14 @@ class ProductSerializer(serializers.ModelSerializer):
 
         product = super().create(validated_data)
 
+        from farmtools.models import StockChange
+        from farmtools.stock import log as stock_log
+
         for variant in variants_data or []:
-            ProductVariant.objects.create(product=product, **variant)
+            v = ProductVariant.objects.create(product=product, **variant)
+            stock_log(product, v, v.stock, StockChange.Reason.FIRST, by=user)
+        if not variants_data and not product.is_preorder:
+            stock_log(product, None, product.quantity, StockChange.Reason.FIRST, by=user)
 
         for tier in bulk_prices_data or []:
             ProductBulkPrice.objects.create(product=product, **tier)
@@ -1126,13 +1132,27 @@ class ProductSerializer(serializers.ModelSerializer):
         from .price_history import record as record_prices, snapshot as price_snapshot
 
         prices_before = price_snapshot(instance)
+        quantity_before = instance.quantity or Decimal('0')
+        variant_stock_before = {(v.color, v.size): v.stock for v in instance.variants.all()}
+        editor = getattr(self.context.get('request'), 'user', None)
 
         product = super().update(instance, validated_data)
+
+        from farmtools.models import StockChange
+        from farmtools.stock import log as stock_log
+
+        has_options = bool(variants_data) if variants_data is not None else product.variants.exists()
+        if (not product.is_preorder and not has_options
+                and (product.quantity or Decimal('0')) != quantity_before):
+            stock_log(product, None, (product.quantity or Decimal('0')) - quantity_before,
+                      StockChange.Reason.EDITED, by=editor)
 
         if variants_data is not None:
             product.variants.all().delete()
             for variant in variants_data:
-                ProductVariant.objects.create(product=product, **variant)
+                v = ProductVariant.objects.create(product=product, **variant)
+                before = variant_stock_before.get((v.color, v.size), Decimal('0'))
+                stock_log(product, v, (v.stock or Decimal('0')) - before, StockChange.Reason.EDITED, by=editor)
 
         if bulk_prices_data is not None:
             product.bulk_prices.all().delete()

@@ -57,6 +57,7 @@ urlpatterns = [
     path('api/delivery/', include('delivery_link.urls')),
     path('api/admin/orders/', include('delivery_link.urls_admin')),
     path('api/payments/', include('escrow.urls')),
+    path('api/farm/', include('farmtools.urls')),
 ]
 
 # Serve media and static files during development
