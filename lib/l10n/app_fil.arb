@@ -2599,6 +2599,7 @@
   "keepOrderedWeight": "Ipadala ang inorder lang",
   "checkoutGoods": "Paninda",
   "checkoutDeliveryLine": "Delivery (BagsakAni Delivery)",
+  "checkoutDeliveryNotPriced": "Makikita pagka-pin mo ng lugar mo",
   "checkoutServiceFeeLine": "Service fee (BagsakAni Delivery)",
   "checkoutServiceFeeExplain": "Tracking, litrato sa pagkuha at pag-abot, at proteksyon sa bayad.",
   "receiptDeliveryCollectedOnBehalf": "Ang bayad sa delivery ay kinokolekta para sa BagsakAni Delivery.",

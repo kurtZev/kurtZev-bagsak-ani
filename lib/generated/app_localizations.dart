@@ -15731,6 +15731,12 @@ abstract class AppLocalizations {
   /// **'Delivery (BagsakAni Delivery)'**
   String get checkoutDeliveryLine;
 
+  /// No description provided for @checkoutDeliveryNotPriced.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown after you pin your place'**
+  String get checkoutDeliveryNotPriced;
+
   /// No description provided for @checkoutServiceFeeLine.
   ///
   /// In en, this message translates to:

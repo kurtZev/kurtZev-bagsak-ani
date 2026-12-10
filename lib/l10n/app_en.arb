@@ -4827,6 +4827,7 @@
   "keepOrderedWeight": "Send ordered amount",
   "checkoutGoods": "Goods",
   "checkoutDeliveryLine": "Delivery (BagsakAni Delivery)",
+  "checkoutDeliveryNotPriced": "Shown after you pin your place",
   "checkoutServiceFeeLine": "Service fee (BagsakAni Delivery)",
   "checkoutServiceFeeExplain": "Tracking, photos at pickup and hand-over, and payment protection.",
   "receiptDeliveryCollectedOnBehalf": "Delivery money is collected on behalf of BagsakAni Delivery.",

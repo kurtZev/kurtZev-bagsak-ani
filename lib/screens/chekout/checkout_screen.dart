@@ -1077,9 +1077,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
           if (_isDelivery) ...[
             const SizedBox(height: AppSpace.sm),
-            _summaryLine(
-              l10n.checkoutDeliveryLine,
-              formatPeso(shipping),
+            // Not priced yet: never show P0, which reads as free delivery.
+            KeyedSubtree(
+              key: const ValueKey('checkout-delivery-line'),
+              child: _summaryLine(
+                l10n.checkoutDeliveryLine,
+                _farmOptions == null ? l10n.checkoutDeliveryNotPriced : formatPeso(shipping),
+              ),
             ),
             const SizedBox(height: AppSpace.xs),
             Text(

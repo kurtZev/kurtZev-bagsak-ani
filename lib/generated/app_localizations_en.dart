@@ -9318,6 +9318,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkoutDeliveryLine => 'Delivery (BagsakAni Delivery)';
 
   @override
+  String get checkoutDeliveryNotPriced => 'Shown after you pin your place';
+
+  @override
   String get checkoutServiceFeeLine => 'Service fee (BagsakAni Delivery)';
 
   @override

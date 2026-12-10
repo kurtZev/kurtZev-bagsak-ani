@@ -46,6 +46,9 @@ void main() {
     expect(find.text('Pin your place on the map to see the delivery price.'), findsOneWidget);
     expect(find.text('Goods'), findsOneWidget);
     expect(find.text('Delivery (BagsakAni Delivery)'), findsOneWidget);
+    // Before the pin there is no price: never P0 (reads as free delivery).
+    expect(find.text('Shown after you pin your place'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('checkout-delivery-line')), matching: find.text('₱0')), findsNothing);
     expect(find.text('Service fee (BagsakAni Delivery)'), findsNothing, reason: 'no fixed P15 fee any more');
     expect(
       find.text('Delivery money is collected on behalf of BagsakAni Delivery.'),

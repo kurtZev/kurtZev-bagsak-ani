@@ -9398,6 +9398,10 @@ class AppLocalizationsHil extends AppLocalizations {
   String get checkoutDeliveryLine => 'Delivery (BagsakAni Delivery)';
 
   @override
+  String get checkoutDeliveryNotPriced =>
+      'Makita pagkatapos mo i-pin ang imo lugar';
+
+  @override
   String get checkoutServiceFeeLine => 'Service fee (BagsakAni Delivery)';
 
   @override

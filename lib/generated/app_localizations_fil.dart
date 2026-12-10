@@ -9367,6 +9367,9 @@ class AppLocalizationsFil extends AppLocalizations {
   String get checkoutDeliveryLine => 'Delivery (BagsakAni Delivery)';
 
   @override
+  String get checkoutDeliveryNotPriced => 'Makikita pagka-pin mo ng lugar mo';
+
+  @override
   String get checkoutServiceFeeLine => 'Service fee (BagsakAni Delivery)';
 
   @override
