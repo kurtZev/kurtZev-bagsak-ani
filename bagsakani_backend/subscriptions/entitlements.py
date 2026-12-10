@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.db import IntegrityError, transaction
-from django.db.models import Case, F, IntegerField, Q, Value, When
+from django.db.models import Case, Count, F, IntegerField, Q, Value, When
 from django.utils import timezone
 
 from . import errors, plans
@@ -341,8 +341,13 @@ def ai_scan_usage(user, ent=None):
             # The Free allowance is its own: trial or paid scans earlier in
             # the same month do not eat into it.
             period = period.filter(plan_id=plans.FREE)
-        used = period.filter(_charged_q(), source=AIScanUsage.Source.PLAN).count()
-        not_charged = period.filter(status__in=AIScanUsage.NOT_CHARGED_STATUSES).count()
+        # Both figures in one query (each was its own round trip).
+        counts = period.aggregate(
+            used=Count('pk', filter=_charged_q() & Q(source=AIScanUsage.Source.PLAN)),
+            not_charged=Count('pk', filter=Q(status__in=AIScanUsage.NOT_CHARGED_STATUSES)),
+        )
+        used = counts['used']
+        not_charged = counts['not_charged']
     return {
         'limit': limit,
         'used': min(used, limit) if limit else used,

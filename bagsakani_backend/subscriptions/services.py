@@ -579,10 +579,12 @@ def subscription_state(user) -> dict:
     except SellerSubscription.DoesNotExist:
         sub = None
 
-    requests = SubscriptionRequest.objects.filter(user=user)
-    latest = requests.first()
-    pending = requests.filter(status=SubscriptionRequest.Status.PENDING).first()
-    last_approved = requests.filter(status=SubscriptionRequest.Status.APPROVED).first()
+    # One query for all three (newest first, the model's ordering); a user
+    # has a handful of requests, and each lookup used to be a round trip.
+    requests = list(SubscriptionRequest.objects.filter(user=user))
+    latest = requests[0] if requests else None
+    pending = next((r for r in requests if r.status == SubscriptionRequest.Status.PENDING), None)
+    last_approved = next((r for r in requests if r.status == SubscriptionRequest.Status.APPROVED), None)
 
     state['pending_request'] = _request_payload(pending)
     state['latest_request'] = _request_payload(latest)
