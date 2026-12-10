@@ -9228,7 +9228,7 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get goodsPhotosHint =>
-      'Nagakuha sang litrato ang rider sa pagkuha kag sa paghatag sang baligya.';
+      'Ginakuhaan sang rider sang litrato ang baligya pag-abot sa imo.';
 
   @override
   String goodsPickedUpAt(String time) {
@@ -9321,7 +9321,7 @@ class AppLocalizationsHil extends AppLocalizations {
       'Bayad paagi sa BagsakAni: ginakaptan namon ang imo kwarta tubtob nga mabaton mo ang baligya.';
 
   @override
-  String get protectionPhotos => 'May litrato sa pagkuha kag sa pagtugyan.';
+  String get protectionPhotos => 'May litrato pag-abot sa imo.';
 
   @override
   String get reorder => 'Mag-order liwat';
@@ -9414,7 +9414,7 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get checkoutServiceFeeExplain =>
-      'Tracking, litrato sa pagkuha kag pagtugyan, kag proteksyon sa bayad.';
+      'Tracking, litrato sa pagtugyan, kag proteksyon sa bayad.';
 
   @override
   String get receiptDeliveryCollectedOnBehalf =>

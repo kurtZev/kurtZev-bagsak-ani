@@ -9147,7 +9147,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goodsPhotosHint =>
-      'The rider takes a photo when picking up and when handing over.';
+      'The rider takes a photo when handing over your goods.';
 
   @override
   String goodsPickedUpAt(String time) {
@@ -9243,7 +9243,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Paid through BagsakAni: your money is held until you receive the goods.';
 
   @override
-  String get protectionPhotos => 'Photos at pickup and hand-over.';
+  String get protectionPhotos => 'A photo at hand-over.';
 
   @override
   String get reorder => 'Reorder';
@@ -9334,7 +9334,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkoutServiceFeeExplain =>
-      'Tracking, photos at pickup and hand-over, and payment protection.';
+      'Tracking, a photo at hand-over, and payment protection.';
 
   @override
   String get receiptDeliveryCollectedOnBehalf =>

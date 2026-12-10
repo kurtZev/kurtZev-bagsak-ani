@@ -62,4 +62,15 @@ void main() {
     await tester.pump();
     expect(find.text(l10n.goodsPhotosNotNow), findsOneWidget);
   });
+
+  testWidgets('no pickup photo: only the hand-over line, never "pickup photo: not yet"', (tester) async {
+    await tester.pumpWidget(_app(GoodsPhotosCard(
+      orderId: 1,
+      load: (_) async => [DeliveryGoodsPhotos(expiresAt: DateTime.now().add(const Duration(minutes: 10)))],
+    )));
+    await tester.pump();
+    expect(find.text(l10n.goodsPickupPhotoWaiting), findsNothing);
+    expect(find.text(l10n.goodsHandoverPhotoWaiting), findsOneWidget);
+    expect(find.text('The rider takes a photo when handing over your goods.'), findsOneWidget);
+  });
 }

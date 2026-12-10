@@ -15489,7 +15489,7 @@ abstract class AppLocalizations {
   /// No description provided for @goodsPhotosHint.
   ///
   /// In en, this message translates to:
-  /// **'The rider takes a photo when picking up and when handing over.'**
+  /// **'The rider takes a photo when handing over your goods.'**
   String get goodsPhotosHint;
 
   /// No description provided for @goodsPickedUpAt.
@@ -15603,7 +15603,7 @@ abstract class AppLocalizations {
   /// No description provided for @protectionPhotos.
   ///
   /// In en, this message translates to:
-  /// **'Photos at pickup and hand-over.'**
+  /// **'A photo at hand-over.'**
   String get protectionPhotos;
 
   /// No description provided for @reorder.
@@ -15758,7 +15758,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkoutServiceFeeExplain.
   ///
   /// In en, this message translates to:
-  /// **'Tracking, photos at pickup and hand-over, and payment protection.'**
+  /// **'Tracking, a photo at hand-over, and payment protection.'**
   String get checkoutServiceFeeExplain;
 
   /// No description provided for @receiptDeliveryCollectedOnBehalf.

@@ -16,13 +16,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text('Paid through BagsakAni: your money is held until you receive the goods. '
-          'Photos at pickup and hand-over.'),
+          'A photo at hand-over.'),
       findsOneWidget,
     );
     // Cash on delivery: the money is not held, so that is not claimed.
     await tester.pumpWidget(_app(const BuyerProtectionLine(paymentCode: 'COD', isDelivery: true)));
     await tester.pumpAndSettle();
-    expect(find.text('Photos at pickup and hand-over.'), findsOneWidget);
+    expect(find.text('A photo at hand-over.'), findsOneWidget);
     expect(find.textContaining('held'), findsNothing);
     // Cash meet-up: nothing to claim.
     await tester.pumpWidget(_app(const BuyerProtectionLine(paymentCode: 'COD', isDelivery: false)));

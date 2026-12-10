@@ -178,8 +178,12 @@ class _GoodsPhotosCardState extends State<GoodsPhotosCard> {
             if (!d.available && d.pickup == null && d.handover == null)
               Text(l10n.goodsPhotosNotNow, style: TextStyle(fontSize: AppTextSize.body, color: AppColors.secondaryText))
             else ...[
-              _photo(d.pickup, l10n.goodsPickedUpAt, l10n.goodsPickupPhotoWaiting),
-              const SizedBox(height: AppSpace.md),
+              // Riders take one photo, at hand-over. A pickup photo shows only
+              // if Delivery ever sends one; no "pickup photo: not yet" forever.
+              if (d.pickup != null) ...[
+                _photo(d.pickup, l10n.goodsPickedUpAt, l10n.goodsPickupPhotoWaiting),
+                const SizedBox(height: AppSpace.md),
+              ],
               _photo(d.handover, l10n.goodsHandedOverAt, l10n.goodsHandoverPhotoWaiting),
             ],
           ],
