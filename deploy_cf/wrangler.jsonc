@@ -57,6 +57,10 @@
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_5zcsGDiC2eHoLqjSarOikQ_xX4BbqZl",
     // SmartPath Women link (member discounts, WoWFund). The address is public;
     // WOMEN_BAGSAKANI_KEY is a secret set by link_women.sh.
-    "WOMEN_BAGSAKANI_URL": "https://tfqlrqalkbtmjfpqizdt.supabase.co/functions/v1/bagsakani"
+    "WOMEN_BAGSAKANI_URL": "https://tfqlrqalkbtmjfpqizdt.supabase.co/functions/v1/bagsakani",
+    // SmartPath Delivery (one Delivery for all subscribers). The address is
+    // public; BAGSAKANI_DELIVERY_KEY and BAGSAKANI_DELIVERY_WEBHOOK_SECRET are
+    // secrets set by link_delivery.sh. Without them checkout offers pick up only.
+    "BAGSAKANI_DELIVERY_URL": "https://gaegdltszwmelpofqjui.supabase.co/functions/v1/partner"
   }
 }
