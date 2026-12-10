@@ -155,14 +155,16 @@ def stop(seller):
 def status_json(seller):
     from escrow import services as escrow_services
     from escrow.models import Payment
+    from market.models import MarketSettings
 
     store = store_of(seller)
     charge = current_charge(seller) if store else None
     pending = escrow_services._pending_payment(seller=seller, purpose=Payment.Purpose.MANAGED) if store else None
     return {
         'enabled': enabled(),
-        'plans': [{'code': Plan.POST, 'name': 'Post for me', 'fee': str(fee(Plan.POST))},
-                  {'code': Plan.RUN, 'name': 'Run my store', 'fee': str(fee(Plan.RUN))}],
+        'plans': [{'code': Plan.POST, 'name': 'Post for me', 'fee': str(fee(Plan.POST)),
+                   'monthly_changes': MarketSettings.get().managed_post_monthly_changes},
+                  {'code': Plan.RUN, 'name': 'Run my store', 'fee': str(fee(Plan.RUN)), 'monthly_changes': None}],
         'consent_version': CONSENT_VERSION,
         'store': None if store is None else {
             'plan': store.plan, 'plan_name': store.get_plan_display(), 'consent_on': store.consent_on,

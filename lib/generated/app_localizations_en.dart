@@ -10071,4 +10071,208 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cfRiderCodeFailed => 'Could not get a rider code. Try again.';
+
+  @override
+  String get orderDeliveredTapReceived =>
+      'Delivered - tap Received if all is right';
+
+  @override
+  String get mgTitle => 'Managed by SmartPath';
+
+  @override
+  String get mgOffer =>
+      'Busy on the farm? SmartPath staff can post your products and look after your store for you. You stay in control.';
+
+  @override
+  String get mgSeePlans => 'See the plans';
+
+  @override
+  String mgOnPlan(String plan) {
+    return 'On: $plan';
+  }
+
+  @override
+  String mgManagerIs(String name) {
+    return 'Your manager: $name';
+  }
+
+  @override
+  String get mgPausedLine => 'Paused. SmartPath cannot open your store.';
+
+  @override
+  String mgUnpaidLine(String amount) {
+    return 'Pay $amount for this month so SmartPath can start.';
+  }
+
+  @override
+  String mgWaitingCount(String count) {
+    return 'Waiting for your OK: $count';
+  }
+
+  @override
+  String get mgOpen => 'Open';
+
+  @override
+  String get mgHowTitle => 'How it works';
+
+  @override
+  String get mgHow1 =>
+      'You send photos and a note. SmartPath staff post and update your products for you.';
+
+  @override
+  String get mgHow2 =>
+      'Every change shows here with the staff name, the time, and what changed.';
+
+  @override
+  String get mgHow3 =>
+      'New products, price changes of more than 20%, promos, and cancelling a paid order wait for your OK.';
+
+  @override
+  String get mgHow4 =>
+      'Staff never see your password and never touch your payouts, GCash, or agreement.';
+
+  @override
+  String get mgHow5 =>
+      'Pause anytime: staff lose access at once. Stop anytime: the paid month runs to its end.';
+
+  @override
+  String get mgPlanPost => 'Post for me';
+
+  @override
+  String mgPlanPostWhat(String count) {
+    return 'We post and update your products and stock from your photos, up to $count changes a month.';
+  }
+
+  @override
+  String get mgPlanRun => 'Run my store';
+
+  @override
+  String get mgPlanRunWhat =>
+      'Everything in Post for me, plus buyer messages, orders, deliveries, and a weekly report.';
+
+  @override
+  String mgPerMonth(String amount) {
+    return '$amount a month';
+  }
+
+  @override
+  String get mgConsent =>
+      'I let SmartPath staff work on my store as described above. I can pause or stop anytime.';
+
+  @override
+  String get mgStart => 'Start';
+
+  @override
+  String mgPay(String amount) {
+    return 'Pay $amount';
+  }
+
+  @override
+  String get mgPaidMonth => 'This month is paid.';
+
+  @override
+  String get mgPause => 'Pause SmartPath';
+
+  @override
+  String get mgResume => 'Turn SmartPath back on';
+
+  @override
+  String get mgStop => 'Stop at the end of this month';
+
+  @override
+  String get mgStopping => 'Stops at the end of this month.';
+
+  @override
+  String get mgSendTitle => 'Send to my manager';
+
+  @override
+  String get mgSendHelp =>
+      'Take photos of what you want to sell. Write the price, how many you have, and the harvest day.';
+
+  @override
+  String get mgSendNote => 'What to post';
+
+  @override
+  String get mgAddPhoto => 'Add photo';
+
+  @override
+  String get mgSend => 'Send';
+
+  @override
+  String get mgSent =>
+      'Sent. Your manager will post it, and you will see it here.';
+
+  @override
+  String get mgWaitingTitle => 'Waiting for your OK';
+
+  @override
+  String get mgApprove => 'OK, do it';
+
+  @override
+  String get mgDecline => 'No';
+
+  @override
+  String get mgApproved => 'Done.';
+
+  @override
+  String get mgDeclined => 'Not done.';
+
+  @override
+  String get mgExpired =>
+      'The product changed since. Nothing was done; your manager will ask again.';
+
+  @override
+  String mgFailed(String reason) {
+    return 'Could not be done: $reason';
+  }
+
+  @override
+  String get mgDoneTitle => 'What SmartPath did for you';
+
+  @override
+  String mgDoneBy(String name) {
+    return 'Done by SmartPath ($name) for you';
+  }
+
+  @override
+  String get mgYouSaidOk => 'You said OK';
+
+  @override
+  String get mgNothingYet => 'Nothing yet.';
+
+  @override
+  String get mgWhoTitle => 'Who opened your store';
+
+  @override
+  String mgWhoLine(String name, String times, String day) {
+    return '$name: $times times on $day';
+  }
+
+  @override
+  String get mgNotOffered => 'Managed by SmartPath is not offered right now.';
+
+  @override
+  String get guideForManaged => 'Managed by SmartPath';
+
+  @override
+  String get guideManagedTitle => 'Let SmartPath look after your store';
+
+  @override
+  String get gMg1 =>
+      'Choose a plan. Post for me: we post your products from your photos. Run my store: we also answer buyers and handle orders.';
+
+  @override
+  String get gMg2 =>
+      'Tick the box, tap Start, then pay for the month. Staff can only open your store after the month is paid.';
+
+  @override
+  String get gMg3 =>
+      'Send to my manager: take photos and write the price and how many. Your manager posts it for you.';
+
+  @override
+  String get gMg4 => 'Big changes wait here for your OK. Tap OK, do it, or No.';
+
+  @override
+  String get gMg5 =>
+      'Everything staff did shows here with their name. Pause SmartPath stops their access at once.';
 }

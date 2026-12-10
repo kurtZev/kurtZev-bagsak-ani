@@ -162,6 +162,16 @@ void main() {
       expect(make({'payment_method': 'COD'}).statusLabel, 'Waiting for the seller');
     });
 
+    test('a delivered order says so until the buyer taps Received', () {
+      Order make(Map<String, dynamic> extra) => Order.fromJson({
+            'id': 10, 'order_number': 'BSA-D', 'payment_method': 'ONLINE', 'transaction_method': 'DELIVERY',
+            'subtotal': '66.00', 'shipping_fee': '106.00', 'total_amount': '172.00', 'status': 'TO_RECEIVE', 'items': [],
+            ...extra,
+          });
+      expect(make({'goods_delivered': true}).statusLabel, 'Delivered - tap Received if all is right');
+      expect(make({'goods_delivered': false}).statusLabel, isNot('Delivered - tap Received if all is right'));
+    });
+
     test('delivery orders are flagged and labelled', () {
       final order = Order.fromJson({
         'id': 6,

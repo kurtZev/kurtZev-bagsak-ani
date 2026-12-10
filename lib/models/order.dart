@@ -213,6 +213,9 @@ class Order {
   /// Every farm's way is settled and the buyer can pay now (online orders).
   final bool payable;
 
+  /// A rider handed every farm's goods over; she has not tapped Received yet.
+  final bool goodsDelivered;
+
   /// "Pre-order (awaiting harvest)" while waiting, otherwise the status label.
   /// The status in full, worded for how this order is handed over.
   String get statusLabel {
@@ -226,6 +229,7 @@ class Order {
       case OrderStatus.toShip:
         return l10n.preparing;
       case OrderStatus.toReceive:
+        if (goodsDelivered) return l10n.orderDeliveredTapReceived;
         return OrderProgress.readyLabel(transactionMethod);
       case OrderStatus.completed:
         return l10n.completed;
@@ -260,6 +264,7 @@ class Order {
     this.awaitingHarvest = false,
     this.awaitingDelivery = false,
     this.payable = false,
+    this.goodsDelivered = false,
     DateTime? createdAt,
   })  : orderNumber = orderNumber ?? id,
         transactionMethodDisplay =
@@ -388,6 +393,7 @@ class Order {
       awaitingHarvest: json['status']?.toString().toUpperCase() == 'PREORDER',
       awaitingDelivery: json['awaiting_delivery'] == true,
       payable: json['payable'] == true,
+      goodsDelivered: json['goods_delivered'] == true,
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
     );
   }

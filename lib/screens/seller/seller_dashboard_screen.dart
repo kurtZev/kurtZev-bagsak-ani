@@ -1,6 +1,7 @@
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../widgets/farmer_owes_card.dart';
+import '../../widgets/managed_card.dart';
 import '../../widgets/order_delivery_card.dart';
 import '../../widgets/no_break_text.dart';
 import 'seller_tools_screen.dart';
@@ -388,6 +389,7 @@ _buildWelcomeCard(context),
                                 _buildResponsiveStats(isDesktop: true),
                                 const SizedBox(height: AppSpace.xl),
                                 const FarmerOwesCard(),
+                                const ManagedCard(),
                                 _myDeliveries(),
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -468,6 +470,7 @@ _buildWelcomeCard(context),
                           _buildResponsiveStats(),
                           const SizedBox(height: AppSpace.lg),
                           const FarmerOwesCard(),
+                          const ManagedCard(),
                           _myDeliveries(),
                           _buildBagsakPresyoSection(context),
                           const SizedBox(height: AppSpace.xl),
@@ -486,7 +489,6 @@ _buildWelcomeCard(context),
           ],
         ),
       ),
-      floatingActionButton: const AiAssistantButton(sellerMode: true),
       bottomNavigationBar: _buildBottomNavBar(context),
     );
   }
@@ -534,6 +536,7 @@ _buildWelcomeCard(context),
               const SizedBox(height: AppSpace.lg),
               // What he owes from cash sales and his delivery month, where he looks every day.
               const FarmerOwesCard(),
+              const ManagedCard(),
               // Own-vehicle seat: his deliveries to accept live on the BagsakAni Delivery website.
               _myDeliveries(),
               _buildBagsakPresyoSection(context),
@@ -546,7 +549,6 @@ _buildWelcomeCard(context),
           ),
         ),
       ),
-      floatingActionButton: const AiAssistantButton(sellerMode: true),
       bottomNavigationBar: _buildBottomNavBar(context),
     );
   }

@@ -16990,6 +16990,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not get a rider code. Try again.'**
   String get cfRiderCodeFailed;
+
+  /// No description provided for @orderDeliveredTapReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered - tap Received if all is right'**
+  String get orderDeliveredTapReceived;
+
+  /// No description provided for @mgTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed by SmartPath'**
+  String get mgTitle;
+
+  /// No description provided for @mgOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy on the farm? SmartPath staff can post your products and look after your store for you. You stay in control.'**
+  String get mgOffer;
+
+  /// No description provided for @mgSeePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'See the plans'**
+  String get mgSeePlans;
+
+  /// No description provided for @mgOnPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'On: {plan}'**
+  String mgOnPlan(String plan);
+
+  /// No description provided for @mgManagerIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Your manager: {name}'**
+  String mgManagerIs(String name);
+
+  /// No description provided for @mgPausedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused. SmartPath cannot open your store.'**
+  String get mgPausedLine;
+
+  /// No description provided for @mgUnpaidLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} for this month so SmartPath can start.'**
+  String mgUnpaidLine(String amount);
+
+  /// No description provided for @mgWaitingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your OK: {count}'**
+  String mgWaitingCount(String count);
+
+  /// No description provided for @mgOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get mgOpen;
+
+  /// No description provided for @mgHowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works'**
+  String get mgHowTitle;
+
+  /// No description provided for @mgHow1.
+  ///
+  /// In en, this message translates to:
+  /// **'You send photos and a note. SmartPath staff post and update your products for you.'**
+  String get mgHow1;
+
+  /// No description provided for @mgHow2.
+  ///
+  /// In en, this message translates to:
+  /// **'Every change shows here with the staff name, the time, and what changed.'**
+  String get mgHow2;
+
+  /// No description provided for @mgHow3.
+  ///
+  /// In en, this message translates to:
+  /// **'New products, price changes of more than 20%, promos, and cancelling a paid order wait for your OK.'**
+  String get mgHow3;
+
+  /// No description provided for @mgHow4.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff never see your password and never touch your payouts, GCash, or agreement.'**
+  String get mgHow4;
+
+  /// No description provided for @mgHow5.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause anytime: staff lose access at once. Stop anytime: the paid month runs to its end.'**
+  String get mgHow5;
+
+  /// No description provided for @mgPlanPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post for me'**
+  String get mgPlanPost;
+
+  /// No description provided for @mgPlanPostWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'We post and update your products and stock from your photos, up to {count} changes a month.'**
+  String mgPlanPostWhat(String count);
+
+  /// No description provided for @mgPlanRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run my store'**
+  String get mgPlanRun;
+
+  /// No description provided for @mgPlanRunWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in Post for me, plus buyer messages, orders, deliveries, and a weekly report.'**
+  String get mgPlanRunWhat;
+
+  /// No description provided for @mgPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a month'**
+  String mgPerMonth(String amount);
+
+  /// No description provided for @mgConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'I let SmartPath staff work on my store as described above. I can pause or stop anytime.'**
+  String get mgConsent;
+
+  /// No description provided for @mgStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get mgStart;
+
+  /// No description provided for @mgPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount}'**
+  String mgPay(String amount);
+
+  /// No description provided for @mgPaidMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month is paid.'**
+  String get mgPaidMonth;
+
+  /// No description provided for @mgPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause SmartPath'**
+  String get mgPause;
+
+  /// No description provided for @mgResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn SmartPath back on'**
+  String get mgResume;
+
+  /// No description provided for @mgStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop at the end of this month'**
+  String get mgStop;
+
+  /// No description provided for @mgStopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops at the end of this month.'**
+  String get mgStopping;
+
+  /// No description provided for @mgSendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to my manager'**
+  String get mgSendTitle;
+
+  /// No description provided for @mgSendHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photos of what you want to sell. Write the price, how many you have, and the harvest day.'**
+  String get mgSendHelp;
+
+  /// No description provided for @mgSendNote.
+  ///
+  /// In en, this message translates to:
+  /// **'What to post'**
+  String get mgSendNote;
+
+  /// No description provided for @mgAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get mgAddPhoto;
+
+  /// No description provided for @mgSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get mgSend;
+
+  /// No description provided for @mgSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. Your manager will post it, and you will see it here.'**
+  String get mgSent;
+
+  /// No description provided for @mgWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your OK'**
+  String get mgWaitingTitle;
+
+  /// No description provided for @mgApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'OK, do it'**
+  String get mgApprove;
+
+  /// No description provided for @mgDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get mgDecline;
+
+  /// No description provided for @mgApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Done.'**
+  String get mgApproved;
+
+  /// No description provided for @mgDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done.'**
+  String get mgDeclined;
+
+  /// No description provided for @mgExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The product changed since. Nothing was done; your manager will ask again.'**
+  String get mgExpired;
+
+  /// No description provided for @mgFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not be done: {reason}'**
+  String mgFailed(String reason);
+
+  /// No description provided for @mgDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What SmartPath did for you'**
+  String get mgDoneTitle;
+
+  /// No description provided for @mgDoneBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Done by SmartPath ({name}) for you'**
+  String mgDoneBy(String name);
+
+  /// No description provided for @mgYouSaidOk.
+  ///
+  /// In en, this message translates to:
+  /// **'You said OK'**
+  String get mgYouSaidOk;
+
+  /// No description provided for @mgNothingYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet.'**
+  String get mgNothingYet;
+
+  /// No description provided for @mgWhoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who opened your store'**
+  String get mgWhoTitle;
+
+  /// No description provided for @mgWhoLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {times} times on {day}'**
+  String mgWhoLine(String name, String times, String day);
+
+  /// No description provided for @mgNotOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed by SmartPath is not offered right now.'**
+  String get mgNotOffered;
+
+  /// No description provided for @guideForManaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed by SmartPath'**
+  String get guideForManaged;
+
+  /// No description provided for @guideManagedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let SmartPath look after your store'**
+  String get guideManagedTitle;
+
+  /// No description provided for @gMg1.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a plan. Post for me: we post your products from your photos. Run my store: we also answer buyers and handle orders.'**
+  String get gMg1;
+
+  /// No description provided for @gMg2.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick the box, tap Start, then pay for the month. Staff can only open your store after the month is paid.'**
+  String get gMg2;
+
+  /// No description provided for @gMg3.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to my manager: take photos and write the price and how many. Your manager posts it for you.'**
+  String get gMg3;
+
+  /// No description provided for @gMg4.
+  ///
+  /// In en, this message translates to:
+  /// **'Big changes wait here for your OK. Tap OK, do it, or No.'**
+  String get gMg4;
+
+  /// No description provided for @gMg5.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything staff did shows here with their name. Pause SmartPath stops their access at once.'**
+  String get gMg5;
 }
 
 class _AppLocalizationsDelegate

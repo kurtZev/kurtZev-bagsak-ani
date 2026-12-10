@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../localization/l10n.dart';
+import '../repositories/managed_repository.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/seller/farm_tools_screens.dart';
+import '../screens/seller/managed_screen.dart';
 import '../screens/seller/seller_dashboard_screen.dart';
 import '../screens/simple/quick_sell_screen.dart';
 import '../services/auth_provider.dart';
@@ -97,6 +99,7 @@ class GuideCatalog {
     Widget Function()? buyerHome,
     Widget Function()? dashboard,
     Widget Function()? quickSell,
+    Widget Function()? managed,
     Widget Function(int productId)? stock,
     Future<int?> Function()? firstProductId,
   })  : walkIn = walkIn ?? (() => const WalkInSaleScreen()),
@@ -104,6 +107,7 @@ class GuideCatalog {
         dashboard = dashboard ?? (() => const SellerDashboardScreen()),
         moneyBook = moneyBook ?? (() => const MoneyBookScreen()),
         quickSell = quickSell ?? (() => const QuickSellScreen()),
+        managed = managed ?? (() => const ManagedScreen()),
         stock = stock ?? ((id) => StockHistoryScreen(productId: id)),
         firstProductId = firstProductId ?? _firstProductId;
 
@@ -112,6 +116,7 @@ class GuideCatalog {
   final Widget Function() dashboard;
   final Widget Function() moneyBook;
   final Widget Function() quickSell;
+  final Widget Function() managed;
   final Widget Function(int productId) stock;
   final Future<int?> Function() firstProductId;
 
@@ -289,8 +294,58 @@ class GuideCatalog {
         ],
       );
 
-  List<Guide> get all =>
-      [buyerOrder, farmerQuickSell, farmerWalkIn, farmerSpoiled, farmerMoneyBook, farmerDeliveries];
+  /// Managed by SmartPath: its own group, listed only while BagsakAni has the
+  /// service on (so it never re-opens the farmer's first-visit card).
+  Guide get farmerManaged => Guide(
+        id: 'farmer_managed',
+        role: 'managed',
+        title: () => l10n.guideManagedTitle,
+        icon: Icons.support_agent_outlined,
+        steps: [
+          GuideStep(
+            text: () => l10n.gMg1,
+            target: 'managed-plans',
+            screen: 'managed',
+            open: (nav) => _push(nav, managed()),
+            example: (_) => _choices([l10n.mgPlanPost, l10n.mgPlanRun]),
+          ),
+          GuideStep(
+            text: () => l10n.gMg2,
+            target: 'managed-start',
+            screen: 'managed',
+            irreversible: true,
+            example: (_) => _rows([l10n.mgConsent], button: l10n.mgStart),
+          ),
+          GuideStep(
+            text: () => l10n.gMg3,
+            target: 'managed-send',
+            screen: 'managed',
+            example: (_) => _rows(['Tomato, ₱66/kg, 20 kg'], button: l10n.mgSend),
+          ),
+          GuideStep(
+            text: () => l10n.gMg4,
+            target: 'managed-waiting',
+            screen: 'managed',
+            example: (_) => _rows(['Tomato: ₱60 -> ₱90'], button: l10n.mgApprove),
+          ),
+          GuideStep(
+            text: () => l10n.gMg5,
+            target: 'managed-done',
+            screen: 'managed',
+            example: (_) => _rows([l10n.mgDoneBy('Ana')]),
+          ),
+        ],
+      );
+
+  List<Guide> get all => [
+        buyerOrder,
+        farmerQuickSell,
+        farmerWalkIn,
+        farmerSpoiled,
+        farmerMoneyBook,
+        farmerDeliveries,
+        if (managedServiceOn.value) farmerManaged,
+      ];
 
   List<Guide> forRole(String role) => all.where((g) => g.role == role).toList();
 
@@ -305,6 +360,7 @@ class GuideCatalog {
 String roleTitle(String role) => switch (role) {
       'buyer' => l10n.guideForBuyers,
       'own_vehicle' => l10n.guideForOwnVehicle,
+      'managed' => l10n.guideForManaged,
       _ => l10n.guideForFarmers,
     };
 
@@ -404,7 +460,12 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
   @override
   Widget build(BuildContext context) {
     final seller = widget.isSeller ?? context.select<AuthProvider?, bool>((a) => a?.isSeller ?? false);
-    final roles = ['buyer', if (seller) 'farmer', if (seller) 'own_vehicle'];
+    final roles = [
+      'buyer',
+      if (seller) 'farmer',
+      if (seller) 'own_vehicle',
+      if (seller && managedServiceOn.value) 'managed',
+    ];
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
       appBar: AppBar(

@@ -10166,4 +10166,211 @@ class AppLocalizationsHil extends AppLocalizations {
 
   @override
   String get cfRiderCodeFailed => 'Indi makuha ang rider code. Tilawi liwat.';
+
+  @override
+  String get orderDeliveredTapReceived =>
+      'Naihatod na - pinduta ang Nabaton kon husto tanan';
+
+  @override
+  String get mgTitle => 'Managed by SmartPath';
+
+  @override
+  String get mgOffer =>
+      'Masako sa uma? Ang staff sang SmartPath ang magpost sang imo mga produkto kag magasikaso sang imo tindahan. Ikaw gihapon ang may kontrol.';
+
+  @override
+  String get mgSeePlans => 'Tan-awa ang mga plano';
+
+  @override
+  String mgOnPlan(String plan) {
+    return 'Naka-on: $plan';
+  }
+
+  @override
+  String mgManagerIs(String name) {
+    return 'Imo manager: $name';
+  }
+
+  @override
+  String get mgPausedLine =>
+      'Naka-pause. Indi mabuksan sang SmartPath ang imo tindahan.';
+
+  @override
+  String mgUnpaidLine(String amount) {
+    return 'Magbayad sang $amount para sini nga bulan agud makasugod ang SmartPath.';
+  }
+
+  @override
+  String mgWaitingCount(String count) {
+    return 'Ginahulat ang imo OK: $count';
+  }
+
+  @override
+  String get mgOpen => 'Buksan';
+
+  @override
+  String get mgHowTitle => 'Paano ini nagaobra';
+
+  @override
+  String get mgHow1 =>
+      'Magpadala ka sang litrato kag malip-ot nga sulat. Ang staff sang SmartPath ang magpost kag mag-update sang imo mga produkto.';
+
+  @override
+  String get mgHow2 =>
+      'Ang tagsa ka pagbag-o makita diri, upod ang ngalan sang staff, ang oras, kag kon ano ang ginbag-o.';
+
+  @override
+  String get mgHow3 =>
+      'Ang bag-o nga produkto, pagbag-o sang presyo nga sobra 20%, promo, kag pag-cancel sang bayad na nga order magahulat sang imo OK.';
+
+  @override
+  String get mgHow4 =>
+      'Indi gid makita sang staff ang imo password kag indi nila pagtandugon ang imo payout, GCash, ukon kasugtanan.';
+
+  @override
+  String get mgHow5 =>
+      'Puwede i-pause bisan san-o: madula dayon ang access sang staff. Puwede untaton bisan san-o: padayon tubtob matapos ang bayad nga bulan.';
+
+  @override
+  String get mgPlanPost => 'I-post para sa akon';
+
+  @override
+  String mgPlanPostWhat(String count) {
+    return 'Kami ang magpost kag mag-update sang imo produkto kag stock halin sa imo mga litrato, tubtob $count ka pagbag-o kada bulan.';
+  }
+
+  @override
+  String get mgPlanRun => 'Padalagana ang akon tindahan';
+
+  @override
+  String get mgPlanRunWhat =>
+      'Tanan nga ara sa I-post para sa akon, dugang ang mensahe sang mamalaklon, mga order, delivery, kag semanal nga report.';
+
+  @override
+  String mgPerMonth(String amount) {
+    return '$amount kada bulan';
+  }
+
+  @override
+  String get mgConsent =>
+      'Ginatugutan ko ang staff sang SmartPath nga asikasuhon ang akon tindahan subong sang nasulat sa ibabaw. Puwede ko ini i-pause ukon untaton bisan san-o.';
+
+  @override
+  String get mgStart => 'Sugdan';
+
+  @override
+  String mgPay(String amount) {
+    return 'Magbayad sang $amount';
+  }
+
+  @override
+  String get mgPaidMonth => 'Bayad na ini nga bulan.';
+
+  @override
+  String get mgPause => 'I-pause ang SmartPath';
+
+  @override
+  String get mgResume => 'Buksan liwat ang SmartPath';
+
+  @override
+  String get mgStop => 'Untaton sa katapusan sini nga bulan';
+
+  @override
+  String get mgStopping => 'Mauntat sa katapusan sini nga bulan.';
+
+  @override
+  String get mgSendTitle => 'Ipadala sa akon manager';
+
+  @override
+  String get mgSendHelp =>
+      'Kuhai sang litrato ang gusto mo ibaligya. Isulat ang presyo, pila ang imo, kag san-o ginani.';
+
+  @override
+  String get mgSendNote => 'Ano ang ipost';
+
+  @override
+  String get mgAddPhoto => 'Magdugang sang litrato';
+
+  @override
+  String get mgSend => 'Ipadala';
+
+  @override
+  String get mgSent =>
+      'Napadala na. Ipost ini sang imo manager, kag makita mo ini diri.';
+
+  @override
+  String get mgWaitingTitle => 'Ginahulat ang imo OK';
+
+  @override
+  String get mgApprove => 'OK, himua';
+
+  @override
+  String get mgDecline => 'Indi';
+
+  @override
+  String get mgApproved => 'Natapos na.';
+
+  @override
+  String get mgDeclined => 'Wala ginhimo.';
+
+  @override
+  String get mgExpired =>
+      'Nagbag-o ang produkto halin sadto. Wala sang ginhimo; mamangkot liwat ang imo manager.';
+
+  @override
+  String mgFailed(String reason) {
+    return 'Indi nahimo: $reason';
+  }
+
+  @override
+  String get mgDoneTitle => 'Ang ginhimo sang SmartPath para sa imo';
+
+  @override
+  String mgDoneBy(String name) {
+    return 'Ginhimo sang SmartPath ($name) para sa imo';
+  }
+
+  @override
+  String get mgYouSaidOk => 'Nag-OK ka';
+
+  @override
+  String get mgNothingYet => 'Wala pa.';
+
+  @override
+  String get mgWhoTitle => 'Sin-o ang nagbukas sang imo tindahan';
+
+  @override
+  String mgWhoLine(String name, String times, String day) {
+    return '$name: $times ka beses sang $day';
+  }
+
+  @override
+  String get mgNotOffered =>
+      'Wala pa ginatanyag ang Managed by SmartPath subong.';
+
+  @override
+  String get guideForManaged => 'Managed by SmartPath';
+
+  @override
+  String get guideManagedTitle => 'Ipaasikaso sa SmartPath ang imo tindahan';
+
+  @override
+  String get gMg1 =>
+      'Magpili sang plano. I-post para sa akon: kami ang magpost halin sa imo mga litrato. Padalagana ang akon tindahan: kami man ang magsabat sa mamalaklon kag magasikaso sang order.';
+
+  @override
+  String get gMg2 =>
+      'I-check ang kahon, pinduta ang Sugdan, dayon magbayad para sa bulan. Mabuksan lang sang staff ang imo tindahan kon bayad na ang bulan.';
+
+  @override
+  String get gMg3 =>
+      'Ipadala sa akon manager: magkuha sang litrato kag isulat ang presyo kag pila. Ang imo manager ang magpost.';
+
+  @override
+  String get gMg4 =>
+      'Ang dalagko nga pagbag-o nagahulat diri sang imo OK. Pinduta ang OK, himua, ukon Indi.';
+
+  @override
+  String get gMg5 =>
+      'Tanan nga ginhimo sang staff makita diri upod ang ila ngalan. Ang I-pause ang SmartPath dayon nga nagapugong sang ila access.';
 }
