@@ -258,6 +258,19 @@ class NotPayableUntilDecidedTests(ConfirmFirstTestCase):
         for k in ('placed', 'delivery_booked', 'delivery_accepted', 'pay_open', 'paid', 'released'):
             self.assertIn(k, kinds)
 
+    def test_after_release_the_buyer_sees_the_hand_over_pin_and_where_the_rider_is(self):
+        order, _ = self.placed()
+        b = self.accept(order)
+        self.pay(order)
+        b.refresh_from_db()
+        b.delivery_pin, b.status = '4821', 'picked_up'
+        b.save(update_fields=['delivery_pin', 'status'])
+        farm = api(self.buyer).get(f'/api/orders/{order.pk}/').data['delivery_farms'][0]
+        self.assertEqual((farm['pin'], farm['pin_for'], farm['booking_status']), ('4821', 'buyer', 'picked_up'))
+        # The farmer's view of the same order never carries the buyer's code.
+        seen = api(self.farmer.user).get(f'/api/orders/{order.pk}/').data['delivery_farms'][0]
+        self.assertIsNone(seen.get('pin'))
+
     def test_not_available_turns_the_farm_into_pick_up_and_she_pays_goods_only(self):
         order, _ = self.placed()
         b = DeliveryBooking.objects.get(order=order)

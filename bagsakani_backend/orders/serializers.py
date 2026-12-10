@@ -204,8 +204,27 @@ class OrderSerializer(serializers.ModelSerializer):
             row = {k: c.get(k) for k in self.FARM_KEYS}
             row['shop_name'] = names.get(c.get('seller_id'), '')
             row['state'] = row['state'] or ('pickup' if c.get('method') == 'pickup' else 'legacy')
+            if row['state'] == 'released':
+                self._add_rider_progress(obj, row, buyer_view=viewer is None and self._is_buyer(obj))
             out.append(row)
         return out
+
+    def _is_buyer(self, obj):
+        request = self.context.get('request')
+        return bool(request and getattr(request, 'user', None) and request.user.pk == obj.user_id)
+
+    def _add_rider_progress(self, obj, row, buyer_view):
+        """Where the rider is, and (buyer only) the hand-over code the rider asks for."""
+        from delivery_link.models import DeliveryBooking
+        from delivery_link.views import pin_json
+
+        booking = (DeliveryBooking.objects.filter(order=obj, seller_id=row.get('seller_id'))
+                   .order_by('-created_at').first())
+        if booking is None:
+            return
+        row['booking_status'] = booking.status
+        if buyer_view:
+            row.update(pin_json(obj, booking))
 
     def get_payable(self, obj):
         return (obj.payment_method == Order.PaymentMethod.ONLINE and obj.status == Order.Status.TO_PAY
