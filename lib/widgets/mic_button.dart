@@ -22,12 +22,18 @@ class MicButton extends StatefulWidget {
 
 class _MicButtonState extends State<MicButton> {
   bool _listening = false;
+  String _lastWords = '';
+  bool _deliveredFinal = false;
 
   Future<void> _toggle() async {
     final recognizer = speechRecognizer;
     if (_listening) {
       await recognizer.stop();
       if (mounted) setState(() => _listening = false);
+      if (!_deliveredFinal && _lastWords.trim().isNotEmpty) {
+        _deliveredFinal = true;
+        _deliver(_lastWords);
+      }
       return;
     }
     final ready = await recognizer.initialize();
@@ -36,13 +42,32 @@ class _MicButtonState extends State<MicButton> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(l10n.voiceInputUnavailable)));
       return;
     }
+    _lastWords = '';
+    _deliveredFinal = false;
     setState(() => _listening = true);
     await recognizer.listen(
       localeId: currentRecognizerLocale,
       onResult: (words, isFinal) {
+        if (words.trim().isNotEmpty) {
+          _lastWords = words.trim();
+          // For search/text fields, stream partial results live so web
+          // browsers that skip finalResult still populate the field.
+          if (widget.onText != null && !isFinal) {
+            widget.onText!(_lastWords);
+          }
+        }
         if (!isFinal) return;
+        _deliveredFinal = true;
         if (mounted) setState(() => _listening = false);
-        _deliver(words);
+        _deliver(_lastWords);
+      },
+      onDone: () {
+        if (!mounted) return;
+        if (_listening) setState(() => _listening = false);
+        if (!_deliveredFinal && _lastWords.trim().isNotEmpty) {
+          _deliveredFinal = true;
+          _deliver(_lastWords);
+        }
       },
     );
   }

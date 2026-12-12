@@ -144,6 +144,46 @@ class SupportEmailsTests(TestCase):
         self.assertTrue(owner.is_superuser)
 
 
+    def test_operational_staff_groups_seeded_with_proper_boundaries(self):
+        from accounts.roles import CARE_GROUP, FINANCE_GROUP, ONBOARDING_GROUP, role_label
+        from catalog.management.commands.bootstrap_site import Command
+
+        cmd = Command(stdout=StringIO())
+        cmd._staff_roles()
+
+        finance = Group.objects.get(name=FINANCE_GROUP)
+        care = Group.objects.get(name=CARE_GROUP)
+        onboarding = Group.objects.get(name=ONBOARDING_GROUP)
+
+        # None of the operational groups may ever delete records.
+        for g in (finance, care, onboarding):
+            self.assertFalse(g.permissions.filter(codename__startswith='delete_').exists())
+
+        # Finance handles money; Care & Onboarding do not.
+        u_fin = User.objects.create_user(email='fin@bagsakani.test', name='Fin', password='x-123456789',
+                                         is_staff=True, role='ADMIN')
+        u_fin.groups.add(finance)
+        self.assertTrue(can_handle_money(u_fin))
+        self.assertEqual(role_label(u_fin), 'Finance & Payments')
+
+        u_care = User.objects.create_user(email='care@bagsakani.test', name='Care', password='x-123456789',
+                                          is_staff=True, role='ADMIN')
+        u_care.groups.add(care)
+        self.assertFalse(can_handle_money(u_care))
+        self.assertEqual(role_label(u_care), 'Customer Care')
+
+        u_onb = User.objects.create_user(email='onb@bagsakani.test', name='Onb', password='x-123456789',
+                                         is_staff=True, role='ADMIN')
+        u_onb.groups.add(onboarding)
+        self.assertFalse(can_handle_money(u_onb))
+        self.assertEqual(role_label(u_onb), 'Farmer Onboarding & Catalog')
+
+        # Onboarding can approve farmers & edit products/prices; Finance cannot edit products.
+        self.assertIn(('sellers', 'change_sellerprofile'), set(onboarding.permissions.values_list('content_type__app_label', 'codename')))
+        self.assertIn(('products', 'change_product'), set(onboarding.permissions.values_list('content_type__app_label', 'codename')))
+        self.assertNotIn(('products', 'change_product'), set(finance.permissions.values_list('content_type__app_label', 'codename')))
+
+
 class LedgerNeverDeletedTests(TestCase):
     """Payments, escrow, refunds and ledgers cannot be deleted, not even by a super admin."""
 

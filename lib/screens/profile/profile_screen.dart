@@ -297,6 +297,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         // =================================================
                         Row(
                           children: [
+                            if (widget.bottomBar == null) ...[
+                              const AppBackButton(),
+                              const SizedBox(width: AppSpace.xs),
+                            ],
                             Expanded(
                               child: Text(
                                 l10n.myAccount,

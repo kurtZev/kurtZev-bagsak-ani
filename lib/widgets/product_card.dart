@@ -26,10 +26,14 @@ class ProductCard extends StatelessWidget {
   const ProductCard({super.key, required this.product, this.heroTag});
 
   Widget _buildImage(String? imageSource) {
+    final placeholder = Padding(
+      padding: EdgeInsets.only(bottom: product.formattedDistance != null ? 24 : 0),
+      child: Center(
+        child: Icon(Icons.image_outlined, size: 38, color: AppColors.secondaryText),
+      ),
+    );
     if (imageSource == null || imageSource.trim().isEmpty) {
-      return Center(
-        child: Icon(Icons.image_outlined, size: 40, color: AppColors.secondaryText),
-      );
+      return placeholder;
     }
 
     final trimmed = imageSource.trim();
@@ -42,9 +46,7 @@ class ProductCard extends StatelessWidget {
           trimmed,
           frameBuilder: skeletonImageFrameBuilder,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => Center(
-            child: Icon(Icons.image_outlined, size: 40, color: AppColors.secondaryText),
-          ),
+          errorBuilder: (context, error, stackTrace) => placeholder,
         ),
       );
     }
@@ -60,9 +62,7 @@ class ProductCard extends StatelessWidget {
           fullUrl,
           frameBuilder: skeletonImageFrameBuilder,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => Center(
-            child: Icon(Icons.image_outlined, size: 40, color: AppColors.secondaryText),
-          ),
+          errorBuilder: (context, error, stackTrace) => placeholder,
         ),
       );
     }
@@ -73,9 +73,7 @@ class ProductCard extends StatelessWidget {
       child: Image.asset(
         trimmed,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Center(
-          child: Icon(Icons.image_outlined, size: 40, color: AppColors.secondaryText),
-        ),
+        errorBuilder: (context, error, stackTrace) => placeholder,
       ),
     );
   }

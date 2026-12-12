@@ -23,7 +23,7 @@
 // copy is only used when the network fails. Bump CACHE_VERSION when this
 // file's caching rules change: old caches are deleted on activation.
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_PREFIX = 'bagsakani-';
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const LIBRARY_CACHE = `${CACHE_PREFIX}libraries-${CACHE_VERSION}`;
@@ -134,7 +134,7 @@ self.addEventListener('activate', (event) => {
 async function networkFirst(request) {
   const cache = await caches.open(SHELL_CACHE);
   try {
-    const response = await fetch(request);
+    const response = await fetch(new Request(request, { cache: 'no-cache' }));
     if (cacheable(request, response)) {
       cache.put(cacheKey(request.url), response.clone());
     }

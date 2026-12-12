@@ -2,15 +2,26 @@
 <div class="ba-dash">
   <header class="ba-dash-head">
     <div>
-      <h1 class="ba-dash-title">BagsakAni today</h1>
+      <div class="ba-dash-title-row">
+        <h1 class="ba-dash-title">BagsakAni today</h1>
+        {% if role_name %}<span class="ba-role-pill">{{ role_name }}</span>{% endif %}
+      </div>
       <p class="ba-dash-date">{{ today|date:"l, F j, Y" }}</p>
     </div>
-    {% if queue %}
-      <p class="ba-dash-status {% if waiting %}is-waiting{% else %}is-clear{% endif %}" role="status">
-        <span class="ba-dot" aria-hidden="true"></span>
-        {% if waiting %}{{ waiting }} thing{{ waiting|pluralize }} waiting for you{% else %}All clear: nothing waiting{% endif %}
-      </p>
-    {% endif %}
+    <div class="ba-dash-actions">
+      {% if stuck_url %}
+        <a class="ba-btn btn-secondary ba-btn-sm" href="{{ stuck_url }}">Stuck orders</a>
+      {% endif %}
+      {% if payments_url %}
+        <a class="ba-btn btn-accept ba-btn-sm" href="{{ payments_url }}">Pending payments</a>
+      {% endif %}
+      {% if queue %}
+        <p class="ba-dash-status {% if waiting %}is-waiting{% else %}is-clear{% endif %}" role="status">
+          <span class="ba-dot" aria-hidden="true"></span>
+          {% if waiting %}{{ waiting }} thing{{ waiting|pluralize }} waiting for you{% else %}All clear: nothing waiting{% endif %}
+        </p>
+      {% endif %}
+    </div>
   </header>
 
   {% if queue %}
@@ -18,6 +29,30 @@
     <h2 id="ba-queue-title" class="ba-section-title">Needs you</h2>
     <div class="ba-cards">
       {% for card in queue %}{% include "admin_ui/dashboard_card.html" %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if sections %}
+  <section class="ba-section" aria-labelledby="ba-tasks-title">
+    <h2 id="ba-tasks-title" class="ba-section-title">Workspace by task</h2>
+    <div class="ba-task-grid">
+      {% for sec in sections %}
+      <div class="ba-task-card">
+        <h3 class="ba-task-title">{{ sec.title }}</h3>
+        <p class="ba-task-desc">{{ sec.desc }}</p>
+        <ul class="ba-task-list">
+          {% for item in sec.items %}
+          <li>
+            <a href="{{ item.url }}">
+              <span class="ba-task-item-label">{{ item.label }}</span>
+              {% if item.hint %}<span class="ba-task-item-hint">{{ item.hint }}</span>{% endif %}
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
     </div>
   </section>
   {% endif %}

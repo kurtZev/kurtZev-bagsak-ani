@@ -5,6 +5,7 @@ import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 import 'post_auth_navigation.dart';
 import 'verify_email_screen.dart';
+import '../home/home_screen.dart';
 import '../../services/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/cart_service.dart';
@@ -480,6 +481,27 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  Center(
+                    child: TextButton.icon(
+                      key: const ValueKey('guest-browse-button'),
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const HomeScreen()),
+                        );
+                      },
+                      icon: Icon(Icons.storefront_outlined, size: 18, color: AppColors.secondaryText),
+                      label: Text(
+                        l10n.simpleHomeBuy,
+                        style: TextStyle(
+                          color: AppColors.secondaryText,
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppTextSize.body,
+                        ),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: AppSpace.xl),
                 ],

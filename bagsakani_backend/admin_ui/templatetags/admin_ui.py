@@ -321,6 +321,128 @@ def _plans_on():
     return bool(getattr(settings, 'SELLER_PLANS_ENABLED', False))
 
 
+from accounts.roles import role_label
+
+
+def _sections(user):
+    """
+    Replaces the 26-app developer table dump on /admin/ with 6 plain-English
+    operational sections, showing only links the signed-in role may open.
+    """
+    def item(perm, label, url, hint=''):
+        if perm and not user.has_perm(perm):
+            return None
+        if not url:
+            return None
+        return {'label': label, 'url': url, 'hint': hint}
+
+    groups = [
+        {
+            'id': 'orders',
+            'title': 'Orders & Delivery',
+            'desc': 'Track active orders, stuck deliveries, and rider jobs.',
+            'items': [
+                item('orders.view_order', 'All orders', _changelist('orders', 'order'), 'Search or open any order'),
+                item('orders.view_order', 'Stuck orders (10+ min)', _url('admin:orders_order_stuck'),
+                     'Waiting too long with help steps'),
+                item('reservations.view_hold', 'Active reservations', _changelist('reservations', 'hold', 'status__exact=ACTIVE'),
+                     'Unpaid pickup holds'),
+                item('matching.view_matchoffer', 'What buyers need (matches)', _changelist('matching', 'matchoffer'),
+                     'Needs sent to nearby farmers'),
+                item('delivery_link.view_partnerjob', 'Delivery partner jobs', _changelist('delivery_link', 'partnerjob'),
+                     'SmartPath Delivery rider dispatches'),
+            ],
+        },
+        {
+            'id': 'farmers',
+            'title': 'Farmers & Catalog',
+            'desc': 'Verify farms, edit listings, categories, and DA/PSA prices.',
+            'items': [
+                item('sellers.view_sellerprofile', 'Seller applications & shops', _changelist('sellers', 'sellerprofile'),
+                     'Approve or reject farm profiles'),
+                item('seller_verification.view_sellerverification', 'Seller IDs & permits',
+                     _changelist('seller_verification', 'sellerverification'), 'Check submitted documents'),
+                item('producers.view_producerverification', 'MAO / backup verification desk',
+                     _url('producers_ops:queue'), 'Town-level farmer checks'),
+                item('products.view_product', 'Products', _changelist('products', 'product'),
+                     'Listings, stock, and commodity links'),
+                item('products.view_category', 'Categories', _changelist('products', 'category'),
+                     'Marketplace category groups'),
+                item('prices.view_priceceiling', 'DA / PSA / SRP prices', _changelist('prices', 'priceceiling'),
+                     'Suggested retail & reference prices'),
+                item('prices.view_fetchrun', 'Price fetch log', _changelist('prices', 'fetchrun'),
+                     'Daily DA & Monday PSA syncs'),
+            ],
+        },
+        {
+            'id': 'money',
+            'title': 'Money & Billing',
+            'desc': 'Confirm payments, settle refunds, farmer statements, and SmartPath bill.',
+            'items': [
+                item('escrow.view_payment', 'Order & seat payments ("I found the money")',
+                     _changelist('escrow', 'payment'), 'Confirm or return manual receipts'),
+                item('escrow.view_dispute', 'Refund & dispute cases', _changelist('escrow', 'dispute'),
+                     'Review buyer damage reports'),
+                item('escrow.view_refund', 'Manual refunds', _changelist('escrow', 'refund'),
+                     'Record GCash refund references'),
+                item('statements.view_sellerstatement', 'Farmer statements & payouts',
+                     _changelist('statements', 'sellerstatement'), 'Monthly sales, 10% fee & payouts'),
+                item('smartpath_income.view_smartpathpayment', 'SmartPath bill (2% / ₱5,000)',
+                     _url('admin:smartpath_income_smartpathpayment_bill'), 'Monthly platform share & seats'),
+                item('subscriptions.view_subscriptionpaymentaccount', 'Payment accounts (where buyers pay)',
+                     _changelist('subscriptions', 'subscriptionpaymentaccount'), 'GCash / bank receiving accounts'),
+                item('smartpath_income.view_smartpathpaymentaccount', 'SmartPath seat payment account',
+                     _changelist('smartpath_income', 'smartpathpaymentaccount'), 'Where farmers pay delivery seats'),
+            ],
+        },
+        {
+            'id': 'people',
+            'title': 'People, Safety & Support',
+            'desc': 'User accounts, staff roles, town officers, and safety alerts.',
+            'items': [
+                item('accounts.view_user', 'Users & staff accounts', _changelist('accounts', 'user'),
+                     'Assign staff roles & check profiles'),
+                item('auth.view_group', 'Staff roles & permissions', _changelist('auth', 'group'),
+                     'Finance, Customer Care, Onboarding, IT Support'),
+                item('producers.view_officestaff', 'MAO / PAO town staff', _changelist('producers', 'officestaff'),
+                     'Assign agriculture officers per town'),
+                item('market.view_abusesignal', 'Abuse & scam alerts', _changelist('market', 'abusesignal'),
+                     'Review shared phones or repeat cancellations'),
+                item('chat.view_contactshareattempt', 'Off-app contact leak report',
+                     _url('admin:chat_contactshareattempt_top'), 'Phone numbers typed before paying'),
+            ],
+        },
+        {
+            'id': 'settings',
+            'title': 'Market Rules & Settings',
+            'desc': 'Platform fees, seller agreements, towns, and feature switches.',
+            'items': [
+                item('market.view_marketsettings', 'Market settings (10% fee, Managed off)',
+                     _changelist('market', 'marketsettings'), 'Commission rates & platform switches'),
+                item('agreements.view_selleragreement', 'Seller agreements',
+                     _changelist('agreements', 'selleragreement'), 'Fee terms & farmer acceptances'),
+                item('producers.view_municipality', 'Open towns & coverage',
+                     _changelist('producers', 'municipality'), 'Activate towns for selling'),
+            ],
+        },
+    ]
+
+    result = []
+    for g in groups:
+        items = [i for i in g['items'] if i is not None]
+        if items:
+            g['items'] = items
+            result.append(g)
+    return result
+
+
+@register.simple_tag(takes_context=True)
+def admin_role_badge(context):
+    request = context.get('request')
+    user = getattr(request, 'user', None) or context.get('user')
+    return role_label(user)
+
+
 @register.inclusion_tag('admin_ui/dashboard.html', takes_context=True)
 def admin_dashboard(context):
     user = context['request'].user
@@ -329,8 +451,12 @@ def admin_dashboard(context):
     return {
         'today': timezone.localtime(now),
         'waiting': sum(c['count'] for c in queue if c['tone'] == ATTENTION),
+        'role_name': role_label(user),
+        'stuck_url': _url('admin:orders_order_stuck') if user.has_perm('orders.view_order') else None,
+        'payments_url': _changelist('escrow', 'payment', 'status__exact=PENDING') if user.has_perm('escrow.view_payment') else None,
         'queue': queue,
         'overview': [c for c in _marketplace(user, now) if c],
         'coverage': [c for c in _coverage(user, now) if c],
+        'sections': _sections(user),
         'links': _quick_links(user),
     }

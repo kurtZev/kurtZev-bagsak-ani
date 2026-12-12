@@ -53,7 +53,7 @@ dependencies:
   # Sign-in (email + password, Google) on web, Android and iOS. The
   # session is exchanged for the Django one at /api/auth/supabase/.
   supabase_flutter: ^2.18.3
-  flutter_tts: ^4.2.5
+  audioplayers: ^6.1.0
   speech_to_text: ^7.5.0
 
 dev_dependencies:

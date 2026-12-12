@@ -136,31 +136,35 @@ class GuideCatalog {
         title: () => l10n.guideBuyerOrderTitle,
         icon: Icons.shopping_basket_outlined,
         steps: [
-          GuideStep(text: () => l10n.gBuy1, target: 'buyer-search', screen: 'home', open: (nav) => _openHome(nav, 'buyer', buyerHome)),
+          GuideStep(clipId: 'guide.buy.1', text: () => l10n.gBuy1, target: 'buyer-search', screen: 'home', open: (nav) => _openHome(nav, 'buyer', buyerHome)),
           GuideStep(
+            clipId: 'guide.buy.2',
             text: () => l10n.gBuy2,
             target: 'buyer-first-product',
             screen: 'home',
             example: (_) => _rows(['Tomato  ₱66 / kg', l10n.stockAvailable('10', 'kg')]),
           ),
           GuideStep(
+            clipId: 'guide.buy.3',
             text: () => l10n.gBuy3,
             target: 'buyer-cart',
             screen: 'home',
             example: (_) => _rows(['Tomato 2 kg  ₱132'], button: l10n.checkout),
           ),
           GuideStep(
+            clipId: 'guide.buy.4',
             text: () => l10n.gBuy4,
             screen: 'home',
             example: (_) => _choices([l10n.cfPickupFree, l10n.cfDeliveryDay('Sat', '₱72'), l10n.cfAsap('₱120')]),
           ),
           GuideStep(
+            clipId: 'guide.buy.5',
             text: () => l10n.gBuy5,
             screen: 'home',
             irreversible: true,
             example: (_) => _rows([l10n.cfWaitingTitle], button: l10n.cfPayNow('₱204')),
           ),
-          GuideStep(text: () => l10n.gBuy6, screen: 'home'),
+          GuideStep(clipId: 'guide.buy.6', text: () => l10n.gBuy6, screen: 'home'),
         ],
       );
 
@@ -171,14 +175,16 @@ class GuideCatalog {
         icon: Icons.photo_camera_outlined,
         steps: [
           GuideStep(
+            clipId: 'guide.qs.1',
             text: () => l10n.gQs1,
             target: 'quick-sell-main',
             screen: 'quick_sell',
             open: (nav) => _push(nav, quickSell()),
           ),
-          GuideStep(text: () => l10n.gQs2, screen: 'quick_sell', example: (_) => _rows(['Tomato', '20 kg'])),
-          GuideStep(text: () => l10n.gQs3, screen: 'quick_sell', example: (_) => _rows(['₱66 / kg'])),
+          GuideStep(clipId: 'guide.qs.2', text: () => l10n.gQs2, screen: 'quick_sell', example: (_) => _rows(['Tomato', '20 kg'])),
+          GuideStep(clipId: 'guide.qs.3', text: () => l10n.gQs3, screen: 'quick_sell', example: (_) => _rows(['₱66 / kg'])),
           GuideStep(
+            clipId: 'guide.qs.4',
             text: () => l10n.gQs4,
             screen: 'quick_sell',
             irreversible: true,
@@ -193,20 +199,22 @@ class GuideCatalog {
         title: () => l10n.guideDeliveriesTitle,
         icon: Icons.local_shipping_outlined,
         steps: [
-          GuideStep(text: () => l10n.gDel1, screen: 'dashboard', open: (nav) => _openHome(nav, 'dashboard', dashboard)),
+          GuideStep(clipId: 'guide.del.1', text: () => l10n.gDel1, screen: 'dashboard', open: (nav) => _openHome(nav, 'dashboard', dashboard)),
           GuideStep(
+            clipId: 'guide.del.2',
             text: () => l10n.gDel2,
             target: 'my-deliveries',
             screen: 'dashboard',
             example: (_) => _rows([l10n.cfMyDeliveriesHelp], button: l10n.cfMyDeliveries),
           ),
           GuideStep(
+            clipId: 'guide.del.3',
             text: () => l10n.gDel3,
             screen: 'dashboard',
             irreversible: true,
             example: (_) => _rows(['Tomato 3 kg  ·  Jaro  ·  ₱120'], button: 'Accept'),
           ),
-          GuideStep(text: () => l10n.gDel4, screen: 'dashboard'),
+          GuideStep(clipId: 'guide.del.4', text: () => l10n.gDel4, screen: 'dashboard'),
         ],
       );
 
@@ -216,25 +224,28 @@ class GuideCatalog {
         title: () => l10n.guideWalkInTitle,
         icon: Icons.point_of_sale_outlined,
         steps: [
-          GuideStep(text: () => l10n.gWalk1, target: 'walkin-help', screen: 'walk_in', open: (nav) => _push(nav, walkIn())),
+          GuideStep(clipId: 'guide.walk.1', text: () => l10n.gWalk1, target: 'walkin-help', screen: 'walk_in', open: (nav) => _push(nav, walkIn())),
           GuideStep(
+            clipId: 'guide.walk.2',
             text: () => l10n.gWalk2,
             target: 'walkin-first-product',
             screen: 'walk_in',
             example: (_) => _rows(['Tomato', l10n.stockAvailable('10', 'kg')]),
           ),
           GuideStep(
+            clipId: 'guide.walk.3',
             text: () => l10n.gWalk3,
             screen: 'walk_in',
             irreversible: true,
             example: (_) => _rows(['Tomato: 2 kg x ₱66', l10n.ftTotal('₱132')], button: l10n.ftRecordSale),
           ),
           GuideStep(
+            clipId: 'guide.walk.4',
             text: () => l10n.gWalk4,
             screen: 'walk_in',
             example: (_) => _rows([l10n.ftCopyReceipt, l10n.ftTextReceipt]),
           ),
-          GuideStep(text: () => l10n.gWalk5, target: 'walkin-month', screen: 'walk_in'),
+          GuideStep(clipId: 'guide.walk.5', text: () => l10n.gWalk5, target: 'walkin-month', screen: 'walk_in'),
         ],
       );
 
@@ -245,6 +256,7 @@ class GuideCatalog {
         icon: Icons.delete_sweep_outlined,
         steps: [
           GuideStep(
+            clipId: 'guide.sp.1',
             text: () => l10n.gSp1,
             target: 'stock-now',
             screen: 'stock',
@@ -255,18 +267,21 @@ class GuideCatalog {
             example: (_) => _rows([l10n.ftStockNow('10', 'kg')]),
           ),
           GuideStep(
+            clipId: 'guide.sp.2',
             text: () => l10n.gSp2,
             target: 'stock-spoiled',
             screen: 'stock',
             example: (_) => _rows(const [], button: l10n.ftRecordSpoiled),
           ),
           GuideStep(
+            clipId: 'guide.sp.3',
             text: () => l10n.gSp3,
             target: 'stock-correct',
             screen: 'stock',
             example: (_) => _rows(const [], button: l10n.ftCorrectCount),
           ),
           GuideStep(
+            clipId: 'guide.sp.4',
             text: () => l10n.gSp4,
             target: 'stock-history',
             screen: 'stock',
@@ -282,15 +297,16 @@ class GuideCatalog {
         icon: Icons.menu_book_outlined,
         steps: [
           GuideStep(
+            clipId: 'guide.mb.1',
             text: () => l10n.gMb1,
             target: 'money-summary',
             screen: 'money',
             open: (nav) => _push(nav, moneyBook()),
             example: (_) => _rows(['+ ₱1,000', '+ ₱300', '- ₱100', '- ₱300', '- ₱200']),
           ),
-          GuideStep(text: () => l10n.gMb2, target: 'money-profit', screen: 'money', example: (_) => _rows(['₱700'])),
-          GuideStep(text: () => l10n.gMb3, target: 'money-add-expense', screen: 'money'),
-          GuideStep(text: () => l10n.gMb4, target: 'money-month', screen: 'money'),
+          GuideStep(clipId: 'guide.mb.2', text: () => l10n.gMb2, target: 'money-profit', screen: 'money', example: (_) => _rows(['₱700'])),
+          GuideStep(clipId: 'guide.mb.3', text: () => l10n.gMb3, target: 'money-add-expense', screen: 'money'),
+          GuideStep(clipId: 'guide.mb.4', text: () => l10n.gMb4, target: 'money-month', screen: 'money'),
         ],
       );
 
@@ -303,6 +319,7 @@ class GuideCatalog {
         icon: Icons.support_agent_outlined,
         steps: [
           GuideStep(
+            clipId: 'guide.mg.1',
             text: () => l10n.gMg1,
             target: 'managed-plans',
             screen: 'managed',
@@ -310,6 +327,7 @@ class GuideCatalog {
             example: (_) => _choices([l10n.mgPlanPost, l10n.mgPlanRun]),
           ),
           GuideStep(
+            clipId: 'guide.mg.2',
             text: () => l10n.gMg2,
             target: 'managed-start',
             screen: 'managed',
@@ -317,18 +335,21 @@ class GuideCatalog {
             example: (_) => _rows([l10n.mgConsent], button: l10n.mgStart),
           ),
           GuideStep(
+            clipId: 'guide.mg.3',
             text: () => l10n.gMg3,
             target: 'managed-send',
             screen: 'managed',
             example: (_) => _rows(['Tomato, ₱66/kg, 20 kg'], button: l10n.mgSend),
           ),
           GuideStep(
+            clipId: 'guide.mg.4',
             text: () => l10n.gMg4,
             target: 'managed-waiting',
             screen: 'managed',
             example: (_) => _rows(['Tomato: ₱60 -> ₱90'], button: l10n.mgApprove),
           ),
           GuideStep(
+            clipId: 'guide.mg.5',
             text: () => l10n.gMg5,
             target: 'managed-done',
             screen: 'managed',

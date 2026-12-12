@@ -13,7 +13,7 @@
       "class_name": "Backend",
       // Built from ../bagsakani_backend/Dockerfile and pushed with
       // `wrangler containers push` (see README.md: this Mac's Docker has no buildx).
-      "image": "registry.cloudflare.com/44842ed2d7fc72e97d94d9cd0c6bacfd/bagsakani-api:v202612102307",
+      "image": "registry.cloudflare.com/44842ed2d7fc72e97d94d9cd0c6bacfd/bagsakani-api:v202612111700",
       "instance_type": "basic",
       // Two so a moved or replaced copy can start while the old one sleeps out
       // its 15 minutes (only one serves; the second costs nothing when off).

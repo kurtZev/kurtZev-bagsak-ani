@@ -1,5 +1,4 @@
 import '../../generated/app_localizations.dart';
-import 'spoken_amounts.dart';
 
 /// Builds one phrase's words from the strings of a given language, so the
 /// read-aloud service can pick the language to speak in (see
@@ -70,14 +69,13 @@ class TtsUtterance extends Utterance {
   String toString() => 'Tts($locale: $text)';
 }
 
-/// Decides, for each part, whether a recorded clip or the phone voice reads
-/// it, and in which language.
+/// Decides which recorded voice clips to play for each part.
 ///
-/// * A recorded clip for the phrase in the app language always wins.
-/// * English and Filipino otherwise use the phone voice in that language.
-/// * Hiligaynon (and any language with no phone voice) falls back to the
-///   Filipino words and the Filipino voice: Android and iOS ship no
-///   Hiligaynon text-to-speech voice.
+/// * Never uses built-in device/browser TTS.
+/// * Only English (`en`, Leda US) and Filipino (`fil`, Leda Filipino) have
+///   recorded voices (`assets/voice/<lang>/<id>.mp3`).
+/// * Hiligaynon (`hil`) and all other languages have no voice and return an
+///   empty plan.
 class ReadAloudPlanner {
   ReadAloudPlanner({required this.stringsFor, required this.clips});
 
@@ -87,44 +85,25 @@ class ReadAloudPlanner {
   /// Recorded clip ids per language code, from assets/voice/manifest.json.
   final Map<String, Set<String>> clips;
 
-  static const Map<String, String> ttsLocales = {'en': 'en-PH', 'fil': 'fil-PH'};
+  /// Languages that have recorded Leda voice packs.
+  static const Set<String> voiceLanguages = {'en', 'fil'};
 
-  /// The language whose words the phone voice speaks for [appLanguage].
-  static String speechLanguageFor(String appLanguage) =>
-      ttsLocales.containsKey(appLanguage) ? appLanguage : 'fil';
+  static bool supportsLanguage(String appLanguage) =>
+      voiceLanguages.contains(appLanguage);
 
   List<Utterance> plan(List<SpeechPart> parts, String appLanguage) {
-    final speechLanguage = speechLanguageFor(appLanguage);
-    final locale = ttsLocales[speechLanguage]!;
+    if (!supportsLanguage(appLanguage)) return const [];
     final recorded = clips[appLanguage] ?? const <String>{};
+    if (recorded.isEmpty) return const [];
     final out = <Utterance>[];
-    final pending = <String>[];
-
-    void flush() {
-      final text = pending.where((t) => t.trim().isNotEmpty).join(' ').trim();
-      if (text.isNotEmpty) out.add(TtsUtterance(text, locale));
-      pending.clear();
-    }
 
     for (final part in parts) {
-      switch (part) {
-        case PhrasePart(:final id, :final text):
-          if (recorded.contains(id)) {
-            flush();
-            out.add(ClipUtterance('assets/voice/$appLanguage/$id.mp3'));
-          } else {
-            pending.add(text(stringsFor(speechLanguage)));
-          }
-        case TextPart(:final text):
-          pending.add(text);
-        case PesoPart(:final amount):
-          pending.add(spokenPesos(amount, speechLanguage));
-        case NumberPart(:final value, :final unit):
-          final words = spokenNumber(value, speechLanguage);
-          pending.add(unit == null || unit.isEmpty ? words : '$words $unit');
+      if (part case PhrasePart(:final id)) {
+        if (recorded.contains(id)) {
+          out.add(ClipUtterance('assets/voice/$appLanguage/$id.mp3'));
+        }
       }
     }
-    flush();
     return out;
   }
 }

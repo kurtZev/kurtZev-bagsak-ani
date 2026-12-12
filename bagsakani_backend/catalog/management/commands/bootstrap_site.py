@@ -31,6 +31,7 @@ class Command(BaseCommand):
         # slow first-run seeds (a restart mid-seed would undo them and it).
         self._superadmin()
         self._support()
+        self._staff_roles()
         call_command('seed_categories', stdout=self.stdout)
         if not Commodity.objects.exists():
             call_command('seed_commodities', stdout=self.stdout)
@@ -144,3 +145,58 @@ class Command(BaseCommand):
             if fields:
                 user.save(update_fields=fields)
             user.groups.add(group)
+
+    def _staff_roles(self):
+        """
+        Seeds the three BagsakAni operational groups alongside 'SmartPath support':
+          * Finance & Payments         confirm payments, refunds, payouts, statements, SmartPath bill
+          * Customer Care              view orders/stuck/disputes/chat leaks, help buyers & farmers
+          * Farmer Onboarding & Catalog approve farmers/docs, manage products, categories & prices
+        Never grants delete permissions or staff-rights/settings edits.
+        """
+        from django.contrib.auth.models import Group, Permission
+
+        from accounts.roles import CARE_GROUP, FINANCE_GROUP, ONBOARDING_GROUP
+
+        all_perms = list(Permission.objects.select_related('content_type'))
+
+        def grant(group_name, read_apps, write_apps, write_models=()):
+            group, _ = Group.objects.get_or_create(name=group_name)
+            wanted = []
+            for perm in all_perms:
+                ct = perm.content_type
+                action = perm.codename.split('_', 1)[0]
+                key = f'{ct.app_label}.{ct.model}'
+                if action == 'delete':
+                    continue
+                if action == 'view' and (ct.app_label in read_apps or ct.app_label in write_apps or key in write_models):
+                    wanted.append(perm)
+                elif action in ('add', 'change') and (ct.app_label in write_apps or key in write_models):
+                    wanted.append(perm)
+            group.permissions.set(wanted)
+
+        # 1. Finance & Payments
+        grant(
+            FINANCE_GROUP,
+            read_apps={'accounts', 'sellers', 'orders', 'products', 'market', 'reservations', 'delivery_link', 'agreements'},
+            write_apps={'escrow', 'statements', 'payments', 'subscriptions', 'smartpath_income'},
+            write_models={'market.sellerbalanceentry', 'market.sellertaxprofile', 'market.wowfundentry',
+                          'market.deliveryseatsubscription'},
+        )
+
+        # 2. Customer Care
+        grant(
+            CARE_GROUP,
+            read_apps={'accounts', 'sellers', 'orders', 'products', 'escrow', 'chat', 'delivery_link',
+                       'reservations', 'matching', 'market', 'notifications', 'prices', 'producers'},
+            write_apps={'chat', 'notifications'},
+            write_models={'orders.order', 'market.abusesignal', 'market.noshowevent', 'accounts.user'},
+        )
+
+        # 3. Farmer Onboarding & Catalog
+        grant(
+            ONBOARDING_GROUP,
+            read_apps={'accounts', 'orders', 'market', 'prices', 'producers', 'catalog'},
+            write_apps={'sellers', 'seller_verification', 'products', 'catalog', 'prices', 'producers'},
+            write_models={'market.sellerpause', 'market.onboardingagent'},
+        )

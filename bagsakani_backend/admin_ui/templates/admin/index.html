@@ -12,10 +12,15 @@
 {% admin_dashboard %}
 <div class="ba-dash-lower">
   <section class="ba-manage" aria-labelledby="ba-manage-title">
-    <h2 id="ba-manage-title" class="ba-section-title">Everything else</h2>
-    <div id="content-main" class="app-list">
-      {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
-    </div>
+    <details class="ba-advanced-apps">
+      <summary id="ba-manage-title" class="ba-section-title ba-advanced-summary">
+        All database tables (Advanced)
+        <span class="ba-advanced-hint">Click to expand full table list</span>
+      </summary>
+      <div id="content-main" class="app-list">
+        {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+      </div>
+    </details>
   </section>
   <aside class="ba-recent" aria-labelledby="ba-recent-title">
     <h2 id="ba-recent-title" class="ba-section-title">{% translate 'Recent actions' %}</h2>

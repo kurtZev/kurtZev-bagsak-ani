@@ -6,26 +6,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 AppLocalizations _strings(String code) => lookupAppLocalizations(Locale(code));
 
-class _FakeTts implements TtsEngine {
-  final spoken = <String>[];
-  final languages = <String>[];
+class _FakeClips implements VoiceClipPlayer {
+  final played = <String>[];
   double? rate;
-  @override
-  Future<bool> setLanguage(String locale) async {
-    languages.add(locale);
-    return true;
-  }
 
   @override
   Future<void> setRate(double r) async => rate = r;
-  @override
-  Future<void> speak(String text) async => spoken.add(text);
-  @override
-  Future<void> stop() async {}
-}
 
-class _FakeClips implements VoiceClipPlayer {
-  final played = <String>[];
   @override
   Future<bool> play(String assetPath) async {
     played.add(assetPath);
@@ -43,65 +30,70 @@ void main() {
     const NumberPart(5, unit: 'sako'),
   ];
 
-  test('English uses the en-PH voice and English words', () {
-    final plan = ReadAloudPlanner(stringsFor: _strings, clips: const {}).plan(parts, 'en');
-    expect(plan, [
-      const TtsUtterance('The DA market price today is one hundred fifty pesos five sako', 'en-PH'),
-    ]);
+  const clips = {
+    'en': {'sell.daprice'},
+    'fil': {'sell.daprice'},
+    'hil': <String>{},
+  };
+
+  test('English plays only recorded Leda US clips (never built-in TTS)', () {
+    final plan = ReadAloudPlanner(stringsFor: _strings, clips: clips).plan(parts, 'en');
+    expect(plan, [const ClipUtterance('assets/voice/en/sell.daprice.mp3')]);
   });
 
-  test('Filipino uses the fil-PH voice and Filipino words', () {
-    final plan = ReadAloudPlanner(stringsFor: _strings, clips: const {}).plan(parts, 'fil');
-    expect(plan.single, isA<TtsUtterance>());
-    final u = plan.single as TtsUtterance;
-    expect(u.locale, 'fil-PH');
-    expect(u.text, contains('isang daan at limampung piso'));
-    expect(u.text, contains('lima sako'));
+  test('Filipino plays only recorded Leda Filipino clips (never built-in TTS)', () {
+    final plan = ReadAloudPlanner(stringsFor: _strings, clips: clips).plan(parts, 'fil');
+    expect(plan, [const ClipUtterance('assets/voice/fil/sell.daprice.mp3')]);
   });
 
-  test('Hiligaynon falls back to Filipino words and voice', () {
-    final plan = ReadAloudPlanner(stringsFor: _strings, clips: const {}).plan(parts, 'hil');
-    final u = plan.single as TtsUtterance;
-    expect(u.locale, 'fil-PH');
-    expect(u.text, startsWith(_strings('fil').quickSellDaPriceSpoken));
+  test('Hiligaynon and other languages have no voice', () {
+    expect(ReadAloudPlanner(stringsFor: _strings, clips: clips).plan(parts, 'hil'), isEmpty);
+    expect(ReadAloudPlanner(stringsFor: _strings, clips: clips).plan(parts, 'ceb'), isEmpty);
   });
 
-  test('a recorded clip wins over the phone voice', () {
-    final plan = ReadAloudPlanner(stringsFor: _strings, clips: const {
-      'hil': {'sell.daprice'},
-    }).plan(parts, 'hil');
-    expect(plan.first, const ClipUtterance('assets/voice/hil/sell.daprice.mp3'));
-    expect((plan[1] as TtsUtterance).text, 'isang daan at limampung piso lima sako');
+  test('no recorded clip produces no TTS fallback', () {
+    expect(ReadAloudPlanner(stringsFor: _strings, clips: const {}).plan(parts, 'en'), isEmpty);
   });
 
   group('ReadAloudService', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    test('speaks slowly by default and plays clips', () async {
-      final tts = _FakeTts();
-      final clips = _FakeClips();
+    test('plays recorded clips slowly by default for en/fil', () async {
+      final player = _FakeClips();
       final service = ReadAloudService(
-        engine: tts,
-        clipPlayer: clips,
-        appLanguage: () => 'hil',
+        clipPlayer: player,
+        appLanguage: () => 'en',
         stringsFor: _strings,
-      )..clips = {
-          'hil': {'sell.daprice'},
-        };
+      )..clips = clips;
+      expect(service.hasVoiceForCurrentLanguage, isTrue);
       await service.speak(parts);
-      expect(tts.rate, ReadAloudService.slowRate);
-      expect(clips.played, ['assets/voice/hil/sell.daprice.mp3']);
-      expect(tts.languages, ['fil-PH']);
-      expect(tts.spoken, ['isang daan at limampung piso lima sako']);
+      expect(player.rate, ReadAloudService.slowRate);
+      expect(player.played, ['assets/voice/en/sell.daprice.mp3']);
       expect(service.speaking, isFalse);
     });
 
-    test('turned off: says nothing', () async {
-      final tts = _FakeTts();
-      final service = ReadAloudService(engine: tts, appLanguage: () => 'en', stringsFor: _strings);
+    test('Hiligaynon reports no voice and plays nothing', () async {
+      final player = _FakeClips();
+      final service = ReadAloudService(
+        clipPlayer: player,
+        appLanguage: () => 'hil',
+        stringsFor: _strings,
+      )..clips = clips;
+      expect(service.hasVoiceForCurrentLanguage, isFalse);
+      await service.speak(parts);
+      expect(player.played, isEmpty);
+    });
+
+    test('turned off: plays nothing', () async {
+      final player = _FakeClips();
+      final service = ReadAloudService(
+        clipPlayer: player,
+        appLanguage: () => 'en',
+        stringsFor: _strings,
+      )..clips = clips;
       await service.setEnabled(false);
       await service.speak(parts);
-      expect(tts.spoken, isEmpty);
+      expect(player.played, isEmpty);
     });
   });
 }

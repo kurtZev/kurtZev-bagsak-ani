@@ -1033,39 +1033,47 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: AppColors.elevatedSurface,
-                      shape: BoxShape.circle,
-                    ),
-                    child: _buildSellerImage(),
-                  ),
-
-                  const SizedBox(width: AppSpace.md),
-
                   Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            _sellerName.isEmpty ? l10n.seller : _sellerName,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: AppTextSize.body,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primaryText,
+                    child: InkWell(
+                      onTap: _visitShop,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: AppColors.elevatedSurface,
+                              shape: BoxShape.circle,
+                            ),
+                            child: _buildSellerImage(),
+                          ),
+                          const SizedBox(width: AppSpace.md),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    _sellerName.isEmpty ? l10n.seller : _sellerName,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: AppTextSize.body,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primaryText,
+                                    ),
+                                  ),
+                                ),
+                                // Admin-verified seller; independent of any plan.
+                                if (_resolvedProduct?.sellerIsVerified ?? false) ...[
+                                  const SizedBox(width: AppSpace.sm),
+                                  const VerifiedSellerBadge(compact: true),
+                                ],
+                              ],
                             ),
                           ),
-                        ),
-                        // Admin-verified seller; independent of any plan.
-                        if (_resolvedProduct?.sellerIsVerified ?? false) ...[
-                          const SizedBox(width: AppSpace.sm),
-                          const VerifiedSellerBadge(compact: true),
                         ],
-                      ],
+                      ),
                     ),
                   ),
 

@@ -72,8 +72,10 @@ class ProductAdmin(admin.ModelAdmin):
             'fields': (
                 'seller',
                 'category',
+                'commodity',
                 'name',
                 'description',
+                'condition_note',
                 'price',
                 'quantity',
                 'unit',

@@ -57,15 +57,18 @@ class FreshnessFactChip extends StatelessWidget {
           Icon(isFish ? Icons.set_meal_rounded : Icons.eco_rounded, size: large ? 20 : 15, color: color),
           const SizedBox(width: 4),
           Flexible(
-            child: Text(
-              text,
-              // Two lines on a narrow card: "Harvested t…" hid the one fact that matters.
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: large ? 16 : 13,
-                color: color,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                text,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: large ? 16 : 12,
+                  color: color,
+                ),
               ),
             ),
           ),

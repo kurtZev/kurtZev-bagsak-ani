@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% load static %}
+{% load static admin_ui %}
 
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
@@ -14,6 +14,8 @@
     <img src="{% static 'admin_ui/logo.png' %}" alt="" width="32" height="32">
     <span>{{ site_header|default:_('Django administration') }}</span>
   </a>
+  {% admin_role_badge as ba_role %}
+  {% if ba_role %}<span class="ba-header-role">{{ ba_role }}</span>{% endif %}
 </div>
 {% if user.is_anonymous %}
   {% include "admin/color_theme_toggle.html" %}

@@ -13,10 +13,21 @@ import 'tour_target.dart';
 typedef GuideOpen = FutureOr<void> Function(NavigatorState nav);
 
 class GuideStep {
-  const GuideStep({required this.text, this.target, this.screen, this.open, this.example, this.irreversible = false});
+  const GuideStep({
+    required this.text,
+    this.clipId,
+    this.target,
+    this.screen,
+    this.open,
+    this.example,
+    this.irreversible = false,
+  });
 
   /// The plain-words label, in the app's language.
   final String Function() text;
+
+  /// Recorded voice clip id (`assets/voice/<lang>/<clipId>.mp3`).
+  final String? clipId;
 
   /// The [TourTarget] id to light up. When it is not on screen (an empty list),
   /// the [example] card is shown instead.
@@ -211,12 +222,17 @@ class _GuideOverlayState extends State<GuideOverlay> {
 
   String get _text => _isDoneStep ? l10n.guideDone : _steps[_index].text();
 
+  String? get _clipId => _isDoneStep ? 'guide.done' : _steps[_index].clipId;
+
   void _readAloud() {
     final say = widget.speak;
     if (say != null) {
       say(_text);
-    } else {
-      readAloud.speak([TextPart(_text)]);
+      return;
+    }
+    final id = _clipId;
+    if (id != null) {
+      readAloud.speak([PhrasePart(id, (_) => _text)]);
     }
   }
 
@@ -344,14 +360,15 @@ class _GuideOverlayState extends State<GuideOverlay> {
                           ),
                         ),
                         const Spacer(),
-                        IconButton(
-                          key: const Key('guide-read-aloud'),
-                          tooltip: l10n.readAloud,
-                          iconSize: 26,
-                          color: AppColors.primaryGreen,
-                          icon: const Icon(Icons.volume_up_rounded),
-                          onPressed: _readAloud,
-                        ),
+                        if (widget.speak != null || (readAloud.enabled && readAloud.hasVoiceForCurrentLanguage))
+                          IconButton(
+                            key: const Key('guide-read-aloud'),
+                            tooltip: l10n.readAloud,
+                            iconSize: 26,
+                            color: AppColors.primaryGreen,
+                            icon: const Icon(Icons.volume_up_rounded),
+                            onPressed: _readAloud,
+                          ),
                       ],
                     ),
                     const SizedBox(height: AppSpace.xs),

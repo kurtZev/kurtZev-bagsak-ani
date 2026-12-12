@@ -136,17 +136,40 @@ class LocationService {
     },
   ];
 
+  /// Returns the best immediately available coordinates without waiting for a
+  /// live GPS fix or permission prompt: in-memory last known -> cached ->
+  /// default Barotac Nuevo coordinates. Keeps initial feed loads fast.
+  Future<LocationCoordinates> getInitialLocation() async {
+    if (_lastKnownCoordinates != null) return _lastKnownCoordinates!;
+    final cached = await _getCachedLocation();
+    if (cached != null) {
+      _lastKnownCoordinates = cached;
+      return cached;
+    }
+    const fallback = LocationCoordinates(
+      latitude: defaultLatitude,
+      longitude: defaultLongitude,
+      source: 'DEFAULT',
+    );
+    _lastKnownCoordinates = fallback;
+    return fallback;
+  }
+
   /// Obtains the best available coordinates using the 3-step fallback:
   /// 1. Real-time GPS location via Geolocator
   /// 2. Cached/Saved location coordinates
   /// 3. Default regional coordinates (Barotac Nuevo, Iloilo)
   Future<LocationCoordinates> getCurrentLocation({bool syncToBackend = true}) async {
     try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      const permissionTimeout = Duration(seconds: 4);
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled()
+          .timeout(permissionTimeout);
       if (serviceEnabled) {
-        LocationPermission permission = await Geolocator.checkPermission();
+        LocationPermission permission = await Geolocator.checkPermission()
+            .timeout(permissionTimeout);
         if (permission == LocationPermission.denied) {
-          permission = await Geolocator.requestPermission();
+          permission = await Geolocator.requestPermission()
+              .timeout(permissionTimeout);
         }
 
         if (permission == LocationPermission.always ||

@@ -5,11 +5,13 @@ import '../../services/read_aloud/read_aloud_service.dart';
 import '../../widgets/read_aloud_button.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/geo_point.dart';
 import '../../models/paginated.dart';
 import '../../models/product.dart';
 import '../../models/category.dart';
 import '../../services/api_service.dart';
 import '../../services/product_service.dart';
+import '../../services/store_service.dart';
 import '../../services/cart_service.dart';
 import '../../services/home_feed_cache.dart';
 import '../../services/location_service.dart';
@@ -78,6 +80,7 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
   /// A new search, town or category is loading while the previous
   /// results stay on screen.
   bool _isFiltering = false;
+  int _fetchSeq = 0;
   String? _errorMessage;
 
   // Buyer Location & Recommendation State
@@ -99,20 +102,59 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
   /// without replacing the products already on screen with an error state.
   bool _loadMoreFailed = false;
 
-  // 4th Congressional District of Iloilo Service Area Filter
+  // Nearby town filter — populated automatically from live nearby farms
+  // around the buyer's location (nearest first), never hardcoded.
   String selectedMunicipality = 'All 4th District';
-  final List<String> district4Filters = const [
-    'All 4th District',
-    'Near Me',
-    'Passi City',
-    'Anilao',
-    'Banate',
-    'Barotac Nuevo',
-    'Dingle',
-    'Dueñas',
-    'Dumangas',
-    'San Enrique',
-  ];
+  List<String> _nearbyTowns = const [];
+
+  List<String> get _townFilters {
+    final list = <String>['All 4th District', 'Near Me', ..._nearbyTowns];
+    if (selectedMunicipality != 'All 4th District' &&
+        selectedMunicipality != 'Near Me' &&
+        !list.any((t) => t.toLowerCase() == selectedMunicipality.toLowerCase())) {
+      list.add(selectedMunicipality);
+    }
+    return list;
+  }
+
+  static String _extractTown(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.contains(',')) {
+      final parts = trimmed.split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+      if (parts.isNotEmpty) return parts.last;
+    }
+    return trimmed;
+  }
+
+  Future<void> _loadNearbyTowns(LocationCoordinates? loc) async {
+    try {
+      final res = await StoreService().fetchNearbyStores(
+        origin: loc == null ? null : GeoPoint(loc.latitude, loc.longitude),
+        radiusKm: null,
+        limit: 100,
+      );
+      final seen = <String>{};
+      final towns = <String>[];
+      for (final store in res.stores) {
+        final town = _extractTown(store.address);
+        if (town.isNotEmpty && seen.add(town.toLowerCase())) {
+          towns.add(town);
+        }
+      }
+      for (final p in allProducts) {
+        final town = _extractTown(p.municipality);
+        if (town.isNotEmpty && seen.add(town.toLowerCase())) {
+          towns.add(town);
+        }
+      }
+      if (mounted) {
+        setState(() => _nearbyTowns = towns);
+      }
+    } catch (e) {
+      debugPrint('[HomeScreen] Nearby towns lookup skipped: $e');
+    }
+  }
 
   @override
   void initState() {
@@ -178,6 +220,7 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
   Future<void> _loadInitialData() async {
     // Products already on screen (the saved feed, or a pull-to-refresh)
     // stay visible under the thin refresh bar instead of the skeleton.
+    final seq = ++_fetchSeq;
     final hasContent = allProducts.isNotEmpty;
     setState(() {
       _isLoading = !hasContent;
@@ -187,23 +230,20 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
     final cacheForHome = _isDefaultView;
 
     try {
-      // Categories and notifications do not depend on the buyer's location,
-      // so they start now instead of after the GPS fix (up to 5 s).
+      // Categories and notifications do not depend on the buyer's location.
+      // Notifications load in the background so they never block the grid.
       final categoriesFuture = productService.getCategories(cacheForHome: cacheForHome);
-      final notifFuture = notificationService.fetchNotifications();
-      // They may fail while GPS is still pending; a listener now keeps that
-      // from surfacing as an uncaught error. Future.wait below still gets it.
-      for (final early in <Future<Object?>>[categoriesFuture, notifFuture]) {
-        early.then<void>((_) {}, onError: (Object _) {});
-      }
+      notificationService.fetchNotifications().then<void>((_) {}, onError: (Object _) {});
+      categoriesFuture.then<void>((_) {}, onError: (Object _) {});
 
-      // 1. Acquire buyer location with GPS -> Saved Address -> Fallback
+      // 1. Use cached/default location immediately so the feed never stalls on
+      // a slow or unanswered browser/OS GPS permission prompt.
       LocationCoordinates? loc;
       try {
-        loc = await locationService.getCurrentLocation(syncToBackend: true);
+        loc = await locationService.getInitialLocation();
         _buyerLocation = loc;
       } catch (e) {
-        debugPrint('[HomeScreen] Could not get location: $e');
+        debugPrint('[HomeScreen] Could not get initial location: $e');
       }
 
       // 2. Fetch Location-First Smart Newsfeed for 4th District, keeping
@@ -230,8 +270,8 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
         cacheForHome: cacheForHome,
       );
 
-      final results = await Future.wait([categoriesFuture, productsFuture, notifFuture, featuredFuture]);
-      if (mounted) {
+      final results = await Future.wait([categoriesFuture, productsFuture, featuredFuture]);
+      if (mounted && seq == _fetchSeq) {
         final firstPage = results[1] as PaginatedResult<Product>;
         setState(() {
           apiCategories = results[0] as List<Category>;
@@ -239,16 +279,24 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
           _productPage = firstPage.page;
           _hasMoreProducts = firstPage.hasMore;
           _loadMoreFailed = false;
-          featuredProducts = results[3] as List<Product>;
+          featuredProducts = results[2] as List<Product>;
           _isLoading = false;
           _isFiltering = false;
         });
       }
+
+      // Refine location with live GPS in the background and populate nearby
+      // towns from live farms around the buyer's location.
+      _loadNearbyTowns(loc);
+      _refreshLocationInBackground(loc);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || seq != _fetchSeq) return;
       if (allProducts.isNotEmpty) {
         // Keep what the buyer is already looking at; say it is not live.
-        setState(() => _isFiltering = false);
+        setState(() {
+          _isLoading = false;
+          _isFiltering = false;
+        });
         ScaffoldMessenger.of(context).showAppSnackBar(SnackBar(
           content: Text(l10n.couldnTRefreshShowingProductsFrom),
         ));
@@ -259,6 +307,29 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
         _isLoading = false;
         _isFiltering = false;
       });
+    }
+  }
+
+  Future<void> _refreshLocationInBackground(LocationCoordinates? initial) async {
+    try {
+      final live = await locationService.getCurrentLocation(syncToBackend: true);
+      if (!mounted) return;
+      _buyerLocation = live;
+      if (live.source != 'GPS') return;
+      final moved = initial == null ||
+          (live.latitude - initial.latitude).abs() > 0.005 ||
+          (live.longitude - initial.longitude).abs() > 0.005;
+      if (moved) {
+        _loadNearbyTowns(live);
+        if (allProducts.isNotEmpty) {
+          await _fetchProducts(
+            search: _searchController.text.trim(),
+            categoryId: selectedCategoryId,
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('[HomeScreen] Background GPS refresh skipped: $e');
     }
   }
 
@@ -284,6 +355,7 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
     String? municipality,
     bool? nearMe,
   }) async {
+    final seq = ++_fetchSeq;
     setState(() => _isFiltering = true);
     try {
       final isNear = nearMe ?? (selectedMunicipality == 'Near Me');
@@ -301,7 +373,7 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
         // Returning to the unfiltered feed refreshes the saved copy too.
         cacheForHome: (search == null || search.isEmpty) && categoryId == null && targetMun == null && !isNear,
       );
-      if (mounted) {
+      if (mounted && seq == _fetchSeq) {
         setState(() {
           // A new filter or search is a new result set, so paging restarts
           // from page 1 rather than appending to the previous query's pages.
@@ -310,13 +382,15 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
           _hasMoreProducts = firstPage.hasMore;
           _loadMoreFailed = false;
           _errorMessage = null;
+          _isLoading = false;
           _isFiltering = false;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && seq == _fetchSeq) {
         setState(() {
           _errorMessage = e.toString();
+          _isLoading = false;
           _isFiltering = false;
         });
       }
@@ -667,15 +741,15 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
 
         const SizedBox(height: AppSpace.lg),
 
-        // TOWN FILTER (4th District of Iloilo)
+        // NEARBY TOWN FILTER (automatic from live nearby farms)
         SizedBox(
           height: context.scaledByText(56),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: district4Filters.length,
+            itemCount: _townFilters.length,
             separatorBuilder: (context, index) => const SizedBox(width: AppSpace.sm),
             itemBuilder: (context, index) {
-              final item = district4Filters[index];
+              final item = _townFilters[index];
               final isSelected = selectedMunicipality == item;
               final isNearMe = item == 'Near Me';
               final isAll = item == 'All 4th District';
@@ -751,6 +825,7 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
 
               return CategoryChip(
                 label: catName,
+                icon: categoryIconFor(catName),
                 // "All" is selected whenever no category id is set, so it
                 // stays right after a language change.
                 selected: catName == l10n.all ? selectedCategoryId == null : selectedCategory == catName,
@@ -764,24 +839,22 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
 
         const SizedBox(height: AppSpace.lg),
 
-        // PRODUCTS SECTION — cross-fades between loading, error, empty and
-        // the feed instead of cutting from the skeleton straight to cards.
-        FadeSwitcher(
-          child: SizedBox(
-            key: ValueKey(
-              _isLoading
-                  ? 'loading'
-                  : _errorMessage != null
-                      ? 'error'
-                      : allProducts.isEmpty
-                          ? 'empty'
-                          : 'feed',
-            ),
-            width: double.infinity,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: _buildProductsSection(),
-            ),
+        // PRODUCTS SECTION — swap cleanly between loading, error, empty and
+        // the feed without overlapping faded cards behind the empty state.
+        SizedBox(
+          key: ValueKey(
+            _isLoading
+                ? 'loading'
+                : _errorMessage != null
+                    ? 'error'
+                    : allProducts.isEmpty
+                        ? 'empty'
+                        : 'feed',
+          ),
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: _buildProductsSection(),
           ),
         ),
 
@@ -1234,17 +1307,21 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
   // ERROR STATE
   Widget _buildErrorState() {
     // The raw error is for developers; buyers get what to do next.
-    return StateView.offline(
-      title: l10n.couldNotLoadProducts,
-      onAction: _loadInitialData,
+    return Center(
+      child: StateView.offline(
+        title: l10n.couldNotLoadProducts,
+        onAction: _loadInitialData,
+      ),
     );
   }
 
   // EMPTY PRODUCTS
   Widget _buildEmptyProductsState() {
-    return StateView.empty(
-      title: l10n.noProductsYet,
-      icon: Icons.shopping_basket_outlined,
+    return Center(
+      child: StateView.empty(
+        title: _isDefaultView ? l10n.noProductsYet : l10n.noProductsFound,
+        icon: _isDefaultView ? Icons.shopping_basket_outlined : Icons.search_off_rounded,
+      ),
     );
   }
 

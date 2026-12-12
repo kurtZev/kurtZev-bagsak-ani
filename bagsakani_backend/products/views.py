@@ -160,7 +160,7 @@ class ProductListCreateView(generics.ListCreateAPIView):
             mun_str = municipality.strip()
             if mun_str.lower() not in ('all', 'all 4th district', ''):
                 from config.district4_boundaries import normalize_municipality_name
-                norm_mun = normalize_municipality_name(mun_str)
+                norm_mun = normalize_municipality_name(mun_str) or mun_str
                 queryset = queryset.filter(Q(municipality__iexact=norm_mun) | Q(city__iexact=norm_mun))
 
         # Ordering (?ordering=price, -price, created_at, -created_at)

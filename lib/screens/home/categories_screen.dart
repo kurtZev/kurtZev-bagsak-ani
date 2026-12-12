@@ -5,6 +5,7 @@ import '../../models/paginated.dart';
 import '../../models/product.dart';
 import '../../models/category.dart';
 import '../../services/product_service.dart';
+import '../../widgets/category_chip.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/search_bar.dart';
@@ -289,7 +290,18 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       fontSize: AppTextSize.body,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),
-                    child: Text(label),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          categoryIconFor(label),
+                          size: 18,
+                          color: selected ? AppColors.onPrimary : AppColors.primaryGreen,
+                        ),
+                        const SizedBox(width: AppSpace.sm),
+                        Text(label),
+                      ],
+                    ),
                   ),
                 ),
               ),

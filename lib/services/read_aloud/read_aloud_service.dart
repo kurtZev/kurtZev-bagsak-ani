@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show Locale;
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../generated/app_localizations.dart';
@@ -13,93 +13,106 @@ import 'speech_parts.dart';
 
 export 'speech_parts.dart';
 
-/// The phone's text-to-speech voice. An interface so tests run without one.
-abstract class TtsEngine {
-  /// Picks the voice; false when the phone has no voice for [locale].
-  Future<bool> setLanguage(String locale);
-  Future<void> setRate(double rate);
-
-  /// Completes when the sentence has been spoken (or stopped).
-  Future<void> speak(String text);
-  Future<void> stop();
-}
-
-class FlutterTtsEngine implements TtsEngine {
-  FlutterTtsEngine() {
-    _tts.awaitSpeakCompletion(true);
-  }
-
-  final FlutterTts _tts = FlutterTts();
-
-  @override
-  Future<bool> setLanguage(String locale) async {
-    // Phones name the Filipino voice differently ("fil-PH", "fil", "tl-PH").
-    final candidates = switch (locale) {
-      'fil-PH' => ['fil-PH', 'fil', 'tl-PH', 'tl'],
-      'en-PH' => ['en-PH', 'en-US', 'en'],
-      _ => [locale],
-    };
-    for (final c in candidates) {
-      try {
-        final ok = await _tts.isLanguageAvailable(c);
-        if (ok == true || ok == 1) {
-          await _tts.setLanguage(c);
-          return true;
-        }
-      } catch (_) {
-        // Some engines throw for unknown tags; try the next one.
-      }
-    }
-    return false;
-  }
-
-  @override
-  Future<void> setRate(double rate) => _tts.setSpeechRate(rate);
-
-  @override
-  Future<void> speak(String text) => _tts.speak(text);
-
-  @override
-  Future<void> stop() => _tts.stop();
-}
-
-/// Plays a recorded clip. No audio package is bundled yet, so the default
-/// player plays nothing and the phone voice reads instead. When the first
-/// Hiligaynon clips are recorded, add an audio package and implement this
-/// (see docs/READ_ALOUD.md).
+/// Plays pre-recorded voice clips (`assets/voice/<lang>/<id>.mp3`).
+/// Built-in device/browser TTS is intentionally never used.
 abstract class VoiceClipPlayer {
+  Future<void> setRate(double rate) async {}
+
   /// True when the clip was played to the end.
   Future<bool> play(String assetPath);
   Future<void> stop();
 }
 
+class AssetVoiceClipPlayer implements VoiceClipPlayer {
+  AudioPlayer? _player;
+  Completer<bool>? _active;
+  double _rate = 1.0;
+
+  AudioPlayer _ensurePlayer() {
+    final existing = _player;
+    if (existing != null) return existing;
+    final p = AudioPlayer();
+    p.onPlayerComplete.listen((_) {
+      if (_active != null && !_active!.isCompleted) {
+        _active!.complete(true);
+      }
+    });
+    _player = p;
+    return p;
+  }
+
+  @override
+  Future<void> setRate(double rate) async {
+    _rate = rate;
+    final p = _player;
+    if (p != null) {
+      try {
+        await p.setPlaybackRate(rate);
+      } catch (_) {}
+    }
+  }
+
+  @override
+  Future<bool> play(String assetPath) async {
+    final p = _ensurePlayer();
+    final sourcePath = assetPath.startsWith('assets/')
+        ? assetPath.substring('assets/'.length)
+        : assetPath;
+    final done = Completer<bool>();
+    _active = done;
+    try {
+      await p.stop();
+      await p.setPlaybackRate(_rate);
+      await p.play(AssetSource(sourcePath));
+      return await done.future.timeout(const Duration(seconds: 30), onTimeout: () => true);
+    } catch (e) {
+      debugPrint('[ReadAloud] asset play error ($assetPath): $e');
+      if (!done.isCompleted) done.complete(false);
+      return false;
+    } finally {
+      if (identical(_active, done)) _active = null;
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    if (_active != null && !_active!.isCompleted) {
+      _active!.complete(false);
+    }
+    _active = null;
+    final p = _player;
+    if (p != null) {
+      try {
+        await p.stop();
+      } catch (_) {}
+    }
+  }
+}
+
 class NoClipPlayer implements VoiceClipPlayer {
   const NoClipPlayer();
+  @override
+  Future<void> setRate(double rate) async {}
   @override
   Future<bool> play(String assetPath) async => false;
   @override
   Future<void> stop() async {}
 }
 
-/// "Basaha sa akon" / "Read to me": reads a screen's key words aloud for
-/// people who read with difficulty.
+/// "Basahin sa akin" / "Read to me": plays pre-recorded Leda voice clips for
+/// English (`en`, Leda US) and Filipino (`fil`, Leda Filipino).
 ///
-/// Every main screen has a speaker button ([ReadAloudButton]) that hands
-/// this service a list of [SpeechPart]s. Recorded clips are used first, then
-/// the phone voice (see [ReadAloudPlanner] for the language rules).
+/// Built-in device/browser TTS is never used. Hiligaynon (`hil`) and other
+/// languages have no voice.
 class ReadAloudService extends ChangeNotifier {
   ReadAloudService({
-    TtsEngine? engine,
-    VoiceClipPlayer clipPlayer = const NoClipPlayer(),
+    VoiceClipPlayer? clipPlayer,
     String Function()? appLanguage,
     AppLocalizations Function(String code)? stringsFor,
-  })  : _engineOverride = engine,
-        _clipPlayer = clipPlayer,
+  })  : _clipPlayer = clipPlayer ?? AssetVoiceClipPlayer(),
         _appLanguage = appLanguage ?? (() => localeController.language.code),
         _stringsFor = stringsFor ?? ((code) => lookupAppLocalizations(Locale(code)));
 
-  final TtsEngine? _engineOverride;
-  TtsEngine? _engine;
   final VoiceClipPlayer _clipPlayer;
   final String Function() _appLanguage;
   final AppLocalizations Function(String code) _stringsFor;
@@ -107,9 +120,9 @@ class ReadAloudService extends ChangeNotifier {
   static const String _keyEnabled = 'read_aloud_enabled';
   static const String _keySlow = 'read_aloud_slow';
 
-  /// flutter_tts rates: 0.5 is the phone's normal pace on Android.
-  static const double slowRate = 0.38;
-  static const double normalRate = 0.5;
+  /// Playback rates for pre-recorded Leda MP3 clips.
+  static const double slowRate = 0.88;
+  static const double normalRate = 1.0;
 
   bool _enabled = true;
   bool _slow = true; // older users: slower by default
@@ -121,7 +134,10 @@ class ReadAloudService extends ChangeNotifier {
   bool get slow => _slow;
   bool get speaking => _speaking;
 
-  TtsEngine get _tts => _engine ??= _engineOverride ?? FlutterTtsEngine();
+  /// True only for languages with recorded Leda voice packs (`en`, `fil`).
+  /// Hiligaynon (`hil`) and all other languages return false (no voice).
+  bool get hasVoiceForCurrentLanguage =>
+      ReadAloudPlanner.supportsLanguage(_appLanguage());
 
   /// Reads settings and the recorded-clip manifest. Safe to call more than once.
   Future<void> load() async {
@@ -155,29 +171,29 @@ class ReadAloudService extends ChangeNotifier {
   List<Utterance> plan(List<SpeechPart> parts) =>
       ReadAloudPlanner(stringsFor: _stringsFor, clips: _clips).plan(parts, _appLanguage());
 
-  /// Reads [parts] aloud, stopping whatever was being read.
+  /// Plays recorded Leda clips for [parts], stopping whatever was playing.
+  /// Does nothing for Hiligaynon or any language without recorded clips.
   Future<void> speak(List<SpeechPart> parts) async {
-    if (!_enabled) return;
+    if (!_enabled || !hasVoiceForCurrentLanguage) return;
     await stop();
+    if (_clips.isEmpty) {
+      _clips = await loadClipManifest();
+    }
+    final utterances = plan(parts);
+    if (utterances.isEmpty) return;
+
     final run = ++_run;
     _speaking = true;
     notifyListeners();
     try {
-      await _tts.setRate(_slow ? slowRate : normalRate);
-      String? currentLocale;
-      for (final u in plan(parts)) {
+      await _clipPlayer.setRate(_slow ? slowRate : normalRate);
+      for (final u in utterances) {
         if (run != _run) return;
-        switch (u) {
-          case ClipUtterance(:final assetPath):
-            final played = await _clipPlayer.play(assetPath);
-            if (!played) debugPrint('[ReadAloud] clip not played: $assetPath');
-          case TtsUtterance(:final text, :final locale):
-            if (locale != currentLocale) {
-              await _tts.setLanguage(locale);
-              currentLocale = locale;
-            }
-            if (run != _run) return;
-            await _tts.speak(text);
+        if (u case ClipUtterance(:final assetPath)) {
+          final played = await _clipPlayer.play(assetPath);
+          if (!played && run == _run) {
+            debugPrint('[ReadAloud] clip not played: $assetPath');
+          }
         }
       }
     } catch (e) {
@@ -198,12 +214,11 @@ class ReadAloudService extends ChangeNotifier {
     }
     try {
       await _clipPlayer.stop();
-      if (_engine != null) await _engine!.stop();
     } catch (_) {}
   }
 }
 
-/// Reads assets/voice/manifest.json: {"clips": {"hil": ["home.sell", ...]}}.
+/// Reads assets/voice/manifest.json: {"clips": {"en": ["home.sell", ...], "fil": [...]}}.
 /// A missing or broken manifest means no clips, never an error.
 Future<Map<String, Set<String>>> loadClipManifest() async {
   try {

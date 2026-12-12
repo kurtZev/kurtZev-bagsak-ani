@@ -88,6 +88,9 @@ class DashboardTests(AdminTestBase):
         self.assertEqual(page.context['coverage'], [])
         self.assertEqual(page.context['links'], [])
         self.assertNotContains(page, 'Accounts')
+        self.assertContains(page, 'Workspace by task')
+        self.assertContains(page, 'Farmers &amp; Catalog')
+        self.assertNotContains(page, 'Money &amp; Billing')
 
     def test_new_sections_and_verification_desk_links(self):
         page = self.page()

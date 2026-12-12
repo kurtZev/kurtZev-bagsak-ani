@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import '../localization/l10n.dart';
 import '../services/read_aloud/read_aloud_service.dart';
 
-/// The speaker button on every main screen ("Read to me"). Tapping reads the
-/// screen's key words aloud; tapping again stops. Hidden when read-aloud is
-/// turned off in Settings.
+/// The speaker button on every main screen ("Read to me"). Tapping plays the
+/// recorded Leda voice clips for English or Filipino; tapping again stops.
+/// Hidden when read-aloud is turned off in Settings or when the current
+/// language has no recorded voice (e.g. Hiligaynon).
 class ReadAloudButton extends StatelessWidget {
   const ReadAloudButton({super.key, required this.parts, this.service});
 
@@ -19,9 +20,11 @@ class ReadAloudButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = service ?? readAloud;
     return ListenableBuilder(
-      listenable: s,
+      listenable: Listenable.merge([s, localeController]),
       builder: (context, _) {
-        if (!s.enabled) return const SizedBox.shrink();
+        if (!s.enabled || !s.hasVoiceForCurrentLanguage) {
+          return const SizedBox.shrink();
+        }
         final speaking = s.speaking;
         return IconButton(
           key: const ValueKey('read-aloud-button'),

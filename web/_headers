@@ -1,10 +1,17 @@
 # Cloudflare Pages response headers (copied into build/web by flutter build).
 #
-# Everything else keeps Pages' default (revalidate on every load), on purpose:
-# main.dart.js, the CanvasKit engine, AssetManifest and the icon fonts
-# (MaterialIcons, CupertinoIcons are cut down to the icons used, per build)
-# must always match the deployed build.
-#
+# App shell and entry bundles always revalidate on every load so users never
+# stay stuck on an older build after a deploy (overrides Cloudflare's 4h
+# default browser TTL on custom domains).
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/flutter_bootstrap.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/main.dart.js
+  Cache-Control: public, max-age=0, must-revalidate
+
 # Bundled fonts never change, and pictures change rarely: phones keep them
 # instead of asking again on every start. A changed picture shows within a day.
 
