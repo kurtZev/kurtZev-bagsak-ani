@@ -1,7 +1,26 @@
 from django.conf import settings
 from django.contrib import admin
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from .models import Category, Product, ProductImage, ProductPriceChange, ProductVariant
+
+
+class PriceResearchFilter(admin.SimpleListFilter):
+    title = _('price research')
+    parameter_name = 'price_research'
+
+    def lookups(self, request, model_admin):
+        return (
+            ('needs_research', _('Rare: Custom / needs price research')),
+            ('linked', _('Linked to DA/PSA commodity')),
+        )
+
+    def queryset(self, request, queryset):
+        if self.value() == 'needs_research':
+            return queryset.filter(commodity__isnull=True)
+        if self.value() == 'linked':
+            return queryset.filter(commodity__isnull=False)
+        return queryset
 
 
 class ProductVariantInline(admin.TabularInline):
@@ -32,7 +51,9 @@ class ProductAdmin(admin.ModelAdmin):
         'name',
         'get_shop_name',
         'category',
+        'commodity',
         'price',
+        'price_benchmark',
         'is_bagsak_presyo',
         'bagsak_is_active',
         'bagsak_price',
@@ -43,6 +64,7 @@ class ProductAdmin(admin.ModelAdmin):
         'created_at',
     )
     list_filter = (
+        PriceResearchFilter,
         'is_bagsak_presyo',
         'bagsak_is_active',
         'is_available',
@@ -50,6 +72,7 @@ class ProductAdmin(admin.ModelAdmin):
         'municipality',
         'created_at',
     )
+    autocomplete_fields = ('commodity',)
     search_fields = ('name', 'description', 'seller__shop_name', 'category__name', 'municipality')
     ordering = ('-created_at',)
     readonly_fields = (
@@ -134,6 +157,25 @@ class ProductAdmin(admin.ModelAdmin):
     @admin.display(description='Seller Shop', ordering='seller__shop_name')
     def get_shop_name(self, obj):
         return obj.seller.shop_name
+
+    @admin.display(description='Price benchmark')
+    def price_benchmark(self, obj):
+        from prices.services import check_category_median_price
+
+        if obj.commodity_id:
+            return format_html('<span style="color:#15803d;font-weight:600">DA/PSA: {}</span>', obj.commodity.name_en)
+        med = check_category_median_price(
+            obj.category, obj.price, obj.unit,
+            municipality=obj.municipality, province=obj.province, exclude_id=obj.pk,
+        )
+        if med is not None:
+            if med.get('outlier'):
+                return format_html(
+                    '<span style="color:#b45309;font-weight:700">Outlier +{}% (med ₱{})</span>',
+                    med.get('pct_above', 0), med['median'],
+                )
+            return format_html('<span style="color:#1e40af">Peer med: ₱{}</span>', med['median'])
+        return format_html('<span style="color:#b45309">{}</span>', 'Needs research (custom)')
 
 
 from .models import ProductPromotion, ScheduledSale  # noqa: E402

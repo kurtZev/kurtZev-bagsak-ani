@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'choose_own_password_screen.dart';
 import 'finish_profile_screen.dart';
+import '../home/home_screen.dart';
 import '../seller/become_a_seller_screen.dart';
-import '../simple/simple_home_screen.dart';
 import '../../services/auth_provider.dart';
 import '../../widgets/motion.dart';
 
@@ -25,7 +25,7 @@ void openAccountHome(NavigatorState navigator, AuthProvider auth) {
     return;
   }
   navigator.pushAndRemoveUntil(
-    FadeScalePageRoute(builder: (_) => const SimpleHomeScreen()),
+    FadeScalePageRoute(builder: (_) => const HomeScreen()),
     (route) => false,
   );
   if (auth.needsSellerOnboarding) {

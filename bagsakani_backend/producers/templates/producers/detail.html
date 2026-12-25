@@ -48,16 +48,16 @@
 
 {% if v.is_open %}
 <h2>Decide</h2>
-<div class="actions">
+<div class="actions decision-grid">
   {% if can_verify %}
-  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card">{% csrf_token %}
+  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card ok">{% csrf_token %}
     <input type="hidden" name="action" value="VERIFY">
     <strong>Verified</strong><p class="muted">The number is real and belongs to this person. They can sell without limits.</p>
     <label>Office note (not shown to them)</label><textarea name="notes" rows="2"></textarea>
     <p><button class="btn primary">Verify</button></p>
   </form>
   {% endif %}
-  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card">{% csrf_token %}
+  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card warn">{% csrf_token %}
     <input type="hidden" name="action" value="PROVISIONAL">
     <strong>Provisional</strong><p class="muted">A real producer who is not on RSBSA / FishR yet. Needs a barangay certification, a co-op endorsement, or a farm visit{% if evidence %} (on file: {{ evidence }}){% else %} (none on file yet: schedule a visit below){% endif %}. They sell with limits and must register before the deadline.</p>
     <label>Office note (not shown to them)</label><textarea name="notes" rows="2"></textarea>
@@ -78,13 +78,13 @@
     <p><button class="btn plain">Record the visit</button></p>
   </form>
   {% endif %}
-  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card">{% csrf_token %}
+  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card warn">{% csrf_token %}
     <input type="hidden" name="action" value="NEEDS_MORE">
     <strong>Ask for more</strong>
     <label>What they must send (they will read this)</label><textarea name="reason" rows="2" required></textarea>
     <p><button class="btn plain">Ask for more</button></p>
   </form>
-  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card">{% csrf_token %}
+  <form method="post" action="{% url ns|add:':act' v.pk %}" class="card bad">{% csrf_token %}
     <input type="hidden" name="action" value="REJECT">
     <strong>Not approved</strong>
     <label>Reason (they will read this)</label><textarea name="reason" rows="2" required></textarea>

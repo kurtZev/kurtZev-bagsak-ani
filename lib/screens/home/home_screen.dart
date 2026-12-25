@@ -26,7 +26,10 @@ import '../../guides/tour_target.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/top_nav_actions.dart';
 
+import '../auth/buyer_onboarding_screen.dart';
 import '../product/product_detail_screen.dart';
+import '../seller/become_a_seller_screen.dart';
+import '../simple/what_i_need_screen.dart';
 import 'categories_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/profile_screen.dart';
@@ -92,6 +95,9 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
   // /api/products/ is paginated, and more arrive as the buyer scrolls.
   List<Product> allProducts = [];
   List<Product> featuredProducts = [];
+  List<Product> _recommendedProducts = [];
+  String _buyerTypeDisplay = '';
+  static bool _promptedOnboardingThisSession = false;
   List<Category> apiCategories = [];
 
   // Paging state for the product feed.
@@ -288,6 +294,7 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
       // Refine location with live GPS in the background and populate nearby
       // towns from live farms around the buyer's location.
       _loadNearbyTowns(loc);
+      _loadRecommended();
       _refreshLocationInBackground(loc);
     } catch (e) {
       if (!mounted || seq != _fetchSeq) return;
@@ -497,6 +504,136 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
       visible.add(selectedCategory);
     }
     return visible;
+  }
+
+  Future<void> _loadRecommended() async {
+    try {
+      final raw = await apiService.get('/api/market/recommended/');
+      if (!mounted || raw is! Map) return;
+      final list = raw['results'];
+      final parsed = <Product>[
+        if (list is List)
+          for (final item in list)
+            if (item is Map<String, dynamic>) Product.fromJson(item),
+      ];
+      setState(() {
+        _recommendedProducts = parsed;
+        _buyerTypeDisplay = raw['buyer_type_display']?.toString() ?? '';
+      });
+      if (raw['onboarding_completed'] != true && !_promptedOnboardingThisSession) {
+        _promptedOnboardingThisSession = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openPersonalize();
+        });
+      }
+    } catch (_) {
+      // Optional personalized strip: fail silently if guest or offline.
+    }
+  }
+
+  Widget _buildQuickActionsRow() {
+    final auth = context.watch<AuthProvider>();
+    final name = auth.displayName.trim();
+    final hour = DateTime.now().hour;
+    final greeting = hour < 12 ? 'Good morning' : (hour < 18 ? 'Good afternoon' : 'Good evening');
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.lg),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.primaryGreen, const Color(0xFF2E7D32)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryGreen.withValues(alpha: 0.22),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isNotEmpty ? '$greeting, $name' : '$greeting!',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _buyerTypeDisplay.isNotEmpty
+                          ? 'Personalized for $_buyerTypeDisplay'
+                          : 'Fresh harvests from nearby farms',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.88),
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Personalize feed',
+                onPressed: _openPersonalize,
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.18),
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.tune_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.md),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _HeroActionPill(
+                icon: Icons.agriculture_rounded,
+                label: 'Sell Harvest',
+                onTap: () {
+                  final screen = (auth.isSellerApproved || auth.isSeller)
+                      ? const SellerDashboardScreen()
+                      : (auth.isSellerPending || auth.isSellerRejected)
+                          ? const SellerApplicationStatusScreen()
+                          : const BecomeASellerScreen();
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+                },
+              ),
+              _HeroActionPill(
+                icon: Icons.checklist_rounded,
+                label: 'Request Harvest',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const WhatINeedScreen()),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openPersonalize() async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const BuyerOnboardingScreen()),
+    );
+    if (saved == true && mounted) {
+      _loadRecommended();
+    }
   }
 
   // OPEN PRODUCT DETAILS
@@ -881,6 +1018,46 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
       else if (allProducts.isEmpty)
         _buildEmptyProductsState()
       else ...[
+        // QUICK ACTIONS: 1-tap access to Sell, Post Need, and Personalize
+        _buildQuickActionsRow(),
+        const SizedBox(height: AppSpace.md),
+        // RECOMMENDED FOR YOU (personalized by buyer_type, needs & buying_style)
+        if (_recommendedProducts.isNotEmpty) ...[
+          Row(
+            children: [
+              Expanded(
+                child: SectionHeader(
+                  title: _buyerTypeDisplay.isNotEmpty
+                      ? 'Recommended for you · $_buyerTypeDisplay'
+                      : 'Recommended for you',
+                  icon: Icons.auto_awesome_rounded,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _openPersonalize,
+                icon: const Icon(Icons.tune_rounded, size: 18),
+                label: const Text('Personalize'),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.md),
+          SizedBox(
+            key: const Key('recommendedProductsSection'),
+            height: context.scaledByText(104),
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: _recommendedProducts.length,
+              itemBuilder: (context, index) {
+                final product = _recommendedProducts[index];
+                return GestureDetector(
+                  onTap: () => _openProductDetail(product),
+                  child: _buildPopularProductCard(product),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+        ],
         // FEATURED (Pro/Premium placements, ranked by the server)
         if (featuredProducts.isNotEmpty) ...[
           SectionHeader(title: l10n.featured, icon: Icons.star_rounded),
@@ -1378,6 +1555,48 @@ class _HomeScreenState extends State<HomeScreen> with GuideHome {
             setState(() => _selectedIndex = _profileTab);
         }
       },
+    );
+  }
+}
+
+class _HeroActionPill extends StatelessWidget {
+  const _HeroActionPill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: Colors.white),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

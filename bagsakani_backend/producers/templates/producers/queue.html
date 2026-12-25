@@ -5,9 +5,9 @@
 <h1>Waiting for a check</h1>
 {% guide_panel 'mao_queue' %}
 <div class="stats">
-  <div class="card"><b>{{ counts.waiting }}</b>waiting</div>
-  <div class="card"><b>{{ counts.with_pao }}</b>with the provincial office</div>
-  <div class="card"><b>{{ counts.escalated }}</b>with BagsakAni admin</div>
+  <div class="card{% if counts.waiting %} has-items{% endif %}"><b>{{ counts.waiting }}</b>waiting</div>
+  <div class="card{% if counts.with_pao %} has-items{% endif %}"><b>{{ counts.with_pao }}</b>with the provincial office</div>
+  <div class="card{% if counts.escalated %} has-items{% endif %}"><b>{{ counts.escalated }}</b>with BagsakAni admin</div>
   <div class="card"><b>{{ counts.verified }}</b>verified</div>
   <div class="card"><b>{{ counts.provisional }}</b>provisional</div>
   <div class="card"><b>{{ counts.rejected }}</b>not approved</div>

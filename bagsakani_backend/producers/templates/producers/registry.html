@@ -1,36 +1,67 @@
 {% extends "producers/base.html" %}
 {% block title %}Official list{% endblock %}
 {% block content %}
-<h1>Official list{% if mao %}: {{ mao.scope_name }}{% endif %}</h1>
-<div class="card">
-  <strong>Upload a list</strong>
-  <p class="muted">RSBSA, FishR, BoatR or a co-op roster, as a CSV file. Uploading the same list again only adds new names and updates changed ones; nothing is duplicated.
-  <a href="{% url 'producers_portal:registry_template' %}">Download the template</a>.</p>
-  <p class="muted"><strong>Data privacy:</strong> these lists are personal data. Upload them only under a data-sharing agreement between your LGU / DA and BagsakAni (Data Privacy Act, RA 10173). The list is never shown in the BagsakAni app; only your office{% if portal == 'ops' %} and the BagsakAni admin{% endif %} can see it here.</p>
-  <form method="post" enctype="multipart/form-data">{% csrf_token %}
-    {{ form.non_field_errors }}
-    {% if form.municipality.is_hidden %}{{ form.municipality }}{% else %}<label>Town</label>{{ form.municipality }}{% endif %}
-    {% if portal == 'ops' %}<label>Source</label>{{ form.source }}{% endif %}
-    <label>Which list</label>{{ form.registry_type }}
-    <label>CSV file</label>{{ form.file }}
-    <p><button class="btn primary">Upload</button></p>
-  </form>
-  {% if result and result.errors %}
-  <p><strong>Rows with problems</strong> (first {{ result.errors|length }}):</p>
-  <table>{% for e in result.errors %}<tr><td>line {{ e.line }}</td><td>{{ e.error }}</td></tr>{% endfor %}</table>
-  {% endif %}
+<div class="row" style="margin-bottom:12px">
+  <h1 style="margin:0">Official list{% if mao %}: {{ mao.scope_name }}{% endif %}</h1>
+  <span class="tag green">{{ total }} registered</span>
 </div>
 
-<h2>Search the list</h2>
-<form method="get" class="row" style="justify-content:flex-start"><input type="search" name="q" value="{{ q }}" placeholder="Name or number"><button class="btn plain">Search</button></form>
-<p class="muted">{{ total }} on the list{% if q %} matching "{{ q }}"{% endif %}{% if total > 100 %}; showing the first 100{% endif %}.</p>
-<table>
-  <tr><th>Name</th><th>List</th><th>Number</th><th>Barangay</th>{% if portal == 'ops' or mao.level != 'MAO' %}<th>Town</th>{% endif %}</tr>
-  {% for e in entries %}<tr><td>{{ e.full_name }}</td><td>{{ e.registry_type }}</td><td>{{ e.reference_number }}</td><td>{{ e.barangay }}</td>{% if portal == 'ops' or mao.level != 'MAO' %}<td>{{ e.municipality.name }}</td>{% endif %}</tr>{% endfor %}
-</table>
+<div class="two-col">
+  <div class="card">
+    <span class="step-badge">Step 1 · Prepare &amp; Upload</span>
+    <h2 style="margin-top:4px">Upload RSBSA / FishR / Co-op CSV</h2>
+    <p class="muted">Re-uploading the same list only adds new names and updates changed rows — nothing is duplicated.</p>
+    <p><a class="btn plain" href="{% url 'producers_portal:registry_template' %}">Download CSV template</a></p>
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+      {{ form.non_field_errors }}
+      {% if form.municipality.is_hidden %}{{ form.municipality }}{% else %}<label>Town</label>{{ form.municipality }}{% endif %}
+      {% if portal == 'ops' %}<label>Source</label>{{ form.source }}{% endif %}
+      <label>Which list</label>{{ form.registry_type }}
+      <label>CSV file</label>{{ form.file }}
+      <p style="margin-top:14px"><button class="btn primary">Upload CSV</button></p>
+    </form>
+    {% if result and result.errors %}
+    <p><strong>Rows with problems</strong> (first {{ result.errors|length }}):</p>
+    <div class="table-wrap"><table>{% for e in result.errors %}<tr><td>line {{ e.line }}</td><td>{{ e.error }}</td></tr>{% endfor %}</table></div>
+    {% endif %}
+  </div>
 
-{% if imports %}
-<h2>Recent uploads</h2>
-<table>{% for i in imports %}<tr><td>{{ i.created_at|date:"M d, Y H:i" }}</td><td>{{ i.municipality.name }}</td><td>{{ i.registry_type }}</td><td>{{ i.rows_total }} rows: {{ i.rows_created }} new, {{ i.rows_updated }} changed</td><td>{{ i.uploaded_by.email }}</td></tr>{% endfor %}</table>
-{% endif %}
+  <div class="card">
+    <span class="step-badge">Step 2 · Quick Guide &amp; Privacy</span>
+    <h2 style="margin-top:4px">How MAO staff use this list</h2>
+    <ul class="muted" style="padding-left:18px;margin:8px 0">
+      <li>Download the CSV template and fill in farmer names, reference numbers, and barangays.</li>
+      <li>Upload here — incoming farmer applications auto-match against this list.</li>
+      <li><strong>Data privacy (RA 10173):</strong> Never shown in the BagsakAni app; visible only to your office{% if portal == 'ops' %} and BagsakAni admin{% endif %}.</li>
+    </ul>
+    {% if imports %}
+    <h2 style="margin-top:18px">Recent uploads</h2>
+    <div class="table-wrap">
+      <table>{% for i in imports %}<tr><td>{{ i.created_at|date:"M d, Y" }}</td><td>{{ i.municipality.name }} · {{ i.registry_type }}</td><td><strong>{{ i.rows_total }}</strong> rows ({{ i.rows_created }} new)</td></tr>{% endfor %}</table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="row" style="margin-bottom:10px">
+    <h2 style="margin:0">Search the list</h2>
+    <span class="muted">{{ total }} on the list{% if q %} matching "{{ q }}"{% endif %}{% if total > 100 %} · showing first 100{% endif %}</span>
+  </div>
+  <form method="get" class="row" style="justify-content:flex-start;margin-bottom:14px">
+    <input type="search" name="q" value="{{ q }}" placeholder="Type farmer name or RSBSA/FishR number…">
+    <button class="btn primary">Search</button>
+    {% if q %}<a class="btn plain" href="?">Clear</a>{% endif %}
+  </form>
+  {% if entries %}
+  <div class="table-wrap">
+    <table>
+      <tr><th>Name</th><th>List</th><th>Number</th><th>Barangay</th>{% if portal == 'ops' or mao.level != 'MAO' %}<th>Town</th>{% endif %}</tr>
+      {% for e in entries %}<tr><td><strong>{{ e.full_name }}</strong></td><td><span class="tag">{{ e.registry_type }}</span></td><td>{{ e.reference_number }}</td><td>{{ e.barangay }}</td>{% if portal == 'ops' or mao.level != 'MAO' %}<td>{{ e.municipality.name }}</td>{% endif %}</tr>{% endfor %}
+    </table>
+  </div>
+  {% else %}
+  <p class="muted" style="margin:8px 0 0">No entries yet{% if q %} for "{{ q }}"{% endif %}. Upload a CSV above to get started.</p>
+  {% endif %}
+</div>
 {% endblock %}

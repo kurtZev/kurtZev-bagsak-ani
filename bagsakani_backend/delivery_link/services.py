@@ -153,6 +153,45 @@ def delivered_by(data, own_rider_id=None):
 QUOTE_CACHE_SECONDS = 120
 
 
+def precompute_urgent_roundtrip_fare(distance_km, kg=0, outbound_fare=None):
+    """Precompute an urgent delivery fare from pickup -> dropoff -> back to pickup.
+
+    Uses MarketSettings return-trip rules (first ``farmer_return_free_km`` back
+    are free, then ``farmer_return_percent`` of the per-km rate, capped at 50%
+    of outbound_fare so urgent delivery remains a reasonable amount).
+    """
+    from market.models import MarketSettings
+
+    km = max(Decimal('0.00'), Decimal(str(distance_km or 0)).quantize(Decimal('0.01')))
+    weight = max(Decimal('0.00'), Decimal(str(kg or 0)))
+    cfg = MarketSettings.objects.first()
+    free_km = cfg.farmer_return_free_km if cfg else Decimal('5.00')
+    ret_pct = (cfg.farmer_return_percent if cfg else Decimal('50.00')) / Decimal('100')
+    per_kg = cfg.farmer_weight_fee_per_kg if cfg else Decimal('1.00')
+
+    rate = Decimal('14.00') if weight > 100 else Decimal('10.00') if weight > 20 else Decimal('8.00')
+    if outbound_fare is None:
+        base = Decimal('45.00')
+        extra_kg = max(Decimal('0.00'), weight - Decimal('20.00'))
+        outbound = (base + km * rate + extra_kg * per_kg).quantize(Decimal('0.01'))
+    else:
+        outbound = Decimal(str(outbound_fare)).quantize(Decimal('0.01'))
+
+    billable_return_km = max(Decimal('0.00'), km - free_km)
+    raw_return = (billable_return_km * rate * ret_pct).quantize(Decimal('0.01'))
+    max_return = (outbound * Decimal('0.50')).quantize(Decimal('0.01'))
+    return_fare = min(raw_return, max_return)
+    total = (outbound + return_fare).quantize(Decimal('0.01'))
+    return {
+        'fee': total,
+        'outbound_fare': outbound,
+        'return_fare': return_fare,
+        'round_trip_km': (km * Decimal('2')).quantize(Decimal('0.01')),
+        'free_return_km': free_km,
+        'return_billable_km': billable_return_km.quantize(Decimal('0.01')),
+    }
+
+
 def trip_quote(seller, lat, lng, kg=0):
     """
     The price of one farm's goods from the farmer's pickup pin to the buyer's
@@ -218,7 +257,12 @@ def trip_quote(seller, lat, lng, kg=0):
     if fee is None:
         out['reason'] = 'no_price'
         return out
-    out.update(available=True, fee=fee, km=data.get('distance_km'))
+    out.update(
+        available=True,
+        fee=fee,
+        km=data.get('distance_km'),
+        urgent_roundtrip=precompute_urgent_roundtrip_fare(data.get('distance_km') or 0, kg=kg, outbound_fare=fee),
+    )
     day = data.get('delivery_day') or None
     if day:
         day_fee = _money(day.get('fare'))

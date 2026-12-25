@@ -14,6 +14,7 @@ import 'package:bagsak_ani/utils/peso.dart';
 import 'package:bagsak_ani/widgets/confirm_dialog.dart';
 import 'package:bagsak_ani/localization/l10n.dart';
 import '../../widgets/app_back_button.dart';
+import '../../widgets/order_timeline_card.dart';
 class TrackOrderScreen extends StatefulWidget {
   const TrackOrderScreen({super.key, this.order});
 
@@ -311,6 +312,11 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
         const SizedBox(height: AppSpace.lg),
 
         _buildStatusCard(order),
+
+        if (order.events.isNotEmpty) ...[
+          const SizedBox(height: AppSpace.lg),
+          OrderTimelineCard(events: order.events),
+        ],
 
         if (OrderProgress.canReceive(order)) ...[
           const SizedBox(height: AppSpace.lg),

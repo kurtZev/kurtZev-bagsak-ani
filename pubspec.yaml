@@ -93,6 +93,7 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/images/
+    - assets/images/onboarding/
     # Official BagsakAni logo.
     - assets/images/branding/
     # Anita AI mascot poses (see docs/anita_ai_assets.md).

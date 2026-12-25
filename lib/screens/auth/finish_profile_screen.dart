@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'buyer_onboarding_screen.dart';
 import 'login_screen.dart';
-import 'post_auth_navigation.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import '../../theme/app_colors.dart';
@@ -51,7 +51,10 @@ class _FinishProfileScreenState extends State<FinishProfileScreen> {
           backgroundColor: AppColors.primaryGreen,
         ),
       );
-      openAccountHome(Navigator.of(context), auth);
+      Navigator.of(context).pushAndRemoveUntil(
+        FadeScalePageRoute(builder: (_) => const BuyerOnboardingScreen(fromSignup: true)),
+        (route) => false,
+      );
     } catch (e) {
       if (!mounted) return;
       final message = e is NetworkException

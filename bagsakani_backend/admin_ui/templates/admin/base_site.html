@@ -6,7 +6,7 @@
 {% block extrahead %}{{ block.super }}<script src="{% static 'admin_ui/admin.js' %}" defer></script>{% endblock %}
 
 {# Last in <head>, after every page's own admin CSS (changelists, forms, responsive), so the theme wins ties. #}
-{% block responsive %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin_ui/admin.css' %}">{% endblock %}
+{% block responsive %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin_ui/admin.css' %}?v=202612251404">{% endblock %}
 
 {% block branding %}
 <div id="site-name">

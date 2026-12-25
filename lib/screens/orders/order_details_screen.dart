@@ -14,6 +14,7 @@ import '../../widgets/app_snackbar.dart';
 import '../../widgets/meeting_place_dialog.dart';
 import '../../widgets/meetup_location_section.dart';
 import '../../widgets/order_delivery_card.dart';
+import '../../widgets/order_timeline_card.dart';
 import '../../widgets/review_card.dart';
 import '../../widgets/safe_network_image.dart';
 import '../location/location_map_view_screen.dart';
@@ -339,6 +340,10 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                         if (order.isDelivery || orderStatus == OrderStatus.toPay) ...[
                           const SizedBox(height: AppSpace.md),
                           OrderDeliveryCard(orderId: order.id),
+                        ],
+                        if (order.events.isNotEmpty) ...[
+                          const SizedBox(height: AppSpace.md),
+                          OrderTimelineCard(events: order.events),
                         ],
                         const SizedBox(height: AppSpace.lg),
                         ConstrainedBox(

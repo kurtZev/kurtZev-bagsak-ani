@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../localization/l10n.dart';
+import '../../services/api_service.dart';
 import '../../services/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../services/read_aloud/read_aloud_service.dart';
 import '../../widgets/read_aloud_button.dart';
+import '../auth/buyer_onboarding_screen.dart';
 import '../home/home_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/language_screen.dart';
@@ -21,20 +23,11 @@ import 'what_i_need_screen.dart';
 /// The one home for everybody. No Buyer/Seller mode switch: two big picture
 /// buttons, Sell and Buy, then "What I need" and "My harvest". The older
 /// buyer home and seller dashboard are still reached from here.
-class SimpleHomeScreen extends StatelessWidget {
+class SimpleHomeScreen extends StatefulWidget {
   const SimpleHomeScreen({super.key, this.opener});
 
   /// Opens a screen; tests replace it to see where a button leads.
   final void Function(BuildContext context, Widget screen)? opener;
-
-  void _open(BuildContext context, Widget screen) {
-    if (opener != null) return opener!(context, screen);
-    Navigator.of(context).push(MaterialPageRoute(
-      // My harvest's tab finds the dashboard again by this name.
-      settings: screen is SellerDashboardScreen ? const RouteSettings(name: kSellerDashboardRoute) : null,
-      builder: (_) => screen,
-    ));
-  }
 
   /// Where Sell and My harvest lead for this account: an approved seller
   /// sells; anyone else applies first (or sees the application status).
@@ -44,9 +37,46 @@ class SimpleHomeScreen extends StatelessWidget {
     return const BecomeASellerScreen();
   }
 
+  @override
+  State<SimpleHomeScreen> createState() => _SimpleHomeScreenState();
+}
+
+class _SimpleHomeScreenState extends State<SimpleHomeScreen> {
+  static bool _checkedOnboardingThisSession = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.opener == null && !_checkedOnboardingThisSession) {
+      _checkedOnboardingThisSession = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowOnboarding());
+    }
+  }
+
+  Future<void> _maybeShowOnboarding() async {
+    try {
+      final raw = await apiService.get('/api/market/buyer-profile/');
+      if (!mounted || raw is! Map) return;
+      if (raw['onboarding_completed'] != true) {
+        _open(context, const BuyerOnboardingScreen());
+      }
+    } catch (_) {
+      // Ignore if offline or guest.
+    }
+  }
+
+  void _open(BuildContext context, Widget screen) {
+    if (widget.opener != null) return widget.opener!(context, screen);
+    Navigator.of(context).push(MaterialPageRoute(
+      // My harvest's tab finds the dashboard again by this name.
+      settings: screen is SellerDashboardScreen ? const RouteSettings(name: kSellerDashboardRoute) : null,
+      builder: (_) => screen,
+    ));
+  }
+
   Future<void> _openSeller(BuildContext context, Widget approvedScreen) async {
     final auth = context.read<AuthProvider>();
-    final target = sellerEntry(auth, approved: approvedScreen);
+    final target = SimpleHomeScreen.sellerEntry(auth, approved: approvedScreen);
     if (identical(target, approvedScreen)) await auth.switchMode('seller');
     if (context.mounted) _open(context, target);
   }
@@ -130,6 +160,14 @@ class SimpleHomeScreen extends StatelessWidget {
               label: l10n.simpleHomeNeed,
               hint: l10n.simpleHomeNeedHint,
               onTap: () => _openBuyer(context, const WhatINeedScreen()),
+            ),
+            const SizedBox(height: 10),
+            _Entry(
+              key: const ValueKey('home-personalize'),
+              icon: Icons.auto_awesome_rounded,
+              label: 'Personalize my feed',
+              hint: 'Choose your buyer type, produce & buying style',
+              onTap: () => _open(context, const BuyerOnboardingScreen()),
             ),
             // My harvest only once there is a farm (or an application) to
             // show; before that, Sell is the one way in.

@@ -65,7 +65,7 @@ def record_scale_weight(order, item, seller_profile, actual_weight, scale_photo)
     Returns (item, refunds_list).
     """
     from market.models import MarketSettings
-    from orders.models import Order, OrderItem
+    from orders.models import Order, OrderEvent, OrderItem
 
     order = Order.objects.select_for_update().get(pk=order.pk)
     item = OrderItem.objects.select_for_update().get(pk=item.pk, order=order)
@@ -127,6 +127,15 @@ def record_scale_weight(order, item, seller_profile, actual_weight, scale_photo)
         # Never charge silently: quantity and order total stay at ordered amount until buyer approves.
         item.save()
 
+    OrderEvent.objects.create(
+        order=order,
+        kind='scale_weighed',
+        text=f'Weighed {item.product_name}: {weight} {item.unit} (ordered {ordered_qty} {item.unit}).',
+        by_user=seller_profile.user,
+        by_label=seller_profile.shop_name,
+        seller=seller_profile,
+    )
+
     return item, refunds
 
 
@@ -137,7 +146,7 @@ def buyer_respond_weight(order, item, buyer_user, approve):
     If approved: updates quantity, totals, and recalculates commission/suki.
     If declined: keeps ordered quantity (farmer sends the ordered amount).
     """
-    from orders.models import Order, OrderItem
+    from orders.models import Order, OrderEvent, OrderItem
 
     order = Order.objects.select_for_update().get(pk=order.pk)
     item = OrderItem.objects.select_for_update().get(pk=item.pk, order=order)
@@ -160,5 +169,18 @@ def buyer_respond_weight(order, item, buyer_user, approve):
         item.weight_status = OrderItem.WeightStatus.BUYER_DECLINED
         item.weight_adjustment_amount = ZERO
         item.save(update_fields=['quantity', 'weight_status', 'weight_adjustment_amount'])
+
+    OrderEvent.objects.create(
+        order=order,
+        kind='weight_approved' if approve else 'weight_declined',
+        text=(
+            f'Buyer approved final weight {item.actual_weight} {item.unit} for {item.product_name}.'
+            if approve else
+            f'Buyer kept ordered quantity {item.quantity} {item.unit} for {item.product_name}.'
+        ),
+        by_user=buyer_user,
+        by_label=getattr(buyer_user, 'name', '') or 'Buyer',
+        seller=item.seller,
+    )
 
     return item

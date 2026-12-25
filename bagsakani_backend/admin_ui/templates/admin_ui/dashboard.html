@@ -60,9 +60,12 @@ Home page, top to bottom in the order staff use it:
         <ul class="ba-task-list">
           {% for item in sec.items %}
           <li>
-            <a href="{{ item.url }}">
-              <span class="ba-task-item-label">{{ item.label }}</span>
-              {% if item.hint %}<span class="ba-task-item-hint">{{ item.hint }}</span>{% endif %}
+            <a href="{{ item.url }}"{% if item.count %} class="is-attention"{% endif %}>
+              <div>
+                <span class="ba-task-item-label">{{ item.label }}</span>
+                {% if item.hint %}<span class="ba-task-item-hint">{{ item.hint }}</span>{% endif %}
+              </div>
+              {% if item.count %}<span class="ba-count-pill">{{ item.count }}</span>{% endif %}
             </a>
           </li>
           {% endfor %}

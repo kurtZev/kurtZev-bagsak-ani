@@ -44,6 +44,7 @@
         <span></span><span></span>
       </button>
       <div class="nav-links" id="nav-links">
+        <a href="#apps">Apps</a>
         <a href="#features">Features</a>
         <a href="#how">How It Works</a>
         <a href="#about">About</a>
@@ -93,6 +94,79 @@
           <img src="../assets/assets/images/carrots.jpg" alt="" loading="lazy">
           <figcaption><span class="chip">Harvest date shown</span>Know when it was picked</figcaption>
         </figure>
+      </div>
+    </section>
+
+    <section class="section" id="apps">
+      <div class="section-head">
+        <p class="kicker">Apps &amp; Portals</p>
+        <h2>Built for every role from farm to market.</h2>
+      </div>
+      <div class="apps-grid">
+        <article class="app-card">
+          <div class="device-frame">
+            <img src="shots/bagsakani-app.png" alt="BagsakAni Buyer and Seller app screenshot" loading="lazy" onerror="this.parentElement.hidden=true">
+          </div>
+          <span class="chip chip-accent">Buyer &amp; Seller</span>
+          <h3>BagsakAni App</h3>
+          <p>One app for farmers and buyers: list harvests, set harvest &amp; delivery days, post buyer needs, and track every order step.</p>
+          <div class="app-actions">
+            <button class="btn btn-light btn-sm" type="button" data-action="web">Open Web App</button>
+            <button class="btn btn-sm" type="button" data-action="mobile">Get Mobile App</button>
+          </div>
+        </article>
+        <article class="app-card">
+          <div class="device-frame">
+            <img src="shots/farmer-delivery.png" alt="Farmer Delivery app screenshot" loading="lazy" onerror="this.parentElement.hidden=true">
+          </div>
+          <span class="chip">Own Vehicle</span>
+          <h3>Farmer Delivery App</h3>
+          <p>Separate delivery app for farmers using their own vehicle to deliver directly from their farm to nearby buyers.</p>
+          <div class="app-actions">
+            <button class="btn btn-sm" type="button" data-action="mobile">For Farm Riders</button>
+          </div>
+        </article>
+        <article class="app-card">
+          <div class="device-frame">
+            <img src="shots/katahum-rider.png" alt="Katahum Rider app screenshot" loading="lazy" onerror="this.parentElement.hidden=true">
+          </div>
+          <span class="chip">Katahum Fleet</span>
+          <h3>Katahum Rider App</h3>
+          <p>For Katahum group riders serving Women's &amp; BagsakAni orders, with Area Delivery (planned local stops) and Courier (long-distance) modes.</p>
+          <div class="app-actions">
+            <a class="btn btn-sm" href="https://smartpath-delivery.pages.dev/" target="_blank" rel="noopener">Open Katahum Rider</a>
+          </div>
+        </article>
+        <article class="app-card">
+          <div class="device-frame">
+            <img src="shots/coordinator-desk.png" alt="Coordinator Desk screenshot" loading="lazy" onerror="this.parentElement.hidden=true">
+          </div>
+          <span class="chip">Logistics</span>
+          <h3>Coordinator Desk</h3>
+          <p>Accept deliveries, see each rider's combined Katahum + BagsakAni schedule, and auto-plan routes without double-booking.</p>
+          <div class="app-actions">
+            <a class="btn btn-sm" href="https://smartpath-delivery.pages.dev/desk/" target="_blank" rel="noopener">Open Coordinator Desk</a>
+          </div>
+        </article>
+        <article class="app-card">
+          <div class="device-frame">
+            <img src="shots/mao-portal.png" alt="MAO Portal screenshot" loading="lazy" onerror="this.parentElement.hidden=true">
+          </div>
+          <span class="chip">Verification</span>
+          <h3>MAO Portal</h3>
+          <p>Separate Municipal Agriculture Office portal to review farmer records, livestock permits, and local prices.</p>
+          <div class="app-actions">
+            <a class="btn btn-sm" href="/mao/login/" onclick="if(location.hostname==='localhost'||location.hostname==='127.0.0.1'){this.href='http://127.0.0.1:8000/mao/login/';}" rel="noopener">Open MAO Portal</a>
+          </div>
+        </article>
+        <article class="app-card">
+          <span class="chip">Platform Ops</span>
+          <h3>Superadmin Console</h3>
+          <p>Platform-wide BagsakAni administration for stuck orders, escrow payouts, subscriptions, and office staff.</p>
+          <div class="app-actions">
+            <a class="btn btn-sm" href="/admin/" onclick="if(location.hostname==='localhost'||location.hostname==='127.0.0.1'){this.href='http://127.0.0.1:8000/admin/';}" rel="noopener">Open Superadmin</a>
+          </div>
+        </article>
       </div>
     </section>
 

@@ -66,7 +66,7 @@ def _deliver_option(seller, lat, lng, kg):
     if not q['available'] or q['fee'] is None or q['fee'] <= 0:
         return {'available': False, 'reason': q.get('reason') or 'no_price', 'message': q.get('message') or ''}
     opt = {'available': True, 'fee': q['fee'], 'km': q.get('km'), 'delivered_by': q.get('delivered_by'),
-           'own_rider_id': q.get('own_rider_id'), 'day': None}
+           'own_rider_id': q.get('own_rider_id'), 'day': None, 'urgent': q.get('urgent_roundtrip')}
     day = q.get('day')
     if day and day.get('fee') and day['fee'] > 0 and day.get('slots'):
         opt['day'] = {'fee': day['fee'],

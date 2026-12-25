@@ -10,7 +10,8 @@ class BuyerProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerProfile
         fields = ['buyer_type', 'buyer_type_display', 'business_name', 'latitude', 'longitude', 'barangay',
-                  'municipality', 'psgc_code', 'address', 'delivery_preference', 'no_show_count', 'reservation_needs_payment']
+                  'municipality', 'psgc_code', 'address', 'delivery_preference', 'preferred_categories',
+                  'buying_style', 'onboarding_completed', 'no_show_count', 'reservation_needs_payment']
         read_only_fields = ['no_show_count']
 
     def get_reservation_needs_payment(self, obj):

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../localization/l10n.dart';
-import '../screens/simple/simple_home_screen.dart';
+import '../screens/home/home_screen.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
 import 'motion.dart';
@@ -17,7 +17,7 @@ class StartHomeButton extends StatelessWidget {
 
   static void open(BuildContext context) {
     Navigator.of(context).pushAndRemoveUntil(
-      FadeScalePageRoute(builder: (_) => const SimpleHomeScreen()),
+      FadeScalePageRoute(builder: (_) => const HomeScreen()),
       (route) => false,
     );
   }

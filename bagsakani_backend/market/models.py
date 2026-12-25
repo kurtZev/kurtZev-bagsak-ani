@@ -289,8 +289,18 @@ class BuyerProfile(models.Model):
         PICKUP = 'PICKUP', 'Pickup'
         EITHER = 'EITHER', 'Either'
 
+    class BuyingStyle(models.TextChoices):
+        RETAIL = 'RETAIL', 'Per kilo / piece'
+        BULK = 'BULK', 'Bulk / sako / crate'
+        BOTH = 'BOTH', 'Both retail & bulk'
+
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='buyer_profile')
     buyer_type = models.CharField(max_length=16, choices=BuyerType.choices, default=BuyerType.HOUSEHOLD)
+    preferred_categories = models.JSONField(default=list, blank=True)
+    buying_style = models.CharField(
+        max_length=16, choices=BuyingStyle.choices, default=BuyingStyle.RETAIL, db_default='RETAIL',
+    )
+    onboarding_completed = models.BooleanField(default=False, db_default=False)
     business_name = models.CharField(max_length=255, blank=True, default='')
     latitude = models.DecimalField(max_digits=10, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=10, decimal_places=6, null=True, blank=True)

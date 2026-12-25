@@ -161,6 +161,13 @@ if 'test' in sys.argv:
             'NAME': ':memory:',
         }
     }
+elif os.getenv('USE_SQLITE') == '1':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 elif DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.config(
@@ -694,10 +701,10 @@ PRICES_FARMGATE_MAX_AGE_DAYS = int(os.getenv('PRICES_FARMGATE_MAX_AGE_DAYS', '15
 # suggested farm price = DA retail x this share, per commodity group. These
 # are NOT official figures; tune them with DA-6 / PSA data.
 PRICES_FARMGATE_SHARE_OF_RETAIL = {
-    'rice_grains': 0.70, 'vegetables': 0.60, 'leafy_greens': 0.55, 'highland_vegetables': 0.60,
-    'spices': 0.60, 'root_crops': 0.60, 'fruits': 0.60, 'fish': 0.75, 'shellfish': 0.75,
-    'dried_fish': 0.75, 'seaweed': 0.60, 'swine': 0.70, 'ruminants': 0.70, 'poultry': 0.70,
-    'eggs': 0.80, 'meat': 0.80,
+    'rice_grains': 0.70, 'specialty_crops': 0.65, 'vegetables': 0.60, 'leafy_greens': 0.55,
+    'highland_vegetables': 0.60, 'spices': 0.60, 'root_crops': 0.60, 'fruits': 0.60,
+    'fish': 0.75, 'shellfish': 0.75, 'dried_fish': 0.75, 'seaweed': 0.60,
+    'swine': 0.70, 'ruminants': 0.70, 'poultry': 0.70, 'eggs': 0.80, 'meat': 0.80,
 }
 # BagsakAni's own price per town: median of orders completed in the last
 # N days, shown only when at least MIN orders were completed there.
@@ -719,7 +726,7 @@ PRICES_PSA_PAUSE_SECONDS = float(os.getenv('PRICES_PSA_PAUSE_SECONDS', '0.5'))
 PRICES_PSA_MONTHS_KEPT = int(os.getenv('PRICES_PSA_MONTHS_KEPT', '6'))
 DA_NATIONAL_PRICE_PAGE = os.getenv('DA_NATIONAL_PRICE_PAGE', 'https://www.da.gov.ph/price-monitoring/')
 PSA_OPENSTAT_API = os.getenv('PSA_OPENSTAT_API', 'https://openstat.psa.gov.ph/PXWeb/api/v1/en/DB/2M/NFG')
-PRICES_HTTP_TIMEOUT = int(os.getenv('PRICES_HTTP_TIMEOUT', '120'))
+PRICES_HTTP_TIMEOUT = int(os.getenv('PRICES_HTTP_TIMEOUT', '25'))
 
 # ==============================================================================
 # AI knowledge base: embeddings + document ingestion -- see knowledge_base/

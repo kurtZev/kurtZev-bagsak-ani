@@ -27,7 +27,7 @@ class MarketSettingsAdmin(MoneyAdminMixin, admin.ModelAdmin):
             'fields': ('women_discount_basic_percent', 'women_discount_bastante_percent',
                        'women_discount_galante_percent', 'women_discount_senior_percent',
                        'women_wowfund_share_percent', 'delivery_seat_monthly_fee',
-                       'enforce_member_or_subscribed_delivery'),
+                       'delivery_seat_trial_days', 'enforce_member_or_subscribed_delivery'),
         }),
         ('What BagsakAni pays SmartPath (super admin only)', {
             'fields': ('smartpath_share_percent', 'smartpath_monthly_minimum', 'smartpath_share_from',

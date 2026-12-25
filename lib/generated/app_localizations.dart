@@ -5319,7 +5319,7 @@ abstract class AppLocalizations {
   /// No description provided for @incorrectEmailOrPassword.
   ///
   /// In en, this message translates to:
-  /// **'Incorrect email or password.'**
+  /// **'Incorrect email or password. Joined with Google? Tap Continue with Google, or use Forgot password to set a password for this email.'**
   String get incorrectEmailOrPassword;
 
   /// No description provided for @increaseQuantity.
@@ -17458,6 +17458,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose your own password to continue.'**
   String get errPasswordChangeRequired;
+
   /// No description provided for @clearNotification.
   ///
   /// In en, this message translates to:
@@ -17571,7 +17572,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Farm stores will show here once farmers open them.'**
   String get storesShowWhenOpen;
-
 }
 
 class _AppLocalizationsDelegate

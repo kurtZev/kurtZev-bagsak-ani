@@ -303,6 +303,17 @@ def find_candidates(need, remaining, now=None, cfg=None):
             stock = product.quantity
         if stock <= 0:
             continue
+        # Align with farm delivery_days when delivery is requested and days are configured.
+        days = getattr(seller, 'delivery_days', None) or []
+        if need.delivery == Need.Delivery.DELIVERY and days and need.needed_by:
+            start_d = max(timezone.localdate(now), product.expected_harvest_date or timezone.localdate(now))
+            day_names = {str(d).strip().lower()[:3] for d in days}
+            has_day = any(
+                (start_d + timedelta(days=off)).strftime('%a').lower()[:3] in day_names
+                for off in range((need.needed_by - start_d).days + 1)
+            )
+            if not has_day:
+                continue
         # Quantities in both units.
         remaining_in_product = convert(commodity, remaining, need.unit, product.unit)
         if remaining_in_product is None:

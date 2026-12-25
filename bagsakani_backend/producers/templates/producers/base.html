@@ -6,33 +6,49 @@
 <meta name="robots" content="noindex,nofollow">
 <title>{% block title %}BagsakAni producer checks{% endblock %}</title>
 <style>
-  :root { --green:#1f6f3f; --green-dark:#174f2e; --ink:#1b1f1c; --muted:#5b655e; --line:#d9e0da; --bg:#f6f8f5; --red:#a3261b; --amber:#8a5a00; }
+  :root { --green:#166534; --green-dark:#14532d; --ink:#0f172a; --muted:#475569; --line:#e2ebe4; --bg:#f3f7f4; --red:#b91c1c; --amber:#92400e; }
   * { box-sizing:border-box; }
-  body { margin:0; font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
-  header { background:var(--green); color:#fff; padding:12px 16px; }
+  body { margin:0; font:16px/1.55 "Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:linear-gradient(135deg,#14532d 0%,#166534 100%); color:#fff; padding:14px 20px; box-shadow:0 2px 10px rgba(15,23,42,.12); }
   header a { color:#fff; }
-  header .who { font-size:15px; opacity:.9; }
-  nav { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-  nav a { background:rgba(255,255,255,.15); padding:8px 12px; border-radius:8px; text-decoration:none; font-size:16px; }
-  main { max-width:960px; margin:0 auto; padding:16px; }
-  h1 { font-size:26px; margin:8px 0 16px; }
-  h2 { font-size:21px; margin:24px 0 8px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:12px; }
+  header .who { font-size:14px; opacity:.9; margin-right:6px; }
+  nav { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  nav a { background:rgba(255,255,255,.14); padding:8px 14px; border-radius:999px; text-decoration:none; font-size:14px; font-weight:600; transition:background .15s ease; }
+  nav a:hover { background:rgba(255,255,255,.26); }
+  nav a.on { background:#fff; color:var(--green-dark); box-shadow:0 2px 6px rgba(0,0,0,.12); }
+  main { max-width:1040px; margin:0 auto; padding:20px; }
+  h1 { font-size:24px; font-weight:800; margin:8px 0 16px; letter-spacing:-.01em; }
+  h2 { font-size:19px; font-weight:700; margin:24px 0 10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px; box-shadow:0 2px 10px rgba(15,23,42,.04); }
   .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
-  .muted { color:var(--muted); font-size:16px; }
-  .tag { display:inline-block; padding:2px 10px; border-radius:999px; font-size:14px; font-weight:600; background:#e8efe9; }
-  .tag.red { background:#f9e1de; color:var(--red); } .tag.amber { background:#fbefd5; color:var(--amber); } .tag.green { background:#dcefe2; color:var(--green-dark); }
-  .btn { display:inline-block; min-height:48px; padding:10px 18px; border-radius:10px; border:0; font-size:18px; font-weight:600; cursor:pointer; text-decoration:none; text-align:center; }
+  .muted { color:var(--muted); font-size:14px; }
+  .tag { display:inline-block; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:600; background:#e8efe9; }
+  .tag.red { background:#fee2e2; color:var(--red); } .tag.amber { background:#fef3c7; color:var(--amber); } .tag.green { background:#dcfce7; color:var(--green-dark); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 18px; border-radius:10px; border:0; font-size:15px; font-weight:600; cursor:pointer; text-decoration:none; text-align:center; }
   .btn.primary { background:var(--green); color:#fff; } .btn.danger { background:var(--red); color:#fff; } .btn.plain { background:#e8efe9; color:var(--ink); }
-  input, select, textarea { font-size:18px; padding:10px; border:1px solid var(--line); border-radius:8px; width:100%; max-width:480px; }
-  label { display:block; font-weight:600; margin:10px 0 4px; }
-  table { width:100%; border-collapse:collapse; background:#fff; }
-  th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); font-size:16px; vertical-align:top; }
-  .msg { padding:12px 16px; border-radius:10px; margin-bottom:12px; background:#dcefe2; }
-  .msg.error { background:#f9e1de; } .msg.warning { background:#fbefd5; }
-  .photos { display:flex; flex-wrap:wrap; gap:12px; } .photos img { max-width:300px; width:100%; border-radius:8px; border:1px solid var(--line); }
-  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; }
-  .stats .card { text-align:center; } .stats b { display:block; font-size:28px; }
+  input, select, textarea { font-size:15px; padding:9px 12px; border:1px solid #cbd5e1; border-radius:10px; width:100%; max-width:480px; background:#fff; height:auto; min-height:42px; line-height:1.45; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--green); box-shadow:0 0 0 3px rgba(22,101,52,.14); }
+  .stats .card.has-items { background:#fffbeb; border-color:#fde68a; }
+  .stats .card.has-items b { color:#b45309; }
+  a.card { transition:transform .12s ease, box-shadow .15s ease; }
+  a.card:hover { transform:translateY(-1px); box-shadow:0 6px 18px rgba(15,23,42,.08); }
+  .two-col { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; align-items:start; }
+  .decision-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:14px; }
+  .decision-grid .card { margin-bottom:0; }
+  .card.ok { border-top:4px solid #16a34a; }
+  .card.warn { border-top:4px solid #f59e0b; }
+  .card.bad { border-top:4px solid #dc2626; }
+  .step-badge { display:inline-block; background:#dcfce7; color:#14532d; font-size:12px; font-weight:700; padding:2px 10px; border-radius:999px; margin-bottom:6px; }
+  .table-wrap { overflow-x:auto; border-radius:12px; }
+  label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 2px 8px rgba(15,23,42,.04); }
+  th { background:#eef5ef; font-size:13px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); }
+  th, td { text-align:left; padding:12px 14px; border-bottom:1px solid var(--line); font-size:15px; vertical-align:top; }
+  .msg { padding:12px 16px; border-radius:12px; margin-bottom:14px; background:#dcfce7; font-weight:500; }
+  .msg.error { background:#fee2e2; } .msg.warning { background:#fef3c7; }
+  .photos { display:flex; flex-wrap:wrap; gap:12px; } .photos img { max-width:300px; width:100%; border-radius:10px; border:1px solid var(--line); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .stats .card { text-align:center; } .stats b { display:block; font-size:28px; color:var(--green); }
   .actions form { margin-bottom:12px; }
   .errorlist { color:var(--red); }
 </style>
@@ -46,20 +62,22 @@
     {% endif %}
   </div>
   {% if user.is_authenticated and ns %}
+  {% with u=request.resolver_match.url_name %}
   <nav>
-    <a href="{% url ns|add:':queue' %}">Waiting</a>
-    <a href="{% url ns|add:':producers' %}">Verified producers</a>
-    <a href="{% url ns|add:':registry' %}">Official list</a>
-    <a href="{% url ns|add:':prices' %}">Market prices</a>
-    <a href="{% url ns|add:':dashboard' %}">Monthly summary</a>
-    <a href="{% url ns|add:':ranking' %}">Town ranking</a>
-    <a href="{% url ns|add:':assisted' %}">Start a store for a farmer</a>
+    <a href="{% url ns|add:':queue' %}" class="{% if u == 'queue' or u == 'detail' %}on{% endif %}">Waiting</a>
+    <a href="{% url ns|add:':producers' %}" class="{% if u == 'producers' %}on{% endif %}">Verified producers</a>
+    <a href="{% url ns|add:':registry' %}" class="{% if u == 'registry' %}on{% endif %}">Official list</a>
+    <a href="{% url ns|add:':prices' %}" class="{% if u == 'prices' %}on{% endif %}">Market prices</a>
+    <a href="{% url ns|add:':dashboard' %}" class="{% if u == 'dashboard' %}on{% endif %}">Monthly summary</a>
+    <a href="{% url ns|add:':ranking' %}" class="{% if u == 'ranking' %}on{% endif %}">Town ranking</a>
+    <a href="{% url ns|add:':assisted' %}" class="{% if u == 'assisted' %}on{% endif %}">Start a store for a farmer</a>
     {% if portal == 'ops' %}
-      <a href="{% url 'producers_ops:municipalities' %}">Towns</a>
-      <a href="{% url 'producers_ops:staff' %}">Office staff</a>
-      <a href="{% url 'producers_ops:settings' %}">Settings</a>
+      <a href="{% url 'producers_ops:municipalities' %}" class="{% if u == 'municipalities' %}on{% endif %}">Towns</a>
+      <a href="{% url 'producers_ops:staff' %}" class="{% if u == 'staff' %}on{% endif %}">Office staff</a>
+      <a href="{% url 'producers_ops:settings' %}" class="{% if u == 'settings' %}on{% endif %}">Settings</a>
     {% endif %}
   </nav>
+  {% endwith %}
   {% endif %}
 </header>
 <main>

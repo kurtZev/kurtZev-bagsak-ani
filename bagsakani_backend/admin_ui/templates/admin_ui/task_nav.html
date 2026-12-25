@@ -5,7 +5,9 @@
   <p class="ba-nav-title">{{ sec.title }}</p>
   <ul>
     {% for item in sec.items %}
-    <li><a href="{{ item.url }}"{% if item.current %} class="is-current" aria-current="page"{% endif %}>{{ item.label }}</a></li>
+    <li>
+      <a href="{{ item.url }}"{% if item.current or item.count %} class="{% if item.current %}is-current{% endif %}{% if item.current and item.count %} {% endif %}{% if item.count %}is-attention{% endif %}"{% endif %}{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}{% if item.count %}<span class="ba-nav-count">{{ item.count }}</span>{% endif %}</a>
+    </li>
     {% endfor %}
   </ul>
 </div>

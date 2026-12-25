@@ -446,6 +446,56 @@ def confirm_harvest(product, actual_quantity, now=None):
         return outcome
 
 
+def sweep_unconfirmed_harvests(now=None, grace_hours=12):
+    """
+    Refund pre-orders whose expected_harvest_date + grace_hours passed without
+    a HarvestOutcome, and record PREORDER_FAILED on the seller.
+    """
+    from market.models import ReliabilityEvent
+    from market.trust import record_event
+
+    now = now or timezone.now()
+    cutoff_date = timezone.localdate(now - timedelta(hours=grace_hours))
+    overdue_products = (
+        PreOrder.objects.filter(
+            status__in=PreOrder.LIVE,
+            expected_harvest_date__lte=cutoff_date,
+        )
+        .values_list('product_id', 'expected_harvest_date')
+        .distinct()
+    )
+    refunded_count = 0
+    for product_id, cycle in overdue_products:
+        if HarvestOutcome.objects.filter(product_id=product_id, expected_harvest_date=cycle).exists():
+            continue
+        with transaction.atomic():
+            product = _locked_product(product_id)
+            if HarvestOutcome.objects.filter(product=product, expected_harvest_date=cycle).exists():
+                continue
+            HarvestOutcome.objects.create(
+                product=product,
+                expected_harvest_date=cycle,
+                result=HarvestOutcome.Result.FAILED,
+                note='Harvest not confirmed before cutoff.',
+            )
+            live = list(PreOrder.objects.select_for_update().filter(
+                product=product, expected_harvest_date=cycle, status__in=PreOrder.LIVE,
+            ))
+            for p in live:
+                _refund_all(p, 'The farmer did not confirm the harvest on time.')
+                refunded_count += 1
+            if product.is_preorder:
+                product.is_preorder = False
+                product.preorder_quantity = Decimal('0')
+                product.save(update_fields=['is_preorder', 'preorder_quantity', 'updated_at'])
+            record_event(
+                product.seller,
+                ReliabilityEvent.Kind.PREORDER_FAILED,
+                note=f'Unconfirmed harvest for {product.name} ({cycle})',
+            )
+    return refunded_count
+
+
 def farmer_cannot_deliver(product, note='', now=None):
     """The harvest failed: every reservation gets the full deposit back; reliability drops once."""
     with transaction.atomic():
@@ -470,3 +520,53 @@ def farmer_cannot_deliver(product, note='', now=None):
             ReliabilityEvent.objects.create(seller=product.seller, kind=ReliabilityEvent.Kind.PREORDER_FAILED,
                                             note=f'product {product.pk} harvest {cycle}')
         return outcome
+
+
+def sweep_unconfirmed_harvests(now=None, grace_hours=12):
+    """
+    Refund pre-orders whose expected_harvest_date + grace_hours passed without
+    a HarvestOutcome, and record PREORDER_FAILED on the seller.
+    """
+    from market.models import ReliabilityEvent
+    from market.trust import record_event
+
+    now = now or timezone.now()
+    cutoff_date = timezone.localdate(now - timedelta(hours=grace_hours))
+    overdue_products = (
+        PreOrder.objects.filter(
+            status__in=PreOrder.LIVE,
+            expected_harvest_date__lte=cutoff_date,
+        )
+        .values_list('product_id', 'expected_harvest_date')
+        .distinct()
+    )
+    refunded_count = 0
+    for product_id, cycle in overdue_products:
+        if HarvestOutcome.objects.filter(product_id=product_id, expected_harvest_date=cycle).exists():
+            continue
+        with transaction.atomic():
+            product = _locked_product(product_id)
+            if HarvestOutcome.objects.filter(product=product, expected_harvest_date=cycle).exists():
+                continue
+            HarvestOutcome.objects.create(
+                product=product,
+                expected_harvest_date=cycle,
+                result=HarvestOutcome.Result.FAILED,
+                note='Harvest not confirmed before cutoff.',
+            )
+            live = list(PreOrder.objects.select_for_update().filter(
+                product=product, expected_harvest_date=cycle, status__in=PreOrder.LIVE,
+            ))
+            for p in live:
+                _refund_all(p, 'The farmer did not confirm the harvest on time.')
+                refunded_count += 1
+            if product.is_preorder:
+                product.is_preorder = False
+                product.preorder_quantity = Decimal('0')
+                product.save(update_fields=['is_preorder', 'preorder_quantity', 'updated_at'])
+            record_event(
+                product.seller,
+                ReliabilityEvent.Kind.PREORDER_FAILED,
+                note=f'Unconfirmed harvest for {product.name} ({cycle})',
+            )
+    return refunded_count

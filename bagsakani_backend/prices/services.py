@@ -529,3 +529,48 @@ def check_listing_price(commodity, price, unit, area=None):
             f"(₱{retail['high']}/{retail['unit']}, {retail['label']}). Buyers may skip it."
         )
     return result
+
+
+def check_category_median_price(category, price, unit, municipality='', province='', exclude_id=None):
+    """Compare a listing's price against active peer listings in the same Category + Town/Province.
+
+    Used when a product is custom/unlisted or has no DA/PSA PriceObservation.
+    Requires at least 3 peer listings so thin categories never false-trigger.
+    Flags >30% above the local category median.
+    """
+    from statistics import median as calc_median
+    from products.models import Product
+
+    if category is None or price is None or not unit:
+        return None
+    price = Decimal(str(price))
+    base = Product.objects.filter(is_available=True, category=category, unit=unit)
+    if exclude_id is not None:
+        base = base.exclude(pk=exclude_id)
+
+    scope = ''
+    prices = []
+    if municipality:
+        m_prices = list(base.filter(municipality__iexact=municipality).values_list('price', flat=True))
+        if len(m_prices) >= 3:
+            prices, scope = m_prices, municipality
+    if not prices and province:
+        p_prices = list(base.filter(province__iexact=province).values_list('price', flat=True))
+        if len(p_prices) >= 3:
+            prices, scope = p_prices, province
+    if len(prices) < 3:
+        return None
+
+    med = Decimal(str(calc_median(prices))).quantize(CENT, ROUND_HALF_UP)
+    if med <= 0:
+        return None
+    outlier = price > (med * Decimal('1.30'))
+    out = {'outlier': outlier, 'median': str(med), 'peer_count': len(prices), 'scope': scope}
+    if outlier:
+        over = ((price / med - 1) * 100).quantize(Decimal('1'))
+        out['pct_above'] = int(over)
+        out['warning'] = (
+            f"Your price is {over}% above the {scope} {category.name} median "
+            f"(₱{med}/{unit} across {len(prices)} listings)."
+        )
+    return out

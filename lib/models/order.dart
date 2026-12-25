@@ -155,6 +155,38 @@ class OrderProgress {
       !order.awaitingHarvest && order.status == OrderStatus.toReceive;
 }
 
+class OrderEventItem {
+  final DateTime? at;
+  final String kind;
+  final String text;
+  final String reason;
+  final String by;
+  final int? sellerId;
+  final int? deliveryId;
+
+  const OrderEventItem({
+    this.at,
+    required this.kind,
+    required this.text,
+    this.reason = '',
+    this.by = '',
+    this.sellerId,
+    this.deliveryId,
+  });
+
+  factory OrderEventItem.fromJson(Map<String, dynamic> json) {
+    return OrderEventItem(
+      at: json['at'] != null ? DateTime.tryParse(json['at'].toString()) : null,
+      kind: json['kind']?.toString() ?? '',
+      text: json['text']?.toString() ?? '',
+      reason: json['reason']?.toString() ?? '',
+      by: json['by']?.toString() ?? '',
+      sellerId: json['seller_id'] is int ? json['seller_id'] : int.tryParse(json['seller_id']?.toString() ?? ''),
+      deliveryId: json['delivery_id'] is int ? json['delivery_id'] : int.tryParse(json['delivery_id']?.toString() ?? ''),
+    );
+  }
+}
+
 class Order {
   final String id;
   final String orderNumber;
@@ -216,6 +248,9 @@ class Order {
   /// A rider handed every farm's goods over; she has not tapped Received yet.
   final bool goodsDelivered;
 
+  /// Step-by-step audit trail with accountable person from backend OrderEvent.
+  final List<OrderEventItem> events;
+
   /// "Pre-order (awaiting harvest)" while waiting, otherwise the status label.
   /// The status in full, worded for how this order is handed over.
   String get statusLabel {
@@ -265,6 +300,7 @@ class Order {
     this.awaitingDelivery = false,
     this.payable = false,
     this.goodsDelivered = false,
+    this.events = const [],
     DateTime? createdAt,
   })  : orderNumber = orderNumber ?? id,
         transactionMethodDisplay =
@@ -394,6 +430,11 @@ class Order {
       awaitingDelivery: json['awaiting_delivery'] == true,
       payable: json['payable'] == true,
       goodsDelivered: json['goods_delivered'] == true,
+      events: [
+        if (json['events'] is List)
+          for (final raw in json['events'] as List)
+            if (raw is Map<String, dynamic>) OrderEventItem.fromJson(raw),
+      ],
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
     );
   }

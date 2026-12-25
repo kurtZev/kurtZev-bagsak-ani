@@ -316,12 +316,47 @@ def _prices(request):
         except local_prices.ImportRefused as exc:
             messages.error(request, str(exc))
         return redirect(f'{_ns(request)}:prices')
+    from catalog.models import Commodity
+    from prices.models import FetchRun, PriceObservation, PriceType
+
     reports = (
         LocalPriceReport.objects.filter(municipality__in=towns)
         .select_related('commodity', 'municipality', 'reported_by')[:200]
     )
+    covered_ids = set(reports.values_list('commodity_id', flat=True))
+    commodities = list(Commodity.objects.filter(is_active=True).order_by('sector', 'group', 'name_en'))
+
+    # Attach latest DA retail & PSA farmgate prices from PriceObservation so
+    # MAO/Ops staff see live reference prices alongside local town entries.
+    latest_retail = {}
+    latest_gate = {}
+    for obs in PriceObservation.objects.filter(commodity__isnull=False).order_by('-date', '-id').only(
+        'commodity_id', 'price_type', 'price_low', 'price_high', 'prevailing', 'unit', 'feed', 'date', 'market'
+    )[:5000]:
+        target = latest_retail if obs.price_type == PriceType.RETAIL else latest_gate
+        if obs.commodity_id not in target:
+            val = obs.prevailing or obs.price_high or obs.price_low
+            rng = (
+                f'₱{obs.price_low}–{obs.price_high}/{obs.unit}'
+                if obs.price_low and obs.price_high and obs.price_low != obs.price_high
+                else f'₱{val}/{obs.unit}' if val is not None else ''
+            )
+            target[obs.commodity_id] = f'{rng} ({obs.feed}, {obs.date:%b %d})'
+
+    commodity_rows = [
+        {
+            'obj': c,
+            'retail': latest_retail.get(c.id, ''),
+            'farmgate': latest_gate.get(c.id, ''),
+            'has_local': c.id in covered_ids,
+        }
+        for c in commodities
+    ]
+    last_fetch = FetchRun.objects.filter(ok=True).order_by('-finished_at').first()
+
     return render(request, 'producers/prices.html', {
-        'form': form, 'upload': upload, 'reports': reports, 'ns': _ns(request), 'portal': request.portal,
+        'form': form, 'upload': upload, 'reports': reports, 'commodities': commodity_rows,
+        'last_fetch': last_fetch, 'ns': _ns(request), 'portal': request.portal,
         'mao': getattr(request, 'mao', None),
     })
 

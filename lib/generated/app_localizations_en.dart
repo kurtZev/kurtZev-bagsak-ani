@@ -2931,8 +2931,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get howItWorks => 'How it works';
 
   @override
-  String get howManyFreshnessScansDoI =>
-      'How does the freshness scanner work?';
+  String get howManyFreshnessScansDoI => 'How does the freshness scanner work?';
 
   @override
   String get howMuchSurplusSupplyDoYou =>
@@ -3069,7 +3068,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get includedOnEveryPlan => 'Included on every plan';
 
   @override
-  String get incorrectEmailOrPassword => 'Incorrect email or password. Joined with Google? Tap Continue with Google, or use Forgot password to set a password for this email.';
+  String get incorrectEmailOrPassword =>
+      'Incorrect email or password. Joined with Google? Tap Continue with Google, or use Forgot password to set a password for this email.';
 
   @override
   String get increaseQuantity => 'Increase quantity';
@@ -7894,8 +7894,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whichIdWillYouUse => 'Which ID will you use?';
 
   @override
-  String get whichOfMyProductsAreSelling =>
-      'What orders came in for my shop?';
+  String get whichOfMyProductsAreSelling => 'What orders came in for my shop?';
 
   @override
   String get whichOrdersDoINeedTo => 'Which orders do I need to ship?';
@@ -10361,7 +10360,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearAllNotificationsTitle => 'Clear all notifications?';
 
   @override
-  String get clearAllNotificationsBody => 'They are removed from this list for good. Your orders and messages stay as they are.';
+  String get clearAllNotificationsBody =>
+      'They are removed from this list for good. Your orders and messages stay as they are.';
 
   @override
   String get notificationsCleared => 'Notifications cleared';
@@ -10373,7 +10373,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setAPassword => 'Set a password';
 
   @override
-  String get setPasswordGoogleHint => 'You use Google. Add a password to also log in with your email. If you set one before, this replaces it.';
+  String get setPasswordGoogleHint =>
+      'You use Google. Add a password to also log in with your email. If you set one before, this replaces it.';
 
   @override
   String get vehicleMotorcycle => 'Motorcycle';
@@ -10410,5 +10411,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get storesShowWhenOpen => 'Farm stores will show here once farmers open them.';
+  String get storesShowWhenOpen =>
+      'Farm stores will show here once farmers open them.';
 }

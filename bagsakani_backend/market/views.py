@@ -125,6 +125,68 @@ class BuyerProfileView(APIView):
     patch = put
 
 
+class RecommendedProductsView(APIView):
+    """GET /api/market/recommended/ — personalized products based on BuyerProfile."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    _KEYWORDS = {
+        'vegetables': ('vegetable', 'gulay', 'tomato', 'eggplant', 'okra', 'squash', 'onion', 'garlic', 'leafy', 'crops'),
+        'fruits': ('fruit', 'mango', 'banana', 'papaya', 'calamansi', 'watermelon', 'pineapple'),
+        'live_animals': ('live', 'hog', 'pig', 'piglet', 'chicken', 'goat', 'cattle', 'duck', 'livestock'),
+        'fish': ('fish', 'bangus', 'tilapia', 'seafood', 'shrimp', 'crab', 'squid', 'fisheries'),
+        'rice_grains': ('rice', 'palay', 'corn', 'grain', 'grains', 'monggo', 'beans'),
+        'eggs_dairy': ('egg', 'eggs', 'milk', 'dairy', 'salted egg'),
+    }
+    _BULK_UNITS = frozenset({'sako', 'crate', 'kaing', 'banyera', 'tray'})
+
+    def get(self, request):
+        from products.models import Product
+        from products.serializers import ProductSerializer
+        from products.services.visibility import fresh_and_allowed
+
+        profile = BuyerProfile.for_user(request.user)
+        prefs = [str(x).strip().lower() for x in (profile.preferred_categories or []) if x]
+        wants_bulk = profile.buying_style == BuyerProfile.BuyingStyle.BULK or profile.is_bulk_buyer
+
+        qs = (
+            fresh_and_allowed(Product.objects.filter(is_available=True))
+            .exclude(seller__user=request.user)
+            .select_related('seller', 'category', 'commodity')
+            .prefetch_related('images', 'bulk_prices')[:80]
+        )
+
+        scored = []
+        for p in qs:
+            score = 0
+            haystack = ' '.join([
+                p.name or '',
+                getattr(p.category, 'name', '') or '',
+                getattr(p.commodity, 'name', '') or '',
+                getattr(p.commodity, 'group', '') or '',
+                getattr(p.commodity, 'sector', '') or '',
+            ]).lower()
+            for pref in prefs:
+                kws = self._KEYWORDS.get(pref, (pref,))
+                if any(k in haystack for k in kws):
+                    score += 10
+            if wants_bulk and ((p.unit or '').lower() in self._BULK_UNITS or p.bulk_prices.exists()):
+                score += 5
+            if p.bagsak_price is not None:
+                score += 2
+            scored.append((score, p.id, p))
+
+        scored.sort(key=lambda row: (-row[0], -row[1]))
+        top = [row[2] for row in scored[:12]]
+        return Response({
+            'buyer_type': profile.buyer_type,
+            'buyer_type_display': profile.get_buyer_type_display(),
+            'preferred_categories': profile.preferred_categories or [],
+            'buying_style': profile.buying_style,
+            'onboarding_completed': profile.onboarding_completed,
+            'results': ProductSerializer(top, many=True, context={'request': request}).data,
+        })
+
+
 class StarterListView(APIView):
     """GET /api/market/starter-list/?buyer_type=CARINDERIA (defaults to the buyer's own type)"""
     permission_classes = [permissions.IsAuthenticated]

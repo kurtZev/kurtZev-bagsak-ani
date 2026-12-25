@@ -982,7 +982,7 @@ class ProductSerializer(serializers.ModelSerializer):
         from types import SimpleNamespace
 
         from prices.areas import for_product
-        from prices.services import check_listing_price
+        from prices.services import check_category_median_price, check_listing_price
 
         # The listing's own town decides which SRP/freeze and which market price apply.
         place = SimpleNamespace(**{
@@ -991,9 +991,25 @@ class ProductSerializer(serializers.ModelSerializer):
             for name in ('municipality', 'city', 'province')
         })
         area = for_product(place)
-        result = check_listing_price(commodity, price, unit, area=area)
+        result = check_listing_price(commodity, price, unit, area=area) if commodity is not None else {
+            'ceiling_exceeded': False, 'ceiling_message': '', 'warning': None, 'da_high': None,
+            'da_unit': None, 'da_date': None, 'reference': None, 'suggested_farm_price': None,
+        }
         if result.get('ceiling_exceeded'):
             raise serializers.ValidationError({'price': result['ceiling_message']})
+        # Category + Town/Province median fallback for custom/unlisted products or missing DA/PSA data.
+        if commodity is None or not result.get('da_high'):
+            category = attrs.get('category', getattr(instance, 'category', None))
+            med = check_category_median_price(
+                category, price, unit,
+                municipality=place.municipality,
+                province=place.province,
+                exclude_id=getattr(instance, 'pk', None),
+            )
+            if med is not None:
+                result['median_check'] = med
+                if med.get('outlier') and not result.get('warning'):
+                    result['warning'] = med['warning']
         # The same SRP / price-freeze stop (and DA warning) for every other price
         # a buyer can pay: an option's own price, Bagsak Presyo, bulk tiers.
         others = [('variants', v.get('price'), f"{v.get('size') or ''} {v.get('color') or ''}".strip())

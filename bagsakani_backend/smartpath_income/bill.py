@@ -79,6 +79,18 @@ def bill_for(first: date, figures=None):
     due = share + seat_fees
     payments = list(_payments(month))
     paid = sum((p.amount for p in payments), ZERO)
+
+    # Internal Super Admin remittance split (never itemized on buyer/seller receipts;
+    # buyers & sellers see one unified "Service fee").
+    service_fee_total = (Decimal(data.get('buyer_platform_fees') or ZERO)
+                         + Decimal(data.get('bagsakani_commission') or ZERO)).quantize(CENT, rounding=ROUND_HALF_UP)
+    founders_pct = Decimal('5.00')
+    tax_reserve_pct = Decimal('15.00')  # 12% VAT + 3% withholding/tax buffer
+    founders_share = (service_fee_total * founders_pct / Decimal('100')).quantize(CENT, rounding=ROUND_HALF_UP)
+    wowfund_share = Decimal(data.get('wowfund') or ZERO).quantize(CENT, rounding=ROUND_HALF_UP)
+    tax_reserve = (service_fee_total * tax_reserve_pct / Decimal('100')).quantize(CENT, rounding=ROUND_HALF_UP)
+    smartpath_net = max(ZERO, (service_fee_total - founders_share - wowfund_share - tax_reserve).quantize(CENT, rounding=ROUND_HALF_UP))
+
     return {
         'month': month,
         'month_label': month_label(month),
@@ -102,6 +114,13 @@ def bill_for(first: date, figures=None):
         'payments': payments,
         'managed_stores': data.get('managed_stores'),
         'pay_to_note': pay_to,
+        'service_fee_total': service_fee_total,
+        'founders_pct': founders_pct,
+        'founders_share': founders_share,
+        'wowfund_share': wowfund_share,
+        'tax_reserve_pct': tax_reserve_pct,
+        'tax_reserve': tax_reserve,
+        'smartpath_net': smartpath_net,
     }
 
 

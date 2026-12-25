@@ -1,4 +1,5 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.core.management import call_command
 
 from .models import FetchRun, PriceCeiling, PriceObservation
 
@@ -31,3 +32,12 @@ class FetchRunAdmin(admin.ModelAdmin):
     list_display = ('started_at', 'feed', 'ok', 'report_date', 'rows', 'matched', 'message')
     list_filter = ('feed', 'ok')
     readonly_fields = [f.name for f in FetchRun._meta.fields]
+    actions = ['fetch_prices_now']
+
+    @admin.action(description='Fetch DA / PSA prices now')
+    def fetch_prices_now(self, request, queryset):
+        try:
+            call_command('fetch_prices')
+            self.message_user(request, 'Fetched latest DA / PSA prices.', messages.SUCCESS)
+        except Exception as exc:
+            self.message_user(request, f'Fetch failed: {exc}', messages.ERROR)

@@ -3094,7 +3094,8 @@ class AppLocalizationsFil extends AppLocalizations {
   String get includedOnEveryPlan => 'Kasama sa bawat plan';
 
   @override
-  String get incorrectEmailOrPassword => 'Mali ang email o password. Nag-sign up gamit ang Google? Pindutin ang Continue with Google, o gamitin ang Forgot password para gumawa ng password sa email na ito.';
+  String get incorrectEmailOrPassword =>
+      'Mali ang email o password. Nag-sign up gamit ang Google? Pindutin ang Continue with Google, o gamitin ang Forgot password para gumawa ng password sa email na ito.';
 
   @override
   String get increaseQuantity => 'Dagdagan ang dami';
@@ -7939,8 +7940,7 @@ class AppLocalizationsFil extends AppLocalizations {
       'Habang nakabinbin ang request, hindi magbabago ang kasalukuyan mong plan.';
 
   @override
-  String get whoSellsMangoesNearMe =>
-      'Sino ang nagbebenta ng mangga?';
+  String get whoSellsMangoesNearMe => 'Sino ang nagbebenta ng mangga?';
 
   @override
   String get whoWeShareItWith => 'Kanino namin ito ibinabahagi';
@@ -10420,7 +10420,8 @@ class AppLocalizationsFil extends AppLocalizations {
   String get clearAllNotificationsTitle => 'Burahin ang lahat ng abiso?';
 
   @override
-  String get clearAllNotificationsBody => 'Mawawala na ang mga ito sa listahan. Mananatili ang iyong mga order at mensahe.';
+  String get clearAllNotificationsBody =>
+      'Mawawala na ang mga ito sa listahan. Mananatili ang iyong mga order at mensahe.';
 
   @override
   String get notificationsCleared => 'Nabura na ang mga abiso';
@@ -10432,7 +10433,8 @@ class AppLocalizationsFil extends AppLocalizations {
   String get setAPassword => 'Gumawa ng password';
 
   @override
-  String get setPasswordGoogleHint => 'Gumagamit ka ng Google. Magdagdag ng password para makapag-log in ka rin gamit ang iyong email. Kung may password ka na, papalitan ito.';
+  String get setPasswordGoogleHint =>
+      'Gumagamit ka ng Google. Magdagdag ng password para makapag-log in ka rin gamit ang iyong email. Kung may password ka na, papalitan ito.';
 
   @override
   String get vehicleMotorcycle => 'Motorsiklo';
@@ -10461,7 +10463,8 @@ class AppLocalizationsFil extends AppLocalizations {
   String get saveScaleWeight => 'I-save ang timbang sa timbangan';
 
   @override
-  String get orderPlacedFromOffers => 'Naipadala na ang order mula sa mga tinanggap na alok.';
+  String get orderPlacedFromOffers =>
+      'Naipadala na ang order mula sa mga tinanggap na alok.';
 
   @override
   String acceptFarmerOffers(int count) {
@@ -10469,5 +10472,6 @@ class AppLocalizationsFil extends AppLocalizations {
   }
 
   @override
-  String get storesShowWhenOpen => 'Lalabas dito ang mga tindahan kapag nagbukas na ang mga magsasaka.';
+  String get storesShowWhenOpen =>
+      'Lalabas dito ang mga tindahan kapag nagbukas na ang mga magsasaka.';
 }

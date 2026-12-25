@@ -27,4 +27,22 @@
   <td>{{ r.price_low|default:"" }}</td><td>{{ r.price_high|default:"" }}</td><td>{{ r.price_prevailing|default:"" }}</td><td>per {{ r.unit }} · {{ r.reporter_level }}</td></tr>
   {% empty %}<tr><td colspan="8">No prices yet.</td></tr>{% endfor %}
 </table>
+
+<h2>Commodity catalog ({{ commodities|length }}) &amp; live DA / PSA / town prices</h2>
+<p class="muted">
+  Daily DA Bantay Presyo &amp; PSA farmgate reference prices{% if last_fetch %} (last synced {{ last_fetch.finished_at|date:"M d, Y H:i" }} via <code>{{ last_fetch.feed }}</code>){% endif %}, alongside your local town prices.
+</p>
+<table>
+  <tr><th>Code</th><th>Commodity</th><th>Sector</th><th>DA Retail</th><th>PSA Farmgate</th><th>Town status</th></tr>
+  {% for row in commodities %}
+  <tr>
+    <td><code>{{ row.obj.code }}</code></td>
+    <td>{{ row.obj.name_en }}{% if row.obj.name_fil %} <span class="muted">({{ row.obj.name_fil }})</span>{% endif %}</td>
+    <td>{{ row.obj.get_sector_display }}</td>
+    <td>{% if row.retail %}{{ row.retail }}{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td>{% if row.farmgate %}{{ row.farmgate }}{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td>{% if row.has_local %}Has local price{% else %}<span class="muted">No local price yet</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
 {% endblock %}

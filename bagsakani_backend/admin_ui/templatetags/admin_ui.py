@@ -389,6 +389,8 @@ def _sections(user):
                      _changelist('statements', 'sellerstatement'), 'Monthly sales, 10% fee & payouts'),
                 item('smartpath_income.view_smartpathpayment', 'SmartPath bill (2% / ₱5,000)',
                      _url('admin:smartpath_income_smartpathpayment_bill'), 'Monthly platform share & seats'),
+                item('market.view_deliveryseatsubscription', 'Farmer delivery seats & trials',
+                     _changelist('market', 'deliveryseatsubscription'), '₱300/mo seats & 30-day free trials'),
                 item('subscriptions.view_subscriptionpaymentaccount', 'Payment accounts (where buyers pay)',
                      _changelist('subscriptions', 'subscriptionpaymentaccount'), 'GCash / bank receiving accounts'),
                 item('smartpath_income.view_smartpathpaymentaccount', 'SmartPath seat payment account',
@@ -447,13 +449,32 @@ def admin_role_badge(context):
     return role_label(user)
 
 
+def _attach_counts(sections, queue):
+    """Attach live pending counts from _needs_you queue onto matching section items."""
+    by_base = {}
+    for c in queue:
+        if c and c.get('tone') == ATTENTION and c.get('count', 0) > 0 and c.get('url'):
+            base = c['url'].split('?', 1)[0]
+            by_base[base] = by_base.get(base, 0) + c['count']
+    out = []
+    for sec in sections:
+        items = []
+        for it in sec['items']:
+            d = dict(it)
+            base = d['url'].split('?', 1)[0]
+            d['count'] = by_base.get(base, 0)
+            items.append(d)
+        out.append({**sec, 'items': items})
+    return out
+
+
 @register.inclusion_tag('admin_ui/task_nav.html', takes_context=True)
 def admin_task_nav(context):
     """
     The left menu on every Admin page: the same task sections as the home
     page (Orders, Farmers, Money, People, Settings) instead of Django's list
-    of 26 database apps. The page you are on is marked. No counts here: every
-    query is a round trip to the database, and this runs on every page.
+    of 26 database apps. The page you are on is marked and pending counts
+    highlight items that need attention.
     """
     request = context.get('request')
     user = getattr(request, 'user', None)
@@ -461,7 +482,8 @@ def admin_task_nav(context):
         return {'nav': []}
     path = request.path
     index = _url('admin:index') or '/admin/'
-    nav = [{**sec, 'items': [dict(it) for it in sec['items']]} for sec in _sections(user)]
+    queue = [c for c in _needs_you(user, timezone.now()) if c]
+    nav = _attach_counts(_sections(user), queue)
     # The page you are on: the longest menu address that this page starts
     # with ("Stuck orders" wins over "All orders" on the stuck page).
     best, best_len = None, 0
@@ -498,6 +520,6 @@ def admin_dashboard(context):
         'queue_info': [c for c in queue if c['tone'] == INFO],
         'overview': [c for c in _marketplace(user, now) if c],
         'coverage': [c for c in _coverage(user, now) if c],
-        'sections': _sections(user),
+        'sections': _attach_counts(_sections(user), queue),
         'links': _quick_links(user),
     }

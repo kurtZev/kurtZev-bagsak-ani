@@ -3,7 +3,7 @@
 
 // Version query string busts Cloudflare's 4-hour Browser Cache TTL so every
 // release loads immediately without requiring a hard refresh.
-const _bagsakaniBuildV = '202612111625';
+const _bagsakaniBuildV = '202612232051';
 if (window._flutter && _flutter.buildConfig && Array.isArray(_flutter.buildConfig.builds)) {
   for (const b of _flutter.buildConfig.builds) {
     if (b && b.mainJsPath && !b.mainJsPath.includes('?')) {

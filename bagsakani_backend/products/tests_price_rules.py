@@ -85,3 +85,27 @@ class PriceRulesTests(Base):
         last = ProductPriceChange.objects.filter(product=self.product).order_by('-id').first()
         self.assertTrue(last.flagged)
         self.assertIn('6 price changes', last.flag_reason)
+
+    def test_custom_unlisted_product_uses_category_town_median_check(self):
+        from prices.services import check_category_median_price
+        from products.models import Category, Product
+
+        cat, _ = Category.objects.get_or_create(name='Vegetables')
+        # Seed 3 peer listings in the same category, town & unit (median = P100)
+        for idx, p in enumerate(('90.00', '100.00', '110.00')):
+            Product.objects.create(
+                seller=self.seller, category=cat, commodity=None,
+                name=f'Local Herb {idx}', price=Decimal(p), quantity=10, unit='kg',
+                municipality='Santa Barbara', province='Iloilo', is_available=True,
+            )
+        # Normal price -> not an outlier
+        ok = check_category_median_price(cat, Decimal('120.00'), 'kg', municipality='Santa Barbara', province='Iloilo')
+        self.assertIsNotNone(ok)
+        self.assertFalse(ok['outlier'])
+        self.assertEqual(ok['median'], '100.00')
+
+        # >30% above local category median -> flagged outlier warning
+        high = check_category_median_price(cat, Decimal('150.00'), 'kg', municipality='Santa Barbara', province='Iloilo')
+        self.assertIsNotNone(high)
+        self.assertTrue(high['outlier'])
+        self.assertIn('50% above', high['warning'])

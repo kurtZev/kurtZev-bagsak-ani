@@ -1,5 +1,6 @@
 from decimal import Decimal
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import serializers
 from accounts.serializers import UserSummarySerializer
@@ -148,6 +149,7 @@ class OrderSerializer(serializers.ModelSerializer):
     waiting_delivery_until = serializers.SerializerMethodField()
     # Every farm's goods were handed over by a rider; the buyer has not tapped Received yet.
     goods_delivered = serializers.SerializerMethodField()
+    events = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -189,6 +191,7 @@ class OrderSerializer(serializers.ModelSerializer):
             'cancelled_by',
             'money',
             'items',
+            'events',
             'review_status',
             'created_at',
             'updated_at',
@@ -228,6 +231,25 @@ class OrderSerializer(serializers.ModelSerializer):
         row['booking_status'] = booking.status
         if buyer_view:
             row.update(pin_json(obj, booking))
+
+    def get_events(self, obj):
+        """Step-by-step transaction and accountable-person audit log."""
+        viewer = self._viewing_seller(obj)
+        qs = obj.events.select_related('by_user').order_by('at', 'id')
+        if viewer is not None:
+            qs = qs.filter(Q(seller__isnull=True) | Q(seller=viewer))
+        return [
+            {
+                'at': e.at.isoformat() if e.at else None,
+                'kind': e.kind,
+                'text': e.text,
+                'reason': e.reason,
+                'by': e.by_label or (e.by_user.name if e.by_user else ''),
+                'seller_id': e.seller_id,
+                'delivery_id': e.delivery_id,
+            }
+            for e in qs
+        ]
 
     def get_goods_delivered(self, obj):
         if obj.status != Order.Status.TO_RECEIVE:

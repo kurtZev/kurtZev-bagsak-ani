@@ -52,5 +52,25 @@
   </table>
   <p class="quiet" style="max-width:62em">Goods sold counts completed orders by the day they were completed (Philippine time).
     Managed by SmartPath plan fees are not in this bill; they show on each month's statement.</p>
+
+  <h2 style="margin-top:24px">Service Fee &amp; Remittance Breakdown (Super Admin Only)</h2>
+  <p class="quiet" style="max-width:62em">Buyers and sellers see a single unified <strong>Service fee</strong>. Super Admin uses this internal split to remit to Founders (5%), Katahum WoWFund (member orders), Taxes (15% VAT &amp; withholding reserve), and SmartPath net profitable share.</p>
+  <table id="remittance-table" style="width:100%; max-width:62em">
+    <thead><tr>
+      <th>Month</th><th>Service fee collected</th><th>Founders (5%)</th><th>Katahum WoWFund (member %)</th><th>Tax reserve (15%)</th><th>SmartPath net share</th>
+    </tr></thead>
+    <tbody>
+    {% for b in bills %}
+      <tr>
+        <td>{{ b.month_label }}</td>
+        <td>&#8369;{{ b.service_fee_total|floatformat:"2g" }}</td>
+        <td>&#8369;{{ b.founders_share|floatformat:"2g" }}</td>
+        <td>&#8369;{{ b.wowfund_share|floatformat:"2g" }}</td>
+        <td>&#8369;{{ b.tax_reserve|floatformat:"2g" }}</td>
+        <td><strong>&#8369;{{ b.smartpath_net|floatformat:"2g" }}</strong></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
 </div>
 {% endblock %}
