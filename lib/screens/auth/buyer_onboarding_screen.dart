@@ -118,7 +118,7 @@ class _BuyerOnboardingScreenState extends State<BuyerOnboardingScreen> {
       id: 'fresh_meat',
       title: 'Fresh Meat & Dressed Poultry',
       subtitle: 'Dressed chicken, pork, beef cuts',
-      image: 'assets/images/onboarding/live_animals.png',
+      image: 'assets/images/onboarding/fresh_meat.png',
       accent: Color(0xFF991B1B),
       accentEnd: Color(0xFFEF4444),
       icon: Icons.restaurant_rounded,

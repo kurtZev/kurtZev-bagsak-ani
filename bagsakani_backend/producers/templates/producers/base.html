@@ -56,7 +56,7 @@
 <body>
 <header>
   <div class="row">
-    <strong>{% if portal == 'ops' %}BagsakAni admin: producer checks{% else %}BagsakAni: {% if mao %}{{ mao.get_level_display }}, {{ mao.scope_name }}{% else %}agriculture office{% endif %}{% endif %}</strong>
+    <strong style="display:inline-flex;align-items:center;gap:10px"><img src="/static/admin_ui/bagsakani-logo.png" alt="BagsakAni" style="height:28px;width:28px;border-radius:7px;object-fit:contain;background:#fff;padding:2px">{% if portal == 'ops' %}BagsakAni admin: producer checks{% else %}BagsakAni: {% if mao %}{{ mao.get_level_display }}, {{ mao.scope_name }}{% else %}agriculture office{% endif %}{% endif %}</strong>
     {% if user.is_authenticated %}
       <form method="post" action="{% url 'producers_portal:logout' %}">{% csrf_token %}<span class="who">{{ user.email }}</span> <button class="btn plain" style="min-height:36px;padding:4px 10px;font-size:15px">Sign out</button></form>
     {% endif %}
